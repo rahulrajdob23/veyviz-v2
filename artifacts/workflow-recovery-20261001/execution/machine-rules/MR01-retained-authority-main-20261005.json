@@ -1,0 +1,105 @@
+{
+  "family": "MR01",
+  "mode": "main",
+  "capturedAt": "2026-10-05T15:30:23.669Z",
+  "proofLayer": "native registered authority read only",
+  "completed": true,
+  "checks": [
+    {
+      "name": "same retained DPAPI certificate/key matches native registered unrevoked certificate",
+      "passed": true
+    },
+    {
+      "name": "native retained registry has zero active measurement publishers; no security writes to make one",
+      "passed": true
+    },
+    {
+      "name": "registry rows, credential bytes, source/dist and frozen candidate unchanged",
+      "passed": true
+    }
+  ],
+  "runtimeFlows": 0,
+  "mutations": 0,
+  "listeners": 0,
+  "identityDatabase": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+  "tenantId": "applying-01e1801c",
+  "retainedReceiptSHA256": "27d6d7e22aa9209de6d8f4e28bf36033858011b8e245f3f3083ec5326c2c45d1",
+  "limits": [
+    "No machine intake execution, certificate issuance, IAM mutation, clone, owner listener, human session, provider send or deployment.",
+    "Admission is scoped to the retained native registered identity database and tenant; no claim that every other database or external identity is absent."
+  ],
+  "head": "f9a4c75787188da33fb32c012a7eed80cc393eea",
+  "pinsBefore": {
+    "services/device-identity/src/persistence/device-identity-postgres.service.ts": "c53ace1a677a8a65cbf170b68d29dd7ea05865ee3dcf581959a0cc574281066a",
+    "services/device-identity/dist/persistence/device-identity-postgres.service.js": "ffc8e5e60825103d971c5706989761ad7997f95fcc4a350493993d5e3b96ee80",
+    "services/device-identity/src/persistence/device-identity.store.ts": "4a7a17d6725dcef6a871d9a4dd673820a528599d1a838321f3e6a8726ac65f27",
+    "services/device-identity/dist/persistence/device-identity.store.js": "c483cfc789d658c59c52103aaff3921498c3c6214e69a62dc4b204672786b843",
+    "services/device-identity/src/domain/device-identity-authority.service.ts": "cde156087eb51691523ad4b805e41c4b02ced6f6555e84b64ff62d160e0070f4",
+    "services/device-identity/dist/domain/device-identity-authority.service.js": "60b210c8b8e2834807d251eced04616cf36c28acead69a8756ec140ec0b42d4f",
+    "services/api-gateway/src/auth/internal-or-service-client-media-ingest.guard.ts": "9a325412634c44c61793f72ff14181d542d986d76e1c038c47b5650e4444d027",
+    "services/api-gateway/dist/auth/internal-or-service-client-media-ingest.guard.js": "da9489fd3abca5854b484d9a851a4e5a0a76e5b6e69ea0241cca30f6c10b0a82",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/applying-mock/native-consumer-2026-10-03T16-58-46.535Z-a69ed1d9-e765-4d4c-a9ed-09187636f9ed.json": "27d6d7e22aa9209de6d8f4e28bf36033858011b8e245f3f3083ec5326c2c45d1",
+    "artifacts/workflow-recovery-20261001/execution/machine-rules/MR01-retained-authority-readonly.cjs": "913583c9e546bf1b45cd5290354aaf5ed89cee1bb930dd320ade851094b85d6b"
+  },
+  "originalRegistrySHA256": "4b0e844b6fda87d9e0530ddb3ccb775c7790915e5691ff350692747f6a3be120",
+  "registeredClients": [
+    {
+      "clientId": "worker-applying",
+      "requestedPurposes": [
+        "topology_sync",
+        "calibration_readiness"
+      ],
+      "effectiveRuntimePermissions": [
+        "topology.sync.read",
+        "topology.calibration_readiness.write"
+      ],
+      "adminStatus": "active",
+      "onboardingState": "certificate_active",
+      "certificateStatus": "active"
+    }
+  ],
+  "retainedCredential": {
+    "file": "artifacts/workflow-recovery-20261001/execution/ai-sync/applying-mock/native-consumer-2026-10-03T16-58-46.535Z-a69ed1d9-e765-4d4c-a9ed-09187636f9ed-worker-state/issued-identity.dpapi",
+    "sha256": "cec3d8207dd467d8aefc08862465b16869c538dafc904e0425f7ab1a02459799",
+    "nativeFingerprint": "65717bb61ee64462fd161614bd5d56aab856a353714d88b410117174e0d7c101",
+    "validTo": "Oct  3 16:58:52 2027 GMT",
+    "keyMatchesCertificate": true
+  },
+  "required": {
+    "purpose": "ai_rule_measurements_ingest",
+    "permission": "topology.ai_rule_measurements.ingest",
+    "route": "POST /api/topology/measurement-frames/v2",
+    "cameraGrant": "existing native IAM camera scope required after capability admission"
+  },
+  "admittedPublisherCount": 0,
+  "existingClient": {
+    "clientId": "worker-applying",
+    "requestedPurposes": [
+      "topology_sync",
+      "calibration_readiness"
+    ],
+    "effectiveRuntimePermissions": [
+      "topology.sync.read",
+      "topology.calibration_readiness.write"
+    ],
+    "adminStatus": "active",
+    "onboardingState": "certificate_active",
+    "certificateStatus": "active"
+  },
+  "firstUnmetPrerequisite": "Retained machine client has an active certificate but lacks the measurement purpose/capability. O1 cannot start through this identity. A separately authorized existing measurement client/certificate and native camera grant are required.",
+  "pinsAfter": {
+    "services/device-identity/src/persistence/device-identity-postgres.service.ts": "c53ace1a677a8a65cbf170b68d29dd7ea05865ee3dcf581959a0cc574281066a",
+    "services/device-identity/dist/persistence/device-identity-postgres.service.js": "ffc8e5e60825103d971c5706989761ad7997f95fcc4a350493993d5e3b96ee80",
+    "services/device-identity/src/persistence/device-identity.store.ts": "4a7a17d6725dcef6a871d9a4dd673820a528599d1a838321f3e6a8726ac65f27",
+    "services/device-identity/dist/persistence/device-identity.store.js": "c483cfc789d658c59c52103aaff3921498c3c6214e69a62dc4b204672786b843",
+    "services/device-identity/src/domain/device-identity-authority.service.ts": "cde156087eb51691523ad4b805e41c4b02ced6f6555e84b64ff62d160e0070f4",
+    "services/device-identity/dist/domain/device-identity-authority.service.js": "60b210c8b8e2834807d251eced04616cf36c28acead69a8756ec140ec0b42d4f",
+    "services/api-gateway/src/auth/internal-or-service-client-media-ingest.guard.ts": "9a325412634c44c61793f72ff14181d542d986d76e1c038c47b5650e4444d027",
+    "services/api-gateway/dist/auth/internal-or-service-client-media-ingest.guard.js": "da9489fd3abca5854b484d9a851a4e5a0a76e5b6e69ea0241cca30f6c10b0a82",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/applying-mock/native-consumer-2026-10-03T16-58-46.535Z-a69ed1d9-e765-4d4c-a9ed-09187636f9ed.json": "27d6d7e22aa9209de6d8f4e28bf36033858011b8e245f3f3083ec5326c2c45d1",
+    "artifacts/workflow-recovery-20261001/execution/machine-rules/MR01-retained-authority-readonly.cjs": "913583c9e546bf1b45cd5290354aaf5ed89cee1bb930dd320ade851094b85d6b"
+  },
+  "maxRssMiB": 80,
+  "familyAccepted": false,
+  "resourcesClosed": true
+}

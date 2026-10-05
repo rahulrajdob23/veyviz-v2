@@ -1,0 +1,137 @@
+{
+  "kind": "A02-all-fixture-labels-full-zero-effect-admission",
+  "at": "2026-10-05T19:46:40.260Z",
+  "passed": true,
+  "ownersStarted": 0,
+  "codeFlows": 0,
+  "keysGenerated": 0,
+  "writes": 0,
+  "checks": [
+    {
+      "name": "six_syntax_no_undef",
+      "passed": true,
+      "count": 6
+    },
+    {
+      "name": "actual_product_display_label_old_raw_selector_regression",
+      "passed": true,
+      "oldRawIdSelectorFails": true,
+      "currentProductFloorCases": 2,
+      "currentProductCameraCases": 3,
+      "rawRegisteredSiteName": true,
+      "runtimeAcceptance": false
+    },
+    {
+      "name": "all_fixture_names_main_cold_attached",
+      "passed": true,
+      "trace": "session-resume-all-labels-selector-trace-20261005.json",
+      "reportExecuted": false
+    },
+    {
+      "name": "common_freeze",
+      "passed": true,
+      "sha256": "393e4a377d725f8f0706ed29c37fc4d5af993d3bd39ccbef009306b1361b2533"
+    },
+    {
+      "name": "all_original252_effect_pins_current_custody_direct_approval",
+      "passed": true
+    },
+    {
+      "name": "standing_authorization_and_current_two_IAM_pins",
+      "passed": true,
+      "standingAuthorized": true,
+      "additionalCodeFlows": 0,
+      "applyReads": 42,
+      "restoreReads": 42
+    },
+    {
+      "name": "actual_observed_DPAPI_schema_two_retained_signers",
+      "passed": true,
+      "cipherSha256": "f7198e1ed4d2124d26329e3e89bb409370a691c9ababe6fa5242f51dd816e61b",
+      "actualNativeBindings": 3
+    },
+    {
+      "name": "strict_five_collection_prefix_and_three_Forensics",
+      "passed": true,
+      "collections": 5,
+      "recognitions": 2,
+      "visits": 2,
+      "decisions": 7,
+      "customAlerts": 2,
+      "testOnlyJobs": 2,
+      "policies": 4,
+      "writes": 0,
+      "inventorySHA256": "8771caf75356f1141c65b7e070ec033651a20a2e4bf28f08e57d0643b00c3a26",
+      "forensics": {
+        "sha256": "31f57ce76e5d06d45fa8ba61f1c748ba74cbd4d2167d8554fee79377c9807c6d",
+        "searches": 3,
+        "tasks": 3,
+        "results": 1,
+        "writes": 0
+      }
+    },
+    {
+      "name": "actual_approved_native_camera_names",
+      "passed": true,
+      "count": 3,
+      "rows": [
+        {
+          "id": "analytics-golden-26ad8a14-camera-disabled",
+          "nativeName": "analytics-golden-26ad8a14-camera-disabled",
+          "displayLabel": "Analytics Golden 26ad8a14 Camera Disabled"
+        },
+        {
+          "id": "analytics-golden-26ad8a14-camera-one",
+          "nativeName": "analytics-golden-26ad8a14-camera-one",
+          "displayLabel": "Analytics Golden 26ad8a14 Camera One"
+        },
+        {
+          "id": "analytics-golden-26ad8a14-camera-two",
+          "nativeName": "analytics-golden-26ad8a14-camera-two",
+          "displayLabel": "Analytics Golden 26ad8a14 Camera Two"
+        }
+      ]
+    },
+    {
+      "name": "actual_native_session_admission",
+      "passed": true,
+      "valid": true,
+      "sessions": [
+        {
+          "human": "operator",
+          "idleRemainingMs": 1068689,
+          "absoluteRemainingMs": 25387134,
+          "accessExpired": false,
+          "nativeRefreshSupported": true,
+          "codeFlows": 0
+        },
+        {
+          "human": "viewer",
+          "idleRemainingMs": 1071156,
+          "absoluteRemainingMs": 25389104,
+          "accessExpired": false,
+          "nativeRefreshSupported": true,
+          "codeFlows": 0
+        },
+        {
+          "human": "foreign",
+          "idleRemainingMs": 1071645,
+          "absoluteRemainingMs": 25390109,
+          "accessExpired": false,
+          "nativeRefreshSupported": true,
+          "codeFlows": 0
+        }
+      ],
+      "newCodeFlows": 0
+    },
+    {
+      "name": "sequential_complete_main_then_latest_cookie_cold_handoff",
+      "passed": true,
+      "mainPagesParked": true,
+      "coldAuthBeforeInput": false,
+      "businessWrites": 0,
+      "reports": 0
+    }
+  ],
+  "clientsClosed": true
+}

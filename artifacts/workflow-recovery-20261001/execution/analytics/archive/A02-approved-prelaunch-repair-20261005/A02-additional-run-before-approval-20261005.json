@@ -1,0 +1,154 @@
+{
+  "kind": "analytics-new-local-case",
+  "targetFamily": "A02",
+  "caseId": "analytics-golden-26ad8a14-20261005",
+  "status": "pending_direct_human_approval_for_three_additional_flows",
+  "directHumanApproval": true,
+  "borrowW06Budget": false,
+  "maxGenuineCodeLogins": 3,
+  "passwordResets": 0,
+  "newIdentities": 0,
+  "coldAdditionalLogins": 0,
+  "analyticsPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-approval-packet-20261005.json",
+    "sha256": "4c0038cb87bc05576e35ea58d3155f6693a9909eaff5f0d9b12f11daf8f2754a"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-additional-flow-freeze-20261005.json",
+    "sha256": "207b37a55488d592249b3ba0700cd898274d52d3a1bab3b02b426d23588ef89e"
+  },
+  "retainedFixture": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-retained-fixture-report-resume-20261005.json",
+    "sha256": "468ff4ba19a842150cf782b94ed0188a9e71ef82948451d514840aafc65ddc03",
+    "reportRunId": "RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906"
+  },
+  "sealedCredentialCheckpoint": {
+    "file": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-additional-approved-2026-10-05T01-19-16.618Z.human-candidates.dpapi.after-foreign.dpapi",
+    "sha256": "112ab78ee4fb57e3807f12343e9669b096bb9e7ac316933590d7c319030e5b23"
+  },
+  "controlledRuntimeSigningEffect": {
+    "loader": {
+      "sha256": "f4045b12a69e554a5b00525d7fce84adc16dd027254a42c8f6b97ba7c0e9f651",
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-private-signing-env-20261005.ps1"
+    },
+    "authorization": "direct human approved",
+    "parentOnly": true,
+    "generateMissingKeys": [
+      "FORENSICS_SERVICE_JWT_SECRET",
+      "FORENSICS_DEPENDENCY_JWT_SECRET"
+    ],
+    "bytesPerMissingKey": 48,
+    "random": "CSPRNG",
+    "storage": "parent process environment only; inherited actual native JWT owners and cold",
+    "preserveExistingProcessAndFileReferences": true,
+    "secretFilesCreated": 0,
+    "valuesInArtifact": false,
+    "externalIdentities": 0,
+    "certificates": 0,
+    "enrollments": 0,
+    "machineMtlsClaim": false
+  },
+  "requestedEffects": {
+    "newCatalogueDefinitions": 0,
+    "retainedCatalogueDefinitions": 12,
+    "temporarySameSiteRoleReadAdditions": 42,
+    "restoreExactCurrentPermissionSets": true,
+    "newRoles": 0,
+    "newBindings": 0,
+    "newFixtures": 0,
+    "newBusinessIDs": 0,
+    "retainedPolicies": 4,
+    "A09Seed": false,
+    "startupLegalMetadata": {
+      "collection": "legal_documents",
+      "existingRows": 3,
+      "field": "updatedAt",
+      "source": "services/legal/src/legal.service.ts:297 ensureDefaultDocuments plus timestamps:true LegalDocumentSchema",
+      "requiredSemanticSha256": "f48aff585a02293dde65753cda4d6ab07abd10eab74c6b8dfe713dfdb959081c",
+      "otherExistingFields": "exact; original store and original frozen W06 report exact",
+      "qualification": "Requested source-owned startup metadata effect in same clone; no raw metadata restore or expanded collection ignore"
+    },
+    "originalStorePreserved": true,
+    "externalMessages": 0,
+    "stagingChanges": 0
+  },
+  "machineProofQualification": "Controlled native fixture producer/JWT guard only; no mTLS/P04/C05 proof",
+  "bounds": {
+    "heapMiB": 512,
+    "coldHeapMiB": 128,
+    "hostMinimumMiB": 1536,
+    "vmMinimumMiB": 1536,
+    "maximumSeconds": 600,
+    "sampleSeconds": 2,
+    "hostAbortMiB": 512,
+    "hostConsecutiveSamples": 2,
+    "eachNodeRssMaximumMiB": 850,
+    "aggregateNodeRssMaximumMiB": 1536,
+    "nativeExternalMaximumSeconds": 90
+  },
+  "otherFamilies": {
+    "A03": "OPEN",
+    "A07": "OPEN",
+    "A09": "OPEN"
+  },
+  "executionCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-approved-execution-custody-20261005.json",
+    "sha256": "5b28cb02159dc45b29b9fdca5f0ac4d57fdc2c295af29217ab226e2042b0f97f"
+  },
+  "resume": {
+    "inventory": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-after-positive-preauth-20261005.json",
+      "sha256": "837db931c7dcdae1435655db95d058f47cd4f440bfdd5239b094444079efa3d2"
+    },
+    "failedReceipt": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-05T11-57-45.538Z.json",
+      "sha256": "9a64b71b459b68d57c520409eef573c9061864193ae3335a6c8012158231717f"
+    },
+    "signinsConsumed": 3,
+    "maximumSignins": 3,
+    "originalAnchor": 1791200297178,
+    "recreatedFixtures": 0,
+    "newBusinessIDs": 0,
+    "skipA09Seed": true,
+    "authority": "Parent /root approved exact A02-only retained resume based on direct named Jev judgment; unchanged main+cold assertions and original anchor/current stale oracle."
+  },
+  "additionalAuthentication": {
+    "authorized": false,
+    "requested": 3,
+    "used": 0,
+    "attemptStarted": false,
+    "previousConsumed": 3,
+    "maximumTotalA02": 6,
+    "borrowW06Budget": false,
+    "principals": [
+      "operator",
+      "viewer",
+      "foreign"
+    ],
+    "resets": 0,
+    "newIdentities": 0
+  },
+  "privateSessionCheckpoint": {
+    "authorized": false,
+    "path": "C:/secure/veyviz-A02-genuine-session-20261005.dpapi",
+    "currentUserDPAPI": true,
+    "maximumBytes": 65536,
+    "files": 1,
+    "plaintextFiles": 0,
+    "timing": "After all three actual callbacks and before the first A02 protected read/UI assertion",
+    "contents": "Exact observed storageState/callbackProof/coldSessions/NextAuth secret/native Redis handle+JWT kid binding; no constructed cookie",
+    "reuse": "Existing resumeGenuineSession performs live native session/JWKS/principal validation; expired/revoked/missing bindings fail; no new code flow"
+  },
+  "preauth": {
+    "receipt": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-native-query-preauth-20261005.json",
+      "sha256": "ef2a32bb4bfd6fe222f845cc80833d52713eb6de785255c977bab34126d586d8"
+    },
+    "monitor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A02-native-query-preauth-20261005-native-LPR.monitor.json",
+      "sha256": "80579e0ed967863f7c622dbc8489822db2bd66827f156f55cc186e27f0edf896"
+    },
+    "repeatBeforeAnyHumanFlow": true,
+    "queries": 23
+  }
+}

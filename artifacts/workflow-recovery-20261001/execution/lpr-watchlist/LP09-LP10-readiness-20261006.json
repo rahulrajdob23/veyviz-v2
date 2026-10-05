@@ -1,0 +1,121 @@
+{
+  "kind": "LP09-LP10-native-standalone-main-cold-preparation",
+  "mechanicallyReady": true,
+  "rootRuntimeLeaseRequired": true,
+  "nativeRuntimeCalls": 0,
+  "fixtureWrites": 0,
+  "authenticationFlows": 0,
+  "sourceChanges": 0,
+  "builds": 0,
+  "familyAccepted": false,
+  "helpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-attached-20261006.cjs",
+      "sha256": "ad07297867fc1888c0f373ec7e8dd9724e416a72aa8ef201d709a8977cc18a55"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-main-20261006.cjs",
+      "sha256": "c863118c5777bf66be6bc9a5ab2b68ed64ca55af2cdddd7909bb1543d3e5edcb"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-media-main-cold-20261006.cjs",
+      "sha256": "dbc5ed7240ae6f94b0e4878479e193b0079a259af0613c8e09f3d918e671ce99"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-admin-20261006.cjs",
+      "sha256": "5db96194bec2299a52abc3a0df37ccae4a8769b86a8ffccf7e40a294f291c67b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-graph-20261006.cjs",
+      "sha256": "18a504e56a0592633048043f204d5949d1f3e1e758e7a93f524771efe033c536"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-offline-check-20261006.cjs",
+      "sha256": "1e4c98a938838ce0052a0fd9adb5f78b7a057a7acb35d436ec828b0245865cd9"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-private-launch-20261006.cjs",
+      "sha256": "2216fab6c284359554c85b129b24cc3567b3083532f468cb12cb8f17d20096e4"
+    }
+  ],
+  "offlineCheck": {
+    "command": "rtk proxy node artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-offline-check-20261006.cjs",
+    "helpers": 7,
+    "noUndef": true,
+    "syntax": true,
+    "currentEnglishSelectors": 17,
+    "nativeLifecycleContracts": 10,
+    "realRetainedClipIdentity": true
+  },
+  "command": "rtk proxy node artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-private-launch-20261006.cjs --execute --lease ROOT_LEASE_JSON",
+  "lease": {
+    "kind": "LP09-LP10-exclusive-runtime-lease",
+    "authorizedBy": "root",
+    "authorized": true,
+    "used": false,
+    "latestA02Receipt": "root selects actual completed and resourcesClosed A02 main receipt",
+    "runPacket": "root selects existing exact source/native/build-custody descriptor",
+    "maxNewCodeFlows": 5,
+    "readiness": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-readiness-20261006.json",
+      "sha256": "root binds actual bytes after finite check"
+    },
+    "drawing": false
+  },
+  "graph": {
+    "sameRetainedKeycloak": true,
+    "originalThreeHumansRolesAndGraphPreserved": true,
+    "originalDatabaseRawExact": true,
+    "newGenuineAdmin": 1,
+    "newScopedNativeRoles": 2,
+    "newScopedNativeBindings": 2,
+    "existingRealmClientAndPrivateSignerCustody": true,
+    "newKeys": 0,
+    "passwordResets": 0,
+    "maximumOriginalExpiredSessionCallbacks": 3,
+    "newAdminCallbacks": 2,
+    "coldNewCodeFlows": 0,
+    "privateColdInput": "ephemeral Node IPC only; no passwords sent",
+    "minimumFreeMiB": 1800
+  },
+  "LP09": {
+    "scope": "new isolated owned-camera native visits at exact retained F06 clip start + 5000 ms",
+    "newVisits": 4,
+    "newRecordingMetadata": 1,
+    "newMediaObjects": 0,
+    "contracts": [
+      "None: real no-reference native visit and no Play link",
+      "Processing: interrupted real native Recording TCP transport, no mock replies",
+      "Available: native ref, exact proxy bytes and actual browser play/decoded frame/time",
+      "Expired: native IAM revocation rejects real prior admin proxy context401; one genuine callback restores same owner media; cold independently rejects old context",
+      "Denied: exact recording.files.read removal native403 and restricted UI; restored through native IAM",
+      "Missing: nonexistent native Recording ref404 plus registered native metadata with actual absent backing object proxy404 and full product opening reproduction"
+    ],
+    "signedUrl410IsNotExpiryEvidence": true,
+    "ownerRefresh": "Every API and UI opening re-resolves native owner; fixed authenticated proxy preserved",
+    "unrelatedFallback": false,
+    "ownedCameraRawUnchanged": true,
+    "cameraPickerContract": "owned-camera lnprEnabled false; All cameras ledger has no cameraId filter, actual IAM scope still admits it; retained enabled camera catalog remains"
+  },
+  "LP10": {
+    "main": "native policy CRUD and two actual persisted decisions from desktop and responsive web390px keyboard Cancel/Save, focus containment/restoration, exact signed-admin grants and native grant-removal403; original three denied without writes/history leak",
+    "cold": "independent Mongo and genuine browser contexts read exact actor/time/note/action IDs, retry both actual owner idempotency keys without changed native rows, native policy CRUD and exact grant denial, independent keyboard Cancel desktop/responsive web",
+    "physicalNativeConsumerClaim": false,
+    "phoneChromeRequired": false,
+    "cleanup": "Sign out new sessions; delete exact newly owned visit/event/outbox/policy/recording rows; native-delete new bindings/roles/account and admin realm role only if created. Original5LPR collections,4IAM collections, original recording and source database raw exact. Durable native audits/revocation records retained; read summary projection maintenance declared."
+  },
+  "preparedPatch": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-owner-availability-20261006.patch",
+    "sha256": "7db7bf83566954774af0b9bd338efff11b752796f1bd6810d959d2efb33a4fb2",
+    "gitApplyCheck": true,
+    "applied": false,
+    "sourcePaths": [
+      "services/recordings/src/services/recordings.service.ts",
+      "services/lpr/src/domains/lpr-read.service.ts"
+    ],
+    "requiresActualReproductionAndRootSourceLease": true,
+    "behavior": "Reuse existing native StorageService.inspectObjectAvailability with bounded owner probe, propagate missing/processing through LPR owner read; preserve proxy and original owner rows"
+  },
+  "qualification": "Offline checks passed. Actual main/cold remains unexecuted; current registered Recording metadata can advertise Available while owner proxy404, so runner persists full repro before failing and cleanup. Root applies source fix only after actual repro and source lease.",
+  "standingReceipt": "baseline/standing-isolated-authorization-20261006.json"
+}

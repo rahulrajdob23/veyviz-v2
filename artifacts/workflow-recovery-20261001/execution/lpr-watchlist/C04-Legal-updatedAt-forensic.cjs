@@ -1,0 +1,16 @@
+'use strict';
+// Exactly three protected Legal IDs; readonly current BSON/oplog, no native owners or mutation.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{MongoClient,ObjectId}=require('mongodb'),{EJSON}=require('bson'),c=require('./C04-common.cjs');
+async function main(){
+ const base=__dirname,m=JSON.parse(fs.readFileSync(path.join(base,'C04-ed921b8f-retained-tail-manifest-20261005.json'))),prior=JSON.parse(fs.readFileSync(path.join(base,'C04-ed921b8f-df47-409c-91fe-4acc330295d4-resume-main.json'))),originals=prior.protectedBefore.legal_documents;assert.equal(originals.length,3);
+ const serialize=value=>EJSON.serialize(value,{relaxed:false}),cl=new MongoClient(c.uri,{maxPoolSize:1,minPoolSize:0,serverSelectionTimeoutMS:3000,connectTimeoutMS:3000,socketTimeoutMS:3000}),receipt={family:'A02',kind:'authorized_native_Legal_startup_updatedAt_only',C04runId:m.runId,dbName:m.dbName,source:'bounded readonly exact-ID local.oplog.rs predecessor reconstruction',protectedBeforeReceiptSHA256:c.hash(fs.readFileSync(path.join(base,'C04-ed921b8f-df47-409c-91fe-4acc330295d4-resume-main.json'))),rows:[],readOnly:true,businessWrites:0,ownersStarted:0,maxPoolSize:1,perQueryMaxTimeMS:2000,perIdOplogLimit:100,passed:false};
+ try{await cl.connect();const db=cl.db(m.dbName),oplog=cl.db('local').collection('oplog.rs');
+  for(const original of originals){
+   const id=new ObjectId(original.id),current=await db.collection('legal_documents').findOne({_id:id},{maxTimeMS:2000});assert(current);assert(current.updatedAt instanceof Date);const afterSHA256=c.hash(serialize(current)),entries=await oplog.find({ns:m.dbName+'.legal_documents',$or:[{'o2._id':id},{'o._id':id}]},{maxTimeMS:2000}).sort({$natural:-1}).limit(100).toArray();let proof;
+   for(const entry of entries){for(const date of [entry.o?.updatedAt,entry.o?.$set?.updatedAt,entry.o?.diff?.u?.updatedAt]){if(!(date instanceof Date))continue;const predecessor={...current,updatedAt:date};if(c.hash(serialize(predecessor))===original.sha256){proof={id:original.id,beforeSHA256:original.sha256,afterSHA256,beforeUpdatedAt:date.toISOString(),afterUpdatedAt:current.updatedAt.toISOString(),oplogSource:{ns:entry.ns,op:entry.op,ts:serialize(entry.ts),entrySHA256:c.hash(serialize(entry))},reconstructedFullOriginalSHA256:original.sha256,oplogEntriesExamined:entries.length};break;}}if(proof)break;}
+   receipt.rows.push(proof??{id:original.id,beforeSHA256:original.sha256,afterSHA256,afterUpdatedAt:current.updatedAt.toISOString(),oplogEntriesExamined:entries.length,matchingRecordedPredecessor:false});
+  }
+  receipt.passed=receipt.rows.every(row=>row.reconstructedFullOriginalSHA256===row.beforeSHA256);if(!receipt.passed)receipt.error='no_cryptographically_matching_recorded_Legal_updatedAt_predecessor';
+ }catch(error){receipt.error=c.safe(error);}finally{await cl.close();receipt.closed=true;const file=path.join(base,'C04-Legal-updatedAt-forensic-20261005.json');fs.writeFileSync(file,JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify({...receipt,artifact:file}));if(!receipt.passed)process.exitCode=1;}
+}
+if(require.main===module)main().catch(error=>{console.error(c.safe(error));process.exitCode=1});module.exports={main};

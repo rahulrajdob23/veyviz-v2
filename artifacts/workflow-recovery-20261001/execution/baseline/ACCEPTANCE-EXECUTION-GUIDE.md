@@ -1,6 +1,6 @@
 # Acceptance execution guide
 
-Snapshot: 95/133 accepted; 38 open. D07 and AI10 are closed; historical preparation must not trigger replay. The coverage ledger is authoritative. This guide governs execution, not acceptance or new authorization. Preserve other workers' edits and original failed receipts.
+Snapshot: 102/133 accepted; 31 open. D07, AI10, W06, R08, R10, R11, R17, C04 and MR01 stay closed; historical preparation must not trigger replay. The coverage ledger is authoritative. This guide governs execution, not acceptance or new authorization. Preserve other workers' edits and original failed receipts.
 
 ## Decision and execution ownership
 
@@ -10,13 +10,13 @@ Use one direct Jev judgment only when a bounded consequential choice can prevent
 
 ## Preserve architecture and authority
 
-Human OIDC sessions and machine mTLS identities remain separate. Use actual native owners, IAM scopes, durable effects and consumer contracts. Fixture leaves must be identified; canned product responses and model judgments are not acceptance. Preserve original databases and historical source/receipt bytes. No staging rollout, real messages, new grants or identities beyond the exact recorded human authorization.
+Human OIDC sessions and machine mTLS identities remain separate. Use actual native owners, IAM scopes, durable effects and consumer contracts. Fixture leaves must be identified; canned product responses and model judgments are not acceptance. Preserve original databases and historical source/receipt bytes. Standing isolated local authority is recorded in standing-isolated-authorization-20261006.json. Account for bounded necessary grant/auth/fixture effects and restore them; do not request routine cap renewals. Staging rollout and real messages remain separately gated.
 
 Current builds and the prior 427/427 consumed-pair admission passed. Inventory every current consumer; 427 is not a limit. Reuse unchanged build authority. The later Reports stale-value repair changed exactly two W06 freeze pins; join them to the successful Reports15:05 canonical build, preserving prior freezes. A new helper does not justify rebuilding unchanged products. Historical output retains its historical source attribution; fresh hashes alone are not build lineage.
 
 ## Execute one finite missing tail
 
-Before starting, name the matrix clause, missing observable, existing helper, owned resources, source lease, main command, one cold check and stop condition. Preserve accepted prefixes. Perform the missing actual workflow, not another general fixture run. Serialize heavy runtimes/builds. Filesystem-only preparation may overlap; imports consume memory too.
+Before starting, name the matrix clause, missing observable, existing helper, owned resources, source lease, main command, one cold check and stop condition. Preserve accepted prefixes. Perform the missing actual workflow, not another general fixture run. Serialize source builds. Runtime lanes may overlap only after comparing exact databases, IAM/cache/Redis/Keycloak mutation targets and ports, with fresh memory guards; distinct business namespaces alone do not establish independence. Filesystem-only preparation may overlap; imports consume memory too.
 
 If a failure occurs, save its exact typed phase and smallest diagnostic. Distinguish product failure, fixture expectation, wrapper failure, resource refusal and unavailable authority. Correct only the demonstrated cause. Consolidate all failures exposed by the same inventory before one correction; never repeat one-hole-at-a-time scans. A stalled worker returns its current artifact and exact obstacle, rather than continuing helper expansion.
 
@@ -41,3 +41,13 @@ W06 passed connected main and independent cold verification. Current execution s
 Prepare only while W06 owns the heavy lease. Use one data-only clone with queue17 and occupancy44; omit copied queue25 only in that cloned geometry. Preserve originals. Renew only the loopback server-auth leaf under retained CA; worker client identity/IAM stay unchanged. Native publish, certificate-authenticated fetch/apply/ack, selective withdrawal, stale V2 rejection and current success require one main and one cold.
 
 Update the ledger only after complete literal evidence, current custody and independent cold pass. Report exact accepted count and remaining blockers; never promise closure from preparation.
+
+## Actual 2026-10-06 corrections
+
+Before effects, check every helper with installed ESLint no-undef/Node globals and execute one complete zero-effect prerequisite sweep: secure env before imports, constructor metadata, real native lifecycle, schema, all source/dist custody, fixture prefix, TLS chain and SAN. Warm all providers before temporary authority writes. Exact verified compiler mappings can resolve touched timestamps; do not refresh unrelated pins. TLS client trusts the current server CA; TLS server trusts the retained worker issuer. Never interchange those roots.
+
+Correct all selector assumptions exposed by one failure together, using current native DTO and rendered controls. Analytics humanizes floor names; raw IDs are not accessible labels. Finish preparation before authentication. Refresh only an actually valid retained session; after expiry use the standing-authorized native code flow once, not repeated expired refresh attempts. Warm dependencies before sign-in, then run immediately.
+
+Astra MEDIUM: main and cold never concurrently redeem one rotating refresh token. Complete main, stop its polling, capture the latest genuine cookie/token bundle, seal atomically, then feed a fresh independent cold process. Verify native refresh, legal/me and IAM responses; an unexpired JWT alone is insufficient.
+
+O1 fixture policy must permit its unchanged counts. The retained zero-second clear policy produced four detections but three incidents. Preserve that failed variant. Use a supported NEW native rule/config revision with clear duration above the measured below-threshold interval and explicit margin; verify the native clock and natural clearing. Keep old revisions/hashes and event times intact. Actual unchanged O1 plus same-ID cold readback must pass before promotion. Model guidance never replaces those results.
