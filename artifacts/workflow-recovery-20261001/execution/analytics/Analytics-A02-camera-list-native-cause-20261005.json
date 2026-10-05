@@ -1,0 +1,18 @@
+{
+  "kind": "A02-camera-list-native-source-cause",
+  "at": "2026-10-05T12:00:54.549Z",
+  "failedWebGET": "/web-api/cameras",
+  "observedWebStatus": 500,
+  "nativeCause": {
+    "name": "Error",
+    "message": "runtime-config owner token is not configured"
+  },
+  "runtimeOwnerConfigMissing": {
+    "base": true,
+    "token": true,
+    "file": true
+  },
+  "nativeSource": "CamerasService.list -> withAuthoritativeStreamPolicies -> listAuthoritativeStreamPolicies -> runtimeConfigOwnerToken",
+  "productChanges": 0,
+  "codeFlows": 0
+}

@@ -5,11 +5,19 @@ const root=path.resolve(__dirname,'../../../..'),packetPath=path.join(__dirname,
 const datasetPath=path.join(__dirname,'Analytics-golden-connected-dataset-20261005.json');
 const sha=value=>createHash('sha256').update(value).digest('hex'),digest=value=>sha(JSON.stringify(value));
 const read=()=>({packet:JSON.parse(fs.readFileSync(packetPath)),dataset:JSON.parse(fs.readFileSync(datasetPath))});
+function derivedPins(packet){
+ const descriptor=JSON.parse(fs.readFileSync(process.env.ANALYTICS_RUN_PACKET,'utf8')),reference=descriptor.executionCustody,custodyBytes=fs.readFileSync(path.resolve(root,reference.path));assert.equal(sha(custodyBytes),reference.sha256,'derived_custody_changed');
+ const custody=JSON.parse(custodyBytes);assert.equal(descriptor.directHumanApproval,true);assert.equal(custody.approvedPacketSHA,'4c0038cb87bc05576e35ea58d3155f6693a9909eaff5f0d9b12f11daf8f2754a');assert.equal(sha(fs.readFileSync(packetPath)),custody.approvedPacketSHA);
+ const paths=['Analytics-golden-main-20261005.cjs','Analytics-golden-connected-execute-20261005.cjs'].map(name=>'artifacts/workflow-recovery-20261001/execution/analytics/'+name);assert.deepEqual(custody.helperDeltas.map(row=>row.path).sort(),paths.sort());
+ for(const row of custody.helperDeltas){assert.equal(packet.sourcePins.find(pin=>pin.path===row.path)?.sha256,row.beforeSha256);assert.equal(sha(fs.readFileSync(path.resolve(root,row.preimagePath))),row.beforeSha256);assert.equal(sha(fs.readFileSync(path.resolve(root,row.path))),row.afterSha256);}
+ return new Map(custody.helperDeltas.map(row=>[row.path,row.afterSha256]));
+}
 function admit(authorization){
  assert.equal(authorization?.directHumanApproval,true,'direct_human_approval_required');
  assert.equal(authorization.packetSha256,sha(fs.readFileSync(packetPath)),'approved_packet_changed');
  const {packet,dataset}=read();assert.equal(sha(fs.readFileSync(datasetPath)),packet.dataset.sha256);
- for(const pin of packet.sourcePins)assert.equal(sha(fs.readFileSync(path.join(root,pin.path))),pin.sha256,'source_changed:'+pin.path);
+ const changed=packet.sourcePins.some(pin=>sha(fs.readFileSync(path.join(root,pin.path)))!==pin.sha256),derived=changed?derivedPins(packet):new Map();
+ for(const pin of packet.sourcePins)assert.equal(sha(fs.readFileSync(path.join(root,pin.path))),derived.get(pin.path)??pin.sha256,'source_changed:'+pin.path);
  assert.equal(packet.newHumanIdentities,0);assert.equal(packet.newBindings,0);assert.equal(packet.globalRoleChanges,0);
  assert.equal(packet.requestedSiteRoleUpdates.length,3);
  assert.equal(packet.requestedSiteRoleUpdates.reduce((n,row)=>n+row.addPermissions.length,0),42);
@@ -31,8 +39,10 @@ async function withRoleCAS(iam,verify,work){
 }
 async function applySiteReads({authorization,connection,iam,receipt,onState}){
  const {packet}=admit(authorization);assert.equal(connection.name,packet.target.mongoDatabase);assert(receipt);
- const db=connection.db,baseline=await securitySnapshot(db,packet);for(const[key,rows]of Object.entries(baseline)){assert.equal(rows.length,packet.nativeSecurityBaseline.collections[key].rows);assert.equal(digest(rows),packet.nativeSecurityBaseline.collections[key].sha256,'approved_preimage_changed:'+key);}
- const needed=packet.requestedSiteRoleUpdates[0].addPermissions,missing=needed.filter(key=>!baseline.iam_permissions.some(row=>row.key===key));assert.deepEqual(missing,packet.nativeSecurityBaseline.missingPermissionCatalogKeys,'approved_catalogue_missing_key_set_changed');
+ const db=connection.db,baseline=await securitySnapshot(db,packet),descriptor=process.env.ANALYTICS_RUN_PACKET?JSON.parse(fs.readFileSync(process.env.ANALYTICS_RUN_PACKET)):null,resume=descriptor?.resume;
+ if(resume){const inventoryBytes=fs.readFileSync(path.resolve(root,resume.inventory.path));assert.equal(sha(inventoryBytes),resume.inventory.sha256);const inventory=JSON.parse(inventoryBytes);assert.equal(inventory.approvedPacketSHA,authorization.packetSha256);assertSnapshot(baseline,inventory.security);assert.equal(digest(baseline.iam_principal_bindings),packet.nativeSecurityBaseline.collections.iam_principal_bindings.sha256);for(const change of packet.requestedSiteRoleUpdates)assert.deepEqual(baseline.iam_role_permissions.filter(row=>row.roleId===change.roleId&&row.tenantId===change.tenantId).map(row=>row.permissionId).sort(),change.existingPermissions);}
+ else for(const[key,rows]of Object.entries(baseline)){assert.equal(rows.length,packet.nativeSecurityBaseline.collections[key].rows);assert.equal(digest(rows),packet.nativeSecurityBaseline.collections[key].sha256,'approved_preimage_changed:'+key);}
+ const needed=packet.requestedSiteRoleUpdates[0].addPermissions,missing=needed.filter(key=>!baseline.iam_permissions.some(row=>row.key===key));assert.deepEqual(missing,resume?[]:packet.nativeSecurityBaseline.missingPermissionCatalogKeys,'approved_catalogue_missing_key_set_changed');
  let expected=baseline;if(missing.length){assert.equal(typeof iam.ensurePermissionCatalogEntries,'function');await iam.ensurePermissionCatalogEntries(packet.target.tenantId,missing);expected=await securitySnapshot(db,packet);for(const key of ['iam_roles','iam_role_permissions','iam_principal_bindings'])assert.deepEqual(expected[key],baseline[key],'native_catalogue_step_changed_security_roles');assert.deepEqual(expected.iam_permissions.filter(row=>!missing.includes(row.key)),baseline.iam_permissions,'existing_catalogue_rows_changed');assert.equal(expected.iam_permissions.length,needed.length);for(const key of missing){const row=expected.iam_permissions.find(row=>row.key===key),[service,resource,action]=key.split('.');assert(row);assert.equal(row.service,service);assert.equal(row.resource,resource);assert.equal(row.action,action);}}
  const catalogueAfter=expected.iam_permissions,committed=[];
  const actor=baseline.iam_principal_bindings.find(row=>row.id===packet.requestedSiteRoleUpdates.find(row=>row.human==='operator').bindingId).principalId;

@@ -231,9 +231,19 @@
       "bytes": 2776
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A02-additional-three-flow-review-20261005.md",
+      "sha256": "607160fd37d6565bec9d034bdb2f0ae9fa2acf92f73422047db7256f332d6eb4",
+      "bytes": 3372
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/A02-held-session-ui-tail.cjs",
       "sha256": "8bbf455f3b684e84bd59b4ab1503af6ecd31d01f34712b6d36b802c1858c6e24",
       "bytes": 4569
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A02-human-approval-review-20261005.md",
+      "sha256": "da380fefb393d047ff8cc3dbf4825e0333b5d56fddfd5bbceeea3117b02fdd61",
+      "bytes": 1669
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/A02-independent-owner-oracle-2026-10-05T05-17-02.194Z-08be1e92-ba21-4b67-8a1f-b9918ad21018.json",
@@ -1116,6 +1126,36 @@
       "bytes": 260
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-additional-flow-approval-packet-20261005.json",
+      "sha256": "36810a27e53c16b0653dc54283bf200fe3c8e67e2cc441e3e899767c315794d5",
+      "bytes": 6011
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-additional-flow-freeze-20261005.json",
+      "sha256": "207b37a55488d592249b3ba0700cd898274d52d3a1bab3b02b426d23588ef89e",
+      "bytes": 496791
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-additional-flow-run-packet-20261005.json",
+      "sha256": "a0cca7e8b880c68ccfe31a5f25404f28816238c2f35d4c71afab64a1dbb53679",
+      "bytes": 6415
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-approved-execution-custody-20261005.json",
+      "sha256": "5b28cb02159dc45b29b9fdca5f0ac4d57fdc2c295af29217ab226e2042b0f97f",
+      "bytes": 5862
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-approved-helper-regression-20261005.cjs",
+      "sha256": "38ad4bea9d3f4efa4277479bc66b20d85932796eb6f305b23ea80ad2ab89aa4a",
+      "bytes": 1572
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-camera-list-native-cause-20261005.json",
+      "sha256": "d6aa06611b3e51a64f14cb7e5f0a7ad6e1374a7723c7de74d12adb7e89396856",
+      "bytes": 532
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-canonical-build-20261005.json",
       "sha256": "3b38011ba5f1b9407595838226d5767808d24466999a40f893b8d6b8e36942bb",
       "bytes": 938
@@ -1129,6 +1169,11 @@
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-current-build-custody-20261005.json",
       "sha256": "a997ed61fe3778c10c89133a0e8a59d649007a48b5ad90652eb320a26a449301",
       "bytes": 283532
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-direct-human-approval-20261005.json",
+      "sha256": "b38021fd099dd07859cd6aaf76305d59d20b202a25bb4882b95fd90cbde4cfd2",
+      "bytes": 783
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-exact-assertions-preparation-20261005.json",
@@ -1151,6 +1196,11 @@
       "bytes": 1022
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-initial-attempt-descriptor-20261005.json",
+      "sha256": "8f780c36969c10de24c4a8ec1aa0b9017f2b2f43448e68cff4c40c7a9b39c84f",
+      "bytes": 9912
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-measured-card-product-fix-20261005.patch",
       "sha256": "2454d99d7cf1b46c2c2804405907aa046fd13cb5b180f37bf56831536c36c74b",
       "bytes": 7562
@@ -1164,6 +1214,141 @@
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-measured-projection-isolated-20261005.log",
       "sha256": "983d2c5cfd8503e541b9d3ed85698c6321d4f1d6eda617740b1d17f1b6c39265",
       "bytes": 4208
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-native-query-preauth-20261005.cjs",
+      "sha256": "346fd93009cb81874df932bada2460cdae7bbd1b2b80ea39093ac5f0bc1617d9",
+      "bytes": 6794
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-native-query-preauth-20261005.json",
+      "sha256": "ef2a32bb4bfd6fe222f845cc80833d52713eb6de785255c977bab34126d586d8",
+      "bytes": 553059
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-native-query-preauth-failed-LPR-20261005.json",
+      "sha256": "8a1974c15a4fd3d8bcb498e2f56c9c7be47270fd9973018cd511a494ca40a53a",
+      "bytes": 550734
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-native-query-preauth-failed-freeze-20261005.json",
+      "sha256": "5c0001f0c1f1577ecf678c283863f46fd4589ebc9c08709d7a4f46a4bf775089",
+      "bytes": 11097
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-native-read-admission-20261005.cjs",
+      "sha256": "a2ea0f0988834ae0904da36dd0715fb6a67929dfd3920b2df8fc9f3571aca616",
+      "bytes": 3701
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-prepare-additional-flow-review-20261005.cjs",
+      "sha256": "42bb6eb161bd299897e154af62ef0120c1df86c49c39e8a44ed206fcb27808b0",
+      "bytes": 8585
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-prepare-retained-launch-20261005.cjs",
+      "sha256": "b33f0a6041ca05a53acb5f8058e5c2ccc3965f74deeefbf81a02b6c86c952bb0",
+      "bytes": 5885
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-private-session-checkpoint-20261005.cjs",
+      "sha256": "c3093deff1024f3c5c85cbe2f66c8eb53c8be45adeb9ff7d70144f245b7cf47e",
+      "bytes": 5769
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-private-session-guard-test-20261005.cjs",
+      "sha256": "e96541e95471891dc590e0767a942a209eec96d953a0af315c3bf750fb5c0ad9",
+      "bytes": 2951
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-private-session-guard-test-20261005.json",
+      "sha256": "e49ce2b5bb698232ced19f23a2b732e668b1e3a19a611145b82517305eeed4dd",
+      "bytes": 237
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-record-approved-custody-20261005.cjs",
+      "sha256": "4d9eee67f085bcc0673ecc7d532f08d012036cf9786a2128eb0d8efc08d98059",
+      "bytes": 4524
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-20261005.cjs",
+      "sha256": "48e815a4e3b5ec2c6adf53471eb3313971ea519865252a8bba933eb75967c777",
+      "bytes": 2956
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-20261005.json",
+      "sha256": "8f0554e241cb44f26fdd179b2d732b9d15794dbc7630b2d17fae3a0489d6bf19",
+      "bytes": 77096
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-after-positive-preauth-20261005.cjs",
+      "sha256": "5e03c0869136fb515e40ed24b7f39e128e688152dad36b842d2b6643ce99e804",
+      "bytes": 2979
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-after-positive-preauth-20261005.json",
+      "sha256": "837db931c7dcdae1435655db95d058f47cd4f440bfdd5239b094444079efa3d2",
+      "bytes": 77385
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-after-preauth-20261005.cjs",
+      "sha256": "ddfeb4da1dd762a62bc636cf85dec6c26fa682e504ae900a37ca68c2b1816aab",
+      "bytes": 2970
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-after-preauth-20261005.json",
+      "sha256": "8d18182c6e5fae69566e4359600204132c607e53de930a815c70b8d975372d30",
+      "bytes": 77385
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-after-second-20261005.cjs",
+      "sha256": "3f5f159924a8e6d800017776f7c3f13338c9d64ff08e281aebdae21dafb307b9",
+      "bytes": 2969
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-after-second-20261005.json",
+      "sha256": "ad4752a983521e67ed5e238214eae3d9b24b1ac4e081b22dde80d595c16377be",
+      "bytes": 77385
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-after-third-20261005.cjs",
+      "sha256": "032d2ba073490b2fc816d76a41624aaff8c8efbcb5fed5bde29ab03ace0cfc1d",
+      "bytes": 2968
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-after-third-20261005.json",
+      "sha256": "c415f1be6c0ec1ffcd43a6532c970ea39017da9fd87fc7b740495b3b4c7003d4",
+      "bytes": 77385
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-resume-composition-20261005.cjs",
+      "sha256": "9eb68fdbd4ba00de09a31780eafd183a59abd749f5f50c4f92c077d0b8ccfc6f",
+      "bytes": 3474
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-resume-freeze-20261005.json",
+      "sha256": "23fdf314335b87d6d59692900a0e2c3501c36558623091dfd691d929be63632b",
+      "bytes": 495543
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-resume-iam-20261005.cjs",
+      "sha256": "0482282a7f92f8e57e43ed1300a9a8cf5fc082af8544744e5300ab5f160bfc0a",
+      "bytes": 9787
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-resume-native-owners-20261005.cjs",
+      "sha256": "0f81bcd48f5fe3f0daebb68558937ca4d3ca55b6f9fe206130bda3cfe458b5a2",
+      "bytes": 28328
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-resume-runner-20261005.cjs",
+      "sha256": "d0c66c69a776cc6399855dff985ab0d00d76c04e3aba1b8be62fab338c97ac39",
+      "bytes": 2718
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-runtime-policy-reader-20261005.cjs",
+      "sha256": "c3ab1adc19f46370cf194c84420f33d4639dbeec52ebd6b505234e2a941e215e",
+      "bytes": 2120
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-source-focused-verification-20261005.json",
@@ -1252,8 +1437,8 @@
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-execute-20261005.cjs",
-      "sha256": "6b634f9190f5560cb5589c00b4041286b4f16eaee863072370aa353753a1e45f",
-      "bytes": 19833
+      "sha256": "2a428df2dd862334a3a52b697dba508c9ced65925709bc18e06adf58de6b0fa4",
+      "bytes": 22027
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-prepare-20261005.cjs",
@@ -1262,8 +1447,8 @@
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-current-freeze-20261005.json",
-      "sha256": "6246b3866c65d698130a200d07f9844f0124d35fe4e88bf5eb8920995a8c1cba",
-      "bytes": 492009
+      "sha256": "51e6bd6234c6b15554abd40d6941bc60c3f6275e1090b0f0dd7ac6274ccbe066",
+      "bytes": 492836
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-launch-prepare-20261005.cjs",
@@ -1272,13 +1457,13 @@
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-launch-readiness-20261005.json",
-      "sha256": "3bef9983f18ad4a4362960d2a9d101a52eadccd2f30302ac19aa6c917373a00a",
-      "bytes": 4481
+      "sha256": "58f48a7214666d4f9efb3a1b267100e40e8c9d0b6a7ca7886a71b4fdab0c00d5",
+      "bytes": 4808
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-main-20261005.cjs",
-      "sha256": "3d629be452fe4b836c47abd9169317811f4cc29c46b568ec2e0e221826a5b9e7",
-      "bytes": 11175
+      "sha256": "91830e4d802e0331c2432793aab2cc33bfd939d13b7812c0564a2e34d0cd79d1",
+      "bytes": 12569
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-preparation-checks-20261005.json",
@@ -1287,8 +1472,8 @@
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-run-packet-20261005.json",
-      "sha256": "8f7faa7ee755359ef1d5f12238888b3347870a65b070c7c177c225eed72ac28a",
-      "bytes": 9710
+      "sha256": "ee6ac055df2771ccdbbfbabfefed2ee1000bb0585dc0b0e6f0fe20dea09e9f7c",
+      "bytes": 10797
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-private-signing-env-20261005.ps1",
@@ -4661,6 +4846,56 @@
       "bytes": 5150
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/archive/A02-approved-prelaunch-repair-20261005/Analytics-A02-native-owners-before-LPR-controller-20261005.cjs",
+      "sha256": "6718ebb49d4a1904f2c1cf3e726d3990b13d866ddaab1a67e75816fc09a0da1e",
+      "bytes": 27850
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/archive/A02-approved-prelaunch-repair-20261005/Analytics-A02-native-query-preauth-before-fix-20261005.cjs",
+      "sha256": "06046332ac64a78363a10ac00b9a0883ce1668eb759e0af9050b5d06439afbbd",
+      "bytes": 6614
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/archive/A02-approved-prelaunch-repair-20261005/Analytics-A02-native-query-preauth-positive-20261005.cjs",
+      "sha256": "346fd93009cb81874df932bada2460cdae7bbd1b2b80ea39093ac5f0bc1617d9",
+      "bytes": 6794
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/archive/A02-approved-prelaunch-repair-20261005/Analytics-A02-retained-resume-runner-before-additional-flow-20261005.cjs",
+      "sha256": "9e39deefb3e95ba6b6ce34bfc6fefaecbf29b4625672c9a2c648cba982e87c1a",
+      "bytes": 2086
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/archive/A02-approved-prelaunch-repair-20261005/Analytics-golden-connected-execute-20261005.cjs",
+      "sha256": "6b634f9190f5560cb5589c00b4041286b4f16eaee863072370aa353753a1e45f",
+      "bytes": 19833
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/archive/A02-approved-prelaunch-repair-20261005/Analytics-golden-current-freeze-20261005.json",
+      "sha256": "6246b3866c65d698130a200d07f9844f0124d35fe4e88bf5eb8920995a8c1cba",
+      "bytes": 492009
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/archive/A02-approved-prelaunch-repair-20261005/Analytics-golden-launch-readiness-20261005.json",
+      "sha256": "3bef9983f18ad4a4362960d2a9d101a52eadccd2f30302ac19aa6c917373a00a",
+      "bytes": 4481
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/archive/A02-approved-prelaunch-repair-20261005/Analytics-golden-main-20261005.cjs",
+      "sha256": "3d629be452fe4b836c47abd9169317811f4cc29c46b568ec2e0e221826a5b9e7",
+      "bytes": 11175
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/archive/A02-approved-prelaunch-repair-20261005/Analytics-golden-main-before-private-session-20261005.cjs",
+      "sha256": "51f6f0f29ce3b06e109ccd22c417fa7f632a5e3639d11148289f0b5943b110bc",
+      "bytes": 11731
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/archive/A02-approved-prelaunch-repair-20261005/Analytics-golden-run-packet-20261005.json",
+      "sha256": "8f7faa7ee755359ef1d5f12238888b3347870a65b070c7c177c225eed72ac28a",
+      "bytes": 9710
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/analytics/archive/A02-final-build-refresh-20261005/Analytics-golden-connected-approval-packet-20261005.json",
       "sha256": "ff1eaf9fbe3c48403b8c61b0e12e8cfe35be6842cecc134abd8e03cad70240ef",
       "bytes": 41410
@@ -5042,8 +5277,8 @@
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/native-device/device-current-runtime-20261005-observed.json",
-      "sha256": "8ad771c93b4a945d62c082d7daae392612dc7af151c3cef817749c96cd750bf1",
-      "bytes": 3243
+      "sha256": "d0c4b9edd9fe80d8bfb67011bcf5bdc54cb28ee51eed4ad16850d2da40081ff8",
+      "bytes": 2844
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/native-device/device-current-runtime-20261005.cjs",
@@ -6227,8 +6462,8 @@
     },
     {
       "path": "context/CURRENT_TASK.md",
-      "sha256": "585605a320af70bbb324ddd66f9e7030224aa6404a207e18d37ecef5eb1f05b5",
-      "bytes": 6725
+      "sha256": "3993769ad519bcb7cc93a9c8b4c281eca48ecd7cc734314de853e79185816738",
+      "bytes": 9819
     },
     {
       "path": "services/analytics/src/services/analytics-queries.service.spec.ts",

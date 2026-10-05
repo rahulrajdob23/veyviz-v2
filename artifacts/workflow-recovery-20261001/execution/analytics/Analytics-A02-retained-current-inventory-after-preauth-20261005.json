@@ -1,0 +1,2302 @@
+{
+  "at": "2026-10-05T12:20:07.760Z",
+  "kind": "A02-partial-fixture-current-baseline",
+  "approvedPacketSHA": "4c0038cb87bc05576e35ea58d3155f6693a9909eaff5f0d9b12f11daf8f2754a",
+  "security": {
+    "iam_roles": [
+      {
+        "_id": "6ac21f9fdc7de3b2ec05de19",
+        "tenantId": "f06-8c48a3cf",
+        "id": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+        "builtIn": false,
+        "createdAt": "2026-10-04T09:42:55.989Z",
+        "name": "W06 isolated operator site reads",
+        "status": "active",
+        "updatedAt": "2026-10-05T12:17:34.827Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de1b",
+        "id": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+        "tenantId": "f06-8c48a3cf",
+        "builtIn": false,
+        "createdAt": "2026-10-04T09:42:56.054Z",
+        "name": "W06 isolated operator tenant Watchlist Reports",
+        "status": "active",
+        "updatedAt": "2026-10-04T09:42:56.054Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de1d",
+        "id": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+        "tenantId": "f06-8c48a3cf",
+        "builtIn": false,
+        "createdAt": "2026-10-04T09:42:56.098Z",
+        "name": "W06 isolated viewer site reads",
+        "status": "active",
+        "updatedAt": "2026-10-05T12:17:34.754Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de1f",
+        "id": "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+        "tenantId": "f06-8c48a3cf",
+        "builtIn": false,
+        "createdAt": "2026-10-04T09:42:56.144Z",
+        "name": "W06 isolated viewer tenant Watchlist Reports",
+        "status": "active",
+        "updatedAt": "2026-10-04T09:42:56.144Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de21",
+        "id": "b710a44e-a903-4d51-9950-8f75a78e538a",
+        "tenantId": "w06-foreign-26ad8a14",
+        "builtIn": false,
+        "createdAt": "2026-10-04T09:42:56.196Z",
+        "name": "W06 isolated foreign viewer site reads",
+        "status": "active",
+        "updatedAt": "2026-10-05T12:17:34.675Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de23",
+        "id": "bcf793e9-abb8-426b-a75e-7f0f88643084",
+        "tenantId": "w06-foreign-26ad8a14",
+        "builtIn": false,
+        "createdAt": "2026-10-04T09:42:56.236Z",
+        "name": "W06 isolated foreign viewer tenant Watchlist Reports",
+        "status": "active",
+        "updatedAt": "2026-10-04T09:42:56.236Z"
+      }
+    ],
+    "iam_role_permissions": [
+      {
+        "_id": "6ac21fa0d62b9cef5122d653",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+        "permissionId": "watchlist.people.read",
+        "createdAt": "2026-10-04T09:42:56.057Z",
+        "updatedAt": "2026-10-04T09:42:56.057Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d654",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+        "permissionId": "watchlist.matches.read",
+        "createdAt": "2026-10-04T09:42:56.057Z",
+        "updatedAt": "2026-10-04T09:42:56.057Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d655",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+        "permissionId": "report.summary.read",
+        "createdAt": "2026-10-04T09:42:56.057Z",
+        "updatedAt": "2026-10-04T09:42:56.057Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d656",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+        "permissionId": "watchlist.people.write",
+        "createdAt": "2026-10-04T09:42:56.057Z",
+        "updatedAt": "2026-10-04T09:42:56.057Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d67e",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+        "permissionId": "watchlist.people.read",
+        "createdAt": "2026-10-04T09:42:56.147Z",
+        "updatedAt": "2026-10-04T09:42:56.147Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d67f",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+        "permissionId": "watchlist.matches.read",
+        "createdAt": "2026-10-04T09:42:56.147Z",
+        "updatedAt": "2026-10-04T09:42:56.147Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d680",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+        "permissionId": "report.summary.read",
+        "createdAt": "2026-10-04T09:42:56.147Z",
+        "updatedAt": "2026-10-04T09:42:56.147Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d6a8",
+        "tenantId": "w06-foreign-26ad8a14",
+        "roleId": "bcf793e9-abb8-426b-a75e-7f0f88643084",
+        "permissionId": "watchlist.people.read",
+        "createdAt": "2026-10-04T09:42:56.238Z",
+        "updatedAt": "2026-10-04T09:42:56.238Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d6a9",
+        "tenantId": "w06-foreign-26ad8a14",
+        "roleId": "bcf793e9-abb8-426b-a75e-7f0f88643084",
+        "permissionId": "watchlist.matches.read",
+        "createdAt": "2026-10-04T09:42:56.238Z",
+        "updatedAt": "2026-10-04T09:42:56.238Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d6aa",
+        "tenantId": "w06-foreign-26ad8a14",
+        "roleId": "bcf793e9-abb8-426b-a75e-7f0f88643084",
+        "permissionId": "report.summary.read",
+        "createdAt": "2026-10-04T09:42:56.238Z",
+        "updatedAt": "2026-10-04T09:42:56.238Z"
+      },
+      {
+        "_id": "6ac3955edf4d3c1de35c301c",
+        "tenantId": "w06-foreign-26ad8a14",
+        "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+        "permissionId": "alerts.alerts.read",
+        "createdAt": "2026-10-05T12:17:34.681Z",
+        "updatedAt": "2026-10-05T12:17:34.681Z"
+      },
+      {
+        "_id": "6ac3955edf4d3c1de35c301d",
+        "tenantId": "w06-foreign-26ad8a14",
+        "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+        "permissionId": "analytics.infrastructure.read",
+        "createdAt": "2026-10-05T12:17:34.681Z",
+        "updatedAt": "2026-10-05T12:17:34.681Z"
+      },
+      {
+        "_id": "6ac3955edf4d3c1de35c301e",
+        "tenantId": "w06-foreign-26ad8a14",
+        "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+        "permissionId": "camera.registry.read",
+        "createdAt": "2026-10-05T12:17:34.681Z",
+        "updatedAt": "2026-10-05T12:17:34.681Z"
+      },
+      {
+        "_id": "6ac3955edf4d3c1de35c301f",
+        "tenantId": "w06-foreign-26ad8a14",
+        "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+        "permissionId": "recording.files.read",
+        "createdAt": "2026-10-05T12:17:34.681Z",
+        "updatedAt": "2026-10-05T12:17:34.681Z"
+      },
+      {
+        "_id": "6ac3955edf4d3c1de35c3020",
+        "tenantId": "w06-foreign-26ad8a14",
+        "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+        "permissionId": "topology.sites.read",
+        "createdAt": "2026-10-05T12:17:34.681Z",
+        "updatedAt": "2026-10-05T12:17:34.681Z"
+      },
+      {
+        "_id": "6ac3955edf4d3c1de35c302b",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+        "permissionId": "alerts.alerts.read",
+        "createdAt": "2026-10-05T12:17:34.759Z",
+        "updatedAt": "2026-10-05T12:17:34.759Z"
+      },
+      {
+        "_id": "6ac3955edf4d3c1de35c302c",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+        "permissionId": "analytics.infrastructure.read",
+        "createdAt": "2026-10-05T12:17:34.760Z",
+        "updatedAt": "2026-10-05T12:17:34.760Z"
+      },
+      {
+        "_id": "6ac3955edf4d3c1de35c302d",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+        "permissionId": "camera.registry.read",
+        "createdAt": "2026-10-05T12:17:34.760Z",
+        "updatedAt": "2026-10-05T12:17:34.760Z"
+      },
+      {
+        "_id": "6ac3955edf4d3c1de35c302e",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+        "permissionId": "recording.files.read",
+        "createdAt": "2026-10-05T12:17:34.760Z",
+        "updatedAt": "2026-10-05T12:17:34.760Z"
+      },
+      {
+        "_id": "6ac3955edf4d3c1de35c302f",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+        "permissionId": "topology.sites.read",
+        "createdAt": "2026-10-05T12:17:34.760Z",
+        "updatedAt": "2026-10-05T12:17:34.760Z"
+      },
+      {
+        "_id": "6ac3955edf4d3c1de35c303a",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+        "permissionId": "alerts.alerts.read",
+        "createdAt": "2026-10-05T12:17:34.832Z",
+        "updatedAt": "2026-10-05T12:17:34.832Z"
+      },
+      {
+        "_id": "6ac3955edf4d3c1de35c303b",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+        "permissionId": "analytics.infrastructure.read",
+        "createdAt": "2026-10-05T12:17:34.832Z",
+        "updatedAt": "2026-10-05T12:17:34.832Z"
+      },
+      {
+        "_id": "6ac3955edf4d3c1de35c303c",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+        "permissionId": "camera.registry.read",
+        "createdAt": "2026-10-05T12:17:34.832Z",
+        "updatedAt": "2026-10-05T12:17:34.832Z"
+      },
+      {
+        "_id": "6ac3955edf4d3c1de35c303d",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+        "permissionId": "recording.files.read",
+        "createdAt": "2026-10-05T12:17:34.832Z",
+        "updatedAt": "2026-10-05T12:17:34.832Z"
+      },
+      {
+        "_id": "6ac3955edf4d3c1de35c303e",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+        "permissionId": "topology.sites.read",
+        "createdAt": "2026-10-05T12:17:34.832Z",
+        "updatedAt": "2026-10-05T12:17:34.832Z"
+      }
+    ],
+    "iam_principal_bindings": [
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de1a",
+        "id": "f5eac9bf-7a1d-487c-b9a8-7463ff15a7fd",
+        "tenantId": "f06-8c48a3cf",
+        "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "createdAt": "2026-10-04T09:42:56.032Z",
+        "principalId": "2bf7da32-babe-461f-970d-a3a1bd31148c",
+        "principalType": "user",
+        "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+        "scope": "site",
+        "scopeId": "owned-site",
+        "updatedAt": "2026-10-04T13:11:35.465Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de1c",
+        "id": "35f15049-98a9-414a-a286-074db1d25804",
+        "tenantId": "f06-8c48a3cf",
+        "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "createdAt": "2026-10-04T09:42:56.079Z",
+        "principalId": "2bf7da32-babe-461f-970d-a3a1bd31148c",
+        "principalType": "user",
+        "roleId": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+        "scope": "global",
+        "updatedAt": "2026-10-04T13:11:35.610Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de1e",
+        "id": "f7b73f9b-1832-42b0-9b1e-0d931819bc38",
+        "tenantId": "f06-8c48a3cf",
+        "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "createdAt": "2026-10-04T09:42:56.121Z",
+        "principalId": "7af2337f-318c-4f24-ac9e-cc6d898e2b6d",
+        "principalType": "user",
+        "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+        "scope": "site",
+        "scopeId": "owned-site",
+        "updatedAt": "2026-10-04T13:11:35.641Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de20",
+        "id": "90bc78aa-7294-407a-a88c-d2ffbcb22167",
+        "tenantId": "f06-8c48a3cf",
+        "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "createdAt": "2026-10-04T09:42:56.177Z",
+        "principalId": "7af2337f-318c-4f24-ac9e-cc6d898e2b6d",
+        "principalType": "user",
+        "roleId": "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+        "scope": "global",
+        "updatedAt": "2026-10-04T13:11:35.673Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de22",
+        "id": "b119a217-55f8-4aaa-8b2e-5e243456d29f",
+        "tenantId": "w06-foreign-26ad8a14",
+        "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "createdAt": "2026-10-04T09:42:56.218Z",
+        "principalId": "bb568480-138b-4adc-a946-bdf1b2e68b0b",
+        "principalType": "user",
+        "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+        "scope": "site",
+        "scopeId": "W06-foreign-site-26ad8a14",
+        "updatedAt": "2026-10-04T13:11:35.706Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de24",
+        "id": "ed120b33-516e-495f-97de-70a03a34b62c",
+        "tenantId": "w06-foreign-26ad8a14",
+        "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "createdAt": "2026-10-04T09:42:56.257Z",
+        "principalId": "bb568480-138b-4adc-a946-bdf1b2e68b0b",
+        "principalType": "user",
+        "roleId": "bcf793e9-abb8-426b-a75e-7f0f88643084",
+        "scope": "global",
+        "updatedAt": "2026-10-04T13:11:35.757Z"
+      }
+    ],
+    "iam_permissions": [
+      {
+        "_id": "6ac0a550dc7de3b2ec05db5e",
+        "key": "forensics.searches.read",
+        "action": "read",
+        "createdAt": "2026-10-03T06:48:48.453Z",
+        "resource": "global_kpis",
+        "service": "analytics",
+        "updatedAt": "2026-10-03T06:48:48.453Z"
+      },
+      {
+        "_id": "6ac0a550dc7de3b2ec05db60",
+        "key": "alerts.stats.read",
+        "action": "read",
+        "createdAt": "2026-10-03T06:48:48.795Z",
+        "resource": "stats",
+        "service": "alerts",
+        "updatedAt": "2026-10-03T06:48:48.795Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a33",
+        "key": "analytics.kpis.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.kpis.read",
+        "resource": "kpis",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a34",
+        "key": "analytics.history.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.history.read",
+        "resource": "history",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a35",
+        "key": "analytics.global_kpis.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.global_kpis.read",
+        "resource": "global_kpis",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a36",
+        "key": "analytics.perimeters.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.perimeters.read",
+        "resource": "perimeters",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a37",
+        "key": "analytics.trends.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.trends.read",
+        "resource": "trends",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a38",
+        "key": "analytics.floor_traffic.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.floor_traffic.read",
+        "resource": "floor_traffic",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a39",
+        "key": "analytics.leaderboards.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.leaderboards.read",
+        "resource": "leaderboards",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a3a",
+        "key": "analytics.hot_cold_zones.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.hot_cold_zones.read",
+        "resource": "hot_cold_zones",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a3b",
+        "key": "analytics.directory.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.directory.read",
+        "resource": "directory",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a3c",
+        "key": "analytics.lnpr.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.lnpr.read",
+        "resource": "lnpr",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a3d",
+        "key": "topology.agents.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for topology.agents.read",
+        "resource": "agents",
+        "service": "topology",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a3e",
+        "key": "topology.zones.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for topology.zones.read",
+        "resource": "zones",
+        "service": "topology",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      }
+    ]
+  },
+  "fixtureRows": {
+    "agents": [
+      {
+        "_id": "6ac38c29d0314ed39fa37a3f",
+        "id": "analytics-golden-26ad8a14-floor-one",
+        "tenantId": "f06-8c48a3cf",
+        "lastSeen": 1791200297178,
+        "name": "analytics-golden-26ad8a14-floor-one",
+        "siteId": "owned-site"
+      },
+      {
+        "_id": "6ac38c29d0314ed39fa37a40",
+        "id": "analytics-golden-26ad8a14-floor-two",
+        "tenantId": "f06-8c48a3cf",
+        "lastSeen": 1791200297178,
+        "name": "analytics-golden-26ad8a14-floor-two",
+        "siteId": "owned-site"
+      }
+    ],
+    "cameras": [
+      {
+        "_id": "6ac38c2960f54b8677dcd2e4",
+        "id": "analytics-golden-26ad8a14-camera-one",
+        "tenantId": "f06-8c48a3cf",
+        "agentId": "analytics-golden-26ad8a14-floor-one",
+        "cameraId": "analytics-golden-26ad8a14-video-one",
+        "siteId": "owned-site",
+        "name": "analytics-golden-26ad8a14-camera-one",
+        "labels": [],
+        "permitted": true,
+        "rtspUrl": "rtsp://fixture.invalid/never-opened",
+        "lnprEnabled": false,
+        "gateControlEnabled": false,
+        "lprFlowRole": "bidirectional",
+        "enabledAiRuleIntents": [
+          "count_zone",
+          "queue_zone",
+          "dwell_zone",
+          "restricted_zone"
+        ]
+      },
+      {
+        "_id": "6ac38c2960f54b8677dcd2e6",
+        "id": "analytics-golden-26ad8a14-camera-two",
+        "tenantId": "f06-8c48a3cf",
+        "agentId": "analytics-golden-26ad8a14-floor-two",
+        "cameraId": "analytics-golden-26ad8a14-video-two",
+        "siteId": "owned-site",
+        "name": "analytics-golden-26ad8a14-camera-two",
+        "labels": [],
+        "permitted": true,
+        "rtspUrl": "rtsp://fixture.invalid/never-opened",
+        "lnprEnabled": false,
+        "gateControlEnabled": false,
+        "lprFlowRole": "bidirectional",
+        "enabledAiRuleIntents": [
+          "count_zone",
+          "queue_zone",
+          "dwell_zone",
+          "restricted_zone"
+        ]
+      },
+      {
+        "_id": "6ac38c2960f54b8677dcd2e8",
+        "id": "analytics-golden-26ad8a14-camera-disabled",
+        "tenantId": "f06-8c48a3cf",
+        "agentId": "analytics-golden-26ad8a14-floor-two",
+        "cameraId": "analytics-golden-26ad8a14-video-disabled",
+        "siteId": "owned-site",
+        "name": "analytics-golden-26ad8a14-camera-disabled",
+        "labels": [],
+        "permitted": false,
+        "rtspUrl": "rtsp://fixture.invalid/never-opened",
+        "lnprEnabled": false,
+        "gateControlEnabled": false,
+        "lprFlowRole": "bidirectional",
+        "enabledAiRuleIntents": [
+          "count_zone",
+          "queue_zone",
+          "dwell_zone",
+          "restricted_zone"
+        ]
+      }
+    ],
+    "camera_calibrations": [
+      {
+        "_id": "6ac38c2ad0314ed39fa37a41",
+        "id": "analytics-golden-26ad8a14-camera-one:calibration:draft",
+        "tenantId": "f06-8c48a3cf",
+        "agentId": "analytics-golden-26ad8a14-floor-one",
+        "cameraId": "analytics-golden-26ad8a14-video-one",
+        "createdAt": "2026-10-05T11:31:27.178Z",
+        "entranceLines": [],
+        "frame": {
+          "sourceFrameId": "analytics-golden-26ad8a14-camera-one:calibration-frame:de98e790-daea-4fa6-b462-11cba0598b58",
+          "streamVariant": "hd_ai",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+        },
+        "ignoreRegions": [],
+        "legacyAlertRuleIds": [
+          "analytics-golden-26ad8a14-golden-queue",
+          "analytics-golden-26ad8a14-golden-dwell",
+          "analytics-golden-26ad8a14-golden-restricted"
+        ],
+        "perimeterPolygons": [
+          {
+            "id": "golden-count",
+            "name": "golden-count",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.05,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-count",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          },
+          {
+            "id": "golden-queue",
+            "name": "golden-queue",
+            "enabled": true,
+            "areaType": "queue",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.25,
+                "y": 0.1
+              },
+              {
+                "x": 0.4,
+                "y": 0.1
+              },
+              {
+                "x": 0.4,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-queue",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "queue_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          },
+          {
+            "id": "golden-dwell",
+            "name": "golden-dwell",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.45,
+                "y": 0.1
+              },
+              {
+                "x": 0.6000000000000001,
+                "y": 0.1
+              },
+              {
+                "x": 0.6000000000000001,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-dwell",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "dwell_zone",
+              "objectClass": "person"
+            }
+          },
+          {
+            "id": "golden-restricted",
+            "name": "golden-restricted",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.6500000000000001,
+                "y": 0.1
+              },
+              {
+                "x": 0.8,
+                "y": 0.1
+              },
+              {
+                "x": 0.8,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-restricted",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "restricted_zone",
+              "objectClass": "person"
+            }
+          },
+          {
+            "id": "analytics-golden-26ad8a14-no-observation",
+            "name": "analytics-golden-26ad8a14-no-observation",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.1,
+                "y": 0.6
+              },
+              {
+                "x": 0.3,
+                "y": 0.6
+              },
+              {
+                "x": 0.3,
+                "y": 0.8
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-no-observation-rule",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "registryId": "analytics-golden-26ad8a14-camera-one",
+        "schemaVersion": "1",
+        "siteId": "owned-site",
+        "status": "draft",
+        "updatedAt": "2026-10-05T11:31:37.178Z",
+        "validationErrors": [],
+        "lastPublishedDraftUpdatedAt": "2026-10-05T11:31:37.178Z",
+        "lastPublishedRequestId": "analytics-golden-26ad8a14-publish-0-2"
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a42",
+        "id": "analytics-golden-26ad8a14-camera-one:calibration:v1",
+        "tenantId": "f06-8c48a3cf",
+        "agentId": "analytics-golden-26ad8a14-floor-one",
+        "calibrationVersion": 1,
+        "cameraId": "analytics-golden-26ad8a14-video-one",
+        "createdAt": "2026-10-05T11:31:37.178Z",
+        "entranceLines": [],
+        "frame": {
+          "sourceFrameId": "analytics-golden-26ad8a14-camera-one:calibration-frame:de98e790-daea-4fa6-b462-11cba0598b58",
+          "streamVariant": "hd_ai",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+        },
+        "ignoreRegions": [],
+        "legacyAlertRuleIds": [
+          "analytics-golden-26ad8a14-golden-queue",
+          "analytics-golden-26ad8a14-golden-dwell",
+          "analytics-golden-26ad8a14-golden-restricted"
+        ],
+        "perimeterPolygons": [
+          {
+            "id": "golden-count",
+            "name": "golden-count",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.05,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-count",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          },
+          {
+            "id": "golden-queue",
+            "name": "golden-queue",
+            "enabled": true,
+            "areaType": "queue",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.25,
+                "y": 0.1
+              },
+              {
+                "x": 0.4,
+                "y": 0.1
+              },
+              {
+                "x": 0.4,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-queue",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "queue_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          },
+          {
+            "id": "golden-dwell",
+            "name": "golden-dwell",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.45,
+                "y": 0.1
+              },
+              {
+                "x": 0.6000000000000001,
+                "y": 0.1
+              },
+              {
+                "x": 0.6000000000000001,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-dwell",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "dwell_zone",
+              "objectClass": "person"
+            }
+          },
+          {
+            "id": "golden-restricted",
+            "name": "golden-restricted",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.6500000000000001,
+                "y": 0.1
+              },
+              {
+                "x": 0.8,
+                "y": 0.1
+              },
+              {
+                "x": 0.8,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-restricted",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "restricted_zone",
+              "objectClass": "person"
+            }
+          },
+          {
+            "id": "analytics-golden-26ad8a14-no-observation",
+            "name": "analytics-golden-26ad8a14-no-observation",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.1,
+                "y": 0.6
+              },
+              {
+                "x": 0.3,
+                "y": 0.6
+              },
+              {
+                "x": 0.3,
+                "y": 0.8
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-no-observation-rule",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "publicationResult": {
+          "schemaVersion": "1",
+          "id": "analytics-golden-26ad8a14-camera-one:calibration:v1",
+          "tenantId": "f06-8c48a3cf",
+          "registryId": "analytics-golden-26ad8a14-camera-one",
+          "cameraId": "analytics-golden-26ad8a14-video-one",
+          "agentId": "analytics-golden-26ad8a14-floor-one",
+          "siteId": "owned-site",
+          "status": "published",
+          "calibrationVersion": 1,
+          "frame": {
+            "sourceFrameId": "analytics-golden-26ad8a14-camera-one:calibration-frame:de98e790-daea-4fa6-b462-11cba0598b58",
+            "streamVariant": "hd_ai",
+            "width": 640,
+            "height": 360,
+            "rotationDegrees": 0,
+            "mirrored": false,
+            "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+          },
+          "entranceLines": [],
+          "perimeterPolygons": [
+            {
+              "id": "golden-count",
+              "name": "golden-count",
+              "enabled": true,
+              "areaType": "perimeter",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.05,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.2,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.2,
+                  "y": 0.3
+                }
+              ],
+              "rule": {
+                "ruleId": "analytics-golden-26ad8a14-golden-count",
+                "intent": "count_zone",
+                "objectClass": "person",
+                "countBehavior": "count_latest"
+              }
+            },
+            {
+              "id": "golden-queue",
+              "name": "golden-queue",
+              "enabled": true,
+              "areaType": "queue",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.25,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.4,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.4,
+                  "y": 0.3
+                }
+              ],
+              "rule": {
+                "ruleId": "analytics-golden-26ad8a14-golden-queue",
+                "alertTypeKey": "analytics-golden-26ad8a14-custom",
+                "intent": "queue_zone",
+                "objectClass": "person",
+                "countBehavior": "count_latest"
+              }
+            },
+            {
+              "id": "golden-dwell",
+              "name": "golden-dwell",
+              "enabled": true,
+              "areaType": "perimeter",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.45,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.6000000000000001,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.6000000000000001,
+                  "y": 0.3
+                }
+              ],
+              "rule": {
+                "ruleId": "analytics-golden-26ad8a14-golden-dwell",
+                "alertTypeKey": "analytics-golden-26ad8a14-custom",
+                "intent": "dwell_zone",
+                "objectClass": "person"
+              }
+            },
+            {
+              "id": "golden-restricted",
+              "name": "golden-restricted",
+              "enabled": true,
+              "areaType": "perimeter",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.6500000000000001,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.8,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.8,
+                  "y": 0.3
+                }
+              ],
+              "rule": {
+                "ruleId": "analytics-golden-26ad8a14-golden-restricted",
+                "alertTypeKey": "analytics-golden-26ad8a14-custom",
+                "intent": "restricted_zone",
+                "objectClass": "person"
+              }
+            },
+            {
+              "id": "analytics-golden-26ad8a14-no-observation",
+              "name": "analytics-golden-26ad8a14-no-observation",
+              "enabled": true,
+              "areaType": "perimeter",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.1,
+                  "y": 0.6
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.6
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.8
+                }
+              ],
+              "rule": {
+                "ruleId": "analytics-golden-26ad8a14-no-observation-rule",
+                "intent": "count_zone",
+                "objectClass": "person",
+                "countBehavior": "count_latest"
+              }
+            }
+          ],
+          "ignoreRegions": [],
+          "validationErrors": [],
+          "audit": {
+            "createdAt": "2026-10-05T11:31:37.178Z",
+            "updatedAt": "2026-10-05T11:31:37.178Z",
+            "publishedAt": "2026-10-05T11:31:37.178Z"
+          }
+        },
+        "publishedAt": "2026-10-05T11:31:37.178Z",
+        "registryId": "analytics-golden-26ad8a14-camera-one",
+        "reviewedPublication": {
+          "publishRequestId": "analytics-golden-26ad8a14-publish-0-1",
+          "expectedDraftUpdatedAt": "2026-10-05T11:31:27.178Z",
+          "changeReason": ""
+        },
+        "schemaVersion": "1",
+        "siteId": "owned-site",
+        "status": "published",
+        "updatedAt": "2026-10-05T11:31:37.178Z",
+        "validationErrors": []
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a43",
+        "id": "analytics-golden-26ad8a14-camera-one:calibration:v2",
+        "tenantId": "f06-8c48a3cf",
+        "agentId": "analytics-golden-26ad8a14-floor-one",
+        "calibrationVersion": 2,
+        "cameraId": "analytics-golden-26ad8a14-video-one",
+        "createdAt": "2026-10-05T11:31:47.178Z",
+        "entranceLines": [],
+        "frame": {
+          "sourceFrameId": "analytics-golden-26ad8a14-camera-one:calibration-frame:de98e790-daea-4fa6-b462-11cba0598b58",
+          "streamVariant": "hd_ai",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+        },
+        "ignoreRegions": [],
+        "legacyAlertRuleIds": [
+          "analytics-golden-26ad8a14-golden-queue",
+          "analytics-golden-26ad8a14-golden-dwell",
+          "analytics-golden-26ad8a14-golden-restricted"
+        ],
+        "perimeterPolygons": [
+          {
+            "id": "golden-count",
+            "name": "golden-count",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.05,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-count",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          },
+          {
+            "id": "golden-queue",
+            "name": "golden-queue",
+            "enabled": true,
+            "areaType": "queue",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.25,
+                "y": 0.1
+              },
+              {
+                "x": 0.4,
+                "y": 0.1
+              },
+              {
+                "x": 0.4,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-queue",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "queue_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          },
+          {
+            "id": "golden-dwell",
+            "name": "golden-dwell",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.45,
+                "y": 0.1
+              },
+              {
+                "x": 0.6000000000000001,
+                "y": 0.1
+              },
+              {
+                "x": 0.6000000000000001,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-dwell",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "dwell_zone",
+              "objectClass": "person"
+            }
+          },
+          {
+            "id": "golden-restricted",
+            "name": "golden-restricted",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.6500000000000001,
+                "y": 0.1
+              },
+              {
+                "x": 0.8,
+                "y": 0.1
+              },
+              {
+                "x": 0.8,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-restricted",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "restricted_zone",
+              "objectClass": "person"
+            }
+          },
+          {
+            "id": "analytics-golden-26ad8a14-no-observation",
+            "name": "analytics-golden-26ad8a14-no-observation",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.1,
+                "y": 0.6
+              },
+              {
+                "x": 0.3,
+                "y": 0.6
+              },
+              {
+                "x": 0.3,
+                "y": 0.8
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-no-observation-rule",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "publicationResult": {
+          "schemaVersion": "1",
+          "id": "analytics-golden-26ad8a14-camera-one:calibration:v2",
+          "tenantId": "f06-8c48a3cf",
+          "registryId": "analytics-golden-26ad8a14-camera-one",
+          "cameraId": "analytics-golden-26ad8a14-video-one",
+          "agentId": "analytics-golden-26ad8a14-floor-one",
+          "siteId": "owned-site",
+          "status": "published",
+          "calibrationVersion": 2,
+          "frame": {
+            "sourceFrameId": "analytics-golden-26ad8a14-camera-one:calibration-frame:de98e790-daea-4fa6-b462-11cba0598b58",
+            "streamVariant": "hd_ai",
+            "width": 640,
+            "height": 360,
+            "rotationDegrees": 0,
+            "mirrored": false,
+            "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+          },
+          "entranceLines": [],
+          "perimeterPolygons": [
+            {
+              "id": "golden-count",
+              "name": "golden-count",
+              "enabled": true,
+              "areaType": "perimeter",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.05,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.2,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.2,
+                  "y": 0.3
+                }
+              ],
+              "rule": {
+                "ruleId": "analytics-golden-26ad8a14-golden-count",
+                "intent": "count_zone",
+                "objectClass": "person",
+                "countBehavior": "count_latest"
+              }
+            },
+            {
+              "id": "golden-queue",
+              "name": "golden-queue",
+              "enabled": true,
+              "areaType": "queue",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.25,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.4,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.4,
+                  "y": 0.3
+                }
+              ],
+              "rule": {
+                "ruleId": "analytics-golden-26ad8a14-golden-queue",
+                "alertTypeKey": "analytics-golden-26ad8a14-custom",
+                "intent": "queue_zone",
+                "objectClass": "person",
+                "countBehavior": "count_latest"
+              }
+            },
+            {
+              "id": "golden-dwell",
+              "name": "golden-dwell",
+              "enabled": true,
+              "areaType": "perimeter",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.45,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.6000000000000001,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.6000000000000001,
+                  "y": 0.3
+                }
+              ],
+              "rule": {
+                "ruleId": "analytics-golden-26ad8a14-golden-dwell",
+                "alertTypeKey": "analytics-golden-26ad8a14-custom",
+                "intent": "dwell_zone",
+                "objectClass": "person"
+              }
+            },
+            {
+              "id": "golden-restricted",
+              "name": "golden-restricted",
+              "enabled": true,
+              "areaType": "perimeter",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.6500000000000001,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.8,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.8,
+                  "y": 0.3
+                }
+              ],
+              "rule": {
+                "ruleId": "analytics-golden-26ad8a14-golden-restricted",
+                "alertTypeKey": "analytics-golden-26ad8a14-custom",
+                "intent": "restricted_zone",
+                "objectClass": "person"
+              }
+            },
+            {
+              "id": "analytics-golden-26ad8a14-no-observation",
+              "name": "analytics-golden-26ad8a14-no-observation",
+              "enabled": true,
+              "areaType": "perimeter",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.1,
+                  "y": 0.6
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.6
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.8
+                }
+              ],
+              "rule": {
+                "ruleId": "analytics-golden-26ad8a14-no-observation-rule",
+                "intent": "count_zone",
+                "objectClass": "person",
+                "countBehavior": "count_latest"
+              }
+            }
+          ],
+          "ignoreRegions": [],
+          "validationErrors": [],
+          "audit": {
+            "createdAt": "2026-10-05T11:31:47.178Z",
+            "updatedAt": "2026-10-05T11:31:47.178Z",
+            "publishedAt": "2026-10-05T11:31:47.178Z"
+          }
+        },
+        "publishedAt": "2026-10-05T11:31:47.178Z",
+        "registryId": "analytics-golden-26ad8a14-camera-one",
+        "reviewedPublication": {
+          "publishRequestId": "analytics-golden-26ad8a14-publish-0-2",
+          "expectedDraftUpdatedAt": "2026-10-05T11:31:37.178Z",
+          "changeReason": ""
+        },
+        "schemaVersion": "1",
+        "siteId": "owned-site",
+        "status": "published",
+        "updatedAt": "2026-10-05T11:31:47.178Z",
+        "validationErrors": []
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a45",
+        "id": "analytics-golden-26ad8a14-camera-two:calibration:draft",
+        "tenantId": "f06-8c48a3cf",
+        "agentId": "analytics-golden-26ad8a14-floor-two",
+        "cameraId": "analytics-golden-26ad8a14-video-two",
+        "createdAt": "2026-10-05T11:31:27.178Z",
+        "entranceLines": [],
+        "frame": {
+          "sourceFrameId": "analytics-golden-26ad8a14-camera-two:calibration-frame:35b4d248-ed82-4316-a0f7-a0ef0377b90a",
+          "streamVariant": "hd_ai",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+        },
+        "ignoreRegions": [],
+        "legacyAlertRuleIds": [],
+        "perimeterPolygons": [
+          {
+            "id": "golden-count-two",
+            "name": "golden-count-two",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.05,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-count-two",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "registryId": "analytics-golden-26ad8a14-camera-two",
+        "schemaVersion": "1",
+        "siteId": "owned-site",
+        "status": "draft",
+        "updatedAt": "2026-10-05T11:31:27.178Z",
+        "validationErrors": [],
+        "lastPublishedDraftUpdatedAt": "2026-10-05T11:31:27.178Z",
+        "lastPublishedRequestId": "analytics-golden-26ad8a14-publish-1-1"
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a46",
+        "id": "analytics-golden-26ad8a14-camera-two:calibration:v1",
+        "tenantId": "f06-8c48a3cf",
+        "agentId": "analytics-golden-26ad8a14-floor-two",
+        "calibrationVersion": 1,
+        "cameraId": "analytics-golden-26ad8a14-video-two",
+        "createdAt": "2026-10-05T11:31:37.178Z",
+        "entranceLines": [],
+        "frame": {
+          "sourceFrameId": "analytics-golden-26ad8a14-camera-two:calibration-frame:35b4d248-ed82-4316-a0f7-a0ef0377b90a",
+          "streamVariant": "hd_ai",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+        },
+        "ignoreRegions": [],
+        "legacyAlertRuleIds": [],
+        "perimeterPolygons": [
+          {
+            "id": "golden-count-two",
+            "name": "golden-count-two",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.05,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-count-two",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "publicationResult": {
+          "schemaVersion": "1",
+          "id": "analytics-golden-26ad8a14-camera-two:calibration:v1",
+          "tenantId": "f06-8c48a3cf",
+          "registryId": "analytics-golden-26ad8a14-camera-two",
+          "cameraId": "analytics-golden-26ad8a14-video-two",
+          "agentId": "analytics-golden-26ad8a14-floor-two",
+          "siteId": "owned-site",
+          "status": "published",
+          "calibrationVersion": 1,
+          "frame": {
+            "sourceFrameId": "analytics-golden-26ad8a14-camera-two:calibration-frame:35b4d248-ed82-4316-a0f7-a0ef0377b90a",
+            "streamVariant": "hd_ai",
+            "width": 640,
+            "height": 360,
+            "rotationDegrees": 0,
+            "mirrored": false,
+            "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+          },
+          "entranceLines": [],
+          "perimeterPolygons": [
+            {
+              "id": "golden-count-two",
+              "name": "golden-count-two",
+              "enabled": true,
+              "areaType": "perimeter",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.05,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.2,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.2,
+                  "y": 0.3
+                }
+              ],
+              "rule": {
+                "ruleId": "analytics-golden-26ad8a14-golden-count-two",
+                "intent": "count_zone",
+                "objectClass": "person",
+                "countBehavior": "count_latest"
+              }
+            }
+          ],
+          "ignoreRegions": [],
+          "validationErrors": [],
+          "audit": {
+            "createdAt": "2026-10-05T11:31:37.178Z",
+            "updatedAt": "2026-10-05T11:31:37.178Z",
+            "publishedAt": "2026-10-05T11:31:37.178Z"
+          }
+        },
+        "publishedAt": "2026-10-05T11:31:37.178Z",
+        "registryId": "analytics-golden-26ad8a14-camera-two",
+        "reviewedPublication": {
+          "publishRequestId": "analytics-golden-26ad8a14-publish-1-1",
+          "expectedDraftUpdatedAt": "2026-10-05T11:31:27.178Z",
+          "changeReason": ""
+        },
+        "schemaVersion": "1",
+        "siteId": "owned-site",
+        "status": "published",
+        "updatedAt": "2026-10-05T11:31:37.178Z",
+        "validationErrors": []
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a48",
+        "id": "analytics-golden-26ad8a14-camera-disabled:calibration:draft",
+        "tenantId": "f06-8c48a3cf",
+        "agentId": "analytics-golden-26ad8a14-floor-two",
+        "cameraId": "analytics-golden-26ad8a14-video-disabled",
+        "createdAt": "2026-10-05T11:31:27.178Z",
+        "entranceLines": [],
+        "frame": {
+          "sourceFrameId": "analytics-golden-26ad8a14-camera-disabled:calibration-frame:89cd8558-394a-465a-8cec-dbc61f95f2db",
+          "streamVariant": "hd_ai",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+        },
+        "ignoreRegions": [],
+        "legacyAlertRuleIds": [],
+        "perimeterPolygons": [
+          {
+            "id": "golden-count-two",
+            "name": "golden-count-two",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.05,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-count-two",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "registryId": "analytics-golden-26ad8a14-camera-disabled",
+        "schemaVersion": "1",
+        "siteId": "owned-site",
+        "status": "draft",
+        "updatedAt": "2026-10-05T11:31:27.178Z",
+        "validationErrors": [],
+        "lastPublishedDraftUpdatedAt": "2026-10-05T11:31:27.178Z",
+        "lastPublishedRequestId": "analytics-golden-26ad8a14-publish-2-1"
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a49",
+        "id": "analytics-golden-26ad8a14-camera-disabled:calibration:v1",
+        "tenantId": "f06-8c48a3cf",
+        "agentId": "analytics-golden-26ad8a14-floor-two",
+        "calibrationVersion": 1,
+        "cameraId": "analytics-golden-26ad8a14-video-disabled",
+        "createdAt": "2026-10-05T11:31:37.178Z",
+        "entranceLines": [],
+        "frame": {
+          "sourceFrameId": "analytics-golden-26ad8a14-camera-disabled:calibration-frame:89cd8558-394a-465a-8cec-dbc61f95f2db",
+          "streamVariant": "hd_ai",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+        },
+        "ignoreRegions": [],
+        "legacyAlertRuleIds": [],
+        "perimeterPolygons": [
+          {
+            "id": "golden-count-two",
+            "name": "golden-count-two",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.05,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-count-two",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "publicationResult": {
+          "schemaVersion": "1",
+          "id": "analytics-golden-26ad8a14-camera-disabled:calibration:v1",
+          "tenantId": "f06-8c48a3cf",
+          "registryId": "analytics-golden-26ad8a14-camera-disabled",
+          "cameraId": "analytics-golden-26ad8a14-video-disabled",
+          "agentId": "analytics-golden-26ad8a14-floor-two",
+          "siteId": "owned-site",
+          "status": "published",
+          "calibrationVersion": 1,
+          "frame": {
+            "sourceFrameId": "analytics-golden-26ad8a14-camera-disabled:calibration-frame:89cd8558-394a-465a-8cec-dbc61f95f2db",
+            "streamVariant": "hd_ai",
+            "width": 640,
+            "height": 360,
+            "rotationDegrees": 0,
+            "mirrored": false,
+            "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+          },
+          "entranceLines": [],
+          "perimeterPolygons": [
+            {
+              "id": "golden-count-two",
+              "name": "golden-count-two",
+              "enabled": true,
+              "areaType": "perimeter",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.05,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.2,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.2,
+                  "y": 0.3
+                }
+              ],
+              "rule": {
+                "ruleId": "analytics-golden-26ad8a14-golden-count-two",
+                "intent": "count_zone",
+                "objectClass": "person",
+                "countBehavior": "count_latest"
+              }
+            }
+          ],
+          "ignoreRegions": [],
+          "validationErrors": [],
+          "audit": {
+            "createdAt": "2026-10-05T11:31:37.178Z",
+            "updatedAt": "2026-10-05T11:31:37.178Z",
+            "publishedAt": "2026-10-05T11:31:37.178Z"
+          }
+        },
+        "publishedAt": "2026-10-05T11:31:37.178Z",
+        "registryId": "analytics-golden-26ad8a14-camera-disabled",
+        "reviewedPublication": {
+          "publishRequestId": "analytics-golden-26ad8a14-publish-2-1",
+          "expectedDraftUpdatedAt": "2026-10-05T11:31:27.178Z",
+          "changeReason": ""
+        },
+        "schemaVersion": "1",
+        "siteId": "owned-site",
+        "status": "published",
+        "updatedAt": "2026-10-05T11:31:37.178Z",
+        "validationErrors": []
+      }
+    ],
+    "perimeters": [
+      {
+        "_id": "6ac38c2ad0314ed39fa37a4c",
+        "id": "ai:analytics-golden-26ad8a14-camera-one:golden-count:1:person:count_zone",
+        "tenantId": "f06-8c48a3cf",
+        "slug": "analytics-golden-26ad8a14-golden-count",
+        "label": "count zone analytics-golden-26ad8a14-golden-count",
+        "count": 11,
+        "type": "perimeter",
+        "cameraId": "analytics-golden-26ad8a14-camera-one",
+        "agentId": "analytics-golden-26ad8a14-floor-one",
+        "siteId": "owned-site",
+        "zoneId": null,
+        "zoneName": null,
+        "ts": 1791200295178,
+        "is_mall_entry": false,
+        "is_floor_entry": false,
+        "is_stall": false,
+        "is_stall_entry": false,
+        "is_passage": false,
+        "category": "common",
+        "registryId": "analytics-golden-26ad8a14-camera-one",
+        "calibrationVersion": 1,
+        "topologyCursor": "2",
+        "polygonId": "golden-count",
+        "polygonCalibrationId": "golden-count",
+        "lineId": null,
+        "lineCalibrationId": null,
+        "sourceEventId": "analytics-golden-26ad8a14-measurement-0",
+        "eventId": "analytics-golden-26ad8a14-measurement-0",
+        "aiRuleIntent": "count_zone",
+        "aiRuleId": "analytics-golden-26ad8a14-golden-count",
+        "aiRuleGeometryId": "golden-count",
+        "criteriaHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "occupancy": 11,
+        "subjectCount": 11,
+        "objectClass": "person",
+        "latestCount": 11,
+        "lastUpdated": 1791200295178,
+        "observationConflict": false,
+        "updatedAt": "2026-10-05T11:38:18.691Z"
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a4e",
+        "id": "ai:analytics-golden-26ad8a14-camera-one:golden-count:2:person:count_zone",
+        "tenantId": "f06-8c48a3cf",
+        "slug": "analytics-golden-26ad8a14-golden-count",
+        "label": "count zone analytics-golden-26ad8a14-golden-count",
+        "count": 17,
+        "type": "perimeter",
+        "cameraId": "analytics-golden-26ad8a14-camera-one",
+        "agentId": "analytics-golden-26ad8a14-floor-one",
+        "siteId": "owned-site",
+        "zoneId": null,
+        "zoneName": null,
+        "ts": 1791200296178,
+        "is_mall_entry": false,
+        "is_floor_entry": false,
+        "is_stall": false,
+        "is_stall_entry": false,
+        "is_passage": false,
+        "category": "common",
+        "registryId": "analytics-golden-26ad8a14-camera-one",
+        "calibrationVersion": 2,
+        "topologyCursor": "2",
+        "polygonId": "golden-count",
+        "polygonCalibrationId": "golden-count",
+        "lineId": null,
+        "lineCalibrationId": null,
+        "sourceEventId": "analytics-golden-26ad8a14-measurement-1",
+        "eventId": "analytics-golden-26ad8a14-measurement-1",
+        "aiRuleIntent": "count_zone",
+        "aiRuleId": "analytics-golden-26ad8a14-golden-count",
+        "aiRuleGeometryId": "golden-count",
+        "criteriaHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "occupancy": 17,
+        "subjectCount": 17,
+        "objectClass": "person",
+        "latestCount": 17,
+        "lastUpdated": 1791200296178,
+        "observationConflict": false,
+        "updatedAt": "2026-10-05T11:38:18.759Z"
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a50",
+        "id": "ai:analytics-golden-26ad8a14-camera-one:golden-queue:2:person:queue_zone",
+        "tenantId": "f06-8c48a3cf",
+        "slug": "analytics-golden-26ad8a14-golden-queue",
+        "label": "queue zone analytics-golden-26ad8a14-golden-queue",
+        "count": 8,
+        "type": "perimeter",
+        "cameraId": "analytics-golden-26ad8a14-camera-one",
+        "agentId": "analytics-golden-26ad8a14-floor-one",
+        "siteId": "owned-site",
+        "zoneId": null,
+        "zoneName": null,
+        "ts": 1791200296178,
+        "is_mall_entry": false,
+        "is_floor_entry": false,
+        "is_stall": false,
+        "is_stall_entry": false,
+        "is_passage": true,
+        "category": "common",
+        "registryId": "analytics-golden-26ad8a14-camera-one",
+        "calibrationVersion": 2,
+        "topologyCursor": "2",
+        "polygonId": "golden-queue",
+        "polygonCalibrationId": "golden-queue",
+        "lineId": null,
+        "lineCalibrationId": null,
+        "sourceEventId": "analytics-golden-26ad8a14-measurement-2",
+        "eventId": "analytics-golden-26ad8a14-measurement-2",
+        "aiRuleIntent": "queue_zone",
+        "aiRuleId": "analytics-golden-26ad8a14-golden-queue",
+        "aiRuleGeometryId": "golden-queue",
+        "criteriaHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "queueDepth": 8,
+        "occupancy": 23,
+        "subjectCount": 23,
+        "objectClass": "person",
+        "latestCount": 8,
+        "lastUpdated": 1791200296178,
+        "observationConflict": false,
+        "updatedAt": "2026-10-05T11:38:18.798Z"
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a52",
+        "id": "ai:analytics-golden-26ad8a14-camera-one:golden-dwell:2:person:dwell_zone",
+        "tenantId": "f06-8c48a3cf",
+        "slug": "analytics-golden-26ad8a14-golden-dwell",
+        "label": "dwell zone analytics-golden-26ad8a14-golden-dwell",
+        "count": 3,
+        "type": "perimeter",
+        "cameraId": "analytics-golden-26ad8a14-camera-one",
+        "agentId": "analytics-golden-26ad8a14-floor-one",
+        "siteId": "owned-site",
+        "zoneId": null,
+        "zoneName": null,
+        "ts": 1791200296178,
+        "is_mall_entry": false,
+        "is_floor_entry": false,
+        "is_stall": false,
+        "is_stall_entry": false,
+        "is_passage": true,
+        "category": "common",
+        "registryId": "analytics-golden-26ad8a14-camera-one",
+        "calibrationVersion": 2,
+        "topologyCursor": "2",
+        "polygonId": "golden-dwell",
+        "polygonCalibrationId": "golden-dwell",
+        "lineId": null,
+        "lineCalibrationId": null,
+        "sourceEventId": "analytics-golden-26ad8a14-measurement-3",
+        "eventId": "analytics-golden-26ad8a14-measurement-3",
+        "aiRuleIntent": "dwell_zone",
+        "aiRuleId": "analytics-golden-26ad8a14-golden-dwell",
+        "aiRuleGeometryId": "golden-dwell",
+        "criteriaHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "subjectCount": 3,
+        "dwellSeconds": 90,
+        "objectClass": "person",
+        "latestCount": 3,
+        "lastUpdated": 1791200296178,
+        "observationConflict": false,
+        "updatedAt": "2026-10-05T11:38:18.830Z"
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a54",
+        "id": "ai:analytics-golden-26ad8a14-camera-one:golden-restricted:2:person:restricted_zone",
+        "tenantId": "f06-8c48a3cf",
+        "slug": "analytics-golden-26ad8a14-golden-restricted",
+        "label": "restricted zone analytics-golden-26ad8a14-golden-restricted",
+        "count": 4,
+        "type": "perimeter",
+        "cameraId": "analytics-golden-26ad8a14-camera-one",
+        "agentId": "analytics-golden-26ad8a14-floor-one",
+        "siteId": "owned-site",
+        "zoneId": null,
+        "zoneName": null,
+        "ts": 1791200296178,
+        "is_mall_entry": false,
+        "is_floor_entry": false,
+        "is_stall": false,
+        "is_stall_entry": false,
+        "is_passage": false,
+        "category": "common",
+        "registryId": "analytics-golden-26ad8a14-camera-one",
+        "calibrationVersion": 2,
+        "topologyCursor": "2",
+        "polygonId": "golden-restricted",
+        "polygonCalibrationId": "golden-restricted",
+        "lineId": null,
+        "lineCalibrationId": null,
+        "sourceEventId": "analytics-golden-26ad8a14-measurement-4",
+        "eventId": "analytics-golden-26ad8a14-measurement-4",
+        "aiRuleIntent": "restricted_zone",
+        "aiRuleId": "analytics-golden-26ad8a14-golden-restricted",
+        "aiRuleGeometryId": "golden-restricted",
+        "criteriaHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "occupancy": 4,
+        "subjectCount": 4,
+        "dwellSeconds": 15,
+        "objectClass": "person",
+        "latestCount": 4,
+        "lastUpdated": 1791200296178,
+        "observationConflict": false,
+        "updatedAt": "2026-10-05T11:38:18.860Z"
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a56",
+        "id": "ai:analytics-golden-26ad8a14-camera-two:golden-count-two:1:person:count_zone",
+        "tenantId": "f06-8c48a3cf",
+        "slug": "analytics-golden-26ad8a14-golden-count-two",
+        "label": "count zone analytics-golden-26ad8a14-golden-count-two",
+        "count": 5,
+        "type": "perimeter",
+        "cameraId": "analytics-golden-26ad8a14-camera-two",
+        "agentId": "analytics-golden-26ad8a14-floor-two",
+        "siteId": "owned-site",
+        "zoneId": null,
+        "zoneName": null,
+        "ts": 1791200296178,
+        "is_mall_entry": false,
+        "is_floor_entry": false,
+        "is_stall": false,
+        "is_stall_entry": false,
+        "is_passage": false,
+        "category": "common",
+        "registryId": "analytics-golden-26ad8a14-camera-two",
+        "calibrationVersion": 1,
+        "topologyCursor": "3",
+        "polygonId": "golden-count-two",
+        "polygonCalibrationId": "golden-count-two",
+        "lineId": null,
+        "lineCalibrationId": null,
+        "sourceEventId": "analytics-golden-26ad8a14-measurement-5",
+        "eventId": "analytics-golden-26ad8a14-measurement-5",
+        "aiRuleIntent": "count_zone",
+        "aiRuleId": "analytics-golden-26ad8a14-golden-count-two",
+        "aiRuleGeometryId": "golden-count-two",
+        "criteriaHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "occupancy": 5,
+        "subjectCount": 5,
+        "objectClass": "person",
+        "latestCount": 5,
+        "lastUpdated": 1791200296178,
+        "observationConflict": false,
+        "updatedAt": "2026-10-05T11:38:18.884Z"
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a58",
+        "id": "ai:analytics-golden-26ad8a14-camera-disabled:golden-count-two:1:person:count_zone",
+        "tenantId": "f06-8c48a3cf",
+        "slug": "analytics-golden-26ad8a14-golden-count-two",
+        "label": "count zone analytics-golden-26ad8a14-golden-count-two",
+        "count": 99,
+        "type": "perimeter",
+        "cameraId": "analytics-golden-26ad8a14-camera-disabled",
+        "agentId": "analytics-golden-26ad8a14-floor-two",
+        "siteId": "owned-site",
+        "zoneId": null,
+        "zoneName": null,
+        "ts": 1791200296178,
+        "is_mall_entry": false,
+        "is_floor_entry": false,
+        "is_stall": false,
+        "is_stall_entry": false,
+        "is_passage": false,
+        "category": "common",
+        "registryId": "analytics-golden-26ad8a14-camera-disabled",
+        "calibrationVersion": 1,
+        "topologyCursor": "4",
+        "polygonId": "golden-count-two",
+        "polygonCalibrationId": "golden-count-two",
+        "lineId": null,
+        "lineCalibrationId": null,
+        "sourceEventId": "analytics-golden-26ad8a14-measurement-6",
+        "eventId": "analytics-golden-26ad8a14-measurement-6",
+        "aiRuleIntent": "count_zone",
+        "aiRuleId": "analytics-golden-26ad8a14-golden-count-two",
+        "aiRuleGeometryId": "golden-count-two",
+        "criteriaHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "occupancy": 99,
+        "subjectCount": 99,
+        "objectClass": "person",
+        "latestCount": 99,
+        "lastUpdated": 1791200296178,
+        "observationConflict": false,
+        "updatedAt": "2026-10-05T11:38:18.899Z"
+      }
+    ],
+    "perimeter_events": [
+      {
+        "_id": "6ac38c2a60f54b8677dcd376",
+        "siteId": "owned-site",
+        "tenantId": "f06-8c48a3cf",
+        "perimeterId": "analytics-golden-26ad8a14-camera-one_f1",
+        "slug": "golden_hot",
+        "type": "footfall",
+        "agentId": "analytics-golden-26ad8a14-floor-one",
+        "cameraId": "analytics-golden-26ad8a14-camera-one",
+        "count": 15,
+        "countIn": 12,
+        "countOut": 3,
+        "totalIn": 12,
+        "totalOut": 3,
+        "ts": 1791200296178,
+        "tsDate": "2026-10-05T11:38:16.178Z"
+      },
+      {
+        "_id": "6ac38c2a60f54b8677dcd377",
+        "siteId": "owned-site",
+        "tenantId": "f06-8c48a3cf",
+        "perimeterId": "analytics-golden-26ad8a14-camera-one_f2",
+        "slug": "golden_cold",
+        "type": "footfall",
+        "agentId": "analytics-golden-26ad8a14-floor-one",
+        "cameraId": "analytics-golden-26ad8a14-camera-one",
+        "count": 3,
+        "countIn": 2,
+        "countOut": 1,
+        "totalIn": 2,
+        "totalOut": 1,
+        "ts": 1791200296178,
+        "tsDate": "2026-10-05T11:38:16.178Z"
+      }
+    ],
+    "lpr_vehicle_policies": [
+      {
+        "_id": "6ac38c2bd0314ed39fa37a5c",
+        "id": "analytics-golden-26ad8a14-policy-0",
+        "tenantId": "f06-8c48a3cf",
+        "alertOnDetection": false,
+        "automateGateAccess": false,
+        "enabled": true,
+        "mode": "log_only",
+        "normalizedPlateText": "GOLDPOL0",
+        "notes": "Controlled local Analytics input",
+        "plateText": "GOLDPOL0",
+        "restrictEntry": false
+      },
+      {
+        "_id": "6ac38c2bd0314ed39fa37a5f",
+        "id": "analytics-golden-26ad8a14-policy-1",
+        "tenantId": "f06-8c48a3cf",
+        "alertOnDetection": true,
+        "alertTypeKey": "lpr_monitored_vehicle",
+        "automateGateAccess": false,
+        "enabled": true,
+        "mode": "monitor",
+        "normalizedPlateText": "GOLDPOL1",
+        "notes": "Controlled local Analytics input",
+        "plateText": "GOLDPOL1",
+        "restrictEntry": false
+      },
+      {
+        "_id": "6ac38c2bd0314ed39fa37a62",
+        "id": "analytics-golden-26ad8a14-policy-2",
+        "tenantId": "f06-8c48a3cf",
+        "alertOnDetection": true,
+        "alertTypeKey": "lpr_restricted_vehicle",
+        "automateGateAccess": false,
+        "enabled": true,
+        "mode": "restrict",
+        "normalizedPlateText": "GOLDPOL2",
+        "notes": "Controlled local Analytics input",
+        "plateText": "GOLDPOL2",
+        "restrictEntry": true
+      },
+      {
+        "_id": "6ac38c2bd0314ed39fa37a65",
+        "id": "analytics-golden-26ad8a14-policy-3",
+        "tenantId": "f06-8c48a3cf",
+        "alertOnDetection": false,
+        "automateGateAccess": true,
+        "enabled": true,
+        "mode": "auto_allow",
+        "normalizedPlateText": "GOLDPOL3",
+        "notes": "Controlled local Analytics input",
+        "plateText": "GOLDPOL3",
+        "restrictEntry": false
+      }
+    ],
+    "lnpr_events": [],
+    "lpr_visit_sessions": [],
+    "alerts": []
+  },
+  "lnprIndexes": [
+    {
+      "v": 2,
+      "key": {
+        "_id": 1
+      },
+      "name": "_id_"
+    },
+    {
+      "v": 2,
+      "key": {
+        "tenantId": 1
+      },
+      "name": "tenantId_1",
+      "background": true
+    },
+    {
+      "v": 2,
+      "key": {
+        "siteId": 1
+      },
+      "name": "siteId_1",
+      "background": true
+    },
+    {
+      "v": 2,
+      "key": {
+        "cameraId": 1
+      },
+      "name": "cameraId_1",
+      "background": true
+    },
+    {
+      "v": 2,
+      "key": {
+        "agentId": 1
+      },
+      "name": "agentId_1",
+      "background": true
+    },
+    {
+      "v": 2,
+      "key": {
+        "ts": 1
+      },
+      "name": "ts_1",
+      "background": true
+    },
+    {
+      "v": 2,
+      "key": {
+        "tenantId": 1,
+        "cameraId": 1,
+        "ts": -1
+      },
+      "name": "tenantId_1_cameraId_1_ts_-1",
+      "background": true
+    },
+    {
+      "v": 2,
+      "key": {
+        "tenantId": 1,
+        "ts": -1
+      },
+      "name": "tenantId_1_ts_-1",
+      "background": true
+    },
+    {
+      "v": 2,
+      "key": {
+        "tenantId": 1,
+        "siteId": 1,
+        "ts": -1
+      },
+      "name": "tenantId_1_siteId_1_ts_-1",
+      "background": true
+    },
+    {
+      "v": 2,
+      "key": {
+        "tenantId": 1,
+        "sourceEventId": 1
+      },
+      "name": "tenantId_1_sourceEventId_1",
+      "background": true,
+      "unique": true,
+      "sparse": true
+    },
+    {
+      "v": 2,
+      "key": {
+        "tenantId": 1,
+        "sourceEventId": 1
+      },
+      "name": "lpr_lnpr_first_policy_evaluation_v1",
+      "background": true,
+      "unique": true,
+      "partialFilterExpression": {
+        "policyEvaluation.schemaVersion": 1
+      }
+    }
+  ],
+  "permissionPreimagesRestored": true,
+  "sixBindingsRawUnchanged": true,
+  "originalStoreExact": true,
+  "readOnly": true
+}

@@ -1,0 +1,7 @@
+{
+  "at": "2026-10-05T11:36:18.778Z",
+  "source": "Latest direct human message, verbatim text supplied by parent agent /root",
+  "text": "Approve the [exact isolated A02 run](E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/A02-human-approval-review-20261005.md): 12 catalogue definitions, 42 site-role read additions, named local fixtures, two process-only signing keys and three test sign-ins? - approved .",
+  "approvedPacketSHA": "4c0038cb87bc05576e35ea58d3155f6693a9909eaff5f0d9b12f11daf8f2754a",
+  "helperRepairAuthority": "Parent /root explicitly authorized two helper repairs: native guarded rollback including partial failure, completion from actual main/cold only, and explicit derived helper custody. No product changes or new scope."
+}
