@@ -1,0 +1,70 @@
+{
+  "checkedAt": "2026-10-05T18:27:52.234Z",
+  "target": "https://staging.veyviz.com",
+  "scope": "read-only actual Gated Community Drawing access",
+  "signInAttempts": 1,
+  "complete": false,
+  "acceptancePromotion": false,
+  "securityWrites": 0,
+  "businessWrites": 0,
+  "externalMessages": 0,
+  "checks": {
+    "authorizedCredentialPresent": true,
+    "usernameIsEmail": true
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/auth/session",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/discovery",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/csrf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/signin/keycloak",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/callback/keycloak",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/session",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/session",
+      "status": 200
+    }
+  ],
+  "blockedNonGet": [
+    {
+      "method": "POST",
+      "path": "/api/auth/_log"
+    }
+  ],
+  "blocker": "Bounded staging check stopped at signed-access",
+  "errorClass": "Error",
+  "timeout": false,
+  "stage": "signed-access",
+  "diagnostics": {
+    "exactCauseRecoverable": false,
+    "operationBoundary": "Between page.goto(Drawing, domcontentloaded) and page.evaluate(session/IAM reads)",
+    "originalErrorMessageRetained": false,
+    "messageOmissionCause": "Catch retained e.name and timeout boolean only; e.message and stack were discarded before browser close.",
+    "absenceOfIamResponseMeans": "No IAM response was captured; request issuance was not instrumented, so no authorization conclusion follows.",
+    "minimalFix": "Set separate drawing-navigation and signed-session-iam-read stages. Catch retains sanitized message classification (navigation_context_destroyed, navigation_aborted, failed_fetch, other) plus numbered operation; no URLs, headers, credentials, bodies, or stacks."
+  }
+}

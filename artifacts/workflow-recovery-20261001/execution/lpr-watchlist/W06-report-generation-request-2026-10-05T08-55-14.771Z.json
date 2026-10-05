@@ -1,0 +1,13 @@
+{
+  "context": {
+    "tenantId": "f06-8c48a3cf",
+    "site": "owned-site",
+    "reportRunId": "RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906",
+    "from": "2026-10-02T00:00:00.000Z",
+    "to": "2026-10-02T00:00:16.470Z",
+    "generatedAt": "2026-10-05T03:41:26.035Z",
+    "locale": "en",
+    "timezone": "UTC"
+  },
+  "status": "requested"
+}

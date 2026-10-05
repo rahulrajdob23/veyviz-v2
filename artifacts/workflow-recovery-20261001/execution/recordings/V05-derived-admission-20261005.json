@@ -1,0 +1,38 @@
+{
+  "kind": "V05-exact-derived-admission",
+  "rootAuthorized": true,
+  "authAuthorized": false,
+  "immutableScopeSHA256": "9e9f7211cfec4c842a259d3a9c8363206f00b8cc976efecd3bc2086026d39013",
+  "reviewedDIProgressiveDeltas": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-standalone-consumer.cjs",
+      "before": "c6ca85db92dd4c4195ddcba60463b90c2bf40bd70effc276c0e539e3f04cdc89",
+      "after": "d2224ad3e11eb981d13a8fc970225c79fdcf85d79fc26bedfa12ac6946ffc50b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-preauth-session-guard-check.cjs",
+      "before": "4e516e06f0f1046c434379c9f55923aecd200695b30e32e0ef86fbb64ae1b738",
+      "after": "b8f7f6f36ad1ac797973902c39478ea3fe73fce5a73efd0722719eb062e29328"
+    }
+  ],
+  "scopeChanged": false,
+  "securityPreimageSha": "b8a0e077398078f57bf90584f36abed6a037774c53cc03ab7d635ca2d44ecfc0",
+  "allowedOnlyOwnHelperAndMonitorWiring": true,
+  "deltas": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-standalone-consumer.cjs",
+      "before": "c6ca85db92dd4c4195ddcba60463b90c2bf40bd70effc276c0e539e3f04cdc89",
+      "after": "51ccdba879734237d5c231d7fd856688a7d43514bdb854d4e9564fc50a51801a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-preauth-session-guard-check.cjs",
+      "before": "4e516e06f0f1046c434379c9f55923aecd200695b30e32e0ef86fbb64ae1b738",
+      "after": "0dcf9ce373f62ab9e9f4e614ff53f2027b1239490bfe24f34bc8c60017fbb178"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-preauth-owned-monitor.ps1",
+      "before": "d6a20684758fd62556d87c3ca44c0600274fbff9bfe987804b2f31238805b45e",
+      "after": "472503d66d4b63e3547feef4131627eca065297c2a27dab67d49be0c6976b1af"
+    }
+  ]
+}
