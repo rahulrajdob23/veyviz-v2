@@ -1,0 +1,102 @@
+[Nest] 26092  - 05/10/2026, 1:30:26 pm    WARN [PermissionsResolverService] {"event":"policy_audit_record_dropped","action":"alerts.read","decision":"allow","reason":"connection refused"}
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in E:/vw/veyviz-mobile-app-v2/services/api-gateway/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+FAIL src/auth/permissions-resolver.service.spec.ts
+  ● Console
+
+    console.log
+      {"ts":"2026-10-05T08:00:26.125Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.776}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T08:00:26.141Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.262}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T08:00:26.142Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.232}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T08:00:26.159Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"first","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.243}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T08:00:26.160Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"second","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.173}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T08:00:26.263Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.184}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T08:00:26.264Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.136}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T08:00:26.305Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":40.203}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T08:00:26.307Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":0.197}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T08:00:26.308Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.158}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T08:00:26.308Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-2","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.121}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T08:00:26.309Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.141}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T08:00:26.309Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-2","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.105}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T08:00:26.350Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":39.868}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+  ● PermissionsResolverService topology-sensitive cache bypass › reads fresh native deny after reassignment despite a warm allowed snapshot: {"siteId":"site-a","zoneId":"zone-a","cameraId":"camera-a","sourceIp":"127.0.0.1"}
+
+    AuthorizationSnapshotRejectedError: Authorization snapshot rejected (snapshot_signature_invalid).
+
+      351 |       !timingSafeEqual(supplied, expected)
+      352 |     ) {
+    > 353 |       throw new AuthorizationSnapshotRejectedError(
+          |             ^
+      354 |         'snapshot_signature_invalid',
+      355 |       );
+      356 |     }
+
+      at AuthorizationSnapshotCache.assertSnapshotSignature (auth/iam-authorization-cache.ts:353:13)
+      at AuthorizationSnapshotCache.verifyAndStore (auth/iam-authorization-cache.ts:197:10)
+      at warm (auth/permissions-resolver.service.spec.ts:144:34)
+      at auth/permissions-resolver.service.spec.ts:155:48
+
+PASS src/auth/iam-authorization-cache.spec.ts
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       1 failed, 30 passed, 31 total
+Snapshots:   0 total
+Time:        2.117 s
+Ran all test suites within paths "src/auth/permissions-resolver.service.spec.ts", "src/auth/iam-authorization-cache.spec.ts".
+Test results written to: ..\..\artifacts\workflow-recovery-20261001\execution\lpr-watchlist\W06-scoped-guard-cache-jest-results-20261005.json

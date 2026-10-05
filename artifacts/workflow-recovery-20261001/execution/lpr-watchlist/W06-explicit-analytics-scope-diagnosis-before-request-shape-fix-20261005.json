@@ -1,0 +1,26 @@
+{
+  "completed": false,
+  "authCalls": 0,
+  "businessWrites": 0,
+  "ownerStarts": 0,
+  "fullW06Accepted": false,
+  "cases": [],
+  "sites": [
+    {
+      "id": "W06-foreign-site-26ad8a14",
+      "tenantId": "w06-foreign-26ad8a14"
+    },
+    {
+      "id": "owned-site",
+      "tenantId": "f06-8c48a3cf"
+    }
+  ],
+  "error": {
+    "name": "TypeError",
+    "code": null,
+    "message": "Cannot read properties of undefined (reading 'context')"
+  },
+  "resourcesClosed": true,
+  "nativeExit": 1,
+  "helperSHA256": "709d12a55544fbc83751c71ca50ef020fe155f8a61da308b15ea38ccbd5313fc"
+}
