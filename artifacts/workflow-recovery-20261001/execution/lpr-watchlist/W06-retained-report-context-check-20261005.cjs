@@ -1,0 +1,11 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto'),path=require('node:path');
+const base=__dirname,read=file=>JSON.parse(fs.readFileSync(path.join(base,file),'utf8'));
+const state=read('W06-media-namespace-retained-report-readback-2026-10-05T03-52-58.002Z.json');assert.equal(state.reportRows.length,1);
+const row=state.reportRows[0],context=row.meta.runContext,{reportContext}=require('./W06-chain-fixture.cjs'),fixture={tenantId:row.tenantId,reportContext:context};
+assert.equal(row.artifact,null);assert.equal(context.reportRunId,row.reportRunId);assert.deepEqual(reportContext(fixture),context);assert.strictEqual(reportContext(fixture),context);
+for(const change of [{tenantId:'foreign'},{site:'foreign'},{from:'2026-10-01T00:00:00.000Z'},{to:'2026-10-02T00:00:20.000Z'},{locale:'ar'},{timezone:'Asia/Kolkata'},{reportRunId:'another-run'},{generatedAt:'invalid'}])assert.throws(()=>reportContext({...fixture,reportContext:{...context,...change}}));
+const held=read('W06-retained-fixture-20261005.json');held.fixture.reportContext=context;
+fs.writeFileSync(path.join(base,'W06-retained-fixture-report-resume-20261005.json'),JSON.stringify(held,null,2)+'\n');
+const data={passed:true,qualification:'Filesystem context check only; no owner, login, reset, object/report write or acceptance',retainedReportRunId:row.reportRunId,checks:10,sourceSHA256:crypto.createHash('sha256').update(fs.readFileSync(path.join(base,'W06-chain-fixture.cjs'))).digest('hex'),derivedFixtureSHA256:crypto.createHash('sha256').update(fs.readFileSync(path.join(base,'W06-retained-fixture-report-resume-20261005.json'))).digest('hex')};
+fs.writeFileSync(path.join(base,'W06-retained-report-context-check-20261005.json'),JSON.stringify(data,null,2)+'\n');console.log(JSON.stringify(data));

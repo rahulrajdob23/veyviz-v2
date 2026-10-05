@@ -1,0 +1,13 @@
+{
+  "completed": true,
+  "nativeRedisReadExit": 0,
+  "actualRetainedKeysAllowed": 9,
+  "negativeControls": 6,
+  "sessionRuleUnchanged": true,
+  "cacheValueReads": 0,
+  "deletes": 0,
+  "runtimeOwners": 0,
+  "productChanges": 0,
+  "helperSHA": "39bf1b06f2f82ad5580f8202b1fbe0cecc7ccf3622c6b00d4560c3f463457c7b",
+  "acceptance": false
+}

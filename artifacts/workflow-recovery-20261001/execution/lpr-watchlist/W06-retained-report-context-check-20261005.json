@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "qualification": "Filesystem context check only; no owner, login, reset, object/report write or acceptance",
+  "retainedReportRunId": "RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906",
+  "checks": 10,
+  "sourceSHA256": "83c4e52ed0794ef4fd979bb3a1379c1be90781893f38833f8f053699dc792283",
+  "derivedFixtureSHA256": "468ff4ba19a842150cf782b94ed0188a9e71ef82948451d514840aafc65ddc03"
+}

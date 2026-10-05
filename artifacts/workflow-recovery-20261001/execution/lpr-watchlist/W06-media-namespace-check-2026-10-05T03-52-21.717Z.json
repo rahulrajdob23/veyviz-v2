@@ -1,0 +1,31 @@
+{
+  "at": "2026-10-05T03:52:21.716Z",
+  "helperSha256": "21efada7b205bcf024a218141b15c610dd3f1b85a6f7c9fc5fe39d19f4fc2f47",
+  "checkSha256": "3572dfdc52388194229a3be7aa4989dbc4cb6259e0151b6527235bf0296392a5",
+  "canonicalModules": [
+    {
+      "file": "services/reports/dist/services/reports/src/services/report-artifact.js",
+      "sha256": "096ab916b203f653a51cdbfa0d5bd3d5258839ebdc8a4057726b1b160e26398c"
+    },
+    {
+      "file": "services/reports/dist/services/reports/src/services/storage.service.js",
+      "sha256": "a1ac35010f9233957b9a9e084b996f62942fa490cbfec88ce29e2a99fcd3a9f1"
+    }
+  ],
+  "checks": {
+    "canonicalNativeCreateReadback": true,
+    "nestedBindingMetadataPreserved": true,
+    "exactPdfSha256": "eadef7418e14af08d4dab416d408d94121199f49e60eed1caa7a6bec3b16ebe0",
+    "immutableGeneration": "1",
+    "conditionalIdempotentReuse": true,
+    "foreignMalformedDenied": 11,
+    "bucketDenied": true,
+    "wrongPreconditionDenied": true,
+    "wrongBindingDenied": true,
+    "wrongGenerationDenied": true,
+    "actualHelperCallbacks": true
+  },
+  "namespace": "reports/2950dbef9fe422df2c52daa07422e70672f32c1222b2fa9710ae0ee2b4c837fd/<lowercase64>.pdf",
+  "effects": "in-memory collection only; no runtime workflow/auth/DB/cloud",
+  "workflowAcceptance": false
+}

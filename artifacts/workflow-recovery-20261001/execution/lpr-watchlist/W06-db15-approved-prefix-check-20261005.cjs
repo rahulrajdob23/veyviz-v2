@@ -1,0 +1,10 @@
+'use strict';
+const fs=require('node:fs'),cp=require('node:child_process'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{isOwnedRedisKey}=require('./W06-chain-http.cjs');
+const prior=require('./W06-db15-key-only-readback-20261005.json');
+const run=cp.spawnSync('docker',['--context','desktop-linux','exec','workflow-watchlist-redis-20261002','redis-cli','-n','15','--scan'],{encoding:'utf8'});assert.equal(run.status,0);
+const keys=run.stdout.trim().split(/\r?\n/).filter(Boolean),hash=x=>crypto.createHash('sha256').update(x).digest('hex');
+assert.deepEqual(keys.map(hash).sort(),prior.keyDigests,'retained nine cache keys unchanged');assert.equal(keys.length,9);assert(keys.every(isOwnedRedisKey));
+for(const key of ['tenant:unrelated:watchlist:policy','tenant:w06-foreign-26ad8a14:watchlistx:policy','tenant:f06-8c48a3cf:other:change','auth:session:v1:not-a-uuid','tenant::watchlist:policy',null])assert.equal(isOwnedRedisKey(key),false,'deny unrelated/malformed namespace');
+assert(isOwnedRedisKey('auth:session:v1:00000000-0000-0000-0000-000000000000'),'unchanged session rule');
+const result={completed:true,nativeRedisReadExit:run.status,actualRetainedKeysAllowed:9,negativeControls:6,sessionRuleUnchanged:true,cacheValueReads:0,deletes:0,runtimeOwners:0,productChanges:0,helperSHA:hash(fs.readFileSync(require.resolve('./W06-chain-http.cjs'))),acceptance:false};
+fs.writeFileSync(__filename.replace(/\.cjs$/,'.json'),JSON.stringify(result,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify(result));
