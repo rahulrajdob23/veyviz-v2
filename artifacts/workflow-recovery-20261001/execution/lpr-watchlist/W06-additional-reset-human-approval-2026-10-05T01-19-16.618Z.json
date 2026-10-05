@@ -1,0 +1,94 @@
+{
+  "recordedAt": "2026-10-05T01:19:27.461Z",
+  "humanApproved": true,
+  "planId": "26ad8a14-46c4-43b1-aafe-b17999870e63",
+  "previousPasswordResets": 3,
+  "additionalPasswordResets": 3,
+  "maximumTotalPasswordResets": 6,
+  "directHumanText": "Approve three additional test resets",
+  "provenance": "ROOT relayed direct human approval to W06 worker; user subsequently directed completion within allowance and preserved prior approval",
+  "testedPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-tested-repair-review-2026-10-04T18-10-01-973Z.json",
+    "sha256": "b3d9e903068e05e282fc16b8047c957058ccc3b268522c28e391d69c94c93d9c"
+  },
+  "testedFreeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T18-10-01-973Z.json",
+    "sha256": "9f896810ae2a46b77eb9c5c37930cdd15e81a92f8cf5485c0de1591a9b8cdc01"
+  },
+  "containerId": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+  "containerName": "workflow-w06-keycloak-26ad8a14",
+  "clone": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+  "subjects": [
+    {
+      "humanKey": "operator",
+      "realm": "f06-8c48a3cf",
+      "sub": "2bf7da32-babe-461f-970d-a3a1bd31148c"
+    },
+    {
+      "humanKey": "viewer",
+      "realm": "f06-8c48a3cf",
+      "sub": "7af2337f-318c-4f24-ac9e-cc6d898e2b6d"
+    },
+    {
+      "humanKey": "foreign",
+      "realm": "w06-foreign-26ad8a14",
+      "sub": "bb568480-138b-4adc-a946-bdf1b2e68b0b"
+    }
+  ],
+  "existingBindings": [
+    {
+      "bindingId": "f5eac9bf-7a1d-487c-b9a8-7463ff15a7fd",
+      "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+      "tenantId": "f06-8c48a3cf",
+      "scope": "site",
+      "scopeId": "owned-site"
+    },
+    {
+      "bindingId": "35f15049-98a9-414a-a286-074db1d25804",
+      "roleId": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+      "tenantId": "f06-8c48a3cf",
+      "scope": "global",
+      "scopeId": null
+    },
+    {
+      "bindingId": "f7b73f9b-1832-42b0-9b1e-0d931819bc38",
+      "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+      "tenantId": "f06-8c48a3cf",
+      "scope": "site",
+      "scopeId": "owned-site"
+    },
+    {
+      "bindingId": "90bc78aa-7294-407a-a88c-d2ffbcb22167",
+      "roleId": "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+      "tenantId": "f06-8c48a3cf",
+      "scope": "global",
+      "scopeId": null
+    },
+    {
+      "bindingId": "b119a217-55f8-4aaa-8b2e-5e243456d29f",
+      "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+      "tenantId": "w06-foreign-26ad8a14",
+      "scope": "site",
+      "scopeId": "W06-foreign-site-26ad8a14"
+    },
+    {
+      "bindingId": "ed120b33-516e-495f-97de-70a03a34b62c",
+      "roleId": "bcf793e9-abb8-426b-a75e-7f0f88643084",
+      "tenantId": "w06-foreign-26ad8a14",
+      "scope": "global",
+      "scopeId": null
+    }
+  ],
+  "limits": {
+    "maximumResetPerSubject": 1,
+    "mainWorkflows": 1,
+    "independentColdAfterMainPass": 1,
+    "remainingCodeLogins": 6
+  },
+  "noNewIdentitiesOrGrants": true,
+  "noExternalMessages": true,
+  "noDeployment": true,
+  "reuseOnlyAfterCompleteSealedCheckpoint": true,
+  "resetCallsSincePreviousFailure": 0,
+  "launchOwner": "ROOT"
+}

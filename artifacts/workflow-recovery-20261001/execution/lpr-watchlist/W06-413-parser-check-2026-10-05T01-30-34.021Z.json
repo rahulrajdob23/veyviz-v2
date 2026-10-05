@@ -1,0 +1,58 @@
+{
+  "startedAt": "2026-10-05T01:30:33.491Z",
+  "finishedAt": "2026-10-05T01:30:34.017Z",
+  "nativeExit": 0,
+  "cases": [
+    {
+      "name": "default100kb_reproduces413",
+      "status": 413,
+      "body": {
+        "status": 413,
+        "type": "entity.too.large",
+        "limit": 102400
+      },
+      "parserNames": [
+        "jsonParser",
+        "urlencodedParser"
+      ]
+    },
+    {
+      "name": "canonical20mb_parses_actual_png_request",
+      "status": 200,
+      "body": {
+        "parsed": true,
+        "parsedBodySHA": "b3b73a84c59728d839eadde4dedec24df1b3f82f29e8a36f484b1424fbceaef0",
+        "pngBytes": 901953
+      },
+      "parserNames": [
+        "jsonParser",
+        "urlencodedParser"
+      ]
+    },
+    {
+      "name": "configured20mb_oversized_rejected413",
+      "status": 413,
+      "body": {
+        "status": 413,
+        "type": "entity.too.large",
+        "limit": 20971520
+      },
+      "parserNames": [
+        "jsonParser",
+        "urlencodedParser"
+      ]
+    }
+  ],
+  "bodyBytes": 1203052,
+  "bodySHA": "b3b73a84c59728d839eadde4dedec24df1b3f82f29e8a36f484b1424fbceaef0",
+  "pngBytes": 901953,
+  "pngSHA": "ee9faf37a2386ba8d4d94e1433dd985483b353f088e22f1a38b8f20a6ea69391",
+  "oversizedBytes": 22174585,
+  "resourcesClosed": true,
+  "ownersStarted": 0,
+  "authCalls": 0,
+  "databaseCalls": 0,
+  "qualification": "Real installed ExpressAdapter parser startup plus exact repaired registration, actual local HTTP parse and oversized rejection; acceptance remains unproved",
+  "helperSHA": "fa3da815d499265da08de4b0986c5dd082c9f81dec260822673b6ae49ccc9749",
+  "checkSHA": "c6418472b2aabbf6233151fd0ee19d2ddac54a9c9215f8ec642a3374d3ba7731"
+}

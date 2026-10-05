@@ -1,0 +1,45 @@
+{
+  "status": "PREPARATION_ONLY",
+  "astra": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/astra-W06-413-disposition-20261005.json",
+    "sha256": "ec42a451fbe3383d23a88f2d70d86a53d310a669c03a0506722a898a15645dbb"
+  },
+  "priorFreeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-additional-approved-freeze-2026-10-05T01-19-16.618Z.json",
+    "sha256": "b524ff3b44a6b24b7d59cef0c66005dc4a8830b65310d73572d43476304f4a8a"
+  },
+  "changedHelper": {
+    "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-http.cjs",
+    "before": "bd5c01da947efb1a4de9f75b2ab63eccbe0a25026567f5083539048dc4090e8f",
+    "after": "0722be49cd7b4e58098765586c4bd1d5f57c4c96c191abeb7e798ee7643bfea9",
+    "onlyAddition": "const bodyParser=require('body-parser'),bodyLimit=process.env.API_BODY_LIMIT??'20mb';gateway.use(bodyParser.json({limit:bodyLimit}));gateway.use(bodyParser.urlencoded({limit:bodyLimit,extended:true}));"
+  },
+  "other905PinsExact": true,
+  "selected535And8BuildsExact": true,
+  "threeCredentialHelpersExact": true,
+  "check": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-413-parser-check-2026-10-05T01-30-34.021Z.json",
+    "sha256": "d784d7915c9c490874aa205249b40904d3942fb009de2f2145274d13f296b78c"
+  },
+  "syntaxNativeExit": 0,
+  "checkAttempts": [
+    {
+      "nativeExit": 1,
+      "cause": "sandbox ffmpeg EPERM",
+      "effectCalls": 0
+    },
+    {
+      "nativeExit": 0,
+      "cause": "Same bounded check permitted by automatic review"
+    }
+  ],
+  "checkSourceQualification": {
+    "testedSHA": "fa3da815d499265da08de4b0986c5dd082c9f81dec260822673b6ae49ccc9749",
+    "finalSHA": "0722be49cd7b4e58098765586c4bd1d5f57c4c96c191abeb7e798ee7643bfea9",
+    "onlyDifference": "Original CRLF restored on patched line; parser registration exact, all guards/filter/cleanup preserved",
+    "reconstructedTestedBytesMatch": true
+  },
+  "resourcesClosed": true,
+  "ownersAuthDatabaseCalls": 0,
+  "processPeakMeasurement": "Focused parser check did not sample RSS; Node heap bounded256MiB, no product owners. Existing W06 monitor peaks are separate."
+}

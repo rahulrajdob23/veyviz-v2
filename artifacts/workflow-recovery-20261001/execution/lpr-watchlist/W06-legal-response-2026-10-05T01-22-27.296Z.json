@@ -1,0 +1,28 @@
+{
+  "responses": [
+    {
+      "human": "operator",
+      "method": "GET",
+      "route": "legal/me",
+      "status": 200
+    },
+    {
+      "human": "operator",
+      "method": "POST",
+      "route": "legal/accept",
+      "status": 201
+    },
+    {
+      "human": "viewer",
+      "method": "GET",
+      "route": "legal/me",
+      "status": 200
+    },
+    {
+      "human": "viewer",
+      "method": "POST",
+      "route": "legal/accept",
+      "status": 201
+    }
+  ]
+}
