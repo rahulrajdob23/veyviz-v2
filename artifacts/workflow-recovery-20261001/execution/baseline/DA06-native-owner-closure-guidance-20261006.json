@@ -1,0 +1,20 @@
+{
+  "kind": "focused-native-owner-closure-convergence",
+  "acceptanceProof": false,
+  "observed": "DA06 eighth execution authenticated and passed Legal/IAM reads and viewer write denial, then persisted the first real detection/incident. Camera registry failed because the partial graph omitted RuntimeConfig owner credentials. No websocket acceptance yet.",
+  "cleanup": "Failed client removal was separately repaired with fresh native admin DELETE 204; original client list, IAM and protected data were verified unchanged. Retained detection and incident are reused.",
+  "astra": {
+    "model": "gpt-6-astra",
+    "reasoningEffort": "medium",
+    "guidance": "Reuse the proven A02 common owner assembly for the exact registry, agents, effective IAM, Alerts and websocket ticket dependency closure. Preserve DA-specific clone, channel, fixtures and websocket components. Check native readiness and response shapes before authentication; hold that graph for the resumed sequence. Diagnose a later websocket boundary failure without replaying setup or reseeding."
+  },
+  "jev": {
+    "model": "typesafe/jev-1.13-20260917",
+    "id": "gen-dec-1791234768-QUFcmzPUL7bpCZG7nRCa",
+    "choice": "reuse_tested_closure",
+    "confidence": 1,
+    "inputTokens": 778,
+    "outputTokens": 68
+  },
+  "scope": "Local controlled native graph only. No product-response substitutes, authentication waiver, fixture reset, staging deployment or external delivery."
+}

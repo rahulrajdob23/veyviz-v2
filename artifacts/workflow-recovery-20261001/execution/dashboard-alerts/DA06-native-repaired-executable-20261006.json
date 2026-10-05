@@ -1,0 +1,42 @@
+{
+  "family": "DA06",
+  "kind": "same-clone-native-repaired-executable",
+  "at": "2026-10-05T20:36:27.790Z",
+  "runtimeQualified": false,
+  "requiresRootExclusiveKeycloakLease": true,
+  "currentlyRunning": false,
+  "webBuildId": "25-KQoerk6D8KNRBwhJ48",
+  "nativeGatewaySourceUnchanged": true,
+  "namespace": "workflow_da06_e99f7100bec1477397bbd3a0ff4eb67e",
+  "command": "rtk proxy node --max-old-space-size=512 \"E:\\\\vw\\\\veyviz-mobile-app-v2\\\\artifacts\\\\workflow-recovery-20261001\\\\execution\\\\dashboard-alerts\\\\DA06-native-main.cjs\" \"E:\\\\vw\\\\veyviz-mobile-app-v2\\\\artifacts\\\\workflow-recovery-20261001\\\\execution\\\\dashboard-alerts\\\\DA06-clone-copy-2026-10-05T20-13-21.316Z.json\" \"E:\\\\vw\\\\veyviz-mobile-app-v2\\\\artifacts\\\\workflow-recovery-20261001\\\\execution\\\\dashboard-alerts\\\\DA06-failure-restoration-warm-checkpoint-20261006.json\"",
+  "environment": {
+    "DA06_RUNTIME_GATE": "ready",
+    "DA06_KEYCLOAK_LEASE": "exclusive"
+  },
+  "inputs": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\dashboard-alerts\\DA06-native-main.cjs",
+      "sha256": "19951efbc4db51725581a1df23bc5c904426f25f62495f2fdfac906763aa03af"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\dashboard-alerts\\DA06-clone-copy-2026-10-05T20-13-21.316Z.json",
+      "sha256": "29aee2f962add6adc76ca944c3f30211e576b33ecd94b950f62498b3c2e4e61b"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\dashboard-alerts\\DA06-failure-restoration-warm-checkpoint-20261006.json",
+      "sha256": "08dc727fc8012c489ed6f6715f9d3d38d7fc1ef96e4c88dd592092ec3eefa90b"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\dashboard-alerts\\DA06-full-admission-2026-10-05T20-26-21.559Z.json",
+      "sha256": "903a54172a1c0cd0c196545ad936c93862573822feba5f294199186a9e64aa37"
+    }
+  ],
+  "requiredCold": "rtk proxy node --max-old-space-size=128 \"E:\\\\vw\\\\veyviz-mobile-app-v2\\\\artifacts\\\\workflow-recovery-20261001\\\\execution\\\\dashboard-alerts\\\\DA06-native-cold.cjs\" ACTUAL_MAIN_RECEIPT",
+  "guard": "actual owned Node/host/VM memory sampler, 600-second upper bound and native cleanup",
+  "semantics": "Fresh genuine native operator code-flow through own isolated client/Redis; actual stream then native duplicate replay then offline input/reconnect then permitted filter change/removal and same-ID native cold. No A02 cipher/token or fixture replay.",
+  "failedReceipts": [
+    "DA06-native-main-2026-10-05T20-26-23.195Z.json",
+    "DA06-native-main-2026-10-05T20-28-01.586Z.json"
+  ],
+  "repairReceipt": "DA06-actual-failure-repair-delta-20261006.json"
+}

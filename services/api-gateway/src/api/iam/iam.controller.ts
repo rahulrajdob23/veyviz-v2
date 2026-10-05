@@ -50,6 +50,8 @@ const UI_SCOPED_PERMISSION_KEYS = [
   'analytics.hot_cold_zones.read',
   'analytics.conversion.read',
   'analytics.directory.read',
+  'camera.registry.read',
+  'topology.agents.read',
   'camera.streams.read',
   'camera.ptz.control',
   'dashboard.snapshots.read',

@@ -1,0 +1,28 @@
+'use strict';
+const assert=require('node:assert/strict'),r=require('../ai-sync/runtime.cjs');
+require('reflect-metadata');
+async function prepare({connection,cleanup,receipt,topology,readOnly=true,taxonomyOperations=false}){
+ assert.equal(connection.name,require("./Applying-human-common.cjs").selected.database);
+ const load=file=>r.product('alerts',file+'.js');
+ const defs={alerts:['models/alert.model','AlertSchema'],incidents:['models/alert-incident.model','AlertIncidentSchema'],types:['models/alert-type.model','AlertTypeSchema'],workflows:['workflow/alerts-outbox.store','AlertsWorkflowOutboxSchema'],journal:['models/alerts-incident-journal.model','AlertsIncidentJournalSchema'],journalCursors:['models/alerts-incident-journal.model','AlertsIncidentJournalCursorSchema'],changes:['models/alerts-incident-change.model','AlertsIncidentChangeSchema'],changeCursors:['models/alerts-incident-change.model','AlertsIncidentChangeCursorSchema']};
+ const m=Object.fromEntries(Object.entries(defs).map(([key,[file,name]])=>[key,connection.model('ApplyingHumanAlerts'+key,load(file)[name])]));
+ if(!readOnly)await Promise.all(Object.values(m).map(value=>value.init()));
+ let operations;if(taxonomyOperations){m.taxonomyOperations=connection.model('ApplyingHumanAlertsTaxonomyOperation',load('models/taxonomy-operation.model').TaxonomyOperationSchema);const {TaxonomyOperationService}=load('services/taxonomy-operation.service');assert.equal(Reflect.getMetadata('design:paramtypes',TaxonomyOperationService)?.length,2);operations=new TaxonomyOperationService(m.taxonomyOperations,m.types);cleanup.push(()=>operations.onModuleDestroy());}
+ const taxonomy=new(load('services/alert-types.service').AlertTypesService)(m.types,operations);
+ const watchlist=new(load('services/watchlist-events.service').WatchlistEventsService)();if(!readOnly)watchlist.onModuleInit();cleanup.push(()=>watchlist.onModuleDestroy());
+ const storage=new(load('services/storage.service').StorageService)();assert.equal(storage.isEnabled(),false,'native_storage_disabled_no_fixture_media');
+ const {ConfigService}=require('@nestjs/config');
+ const notifications=new(load('notification.service').NotificationService)(new ConfigService({ALERTS_WHATSAPP_PROVIDER:'disabled',ALERTS_TWILIO_ENABLED:'false',ALERTS_EMAIL_ENABLED:'false'}));
+ const outbox=new(load('workflow/alerts-outbox.store').AlertsOutboxStore)(m.workflows),journal=new(load('services/alerts-incident-journal.service').AlertsIncidentJournalService)(m.journal,m.journalCursors),changes=new(load('services/alerts-incident-changes.service').AlertsIncidentChangesService)(m.changes,m.changeCursors,m.alerts);
+ const {AppService}=load('app.service');
+ const service=new AppService(m.alerts,topology.cameras,topology.zones,topology.agents,taxonomy,storage,notifications,watchlist,outbox,m.incidents,journal,changes);
+ cleanup.push(()=>service.topologyClient.close());if(service.redis)cleanup.push(()=>service.redis.quit());
+ if(!readOnly){assert(service.redis,'native_real_publisher_required');await service.redis.connect();assert.equal(await service.redis.ping(),'PONG');}
+ const jobs=connection.model('ApplyingHumanDeliveryJob',load('models/delivery-job.model').DeliveryJobSchema),attempts=connection.model('ApplyingHumanDeliveryAttempt',load('models/delivery-attempt.model').DeliveryAttemptSchema),Delivery=load('services/delivery-outbox.service').DeliveryOutboxService;assert.equal(Reflect.getMetadata('design:paramtypes',Delivery)?.length,2);const deliveryOutbox=new Delivery(jobs,attempts);cleanup.push(()=>deliveryOutbox.onModuleDestroy());
+ const {AlertsDomainService}=load('domains/alerts/alerts.service');
+ const domain=new AlertsDomainService(service,taxonomy,undefined,undefined,deliveryOutbox,undefined,outbox,m.alerts,m.types,changes),port=await r.freePort(),app=await require('../dashboard-alerts/DA06-tcp-native.cjs').tcpOwner([load('domains/alerts/alerts.controller').AlertsDomainController],[{provide:AlertsDomainService,useValue:domain}],port,new(load('http-rpc-exception.filter').HttpRpcExceptionFilter)());cleanup.push(()=>app.close());
+ Object.assign(process.env,{ALERTS_SERVICE_HOST:'127.0.0.1',ALERTS_SERVICE_PORT:String(port),ALERTS_SERVICE_TLS_ENABLED:'false'});
+ receipt.alerts={port,channel:process.env.ALERTS_EVENT_CHANNEL,collections:Object.fromEntries(Object.entries(m).map(([key,value])=>[key,value.collection.name])),publisher:'native AppService Redis publish',outbox:'native AlertsOutboxStore',lifecycle:{appServiceOnModuleDestroy:typeof service.onModuleDestroy,topologyClientClose:true,redisQuit:true}};
+ return {...m,deliveryOutbox,deliveryJobs:jobs,deliveryAttempts:attempts,journalModel:m.journal,changesModel:m.changes,service,domain,taxonomy,outbox,journal,changes,port};
+}
+module.exports={prepare};

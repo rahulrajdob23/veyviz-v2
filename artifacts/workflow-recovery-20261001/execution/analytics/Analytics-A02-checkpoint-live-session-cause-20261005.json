@@ -1,0 +1,80 @@
+{
+  "kind": "A02-readonly-checkpoint-session-cause",
+  "at": "2026-10-05T14:23:13.628Z",
+  "failedTail": "A02-checkpoint-missing-browser-tail",
+  "rows": [
+    {
+      "human": "operator",
+      "cookieExpires": [
+        "2026-10-05T21:57:57.778Z"
+      ],
+      "cookieExpired": false,
+      "jweDecoded": true,
+      "jweExpired": false,
+      "observedHandleMatches": true,
+      "redisRowExists": true,
+      "redisTTL": 343,
+      "storedKeys": [
+        "createdAt",
+        "lastSeenAt",
+        "authMode",
+        "tenant"
+      ],
+      "storedError": null,
+      "accessExpired": true,
+      "accessExpiry": "2026-10-05T14:12:54.000Z",
+      "subMatches": true,
+      "kidMatches": true
+    },
+    {
+      "human": "viewer",
+      "cookieExpires": [
+        "2026-10-05T21:57:59.000Z"
+      ],
+      "cookieExpired": false,
+      "jweDecoded": true,
+      "jweExpired": false,
+      "observedHandleMatches": true,
+      "redisRowExists": true,
+      "redisTTL": 346,
+      "storedKeys": [
+        "createdAt",
+        "lastSeenAt",
+        "authMode",
+        "tenant"
+      ],
+      "storedError": null,
+      "accessExpired": true,
+      "accessExpiry": "2026-10-05T14:12:59.000Z",
+      "subMatches": true,
+      "kidMatches": true
+    },
+    {
+      "human": "foreign",
+      "cookieExpires": [
+        "2026-10-05T21:58:01.541Z"
+      ],
+      "cookieExpired": false,
+      "jweDecoded": true,
+      "jweExpired": false,
+      "observedHandleMatches": true,
+      "redisRowExists": true,
+      "redisTTL": 348,
+      "storedKeys": [
+        "createdAt",
+        "lastSeenAt",
+        "authMode",
+        "tenant"
+      ],
+      "storedError": null,
+      "accessExpired": true,
+      "accessExpiry": "2026-10-05T14:13:01.000Z",
+      "subMatches": true,
+      "kidMatches": true
+    }
+  ],
+  "ownerStarts": 0,
+  "codeFlows": 0,
+  "keysWritten": 0,
+  "valuesPrinted": false
+}

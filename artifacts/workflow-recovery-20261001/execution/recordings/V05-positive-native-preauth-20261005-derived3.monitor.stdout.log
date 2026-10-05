@@ -1,0 +1,4 @@
+{"phase":"waiting_for_explicit_PTY_request","monitorPid":29996,"mode":"business"}
+{"hostMinimumMiB":1536,"dependencyProfile":"V05_native_preauth_only","hostFreeMiB":2332,"actualVmFreeMiB":null,"phase":"fresh_admission_values","vmAdmission":"not_applicable_no_Docker_dependencies"}
+{"pid":32032,"dependencyProfile":"V05_native_preauth_only","actualVmFreeMiB":null,"parentPid":31516,"hostFreeMiB":2332,"creationDate":"2026-10-05T13:43:09.1020810Z","phase":"exact_PTY_node_ACK","vmAdmission":"not_applicable_no_Docker_dependencies"}
+{"passed":false,"receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-positive-native-preauth-20261005-derived3.monitor.json","nativeExit":1,"abortReason":null,"phase":"final_business_monitor_receipt","closed":true}
