@@ -1,0 +1,78 @@
+{
+  "family": "A02",
+  "kind": "authorized_native_Legal_startup_updatedAt_only",
+  "C04runId": "ed921b8f-df47-409c-91fe-4acc330295d4",
+  "dbName": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+  "source": "bounded readonly exact-ID local.oplog.rs predecessor reconstruction",
+  "protectedBeforeReceiptSHA256": "cb120e455b3e691e4bc86949d7bcbfd58c8a56662ad89191bd7695e0c1cbad91",
+  "rows": [
+    {
+      "id": "6ac2fbd2dc7de3b2ec05de42",
+      "beforeSHA256": "37dba46c27807e6172853bf7c448e55018deadf9a3d2f9ac479b2766c68ddbe7",
+      "afterSHA256": "5a6933ad883279a9d3e8356d5e8c1a13bf02970234565b0acf90927540e0f56d",
+      "beforeUpdatedAt": "2026-10-05T11:57:42.864Z",
+      "afterUpdatedAt": "2026-10-05T13:58:05.483Z",
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.legal_documents",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791201462,
+            "i": 5
+          }
+        },
+        "entrySHA256": "621bd91fd9fba97ca05aab0b380358d2cef25dc3d406e8311e9389fba2fcda93"
+      },
+      "reconstructedFullOriginalSHA256": "37dba46c27807e6172853bf7c448e55018deadf9a3d2f9ac479b2766c68ddbe7",
+      "oplogEntriesExamined": 79
+    },
+    {
+      "id": "6ac2fbd2dc7de3b2ec05de43",
+      "beforeSHA256": "880319df72dfca7439738da29f417d7893d7879da12d7199530993a642d74991",
+      "afterSHA256": "ee4c8754796d2f7e8c8cdae20d026edf02e7b8e5df7f7d712b8f736ee6ee6b0c",
+      "beforeUpdatedAt": "2026-10-05T11:57:42.864Z",
+      "afterUpdatedAt": "2026-10-05T13:58:05.483Z",
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.legal_documents",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791201462,
+            "i": 4
+          }
+        },
+        "entrySHA256": "753b8b005dd14e8f8b74d578f5f3922eb92d1bce15b3f0af1cec38f1c6616439"
+      },
+      "reconstructedFullOriginalSHA256": "880319df72dfca7439738da29f417d7893d7879da12d7199530993a642d74991",
+      "oplogEntriesExamined": 79
+    },
+    {
+      "id": "6ac2fbd2dc7de3b2ec05de44",
+      "beforeSHA256": "2275eba77eba4b74fb4cf7a1a375a70ab2b271484de8ff8b88968c3e6591ae5d",
+      "afterSHA256": "f0c988a216573f381648b109c00ac87559947c90c4cfcc20f93c46b474b88f19",
+      "beforeUpdatedAt": "2026-10-05T11:57:42.864Z",
+      "afterUpdatedAt": "2026-10-05T13:58:05.483Z",
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.legal_documents",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791201462,
+            "i": 6
+          }
+        },
+        "entrySHA256": "24df0fef276526571de04b959a68a2153e33a8ed5fb6a87c5735be2d9dc2278e"
+      },
+      "reconstructedFullOriginalSHA256": "2275eba77eba4b74fb4cf7a1a375a70ab2b271484de8ff8b88968c3e6591ae5d",
+      "oplogEntriesExamined": 79
+    }
+  ],
+  "readOnly": true,
+  "businessWrites": 0,
+  "ownersStarted": 0,
+  "maxPoolSize": 1,
+  "perQueryMaxTimeMS": 2000,
+  "perIdOplogLimit": 100,
+  "passed": true,
+  "closed": true
+}

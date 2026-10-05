@@ -1,0 +1,35 @@
+{
+  "capturedAt": "2026-10-05T12:46:16.3937818Z",
+  "kind": "V05-positive-preauth-private-custody-preparation",
+  "passed": true,
+  "syntaxChecks": 4,
+  "pureGuardNegatives": 10,
+  "A02HelperUnchanged": true,
+  "positiveReadsBeforeAuth": true,
+  "checkpointBeforeLoginAssertions": true,
+  "supportedGenuineResume": true,
+  "oneUseTwoAttemptFuse": true,
+  "negativeExecute": {
+    "exitCode": 1,
+    "scopeRead": false,
+    "reason": "V05_specific_human_approval_required"
+  },
+  "ownerStarts": 0,
+  "databaseConnections": 0,
+  "browserStarts": 0,
+  "privateFilesWritten": 0,
+  "codeFlows": 0,
+  "effects": 0,
+  "execution": false,
+  "actualPositiveAdmission": false,
+  "familyAccepted": false,
+  "requiredNext": "Root exclusive monitored lease after Reports resources close; CURRENT scope capture and real --preauth, no code flows",
+  "remainingApproval": "Exact V05 two flows/security effects/private callback custody still requires human approval",
+  "hashes": {
+    "V05-standalone-consumer.cjs": "6548d214cf4b5814014c4e6dc9753d36bcefad2461da4804140f340dd132d628",
+    "V05-standalone-cold.cjs": "d25f41a38f9fe4c2a10c57728ca769b4dddf1686c66282406dc2a9572cbd5a9f",
+    "V05-private-session-checkpoint.cjs": "c777fbf64f6d686380b2801d06a9b54598f8f846e22ae1ee3aacc7f164e3972b",
+    "V05-preauth-session-guard-check.cjs": "4e516e06f0f1046c434379c9f55923aecd200695b30e32e0ef86fbb64ae1b738",
+    "V05-STANDALONE-SCOPE-20261005.md": "1d4f15a612f6bf42bd85203f90dc12170c60747ca03229bec925260c37db5b05"
+  }
+}

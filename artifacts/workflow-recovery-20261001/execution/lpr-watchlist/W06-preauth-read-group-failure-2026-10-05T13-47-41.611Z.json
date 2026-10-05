@@ -1,0 +1,49 @@
+{
+  "group": {
+    "name": "watchlist_period_1",
+    "completed": false,
+    "fields": [
+      {
+        "field": "tenantId",
+        "actual": "f06-8c48a3cf",
+        "expected": "f06-8c48a3cf"
+      },
+      {
+        "field": "from",
+        "actual": 1790899200000,
+        "expected": 1790899200000
+      },
+      {
+        "field": "to",
+        "actual": 1790899216470,
+        "expected": 1790899216470
+      },
+      {
+        "field": "cameraIds",
+        "actual": [
+          "owned-camera"
+        ],
+        "expected": [
+          "owned-camera"
+        ]
+      },
+      {
+        "field": "profilesTotal",
+        "actual": 2,
+        "expected": 1
+      }
+    ],
+    "responseSHA256": "394fcd16c77227d2c077f6ab89434b5709c21cdded09caaa44ff7c354f8791fa",
+    "error": {
+      "name": "AssertionError",
+      "code": "ERR_ASSERTION",
+      "message": "watchlist_period_1.profilesTotal",
+      "status": null,
+      "actual": 2,
+      "expected": 1,
+      "boundedStack": "AssertionError [ERR_ASSERTION]: watchlist_period_1.profilesTotal\n\n2 !== 1\n\n    at equal (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-chain-preflight.cjs:15:250)\n    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-chain-preflight.cjs:22:617\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async group (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-chain-preflight.cjs:15:298)\n    at async Object.run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-chain-preflight.cjs:22:121)\n    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-continuation-main.cjs:9:233)"
+    }
+  },
+  "codeFlows": 0,
+  "fullW06Accepted": false
+}

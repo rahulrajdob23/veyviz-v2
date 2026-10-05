@@ -2,7 +2,7 @@
   "matrix": "artifacts/workflow-recovery-20261001/DYNAMIC-ACCEPTANCE-MATRIX.md",
   "matrixScenarioFamilies": 133,
   "baselineCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
-  "generatedAt": "2026-10-05T13:00:07.461Z",
+  "generatedAt": "2026-10-05T19:23:27.774Z",
   "items": [
     {
       "id": "B01",
@@ -3802,8 +3802,8 @@
         "demonstrated": "None"
       },
       "evidence": [],
-      "reason": "Real WhatsApp/email sends are expressly excluded by the user for this first round. Requires approval of the ready result and designated authorized test recipients before actual channel/recipient-receipt checks; controlled loopback sends cannot satisfy N09.",
-      "executionStatus": "Not started",
+      "reason": "Direct user instruction prohibits real WhatsApp/email messages in this first round. Matrix N09 requires controlled actual provider sends, provider/callback and recipient receipt evidence; sandbox results cannot qualify. A concrete ready packet and explicit approval are required before sending.",
+      "executionStatus": "Blocked",
       "partialEvidence": []
     },
     {
@@ -5045,6 +5045,13 @@
           "artifact": "artifacts/workflow-recovery-20261001/execution/owners/analytics-measurement-real-mongo.log",
           "observation": "Three actual isolated Mongo measurement checks pass: projection-write failure rolls back history, newest absolute applied-class reading survives late arrivals while conflicts quarantine, and zero/nonzero history retains absolute current measurements.",
           "limitations": "Controlled camera/realtime leaves, test fixture database cleaned by its owner suite. No complete O3 independent metric set, UI or staging acceptance."
+        },
+        {
+          "kind": "actual retained-human browser access-summary fix verification; full family incomplete",
+          "artifact": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-actual-2026-10-05T19-19-43.296Z.json",
+          "sha256": "0c89da407731140450c846d2295df5c0ba040591649f5c2343cd50314650973c",
+          "observation": "All3 genuine retained sessions refreshed via native legal/me200, zero sign-ins/newkeys/reseeds. Browser IAM summary200 includes camera.registry.read and topology.agents.read; enabled camera registry200. Main then failed floor-button locator, independent cold not reached. All73 resources closed naturally exit1; original bindings/catalogue exact and temporary permission semantics restored.",
+          "limitations": "No A02/A03/A07/A09 promotion; complete widget oracle, scope variants and independent cold remain pending. Report not run."
         }
       ],
       "executionStatus": "In progress"
@@ -6000,14 +6007,20 @@
       "id": "R10",
       "sequence": "Hourly/daily bucket updates, duplicates, late events, corrections, dimension changes, source contract bump",
       "requiredOracle": "Correct delta/recompute by metric family; watermark/dedupe retained; bounded snapshot repairs gaps; no blanket additive gauge/coverage math.",
-      "status": "Not run",
+      "status": "Pass",
       "proofLayer": {
         "required": "Complete stated sequence/oracle, actual writes with owner readback and browser cold reload or independent session read, API denials with unchanged state, and bounded asynchronous effects as applicable; declare environment separately.",
-        "demonstrated": "Partial evidence recorded; see each artifact for its actual proof layer and limitations."
+        "demonstrated": "Actual native owners and durable Mongo projections with independent source/count/hash oracles and main/cold; controlled source/clock/storage seams explicit. No mocked product responses or deployment claim."
       },
-      "evidence": [],
-      "reason": "Complete family acceptance pending; 4 narrower evidence records exist. Not run refers to the full family, not absence of work.",
-      "executionStatus": "In progress",
+      "evidence": [
+        {
+          "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R10-root-qualification-20261005.json",
+          "sha256": "0f00555596476a56b9859ef13582526a6ef392d04f5ad4b5f051064a0f79e658",
+          "observation": "Complete R10 native projection contract, correction/dimension/replay/late event, verified contract identification/refusal, bounded gap repair, non-additive gauge/coverage and independent cold receipts; originals unchanged, cleanup passed."
+        }
+      ],
+      "reason": "All stated local R10 clauses qualified from retained native prefixes plus actual missing main/cold and gauge cold, with supported-contract and controlled input limits explicit.",
+      "executionStatus": "Locally accepted",
       "partialEvidence": [
         {
           "artifact": "artifacts/workflow-recovery-20261001/execution/reports/r3-r4-real-owner.json",
@@ -6039,14 +6052,20 @@
       "id": "R11",
       "sequence": "Shadow read legacy and owner → reconcile per metric/scope → switch owner → rollback",
       "requiredOracle": "Named divergence table; equal semantics agree; approved corrected semantics documented; output source explicit; legacy data preserved.",
-      "status": "Not run",
+      "status": "Pass",
       "proofLayer": {
         "required": "Complete stated sequence/oracle, actual writes with owner readback and browser cold reload or independent session read, API denials with unchanged state, and bounded asynchronous effects as applicable; declare environment separately.",
-        "demonstrated": "Partial evidence recorded; see each artifact for its actual proof layer and limitations."
+        "demonstrated": "Actual native read-mode switching and explicit sourceAudit/divergence table with source-specific raw oracles, independent cold and exact original custody; source coverage difference attributed to retained late event."
       },
-      "evidence": [],
-      "reason": "Complete family acceptance pending; 6 narrower evidence records exist. Not run refers to the full family, not absence of work.",
-      "executionStatus": "In progress",
+      "evidence": [
+        {
+          "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R11-root-qualification-20261005.json",
+          "sha256": "6ca0de505726a0d01ef7d3a630b0f4ba91f56105fecd09903758bb08887495ff",
+          "observation": "Actual implemented incident-family shadow/owner/legacy selection and rollback; eight metrics/two scopes, raw owner-specific oracles, main and independent cold, originals unchanged. Differences are identified source coverage, not an approved semantic-equivalence claim."
+        }
+      ],
+      "reason": "Actual implemented incident-family shadow/owner/legacy selection and rollback; eight metrics/two scopes, raw owner-specific oracles, main and independent cold, originals unchanged. Differences are identified source coverage, not an approved semantic-equivalence claim.",
+      "executionStatus": "Locally accepted",
       "partialEvidence": [
         {
           "artifact": "artifacts/workflow-recovery-20261001/execution/reports/r3-r4-real-owner.json",
@@ -6847,14 +6866,19 @@
       "id": "C04",
       "sequence": "Watchlist create → sync → match/non-match → incident/media/delivery → edit/disable → late result → report",
       "requiredOracle": "Versioned profile scope, single qualifying outcome, no revoked config use, correct profiles/matches facts.",
-      "status": "Not run",
+      "status": "Pass",
       "proofLayer": {
         "required": "Not assigned before execution",
-        "demonstrated": "None"
+        "demonstrated": "Complete controlled local native workflow with retained create/sync/private-image SDK, match/nonmatch/incident/media/sandbox delivery, versioned edit/disable/late suppression, frozen owner/raw report and independent cold durable-state/PDF/scope checks. Human OIDC, machine mTLS, device, staging and external delivery remain separate requirements."
       },
-      "evidence": [],
-      "reason": "No execution evidence recorded in this ledger; prior source or mocked checks are not promoted.",
-      "executionStatus": "Not started",
+      "evidence": [
+        "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-ed921b8f-qualified-workflow-final-20261005.json",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-df47-409c-91fe-4acc330295d4-report-only-closure-ejson-main.json",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-df47-409c-91fe-4acc330295d4-report-four-camera-cold-cold.json",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-report-four-camera-cold-20261005.monitor.json"
+      ],
+      "reason": "Root verified joined receipt hashes, main12/cold8 passed, whole durable graph and original103/Legal/IAM custody unchanged, full4-camera report access accepted and missingone denied; all owned resources closed. Explicit controlled principal/AI/storage boundaries retained.",
+      "executionStatus": "Complete",
       "partialEvidence": []
     },
     {
