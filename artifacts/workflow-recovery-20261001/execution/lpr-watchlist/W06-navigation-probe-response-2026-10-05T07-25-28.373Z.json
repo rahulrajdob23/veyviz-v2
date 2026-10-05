@@ -1,0 +1,151 @@
+{
+  "diagnostic": {
+    "stage": "linked_alert_dialog_wait",
+    "startedAt": "2026-10-05T07:25:27.325Z",
+    "events": [
+      {
+        "at": "2026-10-05T07:25:27.347Z",
+        "type": "document_response",
+        "url": "http://127.0.0.1:54275/en/watchlist",
+        "status": 200
+      },
+      {
+        "at": "2026-10-05T07:25:27.350Z",
+        "type": "requestfailed",
+        "resourceType": "fetch",
+        "url": "http://127.0.0.1:54275/web-api/cameras/registry",
+        "error": "net::ERR_ABORTED"
+      },
+      {
+        "at": "2026-10-05T07:25:27.350Z",
+        "type": "requestfailed",
+        "resourceType": "fetch",
+        "url": "http://127.0.0.1:54275/[auth-endpoint]",
+        "error": "net::ERR_ABORTED"
+      },
+      {
+        "at": "2026-10-05T07:25:27.351Z",
+        "type": "mainframe_navigation",
+        "url": "http://127.0.0.1:54275/en/watchlist"
+      },
+      {
+        "at": "2026-10-05T07:25:27.407Z",
+        "type": "mainframe_navigation",
+        "url": "http://127.0.0.1:54275/en/watchlist"
+      },
+      {
+        "at": "2026-10-05T07:25:27.535Z",
+        "type": "requestfailed",
+        "resourceType": "fetch",
+        "url": "http://127.0.0.1:54275/en?_rsc=%5Bredacted%5D",
+        "error": "net::ERR_ABORTED"
+      },
+      {
+        "at": "2026-10-05T07:25:27.536Z",
+        "type": "requestfailed",
+        "resourceType": "fetch",
+        "url": "http://127.0.0.1:54275/en/analytics?_rsc=%5Bredacted%5D",
+        "error": "net::ERR_ABORTED"
+      },
+      {
+        "at": "2026-10-05T07:25:27.553Z",
+        "type": "requestfailed",
+        "resourceType": "fetch",
+        "url": "http://127.0.0.1:54275/en/recordings?_rsc=%5Bredacted%5D",
+        "error": "net::ERR_ABORTED"
+      },
+      {
+        "at": "2026-10-05T07:25:27.553Z",
+        "type": "requestfailed",
+        "resourceType": "fetch",
+        "url": "http://127.0.0.1:54275/en/alerts?_rsc=%5Bredacted%5D",
+        "error": "net::ERR_ABORTED"
+      },
+      {
+        "at": "2026-10-05T07:25:27.911Z",
+        "type": "document_response",
+        "url": "http://127.0.0.1:54275/alerts?alertId=W06-match-50f144b8-8683-4a66-ba25-5be8add9f203",
+        "status": 307
+      },
+      {
+        "at": "2026-10-05T07:25:27.934Z",
+        "type": "document_response",
+        "url": "http://127.0.0.1:54275/en/alerts?alertId=W06-match-50f144b8-8683-4a66-ba25-5be8add9f203",
+        "status": 200
+      },
+      {
+        "at": "2026-10-05T07:25:27.936Z",
+        "type": "requestfailed",
+        "resourceType": "fetch",
+        "url": "http://127.0.0.1:54275/[auth-endpoint]",
+        "error": "net::ERR_ABORTED"
+      },
+      {
+        "at": "2026-10-05T07:25:27.937Z",
+        "type": "requestfailed",
+        "resourceType": "fetch",
+        "url": "http://127.0.0.1:54275/web-api/cameras/registry",
+        "error": "net::ERR_ABORTED"
+      },
+      {
+        "at": "2026-10-05T07:25:27.937Z",
+        "type": "mainframe_navigation",
+        "url": "http://127.0.0.1:54275/en/alerts?alertId=W06-match-50f144b8-8683-4a66-ba25-5be8add9f203"
+      },
+      {
+        "at": "2026-10-05T07:25:27.989Z",
+        "type": "mainframe_navigation",
+        "url": "http://127.0.0.1:54275/en/alerts?alertId=W06-match-50f144b8-8683-4a66-ba25-5be8add9f203"
+      },
+      {
+        "at": "2026-10-05T07:25:28.124Z",
+        "type": "requestfailed",
+        "resourceType": "fetch",
+        "url": "http://127.0.0.1:54275/en?_rsc=%5Bredacted%5D",
+        "error": "net::ERR_ABORTED"
+      },
+      {
+        "at": "2026-10-05T07:25:28.124Z",
+        "type": "requestfailed",
+        "resourceType": "fetch",
+        "url": "http://127.0.0.1:54275/en/watchlist?_rsc=%5Bredacted%5D",
+        "error": "net::ERR_ABORTED"
+      },
+      {
+        "at": "2026-10-05T07:25:28.125Z",
+        "type": "requestfailed",
+        "resourceType": "fetch",
+        "url": "http://127.0.0.1:54275/en/analytics?_rsc=%5Bredacted%5D",
+        "error": "net::ERR_ABORTED"
+      },
+      {
+        "at": "2026-10-05T07:25:28.142Z",
+        "type": "requestfailed",
+        "resourceType": "fetch",
+        "url": "http://127.0.0.1:54275/en/recordings?_rsc=%5Bredacted%5D",
+        "error": "net::ERR_ABORTED"
+      },
+      {
+        "at": "2026-10-05T07:25:28.349Z",
+        "type": "requestfailed",
+        "resourceType": "fetch",
+        "url": "http://127.0.0.1:54275/en/live?alertId=W06-match-50f144b8-8683-4a66-ba25-5be8add9f203&cameraId=owned-camera&siteId=%5Bredacted%5D&_rsc=%5Bredacted%5D",
+        "error": "net::ERR_ABORTED"
+      }
+    ],
+    "completed": true,
+    "clickCount": 1,
+    "href": "http://127.0.0.1:54275/alerts?alertId=W06-match-50f144b8-8683-4a66-ba25-5be8add9f203",
+    "target": null,
+    "finalUrl": "http://127.0.0.1:54275/en/alerts?alertId=W06-match-50f144b8-8683-4a66-ba25-5be8add9f203",
+    "finishedAt": "2026-10-05T07:25:28.373Z"
+  },
+  "fixture": {
+    "personId": "cfb74f1d-63ee-4629-9349-0883f6f0a8ab",
+    "matchId": "W06-match-50f144b8-8683-4a66-ba25-5be8add9f203",
+    "alertId": "W06-match-50f144b8-8683-4a66-ba25-5be8add9f203",
+    "reportId": "RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906"
+  },
+  "capturedBeforeCleanup": true,
+  "fullW06Accepted": false
+}

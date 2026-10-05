@@ -1,0 +1,17 @@
+{
+  "mode": "business",
+  "pid": 16076,
+  "parentPid": 12064,
+  "nonce": "eeb0085d-2cc8-4841-a610-b86fce4bc2b0",
+  "freezePath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-zone-oracle-20261005.json",
+  "freezeSHA": "a863c1d19066c577fef9979303153d7ca707ecaad4bd9d44da3debde43c73ad4",
+  "wrapperSHA": "9d6a6025af3a9fa0acefcd1fef51009e4ee6c15644b42e12820f9b751ffd83ab",
+  "stdinTTY": true,
+  "stdoutTTY": false,
+  "stderrTTY": false,
+  "startedAt": "2026-10-05T07:22:54.693Z",
+  "streams": {
+    "runnerStdout": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-main-cold-zone-oracle-20261005.runner.stdout.log",
+    "runnerStderr": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-main-cold-zone-oracle-20261005.runner.stderr.log"
+  }
+}

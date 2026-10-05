@@ -1,0 +1,21 @@
+{
+  "group": {
+    "name": "analytics_infrastructure",
+    "completed": false,
+    "fields": [],
+    "error": {
+      "name": "TypeError",
+      "code": null,
+      "message": "chain.analyticsRpc is not a function",
+      "actual": {
+        "type": "undefined"
+      },
+      "expected": {
+        "type": "undefined"
+      },
+      "boundedStack": "TypeError: chain.analyticsRpc is not a function\n    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-chain-preflight.cjs:21:109\n    at group (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-chain-preflight.cjs:15:304)\n    at Object.run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-chain-preflight.cjs:21:8)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async waitForActual (node:assert:621:5)\n    at async strict.rejects (node:assert:744:25)\n    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-preflight-contract-check-20261005.cjs:8:35)"
+    }
+  },
+  "codeFlows": 0,
+  "fullW06Accepted": false
+}

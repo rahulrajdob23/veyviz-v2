@@ -1,0 +1,43 @@
+{
+  "completed": true,
+  "authCalls": 0,
+  "ownerStarts": 0,
+  "businessWrites": 0,
+  "checks": [
+    "actual_wrapper_base_fixture_has_reportContext_without_later_completion_fields",
+    "actual_native_frozen_report_and_retained_alert_resolve_base_fixture_without_generation",
+    "actual_compiled_recording_DTO_tenant_camera_interval_and_separate_native_site_membership",
+    "actual_base_fixture_binds_metadata_and_attempts_all_independent_groups_then_fails_once",
+    "invalid_descriptor_still_fails_before_owner_read",
+    "wrong_report_identity_still_rejected",
+    "original_and_owned_whole_graphs_exact_no_auth_or_writes"
+  ],
+  "resolved": {
+    "personId": "cfb74f1d-63ee-4629-9349-0883f6f0a8ab",
+    "matchId": "W06-match-50f144b8-8683-4a66-ba25-5be8add9f203",
+    "alertId": "W06-match-50f144b8-8683-4a66-ba25-5be8add9f203",
+    "incidentId": "e86329d2-4770-47ec-b18c-df3c2a4f6876",
+    "reportId": "RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906",
+    "reportSha256": "db819e8a9d3cc9185302403fdfc1a12ea6b6e4189b2140f0a453f1e2b8a20768",
+    "infrastructureExpected": {
+      "alertsByFloor": [
+        {
+          "name": "Controlled F06 floor",
+          "category": "suspicious",
+          "count": 1
+        }
+      ],
+      "alertsByZone": [
+        {
+          "name": "Unknown",
+          "category": "suspicious",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "qualification": "Actual compiled native Snapshot/Recording readers with read-only Mongo query bridge. Preflight reaches its remaining native owner-read boundary; full owner assembly and connected preflight have not run here.",
+  "resourcesClosed": true,
+  "nativeExit": 0,
+  "helperSHA256": "9e688e8acd3120cbe119b175df10e74577a75f30f9b6ff2c09a6c8eb4caaec97"
+}

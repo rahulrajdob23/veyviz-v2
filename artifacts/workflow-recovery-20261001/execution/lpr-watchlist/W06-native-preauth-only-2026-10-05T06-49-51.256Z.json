@@ -1,0 +1,24 @@
+{
+  "stage": "first_failure",
+  "completed": false,
+  "fullW06Accepted": false,
+  "authCalls": 0,
+  "codeFlows": 0,
+  "credentialRecoveries": 0,
+  "keycloakStarts": 0,
+  "browserStarts": 0,
+  "reportGenerations": 0,
+  "newFixtures": 0,
+  "pid": 13488,
+  "failedStage": "supervised_admission",
+  "error": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "root_serialized_runtime_grant_required"
+  },
+  "outcomeBeforeCleanup": "W06-native-preauth-only-phase-2026-10-05T06-49-51.254Z.json",
+  "cleanup": [],
+  "resourcesClosed": true,
+  "nativeExit": 1,
+  "helperSHA256": "4afa0a03c560604df78f2c7547835bdf6f65111f2759216b8da23bcaf6766371"
+}

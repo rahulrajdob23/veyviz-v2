@@ -1,0 +1,11 @@
+{
+  "freezeSHA256": "a863c1d19066c577fef9979303153d7ca707ecaad4bd9d44da3debde43c73ad4",
+  "runtimeCommandsExecuted": 0,
+  "mainRefusedWithoutActualNativePreflight": true,
+  "actualApprovalAndCASGuardsPassed": true,
+  "ownerStarts": 0,
+  "commandsParsed": 4,
+  "completed": true,
+  "authCalls": 0,
+  "nativeExit": 0
+}

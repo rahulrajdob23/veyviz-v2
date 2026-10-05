@@ -1,0 +1,130 @@
+﻿{
+    "mode":  "business",
+    "nativeExit":  0,
+    "signal":  null,
+    "abortReason":  null,
+    "error":  null,
+    "identityEstablished":  true,
+    "rootIdentity":  {
+                         "creationDate":  "2026-10-05T07:21:42.8796880Z",
+                         "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-zone-oracle-20261005.json E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json a863c1d19066c577fef9979303153d7ca707ecaad4bd9d44da3debde43c73ad4 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-zone-oracle-20261005 --preauth-only",
+                         "pid":  1948,
+                         "name":  "node.exe",
+                         "parentPid":  30920
+                     },
+    "owned":  [
+                  {
+                      "creationDate":  "2026-10-05T07:21:42.8796880Z",
+                      "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-zone-oracle-20261005.json E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json a863c1d19066c577fef9979303153d7ca707ecaad4bd9d44da3debde43c73ad4 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-zone-oracle-20261005 --preauth-only",
+                      "pid":  1948,
+                      "name":  "node.exe",
+                      "parentPid":  30920
+                  }
+              ],
+    "samples":  [
+                    {
+                        "at":  "2026-10-05T07:21:44.4103367Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  64.89,
+                                          "pid":  1948,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              1948
+                                          ],
+                        "elapsedSeconds":  0.51,
+                        "hostFreeMiB":  3316,
+                        "aggregateNodeMiB":  64.89
+                    },
+                    {
+                        "at":  "2026-10-05T07:21:46.9449568Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  172.37,
+                                          "pid":  1948,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              1948
+                                          ],
+                        "elapsedSeconds":  3.07,
+                        "hostFreeMiB":  3201,
+                        "aggregateNodeMiB":  172.37
+                    },
+                    {
+                        "at":  "2026-10-05T07:21:49.4051537Z",
+                        "nodes":  [
+
+                                  ],
+                        "liveOwnedPids":  [
+                                              null
+                                          ],
+                        "elapsedSeconds":  5.53,
+                        "hostFreeMiB":  3426,
+                        "aggregateNodeMiB":  0
+                    }
+                ],
+    "killedOwned":  [
+
+                    ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "closed":  true,
+    "peakNodeRssMiB":  172,
+    "peakAggregateNodeRssMiB":  172,
+    "freeze":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-zone-oracle-20261005.json",
+    "freezeSHA":  "a863c1d19066c577fef9979303153d7ca707ecaad4bd9d44da3debde43c73ad4",
+    "wrapperSHA":  "9d6a6025af3a9fa0acefcd1fef51009e4ee6c15644b42e12820f9b751ffd83ab",
+    "monitorSHA":  "e4657014727f09c8b88cf28e656f4035b36a0dc0a9d4b17e42c424fb63c47eba",
+    "request":  {
+                    "mode":  "business",
+                    "pid":  1948,
+                    "parentPid":  30920,
+                    "nonce":  "3eea62fb-aae1-44d8-a5cf-8dd20ba6fba1",
+                    "freezePath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-zone-oracle-20261005.json",
+                    "freezeSHA":  "a863c1d19066c577fef9979303153d7ca707ecaad4bd9d44da3debde43c73ad4",
+                    "wrapperSHA":  "9d6a6025af3a9fa0acefcd1fef51009e4ee6c15644b42e12820f9b751ffd83ab",
+                    "stdinTTY":  true,
+                    "stdoutTTY":  false,
+                    "stderrTTY":  false,
+                    "startedAt":  "2026-10-05T07:21:42.939Z",
+                    "streams":  {
+                                    "runnerStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-zone-oracle-20261005.runner.stdout.log",
+                                    "runnerStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-zone-oracle-20261005.runner.stderr.log"
+                                }
+                },
+    "runnerSummary":  {
+                          "type":  "w06_native_preauth_final",
+                          "preauthOnly":  true,
+                          "fullW06Accepted":  false,
+                          "artifact":  "W06-native-preauth-only-2026-10-05T07-21-47.435Z.json",
+                          "completed":  true,
+                          "nativeExit":  0,
+                          "codeFlows":  0,
+                          "keycloakStarts":  0,
+                          "browserStarts":  0,
+                          "credentialRecoveries":  0,
+                          "reportGenerations":  0,
+                          "newFixtures":  0,
+                          "resourcesClosed":  true
+                      },
+    "monitorStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-zone-oracle-20261005.monitor.stdout.log",
+    "monitorStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-zone-oracle-20261005.monitor.stderr.log",
+    "bounds":  {
+                   "hostConsecutiveSamples":  2,
+                   "aggregateNodeRssMaximumMiB":  1536,
+                   "eachNodeRssMaximumMiB":  850,
+                   "sampleSeconds":  2,
+                   "maximumSeconds":  600,
+                   "hostAbortMiB":  512,
+                   "heapMiB":  512,
+                   "coldHeapMiB":  128,
+                   "vmMinimumMiB":  1536,
+                   "hostMinimumMiB":  1536
+               },
+    "passed":  true
+}

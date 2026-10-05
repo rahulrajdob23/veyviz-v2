@@ -1,0 +1,13 @@
+{
+  "completed": true,
+  "actualCliDispatch": true,
+  "nativePty": false,
+  "nativeAck": false,
+  "unitSupervisorCalls": 1,
+  "lexicalSupervisorReceived": true,
+  "ownerImports": [],
+  "authCalls": 0,
+  "businessWrites": 0,
+  "expectedNativeExit": 1,
+  "actualNativeExit": 1
+}

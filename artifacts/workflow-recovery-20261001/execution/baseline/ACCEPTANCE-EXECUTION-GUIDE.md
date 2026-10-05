@@ -1,6 +1,6 @@
 # Acceptance execution guide
 
-Snapshot: 94/133 accepted; 39 open. D07 is closed; its historical preparation instructions below are retained and must not trigger replay. The coverage ledger is authoritative. This guide governs execution, not acceptance or new authorization. Preserve other workers' edits and original failed receipts.
+Snapshot: 95/133 accepted; 38 open. D07 and AI10 are closed; historical preparation must not trigger replay. The coverage ledger is authoritative. This guide governs execution, not acceptance or new authorization. Preserve other workers' edits and original failed receipts.
 
 ## Decision and execution ownership
 
@@ -22,6 +22,8 @@ If a failure occurs, save its exact typed phase and smallest diagnostic. Disting
 
 Before native effects, compare all fixture wire shapes against the compiled schema and every retained-prefix guard. JSON omits undefined optional properties; normalize only the specifically demonstrated optional keys on local comparison copies, preserving every defined value. Include rejection controls for changed geometry and defined optional fields. Preserve failed receipts and verify both main and cold routing before launch.
 
+Before spending the final human logins, execute native owner preflight against the actual retained base descriptor, its frozen report and real topology/media. A missing-descriptor negative check does not prove the valid descriptor works. Trace every called signature and return shape. Verify command arguments contain the current freeze hash and execute the zero-effect approval guard before launch. Keep preflight completion separate from acceptance and cold completion.
+
 Run focused tests and the canonical affected build once after relevant source changes, preserving configured dependency hooks. Stop on failure. Resource policy remains explicit: fresh 1536-MiB admission for the Node1024 build profile; existing approved lower-memory isolated test profiles retain their own limits. Source collectors serialize plain hashes/output mappings and exit before compilation. Do not keep TypeScript ASTs alive beside the compiler or repeatedly ask the user to free memory caused by our helper.
 
 ## Evidence and cleanup
@@ -36,7 +38,7 @@ Use an explicit, reviewable helper hook, not in-memory source rewriting. In the 
 
 The hook cannot rewrite product code, invent authorization or suppress denials. Capture actual signed HTTP and native camera ACL evidence before any product guard decision. If repair is required, root/Astra review it; restart only affected owned components after verification. Preserve authentication and fixture state where feasible; no hidden replay.
 
-The recorded recreation is complete. Reuse its existing container/image, two realms, three humans, two clients, same clone and six existing binding IDs. Run the literal chain and ONE independent cold through fresh genuine sessions after the business supervisor release. No further recreation or rebinding; no secrets in artifacts.
+The recorded recreation is complete. Reuse its existing container/image, two realms, three humans, two clients, same clone and six existing binding IDs. The current cap is19, actual16 used. Run three genuine main code sessions; pass their actual in-memory storage states privately to ONE independent cold process and fresh browser contexts. Revalidate native Redis/JWKS/session ownership. Label reused genuine authentication; do not claim new OAuth or server restart recovery. No further recreation, rebinding or persisted session secrets.
 
 ## D07 historical preparation — accepted, do not replay
 

@@ -1,0 +1,124 @@
+﻿{
+    "mode":  "business",
+    "nativeExit":  1,
+    "signal":  null,
+    "abortReason":  null,
+    "error":  null,
+    "identityEstablished":  true,
+    "rootIdentity":  {
+                         "creationDate":  "2026-10-05T07:10:50.5055410Z",
+                         "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-native-read-groups-20261005.json E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json 97483121e196d746404b5a8ac4f3ab7cc07b47727e0dee8fc753dfeef3be992a E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-read-groups-20261005 --preauth-only",
+                         "pid":  8864,
+                         "name":  "node.exe",
+                         "parentPid":  13792
+                     },
+    "owned":  [
+                  {
+                      "creationDate":  "2026-10-05T07:10:50.5055410Z",
+                      "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-native-read-groups-20261005.json E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json 97483121e196d746404b5a8ac4f3ab7cc07b47727e0dee8fc753dfeef3be992a E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-read-groups-20261005 --preauth-only",
+                      "pid":  8864,
+                      "name":  "node.exe",
+                      "parentPid":  13792
+                  }
+              ],
+    "samples":  [
+                    {
+                        "at":  "2026-10-05T07:10:52.0369366Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  67.81,
+                                          "pid":  8864,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              8864
+                                          ],
+                        "elapsedSeconds":  0.6,
+                        "hostFreeMiB":  3014,
+                        "aggregateNodeMiB":  67.81
+                    },
+                    {
+                        "at":  "2026-10-05T07:10:54.6053554Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  49.17,
+                                          "pid":  8864,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              8864
+                                          ],
+                        "elapsedSeconds":  3.19,
+                        "hostFreeMiB":  3162,
+                        "aggregateNodeMiB":  49.17
+                    }
+                ],
+    "killedOwned":  [
+
+                    ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "closed":  true,
+    "peakNodeRssMiB":  68,
+    "peakAggregateNodeRssMiB":  68,
+    "freeze":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-native-read-groups-20261005.json",
+    "freezeSHA":  "97483121e196d746404b5a8ac4f3ab7cc07b47727e0dee8fc753dfeef3be992a",
+    "wrapperSHA":  "9d6a6025af3a9fa0acefcd1fef51009e4ee6c15644b42e12820f9b751ffd83ab",
+    "monitorSHA":  "e4657014727f09c8b88cf28e656f4035b36a0dc0a9d4b17e42c424fb63c47eba",
+    "request":  {
+                    "mode":  "business",
+                    "pid":  8864,
+                    "parentPid":  13792,
+                    "nonce":  "c74c1cf4-9e77-4e0e-8c7d-86c694b3bd81",
+                    "freezePath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-native-read-groups-20261005.json",
+                    "freezeSHA":  "97483121e196d746404b5a8ac4f3ab7cc07b47727e0dee8fc753dfeef3be992a",
+                    "wrapperSHA":  "9d6a6025af3a9fa0acefcd1fef51009e4ee6c15644b42e12820f9b751ffd83ab",
+                    "stdinTTY":  true,
+                    "stdoutTTY":  false,
+                    "stderrTTY":  false,
+                    "startedAt":  "2026-10-05T07:10:50.573Z",
+                    "streams":  {
+                                    "runnerStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-read-groups-20261005.runner.stdout.log",
+                                    "runnerStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-read-groups-20261005.runner.stderr.log"
+                                }
+                },
+    "runnerSummary":  {
+                          "type":  "w06_native_preauth_final",
+                          "preauthOnly":  true,
+                          "fullW06Accepted":  false,
+                          "artifact":  "W06-native-preauth-only-2026-10-05T07-10-54.361Z.json",
+                          "completed":  false,
+                          "nativeExit":  1,
+                          "failedStage":  "all_native_preauth_chain_reads",
+                          "error":  {
+                                        "name":  "Error",
+                                        "code":  "W06_PREAUTH_READ_GROUP_FAILURE",
+                                        "message":  "native_preauth_read_groups_failed:analytics_infrastructure"
+                                    },
+                          "codeFlows":  0,
+                          "keycloakStarts":  0,
+                          "browserStarts":  0,
+                          "credentialRecoveries":  0,
+                          "reportGenerations":  0,
+                          "newFixtures":  0,
+                          "resourcesClosed":  true
+                      },
+    "monitorStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-read-groups-20261005.monitor.stdout.log",
+    "monitorStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-read-groups-20261005.monitor.stderr.log",
+    "bounds":  {
+                   "hostConsecutiveSamples":  2,
+                   "aggregateNodeRssMaximumMiB":  1536,
+                   "eachNodeRssMaximumMiB":  850,
+                   "sampleSeconds":  2,
+                   "maximumSeconds":  600,
+                   "hostAbortMiB":  512,
+                   "heapMiB":  512,
+                   "coldHeapMiB":  128,
+                   "vmMinimumMiB":  1536,
+                   "hostMinimumMiB":  1536
+               },
+    "passed":  false
+}
