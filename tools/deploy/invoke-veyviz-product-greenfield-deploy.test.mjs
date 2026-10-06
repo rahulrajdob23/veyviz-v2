@@ -2661,15 +2661,51 @@ $sourceRevision='revision';$repoRoot='repo';$currentPhase='Builds';$firstPartyCl
 function Get-ImageBuildSet { param($SourceRevision) return $fixture }
 function Invoke-NativeCommand { param($Stage,$FilePath,$Arguments) }
 function Invoke-NativeCapture { param($Stage,$FilePath,$Arguments,$OutputPath) $script:submits++ }
+function git { $global:LASTEXITCODE=0; return 'ARG KEYCLOAK_BASE_IMAGE=quay.io/keycloak/keycloak@sha256:${'d'.repeat(64)}' }
 $failure=$null
 try { ${chunk} } catch { $failure=$_.Exception.Message }
 @{submissions=$script:submits;failure=$failure} | ConvertTo-Json -Compress
 `;
     const result = spawnSync('powershell', ['-NoProfile', '-Command', script], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
-    const parsed = JSON.parse(result.stdout);
+    const parsed = JSON.parse(result.stdout.trim().split(/\r?\n/).at(-1));
     assert.equal(parsed.submissions, submissions, JSON.stringify({ expected, plan, parsed }));
     if (!submissions) assert.match(parsed.failure, /differs from reviewed set.*no build submitted/);
     else assert.equal(parsed.failure, null);
+  }
+});
+
+test('actual build substitution follows the admitted Keycloak Dockerfile and rejects ambiguous bases', () => {
+  const start = source.indexOf("      if (-not $imageBuildSet -or @($imageBuildSet.build) -contains 'keycloak') {");
+  const end = source.indexOf('      if ($imageBuildSet) {', start);
+  assert.ok(start >= 0 && end > start);
+  const chunk = source.slice(start, end);
+  const base = `quay.io/keycloak/keycloak@sha256:${'d'.repeat(64)}`;
+  for (const [plan, content, readExit, allowed, shouldRead] of [
+    [{ build: ['keycloak'] }, `ARG KEYCLOAK_BASE_IMAGE=${base}`, 0, true, true],
+    [null, `ARG KEYCLOAK_BASE_IMAGE=${base}`, 0, true, true],
+    [{ build: ['iam-service'] }, '', 1, true, false],
+    [{ build: ['keycloak'] }, '', 0, false, true],
+    [{ build: ['keycloak'] }, `ARG KEYCLOAK_BASE_IMAGE=${base}\nARG KEYCLOAK_BASE_IMAGE=${base}`, 0, false, true],
+    [{ build: ['keycloak'] }, 'ARG KEYCLOAK_BASE_IMAGE=quay.io/keycloak/keycloak:latest', 0, false, true],
+    [{ build: ['keycloak'] }, `ARG KEYCLOAK_BASE_IMAGE=${base}`, 1, false, true],
+  ]) {
+    const script = `
+$ErrorActionPreference='Stop'; $imageBuildSet='${JSON.stringify(plan)}' | ConvertFrom-Json
+$repoRoot='repo'; $sourceRevision='${'a'.repeat(40)}'; $firstPartySubstitutions='_REGISTRY=test'; $script:gitArgs=@()
+$fixtureSource=@'
+${content}
+'@
+function git { $script:gitArgs=$args; $global:LASTEXITCODE=${readExit}; return $fixtureSource }
+$failure=$null; try { ${chunk} } catch { $failure=$_.Exception.Message }
+@{failure=$failure;substitutions=$firstPartySubstitutions;gitArgs=$script:gitArgs} | ConvertTo-Json -Compress
+`;
+    const result = spawnSync('powershell', ['-NoProfile', '-Command', script], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    const parsed = JSON.parse(result.stdout.trim().split(/\r?\n/).at(-1));
+    assert.equal(parsed.failure === null, allowed, JSON.stringify({ plan, readExit, parsed }));
+    assert.equal(parsed.gitArgs.length > 0, shouldRead);
+    if (shouldRead) assert.equal(parsed.gitArgs.at(-1), `${'a'.repeat(40)}:docker/keycloak/Dockerfile`);
+    assert.equal(parsed.substitutions.includes(`_KEYCLOAK_BASE_IMAGE=${base}`), allowed && shouldRead);
   }
 });

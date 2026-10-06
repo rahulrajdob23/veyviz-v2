@@ -2373,19 +2373,6 @@ foreach ($currentPhase in $selectedPhases) {
           $evidenceBucket -ne $releaseEvidenceBucket) {
         throw 'Builds requires Terraform outputs for the dedicated release service account and source staging bucket.'
       }
-      # The staging Keycloak 26.7 trial ran on 2026-08-05 and FAILED, which is what a
-      # staging trial is for. 26 rejects the config 24 accepts:
-      #   ERROR: Provided hostname-admin is not a valid URL
-      # `hostname-admin` took a bare hostname in 24 and must be a full URL from 25 on -
-      # part of the hostname v2 rework. That value is rendered by the shared chart, so
-      # fixing it correctly means making it version-aware for two Keycloak majors at
-      # once, and the hostname option is only the first thing 26 changed. Owner decision
-      # the same day: revert staging, unblock everything else, and schedule the upgrade
-      # as its own piece of work with its own testing.
-      #
-      # Both environments therefore build the cloudbuild.images.yaml default, 24.0.4,
-      # and no environment overrides the base image. Its Bouncy Castle critical is
-      # carried by a dated acceptance in cloudbuild.sign-image.yaml, not ignored.
       $firstPartySubstitutions = @(
         "_REGISTRY=$registry", "_TAG=$BuildTag", "_RELEASE_SERVICE_ACCOUNT=$releaseServiceAccount",
         "_SOURCE_REVISION=$sourceRevision", "_RELEASE_CONFIG_DIGEST=$($script:releaseConfigSnapshot.digest)"
@@ -2454,6 +2441,16 @@ foreach ($currentPhase in $selectedPhases) {
       }
       $submittedConfigPath = $firstPartyCloudBuildConfigPath
       $submittedBuildPath = $firstPartyBuildPath
+      if (-not $imageBuildSet -or @($imageBuildSet.build) -contains 'keycloak') {
+        # Use the admitted commit's immutable base, rather than the historical Cloud Build default.
+        $keycloakDockerfile = & git -C $repoRoot show "${sourceRevision}:docker/keycloak/Dockerfile"
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot read the admitted Keycloak Dockerfile; no build submitted.' }
+        $keycloakBaseMatches = [regex]::Matches(($keycloakDockerfile -join "`n"), '(?m)^ARG KEYCLOAK_BASE_IMAGE=(quay\.io/keycloak/keycloak@sha256:[a-f0-9]{64})\r?$')
+        if ($keycloakBaseMatches.Count -ne 1) { throw 'Keycloak requires exactly one immutable base ARG; no build submitted.' }
+        $keycloakBaseImage = $keycloakBaseMatches[0].Groups[1].Value
+        $firstPartySubstitutions += ",_KEYCLOAK_BASE_IMAGE=$keycloakBaseImage"
+        Write-Output "Keycloak source base: $keycloakBaseImage at $sourceRevision"
+      }
       if ($imageBuildSet) {
         # Deletion only: `--narrow-config` drops reused steps, images, and their unused
         # substitutions; it rewrites no retained step, so `_RELEASE_CONFIG_DIGEST` pins the COMMITTED

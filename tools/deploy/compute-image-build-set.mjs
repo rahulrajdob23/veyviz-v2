@@ -50,7 +50,8 @@ const GIT_REVISION = /^[a-f0-9]{40,64}$/u;
 export const GLOBAL_INPUT_PREFIXES = [
   '.dockerignore',
   'cloudbuild.images.yaml',
-  'docker',
+  'docker/prune-node-runtime.sh',
+  'docker/strip-package-managers.sh',
   'package.json',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
