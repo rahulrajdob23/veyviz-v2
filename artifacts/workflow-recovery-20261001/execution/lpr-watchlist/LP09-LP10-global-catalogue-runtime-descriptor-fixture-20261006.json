@@ -1,0 +1,73 @@
+{
+  "kind": "LP09-LP10-exclusive-runtime-lease",
+  "authorizedBy": "root",
+  "authorized": true,
+  "used": false,
+  "latestA02Receipt": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-cold-refresh-actual-2026-10-05T20-54-33.577Z.json",
+  "latestA02ReceiptSHA256": "7333979bf5f80c606d82bf692d78096884e10a58b012bc96b99122971deb099a",
+  "runPacket": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-global-catalogue-run-packet-fixture-20261006.json",
+  "runPacketSHA256": "3945207e6c0988c66d7bcffd5777a4c5e74edc989be0ad071d664c171e23a102",
+  "prefix": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-global-catalogue-fixture-native-05-20261006",
+  "maxNewCodeFlows": 5,
+  "readiness": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-global-catalogue-readiness-fixture-20261006.json",
+    "sha256": "febaff77894b7da5e7f6975b47d082d882c9d3a185a81dd7db2fa20615464a95"
+  },
+  "drawing": false,
+  "pending": null,
+  "a02Qualification": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-A02-qualified-main-cold-20261006.json",
+    "sha256": "e4ad8c31ca523867e9a81b3d69223fd284ce51dd2b38f3e8cefb6c7cab00231d"
+  },
+  "forensicsRepair": {
+    "path": "artifacts/workflow-recovery-20261001/execution/face-connected-ui/Forensics-read-projection-completed-20261006.json",
+    "sha256": "e9eec2b4fd878683bfe833ee407f27094767c45841ea6a1a3892a91ea0e3505d"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "8227eb5fa4e9e4f3478a9e5d8632b0c0158aa997d29a2728a6ad7547e3e2eccc",
+    "bytes": 23142,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "observedCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-observed-1791243813201.json",
+    "sha256": "9db76208e10975fce3c73578ab528f05444d9daf2e718b481012a3c7bd20ef4b"
+  },
+  "restoration": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-observed-1791243813201.json",
+    "sha256": "9db76208e10975fce3c73578ab528f05444d9daf2e718b481012a3c7bd20ef4b"
+  },
+  "reviewedDABuild": {
+    "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-root-build-review-20261006.json",
+    "sha256": "fc4ba5ffbdfc4004b158d884744826aaca49e56bd158879b7d78e491afca6c40"
+  },
+  "latestCustodySource": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/A03-focused-cold-actual-2026-10-05T23-39-22.940Z.json",
+    "sha256": "df55d2527e5d7938b927d829640a07acbfafdc8998dd47aaefbaf96f2515a3be"
+  },
+  "rootLeaseAuthorization": "Root released LP next after actual A03 cold cleanup; standing approved exact four native global permission fixtures; root sole TTY launch",
+  "fixtureCatalogue": {
+    "authorized": true,
+    "authorization": "Direct standing user approval; root exact four-definition isolated fixture decision",
+    "isolatedClone": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+    "keys": [
+      "lpr.policies.read",
+      "lpr.policies.write",
+      "lpr.purposes.read",
+      "lpr.visits.annotate"
+    ],
+    "newDefinitions": 4,
+    "globalCloneOnly": true,
+    "expectedOriginalCatalogueSHA256": "69964d908431edf781dd53351166eb8e6c31db0dc906822a216c6b99ad31076a",
+    "creation": "native IamPermissionEntity model fields key/service/resource/action; no tenantId or platform bypass",
+    "cleanup": "exact_created_id_and_key_after_roles_and_bindings",
+    "originalSourceChanges": 0,
+    "productSourceChanges": 0
+  }
+}

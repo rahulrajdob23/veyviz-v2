@@ -1,0 +1,41 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const root=process.cwd(),base='artifacts/workflow-recovery-20261001/execution/';
+const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8').replace(/^\uFEFF/,''));
+const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(path.join(root,p))).digest('hex');
+const ref=p=>({path:p,sha256:sha(p)});
+const mainPath=base+'analytics/A07-retained-tail-actual-2026-10-06T00-10-14.212Z.json',main=read(mainPath),literal=main.literalA07;
+const coldPath=base+'analytics/'+main.cold.artifact,cold=read(coldPath);
+const monitorPath=base+'lpr-watchlist/A07-retained-tail-main-02.monitor.json',monitor=read(monitorPath);
+for(const p of [main,cold]){assert.equal(p.completed,true);assert.equal(p.resourcesClosed,true);assert.equal(p.codeFlows,0);assert.equal(p.A02Replayed,false);assert.equal(p.A03Replayed,false);assert(p.cleanup.length>0&&p.cleanup.every(r=>r.closed));assert(!p.error);}
+assert(main.phaseComplete&&main.processCompletion.requiredNativeExit===0&&!main.processCompletion.forcedExit);
+assert(main.cold.exitCode===0&&main.cold.closed&&main.cold.receiptSHA256===sha(coldPath));
+assert(monitor.passed&&monitor.nativeExit===0&&!monitor.abortReason&&monitor.remainingOwnedPids.length===0);
+assert(literal.completed&&literal.measurementsWritten===2&&!literal.observation7Replayed);
+assert.equal(sha(literal.retainedPriorTwo.reference.path),literal.retainedPriorTwo.reference.sha256);
+assert.equal(literal.retainedPriorTwo.checks.length,2);
+assert(literal.retainedPriorTwo.checks[0].missingSourceAbsent&&literal.retainedPriorTwo.checks[0].configuredValue===null);
+assert.equal(literal.retainedPriorTwo.checks[1].unknownStatus,403);
+assert.deepEqual(literal.retainedPriorTwo.checks[1].knownSourceHistory,[]);
+assert.equal(literal.retainedPriorTwo.checks[1].zeroManufactured,false);
+const phase=n=>literal.checks.find(r=>r.phase===n);
+const stale=phase('retained_stream_stop_stale'),stop=phase('actual_owner_listener_stop_stream_idle'),reset=phase('new_native_connection_and_non_destructive_internal_reset');
+assert(stale.retained7&&stale.actualStaleUnavailableDOM&&stale.noZeroManufactured);
+assert.equal(stale.dataThrough,1791241573261);
+assert(stop.persisted7Exact&&stop.dataThrough===stale.dataThrough&&stop.reason==='direct_reading_stale');
+assert(reset.old7EvidenceRawExact&&reset.noZeroManufactured);
+assert(literal.actualHeldGatewayClientClosed.nativeCloseInvoked&&literal.actualHeldGatewayClientClosed.oldSocketDestroyed&&literal.actualHeldGatewayClientClosed.beforeReplacement);
+assert(literal.actualReplacementConnection.ownerInstanceChanged);
+assert.notEqual(literal.actualReplacementConnection.newLocalPort,literal.actualReplacementConnection.retiredLocalPort);
+assert.deepEqual(literal.remainingNativeAdmission.values,[7,27,0]);
+for(const [n,v] of [['fresh_observation27_event8',27],['explicit_observation0_event9',0]]){const p=phase(n);assert(p.nativeHandlerPersisted&&p.actualDOM&&p.value===v&&p.dataThrough>stale.dataThrough);}
+assert.deepEqual(cold.independentStateBefore,cold.independentStateAfter);
+for(const human of ['operator','viewer']){const p=cold.literalA07Cold.find(r=>r.human===human);assert(p.completed&&p.cold&&p.rawLast0&&p.timestampDerivedFromNativeEvent9&&p.actualObservedZeroDOM&&p.measurementsWritten===0);assert.deepEqual(p.independentNative.values,[7,27,0]);assert.equal(p.independentNative.finalObservation.observedAt,literal.finalObservation.observedAt);assert.equal(p.independentNative.initialEventSHA,literal.initialEventSHA);}
+assert.equal(cold.literalA07Cold.find(r=>r.human==='foreign').deniedOwnedSite,403);
+assert(main.existingPrefixAfter.passed&&main.existingPrefixAfter.writes===0&&cold.existingPrefixAfter.passed);
+assert(main.permissionRollback.semanticRestored);
+for(const name of ['iam_principal_bindings','iam_permissions'])assert(main.permissionRollback.rawDiff[name].rawUnchanged);
+assert.equal(main.measurementWrites.applied,2);assert.equal(main.measurementWrites.newBusinessFixtureSeeds,0);
+const qualification={kind:'root-A07-retained-main-independent-cold-qualification',A07Qualified:true,qualifiedAt:new Date().toISOString(),main:ref(mainPath),cold:ref(coldPath),monitor:ref(monitorPath),priorMissingSourceProof:literal.retainedPriorTwo.reference,proof:{retainedEvent7Exact:true,staleDataThrough:stale.dataThrough,noResetZero:true,actualReplacementSocket:true,nativeValues:[7,27,0],coldOperatorViewerDOM:true,foreign403:true,newMeasurements:2,newCodeFlows:0,mainCleanup:main.cleanup.length,coldCleanup:cold.cleanup.length,nativeMainExit:0,nativeColdExit:0},disclosure:'Local native owners, genuine refreshed observed sessions and actual browser responses/DOM; controlled native measurement inputs. Stream/listener stop can leave an accepted socket serving truthful stale facts; actual held socket retired before same-port replacement. Supported internal reset preserves evidence and creates no zero; no human-admin reset claim. Semantic IAM restoration verified; role/mapping raw timestamps differ and are disclosed. No A02/A03 replay, physical inference or deployment claim.'};
+const q=base+'analytics/A07-root-qualified-main-cold-20261006.json';
+if(process.argv.includes('--update-ledger')){fs.writeFileSync(q,JSON.stringify(qualification,null,2)+'\n');const p=base+'coverage-ledger.json',ledger=read(p),item=ledger.items.find(r=>r.id==='A07');assert(item);item.status='Pass';item.executionStatus='Completed';item.evidence=[q];item.proofLayer.demonstrated='Retained missing/no-events/unknown-source proof, actual stale stream reload, native held socket retirement/reconnect, truthful reset, new27 then explicit0 and independent operator/viewer cold/foreign403.';item.reason=qualification.disclosure;fs.writeFileSync(p,JSON.stringify(ledger,null,2)+'\n');console.log(JSON.stringify({A07Qualified:true,qualification:ref(q),pass:ledger.items.filter(r=>r.status==='Pass').length,total:ledger.items.length}));}else console.log(JSON.stringify({A07Qualified:true,updated:false}));

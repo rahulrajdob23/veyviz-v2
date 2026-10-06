@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "adaptedModules": 6,
+  "actualMobileConstructor": true,
+  "approvalRefusal": true,
+  "ownerStarts": 0,
+  "databaseConnections": 0,
+  "effects": 0,
+  "codeFlows": 0,
+  "familyAccepted": false,
+  "capturedAt": "2026-10-05T11:53:36.985Z",
+  "syntaxChecks": {
+    "main": 0,
+    "cold": 0,
+    "tail": 0
+  },
+  "negativeExecute": {
+    "exitCode": 1,
+    "reason": "V05_specific_human_approval_required",
+    "scopeRead": false,
+    "ownerStarts": 0,
+    "effects": 0
+  },
+  "currentScopeCapture": "Deferred until A02 completes and restores permissions",
+  "packet": "V05-STANDALONE-SCOPE-20261005.md",
+  "finalHelperSha256": {
+    "V05-standalone-consumer.cjs": "5047951c6c5fd77497e3336bef325054101268415c3ad4c53621b7d5b5a5feba",
+    "V05-standalone-cold.cjs": "0e55b769579e6be1c577c738f61aafddcf9de7b96811fb9fbec713bc64701030",
+    "V05-after-W06-cold-tail.cjs": "b3942296620e6ae6d2cf0d0c2a7faa516a7177cb5b20eb25a2ad9e7424e0946d"
+  },
+  "loginCustody": {
+    "newAllowance": 2,
+    "oneAttemptEach": true,
+    "sameScopeReplayRefused": true,
+    "a02AllowanceBorrowed": 0,
+    "w06AllowanceBorrowed": 0
+  },
+  "executed": false
+}

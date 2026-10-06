@@ -1,0 +1,844 @@
+{
+  "family": "MR01",
+  "mode": "independent-cold-readback",
+  "at": "2026-10-05T19:27:53.753Z",
+  "completed": true,
+  "checks": [
+    {
+      "name": "exact_main_source_and_compiled_custody",
+      "passed": true,
+      "details": {
+        "pairs": 289
+      }
+    },
+    {
+      "name": "same_persisted_native_projection_rules_and_bindings",
+      "passed": true
+    },
+    {
+      "name": "four_distinct_append_only_detection_journal_memberships",
+      "passed": true,
+      "details": {
+        "count": 4,
+        "incidentCount": 3
+      }
+    },
+    {
+      "name": "same_main_neither_cold_native_readback",
+      "passed": true,
+      "details": {
+        "eventId": "MR01-0d9e4cc1-d674-448c-a4c2-4951af8d0654",
+        "count": 0
+      }
+    },
+    {
+      "name": "same_main_queue-only_cold_native_readback",
+      "passed": true,
+      "details": {
+        "eventId": "MR01-1efbef79-9493-4384-b128-5bd9d6c887c7",
+        "count": 1
+      }
+    },
+    {
+      "name": "same_main_crowd-only_cold_native_readback",
+      "passed": true,
+      "details": {
+        "eventId": "MR01-0c8321b4-d9e5-4586-9bdc-6da955a4b798",
+        "count": 1
+      }
+    },
+    {
+      "name": "same_main_both_cold_native_readback",
+      "passed": true,
+      "details": {
+        "eventId": "MR01-636fd9d6-1d0e-4a29-89be-dea6e63fc7bd",
+        "count": 2
+      }
+    },
+    {
+      "name": "cold_restored_authority_and_protected_identity_exact",
+      "passed": true
+    },
+    {
+      "name": "cold_whole_persisted_business_and_native_audit_graph_unchanged",
+      "passed": true
+    }
+  ],
+  "cases": [
+    {
+      "name": "neither",
+      "eventId": "MR01-0d9e4cc1-d674-448c-a4c2-4951af8d0654",
+      "count": 0,
+      "detectionIds": [],
+      "nativeDetails": [],
+      "publisherId": "worker-applying"
+    },
+    {
+      "name": "queue-only",
+      "eventId": "MR01-1efbef79-9493-4384-b128-5bd9d6c887c7",
+      "count": 1,
+      "detectionIds": [
+        "rule-episode:04b59ce9ef09170f97f838ade6271498667be3cb1b579bae05587e2e665e01b7"
+      ],
+      "nativeDetails": [
+        {
+          "id": "rule-episode:04b59ce9ef09170f97f838ade6271498667be3cb1b579bae05587e2e665e01b7",
+          "tenantId": "applying-01e1801c",
+          "cameraId": "camera-neither",
+          "cameraName": "Synthetic two-rule camera",
+          "siteId": "site-neither",
+          "agentId": "fixture-floor",
+          "floorId": "fixture-floor",
+          "floorName": "fixture-floor",
+          "ts": 1791228300295,
+          "type": "synthetic_threshold_pair",
+          "category": "operational",
+          "severity": "medium",
+          "status": "new",
+          "payloadShort": "Synthetic Threshold Pair",
+          "alertTags": [],
+          "payload": {
+            "aiRule": {
+              "tenantId": "applying-01e1801c",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-86dfd97884731fe91784e2c2592c3680630a5434",
+              "ruleRevisionId": "queue-rule-revision",
+              "ruleHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "registryId": "camera-neither",
+              "cameraId": "local-camera",
+              "siteId": "site-neither",
+              "calibrationVersion": 1,
+              "geometryId": "geometry-a",
+              "geometryRevisionId": "geometry-rev1",
+              "geometryHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-05T19:25:00.295Z",
+              "sourceEventId": "MR01-1efbef79-9493-4384-b128-5bd9d6c887c7",
+              "measurementBindingIds": [
+                "queue"
+              ],
+              "measuredEvidence": {
+                "occurredAt": "2026-10-05T19:25:00.295Z",
+                "observations": [
+                  {
+                    "geometryId": "geometry-a",
+                    "measurementBindingId": "queue",
+                    "bindingRevisionId": "queue-revision",
+                    "bindingHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "objectClass": "person",
+                    "measurementKind": "queue_depth",
+                    "queueDepth": 12
+                  }
+                ]
+              },
+              "eventId": "MR01-1efbef79-9493-4384-b128-5bd9d6c887c7",
+              "ruleVersion": "queue-rule-revision",
+              "metrics": {
+                "occurredAt": "2026-10-05T19:25:00.295Z",
+                "observations": [
+                  {
+                    "geometryId": "geometry-a",
+                    "measurementBindingId": "queue",
+                    "bindingRevisionId": "queue-revision",
+                    "bindingHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "objectClass": "person",
+                    "measurementKind": "queue_depth",
+                    "queueDepth": 12
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "publisherId": "worker-applying"
+    },
+    {
+      "name": "crowd-only",
+      "eventId": "MR01-0c8321b4-d9e5-4586-9bdc-6da955a4b798",
+      "count": 1,
+      "detectionIds": [
+        "rule-episode:ef21eb04534eea237f83b7834bf565a057ad858794680731cfab283fd8532d11"
+      ],
+      "nativeDetails": [
+        {
+          "id": "rule-episode:ef21eb04534eea237f83b7834bf565a057ad858794680731cfab283fd8532d11",
+          "tenantId": "applying-01e1801c",
+          "cameraId": "camera-neither",
+          "cameraName": "Synthetic two-rule camera",
+          "siteId": "site-neither",
+          "agentId": "fixture-floor",
+          "floorId": "fixture-floor",
+          "floorName": "fixture-floor",
+          "ts": 1791228310447,
+          "type": "synthetic_threshold_pair",
+          "category": "operational",
+          "severity": "medium",
+          "status": "new",
+          "payloadShort": "Synthetic Threshold Pair",
+          "alertTags": [],
+          "payload": {
+            "aiRule": {
+              "tenantId": "applying-01e1801c",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-530c34ab625e87d6da6010b51c0b96de56b577b5",
+              "ruleRevisionId": "crowd-rule-revision",
+              "ruleHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "registryId": "camera-neither",
+              "cameraId": "local-camera",
+              "siteId": "site-neither",
+              "calibrationVersion": 1,
+              "geometryId": "geometry-a",
+              "geometryRevisionId": "geometry-rev1",
+              "geometryHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-05T19:25:10.447Z",
+              "sourceEventId": "MR01-0c8321b4-d9e5-4586-9bdc-6da955a4b798",
+              "measurementBindingIds": [
+                "crowd"
+              ],
+              "measuredEvidence": {
+                "occurredAt": "2026-10-05T19:25:10.447Z",
+                "observations": [
+                  {
+                    "geometryId": "geometry-a",
+                    "measurementBindingId": "crowd",
+                    "bindingRevisionId": "crowd-revision",
+                    "bindingHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "objectClass": "person",
+                    "measurementKind": "occupancy",
+                    "occupancy": 18
+                  }
+                ]
+              },
+              "eventId": "MR01-0c8321b4-d9e5-4586-9bdc-6da955a4b798",
+              "ruleVersion": "crowd-rule-revision",
+              "metrics": {
+                "occurredAt": "2026-10-05T19:25:10.447Z",
+                "observations": [
+                  {
+                    "geometryId": "geometry-a",
+                    "measurementBindingId": "crowd",
+                    "bindingRevisionId": "crowd-revision",
+                    "bindingHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "objectClass": "person",
+                    "measurementKind": "occupancy",
+                    "occupancy": 18
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "publisherId": "worker-applying"
+    },
+    {
+      "name": "both",
+      "eventId": "MR01-636fd9d6-1d0e-4a29-89be-dea6e63fc7bd",
+      "count": 2,
+      "detectionIds": [
+        "rule-episode:684c78882a0adc341303e5c532aa3abe059a3e8af41e9a339f28a43798474ed2",
+        "rule-episode:659ba6347bc41b83f028b78729649484c67ed62e444e66f84c35003ae3432eed"
+      ],
+      "nativeDetails": [
+        {
+          "id": "rule-episode:684c78882a0adc341303e5c532aa3abe059a3e8af41e9a339f28a43798474ed2",
+          "tenantId": "applying-01e1801c",
+          "cameraId": "camera-neither",
+          "cameraName": "Synthetic two-rule camera",
+          "siteId": "site-neither",
+          "agentId": "fixture-floor",
+          "floorId": "fixture-floor",
+          "floorName": "fixture-floor",
+          "ts": 1791228320664,
+          "type": "synthetic_threshold_pair",
+          "category": "operational",
+          "severity": "medium",
+          "status": "new",
+          "payloadShort": "Synthetic Threshold Pair",
+          "alertTags": [],
+          "payload": {
+            "aiRule": {
+              "tenantId": "applying-01e1801c",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-062bc9dff4dfaa7d1369e06f2f1d8292dd05e017",
+              "ruleRevisionId": "queue-rule-revision",
+              "ruleHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "registryId": "camera-neither",
+              "cameraId": "local-camera",
+              "siteId": "site-neither",
+              "calibrationVersion": 1,
+              "geometryId": "geometry-a",
+              "geometryRevisionId": "geometry-rev1",
+              "geometryHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-05T19:25:20.664Z",
+              "sourceEventId": "MR01-636fd9d6-1d0e-4a29-89be-dea6e63fc7bd",
+              "measurementBindingIds": [
+                "queue"
+              ],
+              "measuredEvidence": {
+                "occurredAt": "2026-10-05T19:25:20.664Z",
+                "observations": [
+                  {
+                    "geometryId": "geometry-a",
+                    "measurementBindingId": "queue",
+                    "bindingRevisionId": "queue-revision",
+                    "bindingHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "objectClass": "person",
+                    "measurementKind": "queue_depth",
+                    "queueDepth": 12
+                  }
+                ]
+              },
+              "eventId": "MR01-636fd9d6-1d0e-4a29-89be-dea6e63fc7bd",
+              "ruleVersion": "queue-rule-revision",
+              "metrics": {
+                "occurredAt": "2026-10-05T19:25:20.664Z",
+                "observations": [
+                  {
+                    "geometryId": "geometry-a",
+                    "measurementBindingId": "queue",
+                    "bindingRevisionId": "queue-revision",
+                    "bindingHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "objectClass": "person",
+                    "measurementKind": "queue_depth",
+                    "queueDepth": 12
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "rule-episode:659ba6347bc41b83f028b78729649484c67ed62e444e66f84c35003ae3432eed",
+          "tenantId": "applying-01e1801c",
+          "cameraId": "camera-neither",
+          "cameraName": "Synthetic two-rule camera",
+          "siteId": "site-neither",
+          "agentId": "fixture-floor",
+          "floorId": "fixture-floor",
+          "floorName": "fixture-floor",
+          "ts": 1791228320664,
+          "type": "synthetic_threshold_pair",
+          "category": "operational",
+          "severity": "medium",
+          "status": "new",
+          "payloadShort": "Synthetic Threshold Pair",
+          "alertTags": [],
+          "payload": {
+            "aiRule": {
+              "tenantId": "applying-01e1801c",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-530c34ab625e87d6da6010b51c0b96de56b577b5",
+              "ruleRevisionId": "crowd-rule-revision",
+              "ruleHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "registryId": "camera-neither",
+              "cameraId": "local-camera",
+              "siteId": "site-neither",
+              "calibrationVersion": 1,
+              "geometryId": "geometry-a",
+              "geometryRevisionId": "geometry-rev1",
+              "geometryHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-05T19:25:10.447Z",
+              "sourceEventId": "MR01-636fd9d6-1d0e-4a29-89be-dea6e63fc7bd",
+              "measurementBindingIds": [
+                "crowd"
+              ],
+              "measuredEvidence": {
+                "occurredAt": "2026-10-05T19:25:20.664Z",
+                "observations": [
+                  {
+                    "geometryId": "geometry-a",
+                    "measurementBindingId": "crowd",
+                    "bindingRevisionId": "crowd-revision",
+                    "bindingHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "objectClass": "person",
+                    "measurementKind": "occupancy",
+                    "occupancy": 18
+                  }
+                ]
+              },
+              "eventId": "MR01-0c8321b4-d9e5-4586-9bdc-6da955a4b798",
+              "ruleVersion": "crowd-rule-revision",
+              "metrics": {
+                "occurredAt": "2026-10-05T19:25:20.664Z",
+                "observations": [
+                  {
+                    "geometryId": "geometry-a",
+                    "measurementBindingId": "crowd",
+                    "bindingRevisionId": "crowd-revision",
+                    "bindingHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "objectClass": "person",
+                    "measurementKind": "occupancy",
+                    "occupancy": 18
+                  }
+                ]
+              },
+              "occurredAt": "2026-10-05T19:25:20.664Z"
+            }
+          }
+        }
+      ],
+      "publisherId": "worker-applying"
+    }
+  ],
+  "mutations": 0,
+  "ingressRequests": 0,
+  "newGrants": 0,
+  "limits": [
+    "Fresh process native internal Alerts owner API reads of SAME main IDs; no new machine intake or human-session claim."
+  ],
+  "mainCompleted": false,
+  "mainError": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "Expected values to be strictly equal:\n\n3 !== 2\n",
+    "firstLine": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:"
+  },
+  "canonicalIncidentOracleMatched": false,
+  "mainReceipt": "artifacts/workflow-recovery-20261001/execution/machine-rules/MR01-canonical-addon-main-2026-10-05T19-24-47.835Z-2148bf54-9072-40d1-84ec-b4a8b5c394da.json",
+  "mainSHA": "f130952f105ccfcd71adf24ee9151b0f3db65a0f071fb452d8873c8a10ef2a92",
+  "cloneDB": "workflow_mr01_authority_clone_83a142579968472e9a2bebdfd2b79ad1",
+  "tenantId": "applying-01e1801c",
+  "mongoBeforeSHA": "9ba0b31c6166827789a045e3afd27573e156a29346a64b6d461e53f5273d0bdb",
+  "ports": {
+    "topology": 62870,
+    "alerts": 62871
+  },
+  "nativeRawList": {
+    "data": [
+      {
+        "id": "rule-episode:659ba6347bc41b83f028b78729649484c67ed62e444e66f84c35003ae3432eed",
+        "tenantId": "applying-01e1801c",
+        "cameraId": "camera-neither",
+        "cameraName": "Synthetic two-rule camera",
+        "siteId": "site-neither",
+        "agentId": "fixture-floor",
+        "floorId": "fixture-floor",
+        "floorName": "fixture-floor",
+        "ts": 1791228320664,
+        "type": "synthetic_threshold_pair",
+        "category": "operational",
+        "severity": "medium",
+        "status": "new",
+        "payloadShort": "Synthetic Threshold Pair",
+        "alertTags": [],
+        "payload": {
+          "aiRule": {
+            "tenantId": "applying-01e1801c",
+            "ruleId": "crowd-rule",
+            "episodeId": "ep-530c34ab625e87d6da6010b51c0b96de56b577b5",
+            "ruleRevisionId": "crowd-rule-revision",
+            "ruleHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "registryId": "camera-neither",
+            "cameraId": "local-camera",
+            "siteId": "site-neither",
+            "calibrationVersion": 1,
+            "geometryId": "geometry-a",
+            "geometryRevisionId": "geometry-rev1",
+            "geometryHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "alertTypeKey": "synthetic_threshold_pair",
+            "openedAt": "2026-10-05T19:25:10.447Z",
+            "sourceEventId": "MR01-636fd9d6-1d0e-4a29-89be-dea6e63fc7bd",
+            "measurementBindingIds": [
+              "crowd"
+            ],
+            "measuredEvidence": {
+              "occurredAt": "2026-10-05T19:25:20.664Z",
+              "observations": [
+                {
+                  "geometryId": "geometry-a",
+                  "measurementBindingId": "crowd",
+                  "bindingRevisionId": "crowd-revision",
+                  "bindingHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "objectClass": "person",
+                  "measurementKind": "occupancy",
+                  "occupancy": 18
+                }
+              ]
+            },
+            "eventId": "MR01-0c8321b4-d9e5-4586-9bdc-6da955a4b798",
+            "ruleVersion": "crowd-rule-revision",
+            "metrics": {
+              "occurredAt": "2026-10-05T19:25:20.664Z",
+              "observations": [
+                {
+                  "geometryId": "geometry-a",
+                  "measurementBindingId": "crowd",
+                  "bindingRevisionId": "crowd-revision",
+                  "bindingHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "objectClass": "person",
+                  "measurementKind": "occupancy",
+                  "occupancy": 18
+                }
+              ]
+            },
+            "occurredAt": "2026-10-05T19:25:20.664Z"
+          }
+        }
+      },
+      {
+        "id": "rule-episode:684c78882a0adc341303e5c532aa3abe059a3e8af41e9a339f28a43798474ed2",
+        "tenantId": "applying-01e1801c",
+        "cameraId": "camera-neither",
+        "cameraName": "Synthetic two-rule camera",
+        "siteId": "site-neither",
+        "agentId": "fixture-floor",
+        "floorId": "fixture-floor",
+        "floorName": "fixture-floor",
+        "ts": 1791228320664,
+        "type": "synthetic_threshold_pair",
+        "category": "operational",
+        "severity": "medium",
+        "status": "new",
+        "payloadShort": "Synthetic Threshold Pair",
+        "alertTags": [],
+        "payload": {
+          "aiRule": {
+            "tenantId": "applying-01e1801c",
+            "ruleId": "queue-rule",
+            "episodeId": "ep-062bc9dff4dfaa7d1369e06f2f1d8292dd05e017",
+            "ruleRevisionId": "queue-rule-revision",
+            "ruleHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "registryId": "camera-neither",
+            "cameraId": "local-camera",
+            "siteId": "site-neither",
+            "calibrationVersion": 1,
+            "geometryId": "geometry-a",
+            "geometryRevisionId": "geometry-rev1",
+            "geometryHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "alertTypeKey": "synthetic_threshold_pair",
+            "openedAt": "2026-10-05T19:25:20.664Z",
+            "sourceEventId": "MR01-636fd9d6-1d0e-4a29-89be-dea6e63fc7bd",
+            "measurementBindingIds": [
+              "queue"
+            ],
+            "measuredEvidence": {
+              "occurredAt": "2026-10-05T19:25:20.664Z",
+              "observations": [
+                {
+                  "geometryId": "geometry-a",
+                  "measurementBindingId": "queue",
+                  "bindingRevisionId": "queue-revision",
+                  "bindingHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "objectClass": "person",
+                  "measurementKind": "queue_depth",
+                  "queueDepth": 12
+                }
+              ]
+            },
+            "eventId": "MR01-636fd9d6-1d0e-4a29-89be-dea6e63fc7bd",
+            "ruleVersion": "queue-rule-revision",
+            "metrics": {
+              "occurredAt": "2026-10-05T19:25:20.664Z",
+              "observations": [
+                {
+                  "geometryId": "geometry-a",
+                  "measurementBindingId": "queue",
+                  "bindingRevisionId": "queue-revision",
+                  "bindingHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "objectClass": "person",
+                  "measurementKind": "queue_depth",
+                  "queueDepth": 12
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "rule-episode:ef21eb04534eea237f83b7834bf565a057ad858794680731cfab283fd8532d11",
+        "tenantId": "applying-01e1801c",
+        "cameraId": "camera-neither",
+        "cameraName": "Synthetic two-rule camera",
+        "siteId": "site-neither",
+        "agentId": "fixture-floor",
+        "floorId": "fixture-floor",
+        "floorName": "fixture-floor",
+        "ts": 1791228310447,
+        "type": "synthetic_threshold_pair",
+        "category": "operational",
+        "severity": "medium",
+        "status": "new",
+        "payloadShort": "Synthetic Threshold Pair",
+        "alertTags": [],
+        "payload": {
+          "aiRule": {
+            "tenantId": "applying-01e1801c",
+            "ruleId": "crowd-rule",
+            "episodeId": "ep-530c34ab625e87d6da6010b51c0b96de56b577b5",
+            "ruleRevisionId": "crowd-rule-revision",
+            "ruleHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "registryId": "camera-neither",
+            "cameraId": "local-camera",
+            "siteId": "site-neither",
+            "calibrationVersion": 1,
+            "geometryId": "geometry-a",
+            "geometryRevisionId": "geometry-rev1",
+            "geometryHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "alertTypeKey": "synthetic_threshold_pair",
+            "openedAt": "2026-10-05T19:25:10.447Z",
+            "sourceEventId": "MR01-0c8321b4-d9e5-4586-9bdc-6da955a4b798",
+            "measurementBindingIds": [
+              "crowd"
+            ],
+            "measuredEvidence": {
+              "occurredAt": "2026-10-05T19:25:10.447Z",
+              "observations": [
+                {
+                  "geometryId": "geometry-a",
+                  "measurementBindingId": "crowd",
+                  "bindingRevisionId": "crowd-revision",
+                  "bindingHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "objectClass": "person",
+                  "measurementKind": "occupancy",
+                  "occupancy": 18
+                }
+              ]
+            },
+            "eventId": "MR01-0c8321b4-d9e5-4586-9bdc-6da955a4b798",
+            "ruleVersion": "crowd-rule-revision",
+            "metrics": {
+              "occurredAt": "2026-10-05T19:25:10.447Z",
+              "observations": [
+                {
+                  "geometryId": "geometry-a",
+                  "measurementBindingId": "crowd",
+                  "bindingRevisionId": "crowd-revision",
+                  "bindingHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "objectClass": "person",
+                  "measurementKind": "occupancy",
+                  "occupancy": 18
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "rule-episode:04b59ce9ef09170f97f838ade6271498667be3cb1b579bae05587e2e665e01b7",
+        "tenantId": "applying-01e1801c",
+        "cameraId": "camera-neither",
+        "cameraName": "Synthetic two-rule camera",
+        "siteId": "site-neither",
+        "agentId": "fixture-floor",
+        "floorId": "fixture-floor",
+        "floorName": "fixture-floor",
+        "ts": 1791228300295,
+        "type": "synthetic_threshold_pair",
+        "category": "operational",
+        "severity": "medium",
+        "status": "new",
+        "payloadShort": "Synthetic Threshold Pair",
+        "alertTags": [],
+        "payload": {
+          "aiRule": {
+            "tenantId": "applying-01e1801c",
+            "ruleId": "queue-rule",
+            "episodeId": "ep-86dfd97884731fe91784e2c2592c3680630a5434",
+            "ruleRevisionId": "queue-rule-revision",
+            "ruleHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "registryId": "camera-neither",
+            "cameraId": "local-camera",
+            "siteId": "site-neither",
+            "calibrationVersion": 1,
+            "geometryId": "geometry-a",
+            "geometryRevisionId": "geometry-rev1",
+            "geometryHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "alertTypeKey": "synthetic_threshold_pair",
+            "openedAt": "2026-10-05T19:25:00.295Z",
+            "sourceEventId": "MR01-1efbef79-9493-4384-b128-5bd9d6c887c7",
+            "measurementBindingIds": [
+              "queue"
+            ],
+            "measuredEvidence": {
+              "occurredAt": "2026-10-05T19:25:00.295Z",
+              "observations": [
+                {
+                  "geometryId": "geometry-a",
+                  "measurementBindingId": "queue",
+                  "bindingRevisionId": "queue-revision",
+                  "bindingHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "objectClass": "person",
+                  "measurementKind": "queue_depth",
+                  "queueDepth": 12
+                }
+              ]
+            },
+            "eventId": "MR01-1efbef79-9493-4384-b128-5bd9d6c887c7",
+            "ruleVersion": "queue-rule-revision",
+            "metrics": {
+              "occurredAt": "2026-10-05T19:25:00.295Z",
+              "observations": [
+                {
+                  "geometryId": "geometry-a",
+                  "measurementBindingId": "queue",
+                  "bindingRevisionId": "queue-revision",
+                  "bindingHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "objectClass": "person",
+                  "measurementKind": "queue_depth",
+                  "queueDepth": 12
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "meta": {
+      "page": 1,
+      "limit": 50,
+      "total": 4
+    }
+  },
+  "nativeJournalPage": {
+    "events": [
+      {
+        "_id": "6ac3f98c03dd9a5414e195ff",
+        "tenantId": "applying-01e1801c",
+        "revision": 5,
+        "sourceEventId": "rule-episode:04b59ce9ef09170f97f838ade6271498667be3cb1b579bae05587e2e665e01b7",
+        "incidentId": "51f8d9e2-38fd-46be-b1e3-8af69e3044f2",
+        "occurredAt": 1791228300295,
+        "cameraId": "camera-neither",
+        "siteId": "site-neither",
+        "floorId": "fixture-floor",
+        "floorName": "fixture-floor",
+        "type": "synthetic_threshold_pair",
+        "category": "operational",
+        "severity": "medium",
+        "createdAt": "2026-10-05T19:25:00.408Z",
+        "updatedAt": "2026-10-05T19:25:00.408Z"
+      },
+      {
+        "_id": "6ac3f99603dd9a5414e19664",
+        "tenantId": "applying-01e1801c",
+        "revision": 6,
+        "sourceEventId": "rule-episode:ef21eb04534eea237f83b7834bf565a057ad858794680731cfab283fd8532d11",
+        "incidentId": "ba1fefbb-dcf8-4997-8a71-018ce0abdd99",
+        "occurredAt": 1791228310447,
+        "cameraId": "camera-neither",
+        "siteId": "site-neither",
+        "floorId": "fixture-floor",
+        "floorName": "fixture-floor",
+        "type": "synthetic_threshold_pair",
+        "category": "operational",
+        "severity": "medium",
+        "createdAt": "2026-10-05T19:25:10.612Z",
+        "updatedAt": "2026-10-05T19:25:10.612Z"
+      },
+      {
+        "_id": "6ac3f9a003dd9a5414e196c2",
+        "tenantId": "applying-01e1801c",
+        "revision": 7,
+        "sourceEventId": "rule-episode:684c78882a0adc341303e5c532aa3abe059a3e8af41e9a339f28a43798474ed2",
+        "incidentId": "a5c877b3-9eb9-4c91-a4cb-2e5d0589dca0",
+        "occurredAt": 1791228320664,
+        "cameraId": "camera-neither",
+        "siteId": "site-neither",
+        "floorId": "fixture-floor",
+        "floorName": "fixture-floor",
+        "type": "synthetic_threshold_pair",
+        "category": "operational",
+        "severity": "medium",
+        "createdAt": "2026-10-05T19:25:20.795Z",
+        "updatedAt": "2026-10-05T19:25:20.795Z"
+      },
+      {
+        "_id": "6ac3f9a003dd9a5414e196e0",
+        "tenantId": "applying-01e1801c",
+        "revision": 8,
+        "sourceEventId": "rule-episode:659ba6347bc41b83f028b78729649484c67ed62e444e66f84c35003ae3432eed",
+        "incidentId": "ba1fefbb-dcf8-4997-8a71-018ce0abdd99",
+        "occurredAt": 1791228320664,
+        "cameraId": "camera-neither",
+        "siteId": "site-neither",
+        "floorId": "fixture-floor",
+        "floorName": "fixture-floor",
+        "type": "synthetic_threshold_pair",
+        "category": "operational",
+        "severity": "medium",
+        "createdAt": "2026-10-05T19:25:20.855Z",
+        "updatedAt": "2026-10-05T19:25:20.855Z"
+      }
+    ],
+    "afterRevision": 4,
+    "nextCursor": 8,
+    "highWatermark": 8,
+    "retainedFromRevision": 1,
+    "hasMore": false,
+    "resetRequired": false,
+    "sourceContractVersion": "alerts.incidents.journal.page.v1"
+  },
+  "incidentIds": [
+    "51f8d9e2-38fd-46be-b1e3-8af69e3044f2",
+    "ba1fefbb-dcf8-4997-8a71-018ce0abdd99",
+    "a5c877b3-9eb9-4c91-a4cb-2e5d0589dca0"
+  ],
+  "canonicalOracle": {
+    "readings": [
+      [
+        9,
+        14
+      ],
+      [
+        12,
+        14
+      ],
+      [
+        9,
+        18
+      ],
+      [
+        12,
+        18
+      ]
+    ],
+    "expectedDetections": 4,
+    "actualDetections": 4,
+    "expectedIncidents": 2,
+    "actualIncidents": 3,
+    "incidentClausePassed": false,
+    "reason": "Retained native rules use clearDurationSeconds0; queue9 closes its episode, then queue12 opens another."
+  },
+  "protectedIdentity": {
+    "device_identity_bootstrap_tokens": {
+      "count": 1,
+      "sha": "3fb6f6ff153c71602f3bab66b90c99c8579b809bea02ea1fdf72c75f70c3cd74"
+    },
+    "device_identity_certificate_authorities": {
+      "count": 1,
+      "sha": "a3d5dfcc748ac4d2769579d3a6301548eb33885100fbbf2167758ad4561a5895"
+    },
+    "device_identity_device_certificates": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "device_identity_devices": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "device_identity_integration_subscriptions": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "device_identity_revocations": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "device_identity_service_client_certificates": {
+      "count": 1,
+      "sha": "994af09486cc981321ed703190b1d1124be36770cf79be9b7ccc0c6a14f0a336"
+    },
+    "device_identity_tenant_cutoffs": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "mongoAfterSHA": "9ba0b31c6166827789a045e3afd27573e156a29346a64b6d461e53f5273d0bdb",
+  "resourcesClosed": true,
+  "helperSHA": "121db01e0bb4b932314f38861bdabf16a1c4d1fd7e49ce387a1e3da37b63d3da"
+}

@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "runtime": false,
+  "mainCompile": true,
+  "coldCompile": true,
+  "noHistoricalPrefixReplay": true,
+  "wrongEventIDRejected": true,
+  "eventCap2Rejected": true,
+  "realClockCapturedImmediatelyBeforeIntake": true,
+  "physicalCurrentClipClaim": false,
+  "parentSHA256": "83748b7c30cc665f5ac9e618ca30b6914dd9f8fcbcaebf85e1bd05792b9c7748"
+}

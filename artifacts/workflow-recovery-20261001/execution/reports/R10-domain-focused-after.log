@@ -1,0 +1,24 @@
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in E:/vw/wf-r17/services/alerts/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+PASS services/alerts/src/domains/alerts/alerts.service.spec.ts
+  AlertsDomainService media ingest
+    √ advertises the existing v1 journal route without changing its native events or revision basis (5 ms)
+    √ stores AI severity and category as evidence instead of authoritative policy (2 ms)
+    √ normalizes watchlist person ids from documented metadata aliases (1 ms)
+    √ maps media alert floor id to alert agent id for camera resolution
+    √ rejects an alert-type recipient that is not in the Settings address book (16 ms)
+    √ accepts alert-type recipients that match book entries across contact formats
+    √ stores notification routing under the authenticated tenant only (1 ms)
+    √ lists notification deliveries only inside the authenticated tenant (1 ms)
+    √ requeues retryable notification deliveries inside the authenticated tenant
+    √ resends notification deliveries through the same tenant-scoped requeue path
+    √ summarizes every retained alert in the exact camera and half-open time scope (2 ms)
+    √ returns zero delivery counts for an empty camera scope without a tenant-wide alert read
+    √ passes severity filters through to grouped incident analytics (1 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       13 passed, 13 total
+Snapshots:   0 total
+Time:        2.931 s
+Ran all test suites within paths "E:/vw/wf-r17/services/alerts/src/domains/alerts/alerts.service.spec.ts".
