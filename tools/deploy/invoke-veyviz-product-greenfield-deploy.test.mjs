@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync, symlinkSync } from 'node:fs';
+import crypto from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { renderGreenfieldTargetProfile } from './render-greenfield-target-profile.mjs';
+import { chartFiles, checkCustody, assertAdminManifests, resourceHash, resources } from './assert-reviewed-runtime-custody.mjs';
 
 const scriptPath = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1';
 const runbookPath = 'docs/product-readiness/veyviz-product-greenfield-deployment-runbook.md';
@@ -927,8 +929,8 @@ test('runtime retains redacted Helm convergence and incremental certificate evid
   // claimed product -> deferred -> manifest ordering did not hold. It cannot throw now.
   assert.match(
     source,
-    /\} finally \{(?:\s*#[^\r\n]*\r?\n)*\s*try \{\s*\r?\n\s*if \(Test-Path -LiteralPath \$temporaryRenderedManifestPath\) \{\s*\r?\n\s*Remove-Item -LiteralPath \$temporaryRenderedManifestPath -Force\s*\r?\n\s*\}\s*\r?\n\s*if \(Test-Path -LiteralPath \$temporaryDeployedManifestPath\) \{\s*\r?\n\s*Remove-Item -LiteralPath \$temporaryDeployedManifestPath -Force\s*\r?\n\s*\}\s*\r?\n\s*\} catch \{/,
-    'both temporary manifest cleanups run from a finally, so they must be wrapped in their own catch or they replace the failure in flight',
+    /\} finally \{(?:\s*#[^\r\n]*\r?\n)*\s*try \{\s*\r?\n\s*if \(Test-Path -LiteralPath \$temporaryRenderedManifestPath\) \{\s*\r?\n\s*Remove-Item -LiteralPath \$temporaryRenderedManifestPath -Force\s*\r?\n\s*\}\s*\r?\n\s*if \(Test-Path -LiteralPath \$temporaryDeployedManifestPath\) \{\s*\r?\n\s*Remove-Item -LiteralPath \$temporaryDeployedManifestPath -Force\s*\r?\n\s*\}\s*\r?\n\s*if \(Test-Path -LiteralPath \$temporaryPreservationArgumentsPath\) \{\s*\r?\n\s*Remove-Item -LiteralPath \$temporaryPreservationArgumentsPath -Force\s*\r?\n\s*\}\s*\r?\n\s*\} catch \{/,
+    'all temporary manifest/argument cleanups run from a finally, so they must be wrapped in their own catch or they replace the failure in flight',
   );
   // And the manifest must not report success over a list it could not finish reading. The
   // write failure was reported; the ENUMERATION failure was suppressed, so an unreadable
@@ -2672,6 +2674,138 @@ try { ${chunk} } catch { $failure=$_.Exception.Message }
     assert.equal(parsed.submissions, submissions, JSON.stringify({ expected, plan, parsed }));
     if (!submissions) assert.match(parsed.failure, /differs from reviewed set.*no build submitted/);
     else assert.equal(parsed.failure, null);
+  }
+});
+
+test('reviewed runtime custody executes through PowerShell and refuses changed pinned inputs', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'veyviz-reviewed-runtime-'));
+  const chart = path.join(dir, 'chart');
+  mkdirSync(chart);
+  writeFileSync(path.join(chart, 'Chart.yaml'), 'apiVersion: v2\nname: reviewed\nversion: 1.0.0\n');
+  const digest = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
+  const pin = (name, text) => { const file = path.join(dir, name); writeFileSync(file, text); return { path: file, sha256: digest(readFileSync(file)) }; };
+  const packet = {
+    schema: 1, runId: 'reviewed-test', project: 'veyviz-staging', region: 'asia-south1',
+    cluster: 'veyviz-staging-gke-asia-south1', namespace: 'veyviz-staging', release: 'veyviz-staging',
+    preserveAdminRuntime: true, turnReconcileNonce: 'retained-run',
+    originalSourceCommit: 'a'.repeat(40), originalConfigDigest: `sha256:${'b'.repeat(64)}`,
+    originalRun: pin('original.json', JSON.stringify({ runId: 'reviewed-test', source: { commit: 'a'.repeat(40) }, config: { digest: `sha256:${'b'.repeat(64)}` } })),
+    chart: { path: chart, files: chartFiles(chart) }, runtimeValues: pin('values.yaml', 'tenancy: {}\n'),
+    hub: { revision: 139, values: pin('hub-values.json', '{}'), manifest: pin('hub.yaml', ''), hooks: pin('hub-hooks.yaml', ''), candidateResourcesSha256: digest('[]') },
+    tailscale: { revision: 98, values: pin('tailscale-values.json', '{}'), manifest: pin('tailscale.yaml', ''), hooks: pin('tailscale-hooks.yaml', '') },
+  };
+  const custodyPath = path.join(dir, 'custody.json');
+  const options = () => {
+    writeFileSync(custodyPath, JSON.stringify(packet));
+    return { custodyPath, custodySha256: digest(readFileSync(custodyPath)), runId: packet.runId, runtimeValuesPath: packet.runtimeValues.path, preserveAdminRuntime: true };
+  };
+  try {
+    const admitted = options();
+    assert.equal(checkCustody(admitted).chart.path, chart);
+    const start = source.indexOf('function Assert-ReviewedRuntimeCustody {');
+    const end = source.indexOf('\nfunction ', start + 1);
+    const expression = `$ErrorActionPreference='Stop';$repoRoot=(Get-Location).Path;$ReviewedRuntimeCustodyPath='${custodyPath.replaceAll("'", "''")}';$ReviewedRuntimeCustodySha256='${admitted.custodySha256}';$RunId='reviewed-test';$RuntimeValuesPath='${packet.runtimeValues.path.replaceAll("'", "''")}';$PreserveAdminRuntime=$true
+function Invoke-NativeProcess { param($FilePath,$Arguments) $output=& $FilePath @Arguments; return @{ExitCode=$LASTEXITCODE;Output=$output} }
+${source.slice(start, end)}
+(Assert-ReviewedRuntimeCustody).chartPath`;
+    const result = spawnSync('powershell', ['-NoProfile', '-Command', expression], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trim(), chart);
+    writeFileSync(custodyPath, '{}');
+    assert.throws(() => checkCustody(admitted), /input pin changed/);
+    options();
+    writeFileSync(path.join(chart, 'unexpected.tpl'), 'unexpected');
+    assert.throws(() => checkCustody(options()), /inventory changed/);
+    rmSync(path.join(chart, 'unexpected.tpl'));
+    writeFileSync(path.join(chart, 'Chart.yaml'), 'tampered');
+    assert.throws(() => checkCustody(options()), /inventory changed/);
+    rmSync(path.join(chart, 'Chart.yaml'));
+    assert.throws(() => checkCustody(options()), /chart is missing/);
+    writeFileSync(path.join(chart, 'Chart.yaml'), 'apiVersion: v2\nname: reviewed\nversion: 1.0.0\n');
+    mkdirSync(path.join(dir, 'link-target'));
+    symlinkSync(path.join(dir, 'link-target'), path.join(chart, 'linked'), 'junction');
+    assert.throws(() => checkCustody(options()), /contains a link/);
+    rmSync(path.join(chart, 'linked'));
+    packet.chart.files[0].relativePath = '../Chart.yaml';
+    assert.throws(() => checkCustody(options()), /inventory path\/hash invalid/);
+    packet.chart.files = chartFiles(chart);
+    writeFileSync(packet.runtimeValues.path, 'unreviewed: true');
+    assert.throws(() => checkCustody(options()), /input pin changed/);
+    assert.throws(() => checkCustody({ ...options(), runId: 'other-run' }), /target mismatch/);
+    assert.throws(() => checkCustody({ ...options(), preserveAdminRuntime: false }), /preservation selection changed/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('admin preservation checks real YAML resources, hooks, secrets and TURN configuration', () => {
+  const tailscale = 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: operator\nspec:\n  template:\n    spec:\n      containers:\n      - name: operator\n        image: image@sha256:abc\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: oauth\ndata:\n  client: private-must-not-print\n';
+  const hub = 'apiVersion: v1\nkind: Service\nmetadata:\n  name: machine-ingress-public\n  annotations:\n    reconcile: retained-run\nspec:\n  ports:\n  - port: 3478\n';
+  const input = { tailscaleCandidate: tailscale, tailscaleDeployed: tailscale, hubCandidate: hub, hubDeployed: hub };
+  assert.doesNotThrow(() => assertAdminManifests(input));
+  assert.equal(resourceHash(hub), resourceHash(`# different Helm source comment\n${hub}`));
+  for (const changed of [tailscale.replace('sha256:abc', 'sha256:def'), tailscale.replace('private-must-not-print', 'other-private'), `${tailscale}---\napiVersion: batch/v1\nkind: Job\nmetadata:\n  name: new-hook\n  annotations:\n    helm.sh/hook: pre-upgrade\n`, '']) {
+    assert.throws(() => assertAdminManifests({ ...input, tailscaleCandidate: changed }), /changed Tailscale resources or hooks/);
+  }
+  for (const changed of [hub.replace('3478', '443'), hub.replace('retained-run', 'new-run'), '']) {
+    assert.throws(() => assertAdminManifests({ ...input, hubCandidate: changed }), /changed TURN service/);
+  }
+  assert.throws(() => assertAdminManifests({ ...input, tailscaleCandidate: tailscale + '\n---\n' + tailscale }), /changed Tailscale resources or hooks/);
+  const duplicated = tailscale + '\n---\n' + tailscale;
+  assert.equal(resources(duplicated).length, 4);
+  const documents = duplicated.split('\n---\n');
+  const reordered = documents.toReversed().join('\n---\n');
+  assert.equal(resourceHash(reordered), resourceHash(duplicated));
+  assert.doesNotThrow(() => assertAdminManifests({ ...input, tailscaleCandidate: reordered, tailscaleDeployed: duplicated }));
+  for (const changed of [documents.slice(1).join('\n---\n'), duplicated + '\n---\n' + documents[0]]) {
+    assert.throws(() => assertAdminManifests({ ...input, tailscaleCandidate: changed, tailscaleDeployed: duplicated }), /changed Tailscale resources or hooks/);
+  }
+  const differingCopies = duplicated.replace('sha256:abc', 'sha256:historical-copy');
+  assert.equal(resources(differingCopies).length, 4);
+  assert.equal(resourceHash(differingCopies.split('\n---\n').toReversed().join('\n---\n')), resourceHash(differingCopies));
+  for (const changed of [duplicated, differingCopies.split('\n---\n').slice(1).join('\n---\n')]) {
+    assert.throws(() => assertAdminManifests({ ...input, tailscaleCandidate: changed, tailscaleDeployed: differingCopies }), /changed Tailscale resources or hooks/);
+  }
+});
+
+test('reviewed runtime target and signing exclusions refuse before deployment tools', () => {
+  for (const args of [
+    ['-Phase', 'Builds'],
+    ['-EnvironmentName', 'veyviz-staging', '-Phase', 'Runtime', '-PreserveAdminRuntime'],
+    ['-EnvironmentName', 'veyviz-staging', '-Phase', 'Runtime', '-SkipImageSigning'],
+  ]) {
+    const result = runScript([...args, '-ReviewedRuntimeCustodyPath', 'missing.json', '-ReviewedRuntimeCustodySha256', 'a'.repeat(64), '-DryRun']);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stdout + result.stderr, /Reviewed runtime custody requires staging Runtime alone/);
+    assert.doesNotMatch(result.stdout, /PHASE /);
+  }
+});
+
+test('native preservation refusal stops before Helm effects and admitted preservation retains health', () => {
+  const start = source.indexOf('        $atomicArguments = if ($DisableAtomicRollback)');
+  const end = source.indexOf("        if (-not $PSBoundParameters.ContainsKey('OperatorAssertionActiveKid')) {", source.indexOf('        $runtimeRotationOverrides = $rotationHelmOverrides', start));
+  assert(start > 0 && end > start);
+  for (const [preserve, refuse, upgrades, health] of [[false, false, 1, 1], [true, false, 0, 1], [true, true, 0, 0]]) {
+    const expression = `$ErrorActionPreference='Stop';$preview=$false;$DisableAtomicRollback=$false;$PreserveAdminRuntime=$${preserve};$refuse=$${refuse};$ReviewedRuntimeCustodyPath=$(if($PreserveAdminRuntime){'custody'}else{''});$ReviewedRuntimeCustodySha256='hash';$RunId='new-run';$repoRoot='repo';$release='veyviz-staging';$namespace='veyviz-staging';$chartPath='reviewed-chart';$currentPhase='Runtime';$runtimeValuesArguments=@('--values','reviewed-values');$rotationHelmOverrides=@();$baseValuesPath='base';$productValuesPath='staging';$runtimeOverlayPath='regenerated-TF';$imageOverlayPath='regenerated-images';$tailscaleChartPath='tailscale-chart';$tailscaleValuesPath='base-tailscale';$tailscaleImageOverlayPath='tailscale-images';$tailscaleRuntimeOverlayPath='tailscale-runtime';$RuntimeValuesPath='reviewed-values';$temporaryPreservationArgumentsPath='private-arguments';$tailscaleHelmStatusPath='status';$tailscaleWorkloadsLivePath='live';$script:deferredRuntimeFailures=@();$script:upgrades=0;$script:health=0;$script:render=$null
+function Assert-ReviewedRuntimeCustody { return @{chartPath='reviewed-chart';turnReconcileNonce='retained-run'} }
+function Get-DeployedOperatorAssertionKid { return 'retained-kid' }
+function Write-SafeJson { param($Path,$Value) $script:render=$Value }
+function Invoke-NativeCommand { param($Stage,$FilePath,$Arguments) if($FilePath -eq 'node' -and $refuse){throw 'native comparison refused'};if($FilePath -eq 'helm'){$script:upgrades++} }
+function Assert-HelmReleaseHealthy { param($Release,$Namespace,$StatusPath,$WorkloadsPath,[switch]$DeferFailure) $script:health++ }
+$failure=$null;try { ${source.slice(start, end)} } catch { $failure=$_.Exception.Message }
+@{upgrades=$script:upgrades;health=$script:health;failure=$failure;overrides=$runtimeRotationOverrides;render=$script:render} | ConvertTo-Json -Depth 12 -Compress`;
+    const result = spawnSync('powershell', ['-NoProfile', '-Command', expression], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    const parsed = JSON.parse(result.stdout);
+    assert.equal(parsed.upgrades, upgrades);
+    assert.equal(parsed.health, health);
+    if (refuse) assert.match(parsed.failure, /native comparison refused/);
+    else {
+      assert.equal(parsed.failure, null);
+      assert(parsed.overrides.includes(`machineIngress.turnTcpProxy.reconcileNonce=${preserve ? 'retained-run' : 'new-run'}`));
+      if (preserve) {
+        assert(parsed.render.hub.includes('regenerated-TF') && parsed.render.hub.includes('regenerated-images'));
+        assert(parsed.render.hub.includes('--dry-run=server') && parsed.render.hub.includes('--is-upgrade'));
+      }
+    }
   }
 });
 

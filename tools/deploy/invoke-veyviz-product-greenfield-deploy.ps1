@@ -11,6 +11,10 @@ param(
   [string]$TargetProfilePath = '',
   # Optional reviewed runtime overlay; generated infrastructure and image values retain precedence.
   [string]$RuntimeValuesPath = '',
+  # Opt-in native chart/custody; the existing signing continuation still admits all images.
+  [string]$ReviewedRuntimeCustodyPath = '',
+  [string]$ReviewedRuntimeCustodySha256 = '',
+  [switch]$PreserveAdminRuntime,
   [string]$EnvironmentName = '',
   [string]$GoogleCredentialsPath = '',
   [string]$ProjectBootstrapTfvarsPath = '',
@@ -154,6 +158,7 @@ if ($TargetProfilePath -and $EnvironmentName) {
 $preview = -not $Execute
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $runtimeValuesArguments = @()
+$runtimeChartArguments = @()
 if (-not [string]::IsNullOrWhiteSpace($RuntimeValuesPath)) {
   if (-not (Test-Path -LiteralPath $RuntimeValuesPath -PathType Leaf)) {
     throw "Runtime values overlay is not a readable file: $RuntimeValuesPath"
@@ -421,6 +426,15 @@ if ($RetainedDerivedSupportPath -or $RetainedDerivedSupportSha256) {
   if (@($Phase).Count -ne 1 -or $Phase[0] -cne 'Builds' -or -not $RetainedDerivedSupportPath -or $RetainedDerivedSupportSha256 -notmatch '^[a-f0-9]{64}$' -or
       $DerivedSupportImages -or $DerivedSupportBaselinePath -or $DerivedSupportBaselineSha256 -or $IncrementalBuilds -or $ExpectedBuildImages -or $SigningContinuationPath -or $SkipImageSigning) {
     throw 'Retained derived support requires ordinary full Builds alone, a pinned reviewed packet and fresh signing.'
+  }
+}
+if ($ReviewedRuntimeCustodyPath -or $ReviewedRuntimeCustodySha256 -or $PreserveAdminRuntime) {
+  if (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -cne 'Runtime' -or
+      $EnvironmentName -cne 'veyviz-staging' -or $project -cne 'veyviz-staging' -or $region -cne 'asia-south1' -or
+      $cluster -cne 'veyviz-staging-gke-asia-south1' -or $namespace -cne 'veyviz-staging' -or $release -cne 'veyviz-staging' -or
+      -not $ReviewedRuntimeCustodyPath -or $ReviewedRuntimeCustodySha256 -notmatch '^[a-f0-9]{64}$' -or
+      -not $RuntimeValuesPath -or -not $SigningContinuationPath -or $SkipImageSigning) {
+    throw 'Reviewed runtime custody requires staging Runtime alone, pinned custody/values and the complete signing continuation.'
   }
 }
 if (@($selectedPhases).Count -eq 0) {
@@ -890,7 +904,7 @@ function Get-ReleaseConfigSnapshot {
   foreach ($relative in @('cloudbuild.tailscale-derived.yaml','docker\tailscale-operator\Dockerfile','docker\tailscale-proxy\Dockerfile')) {
     $paths.Add((Resolve-Path -LiteralPath (Join-Path $repoRoot $relative)).Path)
   }
-  foreach ($root in @((Join-Path $repoRoot 'deploy\terraform\bootstrap-project'), (Join-Path $repoRoot 'deploy\terraform\bootstrap-state'), (Join-Path $repoRoot 'deploy\terraform\modules'), $terraformDir, $chartPath, $tailscaleChartPath)) {
+  foreach ($root in @((Join-Path $repoRoot 'deploy\terraform\bootstrap-project'), (Join-Path $repoRoot 'deploy\terraform\bootstrap-state'), (Join-Path $repoRoot 'deploy\terraform\modules'), $terraformDir, (Join-Path $repoRoot 'deploy\helm\veyviz-hub'), $tailscaleChartPath)) {
     foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object {
         $_.Extension -in @('.tf', '.hcl', '.yaml', '.yml')
       }) {
@@ -911,6 +925,12 @@ function Get-ReleaseConfigSnapshot {
   # including no selection, independently of the chart-wide content snapshot.
   $selection = if ($RuntimeValuesPath) { Get-Sha256Digest -Path $RuntimeValuesPath } else { 'none' }
   $entries += [pscustomobject]@{ path = 'runtime-values-selection'; sha256 = Get-TextSha256Digest -Value $selection }
+  if ($ReviewedRuntimeCustodyPath) {
+    $null = Assert-ReviewedRuntimeCustody
+    $entries += [pscustomobject]@{ path = 'reviewed-runtime-custody'; sha256 = Get-Sha256Digest $ReviewedRuntimeCustodyPath }
+    $entries += [pscustomobject]@{ path = 'reviewed-runtime-checker'; sha256 = Get-Sha256Digest (Join-Path $repoRoot 'tools\deploy\assert-reviewed-runtime-custody.mjs') }
+    $entries += [pscustomobject]@{ path = 'preserve-admin-runtime'; sha256 = Get-TextSha256Digest ([string]$PreserveAdminRuntime.IsPresent) }
+  }
   $canonical = @($entries | ForEach-Object { "$($_.path)=$($_.sha256)" }) -join "`n"
   return [pscustomobject]@{ digest = Get-TextSha256Digest -Value $canonical; files = $entries }
 }
@@ -2103,6 +2123,17 @@ function Get-SigningContinuationHash {
   try { return ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($stream))).Replace('-', '').ToLowerInvariant() }
   finally { $stream.Dispose() }
 }
+function Assert-ReviewedRuntimeCustody {
+  if (-not $ReviewedRuntimeCustodyPath) { return }
+  $arguments = @((Join-Path $repoRoot 'tools\deploy\assert-reviewed-runtime-custody.mjs'),
+    '--custody', $ReviewedRuntimeCustodyPath, '--sha256', $ReviewedRuntimeCustodySha256,
+    '--run-id', $RunId, '--runtime-values', $RuntimeValuesPath)
+  if ($PreserveAdminRuntime) { $arguments += '--preserve-admin' }
+  # Admission runs even in preview: dry-run must not present a tampered chart as reviewed.
+  $result = Invoke-NativeProcess -FilePath 'node' -Arguments $arguments
+  if ($result.ExitCode -ne 0) { throw 'Reviewed runtime custody admission refused.' }
+  return ($result.Output -join [Environment]::NewLine) | ConvertFrom-Json
+}
 function Write-SigningContinuationImmutable {
   param([string]$Path, $Document)
   $stream = [IO.File]::Open($Path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
@@ -2543,6 +2574,12 @@ if ($privateConfig -and ($selectedPhases -contains 'Runtime')) {
   $rotationHelmOverrides += @(
     '--set-string', "runtimePlaceholders.alerts-smtp-user=$relayLogin"
   )
+}
+
+if ($ReviewedRuntimeCustodyPath) {
+  $reviewedRuntime = Assert-ReviewedRuntimeCustody
+  $chartPath = [string]$reviewedRuntime.chartPath
+  $runtimeChartArguments = @('--chart', $chartPath, '--release', $release)
 }
 
 foreach ($requiredPath in @($backendPath, $tfvarsPath, $baseValuesPath, $productValuesPath,
@@ -3024,6 +3061,8 @@ foreach ($currentPhase in $selectedPhases) {
         "$project-render-$PID-$([guid]::NewGuid().ToString('N')).yaml"
       $temporaryDeployedManifestPath = Join-Path ([System.IO.Path]::GetTempPath()) `
         "$project-deployed-render-$PID-$([guid]::NewGuid().ToString('N')).yaml"
+      $temporaryPreservationArgumentsPath = Join-Path ([System.IO.Path]::GetTempPath()) `
+        "$project-reviewed-runtime-$PID-$([guid]::NewGuid().ToString('N')).json"
       try {
         Invoke-NativeCommand -Stage $currentPhase -FilePath $gcloudCommand -Arguments @(
           'container', 'clusters', 'get-credentials', $cluster,
@@ -3051,6 +3090,34 @@ foreach ($currentPhase in $selectedPhases) {
         if ($DisableAtomicRollback) {
           Write-Output "[$currentPhase] --rollback-on-failure is DISABLED for this run: a failed upgrade will stop, not roll back."
         }
+        if ($ReviewedRuntimeCustodyPath) {
+          $reviewedRuntime = Assert-ReviewedRuntimeCustody
+          $reviewedRuntimeOverrides = $rotationHelmOverrides
+          $reviewedTurnNonce = if ($PreserveAdminRuntime) { $reviewedRuntime.turnReconcileNonce } else { $RunId }
+          $reviewedRuntimeOverrides += @('--set-string', "machineIngress.turnTcpProxy.reconcileNonce=$reviewedTurnNonce")
+          $reviewedKid = $null
+          if (-not $PSBoundParameters.ContainsKey('OperatorAssertionActiveKid')) {
+            $reviewedKid = Get-DeployedOperatorAssertionKid
+            if ($reviewedKid) { $reviewedRuntimeOverrides += @('--set-string', "tenancy.operatorAssertionActiveKid=$reviewedKid") }
+          }
+          # Use regenerated overlays and the exact final overrides, before either Helm effect.
+          $reviewedRenderArguments = [ordered]@{
+            hub = @('template', $release, $chartPath, '--dry-run=server', '--is-upgrade', '--namespace', $namespace,
+              '--values', $baseValuesPath, '--values', $productValuesPath) + $runtimeValuesArguments + @(
+              '--values', $runtimeOverlayPath, '--values', $imageOverlayPath) + $reviewedRuntimeOverrides + @(
+              '--set-string', 'mongodb.auth.phase=enforced', '--set-string', 'mongodb.networkPolicy.mode=clients',
+              '--set-string', "mongodb.auth.rolloutNonce=$RunId-enforced")
+            tailscale = @('template', 'tailscale-operator', $tailscaleChartPath, '--dry-run=server', '--is-upgrade', '--namespace', 'tailscale',
+              '--values', $tailscaleValuesPath, '--values', $tailscaleImageOverlayPath, '--values', $tailscaleRuntimeOverlayPath)
+          }
+          if (-not $preview) { Write-SafeJson -Path $temporaryPreservationArgumentsPath -Value $reviewedRenderArguments }
+          $reviewedCheckArguments = @((Join-Path $repoRoot 'tools\deploy\assert-reviewed-runtime-custody.mjs'),
+            '--custody', $ReviewedRuntimeCustodyPath, '--sha256', $ReviewedRuntimeCustodySha256,
+            '--run-id', $RunId, '--runtime-values', $RuntimeValuesPath,
+            '--check-render', '--render-arguments', $temporaryPreservationArgumentsPath, '--tailscale-chart', $tailscaleChartPath)
+          if ($PreserveAdminRuntime) { $reviewedCheckArguments += '--preserve-admin' }
+          Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments $reviewedCheckArguments
+        }
         # DEFERRED on purpose: a dead tailscale operator shuts the admin door and touches
         # no customer, so it must not stop the product upgrade below. It still fails the
         # run, at the end of the phase.
@@ -3063,6 +3130,7 @@ foreach ($currentPhase in $selectedPhases) {
         # outside its own try - the `helm status` call, its JSON parse, and the
         # release/namespace mismatch refusal - none of which -DeferFailure could reach.
         try {
+          if (-not $PreserveAdminRuntime) {
           Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
               'upgrade', '--install', 'tailscale-operator', $tailscaleChartPath,
               '--namespace', 'tailscale', '--create-namespace', '--values', $tailscaleValuesPath,
@@ -3071,6 +3139,7 @@ foreach ($currentPhase in $selectedPhases) {
               '--wait', '--wait-for-jobs',
               '--timeout', '20m', '--history-max', '20'
             ))
+          }
           Assert-HelmReleaseHealthy -Release 'tailscale-operator' -Namespace 'tailscale' `
             -StatusPath $tailscaleHelmStatusPath -WorkloadsPath $tailscaleWorkloadsLivePath -DeferFailure
         } catch {
@@ -3085,9 +3154,12 @@ foreach ($currentPhase in $selectedPhases) {
         # the same VIP/port pair, Cilium can retain the old owner and omit the new frontend.
         # A run-scoped annotation makes every canonical Runtime release reconcile that Service
         # again without changing an image, a listener, or a cloud resource.
-        $runtimeRotationOverrides += @(
-          '--set-string', "machineIngress.turnTcpProxy.reconcileNonce=$RunId"
-        )
+        # Reviewed preservation carries the fresh deployed nonce instead.
+        if ($PreserveAdminRuntime) {
+          $runtimeRotationOverrides += @('--set-string', "machineIngress.turnTcpProxy.reconcileNonce=$($reviewedRuntime.turnReconcileNonce)")
+        } else {
+          $runtimeRotationOverrides += @('--set-string', "machineIngress.turnTcpProxy.reconcileNonce=$RunId")
+        }
         if (-not $PSBoundParameters.ContainsKey('OperatorAssertionActiveKid')) {
           if ($preview) {
             # Planned here rather than inside the function because its return value is
@@ -3102,7 +3174,7 @@ foreach ($currentPhase in $selectedPhases) {
             Write-PlannedCommand -Stage $currentPhase -FilePath 'helm' `
               -Arguments $plannedKidReads.Values
           }
-          $deployedKid = Get-DeployedOperatorAssertionKid
+          $deployedKid = if ($ReviewedRuntimeCustodyPath) { $reviewedKid } else { Get-DeployedOperatorAssertionKid }
           if ($deployedKid) {
             $runtimeRotationOverrides += @(
               '--set-string', "tenancy.operatorAssertionActiveKid=$deployedKid"
@@ -3129,7 +3201,7 @@ foreach ($currentPhase in $selectedPhases) {
         Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments (@(
             (Join-Path $repoRoot 'tools\deploy\validate-helm-runtime-chart.mjs'),
             '-f', $baseValuesPath, '-f', $productValuesPath
-          ) + $runtimeValuesArguments + @(
+          ) + $runtimeChartArguments + $runtimeValuesArguments + @(
             '-f', $runtimeOverlayPath, '-f', $imageOverlayPath,
             '--target-tfvars', $tfvarsPath,
             '--reject-placeholders', '--require-digests'
@@ -3225,6 +3297,12 @@ foreach ($currentPhase in $selectedPhases) {
         Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
             'lint', $chartPath
           ) + $enforcedHelmValueArguments)
+        if ($ReviewedRuntimeCustodyPath) {
+          $null = Assert-ReviewedRuntimeCustody
+          $finalReviewedCheckArguments = $reviewedCheckArguments
+          if (-not $PreserveAdminRuntime) { $finalReviewedCheckArguments += '--hub-only' }
+          Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments $finalReviewedCheckArguments
+        }
         Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
             'upgrade', $release, $chartPath, '--namespace', $namespace
           ) + $enforcedHelmValueArguments + $atomicArguments + @(
@@ -3247,6 +3325,9 @@ foreach ($currentPhase in $selectedPhases) {
           }
           if (Test-Path -LiteralPath $temporaryDeployedManifestPath) {
             Remove-Item -LiteralPath $temporaryDeployedManifestPath -Force
+          }
+          if (Test-Path -LiteralPath $temporaryPreservationArgumentsPath) {
+            Remove-Item -LiteralPath $temporaryPreservationArgumentsPath -Force
           }
         } catch {
           Write-Warning ("Could not delete the temporary rendered manifest " +
