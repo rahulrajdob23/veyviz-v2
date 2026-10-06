@@ -1,0 +1,70 @@
+Target: veyviz-staging (the only deployment target).
+Build source: projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2
+Your active configuration is: [staging-veyviz]
+Your active configuration is: [staging-veyviz]
+Mode: EXECUTE
+Target: project=veyviz-staging region=asia-south1 cluster=veyviz-staging-gke-asia-south1 namespace=veyviz-staging release=veyviz-staging
+RunId: acceptance-d16ff265d-20261006-builds03
+PHASE Signing
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/alerts-service/image-sbom.cdx.json#1791301554481851 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\alerts-service.d93f31d6-6fa3-46e3-a574-d5c7acb96147.image-sbom.cdx.json
+  
+.........................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/alerts-service/image-provenance.json#1791301562210144 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\alerts-service.d93f31d6-6fa3-46e3-a574-d5c7acb96147.image-provenance.json
+  
+.......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/alerts-service/image-vulnerabilities.json#1791301569925466 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\alerts-service.d93f31d6-6fa3-46e3-a574-d5c7acb96147.image-vulnerabilities.json
+  
+.......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/analytics-service/image-sbom.cdx.json#1791301526377961 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\analytics-service.aaa4f849-dc4f-4ee7-9819-4810db806e3f.image-sbom.cdx.json
+  
+.......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/analytics-service/image-provenance.json#1791301533559735 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\analytics-service.aaa4f849-dc4f-4ee7-9819-4810db806e3f.image-provenance.json
+  
+......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/analytics-service/image-vulnerabilities.json#1791301540796528 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\analytics-service.aaa4f849-dc4f-4ee7-9819-4810db806e3f.image-vulnerabilities.json
+  
+........................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/api-gateway/image-sbom.cdx.json#1791302239369783 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\api-gateway.507a8b65-4bed-423f-9679-8c8565b4fd7c.image-sbom.cdx.json
+  
+......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/api-gateway/image-provenance.json#1791302246928749 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\api-gateway.507a8b65-4bed-423f-9679-8c8565b4fd7c.image-provenance.json
+  
+......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/api-gateway/image-vulnerabilities.json#1791302254511897 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\api-gateway.507a8b65-4bed-423f-9679-8c8565b4fd7c.image-vulnerabilities.json
+  
+......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/clamav/image-sbom.cdx.json#1791301839031919 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\clamav.d6fce163-2f8f-471c-97f4-f479852c223a.image-sbom.cdx.json
+  
+......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/clamav/image-provenance.json#1791301846351518 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\clamav.d6fce163-2f8f-471c-97f4-f479852c223a.image-provenance.json
+  
+......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/clamav/image-vulnerabilities.json#1791301853714833 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\clamav.d6fce163-2f8f-471c-97f4-f479852c223a.image-vulnerabilities.json
+  
+......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-processor/image-sbom.cdx.json#1791301885974142 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\cloud-processor.6c88c9b0-c2ed-4334-a27f-2ce06b91b6a8.image-sbom.cdx.json
+  
+........................
+
+Average throughput: 6.3MiB/s
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-processor/image-provenance.json#1791301893999302 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\cloud-processor.6c88c9b0-c2ed-4334-a27f-2ce06b91b6a8.image-provenance.json
+  
+......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-processor/image-vulnerabilities.json#1791301901989525 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\cloud-processor.6c88c9b0-c2ed-4334-a27f-2ce06b91b6a8.image-vulnerabilities.json
+  
+........................
+
+Average throughput: 7.1MiB/s
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-sdk/image-sbom.cdx.json#1791302727248994 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\cloud-sdk.9567005e-470d-43db-a166-e3191a9a5fe4.image-sbom.cdx.json
+  
+..........................
+
+Average throughput: 25.9MiB/s
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-sdk/image-provenance.json#1791302734510953 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\cloud-sdk.9567005e-470d-43db-a166-e3191a9a5fe4.image-provenance.json
+  
+........................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-sdk/image-vulnerabilities.json#1791302742011349 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261006-retry-watchlist-vernemq04\cloud-sdk.9567005e-470d-43db-a166-e3191a9a5fe4.image-vulnerabilities.json
+  
+................................................
+
+Average throughput: 3.7MiB/s

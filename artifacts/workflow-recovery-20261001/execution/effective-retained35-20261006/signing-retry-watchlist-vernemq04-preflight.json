@@ -1,0 +1,74 @@
+{
+  "kind": "first-pair04-root-engine-real-wrapper-native-parameter-local-preflight",
+  "engine": {
+    "collectorAndExecutorGuardIdentical": true,
+    "culture": "en-IN",
+    "sha256": "362a356ce7f0940ec74f73a8fc2c990a2cc24a38a11c90bbd8eca947110ad139",
+    "version": "7.6.5",
+    "path": "C:\\Users\\rahul\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\pwsh.exe",
+    "edition": "Core"
+  },
+  "packet": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\signing-continuation-retry-watchlist-vernemq04.json",
+    "sha256": "8ad05abe621ab5bc126eac703d5941b29113674d58519993fd45683bc7890084"
+  },
+  "command": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\invoke-signing-retry-watchlist-vernemq04.ps1",
+    "sha256": "3f33e8b694110293f136ed105fee1ef8055066de878284bd3ba8233a3350c034"
+  },
+  "config": {
+    "sha256": "8d7ea27bc49048240387d8dbf2738b49e46017dc5b99f17463c7db6346d7bb7c",
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\signing-retry-executor-config04-final-7814f3c3.json",
+    "digest": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6"
+  },
+  "executorCommit": "7814f3c384f27589d5336a8167245b84d18500ed",
+  "controllerSHA256": "d60cf1296aff9212bcb3cacaedb5305ae1ed68881b36fe077b12ba86ad7e4039",
+  "actualSnapshotComputedBeforeSealing": true,
+  "sealedSnapshotNotUsedAsActualConfig": true,
+  "actualWrapperDefaultForwardingExecuted": true,
+  "actualNativeParameterSetupExecuted": true,
+  "inputFiles": 123,
+  "sixPredicates": {
+    "runHash": true,
+    "originalSource": true,
+    "originalConfig": true,
+    "executorSource": true,
+    "executorConfig": true,
+    "clean": true
+  },
+  "strictMode": "2.0",
+  "configBearingDefaults": {
+    "projectBootstrapTfvarsPath": "absent",
+    "reviewedRuntimeCustodyPath": "absent",
+    "runtimeValuesPath": "absent",
+    "environment": "veyviz-staging",
+    "namespace": "veyviz-staging"
+  },
+  "originalJobs": 38,
+  "originalAndEffective38Unchanged": true,
+  "historyJobs": 35,
+  "allJobs": 73,
+  "selected": [
+    {
+      "key": "vernemq",
+      "id": "be950a5d-fda9-47b8-88fc-a17dd3c01bd0",
+      "sealedStatus": "EXPIRED"
+    },
+    {
+      "key": "watchlist-service",
+      "id": "3914099c-02ed-4ebf-a7f2-8376ce76db15",
+      "sealedStatus": "EXPIRED"
+    }
+  ],
+  "deferredKeys": 36,
+  "submissionBudget": 2,
+  "previousFailedAttemptsAbsentFromSubmissionLedger": true,
+  "nativeCloudCalls": 0,
+  "paidSubmissions": 0,
+  "nativeAdmissionNotRepeated": true,
+  "nativeFullValidatorStillRequired": true,
+  "preservedPreviousPacket": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\signing-continuation-retry-watchlist-vernemq03.json",
+    "sha256": "34d4e42f1cbf2edc50d90d1aa3577e106460e9cec0648965c6944c406cee4c3c"
+  }
+}
