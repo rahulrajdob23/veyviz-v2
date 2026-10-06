@@ -1,0 +1,58 @@
+{
+  "kind": "LP06-prefix-only-immutable-ready-after-exact-LP04-session-cleanup",
+  "completed": true,
+  "prefix": "LP09-LP10-native-postA09-06-20261006",
+  "unchangedFreeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-06-20261006-freeze.json",
+    "sha256": "df0582b6a9cac2029a23d5d09f1fd5a83a0d4199cd9f2a2d5d0c2bca3851771d"
+  },
+  "priorFreeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-05-20261006-freeze.json",
+    "sha256": "df0582b6a9cac2029a23d5d09f1fd5a83a0d4199cd9f2a2d5d0c2bca3851771d"
+  },
+  "allSourcePinsRawExact": true,
+  "sourcePinCount": 193,
+  "oracleUnchanged": true,
+  "mainAndColdAndSourceAdmissionUnchanged": true,
+  "rootMonitorAndPTYCommandsDifferOnlyPrefix": true,
+  "unchangedBinder": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-oracle03-bind-20261006.cjs",
+    "sha256": "d7fe589d9dfcffa7233521e867a551d0744069d426c06a69d5394706ce92279a"
+  },
+  "bindingCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-oracle06-root-bind-command-20261006.ps1",
+    "sha256": "ef587d6adcce54cc808054815c72dedc252b7e19f66c6130a75d5330e0845b16"
+  },
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-06-20261006-runtime-descriptor.json",
+    "sha256": "44509251f4770d05e07bd9a30af3f3fabf423eef98afd849a582d9eaa8012806"
+  },
+  "readiness": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-06-20261006-readiness.json",
+    "sha256": "3edde108bf3c83f6bbceb21992957d831b3740ca18124a48b70b2fa396cb6644"
+  },
+  "entry": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-06-20261006-entry-proof.json",
+    "sha256": "17db753aa4ff302a529cc0566106e1f1eab679c7149ab55afcd414f766dc9e46"
+  },
+  "monitorCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-06-20261006-root-monitor-command.ps1",
+    "sha256": "fd687cef32dc5b21ce55d2f57e3a5d3d1f19309f3a8563c2e68601ff9461fd5f"
+  },
+  "PTYCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-06-20261006-root-PTY-command.ps1",
+    "sha256": "4209da5f416cd9bf35ea6fe6e96f3177741f96fd82f6e8d8b00176a2574d2e17"
+  },
+  "exactExecutedRedisRecovery": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP05-Redis-exact-LP04-session-recovery2-1791264583443.json",
+    "sha256": "4122aa6bcc354e8890e64ae3aebbde75fb51c921d3736086379f70afe2a7e552"
+  },
+  "binderToolChunk": "446256",
+  "runtimeExecuted": false,
+  "applicationOwners": 0,
+  "auth": 0,
+  "checkpointWrites": 0,
+  "productSourceChanges": 0,
+  "rootLaunchRequired": true,
+  "familyAccepted": false
+}

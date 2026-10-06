@@ -1,0 +1,308 @@
+{
+  "kind": "LP07-saved-actual-normalized-query-fault-and-minimal-LP08-helper-delta",
+  "completed": true,
+  "sourceReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-07-20261006.state.json",
+    "sha256": "1873e155d0d746b3cac57e3eb951ab7e486290ff36772096f2c411bfe35bdf40"
+  },
+  "actualSavedProof": {
+    "visitId": "lp10-5ec62c25-6e18-45a3-965d-91e13ecef75b-lp09-none",
+    "rawNativePlate": "LP09NONE3ecef75b",
+    "normalizedActualQuery": "LP09NONE3ECEF75B",
+    "ledger": {
+      "pathname": "/web-api/analytics/lpr-visit-sessions",
+      "query": {
+        "page": "1",
+        "limit": "20",
+        "plateText": "LP09NONE3ECEF75B",
+        "from": "1790833500000",
+        "to": "1791006300000"
+      },
+      "status": 200,
+      "kind": "ledger",
+      "sha256": "393eb91c0b702f68433827bf7be48ef01c311186bd3b7d0ffdb759db5e54a22b",
+      "bytes": 1080,
+      "identities": [
+        {
+          "id": "lp10-5ec62c25-6e18-45a3-965d-91e13ecef75b-lp09-none",
+          "plateText": "LP09NONE3ecef75b",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-02T00:00:05.000Z"
+        }
+      ]
+    },
+    "inspector": {
+      "pathname": "/web-api/lpr/visit-sessions/lp10-5ec62c25-6e18-45a3-965d-91e13ecef75b-lp09-none",
+      "query": {},
+      "status": 200,
+      "kind": "inspector",
+      "sha256": "b6cbead245e07204d5cb8f26851a7e1eca77a2c8dac5b7197673ae291d956324",
+      "bytes": 882,
+      "identities": [
+        {
+          "id": "lp10-5ec62c25-6e18-45a3-965d-91e13ecef75b-lp09-none",
+          "plateText": "LP09NONE3ecef75b",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-02T00:00:05.000Z"
+        }
+      ]
+    },
+    "sameSessionNativeRead": {
+      "status": 200,
+      "sha256": "b6cbead245e07204d5cb8f26851a7e1eca77a2c8dac5b7197673ae291d956324",
+      "bytes": 882
+    }
+  },
+  "allFourUIConfirmationChecksActuallyCompleted": true,
+  "rawNativeIdentityMembershipUnchanged": true,
+  "normalizeQueryOnly": true,
+  "awaitBothAlreadyObservedResponseBodiesBeforePairSelection": true,
+  "sourceContracts": [
+    {
+      "path": "libs/shared/src/domain/plate-text.ts",
+      "sha256": "25015689f8bda41298a618ce9018a9e9ad8b2488126d4f126f426cccd9bb99be"
+    },
+    {
+      "path": "apps/web/app/[locale]/lnpr/page.tsx",
+      "sha256": "f83e605c9ecf18d3953a181d3f429bd2732bcd10697b473284c27bf236839c1b"
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-read.service.ts",
+      "sha256": "3063a8bb1da0bdd21201a6c88b3a60d02aa5ab8f6ab3a159319131787af9f56a"
+    },
+    {
+      "path": "services/analytics/src/services/analytics-queries.service.ts",
+      "sha256": "cbe359fc55bb7339c9668cfc5e1bfb221222660719dd08ed6d32f0dd3b571c48"
+    }
+  ],
+  "nativeLedgerHasNoTenantField": true,
+  "nativeDetailTenantScopeAssertedSeparately": true,
+  "pureContractChecks": 12,
+  "negativeWrongPlateTenantCameraTimeAndVisit": true,
+  "syntaxChecks": 8,
+  "changes": [
+    {
+      "part": "descriptor-contract",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire07-descriptor-contract-20261006.cjs",
+        "sha256": "68dd8a0bf42e1b29a8ebb09179cae15fea38cafd62e21425e23f9cf41c970899"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire08-descriptor-contract-20261006.cjs",
+        "sha256": "1b0a6e792b3669acdd013f0650832dce451b9cc96079982821fbbad2977a66b1"
+      },
+      "deltas": [
+        {
+          "before": "closedRef={\"path\":\"artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-06-20261006.state.json\",\"sha256\":\"0389d448052c7515e46f82d256146a989cd91d6683d5581c5fada120dd6255b1\"},inherited=",
+          "after": "closedRef={\"path\":\"artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-07-20261006.state.json\",\"sha256\":\"1873e155d0d746b3cac57e3eb951ab7e486290ff36772096f2c411bfe35bdf40\"},inherited=",
+          "count": 1
+        },
+        {
+          "before": "assert.equal(actual.error.name,'TypeError');assert.equal(actual.error.message,\"Cannot read properties of undefined (reading 'some')\");",
+          "after": "assert.equal(actual.error.name,'AssertionError');assert.equal(actual.error.message,'LP_actual_browser_identity_responses_required');assert.equal(actual.lp10Admin.ui.length,4);assert(actual.lp10Admin.ui.every(row=>row.completed&&row.focusRestored));assert.deepEqual(actual.lp10Admin.ui.filter(row=>row.save).map(row=>row.nativeHistoryReadback.operatorActions.length),[1,2]);",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "part": "ui",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire07-ui-20261006.cjs",
+        "sha256": "445848090bd19a582ef6c6799dadb52070a155396273477125b5a88fad1b9258"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire08-ui-20261006.cjs",
+        "sha256": "924b19c18bc8b5c58a070199e3bd2d02bd8c75269e92dffcf84864304acbe983"
+      },
+      "deltas": [
+        {
+          "before": "async function openVisit(",
+          "after": "function normalizedPlateQuery(value){return typeof value==='string'?value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''):'';}\nfunction ledgerQueryMatches(query,plateText){return normalizedPlateQuery(query?.plateText)===normalizedPlateQuery(plateText);}\nfunction nativeOwnedTenant(native){assert.equal(native.tenantId,'f06-8c48a3cf','LP_native_detail_owned_tenant_required');}\nfunction observedIdentityResponses(traffic,target){const inspector=traffic.filter(item=>item.kind==='inspector'&&item.status===200&&item.identities?.some(row=>row.id===target.id)).at(-1),ledger=traffic.filter(item=>item.kind==='ledger'&&item.status===200&&ledgerQueryMatches(item.query,target.plateText)&&item.identities?.some(row=>row.id===target.id)).at(-1);return{inspector,ledger};}\nasync function openVisit(",
+          "count": 1
+        },
+        {
+          "before": "diagnostic.nativeIdentity={id:body.id,plateText:body.plateText,cameraId:body.cameraId,entryAt:body.entryAt};onState();assert.equal(body.id,visitId);",
+          "after": "diagnostic.nativeIdentity={tenantId:body.tenantId,id:body.id,plateText:body.plateText,cameraId:body.cameraId,entryAt:body.entryAt};onState();nativeOwnedTenant(body);assert.equal(body.id,visitId);",
+          "count": 1
+        },
+        {
+          "before": "await expect.poll(async()=>{await Promise.all(pending);return diagnostic.traffic.some(item=>item.kind==='inspector'&&item.status===200&&item.identities?.some(row=>row.id===visitId));},{timeout:10000}).toBe(true);const inspector=diagnostic.traffic.filter(item=>item.kind==='inspector'&&item.status===200).at(-1),ledger=diagnostic.traffic.filter(item=>item.kind==='ledger'&&item.status===200&&item.query.plateText===plateText).at(-1);",
+          "after": "await expect.poll(async()=>{await Promise.all(pending.slice());const pair=observedIdentityResponses(diagnostic.traffic,body);return Boolean(pair.inspector&&pair.ledger);},{timeout:10000}).toBe(true);const{inspector,ledger}=observedIdentityResponses(diagnostic.traffic,body);diagnostic.observedIdentityPair={ledgerSHA256:ledger?.sha256,inspectorSHA256:inspector?.sha256,normalizedPlateQuery:ledger?.query.plateText,bothRequiredResponsesObserved:true};onState();",
+          "count": 1
+        },
+        {
+          "before": "module.exports={openVisit,confirmation,identities,exactMembership,nativeDecisionHistory};",
+          "after": "module.exports={openVisit,confirmation,identities,exactMembership,nativeDecisionHistory,normalizedPlateQuery,ledgerQueryMatches,nativeOwnedTenant,observedIdentityResponses};",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "part": "workflow",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire07-workflow-20261006.cjs",
+        "sha256": "c9db8144c6b0cc9e7110bd96b799f600be9cc731fbc179c47bb0beba98cdff9a"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire08-workflow-20261006.cjs",
+        "sha256": "3091d083190d6be356de8c9a2c35fdf0ca0c094348b24a55e9eb010ed46f4337"
+      },
+      "deltas": [
+        {
+          "before": "LP09-LP10-native-postA09-wire07-ui-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire08-ui-20261006.cjs",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "part": "media",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-oracle03-media-20261006.cjs",
+        "sha256": "44f10fe554347580edba29c01b23fc0b2b67a37d3a6a0629dfe1c0ad7da4aaa6"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire08-media-20261006.cjs",
+        "sha256": "4cfc0f3dc2c8df7d0e85582cb1bfde401f655b9af3cd917bbce967a2f1804c9e"
+      },
+      "deltas": [
+        {
+          "before": "LP09-LP10-native-postA09-oracle03-workflow-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire08-workflow-20261006.cjs",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "part": "graph",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire07-graph-20261006.cjs",
+        "sha256": "58a493f6248c1f6e7d9e8e49def7732e875409ab5a44bf563d1bc1a0a71dc404"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire08-graph-20261006.cjs",
+        "sha256": "79a18f1c95d4784bdd79abaa1836b4251fce2c4af90bec66b769a70ae5a1116c"
+      },
+      "deltas": [
+        {
+          "before": "LP09-LP10-native-postA09-wire07-descriptor-contract-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire08-descriptor-contract-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire07-source-admission-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire08-source-admission-20261006.cjs",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "part": "source-admission",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire07-source-admission-20261006.cjs",
+        "sha256": "8c4e5a64107505e4b4e5fd739614c91e798e1cdc1a54900ea34a45550037d50b"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire08-source-admission-20261006.cjs",
+        "sha256": "76ef9f7e10a05cd43abde0abadc93a6813b12cfb91c98321217a83eff722b357"
+      },
+      "deltas": [
+        {
+          "before": "LP09-LP10-native-postA09-wire07-descriptor-contract-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire08-descriptor-contract-20261006.cjs",
+          "count": 2
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire07-ui-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire08-ui-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire07-graph-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire08-graph-20261006.cjs",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "part": "main",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire07-main-20261006.cjs",
+        "sha256": "3ae6e8ea4a19067f08ee4da5e37e9b0ab499aa376784bdb91c54776f446435df"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire08-main-20261006.cjs",
+        "sha256": "154ed8fd5e61159ca8cedba3129217690dd71ac1f237029a2e5dfb58dca9e9ef"
+      },
+      "deltas": [
+        {
+          "before": "LP09-LP10-native-postA09-wire07-descriptor-contract-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire08-descriptor-contract-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire07-workflow-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire08-workflow-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire07-graph-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire08-graph-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire07-source-admission-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire08-source-admission-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-oracle03-media-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire08-media-20261006.cjs",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "part": "private-launch",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire07-private-launch-20261006.cjs",
+        "sha256": "1c679e0aca01065c0cada8640a1e8d34bf5aa478d55dcfa30c21d112551c745a"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire08-private-launch-20261006.cjs",
+        "sha256": "5d66ab15747f3222d4d12bfd66d0e66fccd7125181426407ef80dd82c5b49619"
+      },
+      "deltas": [
+        {
+          "before": "LP09-LP10-native-postA09-wire07-descriptor-contract-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire08-descriptor-contract-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire07-graph-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire08-graph-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire07-source-admission-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire08-source-admission-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire07-main-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire08-main-20261006.cjs",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "wireActionsCorrectionRetained": true,
+  "existingMediaStateAndPrivateProxyAssertionsUnchanged": true,
+  "missingBackingObjectRequiredFirstFaultRetained": true,
+  "originalFailureUnmodified": true,
+  "imports": 0,
+  "owners": 0,
+  "auth": 0,
+  "checkpointWrites": 0,
+  "familyAccepted": false
+}

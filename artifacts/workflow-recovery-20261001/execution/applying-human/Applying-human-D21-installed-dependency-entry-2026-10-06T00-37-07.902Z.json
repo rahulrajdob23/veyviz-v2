@@ -1,0 +1,268 @@
+{
+  "kind": "D21-installed-native-Signaling-dependency-entry",
+  "at": "2026-10-06T00:37:07.530Z",
+  "completed": true,
+  "checks": [
+    {
+      "name": "retained-MR07-provenance-and-complete-selected-DTO",
+      "pass": true,
+      "evidence": {
+        "partialReceiptSHA": "270e0c8d3eabf5a9f0fdf158ce339e486ab92577a0bf47ffa1c60f6ea14a0169",
+        "sourceMainReceiptSHA": "7d5eeb514292bb5afd5a984d1d34daeb1e04acd7cb0280dd974c16743db7b37f",
+        "originalDatabase": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+        "wholeSHA": "ec6148c88429cbe26a2239ac1c3480b90637de9a37a96a9a8d81a176b3e4cb8d",
+        "incidentId": "9178007f-67c5-4af6-a311-6ba8b35f404e",
+        "detectionId": "rule-episode:235c271e82bb429a1644f154f9bbb2e858e3e39446aa868a5ddc315f0ff70b0d",
+        "jobId": "6ac41b86bc523d6bde011c26",
+        "actualTypeKey": "synthetic_threshold_pair",
+        "camera": {
+          "registryId": "camera-neither",
+          "cameraId": "local-camera",
+          "siteId": "site-neither",
+          "agentId": "fixture-floor",
+          "displayName": "Synthetic two-rule camera"
+        },
+        "nativeCalibrationShape": [
+          "draft",
+          "published"
+        ],
+        "nativeReadinessShape": [
+          "latest",
+          "latestForPublished",
+          "publishedCalibrationVersion",
+          "items"
+        ],
+        "nativeSnapshotCameraIds": [
+          "camera-neither"
+        ],
+        "nativeIncidentDetailShape": [
+          "id",
+          "tenantId",
+          "status",
+          "severity",
+          "type",
+          "category",
+          "ruleId",
+          "ruleVersion",
+          "ruleName",
+          "siteId",
+          "cameraId",
+          "cameraName",
+          "floorId",
+          "floorName",
+          "zoneId",
+          "zoneName",
+          "subjectId",
+          "firstSeenAt",
+          "lastSeenAt",
+          "detectionCount",
+          "summary",
+          "sourceEventIds",
+          "notificationEventId",
+          "sourceEvents"
+        ],
+        "nativeDeliveryShape": [
+          "id",
+          "deliveryId",
+          "tenantId",
+          "sourceDomain",
+          "sourceId",
+          "recipientHash",
+          "recipientMasked",
+          "recipient",
+          "channel",
+          "provider",
+          "status",
+          "providerMessageId",
+          "providerAcceptanceState",
+          "contractVersion",
+          "state",
+          "dryRun",
+          "submittedAt",
+          "deliveredAt",
+          "readAt",
+          "callbackEvidence",
+          "attemptCount",
+          "maxAttempts",
+          "retryAfter",
+          "failureReason",
+          "lastAttemptAt",
+          "acceptedAt",
+          "failedAt",
+          "lastProviderStatus",
+          "payloadSummary",
+          "createdAt",
+          "updatedAt",
+          "expiresAt"
+        ],
+        "nativeDeliveryState": "test_only",
+        "nativeDeliveryDryRun": true,
+        "nativeReadOwnerInstances": [
+          "CameraCalibrationFramesService",
+          "CameraCalibrationsService",
+          "CameraCalibrationReadinessService",
+          "TopologySyncService",
+          "AppService",
+          "AlertsDomainService",
+          "DeliveryOutboxService"
+        ],
+        "wholeUnchanged": true
+      },
+      "historicalEvidenceRetained": true
+    },
+    {
+      "name": "native-D21-scope-fixture-delta",
+      "pass": true,
+      "evidence": {
+        "database": "workflow_d21_c2c0d68b02724f31826b5596b20da696",
+        "agentId": "fixture-floor",
+        "siteId": "site-neither",
+        "registryId": "camera-neither",
+        "geometryIds": [
+          "D21-geometry-0",
+          "D21-geometry-1"
+        ],
+        "ruleIds": [
+          "D21-rule-0",
+          "D21-rule-1"
+        ],
+        "nativeValidatedSchemas": [
+          "Site",
+          "Agent",
+          "Camera",
+          "FrameCreateInput"
+        ],
+        "pngSHA": "8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b",
+        "nativeAdminBindingScope": "global",
+        "bindingTenantId": "applying-01e1801c",
+        "sourceIAMScopeContractSHA": "d94067ed6c68488bbf5bc905892d8432c8846b1a59b62664552ede989d1ca098",
+        "privateRequestUserUsedForPositiveScopeProof": false,
+        "heldNativeContextPermissionsAndFilteredOwnerReadRequiredBeforeCodeflow": true
+      },
+      "historicalEvidenceRetained": true
+    },
+    {
+      "name": "every-Signaling-prepare-require-resolved-and-loaded-before-owners",
+      "pass": true,
+      "evidence": {
+        "nativeResolutionOwner": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\live-control-http.js",
+        "targets": [
+          {
+            "request": "node:assert/strict",
+            "resolved": "node:assert/strict",
+            "loaded": true
+          },
+          {
+            "request": "node:fs",
+            "resolved": "node:fs",
+            "loaded": true
+          },
+          {
+            "request": "node:path",
+            "resolved": "node:path",
+            "loaded": true
+          },
+          {
+            "request": "node:crypto",
+            "resolved": "node:crypto",
+            "loaded": true
+          },
+          {
+            "request": "node:module",
+            "resolved": "node:module",
+            "loaded": true
+          },
+          {
+            "request": "./Applying-human-common.cjs",
+            "resolved": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\applying-human\\Applying-human-common.cjs",
+            "sha256": "4386f65cb7b15ce633fb408016bc801ac42b070f59a8ebba306e63b9a9804cda",
+            "loaded": true
+          },
+          {
+            "request": "../ai-sync/runtime.cjs",
+            "resolved": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\runtime.cjs",
+            "sha256": "b163bfea009e7cf3ab4b2a2dba75ce7bb4b857efb71cb3e4c3ec490d619a2b53",
+            "loaded": true
+          },
+          {
+            "request": "typescript",
+            "resolved": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\typescript\\lib\\typescript.js",
+            "sha256": "3ae902c92cc44dace175c0e69e13a4b0899f6983c6121d76b9ab8dd5795e7675",
+            "loaded": true
+          },
+          {
+            "request": "express",
+            "resolved": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\index.js",
+            "sha256": "4d2f5afc192178c5b0dc418d2da5826d52a8b6998771b011aede7fdba9118140",
+            "loaded": true
+          },
+          {
+            "request": "ioredis",
+            "resolved": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\ioredis\\built\\index.js",
+            "sha256": "917030e4386dbb1e4f512416f826fcdce9dff041dc163a2dc221e7188d5bb70d",
+            "loaded": true
+          },
+          {
+            "request": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\live-control-http.js",
+            "resolved": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\live-control-http.js",
+            "sha256": "03653d125fefc3f2297693bc597253b4b0623e2782db3dcc6a02e42811b8c174",
+            "loaded": true
+          },
+          {
+            "request": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\live-control-service.js",
+            "resolved": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\live-control-service.js",
+            "sha256": "08997cb1e0e7e3e8464471e4637cc7bc94b457ab38c5c43ee86acf8c56ed3f91",
+            "loaded": true
+          },
+          {
+            "request": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\live-control-store.js",
+            "resolved": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\live-control-store.js",
+            "sha256": "f591e7283f986ea7ae78bc1d4a4d43aeebcc6598d4c15736fab929bdfe7862a2",
+            "loaded": true
+          },
+          {
+            "request": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\live-projection.js",
+            "resolved": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\live-projection.js",
+            "sha256": "dfd66b2591fe8284221f5334d64022841dc6098f74df8513e8f18ec82a718893",
+            "loaded": true
+          },
+          {
+            "request": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\media-readiness.js",
+            "resolved": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\media-readiness.js",
+            "sha256": "c870e62daf606e29cf6d7d7c9fb80914695e4fedfcf7a97b09dda69aa26520d2",
+            "loaded": true
+          },
+          {
+            "request": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\sd-demand-notifier.js",
+            "resolved": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\sd-demand-notifier.js",
+            "sha256": "2b540111714886a8d4e3aad60cf2c55d4bda22697dc75fcbf56ac2433cfaf94d",
+            "loaded": true
+          }
+        ],
+        "deferredPrepareTargetsResolvedAndLoaded": true,
+        "actualExpressCompositionWithoutListener": true,
+        "constructorsRepeated": false,
+        "listeners": 0,
+        "redisConnections": 0,
+        "ownerWrites": 0
+      }
+    }
+  ],
+  "failures": [],
+  "retainedScopeEntry": {
+    "artifact": "artifacts\\workflow-recovery-20261001\\execution\\applying-human\\Applying-human-D21-scope-delta-entry-2026-10-06T00-22-56.693Z.json",
+    "sha256": "b3b6cc519c27419a472d5bd9bef0e2870e1ffdf9a0ca44d0d4cfa07225178f0e",
+    "constructorAndProviderSweepRepeated": false
+  },
+  "listeners": 0,
+  "ownerWrites": 0,
+  "authenticationFlows": 0,
+  "currentFixturePlan": {
+    "database": "workflow_d21_2132a3c96ab149dd9f2f2e59201ab879",
+    "siteId": "site-neither",
+    "agentId": "fixture-floor",
+    "registryId": "camera-neither",
+    "currentNativeSchemaValidationRequiredAtSeedBeforeCodeflow": true
+  },
+  "signalingSourceAndCompiledPinsUnchanged": true
+}

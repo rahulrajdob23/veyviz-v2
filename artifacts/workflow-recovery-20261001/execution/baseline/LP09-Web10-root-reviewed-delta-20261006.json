@@ -1,0 +1,141 @@
+{
+  "kind": "LP09-root-reviewed-Web10-processing-refresh",
+  "completed": true,
+  "rootReviewed": true,
+  "finalWebBuildReady": true,
+  "priorReview": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/A09-read-navigation-root-reviewed-delta-20261006.json",
+    "sha256": "401fb045d4a929db35d767bc5321850c4afa02bc9c47a9d14df927b9ae390c28"
+  },
+  "actualFailure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-08-20261006.state.json",
+    "sha256": "44233a60c76947b008174ad1211ad493d6b3218bdf031c747d13fad50c6b5031"
+  },
+  "changes": [
+    {
+      "path": "apps/web/app/[locale]/lnpr/page.tsx",
+      "beforeSha256": "f83e605c9ecf18d3953a181d3f429bd2732bcd10697b473284c27bf236839c1b",
+      "afterSha256": "ce8ac9504f867e62c4bfb47b2c20542158a49d127156cb4f1e0e7b8d939878f4",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP08-Web9-lnpr-page-before-refresh-20261006.tsx",
+        "sha256": "f83e605c9ecf18d3953a181d3f429bd2732bcd10697b473284c27bf236839c1b"
+      }
+    },
+    {
+      "path": "apps/web/.next/BUILD_ID",
+      "beforeSha256": "6e312cd61ac74520299bc191acbf8311071d62593ff13724e887e1957db640e8",
+      "afterSha256": "508ce49b855d313d8feb04cc555cceb9736790c8427d6bc4d8a8f137d31b5b24",
+      "beforeReview": {
+        "path": "artifacts/workflow-recovery-20261001/execution/baseline/A09-read-navigation-root-reviewed-delta-20261006.json",
+        "sha256": "401fb045d4a929db35d767bc5321850c4afa02bc9c47a9d14df927b9ae390c28",
+        "pointer": [
+          "compiledWebPins",
+          "apps/web/.next/BUILD_ID"
+        ]
+      }
+    },
+    {
+      "path": "apps/web/.next/required-server-files.json",
+      "beforeSha256": "7b88402256ce03eb3be5ae0afcc725d7e2a3c448b6d6b5eb5bb23313a925e134",
+      "afterSha256": "7b88402256ce03eb3be5ae0afcc725d7e2a3c448b6d6b5eb5bb23313a925e134",
+      "beforeReview": {
+        "path": "artifacts/workflow-recovery-20261001/execution/baseline/A09-read-navigation-root-reviewed-delta-20261006.json",
+        "sha256": "401fb045d4a929db35d767bc5321850c4afa02bc9c47a9d14df927b9ae390c28",
+        "pointer": [
+          "compiledWebPins",
+          "apps/web/.next/required-server-files.json"
+        ]
+      }
+    },
+    {
+      "path": "apps/web/.next/server/edge-runtime-webpack.js",
+      "beforeSha256": "1d4d9adefed01f14d2dd914ce5cb743cde6990ace1cd5e3a447a3aae554655ff",
+      "afterSha256": "1d4d9adefed01f14d2dd914ce5cb743cde6990ace1cd5e3a447a3aae554655ff",
+      "beforeReview": {
+        "path": "artifacts/workflow-recovery-20261001/execution/baseline/A09-read-navigation-root-reviewed-delta-20261006.json",
+        "sha256": "401fb045d4a929db35d767bc5321850c4afa02bc9c47a9d14df927b9ae390c28",
+        "pointer": [
+          "compiledWebPins",
+          "apps/web/.next/server/edge-runtime-webpack.js"
+        ]
+      }
+    },
+    {
+      "path": "apps/web/.next/server/middleware-manifest.json",
+      "beforeSha256": "f23284e5c546494ee86aa3f222d09f502327e28672c5632f1722a82e9e44047c",
+      "afterSha256": "ec9856b04c74c1c3f5680f502fdaf5d195abbeaae5b95a6c51056c241d1d2c41",
+      "beforeReview": {
+        "path": "artifacts/workflow-recovery-20261001/execution/baseline/A09-read-navigation-root-reviewed-delta-20261006.json",
+        "sha256": "401fb045d4a929db35d767bc5321850c4afa02bc9c47a9d14df927b9ae390c28",
+        "pointer": [
+          "compiledWebPins",
+          "apps/web/.next/server/middleware-manifest.json"
+        ]
+      }
+    },
+    {
+      "path": "apps/web/.next/server/middleware.js",
+      "beforeSha256": "472734c2f3fc5f14405ac0b655405283203270705a9558373b5ec876918e555c",
+      "afterSha256": "472734c2f3fc5f14405ac0b655405283203270705a9558373b5ec876918e555c",
+      "beforeReview": {
+        "path": "artifacts/workflow-recovery-20261001/execution/baseline/A09-read-navigation-root-reviewed-delta-20261006.json",
+        "sha256": "401fb045d4a929db35d767bc5321850c4afa02bc9c47a9d14df927b9ae390c28",
+        "pointer": [
+          "compiledWebPins",
+          "apps/web/.next/server/middleware.js"
+        ]
+      }
+    }
+  ],
+  "sourcePins": {
+    "apps/web/app/[locale]/lnpr/page.tsx": "ce8ac9504f867e62c4bfb47b2c20542158a49d127156cb4f1e0e7b8d939878f4"
+  },
+  "compiledWebPins": {
+    "apps/web/.next/BUILD_ID": "508ce49b855d313d8feb04cc555cceb9736790c8427d6bc4d8a8f137d31b5b24",
+    "apps/web/.next/required-server-files.json": "7b88402256ce03eb3be5ae0afcc725d7e2a3c448b6d6b5eb5bb23313a925e134",
+    "apps/web/.next/server/edge-runtime-webpack.js": "1d4d9adefed01f14d2dd914ce5cb743cde6990ace1cd5e3a447a3aae554655ff",
+    "apps/web/.next/server/middleware-manifest.json": "ec9856b04c74c1c3f5680f502fdaf5d195abbeaae5b95a6c51056c241d1d2c41",
+    "apps/web/.next/server/middleware.js": "472734c2f3fc5f14405ac0b655405283203270705a9558373b5ec876918e555c"
+  },
+  "unchangedNavigationSources": {
+    "apps/web/lib/access-control.ts": "51787922066ecabdeaf3ad1f2a3a3c726af042d3dcb3f16d59554aa23d423638",
+    "apps/web/lib/access-control.spec.ts": "05bb09f465748badc6ff34b255df48f8ad8105cb4bd7fcc92283654a342117c8",
+    "apps/web/app/[locale]/forensics/page.tsx": "976a170f09474e96dfcaf547c5bc5de48e90727878a98476cbb2e9a54b3d9bed"
+  },
+  "build": {
+    "exitCode": 0,
+    "log": "artifacts/workflow-recovery-20261001/execution/baseline/LP09-processing-refresh-Web10-build-20261006.log",
+    "sha256": "837a12c63141574fc0822e34b0c2b013f443727f84562211f2687a336112d9fb",
+    "buildId": "B0F6jUoyWqt3KwiRTOOMD",
+    "command": "pnpm --filter @veyviz/web build",
+    "nativeCompletion": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/Web10-build-native-completion-20261006.json",
+      "sha256": "f977e4152bef732c2dbb92703a3f315ec1c967d61ffaf44921495be22c564ba2"
+    }
+  },
+  "test": {
+    "exitCode": 0,
+    "tests": 8,
+    "log": "artifacts/workflow-recovery-20261001/execution/baseline/LP09-processing-refresh-Web10-focused03-20261006.log",
+    "sha256": "d50b22232ab1d169de22a788f658b14ff27ced4ff27303ac1bfbd0023815c497",
+    "mode": "source-built production Web; mocked browser regression only"
+  },
+  "testSourceDelta": {
+    "path": "apps/web/tests/e2e/lnpr.spec.ts",
+    "sha256": "9fe443e44376e2c4a4fa5bab07fcdff7e75bca8f0ebb6d7a9d73a0a2b8c21c05",
+    "regression": "processing recording refreshes same visit after owner recovery"
+  },
+  "retainedFailedAttempts": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP09-processing-refresh-Web10-focused-20261006.log",
+      "sha256": "89625322e1d8d833b04f987a0941510b71c6724224272e1d751f75615a59fd2b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP09-processing-refresh-Web10-focused02-20261006.log",
+      "sha256": "9fc4eeff751e1eb215a9c9c1cc16ea280a917a227b67520b048ced86eb5109ec"
+    }
+  ],
+  "productChange": "Existing refresh control moved outside conditional status; same handler and disabled guards",
+  "runtimeFamilyAccepted": false,
+  "deployment": false
+}

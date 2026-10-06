@@ -1,0 +1,45 @@
+﻿{
+    "mode":  "business",
+    "nativeExit":  null,
+    "signal":  null,
+    "abortReason":  "monitor_error",
+    "error":  "PTY_request_timeout\r\nAt E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-A09-startup-owned-monito\r\nr-20261006.ps1:26 char:135\r\n+ ... {if((Get-Date) -ge $taskDeadline){throw \u0027PTY_request_timeout\u0027};Start- ...\r\n+                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : OperationStopped: (PTY_request_timeout:String) [], RuntimeException\r\n    + FullyQualifiedErrorId : PTY_request_timeout\r\n \r\n",
+    "identityEstablished":  false,
+    "rootIdentity":  null,
+    "owned":  [
+
+              ],
+    "samples":  [
+
+                ],
+    "killedOwned":  [
+
+                    ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "closed":  true,
+    "peakNodeRssMiB":  0,
+    "peakAggregateNodeRssMiB":  0,
+    "freeze":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-native-postA09-18-20261006-freeze.json",
+    "freezeSHA":  "714dca0bfc9f4f2203cfc6893503b48ae4eb095ae1f38402101d42ab032f1d67",
+    "wrapperSHA":  "9d6a6025af3a9fa0acefcd1fef51009e4ee6c15644b42e12820f9b751ffd83ab",
+    "monitorSHA":  "24ebc469f60e8e1951e17d0d4558288bdeed552f6ebb5b6ebc2f2807d5d93a62",
+    "request":  null,
+    "runnerSummary":  null,
+    "monitorStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-native-postA09-18-20261006.monitor.stdout.log",
+    "monitorStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-native-postA09-18-20261006.monitor.stderr.log",
+    "bounds":  {
+                   "hostConsecutiveSamples":  2,
+                   "aggregateNodeRssMaximumMiB":  1536,
+                   "eachNodeRssMaximumMiB":  850,
+                   "sampleSeconds":  2,
+                   "maximumSeconds":  600,
+                   "hostAbortMiB":  512,
+                   "heapMiB":  512,
+                   "coldHeapMiB":  128,
+                   "vmMinimumMiB":  1536,
+                   "hostMinimumMiB":  1536
+               },
+    "passed":  false
+}

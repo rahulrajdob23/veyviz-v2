@@ -1,0 +1,96 @@
+{
+  "kind": "P02-root-post-reader-cipher-custody",
+  "rootReviewed": true,
+  "rootAuthority": "Direct root task message explicitly supplied closed LP02, unchanged original 167-pin constraint, current fa10 checkpoint and immutable A09 qualification; local filesystem-only binding authorized",
+  "completed": true,
+  "readersResourcesClosed": true,
+  "originalAndRetainedStoresQualified": true,
+  "originalFailuresPreserved": true,
+  "beforeCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "816193230c307432be530cad3a2413abb58c47f6c2a7b0044400c444579c3df4",
+    "bytes": 25510
+  },
+  "afterCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "fa10a450fdeb3e51e9dd793ce18d69e118d115077a1f51b726b64fc277688a4b",
+    "bytes": 25798
+  },
+  "actualReaders": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A09-root-qualified-actual19d-main-cold-20261006.json",
+      "sha256": "ad8fbf70b0388442ac1bf8465b70f333f567ec75fcf19dfb0c00e2fa5a27f874"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-main-2026-10-06T04-27-08.748Z.json",
+      "sha256": "0fe713c41979d4d7d3863dcd71ae83af80a4e5a7bb09bed4231a71a5daede81c"
+    }
+  ],
+  "currentReaderOriginalIAMRawExact": true,
+  "currentReaderOriginalSourceDatabaseRawExact": true,
+  "currentReaderCloneGuard": {
+    "collections": 58,
+    "rows": 547,
+    "protectedRowsRawExactExceptEnumeratedNativeReadFields": true,
+    "originalIAMRawExact": true,
+    "onlyOwnedDurableAuditsAppended": true
+  },
+  "enumeratedRetainedNativeReadTransitions": [
+    {
+      "collection": "lpr_read_model_projections",
+      "id": "6ac3acedd0314ed39fa37da8",
+      "onlyFields": [
+        "payload",
+        "sourceCursor",
+        "rebuiltAt",
+        "updatedAt"
+      ],
+      "beforeSHA256": "12b21f29d2ed63d13d7ffe6a308e7cc8982c4d162c74fbf11e7a6cdf39742d48",
+      "afterSHA256": "37d99f96a733ca40d1a9c977d456d474ceb2929b83bdcc571b45c91821708dec",
+      "nativeReadWitness": true,
+      "independentRawParity": true
+    },
+    {
+      "collection": "legal_documents",
+      "id": "6ac2fbd2dc7de3b2ec05de42",
+      "onlyFields": [
+        "updatedAt"
+      ],
+      "beforeSHA256": "ce78d517ba159cfab49a994cc8a0334e8fd73bf397603b5373146e9c031e3b2b",
+      "afterSHA256": "4e4bd8d9926f28532b273d999dbd371e8df94cd3374f30d5f202708540eb0499",
+      "nativeReadWitness": true
+    },
+    {
+      "collection": "legal_documents",
+      "id": "6ac2fbd2dc7de3b2ec05de43",
+      "onlyFields": [
+        "updatedAt"
+      ],
+      "beforeSHA256": "653d4cb70304631b72bf287b52ec22810e4551e55464a8247aa95ae48487cccc",
+      "afterSHA256": "f83f300cce6146773cecc97f7620c30af6d3f1a2bf29de9ef8fbff2fc77832ed",
+      "nativeReadWitness": true
+    },
+    {
+      "collection": "legal_documents",
+      "id": "6ac2fbd2dc7de3b2ec05de44",
+      "onlyFields": [
+        "updatedAt"
+      ],
+      "beforeSHA256": "44a20c1ea5257bb1f051e351e4441a05bc90a0f1dbd78523e89811ef3e8f05da",
+      "afterSHA256": "1088fa9fc729b5b2e4df7e65b812530533c4278a2ca8d4e28164c92a8104bafc",
+      "nativeReadWitness": true
+    }
+  ],
+  "lp02OriginalFailure": {
+    "completed": false,
+    "error": {
+      "name": "Error",
+      "message": "expect(locator).toContainText(expected) failed\n\nLocator: getByRole('dialog').filter({ hasText: 'LPBF21B2CC87F3' }).first()\nExpected substring: \"lp10-b55d92f4-b012-4a44-be23-bf21b2cc87f3-visit\"\nReceived string:    \"Visit inspectorReview evidence, conf"
+    },
+    "familyAward": false
+  },
+  "a09HistoricalCheckpointRemainsHistorical": true,
+  "authFlows": 0,
+  "ownerStarts": 0,
+  "cipherWrites": 0
+}

@@ -1,0 +1,51 @@
+{
+  "kind": "retained13-detail-native-cause-and-two-to-three-continuation",
+  "at": "2026-10-05T21:51:32.727Z",
+  "helpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-native-main.cjs",
+      "sha256": "d792ca0f89e360864d72dbdfd89e82d5a3fb80089165b578baca70e38c316d61",
+      "syntax": true,
+      "noUndef": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-gateway-native.cjs",
+      "sha256": "f9c83cf5dcdec9bc252fdce955a9a9e8ee4208a2f7445e8396e0c8ab299be64f",
+      "syntax": true,
+      "noUndef": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-browser-native.cjs",
+      "sha256": "fdb31e3506ecc3d6500e39e14957d501ba75a140592c2eb55de85226adbe7df7",
+      "syntax": true,
+      "noUndef": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-alerts-native.cjs",
+      "sha256": "89a8db3c7af512c0d3732b0670897823f2796b5efbcd32942482f5f54fa49e9d",
+      "syntax": true,
+      "noUndef": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-runtime-policy-gap-warm.cjs",
+      "sha256": "cf8564cc4a55e10ca42fdc66e940eaee67420c59704f4e7ecf70e10aabce79da",
+      "syntax": true,
+      "noUndef": 0
+    }
+  ],
+  "actualPrior": "DA06-native-main-2026-10-05T21-41-05.571Z.json",
+  "detailReadWarm": "DA06-runtime-policy-gap-warm-2026-10-05T21-49-35.194Z.json",
+  "nativeDeliveryCause": "AlertsDomainService.listNotificationDeliveries native TypeError undefined.listForTenant from omitted DeliveryOutboxService",
+  "nativeConstructorRepair": "DeliveryOutboxService(actual DeliveryJob/DeliveryAttempt models), read worker never started",
+  "summarySelector": ":scope > summary",
+  "priorOneToTwoFramePreserved": true,
+  "initialCurrentDetectionCount": 2,
+  "firstAndSecondInputReplay": false,
+  "remainingThirdEvent": "Actual create once while browser offline; reconnect/list/detail/filter and fresh owner cold follows.",
+  "currentInitialLiveHistoryComparison": null,
+  "noClaimOfReproducingPriorLiveUIHistory": true,
+  "remainingActualTicketStillRequired": true,
+  "heldGatewayDetailDeliveryReadsBeforeAuth": true,
+  "actualBrowserNativeDelivery200Required": true,
+  "nextResume": "DA06-runtime-policy-gap-warm-2026-10-05T21-49-35.194Z.json"
+}

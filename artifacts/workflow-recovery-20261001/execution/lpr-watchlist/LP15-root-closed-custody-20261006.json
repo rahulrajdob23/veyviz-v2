@@ -1,0 +1,38 @@
+{
+    "familyAccepted":  false,
+    "checkpoint":  {
+                       "path":  "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+                       "sha256":  "eb5f1e5d59ef215a2692aabcf6ef2811eca20bc72f869611f4b29ba206a8b7dd",
+                       "bytes":  25510,
+                       "currentUserDPAPI":  true
+                   },
+    "originalIamRawExact":  true,
+    "completedColdPrefixRetained":  true,
+    "kind":  "LP16-root-closed-LP15-custody",
+    "rootReviewed":  true,
+    "freeze":  {
+                   "sha256":  "75d73331f3b8ca019620453cdcc4a24ee8a0da11c5ed9c4bf5528c7e459d4158",
+                   "path":  "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-15-20261006-freeze.json"
+               },
+    "state":  {
+                  "sha256":  "fe04d53dadd605c5c137b5535bb8c14a0edea3c9df10abe854baf2093ada025b",
+                  "path":  "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-15-20261006.state.json"
+              },
+    "originalSourceDatabaseRawExact":  true,
+    "remainingOwnedPids":  [
+
+                           ],
+    "authorizedBy":  "root",
+    "allOriginalCloneRowsPreserved":  true,
+    "nativeExitCode":  1,
+    "monitor":  {
+                    "sha256":  "a13ec68f6729d6cc4833e8005f337a4b216caeaf405b76145c4676c7ba457473",
+                    "path":  "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-15-20261006.monitor.json"
+                },
+    "resourcesClosed":  true,
+    "custody":  {
+                    "sha256":  "175907716451106ea6598647d078b6533b5f22b64d0a28f40908904aa2f62929",
+                    "path":  "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-15-20261006-custody.json"
+                },
+    "originalColdFailurePreserved":  true
+}

@@ -1,0 +1,1 @@
+{"kind":"root-native-build-completion","command":"pnpm --filter @veyviz/forensics exec nest build","nativeSession":94466,"exitCode":0,"outputBytes":0,"teeLogCreated":false,"deployment":false,"acceptedFamilies":0}

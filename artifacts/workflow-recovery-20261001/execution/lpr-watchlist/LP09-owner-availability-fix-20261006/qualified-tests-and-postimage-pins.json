@@ -1,0 +1,57 @@
+﻿{
+    "runtimeRun":  false,
+    "cipherTouched":  false,
+    "changedSources":  [
+                           {
+                               "path":  "services/recordings/src/services/recordings.service.ts",
+                               "sha256":  "57a370537972d8e42ce06dda889e29e83eef6d034d151116e69be841c148cda8",
+                               "bytes":  35735
+                           },
+                           {
+                               "path":  "services/recordings/src/domains/recordings/recordings.service.ts",
+                               "sha256":  "3edbfa6a13da3d5e8866b24f2f3b05dc787ab9461b7bcdf121f730eb0f5eb71c",
+                               "bytes":  9028
+                           },
+                           {
+                               "path":  "services/lpr/src/domains/lpr-read.service.ts",
+                               "sha256":  "5fba91a56bb84ff81ec1d2994b6da5c2f7287ecbe5c3b055babfaf49c3370ec7",
+                               "bytes":  50076
+                           },
+                           {
+                               "path":  "services/recordings/src/services/recordings.service.spec.ts",
+                               "sha256":  "6b00a879ba3a35d14bc3e9ae383102faeb3741925cbdb53bc8ddc329505751e6",
+                               "bytes":  34486
+                           },
+                           {
+                               "path":  "services/recordings/src/domains/recordings/recordings.service.spec.ts",
+                               "sha256":  "e5438236f5fb4c90e4b3115597e798642fe1dec445e411ebf61d04cbb9f95856",
+                               "bytes":  7735
+                           },
+                           {
+                               "path":  "services/lpr/src/domains/lpr-read.service.spec.ts",
+                               "sha256":  "9642090090a7044566f6a46aa6b4fa8c6dcd59e805a15933cbe0a65c9be7e11d",
+                               "bytes":  37220
+                           }
+                       ],
+    "exactSourcePreimagesVerified":  true,
+    "distPinned":  52,
+    "distChanged":  [
+
+                    ],
+    "tests":  [
+                  {
+                      "exitCode":  0,
+                      "command":  "rtk proxy pnpm --filter @veyviz/recordings exec jest --runInBand src/services/recordings.service.spec.ts src/domains/recordings/recordings.service.spec.ts",
+                      "suitesPassed":  2,
+                      "testsPassed":  45
+                  },
+                  {
+                      "exitCode":  0,
+                      "command":  "rtk proxy pnpm --filter @veyviz/lpr exec jest --runInBand src/domains/lpr-read.service.spec.ts --json --outputFile=../../artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-owner-availability-fix-20261006/lpr-jest.json",
+                      "suitesPassed":  1,
+                      "testsPassed":  29
+                  }
+              ],
+    "buildsRun":  false,
+    "diffCheckExitCode":  0
+}

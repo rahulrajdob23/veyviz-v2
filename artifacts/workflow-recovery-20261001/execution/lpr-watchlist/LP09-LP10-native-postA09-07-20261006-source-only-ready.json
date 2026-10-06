@@ -1,0 +1,53 @@
+{
+  "kind": "LP07-source-only-wire-schema-ready",
+  "completed": true,
+  "originalPins": 193,
+  "allOriginalPinsUnchanged": true,
+  "newPins": 8,
+  "totalPins": 201,
+  "diagnosis": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-07-20261006-wire-schema-diagnosis.json",
+    "sha256": "d2484af3df6971e3cd19214195d0ceef8e0bba718fbc850816870e229ec5eaf9"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-07-20261006-freeze.json",
+    "sha256": "c04c4a938daacb68575e4710c3bab2bed6be13719f0bd8b7a31e2d2a6c249686"
+  },
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-07-20261006-runtime-descriptor.json",
+    "sha256": "6e0420f56cb03310fe10001c78c6873d805be676873d73937f69ef1452f75a5d"
+  },
+  "readiness": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-07-20261006-readiness.json",
+    "sha256": "d200a303ea6d9f01774b77b50e4bc0083affb027bb1404b273a165d9d7d53752"
+  },
+  "monitorCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-07-20261006-root-monitor-command.ps1",
+    "sha256": "3db8e3545b6d6c07bb1ea696e37f54934d4b34cfd14a0baea3703acf35ad53a9"
+  },
+  "PTYCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-07-20261006-root-PTY-command.ps1",
+    "sha256": "2435c729cd9785874737a211ac7c95710c1a1070e7f6f15423d67c4036faba0d"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "277dcdb2b4bc2f2e2f7054544e460969b41b8ba9852b5f833ad3259a6a4be197",
+    "bytes": 26294,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 3,
+    "samePrivateFileUpdated": true
+  },
+  "syntaxChecks": 7,
+  "pureContractChecks": 8,
+  "imports": 0,
+  "owners": 0,
+  "auth": 0,
+  "checkpointWrites": 0,
+  "runtimeExecuted": false,
+  "entryValidationDeferredUntilRootLaunch": true,
+  "familyAccepted": false
+}

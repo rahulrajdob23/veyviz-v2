@@ -1,0 +1,117 @@
+Alert Notifications
+Watchlist
+Analytics
+LPR
+Recordings
+Site Topology
+System Settings
+Sign out
+Dashboard
+All sites
+English
+C
+Watchlist
+
+The people your cameras are watching for. Add someone with a few clear photos, and you will be told when a camera spots them.
+
+Refresh
+Add a person
+2
+People on the list
+1
+Switched on
+2
+Recent sightings
+4
+Strong matches
+Everyone
+People on the watchlist
+2
+NAME
+LIST
+RISK
+STATUS
+LAST SPOTTED
+
+C04 edited ed921b8f-df47-409c-91fe-4acc330295d4
+
+05/10/2026, 21:57:49 · owned-camera
+
+Main list
+
+High
+Switched off
+05/10/2026, 21:57:49
+Never spotted
+...
+
+W06 controlled linked-media profile
+
+02/10/2026, 05:30:05 · owned-camera
+
+Main list
+
+High
+Switched on
+02/10/2026, 05:30:05
+Never spotted
+...
+Recent sightings
+4
+TIME
+PERSON
+CAMERA
+MATCHED ON
+HOW CLOSE
+05/10/2026, 21:57:49
+
+C04 edited ed921b8f-df47-409c-91fe-4acc330295d4
+
+Main list
+
+owned-camera
+unknown
+
+Face
+95%
+New
+...
+05/10/2026, 21:00:52
+
+C04 edited ed921b8f-df47-409c-91fe-4acc330295d4
+
+Main list
+
+owned-camera
+unknown
+
+Face
+95%
+New
+...
+02/10/2026, 05:30:05
+
+C04 edited ed921b8f-df47-409c-91fe-4acc330295d4
+
+Main list
+
+owned-camera
+unknown
+
+Face
+95%
+New
+...
+02/10/2026, 05:30:05
+
+W06 controlled linked-media profile
+
+Main list
+
+owned-camera
+unknown
+
+Face
+95%
+New
+...

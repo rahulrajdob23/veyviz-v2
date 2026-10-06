@@ -337,6 +337,7 @@ export function useLnprPolicy(filters?: LnprPolicyFilters) {
     policy: state.data,
     loading: state.loading,
     error: state.error,
+    lastSuccessfulAt: state.lastSuccessfulAt,
     refetch: state.refetch,
   };
 }

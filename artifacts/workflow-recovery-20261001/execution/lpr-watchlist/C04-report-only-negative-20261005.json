@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "mainCompile": true,
+  "coldCompile": true,
+  "noCompletedPrefixReplay": true,
+  "actualNativeSummaryCommand": true,
+  "nativeScalarErrorTextPreserved": true,
+  "indexAdvanceFromActualCompletedDisable": true
+}

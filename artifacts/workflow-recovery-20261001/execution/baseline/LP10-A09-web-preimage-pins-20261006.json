@@ -1,0 +1,22 @@
+{
+  "apps/web/.next/BUILD_ID": {
+    "sha256": "741c5474cb89a7f13a02bde31fe22f372bb02bd44e708e773bdcf534f150ab1d",
+    "preimage": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\LP10-A09-web-preimages\\apps\\web\\.next\\BUILD_ID"
+  },
+  "apps/web/.next/required-server-files.json": {
+    "sha256": "7b88402256ce03eb3be5ae0afcc725d7e2a3c448b6d6b5eb5bb23313a925e134",
+    "preimage": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\LP10-A09-web-preimages\\apps\\web\\.next\\required-server-files.json"
+  },
+  "apps/web/.next/server/edge-runtime-webpack.js": {
+    "sha256": "1d4d9adefed01f14d2dd914ce5cb743cde6990ace1cd5e3a447a3aae554655ff",
+    "preimage": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\LP10-A09-web-preimages\\apps\\web\\.next\\server\\edge-runtime-webpack.js"
+  },
+  "apps/web/.next/server/middleware-manifest.json": {
+    "sha256": "2eb6d17877b03bbaf145241c0eb8d537c9afe1e6d471e7c2475fb18ebfe42f41",
+    "preimage": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\LP10-A09-web-preimages\\apps\\web\\.next\\server\\middleware-manifest.json"
+  },
+  "apps/web/.next/server/middleware.js": {
+    "sha256": "472734c2f3fc5f14405ac0b655405283203270705a9558373b5ec876918e555c",
+    "preimage": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\LP10-A09-web-preimages\\apps\\web\\.next\\server\\middleware.js"
+  }
+}

@@ -1,0 +1,46 @@
+✔ a change confined to one service builds exactly that service (3.0462ms)
+✔ deployment planner and validation test changes do not rebuild application images (0.5548ms)
+✔ a change to libs/shared builds every image that copies it, and only those (0.4019ms)
+✔ a change to libs/contracts rebuilds every consumer, including web (0.2639ms)
+✔ a change to pnpm-lock.yaml builds all (0.5001ms)
+✔ a change to the Cloud Build image config builds all (0.4162ms)
+✔ image-specific Dockerfiles rebuild their owner; shared and unknown Docker inputs rebuild all (0.7984ms)
+✔ an image whose digest cannot be proven to exist is built (0.3495ms)
+✔ an image absent from the input manifest builds all (0.3599ms)
+✔ a git diff that fails builds all rather than reading as nothing changed (0.5602ms)
+✔ a baseline revision that is not an ancestor of the target builds all (0.2663ms)
+✔ a MOVED file rebuilds the image that lost it, not only the one that gained it (1026.8136ms)
+✔ an image whose baseline carries no provenance is built while the rest are reused (0.5839ms)
+✔ a baseline whose repository names another image is rebuilt, not verified against it (0.2521ms)
+✔ an empty baseline and an invalid target both build all (0.1275ms)
+✔ a changed path claimed by no image and by no declared non-input tree builds all (0.2643ms)
+✔ declared non-input trees are ignored, and a real input under one of them is not (0.5307ms)
+✔ a manifest that no longer matches the tree refuses to reuse anything (0.3164ms)
+✔ every decision is recorded, so a skip is an artifact rather than an inference (0.3044ms)
+✔ the committed input manifest matches the one derived from this tree (21.3924ms)
+✔ the generated manifest is not reformatted behind the generator back (1.1056ms)
+✔ the manifest covers every built image and every path in it exists (21.7454ms)
+✔ every Dockerfile names its own image, so a rename cannot orphan an input set (0.2568ms)
+✔ a Dockerfile reading a path outside its manifest entry turns the gate red (1.6284ms)
+✔ the derivation refuses a Dockerfile it cannot read and a step outside EXPECTED_IMAGES (0.2028ms)
+✔ COPY parsing takes sources only, skips --from stages, and reads bind mounts (0.1233ms)
+✔ a globbed COPY source widens to its literal directory rather than vanishing (0.1437ms)
+✔ ADD and the exec form are read, and a remote source is not a repository path (0.1207ms)
+✔ a whole-context copy makes EVERY path an input of that image (0.2393ms)
+✔ a COPY or ADD form the parser cannot read REFUSES rather than contributing nothing (0.3544ms)
+✔ a non-default build context prefixes every derived path (0.0884ms)
+✔ classification prefers a global over an image and an image over a non-input tree (0.165ms)
+✔ narrowing keeps the setup steps and the built images, byte for byte (0.4902ms)
+✔ narrowing refuses an empty build set and an image with no step (0.2516ms)
+✔ a full build set narrows to the committed config unchanged (0.3894ms)
+✔ deploy:config:test names this suite, so the gate is actually run (0.6333ms)
+✔ digest verification uses the guarded platform shim with unchanged image arguments (1.1619ms)
+✔ digest CLI errors, launch failures and unsafe image names cannot authorize reuse (1.4892ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1220.7753

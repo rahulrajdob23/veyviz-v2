@@ -1,0 +1,61 @@
+{
+  "kind": "P02-actual10-exact-six-owned-outbox-atomic-CAS14",
+  "completed": true,
+  "readProof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual10-readonly-outbox-reconciliation14-1791270895233.json",
+    "sha256": "f94ff1c5ae70a4e54627907247b6cc3def5e2202679c9b49f4ce06a7d662ea41"
+  },
+  "scope": {
+    "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+    "collection": "lpr_outbox_events",
+    "tenantId": "f06-8c48a3cf",
+    "actor": "8b9ddbbe-12f8-4058-b809-362abb27fe47",
+    "visitId": "analytics-golden-26ad8a14-visit-one",
+    "startedAt": 1791270541311,
+    "endedAt": "2026-10-06T07:09:05.479Z"
+  },
+  "deleted": [
+    {
+      "id": "6ac49e8dd0314ed39fa37faf",
+      "eventId": "ff6c6e3a-cd4b-4954-92b0-0fe3edccb521",
+      "preimageSHA256": "f1301ece46b01d9a5367c7518ec10c515d5dd7b13066256e50815c1d6971c8c6"
+    },
+    {
+      "id": "6ac49e8dd0314ed39fa37fb1",
+      "eventId": "467a97b3-60c7-4450-8966-58eb80ee6848",
+      "preimageSHA256": "f4f8594584527304c6699f5dee61649be95e8e5cfedf2431d45c7475a74a9393"
+    },
+    {
+      "id": "6ac49e8dd0314ed39fa37fb3",
+      "eventId": "64bb8b15-7c68-4709-9567-b26fd69043b7",
+      "preimageSHA256": "0275b53e2c8ac2be46313d6fa2e97c2812b6f1421b7ebcad26c24ad8835ddc84"
+    },
+    {
+      "id": "6ac49e8dd0314ed39fa37fb0",
+      "eventId": "94d0b481-b6b2-476f-971b-a95c7410bda1",
+      "preimageSHA256": "073b633734e5245515b4819630c2192d6064776032aec9aefb94ddbe3ab81cc8"
+    },
+    {
+      "id": "6ac49e8dd0314ed39fa37fb2",
+      "eventId": "65341f88-671e-418e-ba65-21e91520aa25",
+      "preimageSHA256": "f179ccf640ec390606046f52f3ca5ca265d55e23cdfa8eea9adb792a10079e98"
+    },
+    {
+      "id": "6ac49e8dd0314ed39fa37fb4",
+      "eventId": "4b146405-cb60-4b01-b9af-e920d4cccfa2",
+      "preimageSHA256": "491c4d7fc7d9ea09e5ec90639f15aa68f527b1f3a089f342bb4cec15c95cd51b"
+    }
+  ],
+  "fullDocumentCAS": true,
+  "atomic": true,
+  "allOriginalWholeStoreRawExact": true,
+  "originalSourceWholeExact": true,
+  "currentCheckpointUnchanged": true,
+  "originalActual10FailureAndCleanupFalsePreserved": true,
+  "wholeStoreAfterSHA256": "9989830e341027016353636802a5f64a5e14f51507bb8a19d4e06769f383fddd",
+  "resourcesClosed": true,
+  "otherMutations": 0,
+  "authFlows": 0,
+  "newOwners": 0,
+  "familyAccepted": false
+}

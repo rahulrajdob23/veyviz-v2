@@ -1,0 +1,60 @@
+{
+  "kind": "remaining-readiness-bounded-actual-execution-outcome",
+  "candidateHead": "f9a4c75787188da33fb32c012a7eed80cc393eea",
+  "webBuildId": "o1V4QCdKM3Oo6qxPLWgyH",
+  "acceptedFamiliesChanged": 0,
+  "freshA02FlowsUsed": 3,
+  "cumulativeA02FlowsUsed": 9,
+  "cumulativeA02FlowCap": 9,
+  "sameSessionContinuationFlows": 0,
+  "main": {
+    "receipt": "Analytics-A02-ready-three-flow-2026-10-05T15-51-51.701Z.json",
+    "sha256": "3d783be9ea3e8aaa188580e39940deff9e4ee8feeb1717b8c46c333a35e517d4",
+    "native23QueriesPassed": true,
+    "independentBsonVectors": 5,
+    "independentCrossingEvents": 2,
+    "http200BeforeFirstFailure": 13,
+    "firstFailure": "Actual GET analytics/lnpr-stats returned503; preauth checked older AnalyticsService RPC instead of HTTP LprAuthorityRoutingService dependency",
+    "cleanupPassed": 57,
+    "remainingOwnedPids": []
+  },
+  "continuation": {
+    "receipt": "remaining-readiness-20261005-checkpoint-tail-2026-10-05T16-03-52.492Z.json",
+    "sha256": "99026afac8977294b8ac1815008d77d9d15c6986fd1fef7e221b26fdb27ae6da",
+    "nativeLprHttpStatus": 200,
+    "nativeLprBodySha256": "aa8e94d01ea05e40eb108a8a0a53df7aa43ef2d8d5f126427f595005d055379b",
+    "threeGenuineSessionsValidated": true,
+    "nativeBindingsAndRedisUnchanged": true,
+    "codeFlows": 0,
+    "firstFailure": "Actual UI camera row expected1/received0. Analytics page.tsx589 requires camera.streams.read to load camera directory; approved42-role scope has camera.registry.read but no camera.streams.read",
+    "independentColdCompleted": false,
+    "cleanupPassed": 55,
+    "remainingOwnedPids": [],
+    "peakNodeRssMiB": 345,
+    "peakAggregateNodeRssMiB": 699,
+    "monitorAbort": null
+  },
+  "securityCleanup": {
+    "artifact": "remaining-readiness-20261005-continuation-security-after.json",
+    "sha256": "5c0f3101b87caa240bf14a36391189e46bf076ed317d4eb5c5522aa445419ae8",
+    "nativeRows": 51,
+    "samePermissionSetsSemanticallyRestored": true,
+    "principalBindingsAndCatalogueRawExact": true,
+    "allFourAfterHashesMatchActualCleanupReceipt": true,
+    "rawRoleAndMembershipIdsUnchanged": false
+  },
+  "otherIndependentExecution": {
+    "B01": "Live login GET200; exact local candidate static manifest GET404. No deployed Web/backend digest mapping or release manifest proof",
+    "artifacts": ["remaining-readiness-20261005-B01-live-revision.json", "remaining-readiness-20261005-B01-candidate-manifest-read.json"]
+  },
+  "preparedUnexecutedTail": "remaining-readiness-20261005-session-read-assertions.json",
+  "sourceChanges": 0,
+  "builds": 0,
+  "newKeys": 0,
+  "newFixtures": 0,
+  "newIdentities": 0,
+  "externalSends": 0,
+  "deployments": 0,
+  "ledgerEdits": 0,
+  "residualAccess": "No further sign-ins authorized. Correct frozen-candidate camera UI permission boundary or obtain an explicit scope decision before another genuine UI attempt. Do not fabricate camera rows or widen the42-role scope silently"
+}

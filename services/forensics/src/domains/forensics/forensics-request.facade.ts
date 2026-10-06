@@ -112,12 +112,16 @@ export function prepareForensicsSearchRequest(
   }
 
   const source = prepareSource(input);
-  return ForensicsSearchStartSchema.parse({
+  const parsed = ForensicsSearchStartSchema.safeParse({
     requestId: normalizeReference(input.request.requestId),
     source,
     people,
     requestedBy: input.requestedBy,
   });
+  if (!parsed.success) {
+    throw new BadRequestException('Face search source or face references are invalid');
+  }
+  return parsed.data;
 }
 
 function prepareSource(input: ForensicsFacadeStartInput): ForensicsSearchSource {

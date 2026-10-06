@@ -1,0 +1,82 @@
+{
+  "kind": "actual-apk-version-constraint-command-fix",
+  "rootReviewed": false,
+  "sourceHead": "48491b3c6b1c7c9dbbf281096729d4cbc3eb7a8b",
+  "failedActualCloudBuildId": "0bd2869b-d81c-42b0-9724-770b6763e8f0",
+  "failedActualCapture": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\tailscale-derived-actual-build-failure-20261006.json",
+    "sha256": "a1d3b3da19eaf0c3948530dd3410fddda9104dbf7fe339b41f1ec0edb082b276"
+  },
+  "firstCondition": "apk-tools2.14.10 upgrade matches literal package names; constrained names were not found after successful index fetch.",
+  "correctedCommand": "apk add --upgrade --no-cache libcrypto3=3.5.9-r0 libssl3=3.5.9-r0",
+  "officialEvidence": [
+    {
+      "url": "https://raw.githubusercontent.com/alpinelinux/apk-tools/v2.14.10/doc/apk-add.8.scd",
+      "supports": "add accepts constraints; --upgrade upgrades selected packages/dependencies"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/alpinelinux/apk-tools/v2.14.10/src/app_upgrade.c",
+      "supports": "upgrade passes listed arguments to matching package names and emits exact captured not-found errors"
+    }
+  ],
+  "exactDiff": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\tailscale-derived-apk-command-fix-20261006.patch",
+    "sha256": "c67cd21b053189547b83c0c25a369d398d92a8758fc0dcd888341da8f12f6de0"
+  },
+  "changedSourceFiles": [
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\docker\\tailscale-operator\\Dockerfile",
+      "sha256": "62f2be8ff26fc0d18789e84d0f7e4383ca154cb3a1d01398a7ee1c21b997a90a"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\docker\\tailscale-proxy\\Dockerfile",
+      "sha256": "0cc77ae8360ba112353b7dcedcfc64206eecba1e9cbeaf7987fcdc9c9cfc8236"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\derived-support-route.test.mjs",
+      "sha256": "de489c6fc35de00f89493f1944af6922ebcecb84bf49ec7daa5b027c430a704c"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.cjs",
+      "sha256": "698363a891ac0f49161df9863ef1f6b071671bd52aef33274a0df60166aae925"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+      "sha256": "1b2aed892efef54968a561351d5e03b278b7bd7d5b6b2704ab4cdc40e5c0e5bd"
+    }
+  ],
+  "sourceFileCount": 5,
+  "dockerfileChangesOnlyCommand": true,
+  "unrelatedPackagesComparisonPreserved": true,
+  "basePinsAndApplicationBinaryHashesPreserved": true,
+  "runtimeConfigurationInheritancePreserved": true,
+  "signingConfigAndPolicyUnchanged": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+    "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+  },
+  "focusedTests": {
+    "passed": 4,
+    "failed": 0,
+    "command": "node --max-old-space-size=128 --test --test-concurrency=1 tools/deploy/derived-support-route.test.mjs"
+  },
+  "wrapperParserErrors": 0,
+  "wrapperCorePinExact": true,
+  "diffCheckPassed": true,
+  "legacyCompatibility": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\tailscale-derived-signing-compatibility-executed02-20261006.json",
+    "sha256": "598cf4fff32d31ef0402fd362c52ec3e3a44031067c22835206733605d7d9df1"
+  },
+  "legacyActualEligible": 14,
+  "legacyAuthenticatedObjects": 42,
+  "admittedExecutionReuses": 0,
+  "newCompatibilityRootReviewRequired": true,
+  "originalFailedBuildPreserved": true,
+  "actualCorrectedApkExecutionNotYetProven": true,
+  "paidRetry": 0,
+  "dockerRuns": 0,
+  "cloudSubmissions": 0,
+  "storageMutations": 0,
+  "commits": 0,
+  "pushes": 0,
+  "deployments": 0
+}

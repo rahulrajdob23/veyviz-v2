@@ -1,0 +1,20 @@
+{
+  "kind": "P02-ready09-root-command-and-actual-local-HTTPS-checks11",
+  "ready": {"path":"artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready09-20261006.json","sha256":"0afc64340f4b42117f8d5d90404b108a31b5579020427a97364a7b143d42c005"},
+  "rootReviewedForensics400DeltaSHA256":"78d4a4ac8a73cf58684328a0cacc77f76e1ff637034a7bfdfc89adec537017bb",
+  "command":"powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File artifacts/workflow-recovery-20261001/execution/permissions/P02-native-ready09-command11-20261006.ps1 -ReadySHA256 0afc64340f4b42117f8d5d90404b108a31b5579020427a97364a7b143d42c005",
+  "entryOnlyCommand":"powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File artifacts/workflow-recovery-20261001/execution/permissions/P02-native-ready09-command11-20261006.ps1 -ReadySHA256 0afc64340f4b42117f8d5d90404b108a31b5579020427a97364a7b143d42c005 -EntryOnly",
+  "commandOnlyCommand":"powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File artifacts/workflow-recovery-20261001/execution/permissions/P02-native-ready09-command11-20261006.ps1 -ReadySHA256 0afc64340f4b42117f8d5d90404b108a31b5579020427a97364a7b143d42c005 -CommandOnly",
+  "launchMode":"Root alone executes command in a PTY. Unchanged parent-managed monitor04; no separate monitor launch required.",
+  "actualLocalTransportCheck":{"script":"artifacts/workflow-recovery-20261001/execution/permissions/P02-native-media-https11-check-20261006.cjs","exitCode":0,"checks":11,"actualTls":true,"certificateVerification":true,"untrustedCaRejected":true,"signatureAndRealTimeExpiryRejectedBeforeRead":true,"actualFullAndRangeBytes":true,"reportsUndiciCaPattern":true,"listenerClosed":true,"nativeImports":0,"ownersStarted":0,"authFlows":0,"grants":0,"storeWrites":0,"familyAccepted":false},
+  "actualFiveTargetSourceBindingCheck":{"script":"artifacts/workflow-recovery-20261001/execution/permissions/P02-native-media-exact-bindings11-check-20261006.cjs","exitCode":0,"exactTargets":5,"moduleLoaderRestored":true,"actualMediaAndSharedTlsExportsBound":true,"graphBodyExecuted":false,"nativeImports":0,"owners":0,"requests":0,"authFlows":0,"grants":0,"dataWrites":0,"certificateGeneration":0},
+  "actualPS5CommandOnly":{"exitCode":0,"checks":4,"canonicalBackslashAccepted":true,"forwardSlashRejected":true,"parentMismatchRejected":true,"modeMismatchRejected":true,"monitorSHA256":"b8b4821ba954202cbd33a5c3e5672c7fa1c58ba1f19d940e30ccee68d804c07e","ownersStarted":0,"runtimeLaunched":false},
+  "originalPins":216,
+  "strictUnchangedPins":214,
+  "onlyReviewedProductPinChanges":2,
+  "currentCipher":"d48a9071cc96c8d25d745445245b51e5303729c4524224e757acb3235c0cf625",
+  "currentCipherBytes":25510,
+  "originalActual08FailurePreserved":true,
+  "wholeP02BusinessRuntimeLaunchedByWorker":false,
+  "familyAccepted":false
+}

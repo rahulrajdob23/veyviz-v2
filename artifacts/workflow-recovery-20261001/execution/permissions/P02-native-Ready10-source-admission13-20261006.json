@@ -1,0 +1,42 @@
+{
+  "kind": "P02-native-Ready10-root-delta-and-LP12-custody-only",
+  "completed": true,
+  "source": {
+    "kind": "P02-native-observer-source-entry09",
+    "completed": true,
+    "selectedSources": 12,
+    "sourceSeams": 36,
+    "web10ExactReviewedPins": 6,
+    "originalCompositionLeaseConsumedVerified": true,
+    "ownersStarted": 0,
+    "nativeImports": 0,
+    "requests": 0,
+    "authFlows": 0,
+    "grants": 0,
+    "dataWrites": 0,
+    "actualInterceptionExecuted": false,
+    "familyAccepted": false
+  },
+  "originalPins": 238,
+  "strictUnchangedPins": 238,
+  "explicitReviewedProductPins": 6,
+  "existingTls11Bindings5Ps4ProofsPreserved": true,
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "ae14c212079d8080c85a6d4d7426c64c33b74ba904462219f28e180354982bec",
+    "bytes": 25510
+  },
+  "originalLP12AndP02Actual08FailuresPreserved": true,
+  "pins": 257,
+  "nativeImports": 0,
+  "owners": 0,
+  "requests": 0,
+  "authFlows": 0,
+  "grants": 0,
+  "dataWrites": 0,
+  "familyAccepted": false,
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready10-20261006.json",
+    "sha256": "4eafe4e561c077452bca359a9b0a290abdfb2718ed2b4222c5de88e42dd04c6d"
+  }
+}

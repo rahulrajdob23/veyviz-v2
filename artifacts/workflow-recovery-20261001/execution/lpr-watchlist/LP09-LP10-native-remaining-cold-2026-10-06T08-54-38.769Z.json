@@ -1,0 +1,256 @@
+{
+  "kind": "LP09-LP10-independent-native-cold",
+  "familyAccepted": false,
+  "codeFlows": 0,
+  "productResponseMocks": 0,
+  "startedAt": "2026-10-06T08:54:33.381Z",
+  "adminResume": {
+    "auth": {
+      "human": "lp10-admin",
+      "sub": "1ae50506-a233-459e-a6cc-0b431ff71d90",
+      "realm": "f06-8c48a3cf",
+      "signedAdmin": true,
+      "actualJwksVerified": true,
+      "sessionFromNativeCallback": true,
+      "codeFlows": 0,
+      "exchangePaths": [
+        {
+          "path": "/keycloak/realms/f06-8c48a3cf/protocol/openid-connect/auth",
+          "status": 200
+        },
+        {
+          "path": "/api/auth/callback/keycloak",
+          "status": 302
+        }
+      ],
+      "reusedGenuineAuth": true
+    }
+  },
+  "lpNativeLegalReads": [
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    }
+  ],
+  "cameraRegistryDiagnostics": [
+    {
+      "startedAt": "2026-10-06T08:54:35.053Z",
+      "requests": [],
+      "responses": [],
+      "failures": [],
+      "user": "genuine_native_admin",
+      "productResponseMocks": 0,
+      "sameGenuineContextPositiveHTTP": {
+        "status": 200,
+        "bodySHA256": "d1b10070552ff566aeaf3212cb9235eb58fb7a892b3d2b332bb1b7d40fce6368",
+        "bytes": 1856,
+        "ownedCamera": {
+          "id": "owned-camera",
+          "tenantId": "f06-8c48a3cf",
+          "cameraId": "controlled-local-camera",
+          "agentId": "controlled-agent",
+          "site": "owned-site",
+          "permitted": true,
+          "lnprEnabled": true,
+          "enabledAiRuleIntents": []
+        }
+      }
+    }
+  ],
+  "auth": [
+    {
+      "algorithm": "RS256",
+      "kid": "v6p9csXmT8-dhp9I0ZPlsqy2c46FzUExeLvsAq5IgMk",
+      "accessExpiresAt": "2026-10-06T09:09:22.000Z",
+      "human": "operator",
+      "realm": "f06-8c48a3cf",
+      "sub": "2bf7da32-babe-461f-970d-a3a1bd31148c",
+      "issuer": "http://127.0.0.1:55415/keycloak/realms/f06-8c48a3cf",
+      "audience": [
+        "hub-api",
+        "account"
+      ],
+      "authMode": "oidc",
+      "signedViewerRole": true,
+      "sessionFromNativeCallback": true,
+      "reusedGenuineAuth": true,
+      "codeFlows": 0,
+      "exchangePaths": [],
+      "callbackProofSource": "actual main native callback; live context storageState via private stdin"
+    },
+    {
+      "algorithm": "RS256",
+      "kid": "v6p9csXmT8-dhp9I0ZPlsqy2c46FzUExeLvsAq5IgMk",
+      "accessExpiresAt": "2026-10-06T09:09:26.000Z",
+      "human": "viewer",
+      "realm": "f06-8c48a3cf",
+      "sub": "7af2337f-318c-4f24-ac9e-cc6d898e2b6d",
+      "issuer": "http://127.0.0.1:55415/keycloak/realms/f06-8c48a3cf",
+      "audience": [
+        "hub-api",
+        "account"
+      ],
+      "authMode": "oidc",
+      "signedViewerRole": true,
+      "sessionFromNativeCallback": true,
+      "reusedGenuineAuth": true,
+      "codeFlows": 0,
+      "exchangePaths": [],
+      "callbackProofSource": "actual main native callback; live context storageState via private stdin"
+    },
+    {
+      "algorithm": "RS256",
+      "kid": "jxZoC7ELsiYhJtu6I8rnMemgHCgEQSHLGZ1hYb-Dshs",
+      "accessExpiresAt": "2026-10-06T09:09:27.000Z",
+      "human": "foreign",
+      "realm": "w06-foreign-26ad8a14",
+      "sub": "bb568480-138b-4adc-a946-bdf1b2e68b0b",
+      "issuer": "http://127.0.0.1:55415/keycloak/realms/w06-foreign-26ad8a14",
+      "audience": [
+        "hub-api",
+        "account"
+      ],
+      "authMode": "oidc",
+      "signedViewerRole": true,
+      "sessionFromNativeCallback": true,
+      "reusedGenuineAuth": true,
+      "codeFlows": 0,
+      "exchangePaths": [],
+      "callbackProofSource": "actual main native callback; live context storageState via private stdin"
+    }
+  ],
+  "nativeRefreshRequests": [
+    {
+      "human": "operator",
+      "route": "legal/me",
+      "status": 200,
+      "codeFlows": 0
+    },
+    {
+      "human": "viewer",
+      "route": "legal/me",
+      "status": 200,
+      "codeFlows": 0
+    },
+    {
+      "human": "foreign",
+      "route": "legal/me",
+      "status": 200,
+      "codeFlows": 0
+    }
+  ],
+  "legalResponses": [
+    {
+      "human": "operator",
+      "method": "GET",
+      "route": "legal/me",
+      "status": 200
+    },
+    {
+      "human": "viewer",
+      "method": "GET",
+      "route": "legal/me",
+      "status": 200
+    },
+    {
+      "human": "foreign",
+      "method": "GET",
+      "route": "legal/me",
+      "status": 200
+    }
+  ],
+  "retainedLP15ActualCold": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-cold-2026-10-06T07-47-55.455Z.json",
+    "sha256": "66ec382f58c31fa71e8ea65c73404d6fb8089ac064b924777831555928bea724"
+  },
+  "lp09": {
+    "cold": true,
+    "states": [],
+    "http": [
+      {
+        "route": "lpr/visit-sessions/lp10-3664367d-fee0-4f59-acf8-e9dcb5ed71b0-lp09-available",
+        "status": 200,
+        "recording": {
+          "state": "available",
+          "owner": "recordings",
+          "ref": "owned-recording"
+        },
+        "visitId": "lp10-3664367d-fee0-4f59-acf8-e9dcb5ed71b0-lp09-available",
+        "cameraId": "owned-camera",
+        "entryAt": "2026-10-02T00:00:05.000Z"
+      }
+    ],
+    "decoded": [],
+    "accepted": false,
+    "physicalNativeConsumer": false,
+    "retainedMainFourStates": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.state.json",
+      "sha256": "0211c8900d4af951b3dd0ab73e6bc03e77e50402079691752c409b27c1fb2e8d"
+    },
+    "currentMainScope": "Missing backing object actual native/UI/private404 plus required cold prerequisites",
+    "currentMainSkippedStates": [
+      "None",
+      "Processing",
+      "Available",
+      "Expired",
+      "Denied",
+      "Missing"
+    ],
+    "tailPrerequisites": {
+      "doesNotAwardRetainedStates": true,
+      "preRevocationSameAssetProxy200": true
+    }
+  },
+  "mediaReauthentication": {},
+  "error": {
+    "name": "TypeError",
+    "message": "Cannot read properties of undefined (reading 'LPRevocationInverse')"
+  },
+  "completed": false,
+  "privateSessionCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "3ed0945f3bec34d68f44dc5a59f3ef52325500216e1590fd48011b2554a3f814",
+    "bytes": 26262,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "cleanupErrors": [],
+  "resourcesClosed": true,
+  "endedAt": "2026-10-06T08:54:38.769Z"
+}

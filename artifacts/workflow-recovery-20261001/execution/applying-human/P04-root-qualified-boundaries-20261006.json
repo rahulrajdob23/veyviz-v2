@@ -1,0 +1,29 @@
+{
+  "kind": "root-P04-actual-human-machine-boundary-qualification",
+  "P04Qualified": true,
+  "qualifiedAt": "2026-10-06T00:45:37.525Z",
+  "machineAndRevocation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-MR07-corrected-main-2026-10-06T00-13-26.844Z.json",
+    "sha256": "89053b2c7e2ddbef6de4a9275ce99fcaabc3cb925008aef4da7bb64419eeb5aa"
+  },
+  "cleanupReconciliation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-MR07-cleanup-reconciliation-2026-10-06T00-18-04.692Z.json",
+    "sha256": "dba95cc3eb477b737bc3c76d833ed4eefdbe3e6e17816e8a745f4b8942c984a4"
+  },
+  "genuineHumanIntake": {
+    "path": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-D21-observable-main-2026-10-06T00-37-07.255Z.json",
+    "sha256": "bb05c606d5223cac1ea9ec9f35c4e724dea2f660a2a2ee8c22a8d5b8d79c41ac"
+  },
+  "proof": {
+    "registeredMachineNativeSnapshot200": true,
+    "machineHumanAction401": true,
+    "nativeAssociationRevokedSameCertificate403": true,
+    "naturalCacheExpiryMs": 31002,
+    "genuineAdminLiteralMeasurementIntake403": true,
+    "positiveSameSessionFixtureReads200": true,
+    "acceptedMeasurements": 0,
+    "protectedOwnersUnchanged": true,
+    "resourcesClosedVerified": true
+  },
+  "disclosure": "Actual isolated native Gateway with registered TLS peer and genuine OIDC human session. Human intake denied by native ingress guard before handler; machine denied human action; native association removal takes effect after unmodified cache TTL. Controlled loopback certificates, not staging verification. Historical MR07 cleanup oracle failure is retained and independently reconciled; later D21 publication fixture failure is retained and does not invalidate the earlier negative intake check. No successful P04 transition replayed."
+}

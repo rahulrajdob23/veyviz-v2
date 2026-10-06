@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "productionGuardExtracted": true,
+  "cases": [
+    "missing_executor_digest_refused",
+    "exact_new_digest_admitted",
+    "read_only_does_not_submit"
+  ],
+  "controllerSha256": "a213cb14b6c76275fa1cbb776330daeb2d5bbb66db1fe11679bccfbcda908baa",
+  "remoteCalls": 0,
+  "submissions": 0
+}

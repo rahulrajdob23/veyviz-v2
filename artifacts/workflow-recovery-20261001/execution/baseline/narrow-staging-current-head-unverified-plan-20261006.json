@@ -1,0 +1,800 @@
+{
+  "schemaVersion": 1,
+  "target": "3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+  "fullRebuild": false,
+  "reason": "",
+  "build": [
+    "iam-service",
+    "keycloak",
+    "tenancy-service"
+  ],
+  "reuse": [
+    {
+      "image": "alerts-service",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service",
+      "digest": "sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "analytics-service",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service",
+      "digest": "sha256:9c0b4929b07a367675656e3f8e07a73186c4182e5b0888137f5bb09e9274a55c",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "api-gateway",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway",
+      "digest": "sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "cloud-processor",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor",
+      "digest": "sha256:4e9102922ef9ad8a1e7fbf8705a0249161d8737574604e8ea15a6570b607d402",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "device-identity-service",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service",
+      "digest": "sha256:974575df1399620ff258e9628ef3fbef1ed0b8fc39dcf2d64f5d43c86f7b3091",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "forensics-service",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service",
+      "digest": "sha256:64c1e48137ff99089fbeda23738a0f4c0ee6df2d77fcb204e47cd29c54476292",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "integration-dispatcher",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher",
+      "digest": "sha256:11c5a4e130bd187a8fa282dcbbfc926834651db37ace5fdf272c59dcafbf249b",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "lpr-service",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service",
+      "digest": "sha256:e36f13b818d4808fac46ddfc4a68983c0524ed3c286f70a9b8442de7e06434db",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "legal-service",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service",
+      "digest": "sha256:2ff3fb734954df16812d33ef61310739d42e70ab863b48802c6c574533c1e2e7",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "policy-audit-service",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service",
+      "digest": "sha256:5ea721a6aa6fa6d655bc6ca3c6655ef3b10c370a681d2337c512ae571d8df59e",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "live-transcoder",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder",
+      "digest": "sha256:1fd8bcbf87531794318aa05777c4b2a8a08a9b30691b23ffaf30bf02c628939e",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "mqtt-bridge",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge",
+      "digest": "sha256:89a4cba385eeb25eb907597df378399227599851f527bbeb582da88a89ca7fb3",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "operations-ledger-service",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service",
+      "digest": "sha256:675445747ac2f785a718717e499c0760153b24954b137d9eaf524d4f7cb342ff",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "mobile-experience-service",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service",
+      "digest": "sha256:f9166dfec36d3deba6f6b341382bb59dfae0498e8c3cccc8d49728a5b3f665bd",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "recordings-service",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service",
+      "digest": "sha256:4f9d3fe477026729ecfe7b8e352d3bb120025fd521fb781d7fb65dbf2de5146c",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "redis-publisher-bridge",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge",
+      "digest": "sha256:ce151c0ea5816cb3a43db028ded1b2ccc442cb4d6fc9fd3c848975532fb12066",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "redis-publisher-lifecycle-service",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service",
+      "digest": "sha256:9fb6c51ce80d5f46ebe1cf14118eb8322848847c539fcf0b07708e488268577b",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "reports-service",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service",
+      "digest": "sha256:558619199abd73736c1f680e17d059f55b8c791ebe985bc2768caf42920c88b7",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "runtime-config-controller",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller",
+      "digest": "sha256:864646c0025361f1207618e19e9550966b5582fa5e4bba7f1f9ee13f5cab7f95",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "signaling",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling",
+      "digest": "sha256:e27ef243a857b5f35fb5d0c6de5f49497a533fbcb59dd0483c2f7a3c3676a5ff",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "topology-service",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service",
+      "digest": "sha256:fb165f2f150b77689e57d1d2e8ab77c498db0e0b940bab5e1af791d4038f8f3a",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "vernemq",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq",
+      "digest": "sha256:89b02cdecacd59cf276052de7770c380bcf56f8fb0d99ddb33009f0c8107ff54",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "watchlist-service",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service",
+      "digest": "sha256:c95e4289e01fe2c4b3a1bb059aa0b5d7c8f015d36b19820bc02e2917cc044d1c",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "image": "web",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web",
+      "digest": "sha256:a3471d637f4a2b2d0c261b9228760321fbc627eb29d682f561a97d7cc53cf754",
+      "from": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    }
+  ],
+  "decisions": [
+    {
+      "key": "alerts-service",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/alerts",
+        "services/alerts/Dockerfile",
+        "services/alerts/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "analytics-service",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/analytics",
+        "services/analytics/Dockerfile",
+        "services/analytics/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:9c0b4929b07a367675656e3f8e07a73186c4182e5b0888137f5bb09e9274a55c",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "api-gateway",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/internal-rpc",
+        "libs/internal-rpc/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/api-gateway",
+        "services/api-gateway/Dockerfile",
+        "services/api-gateway/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "cloud-processor",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "services/cloud-processor/Dockerfile",
+        "services/cloud-processor/main.py",
+        "services/cloud-processor/requirements.txt"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:4e9102922ef9ad8a1e7fbf8705a0249161d8737574604e8ea15a6570b607d402",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "device-identity-service",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/device-identity",
+        "services/device-identity/Dockerfile",
+        "services/device-identity/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:974575df1399620ff258e9628ef3fbef1ed0b8fc39dcf2d64f5d43c86f7b3091",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "forensics-service",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/forensics",
+        "services/forensics/Dockerfile",
+        "services/forensics/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:64c1e48137ff99089fbeda23738a0f4c0ee6df2d77fcb204e47cd29c54476292",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "integration-dispatcher",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/strip-package-managers.sh",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/integration-dispatcher",
+        "services/integration-dispatcher/Dockerfile",
+        "services/integration-dispatcher/package.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:11c5a4e130bd187a8fa282dcbbfc926834651db37ace5fdf272c59dcafbf249b",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "iam-service",
+      "decision": "built",
+      "reason": "inputs changed since b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/iam",
+        "services/iam/Dockerfile",
+        "services/iam/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": ""
+    },
+    {
+      "key": "keycloak",
+      "decision": "built",
+      "reason": "inputs changed since b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "inputPaths": [
+        "docker/keycloak/Dockerfile",
+        "keycloak/themes"
+      ],
+      "sourceCommit": "3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": ""
+    },
+    {
+      "key": "lpr-service",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/lpr",
+        "services/lpr/Dockerfile",
+        "services/lpr/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:e36f13b818d4808fac46ddfc4a68983c0524ed3c286f70a9b8442de7e06434db",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "legal-service",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/legal",
+        "services/legal/Dockerfile",
+        "services/legal/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:2ff3fb734954df16812d33ef61310739d42e70ab863b48802c6c574533c1e2e7",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "policy-audit-service",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/policy-audit",
+        "services/policy-audit/Dockerfile",
+        "services/policy-audit/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:5ea721a6aa6fa6d655bc6ca3c6655ef3b10c370a681d2337c512ae571d8df59e",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "live-transcoder",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "services/live-transcoder/Dockerfile",
+        "services/live-transcoder/main.py"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:1fd8bcbf87531794318aa05777c4b2a8a08a9b30691b23ffaf30bf02c628939e",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "mqtt-bridge",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/mqtt-bridge",
+        "services/mqtt-bridge/Dockerfile",
+        "services/mqtt-bridge/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:89a4cba385eeb25eb907597df378399227599851f527bbeb582da88a89ca7fb3",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "operations-ledger-service",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/operations-ledger",
+        "services/operations-ledger/Dockerfile",
+        "services/operations-ledger/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:675445747ac2f785a718717e499c0760153b24954b137d9eaf524d4f7cb342ff",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "mobile-experience-service",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/mobile-experience",
+        "services/mobile-experience/Dockerfile",
+        "services/mobile-experience/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:f9166dfec36d3deba6f6b341382bb59dfae0498e8c3cccc8d49728a5b3f665bd",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "recordings-service",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/data-authority",
+        "libs/data-authority/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/recordings",
+        "services/recordings/Dockerfile",
+        "services/recordings/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:4f9d3fe477026729ecfe7b8e352d3bb120025fd521fb781d7fb65dbf2de5146c",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "redis-publisher-bridge",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/redis-publisher-bridge",
+        "services/redis-publisher-bridge/Dockerfile",
+        "services/redis-publisher-bridge/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:ce151c0ea5816cb3a43db028ded1b2ccc442cb4d6fc9fd3c848975532fb12066",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "redis-publisher-lifecycle-service",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/redis-publisher-lifecycle",
+        "services/redis-publisher-lifecycle/Dockerfile",
+        "services/redis-publisher-lifecycle/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:9fb6c51ce80d5f46ebe1cf14118eb8322848847c539fcf0b07708e488268577b",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "reports-service",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/data-authority",
+        "libs/data-authority/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/reports",
+        "services/reports/Dockerfile",
+        "services/reports/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:558619199abd73736c1f680e17d059f55b8c791ebe985bc2768caf42920c88b7",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "runtime-config-controller",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/runtime-config",
+        "libs/runtime-config/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/runtime-config-controller",
+        "services/runtime-config-controller/Dockerfile",
+        "services/runtime-config-controller/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:864646c0025361f1207618e19e9550966b5582fa5e4bba7f1f9ee13f5cab7f95",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "signaling",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/signaling",
+        "services/signaling/Dockerfile",
+        "services/signaling/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:e27ef243a857b5f35fb5d0c6de5f49497a533fbcb59dd0483c2f7a3c3676a5ff",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "tenancy-service",
+      "decision": "built",
+      "reason": "inputs changed since b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/tenancy",
+        "services/tenancy/Dockerfile",
+        "services/tenancy/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": ""
+    },
+    {
+      "key": "topology-service",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/topology",
+        "services/topology/Dockerfile",
+        "services/topology/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:fb165f2f150b77689e57d1d2e8ab77c498db0e0b940bab5e1af791d4038f8f3a",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "vernemq",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/vernemq/Dockerfile"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:89b02cdecacd59cf276052de7770c380bcf56f8fb0d99ddb33009f0c8107ff54",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "watchlist-service",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/watchlist",
+        "services/watchlist/Dockerfile",
+        "services/watchlist/package.json",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:c95e4289e01fe2c4b3a1bb059aa0b5d7c8f015d36b19820bc02e2917cc044d1c",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    {
+      "key": "web",
+      "decision": "reused",
+      "reason": "no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "inputPaths": [
+        "apps/web",
+        "apps/web/Dockerfile",
+        "apps/web/package.json",
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "tsconfig.base.json"
+      ],
+      "sourceCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "baselineRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "digest": "sha256:a3471d637f4a2b2d0c261b9228760321fbc627eb29d682f561a97d7cc53cf754",
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    }
+  ]
+}

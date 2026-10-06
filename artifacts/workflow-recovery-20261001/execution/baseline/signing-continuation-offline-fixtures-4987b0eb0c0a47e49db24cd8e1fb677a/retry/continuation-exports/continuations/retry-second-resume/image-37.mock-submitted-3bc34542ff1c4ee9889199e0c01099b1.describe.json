@@ -1,0 +1,26 @@
+{
+    "id":  "mock-submitted-3bc34542ff1c4ee9889199e0c01099b1",
+    "name":  "projects/veyviz-staging/locations/asia-south1/builds/mock-submitted-3bc34542ff1c4ee9889199e0c01099b1",
+    "projectId":  "veyviz-staging",
+    "status":  "SUCCESS",
+    "serviceAccount":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+    "substitutions":  {
+                          "_IMAGE_REF":  "registry/image-37@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "_KMS_KEY_REF":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                          "_SOURCE_URI":  "https://github.com/example/repo.git",
+                          "_SOURCE_REVISION":  "image-source",
+                          "_ORIGIN_BUILD_ID":  "origin-37",
+                          "_IMAGE_CLASSIFICATION":  "first-party",
+                          "_MIRRORED_SOURCE":  "NONE",
+                          "_RELEASE_SERVICE_ACCOUNT":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+                          "_RELEASE_CONFIG_DIGEST":  "sha256:current",
+                          "_EVIDENCE_BUCKET":  "offline-evidence",
+                          "_EVIDENCE_PREFIX":  "release-evidence/offline-reviewed-run/continuations/retry-new-prefix/image-37"
+                      },
+    "steps":  [
+                  {
+                      "id":  "mock-all-verified",
+                      "status":  "SUCCESS"
+                  }
+              ]
+}

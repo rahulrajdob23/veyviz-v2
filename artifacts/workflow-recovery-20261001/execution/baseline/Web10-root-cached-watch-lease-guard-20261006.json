@@ -1,0 +1,15 @@
+﻿{
+    "protectedRuntimeProcessesStopped":  0,
+    "completionObserved":  true,
+    "kind":  "root-exact-cached-watch-process-lease-guard",
+    "finiteDeadline":  "\/Date(1791267755450)\/",
+    "indexWrites":  0,
+    "stopped":  [
+                    {
+                        "creationDate":  "\/Date(1791266801096)\/",
+                        "parent":  15336,
+                        "pid":  27976,
+                        "reason":  "cached watcher contradicts saved no-watch config during exclusive root lease"
+                    }
+                ]
+}

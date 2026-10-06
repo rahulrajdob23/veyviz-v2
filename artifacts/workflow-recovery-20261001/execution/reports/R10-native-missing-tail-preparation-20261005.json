@@ -1,0 +1,23 @@
+{
+  "schema": "r10-native-missing-tail-preparation.v1",
+  "sourceCommit": "a6ab7377430bbcd76c2ec8d73bbed0eb937b9300",
+  "sourcePins": {
+    "services/alerts/src/domains/alerts/alerts.service.ts": "d15d028a27b42012740dcfc2c1c8b914a4b1ae188d881a52088e7d215e9e809e",
+    "services/alerts/src/services/alerts-incident-changes.service.ts": "93e180775cb7784dca0181ee813d8f4166eeb08c2b744bbb41d88aaccaac4bbc",
+    "services/reports/src/models/incident-projection.model.ts": "2a534c0fda4efd4b114af16fdfb61aba92547c139007f7a96d851ddd006a0bd7",
+    "services/reports/src/services/report-incident-facts.ts": "34d4fb727f3c9281a82c9cf9ad913a9660c8c1eea52017bdf55d2abba258d620",
+    "services/reports/src/services/report-incident-projection.service.ts": "e36e4b80f44a544047252a5a8f211ecba95f72e86dd71e2af3f84b3096a9d58d"
+  },
+  "helperPins": {
+    "R10-native-missing-tail.cjs": "61fe3e1da793fc4feec0d6a72c0bafa017dcb0e5dba5fdf29388dc38c010aab3",
+    "R10-native-missing-tail-cold.cjs": "796e457440aba11a4a45c3045a89065f3786c651d5ca194a72990356c6e72fb9"
+  },
+  "syntax": "passed",
+  "runtimeExecuted": false,
+  "buildExecuted": false,
+  "fixtureRowsWritten": 0,
+  "acceptedFamily": false,
+  "businessFixtureRowsAuthorized": 20001,
+  "controlledConsumerCheckpoint": "new R10 namespace only: v2 R0; original R4 fault owner immutable",
+  "readiness": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/R10-NATIVE-MISSING-TAIL-READY-20261005.md"
+}

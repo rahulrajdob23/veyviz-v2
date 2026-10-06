@@ -1,0 +1,112 @@
+{
+  "kind": "LP14-exact-relative-entry-repair",
+  "completed": true,
+  "changes": [
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail13-main-20261006.cjs",
+        "sha256": "574bd9ee44e86fc2735196aa58794e48b98f8b3ac352c478840b98b1be512d95"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail14-main-20261006.cjs",
+        "sha256": "75ac08833791d546433488646a3d882dc1f0203bff7e5f43c2a997b7744a05fa"
+      },
+      "deltas": [
+        {
+          "before": "require('LP09-LP10-native-postA09-tail13-admission-20261006.cjs')",
+          "after": "require('./LP09-LP10-native-postA09-tail13-admission-20261006.cjs')",
+          "count": 2
+        },
+        {
+          "before": "if(require.main===module){if(process.argv.includes('--cold-ipc'))",
+          "after": "if(require.main===module){if(process.argv.includes('--entry-only')){const at=process.argv.indexOf('--lease');assert(at>=0&&process.argv[at+1]);graph.leaseGate(JSON.parse(fs.readFileSync(path.resolve(common.root,process.argv[at+1]))));console.log(JSON.stringify({actualMainModuleImported:true,actualColdModuleImported:process.argv.includes('--cold-ipc'),actualArgv:process.argv.slice(2),coldFunctionLoaded:typeof runCold==='function',owners:0,auth:0,checkpointWrites:0,supervisionRequests:0,runtimeExecuted:false}));}else if(process.argv.includes('--cold-ipc'))",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail13-private-launch-20261006.cjs",
+        "sha256": "8c4f2c0cedef9a45e29c0f893af90dd17227e680482f8e6254aa8718a1916b2e"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail14-private-launch-20261006.cjs",
+        "sha256": "ea9f8a84998684be50716e10730693002cff426b3e7489b099c3ba04ff1c702e"
+      },
+      "deltas": [
+        {
+          "before": "require('LP09-LP10-native-postA09-tail13-admission-20261006.cjs')",
+          "after": "require('./LP09-LP10-native-postA09-tail13-admission-20261006.cjs')",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-tail13-main-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-tail14-main-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": " const freeMiB=Number(execFileSync",
+          "after": " if(process.argv.includes('--entry-only')){const main=require('./LP09-LP10-native-postA09-tail14-main-20261006.cjs');assert.equal(typeof main.runMain,'function');assert.equal(typeof main.runCold,'function');console.log(JSON.stringify({actualPrivateModuleImported:true,actualMainAndColdModuleImported:true,actualArgv:process.argv.slice(2),exactCurrentSourceAdmission:true,owners:0,auth:0,privateKeysRead:0,checkpointWrites:0,supervisionRequests:0,runtimeExecuted:false}));return;}\n const freeMiB=Number(execFileSync",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "priorFrozenDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-13-20261006-runtime-descriptor.json",
+    "sha256": "a2e27580e5491fae0f1596b8de5e6d8cc10264e62c990b34f6a1f51dade87fcb"
+  },
+  "all253PriorPinsUnchanged": true,
+  "newPins": 3,
+  "totalPins": 256,
+  "threeRelativeRequiresCorrected": true,
+  "privateMainColdEntryOnlyBeforeEffects": true,
+  "childExitPropagation": "exit $LASTEXITCODE",
+  "mainBusinessBodyUnchanged": true,
+  "coldBusinessBodyUnchanged": true,
+  "sourceOwnerPinsUnchanged": true,
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "ae14c212079d8080c85a6d4d7426c64c33b74ba904462219f28e180354982bec",
+    "bytes": 25510,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "postP02Closed": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual10-root-closed-custody14-20261006.json",
+    "sha256": "c7481182f58ce99e366d9d2b831f4bd9c38a49effcddf79ef6559f929dbd43a0"
+  },
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-14-20261006-runtime-descriptor.json",
+    "sha256": "2772c81932930577bfde39b6ab387abdcb5f91f936061481625c72f4206cac72"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-14-20261006-freeze.json",
+    "sha256": "96e17e19729ff5e6437d636c75d0f83cc51d6bf06e92744aa30978b0fcb8097c"
+  },
+  "readiness": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-14-20261006-readiness.json",
+    "sha256": "a2eb6fc71dd2f2e84ed96e26e33aa60cfc09cfdbc8fd482a9c51e6836e742b6d"
+  },
+  "monitorCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-14-20261006-root-monitor-command.ps1",
+    "sha256": "ed0df3f097ad8b41b95885765d4c502f7b8603934f58bcbfdc8fffd7f3837054"
+  },
+  "PTYCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-14-20261006-root-PTY-command.ps1",
+    "sha256": "d9a49ec764062f3ff3fcf973a80db511348eea40f9a4454a9c3719c010e2f3bf"
+  },
+  "WindowsGuard": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP14-Windows-source-custody-guard-20261006.ps1",
+    "sha256": "fcb6da0dbe0a439b2d8b4e89cef39b6711ea6bd7b4093b634b92bdc52d5e6373"
+  },
+  "runtimeExecuted": false,
+  "owners": 0,
+  "auth": 0,
+  "familyAccepted": false
+}

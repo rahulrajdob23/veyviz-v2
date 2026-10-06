@@ -1,0 +1,44 @@
+{
+  "kind": "A09-canonical17-scoped-recovered-remaining-UI",
+  "sourceReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-actual-2026-10-06T02-47-09.290Z.json",
+    "sha256": "2b0a3f79eb019b03007e8d6d9b9086628871d2ed3347b4488dca67410adec98d"
+  },
+  "ownerMonitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A09-canonical-remaining-17-main.monitor.json",
+    "sha256": "e84ab9b44697f0b917314bd2e78c4707282d2f4649a649b6c03ea9b9d3e9de89"
+  },
+  "closedReconciliation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-actual17-closed-reconciliation-1791255274173.json",
+    "sha256": "c69662e75b4fe5b27f8b55962702d4ad36041b1e540b1583161719d106650572"
+  },
+  "exactIncidentRecovery": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-actual17-native-incidents-recovery-1791255185618.json",
+    "sha256": "08244c60df01cb88195b8da9e3302efae1dab79911b123ebfbf6044ee817cdc4"
+  },
+  "reachedLprReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-actual-2026-10-06T02-29-06.458Z.json",
+    "sha256": "fece47d520de049413185ba296c3762b421f976652603531bb965c64e3d5026d"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "816193230c307432be530cad3a2413abb58c47f6c2a7b0044400c444579c3df4",
+    "bytes": 25510,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "originalSourceReceiptResourcesClosed": false,
+  "actualPhysicalCleanupNowVerified": true,
+  "originalFailureUnmodified": true,
+  "reachedOperatorLprAndWatchlist": true,
+  "compatibleReviewedReadNavigation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/A09-read-navigation-root-reviewed-delta-20261006.json",
+    "sha256": "401fb045d4a929db35d767bc5321850c4afa02bc9c47a9d14df927b9ae390c28"
+  },
+  "familyAccepted": false
+}

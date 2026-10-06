@@ -1,0 +1,84 @@
+{
+  "kind": "root-review-signing-three-file-integration",
+  "passed": true,
+  "prepared": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-prepared02-20261006.json",
+    "sha256": "41c3a59fd774d686716bf0f624c983b4093eb262bf22d0c56bd81703c87e5148"
+  },
+  "rootOnlyIntegrationCommand": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-root-command02-20261006.ps1",
+    "sha256": "022a6f13fc1fdaa33b3a259e382d021b1754e5eb58fc214ab171a3eed7b7a19d"
+  },
+  "rootCommandExecuted": false,
+  "files": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate03-20261006\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "4ae45eda1da9f72a10ebd2dada7fc8d9949a93a079e19474e4505efe3907c0af"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate03-20261006\\tools\\deploy\\signing-validator-native-20261006.cjs",
+      "sha256": "5bd0a550ac67624b9c04d7a3bf50e137a864fd5e2019f6a62e887fc048cc16f1"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate03-20261006\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+      "sha256": "aac7bea13443579fbd2511b998058ece988a2cc7024ab895304b3b774c5b44e0"
+    }
+  ],
+  "originalCanonicalSource": {
+    "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+    "sha256": "97d2abbd60e397a63b2fba33b69a8c8c8682f87e304e5dc45e92db3f284dcd5e"
+  },
+  "canonicalDelta": "Exactly FINAL02 reviewed replacements; explicit admitted continuation only; Signing route avoids Builds/local web preflight; Runtime requires same effective38.",
+  "validatorDelta": "Use already declared/installed js-yaml4.1.1 require/load instead of undeclared yaml; expected core hash updated; default receipts under ignored artifacts/deploy/signing-validation.",
+  "offlineRouteChecks": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-check-result02-20261006.json",
+    "sha256": "700932420465f0bb7d11be36e7f064d62a42ea21916364c15297939d34ad61b8"
+  },
+  "offlineArtifactDirectoryCheck": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-artifact-check-result-20261006.json",
+    "sha256": "bf8de2e11f90e3c6272e5a3aaf6002d252fc0021fdca73af84a601db33abd97f"
+  },
+  "mockControlCases": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-cases-result-b49ca8cef9204e61ae6d17bcfa6c540e.json",
+    "sha256": "aa560ea12469b0cfc1878897d469de152f1ff55be281312f1d3c15fb6fa4a88c"
+  },
+  "mockedControlCaseCount": 10,
+  "mockedCasesDoNotProveNativeAuthentication": true,
+  "actualAuthenticatedCompleted14Receipt": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T052743160Z-78a7a553c45b4f5a992e58b99e6e5d2b\\report.json",
+    "sha256": "9ca52e62c2ef013d959aae1aae525ec323ca261b954971fcb47a5c6bf6b9108b"
+  },
+  "candidateActualProofSemanticEquivalenceCount": 14,
+  "reviewWorktreeModuleContextImportPassed": true,
+  "packageAndLockChanges": 0,
+  "originalSourceRunIdAndRequirePushedGuardsPreserved": true,
+  "original38ManifestAnd15SubmittedNativeIdsPreserved": true,
+  "authenticatedNativeEligible": 14,
+  "rootExecutorAdmissionPending": true,
+  "admittedExecutionReuses": 0,
+  "rootReviewed": false,
+  "productEdits": 0,
+  "remoteCalls": 0,
+  "newCloudJobs": 0,
+  "storageMutations": 0,
+  "pushes": 0,
+  "deploys": 0,
+  "observedIntegratedFiles": [
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "4ae45eda1da9f72a10ebd2dada7fc8d9949a93a079e19474e4505efe3907c0af"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.cjs",
+      "sha256": "5bd0a550ac67624b9c04d7a3bf50e137a864fd5e2019f6a62e887fc048cc16f1"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+      "sha256": "aac7bea13443579fbd2511b998058ece988a2cc7024ab895304b3b774c5b44e0"
+    }
+  ],
+  "integratedExactThreeFilesObservedReadOnly": true,
+  "rootCommandApplicableNow": false,
+  "rootCommandOneShotChangedOriginalRefusesReplay": true,
+  "preIntegrationOriginalPinValidatedByExecutedOfflineCheck": true
+}

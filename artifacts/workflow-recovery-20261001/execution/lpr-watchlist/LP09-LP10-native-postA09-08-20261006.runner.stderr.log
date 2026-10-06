@@ -1,0 +1,1 @@
+{"name":"TimeoutError","message":"locator.click: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('dialog').filter({ hasText: 'LP09AVAILABLE0d91aab3' }).first().getByRole('button', { name: 'Refresh visit', exact: true })\u001b[22m\n"}

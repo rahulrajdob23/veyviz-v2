@@ -1,0 +1,1729 @@
+{
+  "kind": "P02-complete-native-main-cold-parent",
+  "completed": false,
+  "phaseComplete": false,
+  "familyAccepted": false,
+  "freeze": {
+    "planId": "26ad8a14-46c4-43b1-aafe-b17999870e63",
+    "humanAuthorization": true,
+    "tenantSubsetAuthorization": true,
+    "scopeProposalSha256": "7c199b563b1f424e9f3ecc913db79230f6020ae9ab380ca784a8b2df1edd8766",
+    "reportsFinalFreeze": true,
+    "webBuildId": "B0F6jUoyWqt3KwiRTOOMD",
+    "sourcePins": {
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-candidate-pin-20261006.cjs": "fcc04beb8431ae4aa3b396c1faf2f9dfd9047e464ed6feb7cf332bc91eac8dde",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-entry-20261006.cjs": "3ef972e84e2f598747db94b3d30206f2900df377efa5046a3e56a5a5378cb295",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-contract-entry-20261006.cjs": "9a0b547418627c6604959d7754af41acd64172fd603f24a45de4e076b0aed7dc",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-topology-composition-20261006.cjs": "bff23a1f586c481103238ad796bee09efeca926311c48dee74f6fc672821857d",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-http-composition-20261006.cjs": "d1b755d6c1577320be14ef02affaf033042e1b55cae74a4b79e203e0dffa7bdc",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-business-composition-20261006.cjs": "f474705980b47065e85bff887148456200c540e240a1d3cd9cf2f7821852768b",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-scoped-controls-20261006.cjs": "3defc05cf3324f46def127d90270605efb06095f65e6e48ce80c301d374b89c7",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-bindings-20261006.cjs": "0b338a49cce3b844e84486c9b164c4f98bddc65bdb5f916213e4da1873dd8009",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-positive-20261006.cjs": "2342d17b6dc87d057c3556be29bc504f3e51c9a9aa4661a93c1e37a9b2f69734",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-fixture-read-20261006.cjs": "5b9d46b7be875409a38da9201ac100058041dc8703ff29f2cd86f437bfdd295e",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs": "e4c1a44d0f39ea2a01b54e96d87eefc3f74fe132252859e21dce493329a3e0b7",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-caller-20261006.cjs": "e4b2da0f61d2ec31dee1e0e6c777e882ed2663155ec75794aa20555e2c9322f0",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-observed-admin-cold-session-20261006.cjs": "4a8d6e4b17cf64a5e0ca1c8af2ff95075653fc9349721f1883ae508e6872837f",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-retained-attached-continuation-20261006.cjs": "05dd79a330ef19f95cad82de4d00394671c90412eeead897c3d183c0b14868cb",
+      "services/api-gateway/src/auth/permissions.guard.ts": "558eddbf86a009c50e9eee0a0b82031462ffb1c9eebf9e007589129645ea3383",
+      "services/api-gateway/src/auth/permissions.guard.spec.ts": "8215ba54d8ef99c0c660e30156a96ddf6ebbb0d65fcdf579597e36ef99f60103",
+      "services/api-gateway/dist/auth/permissions.guard.js": "34623570e7c586335acaadc59e9f3021a7354c710c4bb6c08ec940bd4b16b1f3",
+      "services/api-gateway/src/api/topology/ai-rule-criteria.controller.ts": "763c8899fbc5788fb758c4a337b30e1ecc1ff832329730732236fc0d0c535cc9",
+      "services/api-gateway/dist/api/topology/ai-rule-criteria.controller.js": "0924e50dd3536c0ec2c5ff8deebb249a5a693bd5030d16165439ec0e8f36150f",
+      "services/api-gateway/src/api/lpr/lpr.controller.ts": "28c76939180b3d35b913893cf4173355b17dece924e4529d7c4eb074373b4d68",
+      "services/api-gateway/dist/api/lpr/lpr.controller.js": "c23a9f359262c4a5fc6de22bd20e1b237a79c4ac4a48e8019a6b54abf10c5a55",
+      "services/api-gateway/src/api/forensics/forensics.controller.ts": "823fd6d5292386ab1b6b3186e9bea2beb9cc7bbdfad81c63bda920ae60a1dc6e",
+      "services/api-gateway/dist/api/forensics/forensics.controller.js": "a5848e8eed04c9e2cb39e515adc62edf9550e3e0199f640afcbf580930a85f2e",
+      "services/api-gateway/src/api/reports/reports.controller.ts": "254727be3e70ec22f4de25bca3be94b73f195440297ecd8a14ca12254516718b",
+      "services/api-gateway/dist/api/reports/reports.controller.js": "96fabe53e0e83ad5f028358188850f123f00fb8e854ecba823054441985cfb60",
+      "services/api-gateway/src/api/recordings/recordings.controller.ts": "c83b0b0ae63d484643304610888578e51b8349b03eb504adffa281d57dbe026f",
+      "services/api-gateway/dist/api/recordings/recordings.controller.js": "c3e0a1edd23528331991bcddd73840611a4a01bbc083737f81188fe19f841e7d",
+      "services/topology/src/domains/topology/topology.service.ts": "053556b30c8fed5567325e1b5e19d522a559e707b6a6fb2ba6b19dec13353cc6",
+      "services/topology/dist/domains/topology/topology.service.js": "deb0c49f95ad4810a2ee866ce799c519a4eeed78af54d1509b06250f76451552",
+      "services/topology/src/services/ai-rule-criteria.service.ts": "4b1cbd8403c921a2668aa9e49be4cb02136ae7d0a1a9b7de1de29bb7e1d9ee4e",
+      "services/topology/dist/services/ai-rule-criteria.service.js": "44959005abd06a4250c62307244b208ebf183476e39ffdb82930c9d4ecbbf024",
+      "services/topology/src/models/topology-sync-event.model.ts": "74c6aecd1901bda3c7ec1950264799f5e9236faab714bf17f9bebbdd440518bf",
+      "libs/shared/src/domain/ai-rule-criteria.ts": "d872a09d4f5c71ffe1cf8dd957b5a32e0d53071b9af5fc7b574ddab8e9a8939e",
+      "libs/shared/dist/domain/ai-rule-criteria.js": "abc3e3db1cc292ee0637d8e961c5e65f57a531b7efc9e509c42edc0216200754",
+      "services/forensics/src/modules/forensics.module.ts": "ba80bf2f8ab065668e94cb071149421ff73f735be5ad942dc7cbac08be5c5c6b",
+      "services/forensics/src/domains/forensics/forensics.service.ts": "57ce59e87d9413bf0a3e8ddbad9c2f3d439c6f8e6627faeedc61efe962e58e6e",
+      "services/forensics/dist/domains/forensics/forensics.service.js": "37dc3083a3ddf28ef2f10db185a0b1b2519f1427beac1bd5c85a8572a80b3d51",
+      "services/forensics/src/domains/forensics/forensics-owner.facade.ts": "99ee5efc68470cb8d5670f44642888f13cbe6455998ea9778fceab1ad90d131f",
+      "services/forensics/dist/domains/forensics/forensics-owner.facade.js": "ec4ab551cf446767397709e245398ebc909854973bca9523f005307f11d13e54",
+      "services/forensics/src/domains/forensics/forensics-request.facade.ts": "bb996c4f570f4f79169f7f99c42afc68cfa9de3640861b5fc015297531c654fd",
+      "services/forensics/dist/domains/forensics/forensics-request.facade.js": "ff107afc03d06bd0b872a2d99a0bbe150ff07e1f37735d25f14f20fa1392a849",
+      "services/forensics/src/dependencies/forensics-dependency.client.ts": "734de3758747d750e6b78254d3ffa87523399f4ec74d2e884992dfdc6c6e5cb7",
+      "services/forensics/dist/dependencies/forensics-dependency.client.js": "6f0423bca0b7c9c8d2b23fc1a67bf8ae9352d01baa8ba43fc236c9e59655b99f",
+      "services/forensics/src/dependencies/dependency-facade.service.ts": "05cb352d0d029fad385dd27fb44a6df95e14ba04b77205a0c160e5b916bedabd",
+      "services/forensics/dist/dependencies/dependency-facade.service.js": "70a09598de69b60569a28b097e7e7e91b479794b8fa3bb4fc6fa7dd27fc2c923",
+      "services/forensics/src/services/processor-adapter.service.ts": "58a4558df6efedd499652e3adbf83b37da1a131a396f152e81448fbec808f75b",
+      "services/forensics/dist/services/processor-adapter.service.js": "71a0a5941058f4fd4758de8d471551ba6ae92de3d1612832ccef847cc505ac12",
+      "services/forensics/src/orchestrator/forensics-outbox.store.ts": "a9aec80397556aa25a913f758fa52b0c903cc6597adad3e4de61fc3b5c39d9c9",
+      "services/forensics/dist/orchestrator/forensics-outbox.store.js": "e969aaf939463301c6dd26e2df758bcb1930abd37951ab2ab8dfe2ad60791372",
+      "services/forensics/src/services/forensics.store.ts": "f5867bf323198b209061213e1398774ae9d59fe81a637470124d736fe1579530",
+      "services/forensics/dist/services/forensics.store.js": "148b95ce887db17499e4b1841459b90235e6f668efb066e129271215c0471f4d",
+      "services/forensics/src/services/ai-inbox.store.ts": "b902d4d0b652ff6931d994ef6ec970d1e3b03b219a8884c846330824588af08d",
+      "services/forensics/dist/services/ai-inbox.store.js": "59d9e359dd2371a992b13053c1fa221d74ef1cf2342b7ae046c765309b3e1f72",
+      "services/forensics/src/domains/forensics/forensics-tenant-purge.service.ts": "fb61d9a2564540dd9197c1d6a74a69a8fe24d64f988fdc027c520e8390afd1c6",
+      "services/forensics/dist/domains/forensics/forensics-tenant-purge.service.js": "ed18075357b9aa681ae18ccac740d705a2718d04890041dd04f5e11de3dad4b8",
+      "services/iam/src/domain/iam.service.ts": "d94067ed6c68488bbf5bc905892d8432c8846b1a59b62664552ede989d1ca098",
+      "services/iam/dist/domain/iam.service.js": "78a188cc91d62013b397192c7793ce85ef382c7f96e6dc74b8bec44e8e391982",
+      "services/lpr/src/domains/lpr-authority.service.ts": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a",
+      "services/lpr/dist/domains/lpr-authority.service.js": "2bece5f9d5df85be09d9191d2c20da2feb1b61e514754eee2f81fc84b9931c63",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-native-admin-20261006.cjs": "e1f6187e4d73be088991f09ca57ce6febff05b4dec3bee74ab711b83312c3163",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-continuation-business-20261005.cjs": "3e2d79e88f5ec6f92f59e65517356d46266f4e082cf3ede2da8b5480394a619d",
+      "artifacts/workflow-recovery-20261001/execution/owners/R05-aligned-real-owner.cjs": "ce88c6967a0ce331c1dde011d8bb183d0c68d7ef210a163dd3577e5a5bd0bd28",
+      "artifacts/workflow-recovery-20261001/execution/baseline/LP10-visit-post-root-reviewed-delta-20261006.json": "b4ca42c1f00381b88b427ee0e43d08c134a1b1a8cc6c19e294760850215fd290",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-fixture-read-1791252060980.json": "a7032ec8ecfafb61af999dd7ac251e86606409efd61b3560a09a860f9f968c2a",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-retained-original-upload-source-20261006.pdf": "db819e8a9d3cc9185302403fdfc1a12ea6b6e4189b2140f0a453f1e2b8a20768",
+      "apps/web/app/[locale]/lnpr/page.tsx": "ce8ac9504f867e62c4bfb47b2c20542158a49d127156cb4f1e0e7b8d939878f4",
+      "apps/web/hooks/use-lnpr.ts": "ebcb4b8e7f787728debcf0cf6b527d06598ea869dd946fda63d4a60bd2b57e5a",
+      "apps/web/i18n/messages/lnpr.ts": "bb9805720c916615b732489fd2b3149a7a42c2cd1111739fe414bc91a55de43e",
+      "apps/web/.next/BUILD_ID": "508ce49b855d313d8feb04cc555cceb9736790c8427d6bc4d8a8f137d31b5b24",
+      "apps/web/.next/required-server-files.json": "7b88402256ce03eb3be5ae0afcc725d7e2a3c448b6d6b5eb5bb23313a925e134",
+      "apps/web/.next/server/edge-runtime-webpack.js": "1d4d9adefed01f14d2dd914ce5cb743cde6990ace1cd5e3a447a3aae554655ff",
+      "apps/web/.next/server/middleware-manifest.json": "ec9856b04c74c1c3f5680f502fdaf5d195abbeaae5b95a6c51056c241d1d2c41",
+      "apps/web/.next/server/middleware.js": "472734c2f3fc5f14405ac0b655405283203270705a9558373b5ec876918e555c",
+      "services/api-gateway/src/ws/realtime-ws.service.ts": "5253179451f34998e897dcad14f2239cd3156d2f227327b8e7c9b380ea218640",
+      "services/api-gateway/src/ws/realtime-ws.service.spec.ts": "82cbcfe809a698752009ee438c8df626c7c617d6c5d9e69b9a45eae3c57c994b",
+      "apps/web/store/alertsStream.ts": "2aadaab8e54fc537b1d60399898ed73711186040f75b559ceb02746a818d918c",
+      "apps/web/hooks/use-mock-data.ts": "efd206febc3e42963f956e6f71088a2a5f8ee262ba6f6e4f07937d9df1918d83",
+      "apps/web/components/alerts/incident-event-history.tsx": "848e68bf942d0a3490c77b0a9038e4a5e650f17332afcc1c81869e75e8bd235a",
+      "apps/web/app/[locale]/alerts/page.tsx": "2c7ad39db7894db177fc014111de4f93781c6cbb0844dacbf6d4b5d4ca265fc6",
+      "apps/web/components/dashboard/hub-dashboard.tsx": "4a77e29968108552affb61a9893b8feb9abaac097b7351d897d4d17126efa069",
+      "apps/web/i18n/messages/en.json": "af8bc069c6574e8d88f3c5b2b148a63c7ee3a5898fecb814b10b467b1afc66f2",
+      "apps/web/i18n/messages/ar.json": "e826f7a171b6349d683f744bcfb644d91d8da0f781c1ae325ee70e729411da99",
+      "services/api-gateway/dist/ws/realtime-ws.service.js": "9f4e33911b275950a00f60ba7c2add4a560cafe415333340890581359642e1ea",
+      "services/api-gateway/src/api/iam/iam.controller.ts": "d799270e3a71599cb0a3f0a2c025a26507e49d10aa80723cc6edb281ad7884de",
+      "services/api-gateway/src/api/iam/iam.controller.spec.ts": "e021cfeba265322dd51dda70f5a553c7df412b76ec044e6a3cb8b0b73739dc8d",
+      "services/api-gateway/dist/api/iam/iam.controller.js": "dd29fe13130ae8e8de11dfeb5e06a98cae867f29a48474228c7cda9baba8278a",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-review-candidate-20261006.json": "04fe2c1c916259aa327b29747146614d1cfb492ec172f914e56d6ff1bbcb9188",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-reviewed-build-entry-20261006.cjs": "540c8c4dc3e618006829ad59059b3d96b0438c12d908dc580e5f248e1a81f4c6",
+      "artifacts/workflow-recovery-20261001/execution/baseline/LP10-A09-Web-root-reviewed-delta-20261006.json": "0da5c086c5b5e3848245d492a13db18cb816673690751a03cdee9b8e8c257594",
+      "artifacts/workflow-recovery-20261001/execution/baseline/LP10-A09-web-build02-20261006.log": "6a68e0f9d50a742c2c6018e8252f0d9ccbd6d5823180634f011f459231cbea0d",
+      "artifacts/workflow-recovery-20261001/execution/baseline/LP10-A09-web-focused-20261006.log": "cd992c010cbb0912b224073730ede7e40ae3360a59cafd63e0d416d6a2d9e6e2",
+      "artifacts/workflow-recovery-20261001/execution/baseline/LP10-focus-before-lnpr-page.tsx": "728d397002d7d89c99f8b47d1c66a7a4397a2ad2b7bbe8895a944a150905bc74",
+      "artifacts/workflow-recovery-20261001/execution/baseline/A09-counter-before-use-lnpr.ts": "6bfb1c720d9cb9ef2716b4749a5ad945885f56072fbd09fe7963ba03f8435a0d",
+      "artifacts/workflow-recovery-20261001/execution/baseline/A09-counter-before-lnpr-messages.ts": "76b80662d07ff371db83d319748a391b408ad8a8c04d1009c9b98c5f2440400e",
+      "artifacts/workflow-recovery-20261001/execution/baseline/LP10-A09-web-preimages/apps/web/.next/BUILD_ID": "741c5474cb89a7f13a02bde31fe22f372bb02bd44e708e773bdcf534f150ab1d",
+      "artifacts/workflow-recovery-20261001/execution/baseline/LP10-A09-web-preimages/apps/web/.next/required-server-files.json": "7b88402256ce03eb3be5ae0afcc725d7e2a3c448b6d6b5eb5bb23313a925e134",
+      "artifacts/workflow-recovery-20261001/execution/baseline/LP10-A09-web-preimages/apps/web/.next/server/edge-runtime-webpack.js": "1d4d9adefed01f14d2dd914ce5cb743cde6990ace1cd5e3a447a3aae554655ff",
+      "artifacts/workflow-recovery-20261001/execution/baseline/LP10-A09-web-preimages/apps/web/.next/server/middleware-manifest.json": "2eb6d17877b03bbaf145241c0eb8d537c9afe1e6d471e7c2475fb18ebfe42f41",
+      "artifacts/workflow-recovery-20261001/execution/baseline/LP10-A09-web-preimages/apps/web/.next/server/middleware.js": "472734c2f3fc5f14405ac0b655405283203270705a9558373b5ec876918e555c",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-human-login-20261006.cjs": "9b4d31e1fd8809a6655b2ff708fac2f2db70b21d17252f1c3f236d62012a0a45",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-local-transport-20261006.cjs": "a2e5171abe12d876d65fe8316a0db2af5a84a373d60a181683ed2f2185baa429",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-input-contract-20261006.cjs": "88ca945a930743348febb4380edbfa33d4804301e9b60318e828ffd2ffc0b705",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-chain-owners-20261006.cjs": "50d4cb2e9717e3393c3cd0f73b707af42489df3614438d8547ce592a9f36a040",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-alerts-owner-20261006.cjs": "3aa4ff42dc47939648cc68272fd203f119957b04519a880360ba3d77fddd3f53",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-media-20261006.cjs": "28518e223aa2a63234c7c524b70300f786a0a42d7464eed4b1db70be7359ce17",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-positive-20261006.cjs": "9a371f61e9135cffeeb0a3762c91c21b3e93128c6a35ab39612b0ff2455c5066",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph-20261006.cjs": "83398d97c00419350838b581d98c429bd777eb97d2001d189f6bdbcebc0e334e",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main-20261006.cjs": "cdba5abd45bc0a1f4c4de1338a8dd1aa7946dd14adf545a0694b5a44a0ab8020",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-supervision-20261006.cjs": "5747fd9359e65cfe6ce49441e956bea2aad82314bcc9160e2f9a25e72ef0d46f",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-owned-monitor-20261006.ps1": "4b2d0a9e38cef9362a75869c9f9e6d89330cf8a211e4d4e8ed12a23576558725",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-private-launch-20261006.cjs": "eaa1d7ca95deff60f2816abd44e1f002ed4420d7fd7382c25df74fe1ca07d82f",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-packet-prepare-20261006.cjs": "fe03a08111b5eafaa3030e5c3c3d34fe651cf5848829cb88090f2eb291ff451a",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-iam-20261005.cjs": "3be70ed1a532b83df981428a23be997fd9a54b99ab056313130270b3487fbb56",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-a02-only-private-20261005.cjs": "a69ae1322546bcce92048f7d8f462cabd8cc8656c0a308dbe03e164f7268f98b",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ready-private-checkpoint-20261005.cjs": "1d4209b291ee14ac47343b61d9f46c7e8db96f917b99bcacdc771faeee09edaf",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-browser-20261005.cjs": "3896abb8cd3c9ca3dac31ed516545ebec65357dae9c00145c649b1781e467a83",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recover-human-auth.cjs": "66babe623bb46affb10857a5fc8d4625136e7566c6dc80421af617bc263bd813",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recording-provenance.cjs": "cea27e3cc4d0b7a66563602777eca80eccc6d855483795ffd6a4c2399429751d",
+      "artifacts/workflow-recovery-20261001/execution/owners/F06-joined-media-leaf.cjs": "25c9c6b2dded9a9f25899f3ba205a9f464a1548578249ad7b7d5e6fc22af7578",
+      "artifacts/workflow-recovery-20261001/execution/analytics/DA05-detail-after-localized-support.cjs": "2da285657b07afabec4d3400aeb85acea82621c4b702ca542e5c96af7c9d8ca8",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-native-reports-https.cjs": "6f4078ba423885a79d448f0ef9d588b50f978edb2aac073b0297a0ca64666d02",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-approval-packet-20261005.json": "4c0038cb87bc05576e35ea58d3155f6693a9909eaff5f0d9b12f11daf8f2754a",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-dataset-20261005.json": "4d72bdbadecc877f391227d0e372ed9eaa3b9ae35356410be0d4a7e50246c814",
+      "artifacts/workflow-recovery-20261001/execution/lpr-effects/runtime.cjs": "f664789d5ff07294110f4e0eb0eb0629d796ecbb47ffe1fd7318c25576125272",
+      "services/alerts/src/models/alerts-incident-change.model.ts": "2a9a06a32a250cf96e1620bb174b12b4cd55c1c3969c1ff663bb4507a0c1703a",
+      "services/alerts/dist/models/alerts-incident-change.model.js": "2a149d0fe51c14760e687dca3272a5b798b3206fd80b3cd5a0ab723995a5205e",
+      "services/alerts/src/models/alerts-incident-journal.model.ts": "102691d9517e4b6912d602239e4ad91c33c88f8048289fb56f8cfb17e9a48bd6",
+      "services/alerts/dist/models/alerts-incident-journal.model.js": "1151ef75059490b07cef06b7f46e3ef01ad548741aa9709e56d3bffc28d58b74",
+      "services/topology/src/services/topology-sync-outbox.service.ts": "4670ac29f5964c5a63a059bfe8bf9136ddebceba8272796d7a90edc3352d6cc7",
+      "services/topology/dist/services/topology-sync-outbox.service.js": "0234d1279e4576dd396b584a1a8960d04ec7da483b6f8ddf5ead8e1953bc4a21",
+      "services/reports/src/services/storage.service.ts": "16f85d1e1ecef6734eda580fa57649a40e89765f1d87a398bb7f9514e4ee00fe",
+      "services/reports/dist/services/reports/src/services/storage.service.js": "a1ac35010f9233957b9a9e084b996f62942fa490cbfec88ce29e2a99fcd3a9f1",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-retained-fixture-report-resume-20261005.json": "468ff4ba19a842150cf782b94ed0188a9e71ef82948451d514840aafc65ddc03",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-run-packet-20261006.json": "9d67aebdff4a4e1948dcc69074f9b43b3eb067e25c61ac8f8766e4884004b2e2",
+      "apps/web/lib/access-control.ts": "51787922066ecabdeaf3ad1f2a3a3c726af042d3dcb3f16d59554aa23d423638",
+      "apps/web/lib/access-control.spec.ts": "05bb09f465748badc6ff34b255df48f8ad8105cb4bd7fcc92283654a342117c8",
+      "apps/web/app/[locale]/forensics/page.tsx": "976a170f09474e96dfcaf547c5bc5de48e90727878a98476cbb2e9a54b3d9bed",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-mutation-scope03-20261006.cjs": "fc3117297ac47082b053d0e9b5054d97191e3f9027648a6e8a78139a44bba037",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-positive03-20261006.cjs": "0d2d8e624037c91ad0b067f21c086d9be81c33ee418d8ce509c881e32816f256",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs": "3e62cd507581c5c03290e32955b9da853a00441c626fb52d25b4b6eef6f3c3b9",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-recovery-admission03-20261006.cjs": "8374afde83783979aaccfc815065dc39c58f74a0926649f181e8406d3856860f",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-reviewed-build03-20261006.cjs": "f4987722d66886acabb6c3b8d8e10d4dad95c7c36f6bb912f19f97d9325559d5",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs": "8a9ec23e84f6111f2ce939f3a86c2aec6623d368bb024637f3e2acf1881df971",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-supervision04-20261006.cjs": "71a8fdc3e9719808b8e833fe7239f070741141cf18dfb62f114e0e3d0a705ecf",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-owned-monitor04-20261006.ps1": "b8b4821ba954202cbd33a5c3e5672c7fa1c58ba1f19d940e30ccee68d804c07e",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-private-launch04-20261006.cjs": "b48fee5bffdef36dfc1c6baf3a00855e79b8aafa1d96881b0676deb55d2ef200",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-startup-admission04-20261006.cjs": "ac61eca2e21bf04b539dca5a4b025f7d9dd93cdfbd71866def95e327e725ddb5",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-startup04-prepare-20261006.cjs": "d8aab30b00812e78afeeecfb72b06a4d2c417de676fe3415557679931ff37a87",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-final04-prepare-20261006.cjs": "5708692a93e9774be39012758854905d69d78422e3c55ebd021306ae9979fd3b",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P01-P05-P06-R18-native-browser-sidecar-20261006.cjs": "882327b724741bb70d388661e7c92a97ff4a2d7f0603408f2b9d10beb4956e20",
+      "services/alerts/src/app.service.ts": "0a4011e64cfd0489f698e49f1358db3a60b131c7a9e4aafbf1602c7760483e67",
+      "services/alerts/dist/app.service.js": "cf84bc7a80ddaff03ebbfa346594dc416b3fc39f79bf2c23481311cfdee1e9e7",
+      "services/alerts/src/services/alerts-incident-journal.service.ts": "5bfdb4463c9fa9becf042ea5189b1f3e096d24129eabf64587ed38ca0539b64b",
+      "services/alerts/dist/services/alerts-incident-journal.service.js": "ff80d2fc93175a7cdb15c6cf3d42b64fd6909240756f2619feabdcc5c766d3ee",
+      "services/alerts/src/services/alerts-incident-changes.service.ts": "93e180775cb7784dca0181ee813d8f4166eeb08c2b744bbb41d88aaccaac4bbc",
+      "services/alerts/dist/services/alerts-incident-changes.service.js": "b2ea7495e27ea1eb01ffd5e9d682364c4add74ec03ad466ccce86c6361d2aa52",
+      "services/lpr/src/domains/lpr-read.schemas.ts": "87b6e62b2b7048847273bc177b8ee0fa934214dd0c67fe575a427c792f495fc7",
+      "services/lpr/dist/domains/lpr-read.schemas.js": "490abab4d5a7db734f745fb75cd7ea8450dc6eee5ba6ff3508587be9e358391a",
+      "services/topology/src/models/sync-counter.model.ts": "041b8ca4d0a5950d6f938cd941d4dba5c453ab7798c39d9ddeb7fb69d3257e15",
+      "services/topology/dist/models/sync-counter.model.js": "59a7253c013b63b00c80c79b5b5e8e44d2e140605bf22fd11e9ad7d9dd7cf2be",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-actual17-native-incidents-recovery-1791255185618.json": "08244c60df01cb88195b8da9e3302efae1dab79911b123ebfbf6044ee817cdc4",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-actual17-closed-reconciliation-1791255274173.json": "c69662e75b4fe5b27f8b55962702d4ad36041b1e540b1583161719d106650572",
+      "artifacts/workflow-recovery-20261001/execution/baseline/A09-read-navigation-root-reviewed-delta-20261006.json": "401fb045d4a929db35d767bc5321850c4afa02bc9c47a9d14df927b9ae390c28",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-A09-startup-owned-monitor-20261006.ps1": "24ebc469f60e8e1951e17d0d4558288bdeed552f6ebb5b6ebc2f2807d5d93a62",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-startup-root-review04-20261006.json": "27d358415420088ddb2fbfa55c58e3cd47933a59e0180e63e45479aa4beb666d",
+      "apps/web/lib/menu-config.ts": "97a177e7ae5943f404ea03d4783244f78e8beb206a5e03064c939a3074d0016f",
+      "apps/web/lib/menu-config.server.ts": "d9d3c1e5bc8f5e73a2b045d2498b650e4762d6b0566160bab22cabe3ab839673",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-post-reader-cipher-only-binder05-20261006.cjs": "68f9d2da1f5285362e61ed8f49ab33587050b551c640227251fd34f3d004739f",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-post-LP02-root-cipher-custody05-20261006.json": "a2491db5b58e66746cbaff76fddda15fc088f4c0e2214fdb640fee871c172cd5",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready04-entry-20261006.json": "caf231b2f0f54462c3a518ba42d54bb17a96d818426abaca015d5f02137edd6a",
+      "artifacts/workflow-recovery-20261001/execution/analytics/A09-root-qualified-actual19d-main-cold-20261006.json": "ad8fbf70b0388442ac1bf8465b70f333f567ec75fcf19dfb0c00e2fa5a27f874",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-main-2026-10-06T04-27-08.748Z.json": "0fe713c41979d4d7d3863dcd71ae83af80a4e5a7bb09bed4231a71a5daede81c",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-private-launch05-20261006.cjs": "7ea76fb6f14e4bab8fd2d9efa34cfac1a8221758cbf4aaae3ff05e413ecceb0e",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-entry-child-rss-20261006.cjs": "81d3ed46734426689dc3c51561b1020321cce7553df802e744251f22df93e3e7",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-parent05-post-reader07-binder-20261006.cjs": "aabcef4ec36ecc4447f3f450423d795a80f5a5eec2cc4dde98ac037a17602aea",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-closed-LP06-parent05-binder08-20261006.cjs": "231af087828ffa9e07b7d155796bbaacb43e3583b15b818c8baf995593f83fe0",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-windows-prefix07-selfcheck-20261006.ps1": "c398f200725127bdb327a22ebbc52a0131945cfffa2b1fa7a40d22a0caaf4f94",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready06-20261006.json": "fdd417995db5bd20d633596094839ec25870913809965612e4b25d08cc574170",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP04-root-post-reader-custody-20261006.json": "0ab8d723a443c1a21ee15caa440701946e58ecc3e5e79100bee7606d5f5b260f",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP05-Redis-exact-LP04-session-recovery2-1791264583443.json": "4122aa6bcc354e8890e64ae3aebbde75fb51c921d3736086379f70afe2a7e552",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-06-20261006.state.json": "0389d448052c7515e46f82d256146a989cd91d6683d5581c5fada120dd6255b1",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-06-20261006.monitor.json": "98bbb0da7fb35bf93151e75535fa2557be8ee3c1465fa8299a2a807e2f6f5d77",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-06-20261006-custody.json": "e666738e5e72f1c836de6976d83eedb277dbccd059a3672da3ce07f06d35ab1b",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-04-20261006.state.json": "4c55ba803f8fb60f860ee8af2407b7aca601cdcb640c43547dca272e431761ec",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-04-20261006.monitor.json": "baa50aafc628ea2e838792ecc80fb1a47c098270ff3ac475fd0f27f29dcef4d1",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP04-qualified-readonly-reconciliation-1791263732301.json": "9760d810059bb20f1a6717ad073c84bd5650b69e8812c05bd4352fd4769dae89",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP04-root-resource-closure-20261006.json": "98201beef962ca7f6104b149fe7515d2f489b880d4ef80614a5cc4651ac0ddcf",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-06-20261006-freeze.json": "df0582b6a9cac2029a23d5d09f1fd5a83a0d4199cd9f2a2d5d0c2bca3851771d",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP05-Redis-readonly-diagnostic-1791264383303.json": "f743ad1976d1cb380376680873fde3f1453606dce8a31262353b2407c4555890",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-post-LP06-custody08-20261006.json": "58f5e1dd6149d248549cee7cce7e20d204340193ab0f4d61120497a642edbe82",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-boundary-diagnostic08-20261006.cjs": "cfab4ab79a34b3dbe72fdcfe89d25f9f88440bb34fd92c7bd7f9ec7fa453653b",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual07-job-start-diagnosis-20261006.json": "28eaf83079606439e96936cc90a478cfd4d308d09df7a00704b2695698c8beb2",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-observer-derivatives09-author-20261006.cjs": "ef4c7c815f6237f557d4e48741daf82ca6849f1f0ded319abaecc0b2349c1dd0",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-boundary-diagnostic09-20261006.cjs": "c7e7827f74ea94fd52552fcd0153b87621b531fcaac19997d75c508e790d1ad0",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-observer-preload09-20261006.cjs": "73ba58ab1a68836720fd73e196f68da49d1b884eed01d78a44707977fe7800a5",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-observer-pure-check09-20261006.cjs": "48f4fecd10c91cc14ed48a4c410361d591267a7f4569749346c0d40150ce25d2",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-private-launch06-20261006.cjs": "84352db494895e113e6529e1150b7c6fca046f14ff76bbc247ef4212246c36e8",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-ready08-command09-20261006.ps1": "4f073d489f45aad13f9d8be6b6558803635a50681046ae0b89a8b363ebb5975a",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-closed-LP07-observer-binder09-20261006.cjs": "b07e3fdcf64f6267aeeadcd83f68fc34d2501ba38ee9253e245fd925c8d3fd38",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-reviewed-build10-20261006.cjs": "8fdda666374d1995082a1fd35c2d0669e9344c9a76927af2c0001a4b6536deb6",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-Web10-postLP09-observer-binder10-20261006.cjs": "ee39fb0ad3ebd01b754c8ce9091f08b1a4bd76188bcfa1f1d0bbc03fe5dd7f92",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready07-20261006.json": "0d598f0c88569151c87505064961c0787891393473f55d2165b6aadfb36db193",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-actual-1791265374759.json": "60743a735f37b62a28dd38567072e7e459415e6afc30a47ac6280db7f3926e07",
+      "artifacts/workflow-recovery-20261001/execution/baseline/LP09-Web10-root-reviewed-delta-20261006.json": "7360a12eae7fef85a1008ff52feabbd9cdb503a9786611c4c6de570077be1bae",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-08-20261006.state.json": "44233a60c76947b008174ad1211ad493d6b3218bdf031c747d13fad50c6b5031",
+      "artifacts/workflow-recovery-20261001/execution/baseline/Web10-build-native-completion-20261006.json": "f977e4152bef732c2dbb92703a3f315ec1c967d61ffaf44921495be22c564ba2",
+      "artifacts/workflow-recovery-20261001/execution/baseline/LP09-processing-refresh-Web10-focused03-20261006.log": "d50b22232ab1d169de22a788f658b14ff27ced4ff27303ac1bfbd0023815c497",
+      "artifacts/workflow-recovery-20261001/execution/baseline/LP09-processing-refresh-Web10-build-20261006.log": "837a12c63141574fc0822e34b0c2b013f443727f84562211f2687a336112d9fb",
+      "apps/web/tests/e2e/lnpr.spec.ts": "9fe443e44376e2c4a4fa5bab07fcdff7e75bca8f0ebb6d7a9d73a0a2b8c21c05",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP08-Web9-lnpr-page-before-refresh-20261006.tsx": "f83e605c9ecf18d3953a181d3f429bd2732bcd10697b473284c27bf236839c1b",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.state.json": "0211c8900d4af951b3dd0ab73e6bc03e77e50402079691752c409b27c1fb2e8d",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.monitor.json": "2cdd298e37621198b93be0180f4225983271b51690b8e79dfac35f106169f42e",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006-custody.json": "8f327b6b9129fb21fa92f0a4090b838db54e5c7ec655e8e5f88158208442a997",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006-freeze.json": "814c60133d8aa7674bf6117623170934642c3a32aa9434d18b12eceb7ea402ec",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-root-closed-LP10-custody-input-20261006.json": "83a4ba95b8e94d625e209bbe13369aeacf5dc81438da8cee299963cc7203b2b0",
+      "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-post-LP10-Web10-observer-custody10-20261006.json": "fc413dd31e00498f30aed7a0b200c9605dbe1b55b0c9f793d2105c8f1c4128e5"
+    }
+  },
+  "lease": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready08-20261006.json",
+    "sha256": "430e3bb90b86070c11755d85b1197f9dcc36422981defa15402b31c9248dba72"
+  },
+  "auth": [
+    {
+      "human": "p02-native-final-20261006-positive",
+      "sub": "a71c6ada-1495-4b56-b5c2-af8d60c5a58d",
+      "realm": "f06-8c48a3cf",
+      "signedAdmin": true,
+      "actualJwksVerified": true,
+      "sessionFromNativeCallback": true,
+      "codeFlows": 1,
+      "exchangePaths": [
+        {
+          "path": "/keycloak/realms/f06-8c48a3cf/protocol/openid-connect/auth",
+          "status": 200
+        },
+        {
+          "path": "/api/auth/callback/keycloak",
+          "status": 302
+        }
+      ]
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "sub": "8399cdf9-5eb9-40a8-8e38-0d619f7d0491",
+      "realm": "f06-8c48a3cf",
+      "signedAdmin": true,
+      "actualJwksVerified": true,
+      "sessionFromNativeCallback": true,
+      "codeFlows": 1,
+      "exchangePaths": [
+        {
+          "path": "/keycloak/realms/f06-8c48a3cf/protocol/openid-connect/auth",
+          "status": 200
+        },
+        {
+          "path": "/api/auth/callback/keycloak",
+          "status": 302
+        }
+      ]
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "sub": "320cf03f-723b-474a-8d99-c5bbba50b53e",
+      "realm": "w06-foreign-26ad8a14",
+      "signedAdmin": true,
+      "actualJwksVerified": true,
+      "sessionFromNativeCallback": true,
+      "codeFlows": 1,
+      "exchangePaths": [
+        {
+          "path": "/keycloak/realms/w06-foreign-26ad8a14/protocol/openid-connect/auth",
+          "status": 200
+        },
+        {
+          "path": "/api/auth/callback/keycloak",
+          "status": 302
+        }
+      ]
+    }
+  ],
+  "cleanup": [
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    }
+  ],
+  "nativeEffectsDeclared": {
+    "newCodeFlows": 3,
+    "newIdentities": 3,
+    "newSites": 1,
+    "newRoles": 3,
+    "newBindings": 3,
+    "newCatalogDefinitions": 8,
+    "positiveWriteRoutes": 12,
+    "nativeGeneratedSearches": 2,
+    "dispatchWorkers": 0,
+    "externalMessages": 0,
+    "retainedSessionWrites": 0,
+    "newRealms": 0,
+    "newClients": 0,
+    "reportRuns": 1,
+    "reportUploads": 1,
+    "criteriaRevisions": 1,
+    "visitDecisions": 1,
+    "visitorLogs": 1,
+    "authorityFlags": 1,
+    "recordingDeletes": 1,
+    "exactOriginalRecordingRestoreBeforeReads": true
+  },
+  "retainedCheckpointUnchanged": true,
+  "processorBoundary": {
+    "local": true,
+    "port": 55431,
+    "requests": 0,
+    "dispatchWorkers": 0,
+    "inferenceResponses": 0
+  },
+  "p02FinalWebAdmission": {
+    "deltaPath": "artifacts/workflow-recovery-20261001/execution/baseline/LP09-Web10-root-reviewed-delta-20261006.json",
+    "deltaSHA256": "7360a12eae7fef85a1008ff52feabbd9cdb503a9786611c4c6de570077be1bae",
+    "buildId": "B0F6jUoyWqt3KwiRTOOMD",
+    "reviewedPaths": 6,
+    "actualChangedHashes": 3,
+    "unchangedPriorNativeAndSourcePins": 23,
+    "focusedMockRegressionTests": 8,
+    "generatedBeforeReceiptReferences": true,
+    "familyAccepted": false
+  },
+  "p02Preeffects": {
+    "kind": "P02-native-contract-preeffects-entry",
+    "controller": "actual AiRuleCriteriaController",
+    "topologyConstructorSlot": 12,
+    "writeSchemas": [
+      {
+        "id": "visit-decision",
+        "class": "LprController",
+        "handler": "recordVisitDecision",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "visitor-log",
+        "class": "LprController",
+        "handler": "appendVisitorLog",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "authority-flag",
+        "class": "LprController",
+        "handler": "flagToAuthorities",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "job-cancel",
+        "class": "ForensicsController",
+        "handler": "cancelSearch",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "job-retry",
+        "class": "ForensicsController",
+        "handler": "retrySearch",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "job-start",
+        "class": "ForensicsController",
+        "handler": "startSearch",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "report-refresh",
+        "class": "ReportsController",
+        "handler": "artifactRefresh",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "report-run",
+        "class": "ReportsController",
+        "handler": "runNow",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "report-upload",
+        "class": "ReportsController",
+        "handler": "upload",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "rule-activate",
+        "class": "AiRuleCriteriaService",
+        "handler": "parseCriteria",
+        "valid": true
+      },
+      {
+        "id": "report-delivery-retry",
+        "handler": "retryDeliveries",
+        "noConsumedBody": true,
+        "valid": true
+      },
+      {
+        "id": "recording-delete",
+        "handler": "delete",
+        "nativeParams": true,
+        "valid": true
+      }
+    ],
+    "ownersStarted": 0,
+    "codeFlows": 0,
+    "grants": 0,
+    "dataWrites": 0,
+    "completed": true,
+    "familyAccepted": false,
+    "nativeRows": {
+      "retainedOriginalRowsRawExact": true,
+      "checks": 4,
+      "nativeEffects": 0
+    }
+  },
+  "p02NativeStaleIncidentInverse": {
+    "registeredBeforeNativeOwners": true,
+    "registeredAt": 1791268407546,
+    "declaredOriginalIds": [
+      "6ac31019df9c13c50849602a",
+      "6ac38c00f0a95a712c61661f",
+      "6ac38c01f0a95a712c616645",
+      "6ac3bcdda3fdfb43e9893f0f",
+      "6ac3c2ac598441ea79c0fe1a",
+      "6ac3d00531d24c49ff61b66f"
+    ],
+    "fields": [
+      "status",
+      "closedAt"
+    ],
+    "completed": true,
+    "restored": []
+  },
+  "p02StoreBefore": {
+    "sha256": "6550526d4d79c9b143a9e6f8387354fea3f59c099aa0b0f5f26f074dd549ebc5",
+    "reportIds": [
+      "RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906",
+      "RPT-f068c48a3c-20261005T072529-286-f7c6569e-8b32-45f7-b577-f750a9b93589",
+      "RPT-f068c48a3c-20261005T072534-205-0309e075-db5c-411e-a888-7e0a2c06c251",
+      "RPT-f068c48a3c-20261005T085516-781-8cc851b4-8fbc-4eed-8d85-762ddab177d5",
+      "RPT-f068c48a3c-20261005T085521-496-a7ddc292-d374-405e-a53d-7cf8014ad929",
+      "RPT-C04-ed921b8f-df47-409c-91fe-4acc330295d4",
+      "RPT-Analytics-golden-26ad8a14-75da0d34-a198-4a35-9b9f-e54fa38d2140",
+      "RPT-Analytics-canonical-26ad8a14-5e6bb043-027e-45e4-abb6-1abd1c473c7e"
+    ],
+    "originalSourceSHA256": "fdaa6e1330ef16c4f1646bb14f26685f5b7dbc9b1898a5a5f13127a44c37697b"
+  },
+  "topology": {
+    "port": 49916,
+    "sameOwnedForeignSite": true,
+    "foreignCameraCount": 0,
+    "nativeIamAuthorizationClient": true,
+    "nativeConfigurationOwner": true,
+    "configurationWrites": false,
+    "qualification": "Selected existing R09 exported class/clone wiring; not a fixed-name default factory assertion."
+  },
+  "iamMutations": [],
+  "lifecycle": {
+    "policyAudit": "Nest auditApp owns init/destroy exactly once",
+    "iam": "Nest IAM app owns native init",
+    "sessionRevocations": "Nest IAM app owns init/destroy",
+    "topologyReferences": "Nest IAM app owns destroy",
+    "policyAuditClient": "Nested IAM dependency has one explicit cleanup"
+  },
+  "iam": {
+    "port": 49921,
+    "auditDatabase": "workflow_w06_audit_26ad8a1446c443b1aafeb17999870e63",
+    "modelCollections": {
+      "permission": "iam_permissions",
+      "role": "iam_roles",
+      "rolePermission": "iam_role_permissions",
+      "binding": "iam_principal_bindings",
+      "destroyed": "iam_destroyed_principals",
+      "security": "iam_live_reader_security_outbox",
+      "revocations": "session_revocations"
+    },
+    "realSubjects": [
+      {
+        "key": "operator",
+        "realm": "f06-8c48a3cf",
+        "sub": "2bf7da32-babe-461f-970d-a3a1bd31148c"
+      },
+      {
+        "key": "viewer",
+        "realm": "f06-8c48a3cf",
+        "sub": "7af2337f-318c-4f24-ac9e-cc6d898e2b6d"
+      },
+      {
+        "key": "foreign",
+        "realm": "w06-foreign-26ad8a14",
+        "sub": "bb568480-138b-4adc-a946-bdf1b2e68b0b"
+      }
+    ],
+    "newRoleIds": [
+      "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+      "b7527d75-b34a-4d17-9a57-4760abf80da3",
+      "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+      "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+      "b710a44e-a903-4d51-9950-8f75a78e538a",
+      "bcf793e9-abb8-426b-a75e-7f0f88643084"
+    ],
+    "nativeTransactions": true,
+    "auditOwner": "PolicyAuditRuntimeService",
+    "catalogKeys": [
+      "watchlist.people.read",
+      "watchlist.matches.read",
+      "watchlist.people.write",
+      "analytics.infrastructure.read",
+      "report.summary.read"
+    ],
+    "scopeProposalSha256": "7c199b563b1f424e9f3ecc913db79230f6020ae9ab380ca784a8b2df1edd8766"
+  },
+  "iamScopeChecks": [
+    {
+      "human": "operator",
+      "context": null,
+      "returnedKeys": [
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read",
+        "watchlist.people.write"
+      ]
+    },
+    {
+      "human": "operator",
+      "context": {
+        "siteId": "owned-site"
+      },
+      "returnedKeys": [
+        "alerts.alerts.read",
+        "analytics.infrastructure.read",
+        "camera.registry.read",
+        "recording.files.read",
+        "topology.sites.read",
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read",
+        "watchlist.people.write"
+      ]
+    },
+    {
+      "human": "operator",
+      "action": "alerts.alerts.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera",
+        "analytics-golden-26ad8a14-camera-disabled",
+        "analytics-golden-26ad8a14-video-disabled",
+        "analytics-golden-26ad8a14-camera-one",
+        "analytics-golden-26ad8a14-video-one",
+        "analytics-golden-26ad8a14-camera-two",
+        "analytics-golden-26ad8a14-video-two"
+      ]
+    },
+    {
+      "human": "operator",
+      "action": "recording.files.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera",
+        "analytics-golden-26ad8a14-camera-disabled",
+        "analytics-golden-26ad8a14-video-disabled",
+        "analytics-golden-26ad8a14-camera-one",
+        "analytics-golden-26ad8a14-video-one",
+        "analytics-golden-26ad8a14-camera-two",
+        "analytics-golden-26ad8a14-video-two"
+      ]
+    },
+    {
+      "human": "operator",
+      "action": "camera.registry.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera",
+        "analytics-golden-26ad8a14-camera-disabled",
+        "analytics-golden-26ad8a14-video-disabled",
+        "analytics-golden-26ad8a14-camera-one",
+        "analytics-golden-26ad8a14-video-one",
+        "analytics-golden-26ad8a14-camera-two",
+        "analytics-golden-26ad8a14-video-two"
+      ]
+    },
+    {
+      "human": "operator",
+      "action": "topology.sites.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera",
+        "analytics-golden-26ad8a14-camera-disabled",
+        "analytics-golden-26ad8a14-video-disabled",
+        "analytics-golden-26ad8a14-camera-one",
+        "analytics-golden-26ad8a14-video-one",
+        "analytics-golden-26ad8a14-camera-two",
+        "analytics-golden-26ad8a14-video-two"
+      ]
+    },
+    {
+      "human": "operator",
+      "action": "analytics.infrastructure.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera",
+        "analytics-golden-26ad8a14-camera-disabled",
+        "analytics-golden-26ad8a14-video-disabled",
+        "analytics-golden-26ad8a14-camera-one",
+        "analytics-golden-26ad8a14-video-one",
+        "analytics-golden-26ad8a14-camera-two",
+        "analytics-golden-26ad8a14-video-two"
+      ]
+    },
+    {
+      "human": "viewer",
+      "context": null,
+      "returnedKeys": [
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read"
+      ]
+    },
+    {
+      "human": "viewer",
+      "context": {
+        "siteId": "owned-site"
+      },
+      "returnedKeys": [
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read",
+        "alerts.alerts.read",
+        "analytics.infrastructure.read",
+        "camera.registry.read",
+        "recording.files.read",
+        "topology.sites.read"
+      ]
+    },
+    {
+      "human": "viewer",
+      "action": "alerts.alerts.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera",
+        "analytics-golden-26ad8a14-camera-disabled",
+        "analytics-golden-26ad8a14-video-disabled",
+        "analytics-golden-26ad8a14-camera-one",
+        "analytics-golden-26ad8a14-video-one",
+        "analytics-golden-26ad8a14-camera-two",
+        "analytics-golden-26ad8a14-video-two"
+      ]
+    },
+    {
+      "human": "viewer",
+      "action": "recording.files.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera",
+        "analytics-golden-26ad8a14-camera-disabled",
+        "analytics-golden-26ad8a14-video-disabled",
+        "analytics-golden-26ad8a14-camera-one",
+        "analytics-golden-26ad8a14-video-one",
+        "analytics-golden-26ad8a14-camera-two",
+        "analytics-golden-26ad8a14-video-two"
+      ]
+    },
+    {
+      "human": "viewer",
+      "action": "camera.registry.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera",
+        "analytics-golden-26ad8a14-camera-disabled",
+        "analytics-golden-26ad8a14-video-disabled",
+        "analytics-golden-26ad8a14-camera-one",
+        "analytics-golden-26ad8a14-video-one",
+        "analytics-golden-26ad8a14-camera-two",
+        "analytics-golden-26ad8a14-video-two"
+      ]
+    },
+    {
+      "human": "viewer",
+      "action": "topology.sites.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera",
+        "analytics-golden-26ad8a14-camera-disabled",
+        "analytics-golden-26ad8a14-video-disabled",
+        "analytics-golden-26ad8a14-camera-one",
+        "analytics-golden-26ad8a14-video-one",
+        "analytics-golden-26ad8a14-camera-two",
+        "analytics-golden-26ad8a14-video-two"
+      ]
+    },
+    {
+      "human": "viewer",
+      "action": "analytics.infrastructure.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera",
+        "analytics-golden-26ad8a14-camera-disabled",
+        "analytics-golden-26ad8a14-video-disabled",
+        "analytics-golden-26ad8a14-camera-one",
+        "analytics-golden-26ad8a14-video-one",
+        "analytics-golden-26ad8a14-camera-two",
+        "analytics-golden-26ad8a14-video-two"
+      ]
+    },
+    {
+      "human": "foreign",
+      "context": null,
+      "returnedKeys": [
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read"
+      ]
+    },
+    {
+      "human": "foreign",
+      "context": {
+        "siteId": "W06-foreign-site-26ad8a14"
+      },
+      "returnedKeys": [
+        "alerts.alerts.read",
+        "analytics.infrastructure.read",
+        "camera.registry.read",
+        "recording.files.read",
+        "topology.sites.read",
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read"
+      ]
+    },
+    {
+      "human": "foreign",
+      "action": "alerts.alerts.read",
+      "returnedCameraIds": []
+    },
+    {
+      "human": "foreign",
+      "action": "recording.files.read",
+      "returnedCameraIds": []
+    },
+    {
+      "human": "foreign",
+      "action": "camera.registry.read",
+      "returnedCameraIds": []
+    },
+    {
+      "human": "foreign",
+      "action": "topology.sites.read",
+      "returnedCameraIds": []
+    },
+    {
+      "human": "foreign",
+      "action": "analytics.infrastructure.read",
+      "returnedCameraIds": []
+    }
+  ],
+  "recordingProvenance": {
+    "originalSHA256": "6c601d2723c74775d13e6b286f4c670a8fe9e3cbd2ab87842bfc779fbf8342df",
+    "cloneSHA256": "f34b40c6f4e22452cfe0c16b56fc9787396acf0d89049e77246bc9245ca77284",
+    "creation": {
+      "path": "artifacts/workflow-recovery-20261001/execution/owners/F06-joined-report-support.cjs",
+      "sha256": "ee696e99fc71c77c7c9734a92a3144f9d55ffae6c5439cac6f69892582075222",
+      "nativeIngestCalled": true,
+      "receipt": {
+        "path": "artifacts/workflow-recovery-20261001/execution/owners/F06-joined-browser-native-2026-10-03T06-48-36.411Z-8c48a3cf-0030-4527-bef0-b5b498418a90.json",
+        "sha256": "61efa128412a6672ebc7457295b40cf10f45b60ee5ca45862354ed6f652556d7"
+      }
+    },
+    "topology": {
+      "cameraId": "owned-camera",
+      "cameraAlias": "controlled-local-camera",
+      "agentId": "controlled-agent",
+      "siteId": "owned-site",
+      "zoneId": "owned-zone",
+      "rowsSHA256": "03b30451a6c30b7b75d7294cae86ea538f637a00bc0bfc1195a3fc7247b28cc2",
+      "nativeMembershipResolver": "listReportSiteCameras; read-only actual Mongo inventory bridge"
+    },
+    "media": {
+      "file": "artifacts/workflow-recovery-20261001/execution/fixtures/synthetic-people-vehicles.mp4",
+      "bytes": 4392489,
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bucket": "f06-8c48a3cf",
+      "objectKey": "tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4"
+    },
+    "contract": "RecordingIngestInput and native ingest use supplied normalized recordingId; no segmentId/streamId/agentId requirement or derived recording ID. Existing floor/zone/site/camera/time/object fields match retained native ingestion.",
+    "qualification": "Controlled retained physical F06 clip and native creation provenance; no live capture, cloud object, machine-authentication or inference claim."
+  },
+  "physicalMedia": {
+    "retainedHelper": "owners/F06-joined-media-leaf.cjs",
+    "originalRecordingMetadataSha256": "f34b40c6f4e22452cfe0c16b56fc9787396acf0d89049e77246bc9245ca77284",
+    "originalRecordingBucket": "f06-8c48a3cf",
+    "originalRecordingKey": "tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+    "clipSha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "clipBytes": 4392489,
+    "ownedPngSha256": "ee9faf37a2386ba8d4d94e1433dd985483b353f088e22f1a38b8f20a6ea69391",
+    "ownedPngBytes": 901953,
+    "frameOffsetSeconds": 5,
+    "newBucket": "w06-26ad8a14",
+    "newObjectsCollection": "w06_owned_media_objects",
+    "qualification": "Original physical clip/frame from retained F06; new actual PNG/PDF bytes persist through the same controlled File-SDK external-storage pattern. Native owner metadata, admission, scope and PDF generation remain real. No cloud signing or inference accuracy proof."
+  },
+  "watchlistRedisPrefixKeysBefore": [
+    "tenant:f06-8c48a3cf:watchlist:matches",
+    "tenant:f06-8c48a3cf:watchlist:match-projection-ids",
+    "tenant:f06-8c48a3cf:watchlist:persons",
+    "tenant:f06-8c48a3cf:watchlist:person:C04-person-ed921b8f-df47-409c-91fe-4acc330295d4:faces",
+    "tenant:f06-8c48a3cf:watchlist:change:stream",
+    "tenant:f06-8c48a3cf:watchlist:person:C04-person-ed921b8f-df47-409c-91fe-4acc330295d4"
+  ],
+  "retainedProjectionPresentBefore": false,
+  "retainedNativeAuthority": {
+    "mode": "mongodb",
+    "personId": "cfb74f1d-63ee-4629-9349-0883f6f0a8ab",
+    "matchId": "W06-match-50f144b8-8683-4a66-ba25-5be8add9f203",
+    "projectionPresentBefore": false,
+    "manualProjectionWrites": 0
+  },
+  "legalAdmission": {
+    "sameOwnedClone": true,
+    "reused": "DA05.startAdmission",
+    "realSignedSelfAcceptanceRequired": true,
+    "sourceProvenDefaultDocumentUpdatedAtWrites": true,
+    "qualification": "Native legal docs/acceptances only in new isolated clone; no fake product-access status, original documents or new permission grants."
+  },
+  "reportAssembly": {
+    "sameClone": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+    "runsCollection": "reportRuns",
+    "sourcePattern": [
+      "owners/F06-joined-report-support.cjs",
+      "reports/R09-native-main.cjs"
+    ],
+    "physicalFileLeaf": "W06-chain-media.cjs actual generated PDF bytes/generation/binding retained in owned Mongo",
+    "incidentMode": "native legacy adapter",
+    "renderer": "native PDFKit reduced-fidelity boundary",
+    "smtpConfigured": false,
+    "qualification": "Same native exported ReportsService/Snapshots class wiring as retained evidence. No email requested, built-in scheduling/global pollers started or report.jobs.execute human permission invented. Nonserved LPR/Forensics sources stay actually unavailable."
+  },
+  "ownerAssembly": {
+    "reused": [
+      "W02-W03-existing-owners.cjs",
+      "W02-W03-delivery-owner.cjs",
+      "owners/F06-joined-media-leaf.cjs",
+      "analytics/DA05-detail-after-localized-support.cjs"
+    ],
+    "ports": {
+      "watchlist": 49928,
+      "alerts": 49930,
+      "recordings": 49931,
+      "analytics": 49932,
+      "reports": 49934
+    },
+    "sameClone": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+    "originalRecordingMetadataUnchanged": true,
+    "watchlistRedisLogicalDb": 15,
+    "nativeWithdrawalPoller": true,
+    "otherGlobalPollersStarted": false,
+    "nativeOperatorFactReader": true,
+    "qualification": "Actual exported class/local TCP wiring. Retained unrelated mutating F06 prepare/run is not called; no original graph, identity or metadata is rewritten. The native Watchlist startup owns its real isolated Redis projection and withdrawal timer; no fake store-ready flag."
+  },
+  "additionalOwners": {
+    "lpr": 49936,
+    "forensics": 49940,
+    "forensicsDependencyFacade": 49939,
+    "newPostgresDatabase": "workflow_analytics_26ad8a1446c443b1aafeb17999870e63",
+    "nativeController": true,
+    "secondaryDependencyFacade": "actual native purpose/tenant JWT verifier, IAM camera authority and PolicyAudit TCP forwarding",
+    "callbackProducer": "controlled native fixture producer over purpose-bound internal-service JWT/TCP; no mTLS, C05/P04 or external-inference claim",
+    "noIdentityRegistration": true
+  },
+  "runtimePolicyReader": {
+    "owner": "native MongoRuntimeConfigAuthorityStore/RuntimeConfigController/createHealthServer",
+    "initialized": false,
+    "stateWrites": 0,
+    "requeueCalls": 0,
+    "newKeys": 0,
+    "readOnly": true
+  },
+  "wsSignerPrerequisite": {
+    "generatedInMemory": false,
+    "ticketMinted": false,
+    "externalConfigChanged": false
+  },
+  "redisLogicalDb15Before": 9,
+  "retainedSessionNamespace": true,
+  "redisLogicalDb15KeyCountBefore": 9,
+  "redisOtherDatabaseSizesBefore": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0,
+    "7": 0,
+    "8": 0,
+    "9": 0,
+    "10": 0,
+    "11": 0,
+    "12": 0,
+    "13": 0,
+    "14": 0
+  },
+  "http": {
+    "gatewayPort": 3443,
+    "webPort": 54275,
+    "webBuildId": "B0F6jUoyWqt3KwiRTOOMD",
+    "authRedisLogicalDatabase": 15,
+    "oidcGuard": "actual OidcGuard",
+    "revocations": "actual SessionRevocationsService through real IAM TCP",
+    "userMiddleware": false,
+    "sessionCookiesInjected": false,
+    "webLog": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-http-web-2026-10-06T06-33-30.083Z.log",
+    "setupOnly": false,
+    "nativeChainControllers": true
+  },
+  "forensicsReportsHttps": {
+    "origin": "https://127.0.0.1:49947",
+    "nativeController": "ForensicsReportSummaryInternalController",
+    "nativeProvider": "ForensicsService",
+    "caSHA256": "9432642b4ec4fb81823686bcf7da97672129a2a99a81fdcfc825235a0ad8b59b",
+    "certificateGeneratedInMemory": true,
+    "retainedPrivateFiles": 0,
+    "tlsVerification": true,
+    "internalGuard": true,
+    "productResponsesFulfilled": 0
+  },
+  "p02Graph": {
+    "nativeOwners": true,
+    "retainedHumanSessionsUsed": 0,
+    "newRealms": 0,
+    "newClients": 0,
+    "forensicsDispatchWorkers": 0,
+    "sourcePinned": true
+  },
+  "p02ForensicsBoundaryDiagnostic": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-Forensics-boundary-diagnostic-1791268415566.json",
+    "sha256": "a2d6a1304ce83338beacdf408fa7c1d37808e86869f73288e6b658956619497f",
+    "observedErrors": 3,
+    "familyAccepted": false
+  },
+  "p02Controls": {
+    "declaration": {
+      "prefix": "p02-native-final-20261006",
+      "site": {
+        "id": "p02-native-final-20261006-assigned-site",
+        "tenantId": "f06-8c48a3cf",
+        "name": "P02 controlled empty assigned site"
+      },
+      "humans": [
+        {
+          "key": "p02-native-final-20261006-positive",
+          "realm": "f06-8c48a3cf",
+          "siteId": "owned-site",
+          "emptyCameraSet": false,
+          "scope": "global",
+          "username": "p02-native-final-20261006-user-0",
+          "roleId": "p02-native-final-20261006-role-0",
+          "bindingId": "p02-native-final-20261006-binding-0"
+        },
+        {
+          "key": "p02-native-final-20261006-other-site",
+          "realm": "f06-8c48a3cf",
+          "siteId": "p02-native-final-20261006-assigned-site",
+          "emptyCameraSet": true,
+          "scope": "site",
+          "username": "p02-native-final-20261006-user-1",
+          "roleId": "p02-native-final-20261006-role-1",
+          "bindingId": "p02-native-final-20261006-binding-1"
+        },
+        {
+          "key": "p02-native-final-20261006-foreign",
+          "realm": "w06-foreign-26ad8a14",
+          "siteId": "W06-foreign-site-26ad8a14",
+          "emptyCameraSet": true,
+          "scope": "site",
+          "username": "p02-native-final-20261006-user-2",
+          "roleId": "p02-native-final-20261006-role-2",
+          "bindingId": "p02-native-final-20261006-binding-2"
+        }
+      ],
+      "newIdentities": 3,
+      "newSites": 1,
+      "newRoles": 3,
+      "newBindings": 3,
+      "newRealms": 0,
+      "newClients": 0,
+      "retainedSubjectsChanged": 0,
+      "externalMessages": 0
+    },
+    "originalRowsRawExact": true,
+    "nativeAuthority": [
+      {
+        "human": "p02-native-final-20261006-positive",
+        "subject": "a71c6ada-1495-4b56-b5c2-af8d60c5a58d",
+        "tenantId": "f06-8c48a3cf",
+        "siteId": "owned-site",
+        "bindingId": "p02-native-final-20261006-binding-0",
+        "scope": "global",
+        "scopes": [
+          {
+            "permissionId": "topology.ai_rule_criteria.read",
+            "cameraIds": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ]
+          },
+          {
+            "permissionId": "topology.ai_rule_criteria.write",
+            "cameraIds": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ]
+          },
+          {
+            "permissionId": "analytics.lnpr.read",
+            "cameraIds": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ]
+          },
+          {
+            "permissionId": "lpr.visits.annotate",
+            "cameraIds": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ]
+          },
+          {
+            "permissionId": "lpr.authorities.notify",
+            "cameraIds": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ]
+          },
+          {
+            "permissionId": "forensics.searches.read",
+            "cameraIds": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ]
+          },
+          {
+            "permissionId": "forensics.searches.execute",
+            "cameraIds": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ]
+          },
+          {
+            "permissionId": "alerts.alerts.read",
+            "cameraIds": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ]
+          },
+          {
+            "permissionId": "recording.files.read",
+            "cameraIds": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ]
+          },
+          {
+            "permissionId": "recording.files.delete",
+            "cameraIds": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ]
+          },
+          {
+            "permissionId": "report.summary.read",
+            "cameraIds": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ]
+          },
+          {
+            "permissionId": "report.jobs.execute",
+            "cameraIds": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ]
+          },
+          {
+            "permissionId": "report.uploads.write",
+            "cameraIds": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ]
+          }
+        ]
+      },
+      {
+        "human": "p02-native-final-20261006-other-site",
+        "subject": "8399cdf9-5eb9-40a8-8e38-0d619f7d0491",
+        "tenantId": "f06-8c48a3cf",
+        "siteId": "p02-native-final-20261006-assigned-site",
+        "bindingId": "p02-native-final-20261006-binding-1",
+        "scope": "site",
+        "scopes": [
+          {
+            "permissionId": "topology.ai_rule_criteria.read",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "topology.ai_rule_criteria.write",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "analytics.lnpr.read",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "lpr.visits.annotate",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "lpr.authorities.notify",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "forensics.searches.read",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "forensics.searches.execute",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "alerts.alerts.read",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "recording.files.read",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "recording.files.delete",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "report.summary.read",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "report.jobs.execute",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "report.uploads.write",
+            "cameraIds": []
+          }
+        ]
+      },
+      {
+        "human": "p02-native-final-20261006-foreign",
+        "subject": "320cf03f-723b-474a-8d99-c5bbba50b53e",
+        "tenantId": "w06-foreign-26ad8a14",
+        "siteId": "W06-foreign-site-26ad8a14",
+        "bindingId": "p02-native-final-20261006-binding-2",
+        "scope": "site",
+        "scopes": [
+          {
+            "permissionId": "topology.ai_rule_criteria.read",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "topology.ai_rule_criteria.write",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "analytics.lnpr.read",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "lpr.visits.annotate",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "lpr.authorities.notify",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "forensics.searches.read",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "forensics.searches.execute",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "alerts.alerts.read",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "recording.files.read",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "recording.files.delete",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "report.summary.read",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "report.jobs.execute",
+            "cameraIds": []
+          },
+          {
+            "permissionId": "report.uploads.write",
+            "cameraIds": []
+          }
+        ]
+      }
+    ],
+    "auth": [
+      {
+        "human": "p02-native-final-20261006-positive",
+        "sub": "a71c6ada-1495-4b56-b5c2-af8d60c5a58d",
+        "realm": "f06-8c48a3cf",
+        "signedAdmin": true,
+        "actualJwksVerified": true,
+        "sessionFromNativeCallback": true,
+        "codeFlows": 1,
+        "exchangePaths": [
+          {
+            "path": "/keycloak/realms/f06-8c48a3cf/protocol/openid-connect/auth",
+            "status": 200
+          },
+          {
+            "path": "/api/auth/callback/keycloak",
+            "status": 302
+          }
+        ]
+      },
+      {
+        "human": "p02-native-final-20261006-other-site",
+        "sub": "8399cdf9-5eb9-40a8-8e38-0d619f7d0491",
+        "realm": "f06-8c48a3cf",
+        "signedAdmin": true,
+        "actualJwksVerified": true,
+        "sessionFromNativeCallback": true,
+        "codeFlows": 1,
+        "exchangePaths": [
+          {
+            "path": "/keycloak/realms/f06-8c48a3cf/protocol/openid-connect/auth",
+            "status": 200
+          },
+          {
+            "path": "/api/auth/callback/keycloak",
+            "status": 302
+          }
+        ]
+      },
+      {
+        "human": "p02-native-final-20261006-foreign",
+        "sub": "320cf03f-723b-474a-8d99-c5bbba50b53e",
+        "realm": "w06-foreign-26ad8a14",
+        "signedAdmin": true,
+        "actualJwksVerified": true,
+        "sessionFromNativeCallback": true,
+        "codeFlows": 1,
+        "exchangePaths": [
+          {
+            "path": "/keycloak/realms/w06-foreign-26ad8a14/protocol/openid-connect/auth",
+            "status": 200
+          },
+          {
+            "path": "/api/auth/callback/keycloak",
+            "status": 302
+          }
+        ]
+      }
+    ],
+    "newDefinitions": [
+      {
+        "keys": [
+          "topology.ai_rule_criteria.read",
+          "topology.ai_rule_criteria.write",
+          "lpr.visits.annotate",
+          "lpr.authorities.notify",
+          "forensics.searches.execute",
+          "recording.files.delete",
+          "report.jobs.execute",
+          "report.uploads.write"
+        ],
+        "disposition": "native registered definitions; exact missing-key inverse registered before write"
+      }
+    ],
+    "createdSubjects": [
+      {
+        "key": "p02-native-final-20261006-positive",
+        "realm": "f06-8c48a3cf",
+        "sub": "a71c6ada-1495-4b56-b5c2-af8d60c5a58d"
+      },
+      {
+        "key": "p02-native-final-20261006-other-site",
+        "realm": "f06-8c48a3cf",
+        "sub": "8399cdf9-5eb9-40a8-8e38-0d619f7d0491"
+      },
+      {
+        "key": "p02-native-final-20261006-foreign",
+        "realm": "w06-foreign-26ad8a14",
+        "sub": "320cf03f-723b-474a-8d99-c5bbba50b53e"
+      }
+    ],
+    "actualCallbacks": [
+      {
+        "human": "p02-native-final-20261006-positive",
+        "sub": "a71c6ada-1495-4b56-b5c2-af8d60c5a58d",
+        "realm": "f06-8c48a3cf",
+        "path": "/api/auth/callback/keycloak",
+        "status": 302
+      },
+      {
+        "human": "p02-native-final-20261006-other-site",
+        "sub": "8399cdf9-5eb9-40a8-8e38-0d619f7d0491",
+        "realm": "f06-8c48a3cf",
+        "path": "/api/auth/callback/keycloak",
+        "status": 302
+      },
+      {
+        "human": "p02-native-final-20261006-foreign",
+        "sub": "320cf03f-723b-474a-8d99-c5bbba50b53e",
+        "realm": "w06-foreign-26ad8a14",
+        "path": "/api/auth/callback/keycloak",
+        "status": 302
+      }
+    ],
+    "originalHumanSessionsChanged": false,
+    "siteNativeModelCreated": true,
+    "newDefinitionsRemoved": true
+  },
+  "p02ForensicsPositive": {
+    "kind": "P02-native-Forensics-positive",
+    "fixturePerson": "cfb74f1d-63ee-4629-9349-0883f6f0a8ab",
+    "actor": "a71c6ada-1495-4b56-b5c2-af8d60c5a58d",
+    "tenantId": "f06-8c48a3cf",
+    "rawBefore": "84f9cb0f841e27a035c910afe932831ed712e6d0ed0fe908354b4f001f2f71d9",
+    "writes": [
+      {
+        "id": "job-start",
+        "method": "POST",
+        "route": "forensics/searches",
+        "status": 500,
+        "bytes": 139,
+        "sha256": "60ff56eceefd4fb479f4713f61618850720f6ca8f6cf649b47fe6bf4042f8bb4",
+        "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-Forensics-job-start-1791268423297.json",
+        "bodySHA256": "0f5acc0cdbb8cc0f2253a4be763eb0de4409a0c69c4319c4198e25627b85f1d3",
+        "expectedStatus": 201,
+        "inverseRegistered": true,
+        "ownerRawReadback": false
+      }
+    ],
+    "inverseRegistered": true,
+    "dispatchWorkers": 0,
+    "callbacks": 0,
+    "familyAccepted": false,
+    "inverseCompleted": true,
+    "nativeAssignedSearchIds": []
+  },
+  "error": {
+    "name": "AssertionError",
+    "message": "P02 authorized native POST must reach valid owner:job-start",
+    "sourceFrames": [
+      "    at actual (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-forensics-positive-20261006.cjs:15:617)",
+      "    at async Object.run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-forensics-positive-20261006.cjs:16:14)",
+      "    at async Object.run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-composition-entry-20261006.cjs:15:17)",
+      "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-main04-20261006.cjs:17:21)"
+    ]
+  },
+  "p02StoreCleanup": {
+    "allOriginalRowsRawExact": true,
+    "allCurrentReportsRawExact": true,
+    "ownInvalidationsRemoved": 6,
+    "originalSourceRawExact": true,
+    "retainedCheckpointUnchanged": true,
+    "retainedNativeSessionsRawExact": true,
+    "ownNativeSessionsRemoved": true
+  },
+  "resourcesClosed": true,
+  "codeFlows": 3,
+  "endedAt": "2026-10-06T06:33:46.742Z"
+}

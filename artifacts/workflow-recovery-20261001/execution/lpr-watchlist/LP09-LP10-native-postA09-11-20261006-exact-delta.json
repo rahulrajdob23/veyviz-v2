@@ -1,0 +1,147 @@
+{
+  "kind": "LP11-one-actual-Retry-After-and-existing-UI-retry-only",
+  "completed": true,
+  "changes": [
+    {
+      "part": "ui",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire09-ui-20261006.cjs",
+        "sha256": "924b19c18bc8b5c58a070199e3bd2d02bd8c75269e92dffcf84864304acbe983"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire11-ui-20261006.cjs",
+        "sha256": "7aae8eef9aa29ae635d87c8c718757f212c88948bc0284bc22162ce784b6be8f"
+      },
+      "deltas": [
+        {
+          "before": "async function openVisit(",
+          "after": "let throttleRetried=false;\nfunction throttleRetryDelay(row){assert.equal(row?.status,429,'LP_retry_only_actual429');assert.equal(typeof row.retryAfter,'string','LP_actual_Retry_After_required');assert(/^[1-9][0-9]*$/.test(row.retryAfter),'LP_Retry_After_integer_seconds_required');const seconds=Number(row.retryAfter);assert(Number.isSafeInteger(seconds)&&seconds>=1&&seconds<=60,'LP_single_retry_wait_bounded60seconds');return seconds*1000;}\nfunction throttleRetryUsed(){return throttleRetried;}\nfunction restoreThrottleBudget(used){assert.equal(typeof used,'boolean');assert(!throttleRetried,'LP_retry_budget_initialized_once');throttleRetried=used;}\nasync function recoverLedgerThrottle({page,row,pending,diagnostic,body,plateText,expect,onState}){const matching=()=>diagnostic.traffic.filter(item=>item.kind==='ledger'&&ledgerQueryMatches(item.query,plateText));await expect.poll(async()=>{await Promise.all(pending.slice());return matching().length>0;},{timeout:10000}).toBe(true);const blocked=matching().at(-1);assert(blocked,'LP_matching_ledger_response_required');if(blocked.status===200){exactMembership(blocked.identities,body);await expect(row).toHaveCount(1,{timeout:15000});return;}const waitMs=throttleRetryDelay(blocked);assert(!throttleRetried,'LP_only_one_real429_retry_main_and_cold');throttleRetried=true;diagnostic.throttleRecovery={status:blocked.status,retryAfter:blocked.retryAfter,bodySHA256:blocked.sha256,waitMs,existingRetryControl:'Retry visits',maximumRetries:1,capturedBeforeWait:true,productResponseMocks:0};diagnostic.failedLedgerBeforeWait=await captureUI(page,page.getByRole('alert'),'ledger-rate-limit');onState();await new Promise(resolve=>setTimeout(resolve,waitMs));const retry=page.getByRole('button',{name:'Retry visits',exact:true});await expect(retry).toHaveCount(1);const before=diagnostic.traffic.length;await retry.click();diagnostic.throttleRecovery.retryClicked=true;onState();await expect.poll(async()=>{await Promise.all(pending.slice());return diagnostic.traffic.slice(before).some(item=>item.kind==='ledger'&&ledgerQueryMatches(item.query,plateText));},{timeout:10000}).toBe(true);const resumed=diagnostic.traffic.slice(before).filter(item=>item.kind==='ledger'&&ledgerQueryMatches(item.query,plateText)).at(-1);diagnostic.throttleRecovery.after={status:resumed.status,sha256:resumed.sha256,identities:resumed.identities};onState();assert.equal(resumed.status,200,'LP_single_real_retry_must_recover200');exactMembership(resumed.identities,body);await expect(row).toHaveCount(1,{timeout:15000});diagnostic.throttleRecovery.completed=true;onState();}\nasync function openVisit(",
+          "count": 1
+        },
+        {
+          "before": "status:response.status(),kind:ledger?'ledger':'inspector'",
+          "after": "status:response.status(),kind:ledger?'ledger':'inspector',retryAfter:response.headers()['retry-after']??null",
+          "count": 1
+        },
+        {
+          "before": "const row=page.getByRole('row').filter({hasText:plateText});await expect(row).toHaveCount(1,{timeout:15000});",
+          "after": "const row=page.getByRole('row').filter({hasText:plateText});await recoverLedgerThrottle({page,row,pending,diagnostic,body,plateText,expect,onState});await expect(row).toHaveCount(1,{timeout:15000});",
+          "count": 1
+        },
+        {
+          "before": "normalizedPlateQuery,ledgerQueryMatches,nativeOwnedTenant,observedIdentityResponses};",
+          "after": "normalizedPlateQuery,ledgerQueryMatches,nativeOwnedTenant,observedIdentityResponses,throttleRetryDelay,throttleRetryUsed,restoreThrottleBudget};\nObject.assign(require('./LP09-LP10-native-postA09-wire09-ui-20261006.cjs'),module.exports);",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "part": "descriptor-contract",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire09-descriptor-contract-20261006.cjs",
+        "sha256": "8efe923e3f4e721831b382cb629da387715421de290f3b85eb83cda8400ea366"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire11-descriptor-contract-20261006.cjs",
+        "sha256": "ca497d8232e237a2df0172dbb36ed482039dd9e4345f97531de215ef286523d2"
+      },
+      "deltas": [
+        {
+          "before": "closedRef={\"path\":\"artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-08-20261006.state.json\",\"sha256\":\"44233a60c76947b008174ad1211ad493d6b3218bdf031c747d13fad50c6b5031\"},inherited=",
+          "after": "closedRef={\"path\":\"artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.state.json\",\"sha256\":\"0211c8900d4af951b3dd0ab73e6bc03e77e50402079691752c409b27c1fb2e8d\"},inherited=",
+          "count": 1
+        },
+        {
+          "before": "assert.equal(actual.error.name,'TimeoutError');assert(actual.error.message.includes(\"name: 'Refresh visit', exact: true\"));assert.deepEqual(actual.lp09.states.map(row=>[row.name,row.passed]),[['None',true],['Processing',true]]);",
+          "after": "assert.equal(actual.error.name,'Error');assert(actual.error.message.includes('Expected: 1')&&actual.error.message.includes('Received: 0'));assert.deepEqual(actual.lp09.states.map(row=>[row.name,row.passed]),[['None',true],['Processing',true],['Available',true],['Expired',true]]);assert.equal(actual.lp09.ledgerDiagnostics.at(-1).traffic.filter(row=>row.status===429).length,3);",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "part": "main",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire10-main-20261006.cjs",
+        "sha256": "4f8edc0d142b938edaa9623ef8f971034341f9d6df39afbd6b85268d13b67a95"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire11-main-20261006.cjs",
+        "sha256": "03044b891f7dbcb9d36a0cefa96beb3a85dfbb551b0e7b4d70a13d4d10573cbc"
+      },
+      "deltas": [
+        {
+          "before": "LP09-LP10-native-postA09-wire09-descriptor-contract-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire11-descriptor-contract-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "const descriptor=JSON.parse(fs.readFileSync(path.resolve(common.root,lease.runPacket))),receipt={kind:",
+          "after": "const descriptor=JSON.parse(fs.readFileSync(path.resolve(common.root,lease.runPacket))),receipt={retainedLP10ActualProof:{\"path\":\"artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.state.json\",\"sha256\":\"0211c8900d4af951b3dd0ab73e6bc03e77e50402079691752c409b27c1fb2e8d\"},kind:",
+          "count": 1
+        },
+        {
+          "before": "media:fixture,expiredStorageState:mediaResult.expiredStorageState,sourcePins:",
+          "after": "media:fixture,uiRateLimitRetryUsed:require('./LP09-LP10-native-postA09-wire11-ui-20261006.cjs').throttleRetryUsed(),expiredStorageState:mediaResult.expiredStorageState,sourcePins:",
+          "count": 1
+        },
+        {
+          "before": "async function runCold(input){",
+          "after": "async function runCold(input){\n require('./LP09-LP10-native-postA09-wire11-ui-20261006.cjs').restoreThrottleBudget(input.uiRateLimitRetryUsed);",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "part": "private-launch",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire10-private-launch-20261006.cjs",
+        "sha256": "0f9492d300aa2857e1b5f20d5174a9d0a577a287176a625940932723e93f1a2c"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire11-private-launch-20261006.cjs",
+        "sha256": "cc2381e314ac51f69bb22c4eddaac24c4d22e3719cdbde766df72ad8158f36a6"
+      },
+      "deltas": [
+        {
+          "before": "LP09-LP10-native-postA09-wire09-descriptor-contract-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire11-descriptor-contract-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire10-main-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire11-main-20261006.cjs",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "priorFreeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006-freeze.json",
+    "sha256": "814c60133d8aa7674bf6117623170934642c3a32aa9434d18b12eceb7ea402ec"
+  },
+  "all224OriginalPinsUnchanged": true,
+  "diagnosis": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-11-20261006-quota-first-fault.json",
+    "sha256": "b0ab9be69cf2734dbe6fcf84f0cce826c6942ce1bcdf0c7d5ec780ab8683c095"
+  },
+  "retainedActualProof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.state.json",
+    "sha256": "0211c8900d4af951b3dd0ab73e6bc03e77e50402079691752c409b27c1fb2e8d"
+  },
+  "oneSharedMainColdRetryBudget": true,
+  "maximumWaitMs": 60000,
+  "actual429AndRealHeaderRequired": true,
+  "non429AndWrongNativeTenantSchemaFailClosed": true,
+  "noQuotaChange": true,
+  "noRateKeyReset": true,
+  "noForwardedIPChange": true,
+  "noProxyFulfillment": true,
+  "mainColdNativeIdentityAndDecodeAssertionsRetained": true,
+  "purePositiveHeaderChecks": 2,
+  "pureNegativeHeaderChecks": 10,
+  "syntaxChecks": 4,
+  "owners": 0,
+  "auth": 0,
+  "runtimeExecuted": false,
+  "familyAccepted": false
+}

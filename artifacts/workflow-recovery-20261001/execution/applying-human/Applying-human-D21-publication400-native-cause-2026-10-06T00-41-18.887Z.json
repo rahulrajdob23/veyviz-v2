@@ -1,0 +1,89 @@
+{
+  "kind": "D21-exact-publication400-native-readonly-discriminator",
+  "at": "2026-10-06T00:41:18.886Z",
+  "completed": true,
+  "failedMain": {
+    "artifact": "artifacts\\workflow-recovery-20261001\\execution\\applying-human\\Applying-human-D21-observable-main-2026-10-06T00-37-07.255Z.json",
+    "sha256": "bb05c606d5223cac1ea9ec9f35c4e724dea2f660a2a2ee8c22a8d5b8d79c41ac",
+    "cleanup": 41,
+    "originalReceiptChanged": false
+  },
+  "nativeHTTPError": {
+    "ts": "2026-10-06T00:37:34.940Z",
+    "service": "api-gateway",
+    "level": "warn",
+    "event": "http_request_error",
+    "requestId": "d9f3db0c-b980-4a0e-91d5-fa9eb93079d9",
+    "method": "POST",
+    "route": "/api/topology/cameras/:registryId/calibration/publish",
+    "statusCode": 400,
+    "message": "Alert Type is required for edited alert rule D21-rule-0"
+  },
+  "nativeHTTPLog": {
+    "artifact": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-http-2026-10-06T00-37-26.718Z.log",
+    "sha256": "60839bf0400a1131b454438fe88214e64a199bb24745a4f13e9252925ab10edc"
+  },
+  "ownedDatabase": "workflow_d21_2132a3c96ab149dd9f2f2e59201ab879",
+  "nativeDraft": {
+    "id": "camera-neither:calibration:draft",
+    "legacyAlertRuleIds": [
+      "D21-rule-0",
+      "D21-rule-1"
+    ],
+    "geometryRules": [
+      {
+        "id": "D21-geometry-0",
+        "rule": {
+          "ruleId": "D21-rule-0",
+          "intent": "queue_zone",
+          "objectClass": "person",
+          "countBehavior": "count_latest"
+        }
+      },
+      {
+        "id": "D21-geometry-1",
+        "rule": {
+          "ruleId": "D21-rule-1",
+          "intent": "queue_zone",
+          "objectClass": "person",
+          "countBehavior": "count_latest"
+        }
+      }
+    ],
+    "auditUpdatedAt": "2026-10-06T00:37:12.359Z"
+  },
+  "taxonomyRows": 0,
+  "nativeValidation": {
+    "status": 400,
+    "body": {
+      "message": "Alert Type is required for edited alert rule D21-rule-0",
+      "error": "Bad Request",
+      "statusCode": 400
+    },
+    "actualCompiledPureValidationMethod": true,
+    "HTTPReplayPerformed": false
+  },
+  "pins": {
+    "source": {
+      "path": "services/topology/src/services/camera-calibrations.service.ts",
+      "sha256": "d66ad7178bc13f633cba8d640514d12ee3023721ca0d3931baa52ae88fb7fa1d"
+    },
+    "compiled": {
+      "path": "services/topology/dist/services/camera-calibrations.service.js",
+      "sha256": "359a8410d9f28bef0101b1883d07efee2104996e1045e0590d99b46855eeee72"
+    }
+  },
+  "ownWholeBefore": "e78a158102a0f67e4b8bfe9b1d2b071eeb991cbdc487c8c4a5dee87f9d018997",
+  "ownWholeAfter": "e78a158102a0f67e4b8bfe9b1d2b071eeb991cbdc487c8c4a5dee87f9d018997",
+  "unchanged": true,
+  "exactCause": "Owned queue-zone fixture saved rules without required alertTypeKey; native saveDraft records both queue rules in legacyAlertRuleIds; native publish refuses edited alert rules without Alert Type. Product validation is correct.",
+  "originalBrowserPublishPayloadCaptured": false,
+  "fullOriginalHTTPBodyClaimed": false,
+  "neededCorrection": "Use native AlertTypesService.create for one owned enabled camera-scoped taxonomy input and map same two rules via native draft save; preserve executed fixture helpers. Save publication request/response status/headers/body before asserting in NEW browser caller.",
+  "P04Replayed": false,
+  "authFlows": 0,
+  "listeners": 0,
+  "ownerWrites": 0,
+  "productSourceBuildEdits": 0,
+  "productBugClaimed": false
+}

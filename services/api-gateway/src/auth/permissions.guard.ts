@@ -333,6 +333,7 @@ export class PermissionsGuard implements CanActivate {
       normalizedMethod === 'POST' &&
       (isMobileOwnerRoute ||
         path === '/api/ws/ticket' ||
+        /^\/api\/lpr\/visit-sessions\/[^/]+\/(?:decision|visitor-log|authority-flag)$/.test(path) ||
         path === '/api/forensics/searches' ||
         path.startsWith('/api/operations-ledger/') ||
         path === '/api/live/hd' ||
