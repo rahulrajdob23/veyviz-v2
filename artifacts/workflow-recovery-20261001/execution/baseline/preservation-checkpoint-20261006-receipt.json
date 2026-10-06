@@ -1,10 +1,10 @@
 {
-  "commit": "f18d845953e25f631da59c1621afcace3524bf67",
+  "commit": "32c6fa2030a1d2e3f1a129f11c4a157a431e66da",
   "ref": "refs/heads/codex/acceptance-evidence-checkpoint-20261005",
-  "previousCheckpoint": "8ede90c82e6a042865569fc6aaa950bf5bc099d0",
+  "previousCheckpoint": "f18d845953e25f631da59c1621afcace3524bf67",
   "candidateHead": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
   "headAndPrimaryIndexUnchanged": true,
-  "selectedPaths": 22299,
+  "selectedPaths": 22680,
   "scannerHeld": [
     {
       "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-clone-copy-2026-10-05T20-13-21.316Z.json",
@@ -37,6 +37,6 @@
       "line": 113
     }
   ],
-  "excludedRuntimePaths": 74584,
+  "excludedRuntimePaths": 74588,
   "pushed": false
 }

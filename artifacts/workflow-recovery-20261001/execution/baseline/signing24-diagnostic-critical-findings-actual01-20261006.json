@@ -1,0 +1,357 @@
+{
+  "schema": 1,
+  "diagnosticOnly": true,
+  "authenticatedCaptureManifest": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/signing24-diagnostic-authenticated-reports-actual01-20261006/authenticated-report-captures.json",
+    "sha256": "335af5e9af611f78b34c873b736b64585a3a1a7ef9d6a546a1933d01b9220cb8"
+  },
+  "extractionHelper": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing24-diagnostic-readonly-extract-20261006.cjs",
+    "sha256": "0ca3e6c9efa037b5a8aa050d2a7f5d02aa1ea5f7cbd838399550232fac6c7fa2"
+  },
+  "findings": [
+    {
+      "key": "redis-publisher-bridge",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:ce151c0ea5816cb3a43db028ded1b2ccc442cb4d6fc9fd3c848975532fb12066",
+      "originalFailedBuildId": "9853f55c-dd86-4b02-b944-0f60e8418e86",
+      "diagnosticBuildId": "c1d7b909-2d22-432d-9f49-0a40cd47a9d9",
+      "nativeScanExitCode": 2,
+      "scanTimestamp": "2026-10-06T09:11:53.253252485Z",
+      "scannerVersion": "0.112.0",
+      "scannerDatabaseBuilt": "2026-10-06T06:32:14Z",
+      "scannerDatabaseArchiveSHA256": "sha256:1535cef8f13c12f3b7cdfc652722bb59d99fab934d0ac80d810a0462466d97cb",
+      "reportGeneration": "1791277949163702",
+      "report": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing24-diagnostic-authenticated-reports-actual01-20261006\\redis-publisher-bridge.vulnerabilities.json",
+        "sha256": "60101be1f4252f39651129bbf7836ccddb798c4630da3f9d15f5f797ed35ca58"
+      },
+      "activeCritical": [
+        {
+          "vulnerability": "GHSA-jqcg-44mw-7w3h",
+          "package": "proxy-addr",
+          "version": "2.0.7",
+          "type": "npm",
+          "purl": "pkg:npm/proxy-addr@2.0.7",
+          "packageKey": "npm/proxy-addr",
+          "fixState": "fixed",
+          "fixVersions": [
+            "2.0.8"
+          ]
+        }
+      ],
+      "ignoredCritical": []
+    },
+    {
+      "key": "recordings-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:4f9d3fe477026729ecfe7b8e352d3bb120025fd521fb781d7fb65dbf2de5146c",
+      "originalFailedBuildId": "add3d68c-8f6a-4408-bf42-d8d20b8cded2",
+      "diagnosticBuildId": "c1d7b909-2d22-432d-9f49-0a40cd47a9d9",
+      "nativeScanExitCode": 2,
+      "scanTimestamp": "2026-10-06T09:13:07.279259224Z",
+      "scannerVersion": "0.112.0",
+      "scannerDatabaseBuilt": "2026-10-06T06:32:14Z",
+      "scannerDatabaseArchiveSHA256": "sha256:1535cef8f13c12f3b7cdfc652722bb59d99fab934d0ac80d810a0462466d97cb",
+      "reportGeneration": "1791277994130931",
+      "report": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing24-diagnostic-authenticated-reports-actual01-20261006\\recordings-service.vulnerabilities.json",
+        "sha256": "666f2c2e7a7d9efaf705bd098f44c2e887f7163739e377d1da137baf06572032"
+      },
+      "activeCritical": [
+        {
+          "vulnerability": "GHSA-jqcg-44mw-7w3h",
+          "package": "proxy-addr",
+          "version": "2.0.7",
+          "type": "npm",
+          "purl": "pkg:npm/proxy-addr@2.0.7",
+          "packageKey": "npm/proxy-addr",
+          "fixState": "fixed",
+          "fixVersions": [
+            "2.0.8"
+          ]
+        }
+      ],
+      "ignoredCritical": []
+    },
+    {
+      "key": "legal-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:2ff3fb734954df16812d33ef61310739d42e70ab863b48802c6c574533c1e2e7",
+      "originalFailedBuildId": "ab61c4ce-a1c9-4ba5-997f-1cd54d8c981a",
+      "diagnosticBuildId": "c1d7b909-2d22-432d-9f49-0a40cd47a9d9",
+      "nativeScanExitCode": 2,
+      "scanTimestamp": "2026-10-06T09:13:37.249924796Z",
+      "scannerVersion": "0.112.0",
+      "scannerDatabaseBuilt": "2026-10-06T06:32:14Z",
+      "scannerDatabaseArchiveSHA256": "sha256:1535cef8f13c12f3b7cdfc652722bb59d99fab934d0ac80d810a0462466d97cb",
+      "reportGeneration": "1791278024046131",
+      "report": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing24-diagnostic-authenticated-reports-actual01-20261006\\legal-service.vulnerabilities.json",
+        "sha256": "e60e61a41a6a9631b3727ffdc9b75cafdfe091ae0ce2cb653c2b6932703b3d6d"
+      },
+      "activeCritical": [
+        {
+          "vulnerability": "GHSA-jqcg-44mw-7w3h",
+          "package": "proxy-addr",
+          "version": "2.0.7",
+          "type": "npm",
+          "purl": "pkg:npm/proxy-addr@2.0.7",
+          "packageKey": "npm/proxy-addr",
+          "fixState": "fixed",
+          "fixVersions": [
+            "2.0.8"
+          ]
+        }
+      ],
+      "ignoredCritical": []
+    }
+  ],
+  "reused14PackagePresence": [
+    {
+      "key": "alerts-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a",
+      "originalSigningBuildId": "76676996-4642-47e7-99cb-af54ef009eb5",
+      "sbom": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\signing-validation\\signing-validator-readback-20261006T072318593Z-13a5382335f646d78f824cb5ed4a9ceb\\alerts-service.76676996-4642-47e7-99cb-af54ef009eb5.image-sbom.cdx.json",
+        "sha256": "4c0acf4180ecd2e4c28f2f05efc23fb4d901cb1b9a917131f6d0b5904509e243"
+      },
+      "originalAuthenticatedScanTimestamp": "2026-10-05T01:55:12.314710867Z",
+      "originalScannerDatabaseBuilt": "2026-10-04T08:11:47Z",
+      "originalScannerDatabaseArchiveSHA256": "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+      "matchingPackages": [],
+      "vulnerabilityReassessmentPerformed": false,
+      "presenceIsNotVulnerabilityProof": true
+    },
+    {
+      "key": "analytics-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:9c0b4929b07a367675656e3f8e07a73186c4182e5b0888137f5bb09e9274a55c",
+      "originalSigningBuildId": "4e5bdc3a-e96d-46a4-b509-3c3de0cb7671",
+      "sbom": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\signing-validation\\signing-validator-readback-20261006T072426534Z-f511edea5e454e1798b04632db232c40\\analytics-service.4e5bdc3a-e96d-46a4-b509-3c3de0cb7671.image-sbom.cdx.json",
+        "sha256": "9b5a9d12491486f8698d453d673f6194991d2f0ecee3b1ed690e5ea45cde76bc"
+      },
+      "originalAuthenticatedScanTimestamp": "2026-10-05T01:55:30.894087655Z",
+      "originalScannerDatabaseBuilt": "2026-10-04T08:11:47Z",
+      "originalScannerDatabaseArchiveSHA256": "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+      "matchingPackages": [
+        {
+          "name": "proxy-addr",
+          "version": "2.0.7",
+          "purl": "pkg:npm/proxy-addr@2.0.7",
+          "packageKey": "npm/proxy-addr",
+          "sameVersionAsDiagnosticCritical": true
+        }
+      ],
+      "vulnerabilityReassessmentPerformed": false,
+      "presenceIsNotVulnerabilityProof": true
+    },
+    {
+      "key": "api-gateway",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+      "originalSigningBuildId": "a630d0e2-939b-418f-a449-49142d9d6e67",
+      "sbom": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\signing-validation\\signing-validator-readback-20261006T072533788Z-76052bbeff72428bacff3cea41cf8aa6\\api-gateway.a630d0e2-939b-418f-a449-49142d9d6e67.image-sbom.cdx.json",
+        "sha256": "a182abb06d6a40939053e504502646e5a0df5e85c349473f01ac95d7d37e79b6"
+      },
+      "originalAuthenticatedScanTimestamp": "2026-10-05T02:06:01.438051676Z",
+      "originalScannerDatabaseBuilt": "2026-10-04T08:11:47Z",
+      "originalScannerDatabaseArchiveSHA256": "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+      "matchingPackages": [
+        {
+          "name": "proxy-addr",
+          "version": "2.0.7",
+          "purl": "pkg:npm/proxy-addr@2.0.7",
+          "packageKey": "npm/proxy-addr",
+          "sameVersionAsDiagnosticCritical": true
+        }
+      ],
+      "vulnerabilityReassessmentPerformed": false,
+      "presenceIsNotVulnerabilityProof": true
+    },
+    {
+      "key": "clamav",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav@sha256:745104894cac4d72b6e60d20f1c3e49eb30ca18a4b2d01fd386d6e7f82bb6ac3",
+      "originalSigningBuildId": "dda05a4e-0c0e-4361-abf0-12f4846c68da",
+      "sbom": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\signing-validation\\signing-validator-readback-20261006T072642515Z-b2d3adaf1b54448992bcc6cd0d73d75d\\clamav.dda05a4e-0c0e-4361-abf0-12f4846c68da.image-sbom.cdx.json",
+        "sha256": "cfb5a840577cb34ade05b21a51dc5df36e45a764eefedf94e55dae39a1e9c820"
+      },
+      "originalAuthenticatedScanTimestamp": "2026-10-05T02:00:39.764278028Z",
+      "originalScannerDatabaseBuilt": "2026-10-04T08:11:47Z",
+      "originalScannerDatabaseArchiveSHA256": "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+      "matchingPackages": [],
+      "vulnerabilityReassessmentPerformed": false,
+      "presenceIsNotVulnerabilityProof": true
+    },
+    {
+      "key": "cloud-processor",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor@sha256:4e9102922ef9ad8a1e7fbf8705a0249161d8737574604e8ea15a6570b607d402",
+      "originalSigningBuildId": "85cc30ea-3fe3-4328-b0f0-d1e82ec2142c",
+      "sbom": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\signing-validation\\signing-validator-readback-20261006T072751573Z-f28cf38204514368947ed2bd18c26d7a\\cloud-processor.85cc30ea-3fe3-4328-b0f0-d1e82ec2142c.image-sbom.cdx.json",
+        "sha256": "f8f0da0b842f0d1219560f0ea3d6b98ec19f37ab193c1abe48c170e927816445"
+      },
+      "originalAuthenticatedScanTimestamp": "2026-10-05T02:02:07.361236596Z",
+      "originalScannerDatabaseBuilt": "2026-10-04T08:11:47Z",
+      "originalScannerDatabaseArchiveSHA256": "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+      "matchingPackages": [],
+      "vulnerabilityReassessmentPerformed": false,
+      "presenceIsNotVulnerabilityProof": true
+    },
+    {
+      "key": "cloud-sdk",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sdk@sha256:fcdcd857e3a785ffe1488152a573b2d5c710385f9851af1ff0a419ae1ff4c4da",
+      "originalSigningBuildId": "b0889391-c4ad-45f0-bdce-bbc229f17da6",
+      "sbom": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\signing-validation\\signing-validator-readback-20261006T072911781Z-5c05e615bec844878ad086fbf47b9a8c\\cloud-sdk.b0889391-c4ad-45f0-bdce-bbc229f17da6.image-sbom.cdx.json",
+        "sha256": "4ac475209db1f615c66596379a794f9c9857bbc036ec30f2735b8d7db8ea317d"
+      },
+      "originalAuthenticatedScanTimestamp": "2026-10-05T02:13:53.337884209Z",
+      "originalScannerDatabaseBuilt": "2026-10-04T08:11:47Z",
+      "originalScannerDatabaseArchiveSHA256": "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+      "matchingPackages": [],
+      "vulnerabilityReassessmentPerformed": false,
+      "presenceIsNotVulnerabilityProof": true
+    },
+    {
+      "key": "cloud-sql-proxy",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy@sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+      "originalSigningBuildId": "df7c115b-4bdd-4d59-a433-8e3294b805a6",
+      "sbom": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\signing-validation\\signing-validator-readback-20261006T073028114Z-3298ea6c1cd54126a95e3ea5f66bf493\\cloud-sql-proxy.df7c115b-4bdd-4d59-a433-8e3294b805a6.image-sbom.cdx.json",
+        "sha256": "d5d7352aac982b4d09cb8914ae563eec154035796bd961524d46c912529af632"
+      },
+      "originalAuthenticatedScanTimestamp": "2026-10-05T02:12:25.479456853Z",
+      "originalScannerDatabaseBuilt": "2026-10-04T08:11:47Z",
+      "originalScannerDatabaseArchiveSHA256": "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+      "matchingPackages": [],
+      "vulnerabilityReassessmentPerformed": false,
+      "presenceIsNotVulnerabilityProof": true
+    },
+    {
+      "key": "coturn",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d",
+      "originalSigningBuildId": "3a3fc0f0-c956-4ee8-9794-bfa981ecc09d",
+      "sbom": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\signing-validation\\signing-validator-readback-20261006T073139454Z-f8798cd882a449d3b6ff9e2c5f67e07d\\coturn.3a3fc0f0-c956-4ee8-9794-bfa981ecc09d.image-sbom.cdx.json",
+        "sha256": "6a6d2cd31deaa70c50460bec28747ef45374b18fa3d8f59c34f18a83b28821ba"
+      },
+      "originalAuthenticatedScanTimestamp": "2026-10-05T02:17:17.002691655Z",
+      "originalScannerDatabaseBuilt": "2026-10-04T08:11:47Z",
+      "originalScannerDatabaseArchiveSHA256": "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+      "matchingPackages": [],
+      "vulnerabilityReassessmentPerformed": false,
+      "presenceIsNotVulnerabilityProof": true
+    },
+    {
+      "key": "device-identity-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:974575df1399620ff258e9628ef3fbef1ed0b8fc39dcf2d64f5d43c86f7b3091",
+      "originalSigningBuildId": "09823090-ec6d-4f80-a2d3-9ef47e160928",
+      "sbom": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\signing-validation\\signing-validator-readback-20261006T073252371Z-6173a1347a464f1eb1cbc618552347b1\\device-identity-service.09823090-ec6d-4f80-a2d3-9ef47e160928.image-sbom.cdx.json",
+        "sha256": "055d406b67e4a96cb1912301b5faa8f5b177dea6ad8f89c537947dda90f1ba79"
+      },
+      "originalAuthenticatedScanTimestamp": "2026-10-05T02:22:13.692699767Z",
+      "originalScannerDatabaseBuilt": "2026-10-04T08:11:47Z",
+      "originalScannerDatabaseArchiveSHA256": "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+      "matchingPackages": [
+        {
+          "name": "proxy-addr",
+          "version": "2.0.7",
+          "purl": "pkg:npm/proxy-addr@2.0.7",
+          "packageKey": "npm/proxy-addr",
+          "sameVersionAsDiagnosticCritical": true
+        }
+      ],
+      "vulnerabilityReassessmentPerformed": false,
+      "presenceIsNotVulnerabilityProof": true
+    },
+    {
+      "key": "forensics-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service@sha256:64c1e48137ff99089fbeda23738a0f4c0ee6df2d77fcb204e47cd29c54476292",
+      "originalSigningBuildId": "afa9c5ed-eca7-4783-a488-d60f1624f682",
+      "sbom": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\signing-validation\\signing-validator-readback-20261006T073410701Z-556beeccc24b49f1b9c20d2cac2869c2\\forensics-service.afa9c5ed-eca7-4783-a488-d60f1624f682.image-sbom.cdx.json",
+        "sha256": "6358388fdcf7c5c2cf2d7b02327ba5c8fa8de8e51ab6a976ce0865b116b53dbc"
+      },
+      "originalAuthenticatedScanTimestamp": "2026-10-05T02:18:45.736257766Z",
+      "originalScannerDatabaseBuilt": "2026-10-04T08:11:47Z",
+      "originalScannerDatabaseArchiveSHA256": "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+      "matchingPackages": [],
+      "vulnerabilityReassessmentPerformed": false,
+      "presenceIsNotVulnerabilityProof": true
+    },
+    {
+      "key": "haproxy",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+      "originalSigningBuildId": "b0d7eb2b-4447-404c-b997-b71f9c363fca",
+      "sbom": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\signing-validation\\signing-validator-readback-20261006T073522871Z-1175b8f0783c459891d39fab7c81d44b\\haproxy.b0d7eb2b-4447-404c-b997-b71f9c363fca.image-sbom.cdx.json",
+        "sha256": "f269e7759b519a3bcbc6da5b40a3458f3a1673ff2f9bfba9525a651d70092ab4"
+      },
+      "originalAuthenticatedScanTimestamp": "2026-10-05T02:27:54.207571895Z",
+      "originalScannerDatabaseBuilt": "2026-10-04T08:11:47Z",
+      "originalScannerDatabaseArchiveSHA256": "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+      "matchingPackages": [],
+      "vulnerabilityReassessmentPerformed": false,
+      "presenceIsNotVulnerabilityProof": true
+    },
+    {
+      "key": "iam-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:49ea5c12e7c68fe5fe590d0b7bf6b114512913949f275aa8bd372c4d325fa93d",
+      "originalSigningBuildId": "45b72ce8-2b79-4dc6-b3b1-969b1fd3e786",
+      "sbom": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\signing-validation\\signing-validator-readback-20261006T073639231Z-e3d06912f86142f288a2fcdfe61ea104\\iam-service.45b72ce8-2b79-4dc6-b3b1-969b1fd3e786.image-sbom.cdx.json",
+        "sha256": "eaa780dba3a7084e68cea19af4b21d56dcb15e50c3114da03b54cc64796316cd"
+      },
+      "originalAuthenticatedScanTimestamp": "2026-10-05T02:28:09.719798665Z",
+      "originalScannerDatabaseBuilt": "2026-10-04T08:11:47Z",
+      "originalScannerDatabaseArchiveSHA256": "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+      "matchingPackages": [
+        {
+          "name": "proxy-addr",
+          "version": "2.0.7",
+          "purl": "pkg:npm/proxy-addr@2.0.7",
+          "packageKey": "npm/proxy-addr",
+          "sameVersionAsDiagnosticCritical": true
+        }
+      ],
+      "vulnerabilityReassessmentPerformed": false,
+      "presenceIsNotVulnerabilityProof": true
+    },
+    {
+      "key": "integration-dispatcher",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher@sha256:11c5a4e130bd187a8fa282dcbbfc926834651db37ace5fdf272c59dcafbf249b",
+      "originalSigningBuildId": "b91402f1-335c-41bc-8ac6-6ac09a669251",
+      "sbom": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\signing-validation\\signing-validator-readback-20261006T073752694Z-8dfcafcbd9754475bf116c9bc24d02e6\\integration-dispatcher.b91402f1-335c-41bc-8ac6-6ac09a669251.image-sbom.cdx.json",
+        "sha256": "35752a96ee05936f221b5d698f23ef9026e9d8b28f4d93298d3a4304399d4239"
+      },
+      "originalAuthenticatedScanTimestamp": "2026-10-05T02:32:59.360222997Z",
+      "originalScannerDatabaseBuilt": "2026-10-04T08:11:47Z",
+      "originalScannerDatabaseArchiveSHA256": "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+      "matchingPackages": [],
+      "vulnerabilityReassessmentPerformed": false,
+      "presenceIsNotVulnerabilityProof": true
+    },
+    {
+      "key": "kubectl",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl@sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89",
+      "originalSigningBuildId": "aaa4af94-e671-4461-b44c-3155af32b30d",
+      "sbom": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\signing-validation\\signing-validator-readback-20261006T073908475Z-2e20e2b111d441acbafde4c7c1d97cab\\kubectl.aaa4af94-e671-4461-b44c-3155af32b30d.image-sbom.cdx.json",
+        "sha256": "8698ac24d0dcae5a848d21fcef7dceab671a0095c0c812c02724c475aa345142"
+      },
+      "originalAuthenticatedScanTimestamp": "2026-10-05T02:33:06.353984971Z",
+      "originalScannerDatabaseBuilt": "2026-10-04T08:11:47Z",
+      "originalScannerDatabaseArchiveSHA256": "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+      "matchingPackages": [],
+      "vulnerabilityReassessmentPerformed": false,
+      "presenceIsNotVulnerabilityProof": true
+    }
+  ],
+  "originalFailureCveIdentityNotEstablishedRetrospectively": true,
+  "newDiagnosticTimeAndDatabasePreserved": true,
+  "noReleaseGateWaiver": true,
+  "releaseAcceptance": false,
+  "remoteCalls": 0,
+  "submissions": 0
+}
