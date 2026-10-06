@@ -1,0 +1,270 @@
+{
+  "kind": "C06-C07-C05-image04-execution-binding",
+  "attempt": "04",
+  "rootReviewRequired": true,
+  "runtimeExecuted": false,
+  "familyAccepted": false,
+  "originalDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C05-root-descriptor-actual03-20261007.json",
+    "sha256": "269dbc354f316d9917d9d05bc39b3844511379615eec715a52d9d9f1672f369a"
+  },
+  "originalAdmission": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-current-reviewed-admission-20261007.json",
+    "sha256": "c60e3abf0814460ecc60cd709b6de5d314225bb867bbe1d6e0668a419924a441"
+  },
+  "sourceOverlays": [
+    {
+      "original": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-identity.cjs",
+      "physicalSHA256": "27c1fbd0ebd07535f5e520fe57afb3a6d134129bb4d7028e8b2a0a93ea5acf0c",
+      "originalCandidateSHA256": "be8fd38dc88fee7f54ebfd2cfc94f4de0014b519a11bb054afd7159f8d76c8b1",
+      "selected": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-identity-selected.cjs",
+      "executedSHA256": "be8fd38dc88fee7f54ebfd2cfc94f4de0014b519a11bb054afd7159f8d76c8b1"
+    },
+    {
+      "original": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-graph-20261006.cjs",
+      "physicalSHA256": "619be9ef065daee77d6f66f5e7f5b6eb1973a265e7e263d82d7b52ce5647bf17",
+      "originalCandidateSHA256": "88de4a69af13fe4293b139b8bbc8336c76057ee52d468e55ea04b1fd0382c9c0",
+      "selected": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-graph.cjs",
+      "executedSHA256": "adf72086ce4941ba8df799bca6c4a63526e6745fed7e73bd55b4d1df625b02fb"
+    },
+    {
+      "original": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-main-20261006.cjs",
+      "physicalSHA256": "28aa735129c5e0b53d2c4d8267c75a1c39611cede7194ca75ab962757cd66e15",
+      "originalCandidateSHA256": "c034925f4858f5ddd4ccb0f2df0149dd5a7d750b6390123b77f2641bcabd947e",
+      "selected": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-main.cjs",
+      "executedSHA256": "09f84d2a14891616be9591fd698a1c1c1ba23c71c8b706128a01316125b3504f"
+    },
+    {
+      "original": "services/api-gateway/src/dto/lpr.dto.ts",
+      "physicalSHA256": "67e83313b7cfd5a7cec71974367811c3448703a765cacace5a33bde74ee917d6",
+      "originalCandidateSHA256": "063a1f11273e1339370cb9ccf6c7b97480d0c13261a1cb4c84a7564e1bc48942",
+      "selected": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-dto-source.ts",
+      "executedSHA256": "063a1f11273e1339370cb9ccf6c7b97480d0c13261a1cb4c84a7564e1bc48942"
+    },
+    {
+      "original": "services/api-gateway/src/dto/lpr.dto.spec.ts",
+      "physicalSHA256": "6cba6822b36187e9d0c210ec68c103759caae2d465a0aa35989759ae8cf4713f",
+      "originalCandidateSHA256": "70a317e51e953f478d0556a2b2e07835252055fadbe5115c58b2391830192558",
+      "selected": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-dto-spec.ts",
+      "executedSHA256": "70a317e51e953f478d0556a2b2e07835252055fadbe5115c58b2391830192558"
+    },
+    {
+      "original": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-effects-20261006.cjs",
+      "physicalSHA256": "999ac6044ab09c08ebb1e6dc0b8dcb2a140f4499355807a15e028b6abcc04376",
+      "originalCandidateSHA256": "f26990996808d6aea795472f3d36a91bf6699510ddb8c5234e209247eaceb545",
+      "selected": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-effects.cjs",
+      "executedSHA256": "f26990996808d6aea795472f3d36a91bf6699510ddb8c5234e209247eaceb545"
+    }
+  ],
+  "files": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-bootstrap.cjs",
+      "sha256": "428c3e7200cb13903ee8ca608faa8581157aa3489dc9b054944a3e5de0c9b29e"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-cold-checks.cjs",
+      "sha256": "a53c478dfc3f25464d64bbebbe8cef1be251f05228849346a2b6281905406f74"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-identity-selected.cjs",
+      "sha256": "be8fd38dc88fee7f54ebfd2cfc94f4de0014b519a11bb054afd7159f8d76c8b1"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-dto-source.ts",
+      "sha256": "063a1f11273e1339370cb9ccf6c7b97480d0c13261a1cb4c84a7564e1bc48942"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-dto-spec.ts",
+      "sha256": "70a317e51e953f478d0556a2b2e07835252055fadbe5115c58b2391830192558"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-effects.cjs",
+      "sha256": "f26990996808d6aea795472f3d36a91bf6699510ddb8c5234e209247eaceb545"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-graph.cjs",
+      "sha256": "adf72086ce4941ba8df799bca6c4a63526e6745fed7e73bd55b4d1df625b02fb"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-role.cjs",
+      "sha256": "bb830702893130294b115b2c9bab05fec2e7f1b60e8668b243bef24f146deb07"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-gateway.cjs",
+      "sha256": "9be49dff96efd47f1b738efb942c456c0d33ecab4ce808a0567afa66609a12b0"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-main.cjs",
+      "sha256": "09f84d2a14891616be9591fd698a1c1c1ba23c71c8b706128a01316125b3504f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-cold.cjs",
+      "sha256": "ad6508e364f320c0fbc598582740b044c8b7d11f0b3c5a0693788dff780cceab"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-wrapper.cjs",
+      "sha256": "88b064afc5850439ce934b91e4edd1ab914b21caf4b1e35793c0e62b16a2d9f8"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-monitor.ps1",
+      "sha256": "4c643aa2cdda3e9669d84e0a2df7e619537db29af7af56574541cd4d31957ee9"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-launcher.ps1",
+      "sha256": "71e683ce602b57776a4573172d7811c7a92e718cbb07aabb0913eef714c5d469"
+    }
+  ],
+  "compiledRequest": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\C06-C07-C05-extracted-binding-20261007-request01.json",
+    "sha256": "4366f94f286f43627176e4b3524d6951d2824bdfdaaac9dde4049df0929eaa0d",
+    "adapter": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\C06-C07-C05-extracted-binding-20261007-adapter01.cjs",
+      "sha256": "b3f5da4c714d7f31b1959f1fbd99ec192cf7a01e7e47977e975bbc28d8e18697"
+    }
+  },
+  "existingAttachmentPins": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C05-native-role-handoff-20261007.cjs",
+      "sha256": "a850e4569fe202e2a597107b3bfb02a26495488c74da441e0200d32696320276"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C07-C05-native-crash-attach-20261007.cjs",
+      "sha256": "eafd8f6d1461d1343e18f1388e17706e1024aa16adbc7583fcb771cbcae69b7a"
+    }
+  ],
+  "sourceTransformations": [
+    {
+      "label": "six-source:artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-identity.cjs",
+      "before": "async function provision({ keycloakBase, webUrl, cleanup, receipt, privateState }) {",
+      "after": "async function provision({ keycloakBase, webUrl, cleanup, receipt, privateState, c06Foreign = false, existingWebSecret }) {"
+    },
+    {
+      "label": "six-source:artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-identity.cjs",
+      "before": "assert.equal(receipt.tenantId, c.selected.tenantId);",
+      "after": "assert.equal(receipt.tenantId, c06Foreign ? c.selected.tenantId + '-c06-foreign' : c.selected.tenantId); if (c06Foreign) assert(typeof existingWebSecret === 'string' && existingWebSecret.length >= 32, 'same native confidential web client secret required');"
+    },
+    {
+      "label": "six-source:artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-identity.cjs",
+      "before": "roles: ['viewer', 'admin']",
+      "after": "roles: c06Foreign ? ['viewer'] : ['viewer', 'admin']"
+    },
+    {
+      "label": "six-source:artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-identity.cjs",
+      "before": "const webSecret = crypto.randomBytes(32).toString('base64url'), representation",
+      "after": "const webSecret = c06Foreign ? existingWebSecret : crypto.randomBytes(32).toString('base64url'), representation"
+    },
+    {
+      "label": "six-source:artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-identity.cjs",
+      "before": "for (const signedRole of ['viewer', 'admin'])",
+      "after": "for (const signedRole of (c06Foreign ? ['viewer'] : ['viewer', 'admin']))"
+    },
+    {
+      "label": "six-source:artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-identity.cjs",
+      "before": "key: 'applying-' + signedRole, realm",
+      "after": "key: c06Foreign ? 'c06-foreign-viewer' : 'applying-' + signedRole, realm"
+    },
+    {
+      "label": "six-source:artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-graph-20261006.cjs",
+      "before": "async function prepare({ receipt, cleanup, guard, privateState, save })",
+      "after": "async function prepare({ receipt, cleanup, guard, privateState, save, freeze })"
+    },
+    {
+      "label": "six-source:artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-graph-20261006.cjs",
+      "before": "  const tls = await require('../applying-human/Applying-human-tls.cjs').start",
+      "after": "  if (process.env.C06_C07_ATTACH === 'approved') await require('./C06-C05-native-role-handoff-20261007.cjs').prepare({ auth, iam, webUrl, cleanup, receipt, privateState, freeze, prefix: process.env.C01_C02_ROOT_PREFIX, save });\n  const tls = await require('../applying-human/Applying-human-tls.cjs').start"
+    },
+    {
+      "label": "six-source:artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-main-20261006.cjs",
+      "before": "const freeze=admit(),chain=process.env.C03_C05_CHAIN,prefix=path.resolve(process.env.C01_C02_ROOT_PREFIX);",
+      "after": "const freeze=admit(),chain=process.env.C03_C05_CHAIN,prefix=path.resolve(process.env.C01_C02_ROOT_PREFIX);assert(!process.env.C06_C07_ATTACH||process.env.C06_C07_ATTACH==='approved');if(process.env.C06_C07_ATTACH==='approved')assert.equal(chain,'C05');"
+    },
+    {
+      "label": "six-source:artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-main-20261006.cjs",
+      "before": ".prepare({receipt,cleanup,guard,privateState:{},save}),{chromium}",
+      "after": ".prepare({receipt,cleanup,guard,privateState:{},save,freeze}),{chromium}"
+    },
+    {
+      "label": "six-source:artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-main-20261006.cjs",
+      "before": "const proof=await require('./C03-C05-native-effects-20261006.cjs').run({graph,session,receipt,guard,save,cleanup,chain});",
+      "after": "const proof=process.env.C06_C07_ATTACH==='approved'?await require('./C06-C05-native-role-handoff-20261007.cjs').runChains({graph,browser,session,receipt,cleanup,guard,save,freeze,prefix}):await require('./C03-C05-native-effects-20261006.cjs').run({graph,session,receipt,guard,save,cleanup,chain});"
+    },
+    {
+      "label": "six-source:services/api-gateway/src/dto/lpr.dto.ts",
+      "before": "  recording: LprMediaPointerSchema.optional(),",
+      "after": "  recording: LprMediaPointerSchema.extend({\n    id: z.string().trim().min(1).max(512).refine(\n      (value) => !/^(?:https?|gs|s3):|[\\\\/]/i.test(value),\n      'Opaque recording id is required',\n    ).optional(),\n  }).optional(),"
+    },
+    {
+      "label": "six-source:services/api-gateway/src/dto/lpr.dto.spec.ts",
+      "before": "describe('LPR DTO contracts', () => {",
+      "after": "describe('LPR DTO contracts', () => {\n  it('preserves an optional opaque recording owner id without accepting a URL as identity', () => {\n    const input = { timestamp: 1_781_222_400_000, camera: { id: 'camera-1' }, agent: { id: 'client-1' }, plate: { text: 'MH12AB1234' }, snapshot: { bucket: 'private-evidence', objectKey: 'tenant-a/frame.jpg' }, recording: { id: 'rec-owner-1', publicUrl: 'https://private.invalid/clip.mp4' } };\n    expect(LprRecognitionIngestSchema.parse(input).recording?.id).toBe('rec-owner-1');\n    for (const id of ['', '  ', 'https://private.invalid/clip.mp4', 'gs:bucket', 'tenant-a/clip.mp4']) expect(LprRecognitionIngestSchema.safeParse({ ...input, recording: { ...input.recording, id } }).success).toBe(false);\n    const { id: _id, ...legacy } = input.recording;\n    expect(LprRecognitionIngestSchema.parse({ ...input, recording: legacy }).recording).toEqual(legacy);\n  });"
+    },
+    {
+      "label": "six-source:artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-effects-20261006.cjs",
+      "before": "assert(indexed);proof.recording.nativeIndex=indexed;",
+      "after": "assert(indexed);assert.equal(indexed.id,recordingId);assert.equal(indexed.tenantId,tenantId);assert.equal(indexed.cameraId,fixture.camera.id);proof.recording.nativeIndex=indexed;proof.recording.opaqueOwnerBeforeRecognition={id:indexed.id,tenantId:indexed.tenantId,cameraId:indexed.cameraId,sha256:sha(JSON.stringify(indexed))};"
+    },
+    {
+      "label": "six-source:artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-effects-20261006.cjs",
+      "before": "recording:{publicUrl:media.retained.clipUrl",
+      "after": "recording:{id:recordingId,publicUrl:media.retained.clipUrl"
+    },
+    {
+      "label": "six-source:artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-effects-20261006.cjs",
+      "before": "sourceField:'supported public LprRecognitionIngestSchema.recording has publicUrl/bucket/objectKey, no opaque id; native materializer requires recording.id/recordingId for owner relation'",
+      "after": "sourceField:'validated optional recording.id is the same native registered recording owner; native materializer retains its opaque id, private owner enforces tenant/camera/media policy'"
+    },
+    {
+      "label": "C06-main-private-proxy",
+      "before": "  assert.deepEqual(await snapshot(), before); out.protectedOwnerSnapshotExact = true;",
+      "after": "  out.privateClipReads=[];\n  for(const row of sessions){\n    guard.assert();const actor=out.actors.find(x=>x.subjectSHA256===sha(row.human.sub));assert(actor);\n    const spec=plan.find(x=>x.discipline==='recordings');assert(spec);\n    const foreign=row.human.realm!==graph.fixture.scope.tenantId,expected=!permission.permitted(spec,actor.nativeSummary)?403:foreign?404:200,route='media/recordings/'+encodeURIComponent(f.recordingId)+'/clip';\n    const response=await checks.request(row.session,graph.http.webUrl,{route});assert.equal(response.status,expected,'C06 actual native private recording proxy');\n    if(expected===200)assert.equal(sha(response.bytes),graph.media.clipSha256);else checks.denyOracle(response,{id:'C06-private-clip',expectedDenial:expected},Object.values(f));\n    out.privateClipReads.push({human:row.human.key,route,recordingId:f.recordingId,expectedStatus:expected,status:response.status,sha256:sha(response.bytes),passed:true});save();\n  }\n  assert.deepEqual(await snapshot(), before); out.protectedOwnerSnapshotExact = true;"
+    },
+    {
+      "label": "Gateway-before-any-native-import",
+      "before": "require('reflect-metadata');",
+      "after": "const image04Packet=require('./C06-C07-C05-image04-bootstrap.cjs').packet();\nconst image04DTO=require(image04Packet.compiledRequest.adapter.path).bindGatewayDTO(image04Packet.compiledRequest.path,image04Packet.compiledRequest.sha256);\nrequire('reflect-metadata');"
+    },
+    {
+      "label": "Gateway-physical-versus-executed-pins",
+      "before": "distSHA:crypto.createHash('sha256').update(fs.readFileSync(dist)).digest('hex')",
+      "after": "distSHA:dist===image04DTO.binding.physicalFilename?image04DTO.binding.executedSHA256:crypto.createHash('sha256').update(fs.readFileSync(dist)).digest('hex'),physicalDistSHA:crypto.createHash('sha256').update(fs.readFileSync(dist)).digest('hex'),selectedNativeSource:dist===image04DTO.binding.physicalFilename?image04DTO.binding.nativeSource:undefined"
+    },
+    {
+      "label": "genuine-selected-identity-before-composition",
+      "before": "try{require('./C01-C02-native-custody-20261006.cjs')",
+      "after": "try{receipt.image04IdentityBinding=require('./C06-C07-C05-image04-bootstrap.cjs').primeIdentity();require('./C01-C02-native-custody-20261006.cjs')"
+    },
+    {
+      "label": "Gateway-entry-external-execution-admission",
+      "before": "assert.equal(freeze.pins[source.replace('/src/','/dist/').replace(/\\.ts$/,'.js')],pins.distSHA,source);",
+      "after": "const dist=source.replace('/src/','/dist/').replace(/\\.ts$/,'.js');assert.equal(freeze.pins[dist],pins.physicalDistSHA,source);if(dist==='services/api-gateway/dist/dto/lpr.dto.js'){assert.equal(pins.distSHA,freeze.image04.compiledDTO.executedSHA256);assert.equal(pins.selectedNativeSource.sha256,freeze.image04.compiledDTO.nativeSource.sha256);}else assert.equal(pins.distSHA,pins.physicalDistSHA,source);"
+    },
+    {
+      "label": "cold-native-main-receipt-and-sealed-session-custody",
+      "before": "storageState:await session.context.storageState()",
+      "after": "image04:{c06:receipt.c06,c07:receipt.c07,sessionCustody:receipt.c06GenuineSessionCustody,sessionPrefix:prefix+'-c06-sessions',mainPrefix:prefix},storageState:await session.context.storageState()"
+    },
+    {
+      "label": "truthful-execution-source-receipt",
+      "before": "webBuildId:freeze.webBuildId},auth:[]",
+      "after": "webBuildId:freeze.webBuildId,image04ExecutionBindings:freeze.image04},auth:[]"
+    },
+    {
+      "label": "independent-existing-cold-plus-C06-C07",
+      "before": "receipt.completed=true;",
+      "after": "assert(input.image04,'image04 independent C06/C07 inputs required');await require('./C06-C07-C05-image04-cold-checks.cjs').run({input,connection,receipt,browser,freeze});receipt.completed=true;"
+    },
+    {
+      "label": "one-coherent-attempt04-wrapper",
+      "before": "assert.equal(d.attempt,'03');assert.equal(d.runtimeDescriptor.prefix,path.join(__dirname,d.chain+'-root-actual03-20261007'));",
+      "after": "assert.equal(d.attempt,'04');assert.equal(d.chain,'C05');assert.equal(d.runtimeDescriptor.prefix,path.join(__dirname,'C06-C07-C05-image04-run01'));assert.equal(d.image04Admission.sha256,process.env.C06_C07_C05_IMAGE04_PACKET_SHA);assert.equal(d.image04Admission.path,path.relative(root,path.join(__dirname,'C06-C07-C05-image04-packet.json')).replaceAll('\\\\','/'));"
+    },
+    {
+      "label": "launcher-exact-attempt04-admission",
+      "before": "$taskLease=Get-Content -LiteralPath $taskDescriptor -Raw | ConvertFrom-Json",
+      "after": "$taskLease=Get-Content -LiteralPath $taskDescriptor -Raw | ConvertFrom-Json\nif($taskLease.attempt -cne '04' -or $taskLease.chain -cne 'C05' -or $taskLease.image04Admission.sha256 -cne $env:C06_C07_C05_IMAGE04_PACKET_SHA){throw 'exact_image04_packet_environment_required'}"
+    }
+  ],
+  "fullNativeC05BodyPreserved": true,
+  "C06PhoneArabicExecuted": false,
+  "proofLayer": "source preparation; no workflow execution"
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "one-exact-Codex-frontend-working-set-trim",
+  "processId": 35924,
+  "exactApplicationIdentityVerified": true,
+  "workingSetBeforeMiB": 1225.0,
+  "workingSetAfterMiB": 54.0,
+  "freeBeforeMiB": 1446.0,
+  "freeAfterMiB": 1358.0,
+  "processStopped": false,
+  "dataDeleted": 0,
+  "settingsChanged": 0,
+  "timestamp": "2026-10-06T23:28:13.0256583Z"
+}

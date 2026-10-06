@@ -1,0 +1,33 @@
+{
+  "kind": "root-upgrade-actual04-before-auth-closure",
+  "sourceReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/keycloak-upgrade-ca6f773e-d46e-4020-a4e8-0d98baf516ed-runtime.json",
+    "sha256": "dffc0a6ecf08cb08f3cd9879aa6d1c306c1a952a03704c921ecfe80a987ee7ea"
+  },
+  "owners": [
+    {
+      "oomKilled": false,
+      "kind": "postgres",
+      "stopped": true,
+      "exitCode": 0,
+      "id": "86e00463acd230850a288a7c09b364097f06069335186b0e389faa273f6e2403"
+    },
+    {
+      "oomKilled": false,
+      "kind": "keycloak",
+      "stopped": true,
+      "exitCode": 1,
+      "id": "c8b92a439e5a85ceb0a55293eb8b0eb400bda55dbf46569ae47633fffceca5d7"
+    }
+  ],
+  "allOwnedStopped": true,
+  "failedAt": "baseline startup DNS",
+  "authFlows": 0,
+  "baselineSnapshotCreated": false,
+  "candidateStarted": false,
+  "existingStoreWrites": 0,
+  "networkRetained": true,
+  "stagingMutations": 0,
+  "familyAccepted": false,
+  "timestamp": "2026-10-06T23:19:04.6715071Z"
+}

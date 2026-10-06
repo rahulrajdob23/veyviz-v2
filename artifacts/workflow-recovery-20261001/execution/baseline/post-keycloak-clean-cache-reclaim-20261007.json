@@ -1,0 +1,12 @@
+{
+  "kind": "post-owned-keycloak-clean-page-cache-reclaim",
+  "reason": "stopped test owners left WSL page cache increased after Java/PG startup",
+  "freeBeforeMiB": 1456.0,
+  "freeAfterMiB": 1446.0,
+  "wslWorkingSetBeforeMiB": 1232.0,
+  "wslWorkingSetAfterMiB": 1254.0,
+  "applicationsStopped": 0,
+  "databaseRestarts": 0,
+  "dataDeleted": 0,
+  "timestamp": "2026-10-06T23:19:49.5548979Z"
+}

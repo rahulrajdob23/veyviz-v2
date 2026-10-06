@@ -1,0 +1,6 @@
+{"completed":false,"stage":"baseline","receipt":"keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-runtime.json","phases":[],"allOwnersStopped":true}
+Exception: E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\keycloak-upgrade-readiness04-root-command-DRAFT-20261007.ps1:23
+Line |
+  23 |  … CODE -ne 0){throw 'actual_upgrade_failed; inspect typed retained-owne …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | actual_upgrade_failed; inspect typed retained-owner receipt before retry

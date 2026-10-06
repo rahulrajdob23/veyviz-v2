@@ -1,0 +1,71 @@
+{
+  "kind": "C06-C07-C05-private-successor-exact-source-constraints01",
+  "runtimeReady": false,
+  "privatePrefix": "C:/secure/veyviz-c06-c07-c05-extracted-binding-20261007-exec01/run01",
+  "sourceOnly": true,
+  "originalGuardsMeasured": {
+    "wrapperReviewedAttempt03PrefixMatches": false,
+    "launcherPrefixDirectoryMatches": false,
+    "monitorPrefixDirectoryMatches": false
+  },
+  "exactNeededDerivatives": [
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C05-root-launch2-20261006.ps1",
+        "sha256": "29ce089890acf163f84789d4a5abf13a4304c5111d2fdaffd4cdf61cd0d63546"
+      },
+      "changes": "Exact private descriptor/prefix/wrapper/monitor admission, retaining all existing headroom/source/lease checks. Current descriptor and prefix must have original cross-feature dirname."
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C03-C05-root-owned-monitor-20261006.ps1",
+        "sha256": "903ba73a5fb49069e1b80e3b15227b1b762f9d5070f61e1190ff15c7a6484268"
+      },
+      "changes": "Exact private successor identities/argv/prefix and execution-source pins in addition to original physical source pins; preserve PID creation-time, PTY, streams, memory, timeout and ACK checks. Lines22/28 hardcode original workspace/three helper identities."
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C03-C05-root-wrapper-20261006.cjs",
+        "sha256": "c4b12b5f878e0c7af2133776e83f1f19eb5e17e36a1d2e4b7117cb5c20649e1f"
+      },
+      "changes": "Exact successor attempt and private prefix; authenticate original physical pins plus selected private helper execution hashes, explicit actual-image DTO binding before Gateway imports. Current validation hardcodes attempt03/prefix; current wrapperSHA is physical __filename."
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C03-C05-reviewed-admission-20261007.cjs",
+        "sha256": "249c0fc295c4cfe855287fd3f9d2950e740cb66788f2d5c7a0a3da11cff576a3"
+      },
+      "changes": "Return separate physical and execution pin planes only after explicit immutable overlay/source/image authentication; retain original1408 source checks, reviews, closure/checkpoint and security."
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C03-C05-native-main-20261006.cjs",
+        "sha256": "28aa735129c5e0b53d2c4d8267c75a1c39611cede7194ca75ab962757cd66e15"
+      },
+      "changes": "Use exact private Gateway/cold child entrypoints; preserve pure Gateway constructor, owner composition, cleanup, supervision. Match physical source/dist separately from selected0084 executed DTO rather than assert physical3788==0084. Pass native final C06/C07 receipts and existing sealed genuine session custody to cold."
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C03-C05-native-cold-20261006.cjs",
+        "sha256": "b78e4b7b553d07be3957cace10d76448dce55ddce0f78ec17b5d939196ad6dd0"
+      },
+      "changes": "Preserve complete existing C05 cold. Add fresh-process DPAPI read of exact C06 sealed three genuine states/lease; repeat same role/tenant/owner/private proxy reads. Authenticate C07 same action/Alert/outbox/projection full final rows against native receipt hashes after crash/replay. Existing reader currently handles only one storageState and C03/C05 paths."
+    }
+  ],
+  "nativeColdInputsAvailable": {
+    "c07FinalRows": "receipt.c07.independentNativeRows and receipt.c07.nativeProjection",
+    "noNewAuthNeeded": true,
+    "c06OwnerObjects": "receipt.c06.ownerObjects",
+    "c06SealedSessions": "receipt.c06GenuineSessionCustody / CurrentUser DPAPI helper read(lease,record), before.states"
+  },
+  "constraint": "Component Module._compile binding is ready, but treating selected cache exports as unchanged full-source admission or spoofing physical file reads would misstate execution custody. No full private successor command emitted.",
+  "effects": {
+    "Docker": 0,
+    "distWrites": 0,
+    "ownerLaunches": 0,
+    "cloud": 0,
+    "sourceWrites": 0,
+    "Git": 0
+  },
+  "familyAccepted": false
+}

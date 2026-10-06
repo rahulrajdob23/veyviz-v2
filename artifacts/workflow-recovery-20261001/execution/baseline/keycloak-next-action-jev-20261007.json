@@ -1,0 +1,28 @@
+{
+  "kind": "focused-next-action-evaluation",
+  "result": {
+    "model": "typesafe/jev-1.13-20260917",
+    "answers": {
+      "next": {
+        "type": "choice",
+        "choice": "diagnosticWhenAdmitted",
+        "probabilities": {
+          "noMatch": 0,
+          "blindUpgradeRetry": 0,
+          "diagnosticWhenAdmitted": 1,
+          "newHarness": 0
+        },
+        "confidence": 0.99
+      }
+    },
+    "usage": {
+      "input_tokens": 771,
+      "output_tokens": 67,
+      "cost": 0.000032382
+    },
+    "id": "gen-dec-1791329242-x9HEfz8Jk5omnm1eBbub",
+    "provider": "TypeSafe"
+  },
+  "notAcceptanceEvidence": true,
+  "notAuthorityToWaiveGates": true
+}

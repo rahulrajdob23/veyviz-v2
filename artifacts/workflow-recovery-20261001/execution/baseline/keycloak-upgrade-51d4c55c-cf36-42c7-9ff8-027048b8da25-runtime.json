@@ -1,0 +1,91 @@
+{
+  "kind": "keycloak-persisted-upgrade-root-runtime",
+  "runId": "51d4c55c-cf36-42c7-9ff8-027048b8da25",
+  "completed": false,
+  "stage": "baseline",
+  "images": {
+    "baseline": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+    "candidate": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+    "postgres": "docker.io/library/postgres@sha256:75adc2a65806c96bc0e59030230bfe3f1c1b0d6d8f8181a8913e2b8b53bdc166"
+  },
+  "limits": {
+    "postgresMiB": 192,
+    "keycloakMiB": 768,
+    "combinedDockerMiB": 960,
+    "javaHeapMiB": 384,
+    "checkerHeapMiB": 128,
+    "startupHostGateMiB": 1728,
+    "runtimeHostFloorMiB": 512,
+    "runtimeVmGateMiB": 1536
+  },
+  "owners": [
+    {
+      "kind": "postgres",
+      "image": "docker.io/library/postgres@sha256:75adc2a65806c96bc0e59030230bfe3f1c1b0d6d8f8181a8913e2b8b53bdc166",
+      "name": "workflow-keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-postgres",
+      "id": "e58096f83d0a377392f0e13afc80f7eadabb2ba2f9909d865aa1ad07d6b9e6e8",
+      "createAttempted": true,
+      "stopped": true
+    },
+    {
+      "kind": "keycloak",
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+      "name": "workflow-keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-baseline",
+      "id": "3f5472cb49cf2b18fa4db3a6c13414f6f3200c35ab99d1f61c365df121672ccf",
+      "createAttempted": true,
+      "stopped": true
+    }
+  ],
+  "phases": [],
+  "cleanup": [
+    {
+      "id": "3f5472cb49cf2b18fa4db3a6c13414f6f3200c35ab99d1f61c365df121672ccf",
+      "kind": "keycloak",
+      "stopped": true,
+      "removed": false
+    },
+    {
+      "id": "e58096f83d0a377392f0e13afc80f7eadabb2ba2f9909d865aa1ad07d6b9e6e8",
+      "kind": "postgres",
+      "stopped": true,
+      "removed": false
+    }
+  ],
+  "writesToExistingStores": 0,
+  "cloudMutations": 0,
+  "stagingAcceptance": false,
+  "packet": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-upgrade-readiness04-packet-20261007.json",
+    "sha256": "6ec697b42402049278a21bf2c46fab08ed5774283417cd7de385eb7a9efdccc7"
+  },
+  "startupHostFreeBytes": 1979858944,
+  "hostFreeBytes": 1855406080,
+  "hostPort": 50927,
+  "privateRuntime": {
+    "path": "C:\\secure\\veyviz-keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-runtime.dpapi",
+    "sha256": "af0e8016595bbf3f9be89603e888f94fc4d3821bfc393d26136eb25ba937bc87",
+    "bytes": 886,
+    "currentUserDPAPI": true,
+    "plaintextFiles": 0
+  },
+  "postgresVerified": {
+    "major": 16,
+    "ssl": "off",
+    "customDeployedDatabaseFlags": []
+  },
+  "postgresDNS": {
+    "alias": "postgres",
+    "ownedNetwork": "workflow-keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25",
+    "nativeResolutionVerified": true
+  },
+  "error": {
+    "name": "Error",
+    "code": "upgrade_baseline_failed",
+    "nativeFailure": null
+  },
+  "network": {
+    "name": "workflow-keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25",
+    "created": true,
+    "retained": true
+  }
+}
