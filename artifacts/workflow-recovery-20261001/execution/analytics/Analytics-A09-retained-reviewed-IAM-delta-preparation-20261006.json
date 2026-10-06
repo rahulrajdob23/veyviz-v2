@@ -1,0 +1,41 @@
+{
+  "kind": "A09-exact-reviewed-IAM-delta-structural-callers",
+  "completed": true,
+  "mechanicallyReady": false,
+  "admitted": false,
+  "review": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-scoped-annotation-root-reviewed-delta-20261006.json",
+    "sha256": "1a92cc56bd9eb6aa223de333a86186bc3ab3c07a83f6335ce228c3ee83ffab5b"
+  },
+  "reusedLPDeltaLayer": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/LP09-LP10-scoped-annotation-build-admission-20261006.cjs",
+    "sha256": "5c3fbe75389242ac2c56600b8b3e2a6b3936c5e1f5c99c5835ab8211c8b9c826"
+  },
+  "helpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-main-20261006.cjs",
+      "sha256": "177c69b379504801bf9528d00ad2dc748f2b47f0314eaebbb3e16b61e4d50b18"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-browser-20261006.cjs",
+      "sha256": "77c6a83149a55fa43684865398f9c46797fc3ed39602722019883246ac70f834"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-private-launch-20261006.cjs",
+      "sha256": "fbebff6547ea7e0116f9b044a12a4b5e68455fc53ef14d3d8516b61356ef7651"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-entry-check-20261006.cjs",
+      "sha256": "f1b72a7cbd36d5875922db5b1603b22e15e3e28ffa77273fed36de153f0a33e8"
+    }
+  ],
+  "finalFreezeHeld": true,
+  "finalCheckpointHeld": true,
+  "latestLPClosurePending": true,
+  "owners": 0,
+  "auth": 0,
+  "grants": 0,
+  "sourceChanges": 0,
+  "builds": 0,
+  "reportRuns": 0
+}

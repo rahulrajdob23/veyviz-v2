@@ -1,0 +1,58 @@
+{
+  "period": {
+    "from": 1790899217470,
+    "to": 1790899227470,
+    "matches": 0
+  },
+  "response": {
+    "scope": {
+      "tenantId": "f06-8c48a3cf",
+      "siteId": "owned-site",
+      "cameraIds": [
+        "owned-camera"
+      ],
+      "from": 1790899217470,
+      "to": 1790899227470
+    },
+    "coverage": "retained_owner_records",
+    "counts": {
+      "matched": 0,
+      "belowThreshold": 0,
+      "indeterminate": 0,
+      "unknownDecision": 0
+    },
+    "profiles": {
+      "capturedAt": "2026-10-05T08:55:14.762Z",
+      "dataThrough": null,
+      "completeness": "complete",
+      "basis": "current_tenant_profile_inventory",
+      "reason": null,
+      "attribution": "tenant_wide",
+      "total": 1
+    },
+    "matches": {
+      "capturedAt": "2026-10-05T08:55:14.762Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "retained_owner_records",
+      "reason": "Retained matches lack a completeness watermark; profile deletion and retention may remove history.",
+      "counts": {
+        "matched": 0,
+        "belowThreshold": 0,
+        "indeterminate": 0,
+        "unknownDecision": 0
+      }
+    },
+    "profileChanges": {
+      "capturedAt": "2026-10-05T08:55:14.762Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "retained_profile_sync_events",
+      "reason": "Retained tenant-wide synchronization events only; stream trimming and projection gaps prevent complete profile mutation history. Upserts combine creates and updates.",
+      "attribution": "tenant_wide",
+      "total": 0,
+      "upserted": 0,
+      "deleted": 0
+    }
+  }
+}

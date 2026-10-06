@@ -1,0 +1,117 @@
+{
+  "kind": "A03-A07-literal-retained-native-main-independent-cold-ready",
+  "mechanicallyReady": true,
+  "runtimeExecuted": false,
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A03-A07-retained-freeze-20261006.json",
+    "sha256": "f9e16a37a7ff9a7bc26e4c7c612c5081605f0506a5f4c2795cecce1c674c44bc"
+  },
+  "custody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A03-A07-retained-custody-20261006.json",
+    "sha256": "d0390041fc2ebb341a9a5c8b95b40b1bf514b331aaad1b5ea5688368e7a5f7ef"
+  },
+  "runPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A03-A07-retained-run-packet-20261006.json",
+    "sha256": "a55ec8b6fc19ade6f1fde71484098f3817de45d56d7f74a73f0be161955aa8a0"
+  },
+  "completedMainProof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-a02-only-actual-2026-10-05T20-33-48.891Z.json",
+    "sha256": "ec279c429cf7ac616895add77bab9b416b3fd8473ed89a78532625bdcf957498"
+  },
+  "lastObservedCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "00b03566efc1f03309e9bdfe56c150b1626535f652a7fff5339662348e8c2975",
+    "bytes": 22454,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "effects": {
+    "readApply": 42,
+    "readRestore": 42,
+    "expectedCodeFlows": 0,
+    "fallbackCodeFlows": 3,
+    "onlyOnActualNativeMissingOrExpiry": true,
+    "signerGeneration": 0,
+    "businessFixtureSeeds": 0,
+    "originalControlledMeasurementEvents": [
+      7,
+      8,
+      9
+    ],
+    "originalFiveVectorsAnd14_4Replayed": false,
+    "ForensicsPublicGETs": 0,
+    "reports": 0
+  },
+  "prefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A03-A07-retained-14-main",
+  "environment": {
+    "ROOT_A02_CANDIDATE_LEASE": "ready",
+    "W06_RUNTIME_GATE": "ready"
+  },
+  "command": "rtk proxy node --max-old-space-size=512 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A03-A07-retained-private-launch-20261006.cjs\" --execute \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A03-A07-retained-freeze-20261006.json\" \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json\" f9e16a37a7ff9a7bc26e4c7c612c5081605f0506a5f4c2795cecce1c674c44bc \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A03-A07-retained-14-main\" --supervised-wrapper-custody \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs\"",
+  "diagnostics": {
+    "original341BytesUnavailable": true,
+    "entryBsonDiagnostic": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-a02-only-cold-entry-diagnostic-20261006.json",
+      "sha256": "10258dc1c1e4530c14a483bf4d460666d618a37017c53099905e55d806337b7d"
+    },
+    "failedChildReceiptAlways": true,
+    "boundedSanitizedStdoutStderr": true,
+    "observedCookieCipherFinally": true
+  },
+  "qualification": "A02 remains historically qualified. No A02 UI replay; A03/A07 actual workflow pending. Three finite original native measurement events only; all five retained business collections/eight current Forensics tables/four policies before/after exact. Reports/A09 remain open.",
+  "zeroEffectGuard": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A03-A07-retained-zero-effect-20261006.json",
+    "sha256": "aaae6dcfcd39e37a3d12315fc8360bff9600aae96ec19a91ff8c617ee12cf8a3"
+  },
+  "currentNativeSessionAdmission": {
+    "valid": true,
+    "sessions": [
+      {
+        "human": "operator",
+        "idleRemainingMs": 565194,
+        "absoluteRemainingMs": 20109738,
+        "accessExpired": true,
+        "nativeRefreshSupported": true,
+        "codeFlows": 0
+      },
+      {
+        "human": "viewer",
+        "idleRemainingMs": 567753,
+        "absoluteRemainingMs": 20111710,
+        "accessExpired": true,
+        "nativeRefreshSupported": true,
+        "codeFlows": 0
+      },
+      {
+        "human": "foreign",
+        "idleRemainingMs": 568289,
+        "absoluteRemainingMs": 20112715,
+        "accessExpired": true,
+        "nativeRefreshSupported": true,
+        "codeFlows": 0
+      }
+    ],
+    "newCodeFlows": 0
+  },
+  "deltaCheck": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-cold-refresh-delta-check-20261006.json",
+    "sha256": "bdee848b2b2b72ba9b729cb4967a4a144ac7d1ab107b94558c7aef8d65f80b8c"
+  },
+  "actualVerifierReason": {
+    "pendingRuntime": true,
+    "priorReceiptDidNotRetainReason": true,
+    "classifiedAtNativeKeycloakBeforeRefresh": true
+  },
+  "nativeOrder": "Actual retained access verifier reason before refresh; token_expired only -> legal/me sequential real contexts -> signature/issuer/audience/subject/kid/future expiry -> strict encrypted seal -> independent cold sequential latest cookie bundle.",
+  "literalA03": "Actual camera→floor→site→Allsites; native enabled floor-filter requests/rows; versions2/1 excludingold11/disabled99; native custom taxonomy2detections1incident; operator/viewer main+independentcold andforeign403.",
+  "literalA07": "Known applied source withnoevents vsabsentconfiguration/unknowncamera; controlled stale7 → actual Analyticsownerstop→browserreload unavailable→same-port reconnect stale/data-through → native cache reset nozero → actual fresh27 → explicit observed0; independentcold operator/viewer0+timestamp/raweventIDs7/8/9. Physical stream/device not claimed.",
+  "nativeReadAdmission": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A03-A07-current-retained-read-admission-03-20261006.json",
+    "sha256": "d44bef68bf8dffcfad80318d1b0ce404bc2f656caf44d9baca5eba76c2a1aa61"
+  }
+}

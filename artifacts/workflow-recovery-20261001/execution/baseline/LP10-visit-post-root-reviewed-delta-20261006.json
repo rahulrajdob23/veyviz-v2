@@ -1,0 +1,94 @@
+{
+  "kind": "LP10-root-reviewed-scoped-native-visit-post-delta",
+  "at": "2026-10-06T01:21:20.603Z",
+  "completed": true,
+  "changes": [
+    {
+      "path": "services/api-gateway/src/auth/permissions.guard.ts",
+      "beforeSha256": "a00aa763c34bb42ed60aa62507a61942a11e55f3f71e8d48aec2f19b2b3cd4d3",
+      "afterSha256": "558eddbf86a009c50e9eee0a0b82031462ffb1c9eebf9e007589129645ea3383",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-visit-post-before-permissions.guard.ts",
+        "sha256": "a00aa763c34bb42ed60aa62507a61942a11e55f3f71e8d48aec2f19b2b3cd4d3"
+      }
+    },
+    {
+      "path": "services/api-gateway/src/auth/permissions.guard.spec.ts",
+      "beforeSha256": "6a3bb1c75d1f342cdc5e73a25a2595e9670e19764c4d15dddbfeadd7fa6ef65c",
+      "afterSha256": "8215ba54d8ef99c0c660e30156a96ddf6ebbb0d65fcdf579597e36ef99f60103",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-visit-post-before-permissions.guard.spec.ts",
+        "sha256": "6a3bb1c75d1f342cdc5e73a25a2595e9670e19764c4d15dddbfeadd7fa6ef65c"
+      }
+    },
+    {
+      "path": "services/api-gateway/dist/auth/permissions.guard.js",
+      "beforeSha256": "ffe7bad31a67575c525dcd134fefe37c71290000f5b5ccbedd5935baf1e851a2",
+      "afterSha256": "34623570e7c586335acaadc59e9f3021a7354c710c4bb6c08ec940bd4b16b1f3",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-visit-post-before-permissions.guard.js",
+        "sha256": "ffe7bad31a67575c525dcd134fefe37c71290000f5b5ccbedd5935baf1e851a2"
+      }
+    }
+  ],
+  "sourcePins": {
+    "services/api-gateway/src/auth/permissions.guard.ts": "558eddbf86a009c50e9eee0a0b82031462ffb1c9eebf9e007589129645ea3383",
+    "services/api-gateway/src/auth/permissions.guard.spec.ts": "8215ba54d8ef99c0c660e30156a96ddf6ebbb0d65fcdf579597e36ef99f60103"
+  },
+  "compiledGatewayPins": {
+    "services/api-gateway/dist/auth/permissions.guard.js": "34623570e7c586335acaadc59e9f3021a7354c710c4bb6c08ec940bd4b16b1f3"
+  },
+  "unchangedPins": {
+    "services/api-gateway/src/ws/realtime-ws.service.ts": "5253179451f34998e897dcad14f2239cd3156d2f227327b8e7c9b380ea218640",
+    "services/api-gateway/src/ws/realtime-ws.service.spec.ts": "82cbcfe809a698752009ee438c8df626c7c617d6c5d9e69b9a45eae3c57c994b",
+    "apps/web/store/alertsStream.ts": "2aadaab8e54fc537b1d60399898ed73711186040f75b559ceb02746a818d918c",
+    "apps/web/hooks/use-mock-data.ts": "efd206febc3e42963f956e6f71088a2a5f8ee262ba6f6e4f07937d9df1918d83",
+    "apps/web/components/alerts/incident-event-history.tsx": "848e68bf942d0a3490c77b0a9038e4a5e650f17332afcc1c81869e75e8bd235a",
+    "apps/web/app/[locale]/alerts/page.tsx": "2c7ad39db7894db177fc014111de4f93781c6cbb0844dacbf6d4b5d4ca265fc6",
+    "apps/web/components/dashboard/hub-dashboard.tsx": "4a77e29968108552affb61a9893b8feb9abaac097b7351d897d4d17126efa069",
+    "apps/web/i18n/messages/en.json": "af8bc069c6574e8d88f3c5b2b148a63c7ee3a5898fecb814b10b467b1afc66f2",
+    "apps/web/i18n/messages/ar.json": "e826f7a171b6349d683f744bcfb644d91d8da0f781c1ae325ee70e729411da99",
+    "apps/web/.next/BUILD_ID": "741c5474cb89a7f13a02bde31fe22f372bb02bd44e708e773bdcf534f150ab1d",
+    "apps/web/.next/required-server-files.json": "7b88402256ce03eb3be5ae0afcc725d7e2a3c448b6d6b5eb5bb23313a925e134",
+    "apps/web/.next/server/edge-runtime-webpack.js": "1d4d9adefed01f14d2dd914ce5cb743cde6990ace1cd5e3a447a3aae554655ff",
+    "apps/web/.next/server/middleware-manifest.json": "2eb6d17877b03bbaf145241c0eb8d537c9afe1e6d471e7c2475fb18ebfe42f41",
+    "apps/web/.next/server/middleware.js": "472734c2f3fc5f14405ac0b655405283203270705a9558373b5ec876918e555c",
+    "services/api-gateway/dist/ws/realtime-ws.service.js": "9f4e33911b275950a00f60ba7c2add4a560cafe415333340890581359642e1ea",
+    "services/forensics/src/services/forensics.store.ts": "f5867bf323198b209061213e1398774ae9d59fe81a637470124d736fe1579530",
+    "services/forensics/dist/services/forensics.store.js": "148b95ce887db17499e4b1841459b90235e6f668efb066e129271215c0471f4d",
+    "services/api-gateway/src/api/iam/iam.controller.ts": "d799270e3a71599cb0a3f0a2c025a26507e49d10aa80723cc6edb281ad7884de",
+    "services/api-gateway/src/api/iam/iam.controller.spec.ts": "e021cfeba265322dd51dda70f5a553c7df412b76ec044e6a3cb8b0b73739dc8d",
+    "services/api-gateway/dist/api/iam/iam.controller.js": "dd29fe13130ae8e8de11dfeb5e06a98cae867f29a48474228c7cda9baba8278a"
+  },
+  "priorReview": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-scoped-annotation-root-reviewed-delta-20261006.json",
+    "sha256": "1a92cc56bd9eb6aa223de333a86186bc3ab3c07a83f6335ce228c3ee83ffab5b"
+  },
+  "test": {
+    "exitCode": 0,
+    "suites": 2,
+    "tests": 165,
+    "log": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-visit-post-focused-after-1024-20261006.log",
+      "sha256": "57373ad63bfc56d47417179b3dc4d01eceaa3ec9846fe4eb9326c92fa106ee64"
+    }
+  },
+  "build": {
+    "exitCode": 0,
+    "command": "pnpm --filter @veyviz/api-gateway run build",
+    "heapMiB": 1024,
+    "log": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-visit-post-gateway-build-20261006.log",
+      "sha256": "e2d10315cd1faced182e3dcff579faff9a4155f6a47554a85724030c5aaaebe2"
+    }
+  },
+  "compiledClassifier": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP10-scoped-post-native-classifier-check-2026-10-06T01-20-55.975Z.json",
+    "sha256": "541627cfb3297521fb69a8a11fa6733d8602ce2e62fad59384c4ab6247137b9d",
+    "positiveRoutes": 3,
+    "negativeRoutes": 6
+  },
+  "boundary": "Only exact three reviewed guard pins admitted; downstream native tenant/camera filtering remains required. No grant expansion.",
+  "familyAccepted": false,
+  "connectedRetryRequired": true
+}

@@ -1,0 +1,61 @@
+{
+  "kind": "D21-failed-dependency-entry-readonly-cleanup",
+  "at": "2026-10-06T00:28:29.031Z",
+  "completed": true,
+  "failedMain": {
+    "artifact": "artifacts\\workflow-recovery-20261001\\execution\\applying-human\\Applying-human-D21-corrected-main-2026-10-06T00-22-56.017Z.json",
+    "sha256": "af13da83312428b8dc97434db2374a4e8e7e3a6317686d4086732f3fa17f76cb",
+    "cleanupPassed": 8
+  },
+  "nativeMongoNamespaces": [
+    {
+      "name": "workflow_d21_c2c0d68b02724f31826b5596b20da696",
+      "present": false,
+      "materializedBeforeFailure": false,
+      "dropClaimed": false
+    },
+    {
+      "name": "workflow_d21_c2c0d68b02724f31826b5596b20da696_telemetry",
+      "present": false,
+      "materializedBeforeFailure": false,
+      "dropClaimed": false
+    }
+  ],
+  "containers": [
+    {
+      "container": "workflow-d21-1e14f4248fd243e596de98379ca476ac",
+      "id": "f8ee052b7e1625ca4cb7baaa5aa6f5d899b633a734649357e7af13b858cc2d63",
+      "running": false,
+      "status": "exited"
+    },
+    {
+      "container": "workflow-w06-keycloak-26ad8a14",
+      "id": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+      "running": false,
+      "status": "exited"
+    }
+  ],
+  "newRealmCreated": false,
+  "noNewRealmBasis": "actual failure before Keycloak.start; auth array empty; Keycloak setup/realm receipt absent; current preserved Keycloak natively inspected stopped; no live realm query claimed",
+  "authenticationFlows": 0,
+  "listeners": 0,
+  "ownerWrites": 0,
+  "originalsAfter": [
+    {
+      "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+      "sha256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+      "sha256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+      "sha256": "b7406bd3a3ffd9e5fbd1508a136c453071e97958eff2ff4c6d8b7c621d6cd73f",
+      "unchanged": true
+    }
+  ],
+  "originalCleanupReceiptChanged": false
+}

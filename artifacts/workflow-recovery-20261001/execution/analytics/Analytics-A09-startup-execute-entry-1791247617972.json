@@ -1,0 +1,50 @@
+{
+  "kind": "A09-actual-execute-argv-before-supervision",
+  "completed": true,
+  "actualExecuteArguments": [
+    "--execute",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-startup-freeze-20261006.json",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json",
+    "9d886e26473a8d8b7bbe8befdcfc39cb918c3c6f6c68482076a428f8c098a470",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A09-startup-02-main",
+    "--supervised-wrapper-custody",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs",
+    "--entry-before-effects"
+  ],
+  "nativeIAM": {
+    "path": "services/api-gateway/dist/api/iam/iam.controller.js",
+    "beforeSha256": "742281ce99cb1f4f67a102976f8ad9e947d6a3749bb09a5803500461d8bfe670",
+    "currentSha256": "dd29fe13130ae8e8de11dfeb5e06a98cae867f29a48474228c7cda9baba8278a",
+    "review": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-scoped-annotation-root-reviewed-delta-20261006.json",
+      "sha256": "1a92cc56bd9eb6aa223de333a86186bc3ab3c07a83f6335ce228c3ee83ffab5b"
+    }
+  },
+  "descriptor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-startup-runtime-descriptor-20261006.json",
+    "sha256": "ab1fd39518c68a070cb716f7c387eb5964078781f13535c570ccf46beb623b77"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-startup-freeze-20261006.json",
+    "sha256": "9d886e26473a8d8b7bbe8befdcfc39cb918c3c6f6c68482076a428f8c098a470"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "41593ecbb89590f18c54e00db82b3e80808e0f91d572f123558eac5e7f3b984f",
+    "bytes": 24006,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "supervisionRequests": 0,
+  "owners": 0,
+  "auth": 0,
+  "grants": 0,
+  "reportRuns": 0,
+  "fixtureWrites": 0,
+  "privateValuesEmitted": false
+}

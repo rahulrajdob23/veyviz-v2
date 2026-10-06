@@ -1,0 +1,10 @@
+{
+  "responses": [
+    {
+      "human": "operator",
+      "method": "GET",
+      "route": "legal/me",
+      "status": 200
+    }
+  ]
+}

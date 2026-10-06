@@ -1,0 +1,48 @@
+Alert Notifications
+Watchlist
+Analytics
+LPR
+Recordings
+Forensics
+Site Topology
+System Settings
+Sign out
+Dashboard
+All sites
+English
+C
+
+Current tenant policy inventory: 4
+
+Loading visit totals…
+VISITS IN SELECTED TIME RANGE
+…
+All matches for the selected camera (if set); excludes plate search, policy and page filters.
+MONITORED VISITS ON THIS PAGE
+…
+ALLOWED VISITS ON THIS PAGE
+…
+RESTRICTED VISITS ON THIS PAGE
+…
+Active policies on this page: …
+OPEN VISITS ON THIS PAGE
+…
+Exited on this page: … • Avg dwell in range …
+All
+Monitored
+Allowed
+Restricted
+No special policy
+Refresh
+Filters
+Export
+View
+LPR visit ledger
+
+Entry evidence leads by default. Exit evidence, recordings, and passenger logs stay attached to the same vehicle visit.
+
+Loading visit sessions…
+ROWS
+20
+Previous
+Next

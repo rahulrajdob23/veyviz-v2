@@ -1,0 +1,1 @@
+{"completed":true,"checks":10,"cases":[{"name":"neither","count":0},{"name":"queue-only","count":1},{"name":"crowd-only","count":1},{"name":"both","count":2}],"resourcesClosed":true}

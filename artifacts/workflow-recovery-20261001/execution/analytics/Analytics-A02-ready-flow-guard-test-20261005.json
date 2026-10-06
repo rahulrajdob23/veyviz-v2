@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "negativeGuards": 11,
+  "orderedStages": 8,
+  "applicationIdleGraceRegression": true,
+  "ownerStarts": 0,
+  "nativeQueries": 0,
+  "codeFlows": 0,
+  "permissionEffects": 0
+}

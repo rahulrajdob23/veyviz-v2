@@ -1,0 +1,7 @@
+{"type":"c04_supervision_requested","pid":13192,"parentPid":17316,"ownersStarted":0,"humanCodeFlows":0}
+{"type":"c04_native_started","pid":13192,"hostFreeMiB":2410,"businessEffects":0,"codeFlows":0}
+[Nest] 13192  - 05/10/2026, 9:57:48 pm     LOG [WatchlistStore] Watchlist Redis connected (redis://127.0.0.1:51471/15)
+[Nest] 13192  - 05/10/2026, 9:57:48 pm    WARN [StorageService] GCS_PROJECT_ID not set; falling back to default credentials
+[Nest] 13192  - 05/10/2026, 9:57:48 pm    WARN [StorageService] Google Cloud Storage credentials/ADC not configured; storage disabled.
+{"status":"failed","main":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-df47-409c-91fe-4acc330295d4-sandbox-replacement-tail-hash-domain-main.json","checks":10,"resourcesClosed":true,"acceptance":false,"error":{"code":null,"message":"","locations":[]}}
+{"type":"c04_native_final","completed":false,"nativeExit":1,"resourcesClosed":true,"familyAccepted":false,"codeFlows":0,"newIamGrants":0,"newSecurityIdentities":0,"signingKeys":0,"status":"failed","main":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-df47-409c-91fe-4acc330295d4-sandbox-replacement-tail-hash-domain-main.json","error":{"code":null,"message":"","locations":[]}}

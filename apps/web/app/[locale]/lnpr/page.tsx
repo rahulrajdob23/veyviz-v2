@@ -1992,6 +1992,15 @@ export default function LnprPage() {
   return (
     <MenuRouteGate menuId="lnpr">
       <div className="flex min-h-full flex-col gap-4 overflow-x-hidden pb-6">
+        {canReadPolicies && (
+          <p role="status" data-testid="lpr-policy-inventory" className="text-muted-foreground text-sm">
+            {policy.error
+              ? t('dashboard.policyInventory.unavailable')
+              : policy.loading || policy.lastSuccessfulAt === null
+                ? t('dashboard.policyInventory.loading')
+                : t('dashboard.policyInventory.count', { count: policy.policy.policies.length })}
+          </p>
+        )}
         <LprDashboard
           camerasLoading={camerasLoading}
           lprCameras={lprCameras}
@@ -3108,6 +3117,8 @@ function LprVisitInspector({
   const t = useTranslations('lnpr') as TranslationFn;
   const durationLabels = useDurationLabels(t);
   const decisionDialogRef = React.useRef<HTMLDivElement>(null);
+  const decisionReturnFocusRef = React.useRef<HTMLButtonElement | null>(null);
+  const decisionSheetRef = React.useRef<HTMLDivElement>(null);
   const [decisionConfirmation, setDecisionConfirmation] = React.useState<{
     visitId: string;
     decision: LprVisitDecisionValue;
@@ -3193,6 +3204,7 @@ function LprVisitInspector({
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
+          ref={decisionSheetRef}
           side={isRtl ? 'left' : 'right'}
           className="border-border bg-background text-foreground w-full overflow-y-auto p-0 sm:max-w-xl dark:border-[#1e2d3e] dark:bg-[#0d1117] dark:text-slate-100"
         >
@@ -3616,7 +3628,8 @@ function LprVisitInspector({
                               'h-auto min-h-11 whitespace-normal px-3 py-2',
                             )}
                             aria-busy={visitDecisionPending === decision}
-                            onClick={() =>
+                            onClick={(event) => {
+                              decisionReturnFocusRef.current = event.currentTarget;
                               setDecisionConfirmation({
                                 visitId: selectedVisit.id,
                                 decision,
@@ -3630,8 +3643,8 @@ function LprVisitInspector({
                                       selectedVisit.latestVisitDecision?.approvalNote ||
                                       ''
                                     : '',
-                              })
-                            }
+                              });
+                            }}
                             disabled={
                               !canAnnotate ||
                               decisionUnavailable ||
@@ -3921,7 +3934,19 @@ function LprVisitInspector({
         }}
       >
         {decisionConfirmation && selectedVisit?.id === decisionConfirmation.visitId && (
-          <DialogContent ref={decisionDialogRef} className="max-w-lg">
+          <DialogContent
+            ref={decisionDialogRef}
+            className="max-w-lg"
+            onCloseAutoFocus={(event) => {
+              if (!open) return;
+              const trigger = decisionReturnFocusRef.current;
+              const target = trigger?.isConnected && !trigger.disabled ? trigger : decisionSheetRef.current;
+              if (target?.isConnected) {
+                event.preventDefault();
+                target.focus();
+              }
+            }}
+          >
             <DialogHeader>
               <DialogTitle>{t('inspector.decisionDialog.title')}</DialogTitle>
               <DialogDescription>{t('inspector.decisionDialog.description')}</DialogDescription>

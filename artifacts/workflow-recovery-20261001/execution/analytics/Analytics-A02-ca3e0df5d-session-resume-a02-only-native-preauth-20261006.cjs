@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict'),effects=require('./Analytics-golden-connected-execute-20261005.cjs');
+async function run({authorization,humans,measurement,owners,cleanup,receipt}){
+ const {dataset:d}=effects.admit(authorization),r=require('../ai-sync/runtime.cjs'),load=(file)=>r.product('api-gateway',file+'.js');
+ const resolver=new(load('auth/permissions-resolver.service').PermissionsResolverService)(),analytics=new(load('api/analytics/analytics.service').AnalyticsService)(resolver),lpr=new(load('api/lpr/lpr-authority-routing.service').LprAuthorityRoutingService)(resolver),controller=new(load('api/analytics/analytics.controller').AnalyticsController)(analytics,lpr),cameras=new(load('api/cameras/cameras.service').CamerasService)();
+ for(const service of [resolver,analytics,lpr,cameras])cleanup.push(async()=>{for(const value of Object.values(service))if(value&&typeof value.send==='function'&&typeof value.close==='function')await value.close();});
+ const human=humans.find(row=>row.key==='operator');assert(human?.sub);const user={sub:human.sub,principalType:'user',roles:['viewer'],tenantId:d.scope.tenantId},req={user,ip:'127.0.0.1'},camera=d.topology.newCameras[0].id,t=d.scope.tenantId,from=String(measurement.from),to=String(measurement.to),checks=[];
+ const record=(route,value)=>{assert(value&&typeof value==='object','actual_native_DTO_required:'+route);checks.push({route,passed:true,bytes:Buffer.byteLength(JSON.stringify(value)),sha256:effects.digest(value),actualNativeOwner:true,genuineHumanApiProof:false});return value;};
+ const registry=record('cameras/registry',await cameras.registry(t,user)),rows=Array.isArray(registry)?registry:registry.items??registry.data;assert(Array.isArray(rows));for(const row of d.topology.newCameras)assert(rows.some(actual=>actual.id===row.id),'fixed_Analytics_registry_membership');
+ const stats=record('AnalyticsController -> LprAuthorityRoutingService -> lpr.lnpr_stats',await controller.getLnprStats(t,req,camera,undefined,from,to));assert(Number.isFinite(stats.totalDetections));
+ record('AnalyticsController -> native LPR visit sessions',await controller.getLprVisitSessions(t,req,camera,undefined,undefined,from,to,'1','20'));
+ record('AnalyticsController -> native LPR visit summary',await controller.getLprVisitSummary(t,req,camera,undefined,from,to));
+ const cameraFacts=record('AnalyticsController -> native camera measured DTO',await controller.getCameraAnalytics(t,camera,req));assert(Array.isArray(cameraFacts.livePerimeters));for(const expected of measurement.oracle){const row=cameraFacts.livePerimeters.find(r=>r.id===expected.perimeterId);if(expected.perimeterId.includes(camera)){assert(row);assert.equal(row.lastUpdated,expected.observedAt);}}
+ const siteFacts=record('AnalyticsController -> native topology/version-scoped operator facts',await controller.getOperatorFacts(t,req,d.scope.siteId));assert(Array.isArray(siteFacts.areas));assert(siteFacts.areas.some(r=>r.scope.id===d.measurements[0].geometryId));assert(!siteFacts.areas.some(r=>r.scope.id===d.topology.missingSourceArea));
+ const result={passed:true,queries:checks.length,checks,codeFlows:0,sharedPermissionCycle:true,originalLegacy23Replayed:false,sourceCommit:'ca3e0df5d75328ddda6256c5b43eadce64235e09',webBuildId:'25-KQoerk6D8KNRBwhJ48',A09ForensicsReads:0};receipt.nativeReadAdmission=result;return result;
+}
+module.exports={run};

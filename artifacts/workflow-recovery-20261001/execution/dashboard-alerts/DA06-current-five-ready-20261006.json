@@ -1,0 +1,57 @@
+{
+  "at": "2026-10-05T22:37:38.002Z",
+  "kind": "DA06-current-five-finite-delta-admission",
+  "effects": 0,
+  "auth": 0,
+  "syntaxPassed": true,
+  "noUndefPassed": true,
+  "buildPinsVerified": 15,
+  "rootBuildReview": {
+    "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-root-build-review-20261006.json",
+    "sha256": "fc4ba5ffbdfc4004b158d884744826aaca49e56bd158879b7d78e491afca6c40",
+    "webBuildId": "BedWPyjoqJIuoe6eJa7zJ"
+  },
+  "helperPins": {
+    "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-native-main.cjs": "e3b0c7bf5397ad34627e2bfa65ab74b3af4293913f2727eefa2a89c4e5900193",
+    "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-browser-native.cjs": "463d47545a85ca2fc1693f0e06a987f6be3ec1f05e5e7d0ec025ce359d9f84b1",
+    "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-native-cold.cjs": "7054d7f1e88963fe73c5c426317126ef689f080eff7f85aa99f82c4cba6e075f",
+    "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-gateway-native.cjs": "f9c83cf5dcdec9bc252fdce955a9a9e8ee4208a2f7445e8396e0c8ab299be64f",
+    "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-alerts-native.cjs": "89a8db3c7af512c0d3732b0670897823f2796b5efbcd32942482f5f54fa49e9d"
+  },
+  "resourceAdmission": {
+    "passed": false,
+    "hostFreeMiB": 1315.3515625,
+    "minimumMiB": 1800,
+    "observedAt": "2026-10-05T22:36:42.106Z",
+    "watchers": [
+      {
+        "pid": 9380,
+        "parent": 7120,
+        "watch": true,
+        "rssMiB": 4.1
+      },
+      {
+        "pid": 16480,
+        "parent": 9380,
+        "watch": true,
+        "rssMiB": 1359.3
+      }
+    ]
+  },
+  "input": {
+    "original3ByteExactRequired": true,
+    "liveSuffix4": true,
+    "offlineSuffix5": true,
+    "nativeProducer": "compiled Alerts AppService.create synthetic immutable inputs",
+    "expectedDetections": 5,
+    "expectedIncidents": 1,
+    "noDuplicateCreate": true,
+    "duplicateNativePublisherOnly": true,
+    "machineTLSClaim": false
+  },
+  "coldExpectedIds": 5,
+  "selectedIdSource": "actual native selected incident-detail response and visible history count",
+  "resume": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-native-main-2026-10-05T21-52-37.986Z.json",
+  "cloneReceipt": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-clone-copy-2026-10-05T20-13-21.316Z.json",
+  "manifest": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-retained-fixture-manifest-20261006.json"
+}
