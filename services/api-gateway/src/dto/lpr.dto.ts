@@ -227,7 +227,12 @@ export const LprRecognitionIngestSchema = z.object({
       'A publicUrl or bucket and objectKey are required',
     ),
   bbox: LprRecognitionBboxSchema,
-  recording: LprMediaPointerSchema.optional(),
+  recording: LprMediaPointerSchema.extend({
+    id: z.string().trim().min(1).max(512).refine(
+      (value) => !/^(?:https?|gs|s3):|[\\/]/i.test(value),
+      'Opaque recording id is required',
+    ).optional(),
+  }).optional(),
 });
 
 export type LprRecognitionIngestInput = z.infer<
