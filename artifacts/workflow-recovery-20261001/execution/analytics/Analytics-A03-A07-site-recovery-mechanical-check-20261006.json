@@ -1,0 +1,38 @@
+{
+  "kind": "A03-A07-site-recovery-mechanical-check",
+  "completed": true,
+  "fourLeafSyntaxNoUndef": true,
+  "A07SitePickerCoverage": [
+    "initial goto",
+    "owner stopped reload",
+    "owner reconnect reload",
+    "fresh 27 reload",
+    "explicit 0 reload",
+    "independent cold goto"
+  ],
+  "retainedNativeDirectoryDTO": [
+    "stores",
+    "passages",
+    "perimeters"
+  ],
+  "nativeDirectoryAgentIdBrowserRequest": true,
+  "finiteEvents": [
+    7,
+    8,
+    9
+  ],
+  "prefix17EventsAbsent": true,
+  "restoration": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-native-floor17-recovery-1791238212018.json",
+    "sha256": "d1a9b88a0ec413ca5822fe02c30c77497c8eb79d2aba3a72d3bc38a7141ac423"
+  },
+  "custody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-native-floor17-recovery-custody-1791238375040.json",
+    "sha256": "b663ff2f64c4df44131285989e97ac2c2af6c290681e6b913c952751e97a5146"
+  },
+  "protectedCheckpointSHA256": "1db11063f12de18ce8e120760b9ee3a20c04c9601434700fbaaa3a376b54d691",
+  "readySHA256": "3e39c6e2cd37cc08fdfe00d53a65c67015c374ea738cbf3ab6b8d01377ae76ed",
+  "runtimeExecuted": false,
+  "productChanges": 0,
+  "buildAdmissionPending": true
+}

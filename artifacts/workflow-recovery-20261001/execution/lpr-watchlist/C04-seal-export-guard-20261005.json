@@ -1,0 +1,12 @@
+{
+  "kind": "seal_export_and_first_failure_preservation",
+  "passed": true,
+  "runtime": false,
+  "oldSHA256": "f313df327a20d1cca9691a092be714aa4f32a3ce1a5e7f60a81b971f5d41bd82",
+  "newSHA256": "57cb68de6468af2d07effa5c838f248a4ed7cae1cdc8e216d71acfc5249153f0",
+  "checks": [
+    "callable native readonly final seal export",
+    "main/cold compile",
+    "cleanup error cannot replace first error"
+  ]
+}

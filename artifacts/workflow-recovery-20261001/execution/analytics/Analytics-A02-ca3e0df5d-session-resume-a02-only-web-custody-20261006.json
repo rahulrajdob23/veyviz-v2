@@ -1,0 +1,56 @@
+{
+  "kind": "standing-authorized-native-panel-focus-Web-build-custody",
+  "historicalCandidateReview": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-candidate-review-20261005.json",
+    "sha256": "e8a9c6aa30c9f7264d9f3b9d3cee1fd3fe6932bfbea724c36cc031145122b9f2"
+  },
+  "standingAuthorization": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-continuation-cycle-human-approval-20261006.json",
+    "sha256": "bbe97250bff255925944b93f8c5263b438bcf81b7b2106d6d0a9213dbe6bfc61"
+  },
+  "previousFreeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-tooltip-freeze-20261005.json",
+    "sha256": "5744da7de45da11f60b0d07f57243db037d4bd179b82919c05aa9dbc63fcd1e3"
+  },
+  "webBuildId": "25-KQoerk6D8KNRBwhJ48",
+  "buildLog": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/analytics-panel-focus-web-build-20261006.log",
+    "sha256": "4980e5d1b8e09c60d18beb82f9cdb2520feaa5c98339d96ba9acc6e6178ef393"
+  },
+  "exactDeltas": [
+    {
+      "path": "apps/web/.next/BUILD_ID",
+      "beforeSha256": "a79aa10b2663af71591fc356a2aba8cebce974a30cdf334c25a5c9f184dcc5d7",
+      "afterSha256": "4c0546e4669b4ba5e63fce8db75652c1b1b62f9b200a72c0de5ccf4a657e10b0"
+    },
+    {
+      "path": "apps/web/app/[locale]/analytics/page.tsx",
+      "beforeSha256": "25b929c7b592dcdb9e36b4b66233d1a44dded418d61b57c77fdeb87b8778d956",
+      "afterSha256": "ebcae1545caf575c468e4cdec191a59cb49e71a7ed8bba74d9e8f1d7912cd573"
+    },
+    {
+      "path": "apps/web/.next/server/middleware-manifest.json",
+      "beforeSha256": "2f8f54b86dce41edda335f182d9188ad2f9674012ac28a841defd849512d08ba",
+      "afterSha256": "73d61f8c92126e3f1a8fda3ae0cbcd047c4d86112733ba9290779227abde5d4b"
+    },
+    {
+      "path": "apps/web/.next/required-server-files.json",
+      "beforeSha256": "7b88402256ce03eb3be5ae0afcc725d7e2a3c448b6d6b5eb5bb23313a925e134",
+      "afterSha256": "7b88402256ce03eb3be5ae0afcc725d7e2a3c448b6d6b5eb5bb23313a925e134"
+    },
+    {
+      "path": "apps/web/.next/server/edge-runtime-webpack.js",
+      "beforeSha256": "1d4d9adefed01f14d2dd914ce5cb743cde6990ace1cd5e3a447a3aae554655ff",
+      "afterSha256": "1d4d9adefed01f14d2dd914ce5cb743cde6990ace1cd5e3a447a3aae554655ff"
+    },
+    {
+      "path": "apps/web/.next/server/middleware.js",
+      "beforeSha256": "472734c2f3fc5f14405ac0b655405283203270705a9558373b5ec876918e555c",
+      "afterSha256": "472734c2f3fc5f14405ac0b655405283203270705a9558373b5ec876918e555c"
+    }
+  ],
+  "productChange": "Native focus/trap/return opener only; original exact Analytics measurement oracles unchanged",
+  "newFlows": 0,
+  "newKeys": 0,
+  "newFixtures": 0
+}

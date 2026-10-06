@@ -1,0 +1,70 @@
+﻿{
+    "mode":  "business",
+    "nativeExit":  null,
+    "signal":  null,
+    "abortReason":  "monitor_error",
+    "error":  "exact_PTY_node_identity_unavailable\r\nAt E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-candidate-preauth-monitor-2\r\n0261005.ps1:32 char:405\r\n+ ... ax-old-space-size=512\u0027)){throw \u0027exact_PTY_node_identity_unavailable\u0027}\r\n+                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : OperationStopped: (exact_PTY_node_identity_unavailable:String) [], RuntimeException\r\n    + FullyQualifiedErrorId : exact_PTY_node_identity_unavailable\r\n \r\n",
+    "identityEstablished":  false,
+    "rootIdentity":  {
+                         "creationDate":  "2026-10-05T15:39:17.2592700Z",
+                         "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/recordings/V05-candidate-preauth-20261005.cjs --preauth c6cd116276a4a360c1b8ebf2cb7e97203f9aedbd3147f13d72d519121102900e E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/recordings/V05-candidate-positive-native-preauth-20261005-2",
+                         "pid":  15872,
+                         "name":  "node.exe",
+                         "parentPid":  33384
+                     },
+    "owned":  [
+
+              ],
+    "samples":  [
+
+                ],
+    "killedOwned":  [
+
+                    ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "closed":  true,
+    "peakNodeRssMiB":  0,
+    "peakAggregateNodeRssMiB":  0,
+    "freeze":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-candidate-preauth-scope-20261005.json",
+    "freezeSHA":  "c6cd116276a4a360c1b8ebf2cb7e97203f9aedbd3147f13d72d519121102900e",
+    "wrapperSHA":  "79576d07244652e67d8fdeff62ee8b43ba19b697a1e117875066db57d7a4ab6b",
+    "monitorSHA":  "e36c0a3569f11026e1fa2c2b3dea7749a2aea8f6a019b4462ec81eea42c43dea",
+    "request":  {
+                    "mode":  "business",
+                    "pid":  15872,
+                    "parentPid":  33384,
+                    "nonce":  "1f96878c-b92c-4152-86fa-6c619af16714",
+                    "freezePath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-candidate-preauth-scope-20261005.json",
+                    "freezeSHA":  "c6cd116276a4a360c1b8ebf2cb7e97203f9aedbd3147f13d72d519121102900e",
+                    "wrapperSHA":  "79576d07244652e67d8fdeff62ee8b43ba19b697a1e117875066db57d7a4ab6b",
+                    "stdinTTY":  true,
+                    "streams":  {
+                                    "runnerStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-candidate-positive-native-preauth-20261005-2.runner.stdout.log",
+                                    "runnerStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-candidate-positive-native-preauth-20261005-2.runner.stderr.log"
+                                }
+                },
+    "runnerSummary":  {
+                          "type":  "v05_supervision_requested",
+                          "pid":  15872,
+                          "parentPid":  33384,
+                          "ownersStarted":  0,
+                          "humanCodeFlows":  0
+                      },
+    "monitorStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-candidate-positive-native-preauth-20261005-2.monitor.stdout.log",
+    "monitorStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-candidate-positive-native-preauth-20261005-2.monitor.stderr.log",
+    "bounds":  {
+                   "hostConsecutiveSamples":  2,
+                   "aggregateNodeRssMaximumMiB":  1536,
+                   "eachNodeRssMaximumMiB":  850,
+                   "sampleSeconds":  2,
+                   "maximumSeconds":  600,
+                   "hostAbortMiB":  512,
+                   "heapMiB":  512,
+                   "coldHeapMiB":  128,
+                   "vmMinimumMiB":  null,
+                   "hostMinimumMiB":  1536
+               },
+    "passed":  false
+}

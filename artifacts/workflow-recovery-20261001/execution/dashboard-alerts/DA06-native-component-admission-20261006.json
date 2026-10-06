@@ -1,0 +1,221 @@
+{
+  "family": "DA06",
+  "at": "2026-10-05T20:00:09.817Z",
+  "runtimeExecuted": false,
+  "zeroEffects": true,
+  "codeFlows": 0,
+  "businessWrites": 0,
+  "ownersStarted": 0,
+  "sourceChanged": false,
+  "indexRebuilt": false,
+  "checks": [
+    "WsTicketService:metadata_and_supported_native_lifecycle",
+    "WsTicketController:metadata_and_supported_native_lifecycle",
+    "OidcGuard:metadata_and_supported_native_lifecycle",
+    "RealtimeWsService:metadata_and_supported_native_lifecycle",
+    "AppService:metadata_and_supported_native_lifecycle",
+    "AlertsOutboxStore:metadata_and_supported_native_lifecycle",
+    {
+      "name": "owned-row",
+      "file": "apps/web/app/[locale]/alerts/page.tsx",
+      "line": 2071
+    },
+    {
+      "name": "stable-selection",
+      "file": "apps/web/app/[locale]/alerts/page.tsx",
+      "line": 1728
+    },
+    {
+      "name": "offline-marker",
+      "file": "apps/web/components/pwa/pwa-status.tsx",
+      "line": 39
+    },
+    {
+      "name": "filter-change",
+      "file": "apps/web/app/[locale]/alerts/page.tsx",
+      "line": 887
+    },
+    {
+      "name": "filter-remove",
+      "file": "apps/web/app/[locale]/alerts/page.tsx",
+      "line": 891
+    },
+    {
+      "name": "native-ticket",
+      "file": "apps/web/store/alertsStream.ts",
+      "line": 70
+    },
+    {
+      "name": "real-reconnect",
+      "file": "apps/web/store/alertsStream.ts",
+      "line": 81
+    },
+    {
+      "name": "real-offline-event",
+      "file": "apps/web/components/providers/pwa-provider.tsx",
+      "line": 152
+    }
+  ],
+  "failures": [],
+  "missingNativeRuntimeComposition": [
+    {
+      "component": "Genuine local Gateway WS composition",
+      "actualGenuineGateway": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-checkpoint-http-20261005.cjs",
+      "missing": {
+        "ticketController": true,
+        "nativeRelay": true,
+        "nativeUpgradeBootstrap": true
+      },
+      "supportedNativeOwner": "services/api-gateway/src/main.ts",
+      "exactNativeBootstrapSections": {
+        "featureGate": 185,
+        "ticketAuthorization": 253,
+        "relaySetServer": 402
+      },
+      "needed": "Include native WsTicketController/WsTicketService/RealtimeWsService with genuine OidcGuard, and use the unchanged compiled main WS bootstrap. The old DA07 fixture middleware assigns req.user and is unsuitable for this human proof."
+    },
+    {
+      "component": "Actual browser-origin WS upgrade transport",
+      "compiledStore": "apps/web/.next/static/chunks/1906-6840b838bdd9429d.js",
+      "fallbackPath": "/ws/alerts",
+      "browserOrigin": "http://127.0.0.1:54275",
+      "nativeGatewayOrigin": "http://127.0.0.1:3443",
+      "compiledWebRewrites": {
+        "beforeFiles": [],
+        "afterFiles": [],
+        "fallback": []
+      },
+      "needed": "A bounded transparent local edge must forward browser-origin /ws/alerts to the native Gateway upgrade. Preserve genuine cookies, ticket subprotocol, Origin, tenant and revocation checks; do not replace browser WebSocket or synthesize frames."
+    }
+  ],
+  "sourcePins": {
+    "services/api-gateway/src/api/ws/ws-ticket.service.ts": {
+      "sourceSHA": "d050c7f0ffc47e72b4e7113402b73835b478fa228ee8c4bc161dae3785680fee",
+      "distSHA": "b293d1cea28586b692d7ac22b7a71120ca25aa1999766c036d88e894d2c03510"
+    },
+    "services/api-gateway/src/api/ws/ws-ticket.controller.ts": {
+      "sourceSHA": "dd8f020410b042bc727654e91d3f25fe25c85009d07cf774031e9ef8c9eac986",
+      "distSHA": "60109983228a3e498e1fba7ee4634bce371bfc957951ac0c7b9342c12da3bda2"
+    },
+    "services/api-gateway/src/auth/oidc.guard.ts": {
+      "sourceSHA": "484249643608291099283356f8cbe76ae1f88804016de62722c04df0bcd14f41",
+      "distSHA": "e8d3cd00528f97fbf350068c1198d6be3d2916c384cbb0ee4279da142bf54828"
+    },
+    "services/api-gateway/src/ws/realtime-ws.service.ts": {
+      "sourceSHA": "a24c960a5bab6c10357c8d659987a2f7e2e2eabe7be2d93cc0798eec67594bc5",
+      "distSHA": "fb88e4aad6f2537b49d6e64e242345a800223b32c7167f02bd50c0afebcee3d9"
+    },
+    "services/alerts/src/app.service.ts": {
+      "sourceSHA": "0a4011e64cfd0489f698e49f1358db3a60b131c7a9e4aafbf1602c7760483e67",
+      "distSHA": "cf84bc7a80ddaff03ebbfa346594dc416b3fc39f79bf2c23481311cfdee1e9e7"
+    },
+    "services/alerts/src/workflow/alerts-outbox.store.ts": {
+      "sourceSHA": "290b7470006175f0fd659a9afbf24a497a6cd927547932d997c6c2dbbeffe152",
+      "distSHA": "8b1b866b5a91b272ac8d985b58438b80bbe4e8d20773adf3a6a681aef1c4e894"
+    },
+    "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-checkpoint-http-20261005.cjs": {
+      "sha": "3eb46d5ae2e6dc51e3ea0e8d85b2c49292582bad80aebe39fff61fbdae337578"
+    },
+    "services/api-gateway/src/main.ts": {
+      "sha": "e38ff2a7588794dd6dde24f2cd9cbc28b46dce31eb904267b07098010b757df6"
+    },
+    "apps/web/store/alertsStream.ts": {
+      "sha": "ddde8e748ecd19e3c3df5455b567ad332440153e810f6a21062f4e053a358d6c"
+    },
+    "apps/web/app/[locale]/alerts/page.tsx": {
+      "sha": "e6f10c9110be2cdf41455fbbedcb29ebaf5cdf77344b33dfc426d8b7887d188f"
+    },
+    "apps/web/hooks/use-mock-data.ts": {
+      "sha": "1ad633db5fbbc0f03ed784395d7cbafbbeddeedbbbd44c64f78fed5301bb0270"
+    },
+    "apps/web/components/pwa/pwa-status.tsx": {
+      "sha": "8765ff9099555c7c61647c8d0bd16f146a29041d2b933f13df21f74aeef3e426"
+    },
+    "apps/web/components/providers/pwa-provider.tsx": {
+      "sha": "53e53185f0ba08e78609ca26f71a7794dbc5622d4be9ed244607f80d11245918"
+    },
+    "apps/web/next.config.mjs": {
+      "sha": "4ca9e519b8ebfc574d2ee53e9fd96c1d6a6dc0007a8ea3c8bc3e4a3e05b35e7f"
+    },
+    "apps/web/.next/static/chunks/1906-6840b838bdd9429d.js": {
+      "sha": "3b1071070212aae7ce2543334203abe4bcfade62472a920a803dc2b3ea841eb4"
+    },
+    "apps/web/.next/routes-manifest.json": {
+      "sha": "cba698de9435ce58c21fe775c962439eba9f2f6d262e532c8639a42e5c6e1b2e"
+    },
+    "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ready-native-code-bridge-20261005.cjs": {
+      "sha": "7eb6cff4210fe02847a7ba4b681dbe8e2934701c5da2ba801021dfb60ed51acb"
+    }
+  },
+  "constructors": {
+    "WsTicketService": [
+      "RevocationsResolverService",
+      "PermissionsResolverService",
+      "LiveService"
+    ],
+    "WsTicketController": [
+      "WsTicketService"
+    ],
+    "OidcGuard": [
+      "RevocationsResolverService",
+      "PermissionsResolverService",
+      "JwtAssertionVerifierService",
+      "MtlsCertificateStatusService"
+    ],
+    "RealtimeWsService": [],
+    "AppService": [
+      "Model",
+      "Model",
+      "Model",
+      "Model",
+      "AlertTypesService",
+      "StorageService",
+      "NotificationService",
+      "WatchlistEventsService",
+      "AlertsOutboxStore",
+      "Model",
+      "AlertsIncidentJournalService",
+      "AlertsIncidentChangesService"
+    ],
+    "AlertsOutboxStore": [
+      "Function"
+    ]
+  },
+  "lifecycle": {
+    "WsTicketService": {},
+    "WsTicketController": {},
+    "OidcGuard": {},
+    "RealtimeWsService": {
+      "onModuleInit": true,
+      "onModuleDestroy": true,
+      "setServer": true
+    },
+    "AppService": {
+      "create": true,
+      "list": true,
+      "listIncidents": true,
+      "getIncidentDetail": true,
+      "getAlertDetail": true
+    },
+    "AlertsOutboxStore": {}
+  },
+  "transportAdmission": {
+    "actualCurrentLocalGraph": "http/ws loopback; no claimed deployed ingress or TLS proof",
+    "externalNetwork": false,
+    "certificateIssuance": 0,
+    "TLSRequirement": "If a future caller uses https/wss, verify the actual leaf/SAN against its configured issuing CA with verification enabled; never reuse unrelated machine/server CAs."
+  },
+  "consumerSemantics": {
+    "socketReconnectDelayMs": 5000,
+    "automaticOwnerCatchupOnSocketOpen": false,
+    "reconnectHandler": "ws.onopen only updates connected:true",
+    "supportedOwnerCatchup": "Permitted native filter modification/removal changes useAlerts query and performs actual API read; no synthetic update or UI reload should stand in for stream delivery.",
+    "offlineMarker": "Actual PWA navigator offline state; a socket-only disconnection currently has no Alerts-specific last-updated/stale marker.",
+    "selectedRecord": "Keep existing alertId and one dialog through actual disconnect/reconnect; verify exact native owner memberships/counts before and after filter catch-up."
+  },
+  "coldRequirement": "Fresh process reads SAME main alert/incident IDs through native Alerts list/detail/journal owner and whole-graph custody; no alert creation, replay, human session fabrication or new grants in cold.",
+  "noUndefErrors": [],
+  "preparationCompleted": true,
+  "runtimeAdmitted": false,
+  "helperSHA": "a6ca7df65c84ea4176ffccbeeae64522aee8ec9b254892ceb3967c7120e111fe"
+}

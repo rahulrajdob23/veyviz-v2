@@ -1,0 +1,11 @@
+{
+  "kind": "DA06-first-native-client-error-server-log-bounded",
+  "interval": [
+    "2026-10-05T20:26:20Z",
+    "2026-10-05T20:27:20Z"
+  ],
+  "lineCount": 18,
+  "hits": [],
+  "firstHTTPStatusNotCaptured": true,
+  "rawPrivateLogEmitted": false
+}

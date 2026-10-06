@@ -1,0 +1,240 @@
+{
+  "family": "C04",
+  "runId": "ed921b8f-df47-409c-91fe-4acc330295d4",
+  "createdAt": "2026-10-05T14:41:12.528Z",
+  "dbName": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+  "tenantId": "f06-8c48a3cf",
+  "siteId": "owned-site",
+  "cameraId": "owned-camera",
+  "personId": "C04-person-ed921b8f-df47-409c-91fe-4acc330295d4",
+  "alertId": "C04-match-ed921b8f-df47-409c-91fe-4acc330295d4",
+  "belowId": "C04-below-ed921b8f-df47-409c-91fe-4acc330295d4",
+  "editedLateId": "C04-edited-late-ed921b8f-df47-409c-91fe-4acc330295d4",
+  "disabledLateId": "C04-disabled-late-ed921b8f-df47-409c-91fe-4acc330295d4",
+  "reportId": "RPT-C04-ed921b8f-df47-409c-91fe-4acc330295d4",
+  "reportFrom": 1790899200000,
+  "reportTo": 1790899216470,
+  "matchAt": 1790899205000,
+  "recordingId": "owned-recording",
+  "clipFile": "artifacts/workflow-recovery-20261001/execution/fixtures/synthetic-people-vehicles.mp4",
+  "clipSha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+  "clipBytes": 4392489,
+  "threshold": 0.8,
+  "editedThreshold": 0.9,
+  "score": 0.95,
+  "belowScore": 0.2,
+  "lateEditedScore": 0.85,
+  "authFlows": 0,
+  "securityWrites": 0,
+  "externalMessages": 0,
+  "principalLeaf": "Controlled native internal-token principal in local process; not human OIDC, machine mTLS, IAM grant proof, phone or staging.",
+  "workerLeaf": "Existing atomic controlled WatchlistIndex with bounded native private-image SDK/HTTP adapter; all enabled profiles in actual tenant snapshot applied, exact raw native profile hashes retained alongside materialized bytes. No Hub Applied route/acknowledgment or physical recognition accuracy claim.",
+  "deliveryLeaf": "Native NotificationService AiSensy test mode and durable outbox; must record test_mode/not_started with no provider reference or external send.",
+  "effects": [
+    "One native profile with decoded retained +5 second PNG; edit threshold then disable; same approved clone/tenant/site/camera.",
+    "One native qualifying Alert/incident/Watchlist projection/workflow and one native sandbox delivery job/attempt.",
+    "New C04-owned media PNG/PDF objects; one native frozen report, existing same-window baseline facts explicitly included.",
+    "Native Watchlist Redis projection/change stream and own durable worker index; no client registry/certificate/identity/password/permission/Legal writes."
+  ],
+  "cleanup": "Close only listeners/clients opened by this process; retain business evidence and existing databases/processes/containers.",
+  "helperPins": {
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-common.cjs": "0d76b32f5f5840a23286168e5c71faf0aaf81082cc67870206589c1bcc309cde",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-prepare.cjs": "31c0f7e12647f7ffad256fa25ce44f1f79922bcdb1e4a9ff1d17af19470c4f46",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-media.cjs": "8c5571f78a04e3427c0217b8365bbf6436f62b91a263a255a1ab478092cc86b5",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-runtime.cjs": "492a5e666fc1e0bdcbdd3b069f82843e0aa3e383d57e6b535cdde3b26b807d21",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-worker.cjs": "a746bb0ac1fd2237c7359177cb47acbd480610b3a328744fb16926ffc7542642",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-main.cjs": "7bc36e5a77e64991229cb442dde18d35929fb061183da17b17323f3a345f883f",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-cold.cjs": "c4d189f3353fa5e3c329f46c263db12d340a4a628b10c515140a39bbbeea564d",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-guard.cjs": "23861d010c89f0017b25e2667b7b72b7f7d707dfb4b8fed554ac0dc9b611d54c",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W02-W03-existing-owners.cjs": "797fd281ed0440adc0a23a4cac8eee68db555bc98e7e1448931c849f2dc3df8e",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W02-W03-delivery-owner.cjs": "dfdd52f58677b09fb3fc5772282a323589199323a30ebffc40e15a0db6ec4e40",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-reports.cjs": "5219ab543dfb11eae37ad101ac54206fa2353f74e8ce38d287431dc4a5d86ef4",
+    "artifacts/workflow-recovery-20261001/execution/owners/F06-joined-media-leaf.cjs": "25c9c6b2dded9a9f25899f3ba205a9f464a1548578249ad7b7d5e6fc22af7578",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/applying-mock/W01-W04-index.cjs": "1439bbc35aec1729af35fbf937153a4ad591eb12d142e85a9b230894d911dd51",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs": "b163bfea009e7cf3ab4b2a2dba75ce7bb4b857efb71cb3e4c3ec490d619a2b53"
+  },
+  "parentManifest": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-df47-409c-91fe-4acc330295d4-manifest.json",
+  "parentManifestSHA256": "dc671e75c39fecc5c6761fa9e9aad5b987afae8e51532119afae23fee7d1924c",
+  "helperCustodyDelta": [
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-worker.cjs",
+      "parentSHA256": "720711c6af6225e83cabcdc5864c44e80e9491a4484f10d4288bfe01cc775f55",
+      "currentSHA256": "a746bb0ac1fd2237c7359177cb47acbd480610b3a328744fb16926ffc7542642"
+    }
+  ],
+  "unchangedHelperPins": 13,
+  "dependencyProfile": "C04_native_business",
+  "bounds": {
+    "heapMiB": 512,
+    "coldHeapMiB": 512,
+    "hostMinimumMiB": 1800,
+    "vmMinimumMiB": null,
+    "maximumSeconds": 600,
+    "sampleSeconds": 2,
+    "hostAbortMiB": 512,
+    "hostConsecutiveSamples": 2,
+    "eachNodeRssMaximumMiB": 850,
+    "aggregateNodeRssMaximumMiB": 1536
+  },
+  "pins": {
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-common.cjs": "0d76b32f5f5840a23286168e5c71faf0aaf81082cc67870206589c1bcc309cde",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-prepare.cjs": "31c0f7e12647f7ffad256fa25ce44f1f79922bcdb1e4a9ff1d17af19470c4f46",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-media.cjs": "8c5571f78a04e3427c0217b8365bbf6436f62b91a263a255a1ab478092cc86b5",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-runtime.cjs": "492a5e666fc1e0bdcbdd3b069f82843e0aa3e383d57e6b535cdde3b26b807d21",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-worker.cjs": "a746bb0ac1fd2237c7359177cb47acbd480610b3a328744fb16926ffc7542642",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-main.cjs": "7bc36e5a77e64991229cb442dde18d35929fb061183da17b17323f3a345f883f",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-cold.cjs": "c4d189f3353fa5e3c329f46c263db12d340a4a628b10c515140a39bbbeea564d",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-guard.cjs": "23861d010c89f0017b25e2667b7b72b7f7d707dfb4b8fed554ac0dc9b611d54c",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W02-W03-existing-owners.cjs": "797fd281ed0440adc0a23a4cac8eee68db555bc98e7e1448931c849f2dc3df8e",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W02-W03-delivery-owner.cjs": "dfdd52f58677b09fb3fc5772282a323589199323a30ebffc40e15a0db6ec4e40",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-reports.cjs": "5219ab543dfb11eae37ad101ac54206fa2353f74e8ce38d287431dc4a5d86ef4",
+    "artifacts/workflow-recovery-20261001/execution/owners/F06-joined-media-leaf.cjs": "25c9c6b2dded9a9f25899f3ba205a9f464a1548578249ad7b7d5e6fc22af7578",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/applying-mock/W01-W04-index.cjs": "1439bbc35aec1729af35fbf937153a4ad591eb12d142e85a9b230894d911dd51",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs": "b163bfea009e7cf3ab4b2a2dba75ce7bb4b857efb71cb3e4c3ec490d619a2b53",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-runner.cjs": "4088f7f51a1d64c50fa1fe956f038da6890cd6889611b383cdec3b79fb9a81af",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-owned-monitor.ps1": "6d88849d4313a72f1026ef65d0c5d7ba2baa03481d76ae45cc0fc618bb08c65c",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-native-parity-tail.cjs": "a1d394205a050855607d4e4bf69e7144bb6debc08c8ad6f59c8e612d6e4f7c69",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-retained-continuation.cjs": "9e7d8b28d3145df2c5e6c7bf75243260b3b4bdb8b1432ca610526220f911b75f",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-ed921b8f-df47-409c-91fe-4acc330295d4-main.json": "e54aa0f96c6e740eafa04f14c98b156fe9d58318b0d7794bf3e4c3220a2097e0",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-ed921-retained-create-diagnostic-20261005.json": "3fd76831409d46fe969a1ad2229956aff06e0f8d930efe026622b61f8681aed5",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-nonmatch-tail-continuation.cjs": "57cb68de6468af2d07effa5c838f248a4ed7cae1cdc8e216d71acfc5249153f0",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-ed921b8f-df47-409c-91fe-4acc330295d4-resume-main.json": "cb120e455b3e691e4bc86949d7bcbfd58c8a56662ad89191bd7695e0c1cbad91",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-ed921b8f-df47-409c-91fe-4acc330295d4-worker-index.json": "6ea26abb51650967a691a3a4ec641a19d1dd3a4a7ac539757af6bf4458c3eaa3",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-Legal-updatedAt-forensic-20261005.json": "23a12e34c73295ada51dc3fdc2decfe1614b88336c75fb5d945a37eb86765243",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-protected-row-forensic-20261005.json": "e7271217e33b8362bb42c53a1e8682fbc74fff97f257505affa338e59015b016",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-A02-IAM-transition-forensic-20261005.json": "b21e960aa651c45c64c487b8802dad022bb3c39a9b44a53adcbec43e7f779279",
+    "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-after-positive-preauth-20261005.json": "837db931c7dcdae1435655db95d058f47cd4f440bfdd5239b094444079efa3d2",
+    "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-checkpoint-tail-2026-10-05T14-28-28.526Z.json": "cf2c89d01ecc31869a766e9c080b828d3089c5ef0d7c268ebf5da10ed7e6fecd",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-ed921b8f-df47-409c-91fe-4acc330295d4-resume-nonmatch-main.json": "1226d57f7bd81e7df3968154d9c136252d0fd8796a4b1d8ed32288ce46d2d27c",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-fresh-delivery-tail.cjs": "e14a1db4f30cb938dfc6c844da85c03bafd89962cf5b59e0fb87b8964f13cf4d",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-ed921b8f-df47-409c-91fe-4acc330295d4-resume-A02-lineage-main.json": "6edd23afc409f7a7c7bfb4e0fe44b299777892a2d3ec1861ac08b4211c705537",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-retained-historical-prefix-hashes-20261005.json": "60c8871fb72d39b050835b44d98aba3fcf0d1d46be8dc4ae308caffdea1020ad",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-retained-sandbox-disposition-20261005.json": "0dcbb0915ab8e771a301eb83f9e709b7b99ad17518cb88acb3e483c454751fac",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-A02-lineage-tail-after-cleanup-seal-20261005.json": "580d15a7d9a6260d8faca703ced925326e9445e60e42dfee53ccc02ecb9a6fbc",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-fresh-delivery-negative-20261005.json": "9b86dfb9b259d8767930485fe4e47694077609e622bec89b1e46438347455ba7"
+  },
+  "prefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-A02-lineage-tail-20261005",
+  "rootAuthorizedScope": "Same immutable parent business IDs; worker atomic-persist custody correction and existing R08/V05 monitor wiring only.",
+  "supervisionParentManifest": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-derived-atomic-monitor-20261005.json",
+  "supervisionParentSHA256": "0bd818e06a22a9d4f09efb2152ee4144fb44ad7c01c3d19b0f1a95fb418a88f0",
+  "supervisionCustodyDelta": {
+    "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-runner.cjs",
+    "beforeSHA256": "0848200621908282a0984e37be0d2f659500df1977fa403459fa5215e21623e2",
+    "afterSHA256": "c8093eaa84878dc10f9869ec3bd1a60ea21edba60fbb8d62b62abcfd81d58cae",
+    "change": "Inherited ACK deadline30 to90 seconds only; all memory/identity/pin guards and600second overall bound retained"
+  },
+  "continuationModule": "./C04-fresh-delivery-tail.cjs",
+  "retainedFailure": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-df47-409c-91fe-4acc330295d4-main.json",
+  "retainedDiagnostic": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921-retained-create-diagnostic-20261005.json",
+  "retainedTailParentManifest": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-derived-ACK90-20261005.json",
+  "retainedTailParentSHA256": "f78dfb04c232695ed579d9e3b47fdcc1324f6af6518b4bb68fae34a5e09f0eca",
+  "retainedTailCustodyDelta": {
+    "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-runner.cjs",
+    "beforeSHA256": "c8093eaa84878dc10f9869ec3bd1a60ea21edba60fbb8d62b62abcfd81d58cae",
+    "afterSHA256": "713a297c01a1cf9a56e20d4cbee709fd7daba778bd755fadb718617b8bf67073",
+    "change": "Select one bounded retained-profile continuation; no original source/helper/monitor/bounds/business IDs change"
+  },
+  "retainedTailEffects": "Native get retained same committed profile; all missing C04 sync/outcome/edit/disable/report effects only. No create, reseed, index reset or successful SDK-prefix replay.",
+  "retainedNonmatchFailure": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-df47-409c-91fe-4acc330295d4-resume-main.json",
+  "legalStartupDeltaReceipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-Legal-updatedAt-forensic-20261005.json",
+  "legalStartupDeltaReceiptSHA256": "23a12e34c73295ada51dc3fdc2decfe1614b88336c75fb5d945a37eb86765243",
+  "fixedSourcePins": {
+    "services/alerts/src/app.service.ts": "0a4011e64cfd0489f698e49f1358db3a60b131c7a9e4aafbf1602c7760483e67",
+    "services/alerts/dist/app.service.js": "cf84bc7a80ddaff03ebbfa346594dc416b3fc39f79bf2c23481311cfdee1e9e7"
+  },
+  "nonmatchTailParentManifest": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-retained-tail-manifest-20261005.json",
+  "nonmatchTailParentSHA256": "7b5530bf5b2b39056b51caaac1554cd2b99951e34f75178f9f2f05993560139b",
+  "nonmatchTailCustodyDelta": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-runner.cjs",
+      "beforeSHA256": "713a297c01a1cf9a56e20d4cbee709fd7daba778bd755fadb718617b8bf67073",
+      "afterSHA256": "f5ef7771cb44661bb763872f142dc29656700886adc25faf4bd001e4c887616f",
+      "onlyChange": "allow exact C04-nonmatch-tail-continuation.cjs selector leaf"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-nonmatch-tail-continuation.cjs",
+      "beforeSHA256": null,
+      "afterSHA256": "3ce63112245fb279fbc1b35ffa1410f03cbdb6f2c838ac685968b40ebdc774a4",
+      "onlyChange": "new bounded retained nonmatch-to-fresh-cold continuation"
+    }
+  ],
+  "nonmatchTailLaunchPacket": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-nonmatch-tail-launch-packet-20261005.json",
+  "nonmatchTailLaunchPacketSHA256": "b95f5554a6a66913247e5ff0e0bd3a7f1543123937d709614d011732d5040423",
+  "integratedSourceCommit": "edab444b5",
+  "canonicalBuildQualification": "Root reported canonical Alerts and Reports builds passed; exact current Alerts AppService source/dist paired custody pinned here.",
+  "finalizedSourceOnly": true,
+  "requiresExplicitRootRuntimeLease": true,
+  "indexGuardParentFreeze": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-nonmatch-tail-freeze-20261005.json",
+  "indexGuardParentFreezeSHA256": "3328b104d132f70318a080dbd7ea312d4c2a6ce9a4ef0adf8acf13876874894a",
+  "indexGuardCustodyDelta": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-nonmatch-tail-continuation.cjs",
+    "beforeSHA256": "3ce63112245fb279fbc1b35ffa1410f03cbdb6f2c838ac685968b40ebdc774a4",
+    "afterSHA256": "1f9fc1b6265f89feca35867f4fcd3a1c0501b9906ef0b744d06b098003e11504",
+    "onlyChange": "raw index bytes compared to frozen file pin; canonical people compared to prior observed people hash"
+  },
+  "indexGuardNegativeReceipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-nonmatch-tail-index-guard-negative-20261005.json",
+  "indexGuardNegativeReceiptSHA256": "48fb66f73ec82e9f62b91f2a43cdadb461963d749c3b2932b848a8251bc22de4",
+  "siblingA02Lineage": {
+    "protectedAudit": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-protected-row-forensic-20261005.json",
+      "SHA256": "e7271217e33b8362bb42c53a1e8682fbc74fff97f257505affa338e59015b016"
+    },
+    "IAMTransition": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-A02-IAM-transition-forensic-20261005.json",
+      "SHA256": "b21e960aa651c45c64c487b8802dad022bb3c39a9b44a53adcbec43e7f779279"
+    },
+    "actualBefore": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-retained-current-inventory-after-positive-preauth-20261005.json",
+      "SHA256": "837db931c7dcdae1435655db95d058f47cd4f440bfdd5239b094444079efa3d2"
+    },
+    "actualRestore": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-checkpoint-tail-2026-10-05T14-28-28.526Z.json",
+      "SHA256": "cf2c89d01ecc31869a766e9c080b828d3089c5ef0d7c268ebf5da10ed7e6fecd"
+    }
+  },
+  "A02LineageParentFreeze": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-nonmatch-tail-index-guard-freeze-20261005.json",
+  "A02LineageParentFreezeSHA256": "814e75d18cd390730c1bfad8a7f7f441e92c2418f48199fbed05c5d628b766d1",
+  "A02LineageCustodyDelta": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-nonmatch-tail-continuation.cjs",
+    "beforeSHA256": "1f9fc1b6265f89feca35867f4fcd3a1c0501b9906ef0b744d06b098003e11504",
+    "afterSHA256": "f313df327a20d1cca9691a092be714aa4f32a3ce1a5e7f60a81b971f5d41bd82",
+    "onlyChange": "exact pinned sibling transitions, complete original membership multisets and bindings, main/cold after-cleanup seals"
+  },
+  "A02LineageNegativeReceipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-A02-lineage-negative-20261005.json",
+  "A02LineageNegativeReceiptSHA256": "a3b031c2ec39fd4631f45b82cbbbc951fb75e66c5bc4c22686a2b760a7d52ce5",
+  "parentFreeze": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-A02-lineage-tail-freeze-20261005.json",
+  "parentFreezeSHA256": "83748b7c30cc665f5ac9e618ca30b6914dd9f8fcbcaebf85e1bd05792b9c7748",
+  "retainedHistoricalMain": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-df47-409c-91fe-4acc330295d4-resume-A02-lineage-main.json",
+  "historicalPrefixHashes": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-retained-historical-prefix-hashes-20261005.json",
+  "historicalPrefixHashesSHA256": "60c8871fb72d39b050835b44d98aba3fcf0d1d46be8dc4ae308caffdea1020ad",
+  "freshDeliveryId": "C04-fresh-delivery-ed921b8f-df47-409c-91fe-4acc330295d4",
+  "freshEventCap": 1,
+  "businessEffectDelta": [
+    "Exactly one additional real-clock controlled native sensor Alert/incident/match: C04-fresh-delivery-ed921b8f-df47-409c-91fe-4acc330295d4",
+    "Exactly one new owner-scoped synthetic PNG; no fresh recording/clip claim or recording writes",
+    "Exactly one native AiSensy sandbox job/attempt; historical closed incident remains job0",
+    "Same profile edit/disable and late suppression; same original reportId, explicit historical+fresh report window"
+  ],
+  "pinDelta": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-media.cjs",
+      "parentSHA256": "dcceed69fc3f18ee8b82568511449023004cc6e2d0aecc4b18cf8d6f9e020051",
+      "childSHA256": "8c5571f78a04e3427c0217b8365bbf6436f62b91a263a255a1ab478092cc86b5"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-runner.cjs",
+      "parentSHA256": "f5ef7771cb44661bb763872f142dc29656700886adc25faf4bd001e4c887616f",
+      "childSHA256": "4088f7f51a1d64c50fa1fe956f038da6890cd6889611b383cdec3b79fb9a81af"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-nonmatch-tail-continuation.cjs",
+      "parentSHA256": "f313df327a20d1cca9691a092be714aa4f32a3ce1a5e7f60a81b971f5d41bd82",
+      "childSHA256": "57cb68de6468af2d07effa5c838f248a4ed7cae1cdc8e216d71acfc5249153f0"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-fresh-delivery-tail.cjs",
+      "parentSHA256": null,
+      "childSHA256": "e14a1db4f30cb938dfc6c844da85c03bafd89962cf5b59e0fb87b8964f13cf4d"
+    }
+  ]
+}

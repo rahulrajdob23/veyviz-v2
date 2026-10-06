@@ -1,0 +1,92 @@
+{
+  "asOf": "2026-10-06",
+  "purpose": "Read-only bounded map of actual receipts for closed W06, C04, R08, R10, R11, R17, and MR01 against literal P01-P03/P06 and C01-C08 requirements. This map does not promote acceptance; root owns the ledger.",
+  "sourceRows": [
+    {
+      "workflow": "W06",
+      "ledgerStatus": "Pass; local connected native owners",
+      "receipt": "artifacts/workflow-recovery-20261001/execution/baseline/W06-final-independent-verification.json",
+      "literalCoverage": "No complete P01-P03/P06 or C01-C08 family. Narrow actual operator/viewer Match→Alert→owned recording→Analytics→frozen report chain; same match/alert ID; three genuine OIDC codeflows in main and independent cold reused those sessions with zero codeflows; explicit foreign IDs/media/report 404, guessed-site Analytics 403, viewer mutation 403; main/cold resources closed.",
+      "materialGaps": "No machine/mTLS proof; no all-discipline grant matrix, expiry/revocation-during-edit coverage, phone/zoom/multiple-tab coverage, or any complete C-family workflow. Five-second seek was manual; local only."
+    },
+    {
+      "workflow": "C04",
+      "ledgerStatus": "Pass; qualified native workflow",
+      "receipt": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-ed921b8f-qualified-workflow-final-20261005.json",
+      "relatedReceipts": [
+        "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-ed921b8f-df47-409c-91fe-4acc330295d4-report-only-closure-ejson-main.json",
+        "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-ed921b8f-df47-409c-91fe-4acc330295d4-report-four-camera-cold-cold.json",
+        "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-ed921b8f-report-four-camera-cold-20261005.monitor.json"
+      ],
+      "literalCoverage": "Direct full C04 sequence candidate: 12 main and 8 independent cold checks, same person/event/incident/report/delivery IDs, four-camera report scope accepted and missing-camera native denial, unchanged protected graph, 18 main plus 18 cold resources closed, monitor closed, native exit 0. No other C family is established.",
+      "materialGaps": "Controlled native internal-token principal, zero auth flows; no human OIDC or machine mTLS/denial proof. Controlled worker and test-mode delivery; no physical recognition accuracy, external send, phone, or staging claim."
+    },
+    {
+      "workflow": "R08",
+      "ledgerStatus": "Pass; local compiled native owner/Gateway/Web/Chromium PDF",
+      "receipt": "artifacts/workflow-recovery-20261001/execution/baseline/R08-final-independent-verification.json",
+      "literalCoverage": "No complete P01-P03/P06 or C-family coverage. Native main and independent cold cover five report states, Web/PDF parity, 20 unsupported-metric HTTP 400 rejections, and unchanged original graphs.",
+      "materialGaps": "Existing local admin identity/IAM/legal audit seams; explicitly no human OIDC, device, staging, or auth-denial claim. Report rendering does not cover P-family role/scope/session/mobile sequences. One enriched render input was in-memory, not a new immutable snapshot."
+    },
+    {
+      "workflow": "R10",
+      "ledgerStatus": "Pass; local native projection/report workflow",
+      "receipt": "artifacts/workflow-recovery-20261001/execution/reports/R10-root-qualification-20261005.json",
+      "literalCoverage": "No complete P01-P03/P06 or C-family coverage. Native correction/dimension/replay/late-event/gap-repair/non-additive gauge paths have retained main and independent cold evidence; originals unchanged and cleanup passed.",
+      "materialGaps": "Controlled transactional source/clock/storage inputs; explicitly no human OIDC, device, or staging proof. Contract refusals are not human/machine authorization denials; no C01-C08 cross-feature workflow."
+    },
+    {
+      "workflow": "R11",
+      "ledgerStatus": "Pass; local native shadow/owner/legacy switch and rollback",
+      "receipt": "artifacts/workflow-recovery-20261001/execution/reports/R11-root-qualification-20261005.json",
+      "literalCoverage": "No complete P01-P03/P06 or C-family coverage. Eight metrics across two scopes use owner-specific native oracles with main and independent cold receipts; originals unchanged; rollback equality recorded.",
+      "materialGaps": "Controlled retained fixtures and internal native TCP leaf; explicitly no human OIDC, device, or deployment proof. Scope comparison and rollback are not P-family permission/session journeys or a C-family business chain."
+    },
+    {
+      "workflow": "R17",
+      "ledgerStatus": "Pass; local connected candidate source",
+      "receipt": "artifacts/workflow-recovery-20261001/execution/baseline/R17-final-independent-verification.json",
+      "literalCoverage": "No complete P01-P03/P06 or C-family coverage. Native epoch/lifecycle, insufficient and seasonal forecast generation, chronological baseline, compiled Web/PDF, and independent cold passed; resources closed.",
+      "materialGaps": "Explicitly no human OIDC or mTLS; controlled sensor/history clocks and local audit/session seams. No P-family authorization/mobile journey or C-family workflow."
+    },
+    {
+      "workflow": "MR01",
+      "ledgerStatus": "Pass; local actual native machine-client workflow",
+      "receipt": "artifacts/workflow-recovery-20261001/execution/machine-rules/MR01-root-qualification-20261006.json",
+      "literalCoverage": "No complete P01-P03/P06 or C-family coverage. Retained service-client mTLS; native TLS oracle 4, scope/purpose denials 2, four same-ID independent fresh-process reads; actual O1 counts 0/1/1/2, four distinct detections/two incidents; cleanup true.",
+      "materialGaps": "Synthetic immutable configuration/measurement input; no human OIDC, Drawing publication, physical inference, deployed ingress, or external delivery. Machine boundary coverage does not satisfy cross-discipline P01-P03/P06 or C01-C08."
+    }
+  ],
+  "literalFamilyAssessment": [
+    {
+      "family": "P01",
+      "result": "Not fully covered by reviewed receipts",
+      "evidenceOverlap": "W06 has operator/viewer browser/API slices; MR01 has machine-client mTLS and purpose/scope denials.",
+      "nextGap": "One same-ID, real-human workflow must exercise sidebar, direct URL, and read/write API for every applicable discipline with exact grants and denials; preserve separate machine identity checks."
+    },
+    {
+      "family": "P02",
+      "result": "Not fully covered by reviewed receipts",
+      "evidenceOverlap": "W06 proves several explicit foreign-resource denials; C04 proves missing-camera report denial; MR01 proves machine scope/purpose denials.",
+      "nextGap": "A single assigned-site human workflow must probe all listed other-site/tenant resource classes and forbidden writes, checking no count/cache/error leakage and unchanged owner state."
+    },
+    {
+      "family": "P03",
+      "result": "Not covered by reviewed receipts",
+      "evidenceOverlap": "No reviewed receipt records session expiry or role revocation during edit/save/publish/download/socket actions.",
+      "nextGap": "Execute the literal expiry/revocation matrix with recovery, stale-grant denial, preserved draft, and duplicate-submit oracle."
+    },
+    {
+      "family": "P06",
+      "result": "Not fully covered by reviewed receipts",
+      "evidenceOverlap": "R08 includes Arabic report rendering; this is not the literal multi-tab/scope-switch/long-content/RTL/zoom/phone-touch matrix.",
+      "nextGap": "Run the literal responsive and RTL interaction matrix and verify no stale cross-scope overwrite or hidden primary action."
+    },
+    {
+      "family": "C01-C08",
+      "result": "Only C04 has a direct full-family receipt among the reviewed set; C01-C03 and C05-C08 are not covered by these receipts.",
+      "evidenceOverlap": "C04 receipt directly joins its own create/sync/match/delivery/edit-disable/late-result/report workflow and independent cold read. R10/R11/R17/MR01 prove narrower native subflows only.",
+      "nextGap": "For each other literal C family, execute its exact cross-feature sequence on one owned set of IDs with the required role/tenant denials, independent cold read, and cleanup. Do not combine unrelated tenant/run receipts."
+    }
+  ]
+}

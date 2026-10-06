@@ -1,0 +1,87 @@
+{
+  "kind": "A02-ca3e0df5d-static-native-graph-readiness",
+  "at": "2026-10-05T17:45:45.809Z",
+  "checks": [
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-browser-20261005.cjs",
+      "syntax": true,
+      "sha256": "58650a429290d4b80682f58588f944f9341c0aeec1d45b23b134c3279f77d790"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-business-20261005.cjs",
+      "syntax": true,
+      "sha256": "6be7f59d6c8d82c732a8176592f91625ab200ab33ea61e06d34f616700b0fe58"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-candidate-gate-20261005.cjs",
+      "syntax": true,
+      "sha256": "186ddb7fd98c9aed2376a645077aa6acace2c0459c0fc896b4e565327e95624c"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-iam-20261005.cjs",
+      "syntax": true,
+      "sha256": "3be70ed1a532b83df981428a23be997fd9a54b99ab056313130270b3487fbb56"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-main-20261005.cjs",
+      "syntax": true,
+      "sha256": "fe83683a5de2ddc184068919c25cf33c2b4218ab5518612b88f5c2d9accdfcf2"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-native-preauth-20261005.cjs",
+      "syntax": true,
+      "sha256": "cc0895ccf9a31eac2082bba07445d4d22e12ec513a611c1c2a83c127c4311dc2"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-parallel-tail-20261005.cjs",
+      "syntax": true,
+      "sha256": "40f0534d0c1d054f1dc3da7b8115a1401e8901610dcc4a0f928cbb541a94f57d"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-private-custody-20261005.cjs",
+      "syntax": true,
+      "sha256": "7e7c3237f1b9458b71abbc79767f971ec2d9a2272a73582882bdfe01a08efece"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-private-launch-20261005.cjs",
+      "syntax": true,
+      "sha256": "6e9395482b7c9aa2650dceea13a32a2b17c1b50fefedb1b295c4ac6cfede6ece"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-raw-period-baseline-20261005.cjs",
+      "syntax": true,
+      "sha256": "3022d98b08bd0de1bda07cfa6efda55d8c9b470e0c200401a1218d989136a781"
+    }
+  ],
+  "offlineGate": {
+    "candidateGuardPassed": true,
+    "owners": 0,
+    "networkCalls": 0,
+    "codeFlows": 0,
+    "keysGenerated": 0,
+    "runtimeExecuted": false
+  },
+  "freshFlowGuard": {
+    "unapprovedRejected": true,
+    "approved9plus3ShapeAdmittedOffline": true,
+    "oldCapRejected": true
+  },
+  "runtimeExecuted": false,
+  "owners": 0,
+  "networkCalls": 0,
+  "codeFlows": 0,
+  "keysGenerated": 0,
+  "sourceEdits": 0,
+  "nativeForensicsDTO": {
+    "searches": "searches.total",
+    "tasks": "personTasks.total",
+    "results": "resultCount",
+    "source": "services/forensics/src/services/forensics.store.ts:getSiteSummary"
+  },
+  "immutableApprovalCustody": {
+    "reviewImmutable": true,
+    "preparedDescriptorImmutable": true,
+    "executionCopiesMutable": true,
+    "noSourcePinSelfHashCycle": true
+  }
+}
