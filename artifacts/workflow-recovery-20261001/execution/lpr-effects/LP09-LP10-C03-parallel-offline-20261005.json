@@ -1,0 +1,34 @@
+{
+  "preparationOnly": true,
+  "schemaPositiveCases": 6,
+  "reflectedGuards": 5,
+  "retainedNoAttachmentVisits": 3,
+  "retainedRecoveryChecks": 6,
+  "joinedChain": false,
+  "runtimeRequests": 0,
+  "fixtureEffects": 0,
+  "authenticationFlows": 0,
+  "acceptance": false,
+  "originals": {
+    "sixDecisions": {
+      "path": "lpr-watchlist/lp01-final-2026-10-02T19-56-59.148Z-cd1f1896-0d52-432c-ac87-e3b89f9d9d5a-browser.json",
+      "sha256": "2edf2112b25a25f930ea28f34ffeda13b173b15c1724c190a3a1cf9b66d08b58"
+    },
+    "noAttachments": {
+      "path": "lpr-watchlist/LP08-connected-2026-10-03T10-29-19.004Z-06c67adf-d635-4dd5-a3d2-a5a883098393-post-native-recognition-whole-owner.json",
+      "sha256": "2dd48d3b2e8ba4a1f3e12098a18bf844017fceffcfb39c71f6817e18dbd758bd"
+    },
+    "recovery": {
+      "path": "lpr-effects/LP06-resume-main-2026-10-04T07-21-05.226Z-5dca3228-3be8-4b02-a05e-3ba6bc67d908.json",
+      "sha256": "065c35f1dc33f0924b662d7c534b1d271aed5ca7f83a9c88f9288d12a73e2ea6"
+    },
+    "policy": {
+      "path": "lpr-watchlist/LP07-policy-lifecycle-2026-10-02T23-43-36.493Z-8bbf3c89-983d-4aaa-b465-3eafaf3f5ef3.json",
+      "sha256": "d77fcca5e5d25eea951ddf29a85f21e17a3de078f7fdff790ad8cd47d5708c77"
+    },
+    "report": {
+      "path": "reports/lpr-facts-admission-2026-10-02T13-00-20.619Z-3f5e3d9b-4840-4478-9f24-2b7972689384.json",
+      "sha256": "6d70162a103785babc8da8cfa480c27bdf0a6c17d8eaf54ee398acc7c56a2908"
+    }
+  }
+}

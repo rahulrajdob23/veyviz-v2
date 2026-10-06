@@ -1,0 +1,53 @@
+{
+  "kind": "A02-cold-refresh-delta-contract-current-session",
+  "passed": true,
+  "at": "2026-10-05T20:53:03.118Z",
+  "owners": 0,
+  "flows": 0,
+  "writes": 0,
+  "keysGenerated": 0,
+  "fourSyntaxNoUndef": true,
+  "ordering": {
+    "actualVerifierBeforeRefresh": true,
+    "legalMeBeforeSeal": true,
+    "sequentialContexts": true,
+    "mainUIReplayed": false,
+    "signatureAndLifecycleUnchanged": true,
+    "finallyPreservesPrimaryError": true
+  },
+  "currentNativeSessionAdmission": {
+    "valid": true,
+    "sessions": [
+      {
+        "human": "operator",
+        "idleRemainingMs": 613960,
+        "absoluteRemainingMs": 21406065,
+        "accessExpired": true,
+        "nativeRefreshSupported": true,
+        "codeFlows": 0
+      },
+      {
+        "human": "viewer",
+        "idleRemainingMs": 616515,
+        "absoluteRemainingMs": 21408037,
+        "accessExpired": true,
+        "nativeRefreshSupported": true,
+        "codeFlows": 0
+      },
+      {
+        "human": "foreign",
+        "idleRemainingMs": 616918,
+        "absoluteRemainingMs": 21409042,
+        "accessExpired": true,
+        "nativeRefreshSupported": true,
+        "codeFlows": 0
+      }
+    ],
+    "newCodeFlows": 0
+  },
+  "actualVerifierReason": {
+    "pendingRuntime": true,
+    "priorReceiptDidNotRetainReason": true,
+    "classifiedAtNativeKeycloakBeforeRefresh": true
+  }
+}

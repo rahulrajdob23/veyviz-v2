@@ -1,0 +1,42 @@
+{
+  "commit": "b5a52d2a2b42fb93a749a49ca449898c0a29d26b",
+  "ref": "refs/heads/codex/acceptance-evidence-checkpoint-20261005",
+  "previousCheckpoint": "33f9cb54911077299ce0cbfb6330638d49fff46c",
+  "candidateHead": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+  "headAndPrimaryIndexUnchanged": true,
+  "selectedPaths": 9868,
+  "scannerHeld": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-clone-copy-2026-10-05T20-13-21.316Z.json",
+      "rule": "credential_literal",
+      "line": 9
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-clone-copy.cjs",
+      "rule": "credential_literal",
+      "line": 4
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/editor-browser-after.json",
+      "rule": "api_key",
+      "line": 113
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/editor-browser-full.json",
+      "rule": "api_key",
+      "line": 113
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/editor-browser-rerun.log",
+      "rule": "api_key",
+      "line": 406
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/history-pointer-after.json",
+      "rule": "api_key",
+      "line": 113
+    }
+  ],
+  "excludedRuntimePaths": 74121,
+  "pushed": false
+}

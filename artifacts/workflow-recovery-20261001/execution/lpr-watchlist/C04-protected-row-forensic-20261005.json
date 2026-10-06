@@ -1,0 +1,711 @@
+{
+  "family": "C04",
+  "kind": "all_retained_original_rows_readonly_forensic",
+  "runId": "ed921b8f-df47-409c-91fe-4acc330295d4",
+  "dbName": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+  "protectedBeforeReceiptSHA256": "cb120e455b3e691e4bc86949d7bcbfd58c8a56662ad89191bd7695e0c1cbad91",
+  "readOnly": true,
+  "ownersStarted": 0,
+  "businessWrites": 0,
+  "maxPoolSize": 1,
+  "perQueryMaxTimeMS": 2000,
+  "perChangedIdOplogLimit": 100,
+  "checkedRows": 103,
+  "changed": [
+    {
+      "collection": "legal_documents",
+      "id": "6ac2fbd2dc7de3b2ec05de42",
+      "originalSHA256": "37dba46c27807e6172853bf7c448e55018deadf9a3d2f9ac479b2766c68ddbe7",
+      "actualSHA256": "5a6933ad883279a9d3e8356d5e8c1a13bf02970234565b0acf90927540e0f56d",
+      "oplogEntriesExamined": 79,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T11:57:42.864Z",
+      "afterUpdatedAt": "2026-10-05T13:58:05.483Z",
+      "reconstructedFullOriginalSHA256": "37dba46c27807e6172853bf7c448e55018deadf9a3d2f9ac479b2766c68ddbe7",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.legal_documents",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791201462,
+            "i": 5
+          }
+        },
+        "entrySHA256": "621bd91fd9fba97ca05aab0b380358d2cef25dc3d406e8311e9389fba2fcda93"
+      }
+    },
+    {
+      "collection": "legal_documents",
+      "id": "6ac2fbd2dc7de3b2ec05de43",
+      "originalSHA256": "880319df72dfca7439738da29f417d7893d7879da12d7199530993a642d74991",
+      "actualSHA256": "ee4c8754796d2f7e8c8cdae20d026edf02e7b8e5df7f7d712b8f736ee6ee6b0c",
+      "oplogEntriesExamined": 79,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T11:57:42.864Z",
+      "afterUpdatedAt": "2026-10-05T13:58:05.483Z",
+      "reconstructedFullOriginalSHA256": "880319df72dfca7439738da29f417d7893d7879da12d7199530993a642d74991",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.legal_documents",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791201462,
+            "i": 4
+          }
+        },
+        "entrySHA256": "753b8b005dd14e8f8b74d578f5f3922eb92d1bce15b3f0af1cec38f1c6616439"
+      }
+    },
+    {
+      "collection": "legal_documents",
+      "id": "6ac2fbd2dc7de3b2ec05de44",
+      "originalSHA256": "2275eba77eba4b74fb4cf7a1a375a70ab2b271484de8ff8b88968c3e6591ae5d",
+      "actualSHA256": "f0c988a216573f381648b109c00ac87559947c90c4cfcc20f93c46b474b88f19",
+      "oplogEntriesExamined": 79,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T11:57:42.864Z",
+      "afterUpdatedAt": "2026-10-05T13:58:05.483Z",
+      "reconstructedFullOriginalSHA256": "2275eba77eba4b74fb4cf7a1a375a70ab2b271484de8ff8b88968c3e6591ae5d",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.legal_documents",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791201462,
+            "i": 6
+          }
+        },
+        "entrySHA256": "24df0fef276526571de04b959a68a2153e33a8ed5fb6a87c5735be2d9dc2278e"
+      }
+    },
+    {
+      "collection": "iam_roles",
+      "id": "6ac21f9fdc7de3b2ec05de19",
+      "originalSHA256": "f94f4f8449fc843654a05e9553d950ff6b0511c7dca0830c5df06d16a844f15f",
+      "actualSHA256": "845aa973819bce2c06a2570bf3772f5f44ee67de3660d726c105cad70245d8f7",
+      "oplogEntriesExamined": 0,
+      "exactPreimageFound": false,
+      "unexplained": true
+    },
+    {
+      "collection": "iam_roles",
+      "id": "6ac21fa0dc7de3b2ec05de1d",
+      "originalSHA256": "c5e56f47df3ecf3a2987693480fcedb2d306332d05c440604d07458272882091",
+      "actualSHA256": "ed08bf242e7a7702d20f68d1d8f72b4b46a2a86725888c47ecfaa08104e7192e",
+      "oplogEntriesExamined": 0,
+      "exactPreimageFound": false,
+      "unexplained": true
+    },
+    {
+      "collection": "iam_roles",
+      "id": "6ac21fa0dc7de3b2ec05de21",
+      "originalSHA256": "45caf13d63e401614d488553a6d2f8e57b6a7f8db500211b749cfd50f338b8fd",
+      "actualSHA256": "aa24a33c390063e936628a69c5a66af55af24acf4b194691be350db19604cb4e",
+      "oplogEntriesExamined": 0,
+      "exactPreimageFound": false,
+      "unexplained": true
+    },
+    {
+      "collection": "iam_role_permissions",
+      "id": "6ac3961bcdb35d0dfb291fe6",
+      "originalSHA256": "e6933b59afab96557ed997da9681e2cecc136621cf68f6e8c3862212fd0b2236",
+      "missing": true
+    },
+    {
+      "collection": "iam_role_permissions",
+      "id": "6ac3961bcdb35d0dfb291fe7",
+      "originalSHA256": "baf31d2b003ffddeade231292a8897cb73dfc0f4ed6f4d8093ec072db031d737",
+      "missing": true
+    },
+    {
+      "collection": "iam_role_permissions",
+      "id": "6ac3961bcdb35d0dfb291fe8",
+      "originalSHA256": "76a51c56b2dcc40425fc7517a77173a36a5d6f5f06373e1e54204b931e9412fd",
+      "missing": true
+    },
+    {
+      "collection": "iam_role_permissions",
+      "id": "6ac3961bcdb35d0dfb291fe9",
+      "originalSHA256": "b88dadbb363d2fe06c6d4c13c463c4f2df18ea37f8c0cdf37f0f6b2e547a9ab2",
+      "missing": true
+    },
+    {
+      "collection": "iam_role_permissions",
+      "id": "6ac3961bcdb35d0dfb291fea",
+      "originalSHA256": "32b4218eafeaf1da6b985a6a77fdc320bd94f2c45ba96272d277736637c88112",
+      "missing": true
+    },
+    {
+      "collection": "iam_role_permissions",
+      "id": "6ac3961bcdb35d0dfb291ff5",
+      "originalSHA256": "a0670e58f51df3d289a3ec58534da3a9150bf7c92768aa7b2f7b25024d3fd88b",
+      "missing": true
+    },
+    {
+      "collection": "iam_role_permissions",
+      "id": "6ac3961bcdb35d0dfb291ff6",
+      "originalSHA256": "3c85ea62df4c717fcc3e71eaa4225ba2e0ceddc2d25323502accf2596dc9fd80",
+      "missing": true
+    },
+    {
+      "collection": "iam_role_permissions",
+      "id": "6ac3961bcdb35d0dfb291ff7",
+      "originalSHA256": "07ed54b2b5e52ef6e588d889fd1902c9ce1305c2692cf97903e2a8a0f7cf3a24",
+      "missing": true
+    },
+    {
+      "collection": "iam_role_permissions",
+      "id": "6ac3961bcdb35d0dfb291ff8",
+      "originalSHA256": "cbe2ba8914376d83a357020ee504a2e10ca97dae5b136395fa6b8555417cc755",
+      "missing": true
+    },
+    {
+      "collection": "iam_role_permissions",
+      "id": "6ac3961bcdb35d0dfb291ff9",
+      "originalSHA256": "25aa8d4b44beeafc407727d1af1a483e13a1f7a49a03a91c20989017fe5a7f43",
+      "missing": true
+    },
+    {
+      "collection": "iam_role_permissions",
+      "id": "6ac3961bcdb35d0dfb292004",
+      "originalSHA256": "980bf40ea132ec3c4a8910e53e7251d8399c9686860916dd5c8156b1b2599cc7",
+      "missing": true
+    },
+    {
+      "collection": "iam_role_permissions",
+      "id": "6ac3961bcdb35d0dfb292005",
+      "originalSHA256": "5857e5b79202cd606f9d504c7778f5210e65e6ce11f2d3bd9463fa6e8d68e182",
+      "missing": true
+    },
+    {
+      "collection": "iam_role_permissions",
+      "id": "6ac3961bcdb35d0dfb292006",
+      "originalSHA256": "c3c162216be5a6faf9e5b66f6f92bfd7f1fd9880230f9a8a09e92213f1e79f56",
+      "missing": true
+    },
+    {
+      "collection": "iam_role_permissions",
+      "id": "6ac3961bcdb35d0dfb292007",
+      "originalSHA256": "2d10f39c45e9c2e1bde999c2a85346a31f77ada5e3eb82ecc0d1d1cd51c9574a",
+      "missing": true
+    },
+    {
+      "collection": "iam_role_permissions",
+      "id": "6ac3961bcdb35d0dfb292008",
+      "originalSHA256": "6ca890367f9aa28cbe1e5860efd187bd6cbf1e656770510e6319bd2512e326ec",
+      "missing": true
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c32dc7de3b2ec05de2e",
+      "originalSHA256": "c0435dc412ce287b3890df8de3276808043ba843b22acac899b1eb95f935a49c",
+      "actualSHA256": "bdb92f6498a8658e1a779bb5f7c09f809f3af6f209b2e745cce4574945160909",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.268Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.769Z",
+      "reconstructedFullOriginalSHA256": "c0435dc412ce287b3890df8de3276808043ba843b22acac899b1eb95f935a49c",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 1
+          }
+        },
+        "entrySHA256": "2db3aa7a72e93fef789003b65ff6df2d7059477daea5b03394c1c63e1550756e"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c32dc7de3b2ec05de2f",
+      "originalSHA256": "5b0100b1d9e30e33d0d2d7163c7dccf3cbff92da177f39d7c39427d7355fa117",
+      "actualSHA256": "4c2acf977c2e41879b64a4be65f274f39928f64ccaeb108954af41e9377c2a40",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.283Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.775Z",
+      "reconstructedFullOriginalSHA256": "5b0100b1d9e30e33d0d2d7163c7dccf3cbff92da177f39d7c39427d7355fa117",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 2
+          }
+        },
+        "entrySHA256": "91772f09fb6e1f7614568524bea6d68e4c8132a98d9710bb8d3476f0d5b6f1cb"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c32dc7de3b2ec05de30",
+      "originalSHA256": "6db467e5214591bca36e0dcc3367e8c198560db322b1d04fa330aa3c8f1a2e06",
+      "actualSHA256": "93359621583aff80b1ff3aad86a3779fda01f07e56aa3bea1b5de9b41bd60cb3",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.289Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.779Z",
+      "reconstructedFullOriginalSHA256": "6db467e5214591bca36e0dcc3367e8c198560db322b1d04fa330aa3c8f1a2e06",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 3
+          }
+        },
+        "entrySHA256": "69f9eb667324d56eb8875cc8f57dcd4bbfb2445aa766529138d6f5354d803810"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c32dc7de3b2ec05de31",
+      "originalSHA256": "e49fc5c40c14495b5ace9f0c690c29eb28c41e383551e0873900225caea74e57",
+      "actualSHA256": "25039149544350b2349f9f9f382541937ee3785e1fcaf1d4de721d70df5cf556",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.296Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.783Z",
+      "reconstructedFullOriginalSHA256": "e49fc5c40c14495b5ace9f0c690c29eb28c41e383551e0873900225caea74e57",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 4
+          }
+        },
+        "entrySHA256": "656c2da686536efb5e060b237d52a4a573124b425f8edf879ec277b60cfdc625"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c32dc7de3b2ec05de32",
+      "originalSHA256": "c6cc57bb81061758128c6adbb2b8995e204d119e72059e8508520321d3cc2698",
+      "actualSHA256": "1f46cc9e058c84f2ed6410510c60127dbef4c47c325f9854c9add89781be0a61",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.302Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.787Z",
+      "reconstructedFullOriginalSHA256": "c6cc57bb81061758128c6adbb2b8995e204d119e72059e8508520321d3cc2698",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 5
+          }
+        },
+        "entrySHA256": "dd296f70722feb2fbb64566d90952940a09af7eaf028017b10dda5f3679a42ff"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c32dc7de3b2ec05de33",
+      "originalSHA256": "d3eaa6518fd569207f898588bb946446ddf5e918656a462da4d5cc392861a0dc",
+      "actualSHA256": "a04181aef00f5e21d28d8c001d2417c9d88d8eaad409595fe7f8eaa7a6b5d635",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.309Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.791Z",
+      "reconstructedFullOriginalSHA256": "d3eaa6518fd569207f898588bb946446ddf5e918656a462da4d5cc392861a0dc",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 6
+          }
+        },
+        "entrySHA256": "f874f1dfe9fae3e6a11bb0228790259ef4d9c0dbe2f5912ddd12e6d4ea55f189"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c32dc7de3b2ec05de34",
+      "originalSHA256": "0749c288bb1f2cbf06910eeed8feac7da06d202b081e3f49bf39ac1d5716e477",
+      "actualSHA256": "c9e2731e3fe05133947154c57e0145679369b28e4cb4bde2fb44a5523e06b7b5",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.317Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.794Z",
+      "reconstructedFullOriginalSHA256": "0749c288bb1f2cbf06910eeed8feac7da06d202b081e3f49bf39ac1d5716e477",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 7
+          }
+        },
+        "entrySHA256": "f050ff8bc8dacf93a28b88e5edd699bfcdfd11161957c5b30f9b95b148c1a488"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c33dc7de3b2ec05de35",
+      "originalSHA256": "3b3cb25c765a084760ff84b17490c48f77d09197a14c617adb6faeb57f0a6445",
+      "actualSHA256": "aa8b002a91283c305560bba1c12dcb02f7cb63e71f3a6828cd3b28cf53eeb714",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.321Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.797Z",
+      "reconstructedFullOriginalSHA256": "3b3cb25c765a084760ff84b17490c48f77d09197a14c617adb6faeb57f0a6445",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 8
+          }
+        },
+        "entrySHA256": "7485ad8f12d086cf2d7d68eedb9fded433523ccea25f21d9a4367e71462df160"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c33dc7de3b2ec05de36",
+      "originalSHA256": "706fe6142fb534fb2e18fd844bdf02d92f8ee6c147f9782266ecd985ed28f2f4",
+      "actualSHA256": "2229ee27edc8e4cc5eb806aa627345d14a9a36619b1821af97bc5563c20dcf25",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.327Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.800Z",
+      "reconstructedFullOriginalSHA256": "706fe6142fb534fb2e18fd844bdf02d92f8ee6c147f9782266ecd985ed28f2f4",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 9
+          }
+        },
+        "entrySHA256": "e02b95109f1e570c641983f86febce5c7d958336efd4083feb80e6b929277c9f"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c33dc7de3b2ec05de37",
+      "originalSHA256": "c4d108f19c69f967e85a9bee64c08c1f8d22d40ba23ac95d42ba6cfa8df4e1df",
+      "actualSHA256": "39072f0969b813d8a70ceb931582f51ce352406501d5e45a13eb3838add5e5fb",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.332Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.804Z",
+      "reconstructedFullOriginalSHA256": "c4d108f19c69f967e85a9bee64c08c1f8d22d40ba23ac95d42ba6cfa8df4e1df",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 10
+          }
+        },
+        "entrySHA256": "271af78b3db63ad4b0b7e4d064d25f20ff50ca386e71546b4735fbf17a85e86d"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c33dc7de3b2ec05de38",
+      "originalSHA256": "9563a306745b31bf45e226172f9da344e8497c2f6a6f750a4ae4b6b000407b82",
+      "actualSHA256": "3906006fbaac351de0577c124c13afe551b26042ce5bd37b3df4da72f0ba40ff",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.344Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.808Z",
+      "reconstructedFullOriginalSHA256": "9563a306745b31bf45e226172f9da344e8497c2f6a6f750a4ae4b6b000407b82",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 11
+          }
+        },
+        "entrySHA256": "58211937617a9d5a42168b98273bf8f4c7f72d52d54426cb96c8d80e1a637b9a"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c33dc7de3b2ec05de39",
+      "originalSHA256": "813a58392ec9153869a2be2b3bbcec586704ec9a1484ffdb9206750987563afc",
+      "actualSHA256": "2bd4e58b54c3c639f3f7fbe0c26a250214d56396253e43e7e104c35d4f9a6a33",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.351Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.814Z",
+      "reconstructedFullOriginalSHA256": "813a58392ec9153869a2be2b3bbcec586704ec9a1484ffdb9206750987563afc",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 12
+          }
+        },
+        "entrySHA256": "2896abb3b50891ea591474e0f2f5928ca63b2a8998371c8c8ddb976fb5fa1768"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c33dc7de3b2ec05de3a",
+      "originalSHA256": "4e3b963a8a3cf735ace3055d5faf664b35c1cb5f440cb87a69dfe487ce1612d8",
+      "actualSHA256": "beba5b36fb770eb28d4f7f6d858f5e9c9f2b035dfbeaf4da377d272e43ae8513",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.358Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.817Z",
+      "reconstructedFullOriginalSHA256": "4e3b963a8a3cf735ace3055d5faf664b35c1cb5f440cb87a69dfe487ce1612d8",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 13
+          }
+        },
+        "entrySHA256": "e6a0ba0d60a05f909bba29e9b165c363bdc6938d72878af7f7a030ba40401f6c"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c33dc7de3b2ec05de3b",
+      "originalSHA256": "05a9d27d3760036b9772dbc3cbb18c4c78563fa172be864123a303712e44a544",
+      "actualSHA256": "60caedd48f08c0c4467ceacd3942d70fd0017a5e489e4b9f5ac5baf8b12f58f5",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.365Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.821Z",
+      "reconstructedFullOriginalSHA256": "05a9d27d3760036b9772dbc3cbb18c4c78563fa172be864123a303712e44a544",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 14
+          }
+        },
+        "entrySHA256": "05ec391aae6423c598a690e162687af99a766c7e1ba24ad8dcf83000b386c373"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c33dc7de3b2ec05de3c",
+      "originalSHA256": "8aa1ff72310169d860c2fe02dc92a05b0a82cdb0e183b88422cb16acee89fff5",
+      "actualSHA256": "01460ebdb3e6a16143af94b0dfa2dab613a94848dc5562dcf48273973f4c5275",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.372Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.825Z",
+      "reconstructedFullOriginalSHA256": "8aa1ff72310169d860c2fe02dc92a05b0a82cdb0e183b88422cb16acee89fff5",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 15
+          }
+        },
+        "entrySHA256": "24cfe0baba63547fee64faacf2af3f97b95d5d8666156dda8baacd3452cf3ad9"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c33dc7de3b2ec05de3d",
+      "originalSHA256": "5ccda9219d13df27498216c9ce52cfef4f33ed5a80afc87c759e21102a33b9d4",
+      "actualSHA256": "092b86f468be0fa945081e1b9cd04e5e5cee4039c3e9a375e2ac888509a2c559",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.379Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.829Z",
+      "reconstructedFullOriginalSHA256": "5ccda9219d13df27498216c9ce52cfef4f33ed5a80afc87c759e21102a33b9d4",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 16
+          }
+        },
+        "entrySHA256": "014efa6b681a9f34de38ea3c8b518b6831ccfdf582235ada840d47be0d6c1e05"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c33dc7de3b2ec05de3e",
+      "originalSHA256": "d2b8df91e889df2d2959a467bee465ee2d35f5bb05fd2738fca6a7e5187c0726",
+      "actualSHA256": "4f73072c96f22e84fd038eccc1eaa964c58a8fba4ebe24bc4d9b9a98d5c239cd",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.387Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.832Z",
+      "reconstructedFullOriginalSHA256": "d2b8df91e889df2d2959a467bee465ee2d35f5bb05fd2738fca6a7e5187c0726",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 17
+          }
+        },
+        "entrySHA256": "89123aae3afb23e3fe4a265ee96ebef83a0bb7434051cd1129a12cc515ef12e4"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c33dc7de3b2ec05de3f",
+      "originalSHA256": "9bfeecd4652ba4507a7ada0c29b0b0b4a532d03374204f6b563749477022d343",
+      "actualSHA256": "cd1216602c6650311a23969c814440ebddd9fe313128b166bc91f2a672624c56",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.391Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.836Z",
+      "reconstructedFullOriginalSHA256": "9bfeecd4652ba4507a7ada0c29b0b0b4a532d03374204f6b563749477022d343",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 18
+          }
+        },
+        "entrySHA256": "0e53aa926c7be30e8bce37beedb89c63ac1aab066422bbb40a3acef7750a751d"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c33dc7de3b2ec05de40",
+      "originalSHA256": "46597f29757f177a8301e8758bb64b8a612434eb734d1832a6d6310d3f7fffdd",
+      "actualSHA256": "45e33bd8fbd9587041ea01c7043d997726e7e48c919e4720c99725c37d4ee93b",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.399Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.839Z",
+      "reconstructedFullOriginalSHA256": "46597f29757f177a8301e8758bb64b8a612434eb734d1832a6d6310d3f7fffdd",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 19
+          }
+        },
+        "entrySHA256": "37c080b86f6a50f3311e3a9a947965443d50eb8638bc011264a350cda39a9275"
+      }
+    },
+    {
+      "collection": "alert_types",
+      "id": "6ac28c33dc7de3b2ec05de41",
+      "originalSHA256": "a00ff98eddfdb967704cb23aac5b06688c0b52b83b24933678e655efc58baffd",
+      "actualSHA256": "7fca2c5dffb957e48921cffc934fbc35b3d6698b98c885f1bc7dcc84c28b501e",
+      "oplogEntriesExamined": 25,
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:39.406Z",
+      "afterUpdatedAt": "2026-10-05T14:28:21.843Z",
+      "reconstructedFullOriginalSHA256": "a00ff98eddfdb967704cb23aac5b06688c0b52b83b24933678e655efc58baffd",
+      "allOtherFieldsExactIncludingPermissions": true,
+      "oplogSource": {
+        "ns": "workflow_w06_26ad8a1446c443b1aafeb17999870e63.alert_types",
+        "op": "u",
+        "ts": {
+          "$timestamp": {
+            "t": 1791202839,
+            "i": 20
+          }
+        },
+        "entrySHA256": "76f9d9ccdaf1d5e0ddf2eb4a58c7b15b57f29a5811017aac9722aa2b12219733"
+      }
+    }
+  ],
+  "passed": false,
+  "unchangedRows": 62,
+  "closed": true
+}

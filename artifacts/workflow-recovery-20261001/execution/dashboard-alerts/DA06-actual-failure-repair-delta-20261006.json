@@ -1,0 +1,62 @@
+{
+  "kind": "DA06-exact-actual-failure-repair-delta",
+  "at": "2026-10-05T20:33:14.479Z",
+  "zeroEffects": true,
+  "ownersStarted": 0,
+  "passed": true,
+  "helpers": [
+    {
+      "name": "DA06-auth-native.cjs",
+      "sha256": "7f09899772cee41a317823351e76fc0ed1895f1faa3371fc7b8bb3b1cd845bcd",
+      "errors": []
+    },
+    {
+      "name": "DA06-native-main.cjs",
+      "sha256": "197cbf8a92d85528913b8064bd21cb27d6615645462f0cc29a33d61e5b54eef3",
+      "errors": []
+    },
+    {
+      "name": "DA06-http-native.cjs",
+      "sha256": "b22433edc1f7abe59ddabebc6445d3e8017b4e90eba5d5a78418b6cf4e3be562",
+      "errors": []
+    },
+    {
+      "name": "DA06-browser-native.cjs",
+      "sha256": "e07283d36de75df019d7fa90b7e3dab1311d0e3fd2a3592b4b40a7193e760f98",
+      "errors": []
+    },
+    {
+      "name": "DA06-tcp-native.cjs",
+      "sha256": "43fbdb50c74d6088fd402722e62bbfadfd0ae5c70cad039ddc21cc948b4b09e6",
+      "errors": []
+    },
+    {
+      "name": "DA06-iam-native.cjs",
+      "sha256": "3559820e7275f8d4a1e99d2c9b332bcbd1091d90e10732498d6d832fc32875c5",
+      "errors": []
+    },
+    {
+      "name": "DA06-topology-native.cjs",
+      "sha256": "1e935c87714189dc9be0af25e00280058e9ad4026fd22c5d92df8c31c76f1bb8",
+      "errors": []
+    },
+    {
+      "name": "DA06-alerts-native.cjs",
+      "sha256": "7856d67df5de46c711a51c47a4e04839b13ed27ced2280b10408551d5ec0687d",
+      "errors": []
+    }
+  ],
+  "baseAdmission": "DA06-full-admission-2026-10-05T20-26-21.559Z.json",
+  "failureReceipt": "DA06-native-main-2026-10-05T20-28-01.586Z.json",
+  "retainedClone": "workflow_da06_e99f7100bec1477397bbd3a0ff4eb67e",
+  "nativeLifecycleEvidence": {
+    "microserviceSHA": "08acbb1c40896cbbe4092a53f065f2eb13bc51a7a900d997769c8c89f78d554f",
+    "contextSHA": "54f6c6c328ff1db3496b5655059ec5f6dc28d4585712305013df7b37b34e0187",
+    "superInitCallsHooks": true,
+    "microInitCallsSuperThenRegister": true,
+    "registerCallsHooks": true,
+    "repair": "DA06-only NestFactory.createMicroservice then native listen once; no product hook interception or fake lifecycle methods"
+  },
+  "metrics": "fresh strong random memory-only local token; native unchanged Gateway validator remains active",
+  "clientMapperFix": "remove client-owned mapper IDs when constructing new native client; owner POST201 observed"
+}

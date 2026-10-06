@@ -1,0 +1,19 @@
+{
+  "kind": "one-readonly-retained-native-session-admission",
+  "at": "2026-10-05T16:54:48.743Z",
+  "codeFlows": 0,
+  "ownerStarts": 0,
+  "KeycloakStarts": 0,
+  "writes": 0,
+  "checks": [],
+  "closed": true,
+  "valid": false,
+  "expired": false,
+  "error": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "condition": "observed_native_session_missing",
+    "specificConnectionCondition": null
+  },
+  "finishedAt": "2026-10-05T16:54:49.928Z"
+}

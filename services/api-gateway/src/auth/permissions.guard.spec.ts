@@ -757,18 +757,39 @@ describe('PermissionsGuard', () => {
     ['GET', '/api/lpr/purposes', false],
     ['GET', '/api/lpr/settings', false],
     ['POST', '/api/lpr/visit-sessions/rebuild', false],
-    ['POST', '/api/lpr/visit-sessions/session-a/visitor-log', false],
-    ['POST', '/api/lpr/visit-sessions/session-a/authority-flag', false],
-    ['POST', '/api/lpr/visit-sessions/session-a/decision', false],
+    ['POST', '/api/lpr/visit-sessions/session-a/visitor-log', true],
+    ['POST', '/api/lpr/visit-sessions/session-a/authority-flag', true],
+    ['POST', '/api/lpr/visit-sessions/session-a/decision', true],
     ['POST', '/api/lpr/recognitions', false],
     ['PUT', '/api/lpr/vehicle-policies/policy-a', false],
     ['DELETE', '/api/lpr/vehicle-policies/policy-a', false],
-  ])('limits LPR scoped fallback to the five native camera-filtered GETs: %s %s', async (method, url, allowed) => {
+  ])('limits LPR scoped fallback to native camera-filtered visit routes: %s %s', async (method, url, allowed) => {
     const { guard, resolver } = createGuard(['analytics.lnpr.read']);
     jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
     const admission = guard.canActivate(createHttpContext({ user: baseUser(), method, url }));
     if (allowed) { await expect(admission).resolves.toBe(true); expect(resolver.hasAnyScopedPermission).toHaveBeenCalled(); }
     else { await expect(admission).rejects.toBeInstanceOf(ForbiddenException); expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled(); }
+  });
+
+  it('admits scoped LPR visit writes only with the required action and no unresolved selector', async () => {
+    for (const [suffix, permission] of [
+      ['decision', 'lpr.visits.annotate'],
+      ['visitor-log', 'lpr.visits.annotate'],
+      ['authority-flag', 'lpr.authorities.notify'],
+    ]) {
+      const { guard, resolver } = createGuard([permission]);
+      const request = { user: baseUser({ roles: ['admin'] }), method: 'POST', url: '/api/lpr/visit-sessions/session-a/' + suffix, ip: '127.0.0.1' };
+      jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+      await expect(guard.canActivate(createHttpContext(request))).resolves.toBe(true);
+      expect(resolver.hasAnyScopedPermission).toHaveBeenCalledWith('demo', 'user', 'user-sub', [permission], '127.0.0.1', expect.any(String));
+      jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(false);
+      await expect(guard.canActivate(createHttpContext(request))).rejects.toBeInstanceOf(ForbiddenException);
+      for (const field of ['siteId', 'zoneId', 'cameraId']) {
+        jest.mocked(resolver.hasAnyScopedPermission).mockClear().mockResolvedValue(true);
+        await expect(guard.canActivate(createHttpContext({ ...request, body: { [field]: 'unassigned' } }))).rejects.toBeInstanceOf(ForbiddenException);
+        expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+      }
+    }
   });
 
   it.each(['siteId', 'zoneId', 'cameraId'])('does not widen LPR explicit %s filters through another scope', async (field) => {

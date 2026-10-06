@@ -1,0 +1,27 @@
+{
+  "family": "MR01",
+  "qualified": true,
+  "at": "2026-10-05T19:46:41.555Z",
+  "handoffSHA256": "bce349fcc3e62986dbd1ab909b356d7b47056e2325911aa3bc40e1d95b43ee5b",
+  "mainSHA256": "373c23530b47d30c54082f1141fe8626e2f525e241473653297051101648cf3c",
+  "coldSHA256": "fa6921bc82074ced399693bc4e083fc604cfcad1aa380ee3954eca7c71b1311d",
+  "consumedSourceCompiledPairs": 289,
+  "expandedCases": {
+    "nativeTlsOracle": 4,
+    "scopePurposeDenials": 2,
+    "independentSameIdReads": 4,
+    "nativeConfigAcceptedDuplicate": 2
+  },
+  "actual": {
+    "counts": [
+      0,
+      1,
+      1,
+      2
+    ],
+    "distinctDetections": 4,
+    "newIncidents": 2
+  },
+  "cleanup": true,
+  "proofLayer": "Local actual native controller/hash/CAS, retained service-client mTLS, native owner persistence and independent fresh-process readback. Synthetic immutable configuration/measurement input; no Drawing publication, physical inference, deployed ingress or external delivery claim."
+}

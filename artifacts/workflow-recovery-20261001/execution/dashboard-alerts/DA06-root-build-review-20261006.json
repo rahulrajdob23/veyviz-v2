@@ -1,0 +1,72 @@
+{
+  "kind": "DA06-root-reviewed-affected-build",
+  "at": "2026-10-05T22:24:28.844Z",
+  "completed": true,
+  "sourceReview": {
+    "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-shared-reconnect-source-fix-20261006.json",
+    "sha256": "4e8b47e7cf2833ee3584272076d61040fd6ee4958335d96f1e82b6ea96eae678"
+  },
+  "sourcePins": {
+    "services/api-gateway/src/ws/realtime-ws.service.ts": "5253179451f34998e897dcad14f2239cd3156d2f227327b8e7c9b380ea218640",
+    "services/api-gateway/src/ws/realtime-ws.service.spec.ts": "82cbcfe809a698752009ee438c8df626c7c617d6c5d9e69b9a45eae3c57c994b",
+    "apps/web/store/alertsStream.ts": "2aadaab8e54fc537b1d60399898ed73711186040f75b559ceb02746a818d918c",
+    "apps/web/hooks/use-mock-data.ts": "efd206febc3e42963f956e6f71088a2a5f8ee262ba6f6e4f07937d9df1918d83",
+    "apps/web/components/alerts/incident-event-history.tsx": "848e68bf942d0a3490c77b0a9038e4a5e650f17332afcc1c81869e75e8bd235a",
+    "apps/web/app/[locale]/alerts/page.tsx": "2c7ad39db7894db177fc014111de4f93781c6cbb0844dacbf6d4b5d4ca265fc6",
+    "apps/web/components/dashboard/hub-dashboard.tsx": "4a77e29968108552affb61a9893b8feb9abaac097b7351d897d4d17126efa069",
+    "apps/web/i18n/messages/en.json": "af8bc069c6574e8d88f3c5b2b148a63c7ee3a5898fecb814b10b467b1afc66f2",
+    "apps/web/i18n/messages/ar.json": "e826f7a171b6349d683f744bcfb644d91d8da0f781c1ae325ee70e729411da99"
+  },
+  "webBuildId": "BedWPyjoqJIuoe6eJa7zJ",
+  "generatedWebPins": {
+    "apps/web/.next/BUILD_ID": "741c5474cb89a7f13a02bde31fe22f372bb02bd44e708e773bdcf534f150ab1d",
+    "apps/web/.next/required-server-files.json": "7b88402256ce03eb3be5ae0afcc725d7e2a3c448b6d6b5eb5bb23313a925e134",
+    "apps/web/.next/server/edge-runtime-webpack.js": "1d4d9adefed01f14d2dd914ce5cb743cde6990ace1cd5e3a447a3aae554655ff",
+    "apps/web/.next/server/middleware-manifest.json": "2eb6d17877b03bbaf145241c0eb8d537c9afe1e6d471e7c2475fb18ebfe42f41",
+    "apps/web/.next/server/middleware.js": "472734c2f3fc5f14405ac0b655405283203270705a9558373b5ec876918e555c"
+  },
+  "compiledGatewayPins": {
+    "services/api-gateway/dist/ws/realtime-ws.service.js": "9f4e33911b275950a00f60ba7c2add4a560cafe415333340890581359642e1ea"
+  },
+  "builds": {
+    "gateway": {
+      "command": "pnpm --filter @veyviz/api-gateway exec nest build",
+      "exitCode": 0,
+      "heapMiB": 1024,
+      "admissionFreeMiB": 2755,
+      "log": {
+        "path": "artifacts/workflow-recovery-20261001/execution/baseline/DA06-gateway-native-build-heap1024-20261006.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "web": {
+      "command": "pnpm --filter @veyviz/web build",
+      "exitCode": 0,
+      "heapMiB": 1024,
+      "admissionFreeMiB": 2816,
+      "log": {
+        "path": "artifacts/workflow-recovery-20261001/execution/baseline/DA06-web-native-build-20261006.log",
+        "sha256": "522223d6f10b8a56d17a1fca03704cda84e2ab9e29738738cbf3150608632ab0"
+      }
+    },
+    "priorGatewayHeap512": {
+      "exitCode": 1,
+      "cause": "Node heap allocation limit",
+      "log": {
+        "path": "artifacts/workflow-recovery-20261001/execution/baseline/DA06-gateway-native-build-20261006.log",
+        "sha256": "07a01954b46842149108b63bb538a8e114b66c6e2226b5f24705740bdaa3c063"
+      },
+      "preserved": true
+    }
+  },
+  "unchangedNativeIAM": true,
+  "unchangedNativeForensicsStore": true,
+  "whitespace": {
+    "passed": true,
+    "existingCRLFPermitted": true
+  },
+  "stagingChanges": 0,
+  "externalMessages": 0,
+  "familyQualified": false,
+  "requiredRuntime": "Same retained DA three IDs, genuine scoped browser/filter/reconnect and independent cold. No acceptance promotion from build/unit tests."
+}

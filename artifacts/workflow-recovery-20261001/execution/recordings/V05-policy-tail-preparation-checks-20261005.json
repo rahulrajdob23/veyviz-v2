@@ -1,0 +1,20 @@
+{
+  "family": "V05",
+  "classification": "PREPARED_NOT_EXECUTABLE_COMPOSITION",
+  "checks": [
+    { "command": "rtk proxy node --check artifacts/workflow-recovery-20261001/execution/recordings/V05-after-W06-cold-tail.cjs", "exitCode": 0 },
+    { "command": "rtk proxy node artifacts/workflow-recovery-20261001/execution/recordings/V05-after-W06-cold-tail.cjs", "exitCode": 0, "result": "Preparation CLI only: execution false, familyAccepted false" },
+    { "check": "Scoped git diff --check for four packet files", "exitCode": 0 },
+    { "check": "JSON parse and credential/private-key/signed-query pattern scan of four packet files", "exitCode": 0, "secretPatternMatches": 0 }
+  ],
+  "actualNativeTailExecuted": false,
+  "processPolicyChangesExecuted": false,
+  "sessionOrSecurityEffectsExecuted": false,
+  "sourceOrW06Edits": false,
+  "approvalPending": true,
+  "currentW06FreezeTailIntegration": false,
+  "currentW06MobileControllerComposed": false,
+  "independentV05ColdExecuted": false,
+  "familyAccepted": false,
+  "pinQualification": "Product-module hash capture held for root byte-preservation checkpoint; no new custody or executable readiness asserted"
+}

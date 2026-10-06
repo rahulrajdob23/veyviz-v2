@@ -1,0 +1,41 @@
+{
+  "kind": "root-A07-retained-main-independent-cold-qualification",
+  "A07Qualified": true,
+  "qualifiedAt": "2026-10-06T00:11:44.512Z",
+  "main": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-actual-2026-10-06T00-10-14.212Z.json",
+    "sha256": "c01430b098ab1ac4e9f4db0f19b21a866a83c775b7c14479859f0301df7cd7ef"
+  },
+  "cold": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-independent-2026-10-06T00-10-10.998Z.json",
+    "sha256": "2e5b53d822b4f0f59bcf7cacea2a20e13f82602f2aa3e8bb92416624837cb6bb"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/A07-retained-tail-main-02.monitor.json",
+    "sha256": "95f335787be138af69cc7dccf0dde9483851c8b040d7e5144652b2aadde18c65"
+  },
+  "priorMissingSourceProof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A03-A07-site-recovery-taxonomy-19-actual-2026-10-05T23-11-22.685Z.json",
+    "sha256": "5f63b7356448db782e8aaf73eae6c3f50abd833fc24ae249f36cc1aef5e3995d"
+  },
+  "proof": {
+    "retainedEvent7Exact": true,
+    "staleDataThrough": 1791241573261,
+    "noResetZero": true,
+    "actualReplacementSocket": true,
+    "nativeValues": [
+      7,
+      27,
+      0
+    ],
+    "coldOperatorViewerDOM": true,
+    "foreign403": true,
+    "newMeasurements": 2,
+    "newCodeFlows": 0,
+    "mainCleanup": 69,
+    "coldCleanup": 11,
+    "nativeMainExit": 0,
+    "nativeColdExit": 0
+  },
+  "disclosure": "Local native owners, genuine refreshed observed sessions and actual browser responses/DOM; controlled native measurement inputs. Stream/listener stop can leave an accepted socket serving truthful stale facts; actual held socket retired before same-port replacement. Supported internal reset preserves evidence and creates no zero; no human-admin reset claim. Semantic IAM restoration verified; role/mapping raw timestamps differ and are disclosed. No A02/A03 replay, physical inference or deployment claim."
+}

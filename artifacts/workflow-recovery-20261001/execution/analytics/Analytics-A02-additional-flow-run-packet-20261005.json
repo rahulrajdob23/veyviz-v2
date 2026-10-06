@@ -2,7 +2,7 @@
   "kind": "analytics-new-local-case",
   "targetFamily": "A02",
   "caseId": "analytics-golden-26ad8a14-20261005",
-  "status": "pending_direct_human_approval_for_three_additional_flows",
+  "status": "memory_gate_refused_additional_three_still_unused",
   "directHumanApproval": true,
   "borrowW06Budget": false,
   "maxGenuineCodeLogins": 3,
@@ -15,7 +15,7 @@
   },
   "freeze": {
     "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-additional-flow-freeze-20261005.json",
-    "sha256": "207b37a55488d592249b3ba0700cd898274d52d3a1bab3b02b426d23588ef89e"
+    "sha256": "c902fd0d5ec51eb76a00d81df29ae4c4a0c0a35857c7a2a5e5d2c097d40adbf5"
   },
   "retainedFixture": {
     "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-retained-fixture-report-resume-20261005.json",
@@ -93,7 +93,7 @@
   },
   "executionCustody": {
     "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-approved-execution-custody-20261005.json",
-    "sha256": "5b28cb02159dc45b29b9fdca5f0ac4d57fdc2c295af29217ab226e2042b0f97f"
+    "sha256": "e332dc4bcd3fb6785e646a5bb248211a86d67232949a2f4b0f74c86058893a7b"
   },
   "resume": {
     "inventory": {
@@ -113,10 +113,10 @@
     "authority": "Parent /root approved exact A02-only retained resume based on direct named Jev judgment; unchanged main+cold assertions and original anchor/current stale oracle."
   },
   "additionalAuthentication": {
-    "authorized": false,
+    "authorized": true,
     "requested": 3,
-    "used": 0,
-    "attemptStarted": false,
+    "used": 3,
+    "attemptStarted": true,
     "previousConsumed": 3,
     "maximumTotalA02": 6,
     "borrowW06Budget": false,
@@ -126,10 +126,39 @@
       "foreign"
     ],
     "resets": 0,
-    "newIdentities": 0
+    "newIdentities": 0,
+    "attempts": [
+      {
+        "startedAt": "2026-10-05T13:47:17.490Z",
+        "actualFlows": 0,
+        "failure": {
+          "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-05T13-47-43.758Z.json",
+          "sha256": "f5b0951fbb954a44613c815842ea7d696e31028027aae8893456485d5009c693"
+        },
+        "monitor": {
+          "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A02-additional-three-main-20261005.monitor.json",
+          "sha256": "7983d371419e664f2916d9c11e32a800ea5edb116a69da45b36171d244ed3b8f"
+        }
+      },
+      {
+        "startedAt": "2026-10-05T13:50:34.231Z",
+        "actualFlows": 0,
+        "failure": {
+          "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-05T13-50-35.454Z.json",
+          "sha256": "9f42e8394e10dbc83984c69fb1383daf56bc2345fd943d981ad151dad71c995b"
+        },
+        "monitor": {
+          "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A02-additional-three-main-20261005-current-inventory.monitor.json",
+          "sha256": "0f22471046cab90f833cc1518907421c0590afb005aa682044054c1e508e177d"
+        },
+        "cause": "fresh_host_memory_gate_failed_before_auth"
+      }
+    ],
+    "attemptStartedAt": "2026-10-05T13:56:33.605Z",
+    "actualCallbacksAt": "2026-10-05T13:58:01.922Z"
   },
   "privateSessionCheckpoint": {
-    "authorized": false,
+    "authorized": true,
     "path": "C:/secure/veyviz-A02-genuine-session-20261005.dpapi",
     "currentUserDPAPI": true,
     "maximumBytes": 65536,
@@ -150,5 +179,10 @@
     },
     "repeatBeforeAnyHumanFlow": true,
     "queries": 23
+  },
+  "additionalApproval": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/A02-direct-additional-approval-20261005.json",
+    "sha256": "8038697dc33d973101dc716e3f87f073ae475603b43e68e17bba6a861651e54f",
+    "reviewSHA256": "36810a27e53c16b0653dc54283bf200fe3c8e67e2cc441e3e899767c315794d5"
   }
 }

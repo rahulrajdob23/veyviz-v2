@@ -1,0 +1,10 @@
+{
+  "responses": [
+    {
+      "human": "applying-admin",
+      "method": "GET",
+      "route": "legal/me",
+      "status": 200
+    }
+  ]
+}
