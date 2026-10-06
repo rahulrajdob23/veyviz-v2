@@ -2186,7 +2186,7 @@ function Read-SigningContinuation {
   return $c
 }
 function Assert-SigningContinuationBatch {
-  param($Continuation)
+  param($Continuation, $Jobs = $null)
   $deferred = $Continuation.PSObject.Properties['deferredKeys']
   $budget = $Continuation.PSObject.Properties['submissionBudget']
   if (-not $deferred -and -not $budget) { return }
@@ -2199,9 +2199,10 @@ function Assert-SigningContinuationBatch {
       @($keys | Where-Object { $_ -isnot [string] -or $_ -cnotin $Continuation.effectiveRecords.key }).Count -or
       @($keys | Sort-Object -Unique).Count -ne 38 -or $eligible.Count -gt $budget.Value -or
       $retryIds.Count -ne $eligible.Count -or @($retryIds | Sort-Object -Unique).Count -ne $retryIds.Count) { throw 'Signing selective batch must partition all38 effective keys and bind one prior ID per admitted retry within budget.' }
+  if ($null -eq $Jobs) { return } # Original inventory stays38; bindings use recursive history before submit.
   foreach ($key in $eligible) {
     $record = @($Continuation.effectiveRecords | Where-Object key -CEQ $key)
-    $prior = @($Continuation.jobs | Where-Object { $_.key -ceq $key -and $_.id -cin $retryIds })
+    $prior = @($Jobs | Where-Object { $_.key -ceq $key -and $_.id -cin $retryIds })
     if ($record.Count -ne 1 -or $prior.Count -ne 1 -or
         ($record[0] | ConvertTo-Json -Compress -Depth 20) -cne ($prior[0].record | ConvertTo-Json -Compress -Depth 20)) { throw 'Signing selective retry must preserve the exact prior image/source/origin record.' }
     Assert-SigningContinuationJob $Continuation $prior[0]
@@ -2330,6 +2331,7 @@ function Invoke-SigningContinuation {
         $known[0].signingConfigDigest -cne $job.signingConfigDigest))) { throw 'Signing discovered native ID has inconsistent prior submission bindings.' }
     if ($known.Count -eq 0) { $jobs += $job }
   }
+  $null = Assert-SigningContinuationBatch $c $jobs
   $readbacks = @(); $errors = @()
   if (-not $ReadOnly -and $c.executorConfigDigest -notin $c.acceptedSigningConfigDigests) { throw 'Signing current executor config digest is not admitted for new jobs.' }
   $retainedReadbacks = @{}

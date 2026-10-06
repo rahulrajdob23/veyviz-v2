@@ -2916,8 +2916,15 @@ function Invoke-SigningContinuationReadback { param($Continuation,$Job,$AttemptD
 function Invoke-NativeCapture { param($Stage,$FilePath,$Arguments,$OutputPath) if($Arguments[0] -cne 'builds' -or $Arguments[1] -cne 'submit'){throw 'unexpected native effect'};$script:submits++;@{id="new-$script:submits"}|ConvertTo-Json|Set-Content -LiteralPath $OutputPath }
 function Invoke-NativeCommand { $script:runtimeEffects++ }
 $results=@()
-foreach($case in @('deferred','exactDuplicate','overflow','partition','pending','ambiguous','exhausted','duplicateBindings','provenance','origin','budgetType','default')){
+foreach($case in @('deferred','historyInventory','exactDuplicate','overflow','partition','pending','ambiguous','exhausted','duplicateBindings','provenance','origin','budgetType','default')){
 $script:c=Get-Content -LiteralPath '${fixture.replaceAll("'", "''")}' -Raw|ConvertFrom-Json;$script:states=@{};foreach($j in $script:c.jobs){$script:states[$j.id]='SUCCESS'};$script:states['native-0']='EXPIRED';$script:states['native-1']='EXPIRED';$script:states['native-2']='FAILURE';$script:states['native-3']='EXPIRED';$script:submits=0;$script:runtimeEffects=0;$SigningAttemptId="attempt-$case";$signingEvidenceDir=Join-Path '${directory.replaceAll("'", "''")}' $case
+$originalInventory=$script:c.jobs|ConvertTo-Json -Depth 20 -Compress
+if($case -eq 'historyInventory'){
+$script:c.effectiveRecords=$script:c.effectiveRecords|ConvertTo-Json -Depth 20|ConvertFrom-Json
+$oldDir=Join-Path $signingEvidenceDir 'continuations/prior';New-Item -ItemType Directory -Path $oldDir -Force|Out-Null
+foreach($i in @(0,1)){$record=$script:c.effectiveRecords[$i];$record.imageRef=$record.imageRef.Replace('${'a'.repeat(64)}','${'e'.repeat(64)}');$past=$script:c.jobs[$i]|ConvertTo-Json -Depth 20|ConvertFrom-Json;$past.record=$record;$past.substitutions._IMAGE_REF=$record.imageRef;$past.id='';Write-SigningContinuationImmutable (Join-Path $oldDir "$($record.key).planned.json") $past;Write-SigningContinuationImmutable (Join-Path $oldDir "$($record.key).native-submit.json") @{id="history-native-$i"};$script:states["history-native-$i"]='EXPIRED'}
+$script:c.retryBuildIds=@('history-native-0','history-native-1')
+}
 if($case -eq 'overflow'){$script:c.submissionBudget=1}
 if($case -eq 'partition'){$script:c.deferredKeys=@($script:c.deferredKeys|Where-Object {$_ -cne 'image-37'})}
 if($case -eq 'pending'){$script:states['native-0']='WORKING'}
@@ -2934,7 +2941,7 @@ if($case -in @('exactDuplicate','duplicateBindings')){if($case -eq 'duplicateBin
 $failure=$null;try{Invoke-SigningContinuation -ReadOnly:($case -eq 'default')|Out-Null}catch{$failure=$_.Exception.Message}
 $resultPath=Join-Path $signingEvidenceDir "continuations/$SigningAttemptId/result.json";$proof=$null;$runtimeRefused=$null
 if(Test-Path -LiteralPath $resultPath){$proof=Get-Content -LiteralPath $resultPath -Raw|ConvertFrom-Json;try{Assert-SigningContinuationRuntimeImages $script:c $proof;$runtimeRefused=$false}catch{$runtimeRefused=$true}}
-$results+=@{case=$case;submits=$script:submits;failure=$failure;proofs=@($proof.proofs).Count;pending=@($proof.pending);completed=$proof.completed;runtimeRefused=$runtimeRefused;runtimeEffects=$script:runtimeEffects}
+$results+=@{case=$case;submits=$script:submits;failure=$failure;proofs=@($proof.proofs).Count;pending=@($proof.pending);completed=$proof.completed;runtimeRefused=$runtimeRefused;runtimeEffects=$script:runtimeEffects;originalInventoryUnchanged=(($script:c.jobs|ConvertTo-Json -Depth 20 -Compress) -ceq $originalInventory);originalInventoryCount=@($script:c.jobs).Count}
 }
 $results|ConvertTo-Json -Depth 5 -Compress
 `);
@@ -2948,7 +2955,14 @@ $results|ConvertTo-Json -Depth 5 -Compress
     assert.equal(valid.completed, false);
     assert.equal(valid.runtimeRefused, true);
     assert.match(valid.failure, /incomplete; Runtime remains refused/);
-    for (const row of rows.filter(r => !['deferred', 'exactDuplicate', 'default'].includes(r.case))) {
+    const history = rows.find(r => r.case === 'historyInventory');
+    assert.equal(history.submits, 2);
+    assert.equal(history.originalInventoryUnchanged, true);
+    assert.equal(history.originalInventoryCount, 38);
+    assert.equal(history.proofs, 34);
+    assert.equal(history.completed, false);
+    assert.equal(history.runtimeRefused, true);
+    for (const row of rows.filter(r => !['deferred', 'historyInventory', 'exactDuplicate', 'default'].includes(r.case))) {
       assert.equal(row.submits, 0, row.case);
       assert(row.failure, row.case);
     }
