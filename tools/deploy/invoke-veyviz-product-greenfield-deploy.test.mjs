@@ -2742,6 +2742,7 @@ test('reviewed runtime custody executes through PowerShell and refuses changed p
     release: 'veyviz-staging',
     preserveAdminRuntime: true,
     turnReconcileNonce: 'retained-run',
+    mongoRolloutNonce: 'retained-run-enforced',
     originalSourceCommit: 'a'.repeat(40),
     originalConfigDigest: `sha256:${'b'.repeat(64)}`,
     originalRun: pin(
@@ -2756,7 +2757,15 @@ test('reviewed runtime custody executes through PowerShell and refuses changed p
     runtimeValues: pin('values.yaml', 'tenancy: {}\n'),
     hub: {
       revision: 139,
-      values: pin('hub-values.json', '{}'),
+      values: pin(
+        'hub-values.json',
+        JSON.stringify({
+          mongodb: {
+            auth: { phase: 'enforced', rolloutNonce: 'retained-run-enforced' },
+            networkPolicy: { mode: 'clients' },
+          },
+        }),
+      ),
       manifest: pin('hub.yaml', ''),
       hooks: pin('hub-hooks.yaml', ''),
       candidateResourcesSha256: digest('[]'),
@@ -2782,6 +2791,10 @@ test('reviewed runtime custody executes through PowerShell and refuses changed p
   try {
     const admitted = options();
     assert.equal(checkCustody(admitted).chart.path, chart);
+    packet.mongoRolloutNonce = 'new-run-enforced';
+    assert.throws(() => checkCustody(options()), /retained enforced\/clients Mongo nonce/);
+    packet.mongoRolloutNonce = 'retained-run-enforced';
+    options();
     const start = source.indexOf('function Assert-ReviewedRuntimeCustody {');
     const end = source.indexOf('\nfunction ', start + 1);
     const expression = `$ErrorActionPreference='Stop';$repoRoot=(Get-Location).Path;$ReviewedRuntimeCustodyPath='${custodyPath.replaceAll("'", "''")}';$ReviewedRuntimeCustodySha256='${admitted.custodySha256}';$RunId='reviewed-test';$RuntimeValuesPath='${packet.runtimeValues.path.replaceAll("'", "''")}';$PreserveAdminRuntime=$true
@@ -2830,7 +2843,7 @@ test('admin preservation checks real YAML resources, hooks, secrets and TURN con
   const tailscale =
     'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: operator\nspec:\n  template:\n    spec:\n      containers:\n      - name: operator\n        image: image@sha256:abc\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: oauth\ndata:\n  client: private-must-not-print\n';
   const hub =
-    'apiVersion: v1\nkind: Service\nmetadata:\n  name: machine-ingress-public\n  annotations:\n    reconcile: retained-run\nspec:\n  ports:\n  - port: 3478\n';
+    'apiVersion: v1\nkind: Service\nmetadata:\n  name: machine-ingress-public\n  annotations:\n    reconcile: retained-run\nspec:\n  ports:\n  - port: 3478\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: mongodb\nspec:\n  template:\n    metadata:\n      annotations:\n        authority-rollout: retained-mongo-enforced\n    spec:\n      containers:\n      - name: mongo\n        image: mongo@sha256:abc\n';
   const input = {
     tailscaleCandidate: tailscale,
     tailscaleDeployed: tailscale,
@@ -2854,6 +2867,15 @@ test('admin preservation checks real YAML resources, hooks, secrets and TURN con
     assert.throws(
       () => assertAdminManifests({ ...input, hubCandidate: changed }),
       /changed TURN service/,
+    );
+  }
+  for (const changed of [
+    hub.replace('retained-mongo-enforced', 'new-mongo-enforced'),
+    hub.replace('mongo@sha256:abc', 'mongo@sha256:def'),
+  ]) {
+    assert.throws(
+      () => assertAdminManifests({ ...input, hubCandidate: changed }),
+      /changed Mongo workload/,
     );
   }
   assert.throws(
@@ -2941,7 +2963,7 @@ test('native preservation refusal stops before Helm effects and admitted preserv
     [true, true, 0, 0],
   ]) {
     const expression = `$ErrorActionPreference='Stop';$preview=$false;$DisableAtomicRollback=$false;$PreserveAdminRuntime=$${preserve};$refuse=$${refuse};$ReviewedRuntimeCustodyPath=$(if($PreserveAdminRuntime){'custody'}else{''});$ReviewedRuntimeCustodySha256='hash';$RunId='new-run';$repoRoot='repo';$release='veyviz-staging';$namespace='veyviz-staging';$chartPath='reviewed-chart';$currentPhase='Runtime';$runtimeValuesArguments=@('--values','reviewed-values');$rotationHelmOverrides=@();$baseValuesPath='base';$productValuesPath='staging';$runtimeOverlayPath='regenerated-TF';$imageOverlayPath='regenerated-images';$tailscaleChartPath='tailscale-chart';$tailscaleValuesPath='base-tailscale';$tailscaleImageOverlayPath='tailscale-images';$tailscaleRuntimeOverlayPath='tailscale-runtime';$RuntimeValuesPath='reviewed-values';$temporaryPreservationArgumentsPath='private-arguments';$tailscaleHelmStatusPath='status';$tailscaleWorkloadsLivePath='live';$script:deferredRuntimeFailures=@();$script:upgrades=0;$script:health=0;$script:render=$null
-function Assert-ReviewedRuntimeCustody { return @{chartPath='reviewed-chart';turnReconcileNonce='retained-run'} }
+function Assert-ReviewedRuntimeCustody { return @{chartPath='reviewed-chart';turnReconcileNonce='retained-run';mongoRolloutNonce='retained-run-enforced'} }
 function Get-DeployedOperatorAssertionKid { return 'retained-kid' }
 function Write-SafeJson { param($Path,$Value) $script:render=$Value }
 function Invoke-NativeCommand { param($Stage,$FilePath,$Arguments) if($FilePath -eq 'node' -and $refuse){throw 'native comparison refused'};if($FilePath -eq 'helm'){$script:upgrades++} }
@@ -2972,6 +2994,7 @@ $failure=$null;try { ${source.slice(start, end)} } catch { $failure=$_.Exception
           parsed.render.hub.includes('--dry-run=server') &&
             parsed.render.hub.includes('--is-upgrade'),
         );
+        assert(parsed.render.hub.includes('mongodb.auth.rolloutNonce=retained-run-enforced'));
       }
     }
   }
@@ -3162,16 +3185,59 @@ ${source.slice(outputStart, outputEnd)}
 test('selective signing retries defer incomplete records, cap effects and exhaust each expired admission once', () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'veyviz-selective-signing-'));
   const runId = 'selective-test';
-  const records = Array.from({ length: 38 }, (_, i) => ({ key: `image-${i}`, imageRef: `registry/image-${i}@sha256:${'a'.repeat(64)}`, classification: 'first-party', originBuildId: `origin-${i}`, sourceRevision: 'b'.repeat(40), mirroredSource: 'NONE' }));
+  const records = Array.from({ length: 38 }, (_, i) => ({
+    key: `image-${i}`,
+    imageRef: `registry/image-${i}@sha256:${'a'.repeat(64)}`,
+    classification: 'first-party',
+    originBuildId: `origin-${i}`,
+    sourceRevision: 'b'.repeat(40),
+    mirroredSource: 'NONE',
+  }));
   const manifest = path.join(directory, 'manifest.json');
   writeFileSync(manifest, JSON.stringify({ records }));
-  const jobs = records.map((record, i) => ({ key: record.key, id: `native-${i}`, record, signingConfigDigest: 'sha256:config', substitutions: { _IMAGE_REF: record.imageRef, _KMS_KEY_REF: 'kms', _SOURCE_URI: 'source', _SOURCE_REVISION: record.sourceRevision, _ORIGIN_BUILD_ID: record.originBuildId, _IMAGE_CLASSIFICATION: record.classification, _MIRRORED_SOURCE: record.mirroredSource, _RELEASE_SERVICE_ACCOUNT: 'account', _RELEASE_CONFIG_DIGEST: 'sha256:config', _EVIDENCE_BUCKET: 'bucket', _EVIDENCE_PREFIX: `release-evidence/${runId}/continuations/prior/${record.key}` } }));
-  const continuation = { runId, original: { manifest: { path: manifest } }, originalSourceCommit: 'c'.repeat(40), effectiveRecords: records, jobs, acceptedSigningConfigDigests: ['sha256:config'], executorConfigDigest: 'sha256:config', kmsKey: 'kms', sourceUri: 'source', serviceAccount: 'account', evidenceBucket: 'bucket', newEligibleKeys: ['image-0', 'image-1'], retryBuildIds: ['native-0', 'native-1'], deferredKeys: records.slice(2).map(r => r.key), submissionBudget: 2 };
+  const jobs = records.map((record, i) => ({
+    key: record.key,
+    id: `native-${i}`,
+    record,
+    signingConfigDigest: 'sha256:config',
+    substitutions: {
+      _IMAGE_REF: record.imageRef,
+      _KMS_KEY_REF: 'kms',
+      _SOURCE_URI: 'source',
+      _SOURCE_REVISION: record.sourceRevision,
+      _ORIGIN_BUILD_ID: record.originBuildId,
+      _IMAGE_CLASSIFICATION: record.classification,
+      _MIRRORED_SOURCE: record.mirroredSource,
+      _RELEASE_SERVICE_ACCOUNT: 'account',
+      _RELEASE_CONFIG_DIGEST: 'sha256:config',
+      _EVIDENCE_BUCKET: 'bucket',
+      _EVIDENCE_PREFIX: `release-evidence/${runId}/continuations/prior/${record.key}`,
+    },
+  }));
+  const continuation = {
+    runId,
+    original: { manifest: { path: manifest } },
+    originalSourceCommit: 'c'.repeat(40),
+    effectiveRecords: records,
+    jobs,
+    acceptedSigningConfigDigests: ['sha256:config'],
+    executorConfigDigest: 'sha256:config',
+    kmsKey: 'kms',
+    sourceUri: 'source',
+    serviceAccount: 'account',
+    evidenceBucket: 'bucket',
+    newEligibleKeys: ['image-0', 'image-1'],
+    retryBuildIds: ['native-0', 'native-1'],
+    deferredKeys: records.slice(2).map((r) => r.key),
+    submissionBudget: 2,
+  };
   const fixture = path.join(directory, 'fixture.json');
   const script = path.join(directory, 'control.ps1');
   try {
     writeFileSync(fixture, JSON.stringify(continuation));
-    writeFileSync(script, `$ErrorActionPreference='Stop'
+    writeFileSync(
+      script,
+      `$ErrorActionPreference='Stop'
 $tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors)
 if(@($errors).Count){throw 'controller parse error'}
 foreach($name in @('Get-SigningContinuationHash','Write-SigningContinuationImmutable','Assert-SigningContinuationBatch','Get-SigningContinuationRetiredSubmission','Assert-SigningContinuationJob','Invoke-SigningContinuation','Assert-SigningContinuationRuntimeImages')){
@@ -3204,34 +3270,51 @@ if(Test-Path -LiteralPath $resultPath){$proof=Get-Content -LiteralPath $resultPa
 $results+=@{case=$case;submits=$script:submits;failure=$failure;proofs=@($proof.proofs).Count;pending=@($proof.pending);completed=$proof.completed;runtimeRefused=$runtimeRefused;runtimeEffects=$script:runtimeEffects}
 }
 $results|ConvertTo-Json -Depth 5 -Compress
-`);
+`,
+    );
     const result = spawnSync('powershell', ['-NoProfile', '-File', script], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     const rows = JSON.parse(result.stdout);
-    const valid = rows.find(r => r.case === 'deferred');
+    const valid = rows.find((r) => r.case === 'deferred');
     assert.equal(valid.submits, 2);
     assert.equal(valid.proofs, 34);
     assert.deepEqual(valid.pending.sort(), ['image-0', 'image-1', 'image-2', 'image-3']);
     assert.equal(valid.completed, false);
     assert.equal(valid.runtimeRefused, true);
     assert.match(valid.failure, /incomplete; Runtime remains refused/);
-    for (const row of rows.filter(r => !['deferred', 'exactDuplicate', 'default'].includes(r.case))) {
+    for (const row of rows.filter(
+      (r) => !['deferred', 'exactDuplicate', 'default'].includes(r.case),
+    )) {
       assert.equal(row.submits, 0, row.case);
       assert(row.failure, row.case);
     }
-    assert.match(rows.find(r => r.case === 'ambiguous').failure, /outcome is ambiguous/);
-    assert.match(rows.find(r => r.case === 'exhausted').failure, /another attempt is exhausted or pending/);
-    assert.match(rows.find(r => r.case === 'duplicateBindings').failure, /inconsistent prior submission bindings/);
-    assert.equal(rows.find(r => r.case === 'exactDuplicate').submits, 2);
-    assert.match(rows.find(r => r.case === 'provenance').failure, /substitution mismatch: _SOURCE_REVISION/);
-    assert.match(rows.find(r => r.case === 'origin').failure, /substitution mismatch: _ORIGIN_BUILD_ID/);
-    const normal = rows.find(r => r.case === 'default');
+    assert.match(rows.find((r) => r.case === 'ambiguous').failure, /outcome is ambiguous/);
+    assert.match(
+      rows.find((r) => r.case === 'exhausted').failure,
+      /another attempt is exhausted or pending/,
+    );
+    assert.match(
+      rows.find((r) => r.case === 'duplicateBindings').failure,
+      /inconsistent prior submission bindings/,
+    );
+    assert.equal(rows.find((r) => r.case === 'exactDuplicate').submits, 2);
+    assert.match(
+      rows.find((r) => r.case === 'provenance').failure,
+      /substitution mismatch: _SOURCE_REVISION/,
+    );
+    assert.match(
+      rows.find((r) => r.case === 'origin').failure,
+      /substitution mismatch: _ORIGIN_BUILD_ID/,
+    );
+    const normal = rows.find((r) => r.case === 'default');
     assert.equal(normal.submits, 0);
     assert.equal(normal.proofs, 34);
     assert.equal(normal.completed, false);
     assert.equal(normal.runtimeRefused, true);
-    assert(rows.every(r => r.runtimeEffects === 0));
-  } finally { rmSync(directory, { recursive: true, force: true }); }
+    assert(rows.every((r) => r.runtimeEffects === 0));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test('actual build substitution follows the admitted Keycloak Dockerfile and rejects ambiguous bases', () => {
