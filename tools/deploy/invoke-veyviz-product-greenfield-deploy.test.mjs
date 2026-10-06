@@ -2687,11 +2687,11 @@ test('reviewed runtime custody executes through PowerShell and refuses changed p
   const packet = {
     schema: 1, runId: 'reviewed-test', project: 'veyviz-staging', region: 'asia-south1',
     cluster: 'veyviz-staging-gke-asia-south1', namespace: 'veyviz-staging', release: 'veyviz-staging',
-    preserveAdminRuntime: true, turnReconcileNonce: 'retained-run',
+    preserveAdminRuntime: true, turnReconcileNonce: 'retained-run', mongoRolloutNonce: 'retained-run-enforced',
     originalSourceCommit: 'a'.repeat(40), originalConfigDigest: `sha256:${'b'.repeat(64)}`,
     originalRun: pin('original.json', JSON.stringify({ runId: 'reviewed-test', source: { commit: 'a'.repeat(40) }, config: { digest: `sha256:${'b'.repeat(64)}` } })),
     chart: { path: chart, files: chartFiles(chart) }, runtimeValues: pin('values.yaml', 'tenancy: {}\n'),
-    hub: { revision: 139, values: pin('hub-values.json', '{}'), manifest: pin('hub.yaml', ''), hooks: pin('hub-hooks.yaml', ''), candidateResourcesSha256: digest('[]') },
+    hub: { revision: 139, values: pin('hub-values.json', JSON.stringify({mongodb:{auth:{phase:'enforced',rolloutNonce:'retained-run-enforced'},networkPolicy:{mode:'clients'}}})), manifest: pin('hub.yaml', ''), hooks: pin('hub-hooks.yaml', ''), candidateResourcesSha256: digest('[]') },
     tailscale: { revision: 98, values: pin('tailscale-values.json', '{}'), manifest: pin('tailscale.yaml', ''), hooks: pin('tailscale-hooks.yaml', '') },
   };
   const custodyPath = path.join(dir, 'custody.json');
@@ -2702,6 +2702,10 @@ test('reviewed runtime custody executes through PowerShell and refuses changed p
   try {
     const admitted = options();
     assert.equal(checkCustody(admitted).chart.path, chart);
+    packet.mongoRolloutNonce = 'new-run-enforced';
+    assert.throws(() => checkCustody(options()), /retained enforced\/clients Mongo nonce/);
+    packet.mongoRolloutNonce = 'retained-run-enforced';
+    options();
     const start = source.indexOf('function Assert-ReviewedRuntimeCustody {');
     const end = source.indexOf('\nfunction ', start + 1);
     const expression = `$ErrorActionPreference='Stop';$repoRoot=(Get-Location).Path;$ReviewedRuntimeCustodyPath='${custodyPath.replaceAll("'", "''")}';$ReviewedRuntimeCustodySha256='${admitted.custodySha256}';$RunId='reviewed-test';$RuntimeValuesPath='${packet.runtimeValues.path.replaceAll("'", "''")}';$PreserveAdminRuntime=$true
@@ -2738,7 +2742,7 @@ ${source.slice(start, end)}
 
 test('admin preservation checks real YAML resources, hooks, secrets and TURN configuration', () => {
   const tailscale = 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: operator\nspec:\n  template:\n    spec:\n      containers:\n      - name: operator\n        image: image@sha256:abc\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: oauth\ndata:\n  client: private-must-not-print\n';
-  const hub = 'apiVersion: v1\nkind: Service\nmetadata:\n  name: machine-ingress-public\n  annotations:\n    reconcile: retained-run\nspec:\n  ports:\n  - port: 3478\n';
+  const hub = 'apiVersion: v1\nkind: Service\nmetadata:\n  name: machine-ingress-public\n  annotations:\n    reconcile: retained-run\nspec:\n  ports:\n  - port: 3478\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: mongodb\nspec:\n  template:\n    metadata:\n      annotations:\n        authority-rollout: retained-mongo-enforced\n    spec:\n      containers:\n      - name: mongo\n        image: mongo@sha256:abc\n';
   const input = { tailscaleCandidate: tailscale, tailscaleDeployed: tailscale, hubCandidate: hub, hubDeployed: hub };
   assert.doesNotThrow(() => assertAdminManifests(input));
   assert.equal(resourceHash(hub), resourceHash(`# different Helm source comment\n${hub}`));
@@ -2747,6 +2751,9 @@ test('admin preservation checks real YAML resources, hooks, secrets and TURN con
   }
   for (const changed of [hub.replace('3478', '443'), hub.replace('retained-run', 'new-run'), '']) {
     assert.throws(() => assertAdminManifests({ ...input, hubCandidate: changed }), /changed TURN service/);
+  }
+  for (const changed of [hub.replace('retained-mongo-enforced', 'new-mongo-enforced'), hub.replace('mongo@sha256:abc', 'mongo@sha256:def')]) {
+    assert.throws(() => assertAdminManifests({ ...input, hubCandidate: changed }), /changed Mongo workload/);
   }
   assert.throws(() => assertAdminManifests({ ...input, tailscaleCandidate: tailscale + '\n---\n' + tailscale }), /changed Tailscale resources or hooks/);
   const duplicated = tailscale + '\n---\n' + tailscale;
@@ -2785,7 +2792,7 @@ test('native preservation refusal stops before Helm effects and admitted preserv
   assert(start > 0 && end > start);
   for (const [preserve, refuse, upgrades, health] of [[false, false, 1, 1], [true, false, 0, 1], [true, true, 0, 0]]) {
     const expression = `$ErrorActionPreference='Stop';$preview=$false;$DisableAtomicRollback=$false;$PreserveAdminRuntime=$${preserve};$refuse=$${refuse};$ReviewedRuntimeCustodyPath=$(if($PreserveAdminRuntime){'custody'}else{''});$ReviewedRuntimeCustodySha256='hash';$RunId='new-run';$repoRoot='repo';$release='veyviz-staging';$namespace='veyviz-staging';$chartPath='reviewed-chart';$currentPhase='Runtime';$runtimeValuesArguments=@('--values','reviewed-values');$rotationHelmOverrides=@();$baseValuesPath='base';$productValuesPath='staging';$runtimeOverlayPath='regenerated-TF';$imageOverlayPath='regenerated-images';$tailscaleChartPath='tailscale-chart';$tailscaleValuesPath='base-tailscale';$tailscaleImageOverlayPath='tailscale-images';$tailscaleRuntimeOverlayPath='tailscale-runtime';$RuntimeValuesPath='reviewed-values';$temporaryPreservationArgumentsPath='private-arguments';$tailscaleHelmStatusPath='status';$tailscaleWorkloadsLivePath='live';$script:deferredRuntimeFailures=@();$script:upgrades=0;$script:health=0;$script:render=$null
-function Assert-ReviewedRuntimeCustody { return @{chartPath='reviewed-chart';turnReconcileNonce='retained-run'} }
+function Assert-ReviewedRuntimeCustody { return @{chartPath='reviewed-chart';turnReconcileNonce='retained-run';mongoRolloutNonce='retained-run-enforced'} }
 function Get-DeployedOperatorAssertionKid { return 'retained-kid' }
 function Write-SafeJson { param($Path,$Value) $script:render=$Value }
 function Invoke-NativeCommand { param($Stage,$FilePath,$Arguments) if($FilePath -eq 'node' -and $refuse){throw 'native comparison refused'};if($FilePath -eq 'helm'){$script:upgrades++} }
@@ -2804,8 +2811,38 @@ $failure=$null;try { ${source.slice(start, end)} } catch { $failure=$_.Exception
       if (preserve) {
         assert(parsed.render.hub.includes('regenerated-TF') && parsed.render.hub.includes('regenerated-images'));
         assert(parsed.render.hub.includes('--dry-run=server') && parsed.render.hub.includes('--is-upgrade'));
+        assert(parsed.render.hub.includes('mongodb.auth.rolloutNonce=retained-run-enforced'));
       }
     }
+  }
+});
+
+test('Mongo preservation uses the live nonce and refuses bootstrap before any upgrade', () => {
+  const argsStart = source.indexOf('        $enforcedHelmValueArguments = $helmValueArguments + @(');
+  const argsEnd = source.indexOf('        Invoke-NativeCommand', argsStart);
+  const stateStart = source.indexOf('        $mongoState = Get-HelmMongoState');
+  const stateEnd = source.indexOf('        # Helm applies new/changed resources', stateStart);
+  assert(argsStart > 0 && argsEnd > argsStart && stateStart > 0 && stateEnd > stateStart);
+  for (const [preserve, exists, phase, mode, refused, upgrades] of [
+    [true, true, 'enforced', 'clients', false, 0],
+    [true, false, '', '', true, 0],
+    [true, true, 'bootstrap', 'closed', true, 0],
+    [true, true, 'enforced', 'closed', true, 0],
+    [false, false, '', '', false, 1],
+    [false, true, 'enforced', 'clients', false, 0],
+  ]) {
+    const expression = `$ErrorActionPreference='Stop';$PreserveAdminRuntime=$${preserve};$RunId='new-run';$reviewedRuntime=@{mongoRolloutNonce='live-enforced'};$helmValueArguments=@();$bootstrapHelmValueArguments=@();$currentPhase='Runtime';$release='veyviz-staging';$namespace='veyviz-staging';$chartPath='chart';$script:upgrades=0
+function Get-HelmMongoState { return @{Exists=$${exists};Phase='${phase}';NetworkMode='${mode}'} }
+function Invoke-NativeCommand { param($Stage,$FilePath,$Arguments) if($FilePath -eq 'helm' -and $Arguments[0] -eq 'upgrade'){$script:upgrades++} }
+$failure=$null;try { ${source.slice(argsStart, argsEnd)} ${source.slice(stateStart, stateEnd)} } catch { $failure=$_.Exception.Message }
+@{failure=$failure;upgrades=$script:upgrades;arguments=$enforcedHelmValueArguments} | ConvertTo-Json -Compress`;
+    const result = spawnSync('powershell', ['-NoProfile', '-Command', expression], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    const parsed = JSON.parse(result.stdout);
+    assert.equal(parsed.upgrades, upgrades);
+    assert(parsed.arguments.includes(`mongodb.auth.rolloutNonce=${preserve ? 'live-enforced' : 'new-run-enforced'}`));
+    if (refused) assert.match(parsed.failure, /existing enforced\/clients Mongo/);
+    else assert.equal(parsed.failure, null);
   }
 });
 

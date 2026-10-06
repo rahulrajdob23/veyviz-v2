@@ -58,7 +58,13 @@ export function checkCustody({ custodyPath, custodySha256, runId, runtimeValuesP
     for (const pin of [release.values, release.manifest, release.hooks]) readPin(pin);
   }
   assert(/^[a-f0-9]{64}$/.test(packet.hub.candidateResourcesSha256), 'Reviewed effective hub render hash missing');
-  if (preserveAdminRuntime) assert(typeof packet.turnReconcileNonce === 'string' && /^[A-Za-z0-9._-]+$/.test(packet.turnReconcileNonce), 'Runtime custody TURN nonce invalid');
+  if (preserveAdminRuntime) {
+    assert(typeof packet.turnReconcileNonce === 'string' && /^[A-Za-z0-9._-]+$/.test(packet.turnReconcileNonce), 'Runtime custody TURN nonce invalid');
+    const mongo = JSON.parse(readPin(packet.hub.values)).mongodb;
+    assert(typeof packet.mongoRolloutNonce === 'string' && /^[A-Za-z0-9._-]+$/.test(packet.mongoRolloutNonce) &&
+      mongo?.auth?.rolloutNonce === packet.mongoRolloutNonce && mongo.auth.phase === 'enforced' &&
+      mongo.networkPolicy?.mode === 'clients', 'Runtime custody requires retained enforced/clients Mongo nonce');
+  }
   return packet;
 }
 
@@ -85,6 +91,10 @@ export function assertAdminManifests({ tailscaleCandidate, tailscaleDeployed, hu
   const deployedTurn = turn(hubDeployed);
   assert(deployedTurn.length > 0, 'Deployed TURN service missing');
   requireEqual(turn(hubCandidate), deployedTurn, 'PreserveAdminRuntime refuses changed TURN service');
+  const mongo = (text) => resources(text).filter(([, value]) => ['Deployment', 'StatefulSet'].includes(value.kind) && value.metadata.name === 'mongodb');
+  const deployedMongo = mongo(hubDeployed);
+  assert(deployedMongo.length === 1, 'Deployed Mongo workload missing or ambiguous');
+  requireEqual(mongo(hubCandidate), deployedMongo, 'PreserveAdminRuntime refuses changed Mongo workload');
 }
 
 function liveRelease(packet, name, namespace, expected) {
@@ -135,6 +145,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       if (packet.preserveAdminRuntime) {
         assert(tailscale, 'Admin preservation must check Tailscale');
         assert(hub.values?.machineIngress?.turnTcpProxy?.reconcileNonce === packet.turnReconcileNonce, 'Deployed TURN nonce changed');
+        assert(hub.values?.mongodb?.auth?.rolloutNonce === packet.mongoRolloutNonce && hub.values.mongodb.auth.phase === 'enforced' &&
+          hub.values.mongodb.networkPolicy?.mode === 'clients', 'Deployed Mongo state or nonce changed');
         assertAdminManifests({ tailscaleCandidate: render(templateArgs.tailscale), tailscaleDeployed: tailscale.text,
           hubCandidate, hubDeployed: hub.text });
       }
@@ -142,7 +154,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       liveRelease(packet, packet.release, packet.namespace, packet.hub);
       if (tailscale) liveRelease(packet, 'tailscale-operator', 'tailscale', packet.tailscale);
     }
-    console.log(JSON.stringify({ chartPath: packet.chart.path, turnReconcileNonce: packet.turnReconcileNonce }));
+    console.log(JSON.stringify({ chartPath: packet.chart.path, turnReconcileNonce: packet.turnReconcileNonce, mongoRolloutNonce: packet.mongoRolloutNonce }));
   } catch {
     console.error('Reviewed runtime custody or native admin preservation check refused.');
     process.exitCode = 1;

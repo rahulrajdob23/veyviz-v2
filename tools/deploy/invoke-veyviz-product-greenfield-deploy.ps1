@@ -3094,6 +3094,7 @@ foreach ($currentPhase in $selectedPhases) {
           $reviewedRuntime = Assert-ReviewedRuntimeCustody
           $reviewedRuntimeOverrides = $rotationHelmOverrides
           $reviewedTurnNonce = if ($PreserveAdminRuntime) { $reviewedRuntime.turnReconcileNonce } else { $RunId }
+          $reviewedMongoNonce = if ($PreserveAdminRuntime) { $reviewedRuntime.mongoRolloutNonce } else { "$RunId-enforced" }
           $reviewedRuntimeOverrides += @('--set-string', "machineIngress.turnTcpProxy.reconcileNonce=$reviewedTurnNonce")
           $reviewedKid = $null
           if (-not $PSBoundParameters.ContainsKey('OperatorAssertionActiveKid')) {
@@ -3106,7 +3107,7 @@ foreach ($currentPhase in $selectedPhases) {
               '--values', $baseValuesPath, '--values', $productValuesPath) + $runtimeValuesArguments + @(
               '--values', $runtimeOverlayPath, '--values', $imageOverlayPath) + $reviewedRuntimeOverrides + @(
               '--set-string', 'mongodb.auth.phase=enforced', '--set-string', 'mongodb.networkPolicy.mode=clients',
-              '--set-string', "mongodb.auth.rolloutNonce=$RunId-enforced")
+              '--set-string', "mongodb.auth.rolloutNonce=$reviewedMongoNonce")
             tailscale = @('template', 'tailscale-operator', $tailscaleChartPath, '--dry-run=server', '--is-upgrade', '--namespace', 'tailscale',
               '--values', $tailscaleValuesPath, '--values', $tailscaleImageOverlayPath, '--values', $tailscaleRuntimeOverlayPath)
           }
@@ -3213,7 +3214,7 @@ foreach ($currentPhase in $selectedPhases) {
         $enforcedHelmValueArguments = $helmValueArguments + @(
           '--set-string', 'mongodb.auth.phase=enforced',
           '--set-string', 'mongodb.networkPolicy.mode=clients',
-          '--set-string', "mongodb.auth.rolloutNonce=$RunId-enforced"
+          '--set-string', "mongodb.auth.rolloutNonce=$(if ($PreserveAdminRuntime) { $reviewedRuntime.mongoRolloutNonce } else { "$RunId-enforced" })"
         )
         Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
             'lint', $chartPath
@@ -3232,6 +3233,9 @@ foreach ($currentPhase in $selectedPhases) {
         }
 
         $mongoState = Get-HelmMongoState
+        if ($PreserveAdminRuntime -and (-not $mongoState.Exists -or $mongoState.Phase -cne 'enforced' -or $mongoState.NetworkMode -cne 'clients')) {
+          throw 'PreserveAdminRuntime requires existing enforced/clients Mongo; bootstrap transition refused.'
+        }
         if (-not $mongoState.Exists -or
             ($mongoState.Phase -eq 'bootstrap' -and $mongoState.NetworkMode -eq 'closed')) {
           # Do not use --wait or --atomic here: post-install user reconciliation
