@@ -1,0 +1,55 @@
+{
+  "kind": "A09-actual-execute-argv-before-supervision",
+  "completed": true,
+  "composedAdmission": {
+    "allBrowserImportsLoadedBeforeOwners": true,
+    "exactReviewedAdmissionActualExport": true,
+    "allHistoricalSourcePinsCompared": true
+  },
+  "actualExecuteArguments": [
+    "--execute",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-same-report-entry02-freeze-20261006.json",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json",
+    "25bef327ebc235ce36d8b8ba32121295c18acf9932ed5c74b356df0a24055138",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A09-same-report-07-main",
+    "--supervised-wrapper-custody",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs",
+    "--entry-before-effects"
+  ],
+  "nativeIAM": {
+    "path": "services/api-gateway/dist/api/iam/iam.controller.js",
+    "beforeSha256": "742281ce99cb1f4f67a102976f8ad9e947d6a3749bb09a5803500461d8bfe670",
+    "currentSha256": "dd29fe13130ae8e8de11dfeb5e06a98cae867f29a48474228c7cda9baba8278a",
+    "review": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-scoped-annotation-root-reviewed-delta-20261006.json",
+      "sha256": "1a92cc56bd9eb6aa223de333a86186bc3ab3c07a83f6335ce228c3ee83ffab5b"
+    }
+  },
+  "descriptor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-same-report-entry02-runtime-descriptor-20261006.json",
+    "sha256": "255e5cabdf83ca1a2d89db4ae58634777c69b80d5f1391aa2b6752b16fab7e85"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-same-report-entry02-freeze-20261006.json",
+    "sha256": "25bef327ebc235ce36d8b8ba32121295c18acf9932ed5c74b356df0a24055138"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "2909d248a6b670ebc58c254fb6f28f869e5a9e273496a16dcf6ef8355215343d",
+    "bytes": 23990,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "supervisionRequests": 0,
+  "owners": 0,
+  "auth": 0,
+  "grants": 0,
+  "reportRuns": 0,
+  "fixtureWrites": 0,
+  "privateValuesEmitted": false
+}

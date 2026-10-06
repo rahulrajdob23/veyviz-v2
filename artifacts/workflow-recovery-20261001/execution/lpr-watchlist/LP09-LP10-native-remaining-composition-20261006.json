@@ -1,0 +1,60 @@
+{
+  "kind": "LP09-LP10-native-remaining-exact-caller-composition",
+  "capturedAt": "2026-10-06T03:05:34.248Z",
+  "inputs": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP10-scoped-post-observed-workflow-20261006.cjs",
+      "sha256": "c1b8b11742367d8d84a95e3d220191a9ad5c7166990faa89a27663dd916ab4ba"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-camera-capability-media-20261006.cjs",
+      "sha256": "ce61aa4fe82b4116bce2a959723dc3c05d751733c37da8cd99ddf72cda9b7396"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-native-graph-20261006.cjs",
+      "sha256": "5e830d2a89c12e5bfc8b1ebd5318fa72acf02ce977e75c9cf836a41b383ddf71"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP10-scoped-post-observed-main-20261006.cjs",
+      "sha256": "285753b321637a8c343393fdb9fe5ee199eb01c5bbf3f7f19b174438c1bd595a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP10-scoped-post-observed-private-launch-20261006.cjs",
+      "sha256": "75a69f47052bf638ce157e3eb6c543099c97e228bf2f536146841e7f7634ddba"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-workflow-20261006.cjs",
+      "sha256": "839d38883602d5caa03bf3a106c543b9f01042965ed2443188576d6c379dfc1b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-media-20261006.cjs",
+      "sha256": "e445abef6f5ac6b173244270dafeac75cfdd6ee57ce5847b63f70fa172cbb68f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-graph-20261006.cjs",
+      "sha256": "4210a6065a773f3d4ac36fa956cf9acabeebfc82b0fe61482c9a2d775cbda013"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-main-20261006.cjs",
+      "sha256": "3aef1eb1003c8bdea7a8a4519c145b68eaede646a8eca6342710f39d15ffe80a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-private-launch-20261006.cjs",
+      "sha256": "1988d0502aefbc4cf352171fa8a408ac7c1304c3a3ff55e19ae48a3321130927"
+    }
+  ],
+  "originalHelpersUnchanged": true,
+  "sourceEdits": 0,
+  "runtimeCalls": 0,
+  "authFlows": 0,
+  "fixtureEffects": 0,
+  "currentCipherFrozen": false,
+  "rootRuntimeLaunchOnly": true,
+  "predictedSourceGap": {
+    "path": "services/lpr/src/domains/lpr-read.service.ts",
+    "line": 1083,
+    "qualification": "Source-qualified only; runtime must capture actual metadata, inspector and private proxy result before assertion."
+  }
+}

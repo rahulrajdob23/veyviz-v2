@@ -1,0 +1,97 @@
+{
+  "family": "V05",
+  "classification": "EXECUTABLE_GUARDED_COMPOSITION_PENDING_CURRENT_SCOPE_APPROVAL",
+  "directHumanApproval": false,
+  "packet": "V05-CURRENT-CONSUMER-APPROVAL-PACKET-20261005.md",
+  "tail": "V05-after-W06-cold-tail.cjs",
+  "tailExport": "runCurrentConsumerTail",
+  "loginScope": {
+    "existingUsed": 22,
+    "existingCap": 22,
+    "additionalCodeFlows": 2,
+    "proposedCapIfBaselineUnchanged": null,
+    "humans": [
+      "operator",
+      "viewer"
+    ],
+    "foreignCodeFlows": 0,
+    "coldCodeFlows": 0,
+    "passwordResets": 0,
+    "credentialMode": "reuse-sealed",
+    "borrowOtherApproval": false,
+    "separateV05Allowance": 2,
+    "a02AllowanceBorrowed": 0
+  },
+  "identities": [
+    {
+      "key": "operator",
+      "tenant": "f06-8c48a3cf",
+      "sub": "2bf7da32-babe-461f-970d-a3a1bd31148c"
+    },
+    {
+      "key": "viewer",
+      "tenant": "f06-8c48a3cf",
+      "sub": "7af2337f-318c-4f24-ac9e-cc6d898e2b6d"
+    }
+  ],
+  "credentialSource": {
+    "retainedMain": "W06-continuation-2026-10-05T08-55-33.262Z.json",
+    "ciphertextSha256": "112ab78ee4fb57e3807f12343e9669b096bb9e7ac316933590d7c319030e5b23",
+    "sameContainer": "workflow-w06-keycloak-26ad8a14",
+    "failureFallback": "STOP; no reset or recreation"
+  },
+  "clone": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+  "recordingId": "owned-recording",
+  "permissionReduction": {
+    "nativeMethod": "IamService.upsertRole",
+    "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+    "bindingId": "f7b73f9b-1832-42b0-9b1e-0d931819bc38",
+    "removeOnly": "recording.files.read",
+    "restore": "Exact current preimage including all current Analytics additions",
+    "currentPreimageSha": null,
+    "calls": 2,
+    "declaredEffects": [
+      "Viewer role native metadata update",
+      "Viewer role permission mapping rows replaced",
+      "Native reduction and expansion events/audits"
+    ],
+    "originalBindingsChanged": 0
+  },
+  "sessionEffects": {
+    "temporaryWebPolicyProcesses": 2,
+    "operatorExpiredKeySha": null,
+    "viewerSessionKeySha": null,
+    "viewerSidSha": null,
+    "viewerNativeRevocations": 1,
+    "newDurableSecurityEventsTotal": 3,
+    "nativeTouchRefreshLockPubsubAuditEffects": true,
+    "fakeClockExpirySignatureOrCookie": false
+  },
+  "signingEffects": {
+    "ephemeralRsaAndLoopbackVerifier": 1,
+    "actualInstalledGoogleSdk": true,
+    "sameRetainedBytes": true,
+    "signingMethodRestored": true,
+    "remoteCloudAuthorizationClaim": false
+  },
+  "naturalMobileExpiry": {
+    "actor": "operator",
+    "unrevokedSid": true,
+    "naturalWaitMaximumMs": 300000,
+    "nativeVerifierReason": "token_expired",
+    "newProtectedRangeExpectedStatus": 401,
+    "preparedOnly": true
+  },
+  "executionBlockers": [
+    "A02 completion and permission restoration before CURRENT scope capture",
+    "Specific V05 approval of captured scope and two additional code flows",
+    "Exclusive monitored runtime slot"
+  ],
+  "executed": false,
+  "familyAccepted": false,
+  "standalone": "V05-standalone-consumer.cjs",
+  "independentCold": "V05-standalone-cold.cjs",
+  "standaloneScopePacket": "V05-STANDALONE-SCOPE-20261005.md",
+  "coldQualification": "Independent final-state consumer verification; no second security-effect or SDK issuance workflow; no family promotion",
+  "nativeMobileComposition": "Actual MobileMediaController, MobileAvailabilityGuard and MediaService with actual global guards"
+}

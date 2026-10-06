@@ -1,0 +1,354 @@
+{
+  "kind": "A09-same-report-native-camera-summary-continuation-ready",
+  "mechanicallyReady": true,
+  "runtimeExecuted": false,
+  "rootRuntimeLeaseRequired": true,
+  "priorA02QualificationUnchanged": true,
+  "helpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-main-20261006.cjs",
+      "sha256": "0ced52a9af82439991fb22c6ba4e0e6824c6d290c12e0e79d59214c97defd087"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-browser-20261006.cjs",
+      "sha256": "573cba8c7750e5d05c6a708454303aa6f24c5ec8d8cd6dcbcf2867b06eeafb0d"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-tail-20261006.cjs",
+      "sha256": "1fcad13accf474d1731eaecfd4d792fd771f8e1b08fd8e8e9470e6e8d558f5ea"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-oracle-20261006.cjs",
+      "sha256": "cfbcd8a901465497d697a3acaaf25afb26a20eeefbf549b0d98b8d2ecec0ca4f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-store-guard-20261006.cjs",
+      "sha256": "327407cd020c84ce72c5ca9fdcfe3f6eb7ea3016bf6741aa86f8c0fbd7a5793c"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-entry-check-20261006.cjs",
+      "sha256": "a5b01e18d0343b74ade2a2c6ca84f6a2a4197b0dd0255b3f2838825aeafa309a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-policy-read-extension-20261006.cjs",
+      "sha256": "08aaaab5a4acc4bd6ac24cc9d44e99ccb8a07202213dad5b210e3cea625d02a4"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-native-report-route-20261006.cjs",
+      "sha256": "838ed2d77248c29ee8a62bf30680c3f5c07cd324fe92e0f87c4f5bc97a2df11f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-camera-capability-fixture-20261006.cjs",
+      "sha256": "f81c8b01d827e6d2a99d2f59e1f7ba66a2d16d38362842e5e951cc10c6c291e1"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-current-private-launch-20261006.cjs",
+      "sha256": "ab9d8df117f5d1ff6b572affadb3819a1827bef2562f855b37a158244342f68e"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-private-launch-20261006.cjs",
+      "sha256": "fbebff6547ea7e0116f9b044a12a4b5e68455fc53ef14d3d8516b61356ef7651"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-native-reports-https.cjs",
+      "sha256": "6f4078ba423885a79d448f0ef9d588b50f978edb2aac073b0297a0ca64666d02"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-pdf-parity.cjs",
+      "sha256": "ccefa19aaf4038e817e94926f7066bc21df5ce5719422a08e14ffe82c22fb2ce"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-startup-main-20261006.cjs",
+      "sha256": "34ffdf4bc1dc5d6a0dfbcc856200b714c625465ad61d0ba591779e6362202508"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-startup-private-launch-20261006.cjs",
+      "sha256": "fbca874d005f24e11fec3c81ec40e9fa394a2c121a832531c55c95f3c8195e41"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-composed-main-20261006.cjs",
+      "sha256": "a73b8c93e9ff93b803d36e84ea24df4fed5a109593e7fde0136ab31930039c07"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-composed-browser-20261006.cjs",
+      "sha256": "32e8f8b8b63438b68070a81bbf4c03c158fd4517a52055f702257dfdb5aaee2f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-composed-private-launch-20261006.cjs",
+      "sha256": "a4dda11328fa48eca865e402bfc7d1c64fd9cae31f3295c035e8730175df2428"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-same-report-main-20261006.cjs",
+      "sha256": "1c7450ffa63614dc3e8ba2e8013ce8b45f8cad7c09b1276e840746226eecc358"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-same-report-browser-20261006.cjs",
+      "sha256": "0599d25aa4db5e30865e02304dacd6e06864b78ca9bd59451355a79fffdf11e6"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-same-report-tail-20261006.cjs",
+      "sha256": "4dc02ea7158696d01bb03018f64c549ae6227ead83e3b7a7ead489d486149714"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-same-report-store-guard-20261006.cjs",
+      "sha256": "001d9cff31cc8de8fd0aa4a820c0d453ca7c515f873c3998ec3db4c74dc26689"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-same-report-site-reads-20261006.cjs",
+      "sha256": "79387cefb07e43f1f85a1f60cf70d0da29abe03ae37cb034c447d6734419b542"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-same-report-private-launch-20261006.cjs",
+      "sha256": "b0d3c9cdcc509f8e2a52c8568394e1ac05cb47d2ce35866c40de533b9bec5b02"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-same-report-reviewed-build-admission-20261006.cjs",
+      "sha256": "fd9a266c2b6ffd610c0d195369177d8b5ff5dacfe99ff564a4010c880a442fb5"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-same-report-entry-check-20261006.cjs",
+      "sha256": "b790c2c9722e29228da79699adebdfc6dc57f97106579a22afa2d6104039b3b9"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-same-report-entry02-check-20261006.cjs",
+      "sha256": "f878bbd0b5f9a1aafa50b3a75bc321b1e728f57fcd8fd5ac98a7e2e76dd24e98"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-same-report-entry02-private-launch-20261006.cjs",
+      "sha256": "0c43d5ec38e83453b92e3eaeaa16d7ea148ba45aebbd92b9fe970d8bba55cd3b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-camera-summary-tail-20261006.cjs",
+      "sha256": "a9cc1ad07208f57dc9ab20cf14af69c1a6f4cba210e899a10943adbc8b4a76a1"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-camera-summary-browser-20261006.cjs",
+      "sha256": "8f6f098b771e6208ddc94ab0c34dffa19c0ecb7f3106933537a0f122888fcf47"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-camera-summary-store-guard-20261006.cjs",
+      "sha256": "10e8eee96f6cf02b9dabac5be5ead252cc3c4660d06e3e13e7d2c6d4c0ea70a4"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-camera-summary-main-20261006.cjs",
+      "sha256": "5aa1defb75cabf21fea2983362df5403479b263316b95666e1d9522d77406189"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-camera-summary-entry-check-20261006.cjs",
+      "sha256": "ced7fde4aabe73dc0ddea476b3c0de529af71c88797160a7d540c8a700ff6a2a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-camera-summary-private-launch-20261006.cjs",
+      "sha256": "359a873420c24c2da4dde53f657ba3777262cb45fd472ec50a510d5e1ffb724a"
+    }
+  ],
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-camera-summary-freeze-20261006.json",
+    "sha256": "ed5a3856cbc087f9c05d6c94569d79a546321b08821e88a46b31ae0774546db4"
+  },
+  "custody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-camera-summary-custody-20261006.json",
+    "sha256": "8adf5b009f5d262cac60b3eccefbc9c165891e56b690d73e7e4922911fbf6ec7"
+  },
+  "runPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-camera-summary-run-packet-20261006.json",
+    "sha256": "a667b33ccdae736624288630ae72f06e8eb6a2a33680fc923dab65ab45d5f7a1"
+  },
+  "reviewedDABuild": {
+    "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-root-build-review-20261006.json",
+    "sha256": "fc4ba5ffbdfc4004b158d884744826aaca49e56bd158879b7d78e491afca6c40"
+  },
+  "webBuildId": "BedWPyjoqJIuoe6eJa7zJ",
+  "pendingCheckpoint": null,
+  "exactEffects": {
+    "rootReviewed": true,
+    "completedA03Reference": null,
+    "operatorSubjectSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+    "newReports": 0,
+    "newRoles": 1,
+    "newBindings": 1,
+    "permissions": [
+      "lpr.policies.read",
+      "lpr.purposes.read"
+    ],
+    "scope": "global role bound to existing operator in owned tenant only",
+    "newIdentities": 0,
+    "existingRoleEdits": 0,
+    "newCatalogDefinitions": 2,
+    "reseed": 0,
+    "newMeasurementEvents": 0,
+    "externalMessages": 0,
+    "physicalSendCalls": 0,
+    "cleanup": "Exact test binding/role/catalogue definitions restored; exact camera false flag restored with all camera EJSON unchanged; original clone full guard after owned fixture teardown; native Forensics read-audit additions enumerated",
+    "latestCompletedCustodyReference": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-actual-2026-10-06T00-10-14.212Z.json",
+      "sha256": "c01430b098ab1ac4e9f4db0f19b21a866a83c775b7c14479859f0301df7cd7ef"
+    },
+    "latestLPClosure": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-camera-capability-native-08-20261006.state.json",
+      "sha256": "dcbed6d44152877e3ee7a26400b32ddd0d121ffa1561615a7338b195ef51eea5"
+    },
+    "requiredLPClosure": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-camera-capability-native-08-20261006.state.json"
+    },
+    "cameraCapability": {
+      "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+      "tenantId": "f06-8c48a3cf",
+      "cameraId": "analytics-golden-26ad8a14-camera-one",
+      "onlyField": "lnprEnabled",
+      "before": false,
+      "during": true,
+      "after": false,
+      "exactIdAndBooleanCAS": true,
+      "registerRestorationBeforeWrite": true,
+      "fullCameraEJSONBeforeDuringAfter": true,
+      "otherFieldsUnchanged": true,
+      "identityVersionUnchanged": true,
+      "ruleIntentsUnchanged": true,
+      "criteriaUnchanged": true,
+      "originalSourceRawExact": true,
+      "newGrants": 0,
+      "snapshotMoment": "independent native raw expected and one Reports snapshot captured AFTER declared temporary capability, before native original UI"
+    },
+    "priorActualRetainedCodeFlows": 15,
+    "approvalAuthority": "Root explicitly authorized retained A09 one-report original UI/PDF diagnostic, two temporary canonical reads/catalogue fixtures, one golden camera-one capability CAS/inverse, all-local standing authorization; root sole runtime lease",
+    "old42ReadCycleReplayed": false,
+    "siteReadExtension": {
+      "rootReviewed": true,
+      "permissions": [
+        "analytics.lnpr.read",
+        "forensics.searches.read"
+      ],
+      "newRoles": 3,
+      "newBindings": 3,
+      "existingRoleEdits": 0,
+      "newHumans": 0,
+      "newScopedReadGrants": 6
+    }
+  },
+  "fixedPeriod": {
+    "from": 1791200237178,
+    "to": 1791200297178,
+    "basis": "existing original retained measurement; UI minute enclosure separately disclosed"
+  },
+  "uiContracts": {
+    "lpr": "Complete enclosing-period browser native page and all rendered rows; exact inspector ID/timestamp/decision history; half-open period partition excludes at-to event",
+    "watchlist": "All returned profiles/matches rendered, exact match IDs, owned camera/time membership vs independent raw; inventory current tenant/day totals not period oracle",
+    "forensics": "All three exact search-ID pages/task IDs/outcome/result cardinality plus original createdAt membership",
+    "alerts": "Original alert native deliveries and rendered test_only pair; zero submitted/delivered/read/sends",
+    "reports": "History exact report ID and authorized private artifact bytes; frozen fixed-period native snapshot and same PDF main/separate-PID raw cold; relative template preview not substituted"
+  },
+  "remainingSemanticContract": "LPR UI does not list/count four standalone policy inventory rows; Astra requires actual rendered current tenant policy count 4; execute original UI partial first, later root source lease and same-report reconciliation required",
+  "sourceChanges": 0,
+  "builds": 0,
+  "auth": 0,
+  "grants": 0,
+  "owners": 0,
+  "command": "rtk proxy node \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-camera-summary-private-launch-20261006.cjs\" --execute \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-camera-summary-freeze-20261006.json\" \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json\" ed5a3856cbc087f9c05d6c94569d79a546321b08821e88a46b31ae0774546db4 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A09-camera-summary-10-main\" --supervised-wrapper-custody \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs\" --lease \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-camera-summary-runtime-descriptor-20261006.json\"",
+  "runtimeDescriptor": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-camera-summary-runtime-descriptor-20261006.json",
+  "latestLPClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-camera-capability-native-08-20261006.state.json",
+    "sha256": "dcbed6d44152877e3ee7a26400b32ddd0d121ffa1561615a7338b195ef51eea5"
+  },
+  "requiredLPClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-camera-capability-native-08-20261006.state.json"
+  },
+  "reviewedScopedAnnotation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-scoped-annotation-root-reviewed-delta-20261006.json",
+    "sha256": "1a92cc56bd9eb6aa223de333a86186bc3ab3c07a83f6335ce228c3ee83ffab5b"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "e20802a9023decb1aa7683aaf0458dd92ba1b7849289b7bb2639d28bf168758e",
+    "bytes": 25110,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "pendingOnly": [],
+  "inventoryGapIsDiagnostic": true,
+  "familyAccepted": false,
+  "executeEntryCommand": "rtk proxy node \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-camera-summary-private-launch-20261006.cjs\" --execute \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-camera-summary-freeze-20261006.json\" \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json\" ed5a3856cbc087f9c05d6c94569d79a546321b08821e88a46b31ae0774546db4 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A09-camera-summary-10-main\" --supervised-wrapper-custody \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs\" --lease \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-camera-summary-runtime-descriptor-20261006.json\" --entry-before-effects",
+  "prefixBindingOnly": true,
+  "previousReady": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-prefix03-readiness-20261006.json",
+    "sha256": "73d2bda166d2924878b4beb1ef7c677b759e0009f7431f8db3c887bd053204a4"
+  },
+  "previousFailedSupervision": {
+    "request": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A09-startup-02-main.request.json",
+      "sha256": "04f00208336666ae25eb735cc34434d1618500b521d2abf86bc047a07b649ae1"
+    },
+    "monitorError": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A09-startup-02-main.monitor.stderr.log",
+      "sha256": "09b838415afc074a2eaee5433ce09a7be5d11afaac95d8646c5bed19d2f4fb05"
+    },
+    "nativeError": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A09-startup-02-main.runner.stderr.log",
+      "sha256": "8bcc6e0208ad86b61c22741aa3ad58efcdd3c4499c108c99162015246a907eab"
+    },
+    "reason": "Outer launcher created monitor-owned log paths before monitor entry; zero effects"
+  },
+  "outerLauncherStreams": {
+    "stdout": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A09-camera-summary-10-main.launcher.stdout.log",
+    "stderr": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A09-camera-summary-10-main.launcher.stderr.log"
+  },
+  "prefix": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A09-camera-summary-10-main",
+  "previousMemoryAbort": {
+    "monitor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A09-startup-03-main.monitor.json",
+      "sha256": "2fa3d136198d4d1b0b11985dcf73f29951dcba271e5f3ce54d3c7d4f7bfd95af"
+    },
+    "abortReason": "host_below512_twice",
+    "closed": true,
+    "remainingOwnedPids": [],
+    "attemptStartedAt": "2026-10-06T00:50:45.411Z",
+    "newCodeFlows": 0,
+    "noReportOrSecurityBaseline": true,
+    "rootConfirmedPreservedKeycloakStopped": true
+  },
+  "priorFailedA09Restoration": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-native-read-restoration-1791248489428.json",
+    "sha256": "8f8b152e42ece8a24a626673932a274971494ec4c0d89a2710ec041d46de9777"
+  },
+  "reviewedVisitPost": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-visit-post-root-reviewed-delta-20261006.json",
+    "sha256": "b4ca42c1f00381b88b427ee0e43d08c134a1b1a8cc6c19e294760850215fd290"
+  },
+  "knownPdfUnaccepted": true,
+  "sourceReportsRegenerated": false,
+  "previousPreparedReadiness": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-same-report-entry02-readiness-20261006.json",
+    "sha256": "20d8250b3a3c373c93381f48430af81ce163e4eb06d60ed10d5bd94c57270dcc"
+  },
+  "observedCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-camera-summary-observed-custody-20261006.json",
+    "sha256": "6681064d17d18b84baf090d343f1bc76ca98301c90e80f05199c6f9ef6b4e5b1"
+  },
+  "nativeSummaryCache": {
+    "exactOnePreexistingRow": true,
+    "exactFields": [
+      "payload",
+      "sourceCursor",
+      "rebuiltAt",
+      "updatedAt"
+    ],
+    "actualNativeOwnerWitness": true,
+    "actualGETBodyWitness": true,
+    "independentRawVisitDerivation": true,
+    "sourceRowsMustRemainRawExact": true,
+    "restoredFakeCache": false
+  },
+  "monitorParameters": {
+    "prefix": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A09-camera-summary-10-main",
+    "minStartFreeMiB": 1800,
+    "hostAbortBelowMiBTwice": 512,
+    "pollSeconds": 2,
+    "soleRootLaunch": true,
+    "distinctOuterLauncherStreams": true
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "kind": "A02-all-fixture-labels-full-zero-effect-admission",
+  "at": "2026-10-05T19:41:25.837Z",
+  "passed": false,
+  "ownersStarted": 0,
+  "codeFlows": 0,
+  "keysGenerated": 0,
+  "writes": 0,
+  "checks": [
+    {
+      "name": "six_syntax_and_no_undef",
+      "passed": true,
+      "count": 6
+    },
+    {
+      "name": "actual_product_camera_floor_label_regression",
+      "passed": true,
+      "oldRawIdSelectorFails": true,
+      "currentProductFloorCases": 2,
+      "currentProductCameraCases": 4,
+      "rawRegisteredSiteName": true,
+      "runtimeAcceptance": false
+    }
+  ],
+  "error": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "assertion": "raw_fixture_accessible_name_remaining"
+  },
+  "clientsClosed": true
+}

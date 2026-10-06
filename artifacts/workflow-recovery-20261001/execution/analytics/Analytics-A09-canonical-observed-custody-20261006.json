@@ -1,0 +1,35 @@
+{
+  "kind": "A09-actual11-sanitized-custody-native-Date-reconciliation",
+  "sourceReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-actual-2026-10-06T01-50-55.294Z.json",
+    "sha256": "64e01d3cf23daa4f739c5109e2e9dc2934d0efe0c8db134bef854b3e10df9dd1"
+  },
+  "ownerMonitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A09-consumer-checked-11-main.monitor.json",
+    "sha256": "727dc4a04c048e40be6523f3ab573d210c22e178a84400c0e77fb47394689e82"
+  },
+  "boundaryDiagnosis": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-actual11-boundary-cleanup-diagnosis-1791251628897.json",
+    "sha256": "f74c55fccc8f646edb8b7258d15488cdc9bc51179d3a81368e7419b3399e1486"
+  },
+  "restrictedEvidence": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/A09-restricted-process-auth-20261006.json",
+    "sha256": "5eabc1d34955a9bfee279542ccb76d376cab05ad59729869cfce238f0b03027e"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "26a21638d287ba1fdaf407665429300fff9022dfc3f575745d280566dfc23918",
+    "bytes": 25110,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "historicalResourcesClosedFalsePreserved": true,
+  "onlyKnownNativeSummaryDateGuardReconciled": true,
+  "nativeIAMAndCameraRawRestored": true,
+  "sourceChangedOnlyReviewedWeb8": true
+}

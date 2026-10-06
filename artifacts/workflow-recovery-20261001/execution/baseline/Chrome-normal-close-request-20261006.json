@@ -1,0 +1,14 @@
+{
+  "kind": "user-authorized-normal-Chrome-window-close-observation",
+  "at": "2026-10-06T03:07:04.5145420Z",
+  "pid": 26980,
+  "normalCloseCallExecuted": true,
+  "originalRequestResultUnavailable": true,
+  "processRemains": true,
+  "remainingWindowTitle": "",
+  "freeMiBAfter": 2559.0,
+  "forceTermination": false,
+  "unsavedPromptBypassed": false,
+  "CodexDockerDatabasesUnchanged": true,
+  "initialReceiptError": "PowerShell boolean literal corrected; no second close call"
+}

@@ -2060,7 +2060,18 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
         onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
       />
 
-      <DashboardAlertSheet alert={selectedDashAlert} onClose={() => setSelectedDashAlert(null)} />
+      <DashboardAlertSheet
+        alert={
+          selectedDashAlert
+            ? (alerts.find((alert) =>
+                selectedDashAlert.incidentId
+                  ? alert.incidentId === selectedDashAlert.incidentId
+                  : alert.id === selectedDashAlert.id,
+              ) ?? selectedDashAlert)
+            : null
+        }
+        onClose={() => setSelectedDashAlert(null)}
+      />
 
       {playerCamera && (
         <FloatingPlayer camera={playerCamera} onClose={() => setPlayerCamId(null)} />

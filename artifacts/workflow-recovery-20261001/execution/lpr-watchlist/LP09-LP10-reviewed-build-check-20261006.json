@@ -1,0 +1,73 @@
+{
+  "kind": "LP09-LP10-reviewed-build-offline-check",
+  "completed": true,
+  "offline": {
+    "selfCheck": true,
+    "helpers": 8,
+    "noUndef": true,
+    "syntax": true,
+    "currentEnglishSelectors": 17,
+    "nativeLifecycleContracts": 10,
+    "realRetainedClipIdentity": true,
+    "nativeRuntimeCalls": 0,
+    "fixtureWrites": 0,
+    "authenticationFlows": 0,
+    "builds": 0
+  },
+  "originalApprovalPinsCompared": 252,
+  "currentFreezePinsCompared": 140,
+  "reviewedSourcePins": 9,
+  "reviewedNativePins": 1,
+  "reviewedGeneratedWebPins": 5,
+  "oldForensicsExactPair": true,
+  "readiness": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-reviewed-build-readiness-20261006.json",
+    "sha256": "8503f5ae03a0bc48c2565328a6554f91743fe5c09dbd4111dba7f50ee3de24ab"
+  },
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-reviewed-build-runtime-descriptor-20261006.json",
+    "sha256": "55c05c6b4a643b2f0234ac808c2470d8acebcbe6ca8f690901726ded7f35efb3"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-reviewed-build-freeze-20261006.json",
+    "sha256": "7b090167f7f9c77b619cb49207d3be5f6e11cb618e6b29795bb45921c9e0a797"
+  },
+  "custody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-reviewed-build-custody-20261006.json",
+    "sha256": "4c5f339f87d81dfbd8fe895b093919eef2e700d7a534706c93ab44fadbdc262c"
+  },
+  "runPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-reviewed-build-run-packet-20261006.json",
+    "sha256": "d02299f6bc4bd88b37998082609d4ab121acfaab2d9da3a16b38a7bd9ae1a3be"
+  },
+  "reviewedDABuild": {
+    "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-root-build-review-20261006.json",
+    "sha256": "fc4ba5ffbdfc4004b158d884744826aaca49e56bd158879b7d78e491afca6c40"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "1db11063f12de18ce8e120760b9ee3a20c04c9601434700fbaaa3a376b54d691",
+    "bytes": 22438,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true,
+    "observedCustody": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-native-floor17-recovery-custody-1791238375040.json",
+      "sha256": "b663ff2f64c4df44131285989e97ac2c2af6c290681e6b913c952751e97a5146"
+    },
+    "restoration": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-native-floor17-recovery-1791238212018.json",
+      "sha256": "d1a9b88a0ec413ca5822fe02c30c77497c8eb79d2aba3a72d3bc38a7141ac423"
+    }
+  },
+  "rootRuntimeLeaseRequired": true,
+  "authorized": false,
+  "owners": 0,
+  "authenticationFlows": 0,
+  "productChanges": 0,
+  "builds": 0
+}

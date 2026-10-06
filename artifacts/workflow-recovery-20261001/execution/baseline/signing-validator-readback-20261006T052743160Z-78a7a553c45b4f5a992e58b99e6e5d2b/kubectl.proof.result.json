@@ -1,0 +1,51 @@
+{
+    "valid":  false,
+    "blocker":  "root_reviewed_integrated_executor_admission_required",
+    "verifiedNativeConditions":  {
+                                     "key":  "kubectl",
+                                     "buildId":  "aaa4af94-e671-4461-b44c-3155af32b30d",
+                                     "imageRef":  "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl@sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89",
+                                     "originBuildId":  "aed318b4-ce6c-4a02-88ca-d034cae52e53",
+                                     "signingConfigDigest":  "sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39",
+                                     "currentPolicySHA256":  "4089251ae25816a8ab51de11e16df4b9edd32d7576aeb312c0faf4b656990ad7",
+                                     "objects":  [
+                                                     {
+                                                         "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/kubectl/image-sbom.cdx.json",
+                                                         "generation":  "1791167647343952",
+                                                         "sha256":  "8698ac24d0dcae5a848d21fcef7dceab671a0095c0c812c02724c475aa345142",
+                                                         "md5":  "FD1atRRlJ2BBrQF1EkE9AA=="
+                                                     },
+                                                     {
+                                                         "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/kubectl/image-provenance.json",
+                                                         "generation":  "1791167654463512",
+                                                         "sha256":  "c38f9fe017ff7be48d1eb9e028432c17fef265285abd823ca52f5d2abffb6b33",
+                                                         "md5":  "qtk0meTP//2ZAQ7G3ZKWgQ=="
+                                                     },
+                                                     {
+                                                         "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/kubectl/image-vulnerabilities.json",
+                                                         "generation":  "1791167661574610",
+                                                         "sha256":  "30c4bf5f3b639e642d5c865dd31d0329e686b228d06e8c02d73fd56a3cddf8b0",
+                                                         "md5":  "lIBPBdppQ+h7A8KBqGdDfw=="
+                                                     }
+                                                 ],
+                                     "security":  {
+                                                      "nativeBuildId":  "aaa4af94-e671-4461-b44c-3155af32b30d",
+                                                      "scannerImage":  "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+                                                      "scannerVersion":  "0.112.0",
+                                                      "scanTimestamp":  "2026-10-05T02:33:06.353984971Z",
+                                                      "databaseBuilt":  "2026-10-04T08:11:47Z",
+                                                      "databaseArchiveSHA256":  "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+                                                      "maximumDatabaseAgeNanoseconds":  432000000000000,
+                                                      "expiresAt":  "2026-10-09T08:11:47.000Z",
+                                                      "criticalActive":  0,
+                                                      "newScanPerformed":  false
+                                                  },
+                                     "kmsVerification":  {
+                                                             "nativeBuildId":  "aaa4af94-e671-4461-b44c-3155af32b30d",
+                                                             "atBuildTime":  true,
+                                                             "newLocalVerification":  false
+                                                         },
+                                     "provenanceBuildIdOmitted":  true
+                                 },
+    "admittedReuse":  false
+}

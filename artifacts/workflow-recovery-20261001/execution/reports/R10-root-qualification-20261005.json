@@ -1,0 +1,78 @@
+{
+  "family": "R10",
+  "qualified": true,
+  "at": "2026-10-05T15:17:57.601Z",
+  "sourceCommit": "f9a4c75787188da33fb32c012a7eed80cc393eea",
+  "receipts": {
+    "R10-late-tail-main-343d94ca-3a6c-4695-b677-0d06248a8214.json": {
+      "sha256": "0ae0dadd9004ed70e110902ec2e6aa1f77ee7629cdae5b6fa24a677c26d7aa7d",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R10-late-tail-main-343d94ca-3a6c-4695-b677-0d06248a8214.json"
+    },
+    "R10-late-tail-cold-343d94ca-3a6c-4695-b677-0d06248a8214.json": {
+      "sha256": "7aa873bc2ffe9d7a8256e05c804449430cd1e630134d805aa6a66b395b54a110",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R10-late-tail-cold-343d94ca-3a6c-4695-b677-0d06248a8214.json"
+    },
+    "R10-native-missing-tail-main-20261005-01.json": {
+      "sha256": "5a064875e91730414f2a7bd598e88e2ae0d37f9e6acf72d89b9a954c41288229",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R10-native-missing-tail-main-20261005-01.json"
+    },
+    "R10-native-missing-tail-cold-20261005-01.json": {
+      "sha256": "70c2046a8d699c94de1a166d31afa731ecd5526b90c7474aaa94fad9f3ef60db",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R10-native-missing-tail-cold-20261005-01.json"
+    },
+    "R10-cold-live-gauge27-20261005-01.json": {
+      "sha256": "f6ecdd904ee84d88ef1c573a7eba865598f36d266f7f802ee6790eae1af79398",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R10-cold-live-gauge27-20261005-01.json"
+    },
+    "R10-native-missing-tail-main-cold-index-20261005.json": {
+      "sha256": "23157c8268c88584a48526955152634e47f75cd9b60766f2f07afdfbdaa3b946",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R10-native-missing-tail-main-cold-index-20261005.json"
+    },
+    "R10-native-missing-tail-main-20261005-01.monitor.json": {
+      "sha256": "eba91df795ba3e69c02115feba23a7050665d720fac71fe652dd38fc2bb6bc46",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R10-native-missing-tail-main-20261005-01.monitor.json"
+    },
+    "R10-native-missing-tail-cold-20261005-01.monitor.json": {
+      "sha256": "fca5ce79b4979753c8c897c3c1082a9238c90ce5a81807c5420eab3c4657fb19",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R10-native-missing-tail-cold-20261005-01.monitor.json"
+    },
+    "R10-cold-live-gauge27-20261005-01.monitor.json": {
+      "sha256": "ec5133d7e00e4232265244d8fa800789e9996771e731cc2a62555129f1da6774",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R10-cold-live-gauge27-20261005-01.monitor.json"
+    },
+    "r3-r4-real-owner.json": {
+      "sha256": "c360f517b6200217fda70d08a01209aec8b01d5f85e8986dfc4603cfcfec74cd",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/r3-r4-real-owner.json"
+    },
+    "summary-admission-real-analytics-2026-10-02T11-11-32.936Z-464a76fb-9c0b-44bf-9b4c-88434e1bdef3.json": {
+      "sha256": "d6fce4d4a76976686b7d2abc2e290f11a979d10fc474163669ceb10827a2a74c",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/summary-admission-real-analytics-2026-10-02T11-11-32.936Z-464a76fb-9c0b-44bf-9b4c-88434e1bdef3.json"
+    },
+    "recording-coverage-admission-real-owner-2026-10-02T17-12-27.535Z-799aaec2-f539-42aa-96fe-6cdaa10366df.json": {
+      "sha256": "302b71986987bce86fe927238873c973db1acd04fc59da1adfaff1f098c0fe93",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/recording-coverage-admission-real-owner-2026-10-02T17-12-27.535Z-799aaec2-f539-42aa-96fe-6cdaa10366df.json"
+    },
+    "projection-mutation-real-mongo.log": {
+      "sha256": "1fa95d131c031effc009e3e44d18d209e208010972a0b577e1b56083b4940ed2",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/projection-mutation-real-mongo.log"
+    },
+    "R10-canonical-build-20261005.json": {
+      "sha256": "df5e936b9ce4c3f420379b77f1b75896ec67e764219add248552ca8f7c9156ac",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R10-canonical-build-20261005.json"
+    }
+  },
+  "oracleMapping": {
+    "hourDayUnits": "r3-r4-real-owner.json",
+    "duplicatesCorrectionsDimensionsAtomicityRestart": "projection-mutation-real-mongo.log",
+    "lateEvents": "R10-late-tail-main/cold",
+    "identifiedContractAndGapRepairAndCap": "R10-native-missing-tail-main/cold",
+    "nonAdditiveGauge": "summary-admission-real-analytics plus independent R10-cold-live-gauge27",
+    "coverageUnionAndUnknown": "recording-coverage-admission-real-owner"
+  },
+  "limitations": [
+    "Local actual native owners with controlled transactional source/clock/storage inputs; no human OIDC, device or staging claim",
+    "Unknown retained checkpoint migrates only after verified native v2 snapshot; actual supported v1-route advertisement is refused. No nonexistent persisted-v1 projection upgrade claimed",
+    "Mutation restart is a fresh service/session in the same process; late/gap/gauge cold checks are separate processes",
+    "Controlled native fixture clock reconstructs historical gauge observation; real Date.now/BSON retained"
+  ]
+}

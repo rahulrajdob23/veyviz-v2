@@ -1,0 +1,3 @@
+$env:ROOT_A02_CANDIDATE_LEASE = 'ready'
+$env:W06_RUNTIME_GATE = 'ready'
+Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList @('-NoProfile','-File','E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\lpr-watchlist\W06-A09-startup-owned-monitor-20261006.ps1','-Freeze','E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\lpr-watchlist\LP09-LP10-native-postA09-02-20261006-freeze.json','-FreezeSHA256','1287ee860056aa8f91cf3c572e54b8dd85f73ac3c15aab4a60969daeb812b5be','-Prefix','E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\lpr-watchlist\LP09-LP10-native-postA09-02-20261006','-Mode','business')

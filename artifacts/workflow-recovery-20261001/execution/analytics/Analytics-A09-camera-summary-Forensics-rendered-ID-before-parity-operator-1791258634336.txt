@@ -1,0 +1,161 @@
+Alert Notifications
+Watchlist
+Analytics
+LPR
+Recordings
+Forensics
+Site Topology
+System Settings
+Sign out
+Dashboard
+All sites
+English
+C
+Forensics
+
+Multi-person backward search across Veyviz recordings or approved HTTP/HTTPS evidence.
+
+Search restricted
+Refresh
+Watchlist
+2
+Indexed faces
+1
+Active entries
+2
+Matches in last 24 hours
+Total
+Watchlist sync
+Complete
+From: To:
+1
+Select People
+2
+Choose Source
+3
+Configure Search
+4
+Results
+5
+Evidence
+
+1. Select People
+
+Selected watchlist people
+1 selected
+
+C04 edited ed921b8f-df47-409c-91fe-4acc330295d4
+
+high · 1 faces
+
+×
+View in Watchlist
+Select from watchlist
+C04 edited ed921b8f-df47-409c-91fe-4acc330295d4
+high · 1 face · Threshold 90%
+W06 controlled linked-media profile
+high · 1 face · Threshold 80%
+
+2. Choose Source + 3. Configure Search
+
+Source setup
+You do not have permission to run a forensics search.
+
+4. Results
+
+Search results
+Complete
+
+Search ID 26ad8a14-46c4-43b1-aafe-b17999870a02
+
+Complete
+
+Search progress
+
+Search ID 26ad8a14...0a02
+1 tasks
+
+READY
+
+0
+
+SEARCHING
+
+0
+
+COMPLETE
+
+1
+
+NEEDS ATTENTION
+
+0
+
+SOURCE
+
+Recording owned-recording
+
+Recording owned-recording | Camera owned-camera | Site owned-site
+
+AUDIT
+
+Submitted 05/10/2026, 17:07:57
+
+Updated 06/10/2026, 00:19:26
+
+Completed 06/10/2026, 00:19:26
+
+Request ID Not provided
+
+Requested by Unknown
+
+Search people
+
+1 person
+
+Controlled Analytics person
+
+Threshold n/a
+
+Open face evidence
+0 waiting
+0 searching
+1 complete
+0 need attention
+Task progress
+
+Controlled Analytics person
+
+Task 26ad8a14...0b02
+
+Submitted 05/10/2026, 17:07:57
+
+Complete
+0 results
+Updated 06/10/2026, 00:19:26
+Completed 06/10/2026, 00:19:26
+Job analytic...0b02
+
+No matches found yet.
+
+5. Evidence
+
+Selected evidence
+Complete
+06/10/2026, 00:19:26
+
+Recording owned-recording
+
+Recording owned-recording | Camera owned-camera | Site owned-site
+
+Search ID 26ad8a14...0a02
+
+0 results
+
+Request ID Not provided
+
+Requested by Unknown
+
+Select a result to inspect the evidence.
+
+Select a result

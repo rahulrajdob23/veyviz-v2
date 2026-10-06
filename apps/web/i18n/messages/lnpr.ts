@@ -18,6 +18,11 @@ export const LNPR_MESSAGES = {
         filtersButton: 'Filters',
         export: 'Export',
         configurePolicy: 'Add plate policy',
+        policyInventory: {
+          count: 'Current tenant policy inventory: {count}',
+          loading: 'Loading current tenant policy inventory…',
+          unavailable: 'Current tenant policy inventory is unavailable',
+        },
         view: 'View',
         latestMonitoringAlert: 'Latest monitoring alert',
         latestMonitoringAlertDescription: '{type} at {camera} on {time}',
@@ -420,6 +425,11 @@ export const LNPR_MESSAGES = {
       },
       dashboard: {
         noCamerasTitle: 'لا توجد كاميرات مفعلة لـ LPR حتى الآن',
+        policyInventory: {
+          count: 'عدد سياسات المستأجر الحالية: {count}',
+          loading: 'جارٍ تحميل عدد سياسات المستأجر الحالية…',
+          unavailable: 'عدد سياسات المستأجر الحالية غير متاح',
+        },
         noCamerasDescription:
           'فعّل LPR للكاميرات في صفحة هيكل الموقع حتى تظهر هنا. تعرض هذه الصفحة فقط الكاميرات الظاهرة للمستخدم الحالي والموسومة صراحةً لاستخدام LPR.',
         searchPlaceholder: 'ابحث برقم اللوحة',

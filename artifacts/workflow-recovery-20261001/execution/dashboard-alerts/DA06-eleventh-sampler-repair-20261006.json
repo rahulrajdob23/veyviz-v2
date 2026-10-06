@@ -1,0 +1,19 @@
+{
+  "kind": "same-scope-native-resource-sampler-timeout-repair",
+  "at": "2026-10-05T21:37:51.952Z",
+  "helper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-resource-guard.cjs",
+    "beforeSHA": "ae95cc9d1488912d6aae409ac75342292b0e57cf24bea89fe879b382e4cbf358",
+    "afterSHA": "9443d3573c3f9dcf309b9c1d6088cfa9cb0e42dbd4e76d69b6948be4bf964c1a"
+  },
+  "timeout": {
+    "oldMs": 5000,
+    "newMs": 10000,
+    "stillFailClosed": true
+  },
+  "memoryRssAnd600SecondBoundsUnchanged": true,
+  "syntax": true,
+  "noUndef": 0,
+  "priorFailureReceipt": "DA06-native-main-2026-10-05T21-36-03.935Z.json",
+  "runtime": false
+}

@@ -1,0 +1,654 @@
+{
+  "kind": "P02-retained-native-input-readonly-probe",
+  "at": "2026-10-06T01:27:48.346Z",
+  "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+  "tenantId": "f06-8c48a3cf",
+  "rows": {
+    "cameras": [
+      {
+        "_id": "6ac0a548a8cbfcb778dbd2fe",
+        "id": "owned-camera",
+        "cameraId": "controlled-local-camera",
+        "siteId": "owned-site",
+        "lnprEnabled": false
+      },
+      {
+        "_id": "6ac38c2960f54b8677dcd2e4",
+        "id": "analytics-golden-26ad8a14-camera-one",
+        "cameraId": "analytics-golden-26ad8a14-video-one",
+        "siteId": "owned-site",
+        "lnprEnabled": false
+      },
+      {
+        "_id": "6ac38c2960f54b8677dcd2e6",
+        "id": "analytics-golden-26ad8a14-camera-two",
+        "cameraId": "analytics-golden-26ad8a14-video-two",
+        "siteId": "owned-site",
+        "lnprEnabled": false
+      },
+      {
+        "_id": "6ac38c2960f54b8677dcd2e8",
+        "id": "analytics-golden-26ad8a14-camera-disabled",
+        "cameraId": "analytics-golden-26ad8a14-video-disabled",
+        "siteId": "owned-site",
+        "lnprEnabled": false
+      }
+    ],
+    "camera_calibrations": [
+      {
+        "_id": "6ac38c2ad0314ed39fa37a41",
+        "cameraId": "analytics-golden-26ad8a14-video-one",
+        "entranceLines": [],
+        "perimeterPolygons": [
+          {
+            "id": "golden-count",
+            "name": "golden-count",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.05,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-count",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          },
+          {
+            "id": "golden-queue",
+            "name": "golden-queue",
+            "enabled": true,
+            "areaType": "queue",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.25,
+                "y": 0.1
+              },
+              {
+                "x": 0.4,
+                "y": 0.1
+              },
+              {
+                "x": 0.4,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-queue",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "queue_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          },
+          {
+            "id": "golden-dwell",
+            "name": "golden-dwell",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.45,
+                "y": 0.1
+              },
+              {
+                "x": 0.6000000000000001,
+                "y": 0.1
+              },
+              {
+                "x": 0.6000000000000001,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-dwell",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "dwell_zone",
+              "objectClass": "person"
+            }
+          },
+          {
+            "id": "golden-restricted",
+            "name": "golden-restricted",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.6500000000000001,
+                "y": 0.1
+              },
+              {
+                "x": 0.8,
+                "y": 0.1
+              },
+              {
+                "x": 0.8,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-restricted",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "restricted_zone",
+              "objectClass": "person"
+            }
+          },
+          {
+            "id": "analytics-golden-26ad8a14-no-observation",
+            "name": "analytics-golden-26ad8a14-no-observation",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.1,
+                "y": 0.6
+              },
+              {
+                "x": 0.3,
+                "y": 0.6
+              },
+              {
+                "x": 0.3,
+                "y": 0.8
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-no-observation-rule",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "registryId": "analytics-golden-26ad8a14-camera-one",
+        "status": "draft"
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a42",
+        "cameraId": "analytics-golden-26ad8a14-video-one",
+        "entranceLines": [],
+        "perimeterPolygons": [
+          {
+            "id": "golden-count",
+            "name": "golden-count",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.05,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-count",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          },
+          {
+            "id": "golden-queue",
+            "name": "golden-queue",
+            "enabled": true,
+            "areaType": "queue",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.25,
+                "y": 0.1
+              },
+              {
+                "x": 0.4,
+                "y": 0.1
+              },
+              {
+                "x": 0.4,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-queue",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "queue_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          },
+          {
+            "id": "golden-dwell",
+            "name": "golden-dwell",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.45,
+                "y": 0.1
+              },
+              {
+                "x": 0.6000000000000001,
+                "y": 0.1
+              },
+              {
+                "x": 0.6000000000000001,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-dwell",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "dwell_zone",
+              "objectClass": "person"
+            }
+          },
+          {
+            "id": "golden-restricted",
+            "name": "golden-restricted",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.6500000000000001,
+                "y": 0.1
+              },
+              {
+                "x": 0.8,
+                "y": 0.1
+              },
+              {
+                "x": 0.8,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-restricted",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "restricted_zone",
+              "objectClass": "person"
+            }
+          },
+          {
+            "id": "analytics-golden-26ad8a14-no-observation",
+            "name": "analytics-golden-26ad8a14-no-observation",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.1,
+                "y": 0.6
+              },
+              {
+                "x": 0.3,
+                "y": 0.6
+              },
+              {
+                "x": 0.3,
+                "y": 0.8
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-no-observation-rule",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "registryId": "analytics-golden-26ad8a14-camera-one",
+        "status": "published"
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a43",
+        "cameraId": "analytics-golden-26ad8a14-video-one",
+        "entranceLines": [],
+        "perimeterPolygons": [
+          {
+            "id": "golden-count",
+            "name": "golden-count",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.05,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-count",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          },
+          {
+            "id": "golden-queue",
+            "name": "golden-queue",
+            "enabled": true,
+            "areaType": "queue",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.25,
+                "y": 0.1
+              },
+              {
+                "x": 0.4,
+                "y": 0.1
+              },
+              {
+                "x": 0.4,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-queue",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "queue_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          },
+          {
+            "id": "golden-dwell",
+            "name": "golden-dwell",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.45,
+                "y": 0.1
+              },
+              {
+                "x": 0.6000000000000001,
+                "y": 0.1
+              },
+              {
+                "x": 0.6000000000000001,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-dwell",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "dwell_zone",
+              "objectClass": "person"
+            }
+          },
+          {
+            "id": "golden-restricted",
+            "name": "golden-restricted",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.6500000000000001,
+                "y": 0.1
+              },
+              {
+                "x": 0.8,
+                "y": 0.1
+              },
+              {
+                "x": 0.8,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-restricted",
+              "alertTypeKey": "analytics-golden-26ad8a14-custom",
+              "intent": "restricted_zone",
+              "objectClass": "person"
+            }
+          },
+          {
+            "id": "analytics-golden-26ad8a14-no-observation",
+            "name": "analytics-golden-26ad8a14-no-observation",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.1,
+                "y": 0.6
+              },
+              {
+                "x": 0.3,
+                "y": 0.6
+              },
+              {
+                "x": 0.3,
+                "y": 0.8
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-no-observation-rule",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "registryId": "analytics-golden-26ad8a14-camera-one",
+        "status": "published"
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a45",
+        "cameraId": "analytics-golden-26ad8a14-video-two",
+        "entranceLines": [],
+        "perimeterPolygons": [
+          {
+            "id": "golden-count-two",
+            "name": "golden-count-two",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.05,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-count-two",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "registryId": "analytics-golden-26ad8a14-camera-two",
+        "status": "draft"
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a46",
+        "cameraId": "analytics-golden-26ad8a14-video-two",
+        "entranceLines": [],
+        "perimeterPolygons": [
+          {
+            "id": "golden-count-two",
+            "name": "golden-count-two",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.05,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-count-two",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "registryId": "analytics-golden-26ad8a14-camera-two",
+        "status": "published"
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a48",
+        "cameraId": "analytics-golden-26ad8a14-video-disabled",
+        "entranceLines": [],
+        "perimeterPolygons": [
+          {
+            "id": "golden-count-two",
+            "name": "golden-count-two",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.05,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-count-two",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "registryId": "analytics-golden-26ad8a14-camera-disabled",
+        "status": "draft"
+      },
+      {
+        "_id": "6ac38c2ad0314ed39fa37a49",
+        "cameraId": "analytics-golden-26ad8a14-video-disabled",
+        "entranceLines": [],
+        "perimeterPolygons": [
+          {
+            "id": "golden-count-two",
+            "name": "golden-count-two",
+            "enabled": true,
+            "areaType": "perimeter",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.05,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0.3
+              }
+            ],
+            "rule": {
+              "ruleId": "analytics-golden-26ad8a14-golden-count-two",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "registryId": "analytics-golden-26ad8a14-camera-disabled",
+        "status": "published"
+      }
+    ],
+    "ai_rule_criteria": [],
+    "sites": [
+      {
+        "_id": "6ac0a548a8cbfcb778dbd2f8",
+        "id": "owned-site",
+        "name": "Controlled F06 context site"
+      }
+    ],
+    "iam_permissions": []
+  },
+  "ownersStarted": 0,
+  "codeFlows": 0,
+  "grants": 0,
+  "dataWrites": 0,
+  "readOnly": true,
+  "resourcesClosed": true,
+  "familyAccepted": false
+}

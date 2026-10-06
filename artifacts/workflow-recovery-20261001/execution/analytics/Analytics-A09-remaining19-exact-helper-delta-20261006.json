@@ -1,0 +1,110 @@
+{
+  "kind": "A09-expiry-auth-accounting-exact-new-helper-delta",
+  "rootReviewRequired": true,
+  "runtimeExecuted": false,
+  "familyAccepted": false,
+  "sourceFailure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-actual-2026-10-06T03-22-31.746Z.json",
+    "sha256": "9e2b9caae46b70e8e5934aeeb0fd58ee1065cb37c148ccf5075a2c0ef4abe602"
+  },
+  "diagnosis": {
+    "line": 29,
+    "column": 322,
+    "assertion": "assert.equal(descriptor.sessionResume.expiredNativeFallback.used,0)",
+    "actualUsed": 3,
+    "newCallbacksIn18c": 0,
+    "priorActualCumulative": 15,
+    "cipherUnchanged": true
+  },
+  "oldMain": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-canonical-remaining18-main-20261006.cjs",
+    "sha256": "c6c4bd4ec35148b98c1444038e30828ffda5fd34949ccac56e52c6c382a6e331"
+  },
+  "newMain": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-canonical-remaining19-main-20261006.cjs",
+    "sha256": "e7baa60a371a063e1ad7aca845f0f8639c1b2690882d9fdfa00e398d09b6afde"
+  },
+  "accountingHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-remaining19-auth-accounting-20261006.cjs",
+    "sha256": "ca64b4dbee52b4dfff279a20bba71fe7bdf9b25db75189477d60db8dff7b2233"
+  },
+  "replacements": [
+    {
+      "before": "if(freshRequired){assert.equal(descriptor.sessionResume.expiredNativeFallback.used,0);assert.equal(descriptor.sessionResume.expiredNativeFallback.maximumNewFlows,3);assert(Number.isInteger(descriptor.a09Extension.priorActualRetainedCodeFlows));}",
+      "after": "const flowAccounting=require('./Analytics-A09-remaining19-auth-accounting-20261006.cjs'),accounting=flowAccounting.begin(descriptor,input.humans);"
+    },
+    {
+      "before": "const callbackHumans=new Set();",
+      "after": ""
+    },
+    {
+      "before": "assert(!callbackHumans.has(human.key));callbackHumans.add(human.key);receipt.codeFlows=callbackHumans.size;descriptor.sessionResume.expiredNativeFallback.used=receipt.codeFlows;descriptor.sessionResume.expiredNativeFallback.actualCumulative=descriptor.a09Extension.priorActualRetainedCodeFlows+receipt.codeFlows;assert(receipt.codeFlows<=3);",
+      "after": "flowAccounting.callback(accounting,human.key,descriptor,receipt);"
+    },
+    {
+      "before": "sessions.push({human,session});saved.storageState=await session.context.storageState();}",
+      "after": "sessions.push({human,session});saved.storageState=await session.context.storageState();receipt.parentObservedCookieUpdates=(receipt.parentObservedCookieUpdates??0)+1;}"
+    },
+    {
+      "before": "assert.equal(receipt.auth.length,3);assert(receipt.auth.every(row=>freshRequired?row.codeFlows===1:row.reusedGenuineAuth&&row.codeFlows===0));assert.equal(receipt.codeFlows,freshRequired?3:0);receipt.privateSessionCheckpoint=await privateOwner.seal(input,{...review,actualCodeFlows:receipt.codeFlows,checkpointReference:LAST_OBSERVED_CHECKPOINT});",
+      "after": "receipt.privateSessionCheckpoint=await privateOwner.seal(input,{...review,actualCodeFlows:receipt.codeFlows,checkpointReference:LAST_OBSERVED_CHECKPOINT});flowAccounting.verify(accounting,receipt,freshRequired);"
+    }
+  ],
+  "oldLauncher": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-canonical-remaining18-private-launch-20261006.cjs",
+    "sha256": "a5480e620cb4eef28d421d64b72acdc84497599636952d34bd49b59f89db3f04"
+  },
+  "oldDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-canonical-remaining18c-runtime-descriptor-20261006.json",
+    "sha256": "9894c0bb506f7b390a12d34fcc720f23c19aa758fbb8ce98a4acc503c3a03ba3"
+  },
+  "newDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-canonical-remaining19-runtime-descriptor-20261006.json",
+    "sha256": "3fe031434143de20aaf5e9487bdaced8cd922dabe16c42f3adf8b775e72a2f89"
+  },
+  "descriptorChangedKeys": [
+    "prefix",
+    "runPacketSHA256"
+  ],
+  "existingFreeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-canonical-remaining18-freeze-20261006.json",
+    "sha256": "843594966efcd2727af8b2f28620f5510bfb563e9597f3664d148a935ab8fedc"
+  },
+  "currentConsumedRunPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-canonical-remaining18-run-packet-20261006.json",
+    "sha256": "d34ee26cb41e54b590a04fc70a147939ebf5d81b8a116dd4bb415c24a89c2ba8"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "816193230c307432be530cad3a2413abb58c47f6c2a7b0044400c444579c3df4",
+    "bytes": 25510,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "checkpointBeforeUnrelatedAssertions": true,
+  "validNativeBindingsRequiredByExistingSeal": true,
+  "oldAndCanonicalReportsReused": true,
+  "broadRefreeze": false,
+  "productEdits": 0,
+  "sharedRuntimeLaunches": 0,
+  "accountingCheck": {
+    "passed": true,
+    "priorUsedPreserved": true,
+    "cumulativeCountNotDoubled": true,
+    "reuseAddsZero": true,
+    "partialCallbacksRetainedAcrossRetries": true,
+    "duplicateAndUnboundCallbacksDenied": true
+  },
+  "jev": {
+    "model": "typesafe/jev-1.13-20260917",
+    "id": "gen-dec-1791257483-PMVUQPIL4eEK1xo6muwh",
+    "choice": "branch_accounting",
+    "probability": 0.97,
+    "advisoryOnly": true
+  }
+}

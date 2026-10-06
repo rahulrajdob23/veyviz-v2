@@ -1,0 +1,10 @@
+{
+  "observedRun": "Analytics-A02-ca3e0df5d-main",
+  "failure": "Full effects admission still called historical consumed6 contract; current approved descriptor consumed9/request3/cap12",
+  "effectsBeforeFailure": {"signIns":0,"keys":0,"owners":0,"permissionWrites":0},
+  "astra": {"model":"gpt-6-astra","effort":"medium","decision":"One complete zero-effect current admission check, then one paired shared main/cold launch. No independently executable family-closing command established. Accessibility needs actual authenticated UI and observer."},
+  "jev": {"model":"typesafe/jev-1.13-20260917","id":"gen-dec-1791223582-Ql5xe36oMT94nDDlMvB0","choice":"single_current_candidate","probability":0.99,"inputTokens":699,"outputTokens":59,"cost":0.000029358},
+  "notAcceptanceProof": true,
+  "notAuthorizationExpansion": true,
+  "next": "Minimal exact-current admission compatibility fix plus full guard execution; preserve original immutable review and failed monitor. Root owns sole runtime lease."
+}

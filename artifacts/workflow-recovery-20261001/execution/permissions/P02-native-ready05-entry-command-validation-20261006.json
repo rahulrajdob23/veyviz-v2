@@ -1,0 +1,44 @@
+{
+  "kind": "P02-ready05-actual-private-parent-entry-command-validation",
+  "completed": true,
+  "validationMode": "actual entry-only; no runtime launch",
+  "commandFile": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-ready05-root-command-20261006.ps1",
+    "sha256": "7229390db4fc3f6de02f845105ee540454fab4b42df0eb53a0bb95df089b4fef"
+  },
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready05-20261006.json",
+    "sha256": "fdcf5a5b44ddcdb091f56f9a0b266025a765df5b9d5eebe4dcfa2d28a97d4382"
+  },
+  "invocation": "powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File artifacts/workflow-recovery-20261001/execution/permissions/P02-native-ready05-root-command-20261006.ps1 -EntryOnly",
+  "actualExitCode": 0,
+  "actualElapsedSeconds": 3.18,
+  "powershellParserErrors": 0,
+  "actualEntry": {
+    "kind": "P02-complete-composed-offline-entry",
+    "runtimeLaunchReady": true,
+    "pins": 172,
+    "nativeWriteSchemas": 12,
+    "positiveExecutorRoutes": 9,
+    "fullForensicsPositiveRoutes": 3,
+    "genuineNewCodeFlowsDeclared": 3,
+    "retainedSessionWritesDeclared": 0,
+    "mainAndIndependentColdAttached": true,
+    "externalMonitorPrepared": true,
+    "ownersStarted": 0,
+    "requests": 0,
+    "grants": 0,
+    "dataWrites": 0,
+    "authFlows": 0,
+    "buildId": "qhOdQaWweSjGmNXJ4Lbqr",
+    "familyAccepted": false
+  },
+  "runtimeGateFacts": {
+    "frozenMainFreshHostMiB": 1800,
+    "monitorFreshHostMiB": 1536,
+    "monitorFreshVmMiB": 1536,
+    "actualRuntimeRequiresPty": true
+  },
+  "runtimeLaunched": false,
+  "familyAccepted": false
+}

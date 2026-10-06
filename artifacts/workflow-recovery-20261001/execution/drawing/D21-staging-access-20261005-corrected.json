@@ -1,0 +1,140 @@
+{
+  "checkedAt": "2026-10-05T18:34:48.681Z",
+  "target": "https://staging.veyviz.com",
+  "correctedAttempt": true,
+  "signInAttempts": 1,
+  "complete": false,
+  "acceptancePromotion": false,
+  "businessWrites": 0,
+  "securityWrites": 0,
+  "externalMessages": 0,
+  "stages": [
+    "browser-launch",
+    "sign-in-discovery",
+    "sign-in-submit",
+    "signed-session-read",
+    "iam-read",
+    "permitted-camera-read",
+    "drawing-navigation",
+    "drawing-observation"
+  ],
+  "requests": [
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/api/auth/session",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "POST",
+      "path": "/api/auth/discovery",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/api/auth/csrf",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "POST",
+      "path": "/api/auth/signin/keycloak",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/api/auth/callback/keycloak",
+      "status": 200
+    },
+    {
+      "via": "authenticated-context",
+      "method": "GET",
+      "path": "/api/auth/session",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/api/auth/session",
+      "status": 200
+    },
+    {
+      "via": "authenticated-context",
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "via": "authenticated-context",
+      "method": "GET",
+      "path": "/web-api/live/cameras",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/api/auth/session",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    }
+  ],
+  "blockedNonGet": [
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket"
+    }
+  ],
+  "checks": {
+    "session": {
+      "signedUserPresent": true,
+      "signedAdmin": true,
+      "tenantPresent": true,
+      "authMode": "oidc",
+      "sessionErrorPresent": false
+    },
+    "iam": {
+      "principalType": "user",
+      "iamAdmin": true,
+      "directPolygonWrite": true,
+      "scopedPolygonWrite": false
+    },
+    "requiredAdminAndDirectPolygonWrite": true,
+    "permittedCameraCount": 14,
+    "drawingNavigationStatus": 200,
+    "drawingPageVisible": true,
+    "cameraOptionCount": 0
+  },
+  "blocker": {
+    "stage": "drawing-observation",
+    "errorClass": "Error",
+    "message": "Drawing has no selectable authorized camera",
+    "classification": "other"
+  },
+  "finalStage": "drawing-observation"
+}

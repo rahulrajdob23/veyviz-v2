@@ -1,0 +1,209 @@
+PASS src/api/iam/iam.controller.spec.ts (7.034 s)
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\i18n.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\internal-rpc\dist\index.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\internal-rpc\dist\types.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\internal-rpc\dist\errors.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\internal-rpc\dist\circuit-breaker.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\internal-rpc\dist\execute.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\delivery-outbox.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\schemas\alert.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\enums.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\alert-type.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\ids.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\adaptive-poller.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\delivery-outbox-hash.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\notification-recipient.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\alert-type-scope.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+PASS src/auth/permissions.guard.spec.ts (6.644 s)
+  ● Console
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.352Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0.054,"bindingFilterMs":0.151,"rolePermissionQueryMs":0.039,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":true,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":false,"durationMs":0.952}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.384Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0.011,"bindingFilterMs":0.004,"rolePermissionQueryMs":0.007,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":true,"hasSourceIp":false,"durationMs":0.296}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.385Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0.006,"bindingFilterMs":0.006,"rolePermissionQueryMs":0.007,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":false,"hasZoneScope":true,"hasCameraScope":false,"hasSourceIp":false,"durationMs":0.148}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.386Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0,"bindingFilterMs":0,"rolePermissionQueryMs":0,"bindingCount":0,"roleCount":0,"permissionCount":0,"hasSiteScope":true,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":false,"durationMs":0.096}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.386Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0,"bindingFilterMs":0,"rolePermissionQueryMs":0,"bindingCount":0,"roleCount":0,"permissionCount":0,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":true,"hasSourceIp":false,"durationMs":0.098}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.390Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0,"bindingFilterMs":0,"rolePermissionQueryMs":0,"bindingCount":0,"roleCount":0,"permissionCount":0,"hasSiteScope":false,"hasZoneScope":true,"hasCameraScope":false,"hasSourceIp":false,"durationMs":0.119}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.392Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0.008,"bindingFilterMs":0.154,"rolePermissionQueryMs":0.007,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":true,"hasZoneScope":true,"hasCameraScope":true,"hasSourceIp":false,"durationMs":0.372}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.392Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0,"bindingFilterMs":0,"rolePermissionQueryMs":0,"bindingCount":0,"roleCount":0,"permissionCount":0,"hasSiteScope":true,"hasZoneScope":true,"hasCameraScope":true,"hasSourceIp":false,"durationMs":0.095}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.393Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0,"bindingFilterMs":0,"rolePermissionQueryMs":0,"bindingCount":0,"roleCount":0,"permissionCount":0,"hasSiteScope":true,"hasZoneScope":true,"hasCameraScope":true,"hasSourceIp":false,"durationMs":0.088}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+[Nest] 1648  - 06/10/2026, 5:21:23 am    WARN [PermissionsResolverService] {"event":"policy_audit_record_dropped","action":"alerts.read","decision":"allow","reason":"connection refused"}
+PASS src/auth/permissions-resolver.service.spec.ts
+  ● Console
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.686Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.712}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.694Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.392}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.696Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.178}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.710Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.661}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.715Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"first","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.554}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.716Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"second","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.337}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.803Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.369}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.805Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.155}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.831Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":25.355}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.835Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":0.359}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.838Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":0.294}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.840Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"first","tenantId":"demo","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":0.309}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.841Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"second","tenantId":"demo","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":0.226}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.871Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":0.45}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.874Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.257}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.874Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-2","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.247}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.875Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-1","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.237}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.876Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"request-2","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":0.173}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+    console.log
+      {"ts":"2026-10-05T23:51:23.902Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"demo","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":25.132}
+
+      at log (auth/permissions-resolver.service.ts:169:13)
+
+PASS src/api/iam/iam.service.spec.ts
+
+Test Suites: 4 passed, 4 total
+Tests:       200 passed, 200 total
+Snapshots:   0 total
+Time:        15.27 s
+Ran all test suites matching /src\\api\\iam\\iam.controller.spec.ts|src\\api\\iam\\iam.service.spec.ts|src\\auth\\permissions.guard.spec.ts|src\\auth\\permissions-resolver.service.spec.ts/i.
