@@ -1,0 +1,62 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/veyviz-staging/veyviz
+  _TAG: REQUIRED_IMMUTABLE_TAG
+  _SOURCE_REVISION: REQUIRED_SOURCE_REVISION
+  _RELEASE_CONFIG_DIGEST: REQUIRED_RELEASE_CONFIG_DIGEST
+  _RELEASE_SERVICE_ACCOUNT: projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com
+
+serviceAccount: '${_RELEASE_SERVICE_ACCOUNT}'
+options:
+  logging: CLOUD_LOGGING_ONLY
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - id: verify-release-provenance
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        test "${_SOURCE_REVISION}" != "REQUIRED_SOURCE_REVISION"
+        test "${_RELEASE_CONFIG_DIGEST}" != "REQUIRED_RELEASE_CONFIG_DIGEST"
+        test "${_TAG}" != "REQUIRED_IMMUTABLE_TAG"
+        case "${_RELEASE_SERVICE_ACCOUNT}" in
+          projects/${PROJECT_ID}/serviceAccounts/*@${PROJECT_ID}.iam.gserviceaccount.com) ;;
+          *) exit 2 ;;
+        esac
+  - id: tailscale-operator
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    args: ['build', '--platform=linux/amd64', '-f', 'docker/tailscale-operator/Dockerfile', '-t', '${_REGISTRY}/tailscale-operator:${_TAG}', '.']
+  - id: tailscale-proxy
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    args: ['build', '--platform=linux/amd64', '-f', 'docker/tailscale-proxy/Dockerfile', '-t', '${_REGISTRY}/tailscale-proxy:${_TAG}', '.']
+  - id: capture-runtime-config
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        docker image inspect --format '{{json .Config}}' 'docker.io/tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87' > /workspace/operator-base.json
+        docker image inspect --format '{{json .Config}}' '${_REGISTRY}/tailscale-operator:${_TAG}' > /workspace/operator-derived.json
+        docker image inspect --format '{{json .Config}}' 'docker.io/tailscale/tailscale:v1.102.4@sha256:9482efa70e5e37180a74ad17e01fb0a43ec4b629cdde1a28a9fb79597bca63e2' > /workspace/proxy-base.json
+        docker image inspect --format '{{json .Config}}' '${_REGISTRY}/tailscale-proxy:${_TAG}' > /workspace/proxy-derived.json
+  - id: verify-runtime-config
+    name: docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+    entrypoint: node
+    args:
+      - --max-old-space-size=128
+      - -e
+      - |
+        const fs = require('node:fs'), assert = require('node:assert/strict');
+        const fields = ['Cmd','Entrypoint','User','WorkingDir','Env','ExposedPorts','Volumes','StopSignal','Healthcheck','Shell','OnBuild','Labels'];
+        for (const [key,cmd] of [['operator','/usr/local/bin/operator'],['proxy','/usr/local/bin/containerboot']]) {
+          const base = JSON.parse(fs.readFileSync('/workspace/'+key+'-base.json'));
+          const derived = JSON.parse(fs.readFileSync('/workspace/'+key+'-derived.json'));
+          assert.deepEqual(base.Cmd,[cmd]); assert.equal(base.User ?? '', '');
+          assert.equal(base.Entrypoint ?? null,null); assert.equal(base.WorkingDir,'/');
+          for (const field of fields) assert.deepEqual(derived[field] ?? null,base[field] ?? null,key+':'+field);
+        }
+
+images:
+  - '${_REGISTRY}/tailscale-operator:${_TAG}'
+  - '${_REGISTRY}/tailscale-proxy:${_TAG}'

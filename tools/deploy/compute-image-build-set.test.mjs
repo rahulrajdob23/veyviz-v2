@@ -122,6 +122,22 @@ test('a change to the Cloud Build image config builds all', () => {
   assert.equal(result.reuse.length, 0);
 });
 
+test('image-specific Dockerfiles rebuild their owner; shared and unknown Docker inputs rebuild all', () => {
+  for (const [file, image] of [
+    ['docker/keycloak/Dockerfile', 'keycloak'],
+    ['docker/vernemq/Dockerfile', 'vernemq'],
+  ]) {
+    const result = plan([file]);
+    assert.equal(result.fullRebuild, false);
+    assert.deepEqual(result.build, [image]);
+  }
+  for (const file of [
+    'docker/prune-node-runtime.sh',
+    'docker/strip-package-managers.sh',
+    'docker/unknown/nested/Dockerfile',
+  ]) assert.equal(plan([file]).fullRebuild, true, file);
+});
+
 test('an image whose digest cannot be proven to exist is built', () => {
   const result = plan(['services/alerts/src/alerts.service.ts'], {
     verifyDigest: ({ key }) => key !== 'web',

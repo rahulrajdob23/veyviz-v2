@@ -84,6 +84,18 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   ],
 ]);
 const SHA256_DIGEST = /^sha256:[a-f0-9]{64}$/;
+export const DERIVED_SUPPORT_BASES = new Map([
+  ['tailscale-operator', 'docker.io/tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87'],
+  ['tailscale-proxy', 'docker.io/tailscale/tailscale:v1.102.4@sha256:9482efa70e5e37180a74ad17e01fb0a43ec4b629cdde1a28a9fb79597bca63e2'],
+]);
+
+export function derivedSupportIssues(key, entry) {
+  const issues = [];
+  if (!DERIVED_SUPPORT_BASES.has(key) || entry?.baseImageRef !== DERIVED_SUPPORT_BASES.get(key)) issues.push(`unapproved derived support base for ${key}`);
+  if (entry?.classification !== 'derived-support' || entry?.mirroredSource !== 'NONE' || entry?.source !== 'NONE') issues.push(`invalid derived support classification for ${key}`);
+  if (!/^[a-f0-9]{40}$/.test(entry?.sourceRevision ?? '') || !SHA256_DIGEST.test(entry?.releaseConfigDigest ?? '') || !/^[a-f0-9-]{36}$/.test(entry?.originBuildId ?? '')) issues.push(`missing derived support source/config/origin for ${key}`);
+  return issues;
+}
 
 export function parseArgs(argv) {
   const args = {
@@ -162,9 +174,13 @@ export function buildHelmImageValues({ build, external, registry }) {
       issues.push(`missing external mirror digest for ${key}`);
       continue;
     }
+    const derived = entry.classification === 'derived-support';
+    if (derived) issues.push(...derivedSupportIssues(key, entry));
+    else if (entry.classification && entry.classification !== 'mirrored-support') issues.push(`invalid external classification for ${key}`);
     addImageEntry(images, key, entry, issues, {
-      expectedSource: EXPECTED_EXTERNAL_SOURCES.get(key),
+      expectedSource: derived ? '' : EXPECTED_EXTERNAL_SOURCES.get(key),
       registry,
+      ...(derived ? { sourceRevision: entry.sourceRevision, originBuildId: entry.originBuildId } : {}),
     });
   }
 
@@ -221,6 +237,7 @@ function normalizeExternalImages(external) {
     Object.entries(images).map(([key, value]) => [
       key,
       {
+        ...value,
         digest: value.digest,
         repository: value.repository,
         source: value.source,

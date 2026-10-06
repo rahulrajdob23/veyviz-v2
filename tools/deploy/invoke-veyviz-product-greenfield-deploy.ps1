@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-  [ValidateSet('All', 'BootstrapProject', 'BootstrapState', 'Foundation', 'Builds', 'Runtime', 'Edge', 'Dns', 'Certificates', 'Proof')]
+  [ValidateSet('All', 'BootstrapProject', 'BootstrapState', 'Foundation', 'Builds', 'Signing', 'Runtime', 'Edge', 'Dns', 'Certificates', 'Proof')]
   [string[]]$Phase = @('All'),
   [ValidateSet('Plan', 'ApplyApprovedPlan')]
   [string]$TerraformAction = 'Plan',
@@ -120,10 +120,20 @@ param(
   [switch]$IncrementalBuilds,
   # Optional reviewed set: abort before submission if incremental selection changes or falls back.
   [string]$ExpectedBuildImages = '',
+  # Separate sourceful support build: never enters the first-party planner or mirror fan-out.
+  [string]$DerivedSupportImages = '',
+  [string]$DerivedSupportBaselinePath = '',
+  [string]$DerivedSupportBaselineSha256 = '',
   # Staging's focused release path does not require per-image signing. The build digest and
   # source provenance gates remain mandatory; this switch only skips the expensive signing,
   # SBOM-attestation and verification fan-out and the matching Runtime assertion.
-  [switch]$SkipImageSigning
+  [switch]$SkipImageSigning,
+  # Exact reviewed continuation admission; never a global sourceRunId override.
+  [string]$SigningContinuationPath = '',
+  [string]$SigningRetainedProofIndexPath = '',
+  [string]$SigningRetainedProofIndexSha256 = '',
+  [string]$SigningContinuationSha256 = '',
+  [string]$SigningAttemptId = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -391,6 +401,19 @@ $selectedPhases = if ($Phase -contains 'All') {
   @($phaseOrder | Where-Object { $Phase -contains $_ })
 }
 
+if ($Phase -contains 'Signing') {
+  if (@($Phase).Count -ne 1 -or -not $SigningContinuationPath) { throw 'Signing is continuation-only and must be selected alone.' }
+  $selectedPhases = @('Signing')
+}
+if ($SigningContinuationPath -and (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -notin @('Signing','Runtime') -or $SkipImageSigning)) {
+  throw 'Signing continuation requires Signing or Runtime alone with full signing proof.'
+}
+if ($DerivedSupportImages -or $DerivedSupportBaselinePath -or $DerivedSupportBaselineSha256) {
+  if (@($Phase).Count -ne 1 -or $Phase[0] -cne 'Builds' -or $DerivedSupportImages -cne 'tailscale-operator,tailscale-proxy' -or
+      -not $DerivedSupportBaselinePath -or $DerivedSupportBaselineSha256 -notmatch '^[a-f0-9]{64}$' -or $IncrementalBuilds -or $ExpectedBuildImages -or $SigningContinuationPath) {
+    throw 'Derived support requires Builds alone, exactly tailscale-operator,tailscale-proxy and a pinned baseline; no first-party selection or signing fan-out.'
+  }
+}
 if (@($selectedPhases).Count -eq 0) {
   $unavailable = @($Phase | Where-Object { $phaseOrder -notcontains $_ })
   if ($unavailable -contains 'BootstrapProject') {
@@ -852,6 +875,9 @@ function Get-ReleaseConfigSnapshot {
       $signingCloudBuildConfigPath, $targetRendererPath, $tfvarsPath, $backendPath, $targetInputPath, $ProjectBootstrapTfvarsPath, $RuntimeValuesPath) | Where-Object { $_ }) {
     $paths.Add((Resolve-Path -LiteralPath $path).Path)
   }
+  foreach ($relative in @('cloudbuild.tailscale-derived.yaml','docker\tailscale-operator\Dockerfile','docker\tailscale-proxy\Dockerfile')) {
+    $paths.Add((Resolve-Path -LiteralPath (Join-Path $repoRoot $relative)).Path)
+  }
   foreach ($root in @((Join-Path $repoRoot 'deploy\terraform\bootstrap-project'), (Join-Path $repoRoot 'deploy\terraform\bootstrap-state'), (Join-Path $repoRoot 'deploy\terraform\modules'), $terraformDir, $chartPath, $tailscaleChartPath)) {
     foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object {
         $_.Extension -in @('.tf', '.hcl', '.yaml', '.yml')
@@ -934,7 +960,7 @@ function Get-SourceProvenance {
 }
 
 function Update-ReleaseRunManifest {
-  if ($preview) { return }
+  if ($preview -or $SigningContinuationPath) { return } # Original RunId evidence stays immutable; continuation attempts retain their own manifests.
   # NO -ErrorAction SilentlyContinue on the traversal. Suppressing it meant an unreadable
   # artifact subdirectory produced a SHORTER list and no exception, so the wrapper below saw
   # success and wrote an incomplete artifact list as a completed manifest update - a manifest
@@ -1148,6 +1174,12 @@ function Initialize-ReleaseRun {
   if ($preview) { return }
   if (Test-Path -LiteralPath $runManifestPath) {
     $existing = Get-Content -LiteralPath $runManifestPath -Raw | ConvertFrom-Json
+    if ($SigningContinuationPath) {
+      Assert-SigningContinuationResume -Existing $existing -CurrentSource $currentSource -CurrentConfig $currentConfig
+      $script:sourceProvenance = $existing.source
+      $script:releaseConfigSnapshot = $existing.config
+      return
+    }
     if ($existing.source.commit -ne $currentSource.commit -or
         $existing.config.digest -ne $currentConfig.digest) {
       Assert-OrchestratorOnlyResume -Existing $existing -CurrentSource $currentSource -CurrentConfig $currentConfig
@@ -1155,6 +1187,7 @@ function Initialize-ReleaseRun {
       $script:releaseConfigSnapshot = $existing.config
     }
   }
+  if ($SigningContinuationPath) { throw 'Signing continuation requires the original existing RunId evidence.' }
   Update-ReleaseRunManifest
 }
 function Get-HelmMongoState {
@@ -1927,6 +1960,22 @@ fs.writeFileSync(outputPath, `${JSON.stringify({ images }, null, 2)}\n`, 'utf8')
   )
 }
 
+function Read-DerivedSupportBaseline {
+  if ((Get-SigningContinuationHash $DerivedSupportBaselinePath) -cne $DerivedSupportBaselineSha256) { throw 'Derived support baseline admission changed.' }
+  $baseline = Get-Content -LiteralPath $DerivedSupportBaselinePath -Raw | ConvertFrom-Json
+  if ($baseline.schema -ne 1 -or $baseline.rootReviewed -ne $true -or $baseline.project -cne $project -or $baseline.region -cne $region) { throw 'Derived support requires explicit reviewed baseline target.' }
+  foreach ($pin in @($baseline.firstPartyBuild,$baseline.externalBuild,$baseline.externalEvidence,$baseline.originalManifest)) {
+    if ($pin.sha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $pin.path) -cne $pin.sha256) { throw 'Derived support original input pin mismatch.' }
+  }
+  foreach ($destination in @($firstPartyBuildPath,$externalBuildPath,$externalEvidencePath,$signingManifestPath,(Join-Path $artifactDir 'cloudbuild-tailscale-derived.json'))) {
+    if (Test-Path -LiteralPath $destination) { throw 'Derived support requires a new immutable run artifact prefix.' }
+  }
+  Invoke-NativeCommand -Stage 'Builds' -FilePath 'node' -Arguments @(
+    '--max-old-space-size=128',(Join-Path $repoRoot 'tools\deploy\merge-derived-support-evidence.mjs'),'--check-baseline',$DerivedSupportBaselinePath
+  )
+  return $baseline
+}
+
 function Get-ImageBuildSet {
   # Returns the plan object, or $null meaning "build everything the way this phase always has".
   # $null is the answer for -DryRun and for every read that cannot be completed, because the
@@ -1987,8 +2036,250 @@ function Get-ImageBuildSet {
   return $plan
 }
 
+# Extracted continuation delta. No invocation occurs when this file is dot-sourced.
+function Get-SigningContinuationHash {
+  param([string]$Path)
+  $stream = [IO.File]::OpenRead($Path)
+  try { return ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($stream))).Replace('-', '').ToLowerInvariant() }
+  finally { $stream.Dispose() }
+}
+function Write-SigningContinuationImmutable {
+  param([string]$Path, $Document)
+  $stream = [IO.File]::Open($Path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+  try {
+    $bytes = [Text.UTF8Encoding]::new($false).GetBytes(($Document | ConvertTo-Json -Depth 40) + "`n")
+    $stream.Write($bytes, 0, $bytes.Length)
+  } finally { $stream.Dispose() }
+}
+function Read-SigningContinuation {
+  param([string]$Path, [string]$Sha256)
+  if ($Sha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $Path) -cne $Sha256) { throw 'Signing continuation admission hash mismatch.' }
+  $c = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+  if ($c.schema -ne 1 -or $c.runId -cne $RunId -or $c.project -cne $project -or $c.region -cne $region) { throw 'Signing continuation target mismatch.' }
+  foreach ($pin in @($c.original.run, $c.original.manifest, $c.validator, $c.currentSigningConfig, $c.currentSecurityPolicy) + @($c.replacements | ForEach-Object { $_.originEvidence })) {
+    if (-not $pin.path -or $pin.sha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $pin.path) -cne $pin.sha256) { throw 'Signing continuation immutable input/validator proof missing or mismatched.' }
+  }
+  $original = Get-Content -LiteralPath $c.original.manifest.path -Raw | ConvertFrom-Json
+  if (@($original.records).Count -ne 38 -or @($c.effectiveRecords).Count -ne 38 -or @($c.effectiveRecords.key | Sort-Object -Unique).Count -ne 38) { throw 'Signing continuation requires exactly 38 unique original/effective records.' }
+  if (@($c.replacements | ForEach-Object { $_.key } | Sort-Object -Unique).Count -ne @($c.replacements).Count) { throw 'Duplicate signing replacement.' }
+  foreach ($old in @($original.records)) {
+    $effective = @($c.effectiveRecords | Where-Object { $_.key -ceq $old.key })
+    $replacement = @($c.replacements | Where-Object { $_.key -ceq $old.key })
+    if ($effective.Count -ne 1 -or $replacement.Count -gt 1) { throw 'Signing continuation record set mismatch.' }
+    $oldJson = $old | ConvertTo-Json -Compress -Depth 20
+    if ($replacement.Count -eq 1) {
+      if (($replacement[0].original | ConvertTo-Json -Compress -Depth 20) -cne $oldJson -or
+          ($replacement[0].effective | ConvertTo-Json -Compress -Depth 20) -cne ($effective[0] | ConvertTo-Json -Compress -Depth 20)) { throw 'Signing replacement does not bind original/effective record.' }
+    } elseif (($effective[0] | ConvertTo-Json -Compress -Depth 20) -cne $oldJson) { throw 'Unapproved signing record replacement.' }
+    if ($effective[0].imageRef -notmatch '@sha256:[a-f0-9]{64}$' -or -not $effective[0].originBuildId) { throw 'Signing requires immutable image and actual origin.' }
+  }
+  if (@($c.jobs | ForEach-Object { $_.id } | Sort-Object -Unique).Count -ne @($c.jobs).Count) { throw 'Duplicate signing Cloud Build id.' }
+  # Inventory includes submissions beyond the first historical failed readback.
+  foreach ($file in @(Get-ChildItem -LiteralPath $c.original.submissionDirectory -Filter '*.submitted.json' -File)) {
+    $submitted = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+    $match = @($c.jobs | Where-Object { $_.id -ceq $submitted.id })
+    if (-not $submitted.id -or $match.Count -ne 1 -or $match[0].key -cne $file.Name.Replace('.submitted.json', '')) { throw 'Signing submitted-id inventory incomplete.' }
+    if ([IO.Path]::GetFullPath($match[0].originalSubmitted.path) -cne $file.FullName -or
+        (Get-SigningContinuationHash $file.FullName) -cne $match[0].originalSubmitted.sha256) { throw 'Signing original native submission bytes changed.' }
+  }
+  $oldRun = Get-Content -LiteralPath $c.original.run.path -Raw | ConvertFrom-Json
+  if ($oldRun.runId -cne $RunId -or $oldRun.source.commit -cne $c.originalSourceCommit -or $oldRun.config.digest -cne $c.originalConfigDigest -or $oldRun.source.remoteUrl -cne $c.sourceUri -or $project -cne 'veyviz-staging') { throw 'Signing original sourceRunId binding mismatch.' }
+  if ($c.currentSigningConfig.path -cne $signingCloudBuildConfigPath -or $c.serviceAccount -cne "projects/$project/serviceAccounts/$project-release-build@$project.iam.gserviceaccount.com" -or $c.kmsKey -notmatch "^gcpkms://projects/$([regex]::Escape($project))/locations/$([regex]::Escape($region))/keyRings/[^/]+/cryptoKeys/[^/]+$" -or $c.evidenceBucket -notmatch '^[a-z0-9][a-z0-9._-]+$') { throw 'Signing executor config/KMS/identity binding mismatch.' }
+  foreach ($job in @($c.jobs)) { Assert-SigningContinuationJob $c $job }
+  # This MUST be a real reviewed validator, not a synthetic receipt/status acceptance.
+  # Admission checks origin evidence, exact signed config/steps, current vulnerability
+  # policy compatibility/fresh security, KMS and authenticated generation/hash contract.
+  $admitted = & $c.validator.path -Mode Admission -Continuation $c
+  if ($admitted -ne $true) { throw 'Signing authenticated validator admission refused.' }
+  return $c
+}
+function Assert-SigningContinuationJob {
+  param($Continuation, $Job)
+  if (-not $Job.id -or $Job.key -cne $Job.record.key -or $Job.signingConfigDigest -notin $Continuation.acceptedSigningConfigDigests) { throw 'Signing job binding missing.' }
+  $old = Get-Content -LiteralPath $Continuation.original.manifest.path -Raw | ConvertFrom-Json
+  $record = @(@($old.records) + @($Continuation.effectiveRecords) | Where-Object { ($_.key -ceq $Job.key) -and (($_ | ConvertTo-Json -Compress -Depth 20) -ceq ($Job.record | ConvertTo-Json -Compress -Depth 20)) })
+  if (-not $record.Count) { throw 'Signing Cloud Build record is outside admitted original/effective records.' }
+  $revision = Resolve-RecordSourceRevision -RunSourceRevision $Continuation.originalSourceCommit -Record $Job.record
+  $expected = [ordered]@{_IMAGE_REF=$Job.record.imageRef; _KMS_KEY_REF=$Continuation.kmsKey; _SOURCE_URI=$Continuation.sourceUri; _SOURCE_REVISION=$revision; _ORIGIN_BUILD_ID=$Job.record.originBuildId; _IMAGE_CLASSIFICATION=$Job.record.classification; _MIRRORED_SOURCE=$Job.record.mirroredSource; _RELEASE_SERVICE_ACCOUNT=$Continuation.serviceAccount; _RELEASE_CONFIG_DIGEST=$Job.signingConfigDigest; _EVIDENCE_BUCKET=$Continuation.evidenceBucket}
+  if ($Job.record.classification -ceq 'derived-support') { $expected._BASE_IMAGE_REF=$Job.record.baseImageRef; $expected._ORIGIN_RELEASE_CONFIG_DIGEST=$Job.record.releaseConfigDigest }
+  foreach ($entry in $expected.GetEnumerator()) {
+    $actual = $Job.substitutions.PSObject.Properties[$entry.Key]
+    if ($null -eq $actual -or [string]$actual.Value -cne [string]$entry.Value) { throw "Signing admitted job substitution mismatch: $($entry.Key)." }
+  }
+  if ($Job.substitutions._EVIDENCE_PREFIX -notmatch "^release-evidence/$([regex]::Escape($RunId))/(?:continuations/[A-Za-z0-9_-]+/)?$([regex]::Escape($Job.key))$") { throw 'Signing admitted job evidence prefix mismatch.' }
+}
+function Assert-SigningContinuationResume {
+  param($Existing, $CurrentSource, $CurrentConfig)
+  if (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -notin @('Signing', 'Runtime') -or $SkipImageSigning) { throw 'Signing continuation is permitted only for Signing or Runtime alone.' }
+  $c = Read-SigningContinuation $SigningContinuationPath $SigningContinuationSha256
+  if ((Get-SigningContinuationHash $runManifestPath) -cne $c.original.run.sha256 -or
+      $Existing.source.commit -cne $c.originalSourceCommit -or $Existing.config.digest -cne $c.originalConfigDigest -or
+      $CurrentSource.commit -cne $c.executorCommit -or $CurrentConfig.digest -cne $c.executorConfigDigest -or -not $CurrentSource.clean) { throw 'Signing continuation sourceRunId admission mismatch.' }
+  $pushed = Get-SourceProvenance -RequirePushed
+  if ($pushed.commit -cne $CurrentSource.commit) { throw 'Signing continuation executor is not the admitted pushed commit.' }
+}
+function Invoke-SigningContinuationReadback {
+  param($Continuation, $Job, [string]$AttemptDirectory)
+  Assert-SigningContinuationJob $Continuation $Job
+  $buildPath = Join-Path $AttemptDirectory "$($Job.key).$($Job.id).describe.json"
+  Invoke-NativeCapture -Stage 'Signing' -FilePath $gcloudCommand -Arguments @('builds', 'describe', $Job.id, "--project=$project", "--region=$region", '--format=json') -OutputPath $buildPath
+  $build = Get-Content -LiteralPath $buildPath -Raw | ConvertFrom-Json
+  if ($build.id -cne $Job.id -or $build.projectId -cne $project -or $build.name -cne "projects/687844045024/locations/$region/builds/$($Job.id)" -or $build.serviceAccount -cne $Continuation.serviceAccount) { throw 'Signing native Cloud Build identity mismatch.' }
+  foreach ($property in $Job.substitutions.PSObject.Properties) {
+    $actual = $build.substitutions.PSObject.Properties[$property.Name]
+    if ($null -eq $actual -or [string]$actual.Value -cne [string]$property.Value) { throw "Signing native substitution mismatch: $($property.Name)." }
+  }
+  if ($build.status -ne 'SUCCESS') { return [pscustomobject]@{ key=$Job.key; buildId=$Job.id; status=$build.status; proof=$null } }
+  if (-not @($build.steps).Count -or @($build.steps | Where-Object { $_.status -ne 'SUCCESS' }).Count) { throw 'Signing native successful build has incomplete steps.' }
+  $objects = @()
+  foreach ($name in @('image-sbom.cdx.json', 'image-provenance.json', 'image-vulnerabilities.json')) {
+    $uri = "gs://$($Job.substitutions._EVIDENCE_BUCKET)/$($Job.substitutions._EVIDENCE_PREFIX)/$name"
+    $metadataPath = Join-Path $AttemptDirectory "$($Job.key).$($Job.id).$name.object.json"
+    Invoke-NativeCapture -Stage 'Signing' -FilePath $gcloudCommand -Arguments @('storage', 'objects', 'describe', $uri, '--format=json') -OutputPath $metadataPath
+    $metadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json
+    if ([string]$metadata.generation -notmatch '^\d+$' -or -not $metadata.md5_hash -or $metadata.bucket -cne $Job.substitutions._EVIDENCE_BUCKET -or $metadata.name -cne "$($Job.substitutions._EVIDENCE_PREFIX)/$name") { throw 'Signing authenticated object identity/generation/hash missing.' }
+    $contentPath = Join-Path $AttemptDirectory "$($Job.key).$($Job.id).$name"
+    Invoke-NativeCommand -Stage 'Signing' -FilePath $gcloudCommand -Arguments @('storage', 'cp', "$uri#$($metadata.generation)", $contentPath, '--quiet')
+    $content = [IO.File]::ReadAllBytes($contentPath)
+    if ([Convert]::ToBase64String([Security.Cryptography.MD5]::Create().ComputeHash($content)) -cne $metadata.md5_hash) { throw 'Signing authenticated object content hash mismatch.' }
+    $objects += [pscustomobject]@{uri=$uri; generation=[string]$metadata.generation; md5=$metadata.md5_hash; sha256=(Get-SigningContinuationHash $contentPath); metadataPath=$metadataPath; contentPath=$contentPath}
+  }
+  $verified = & $Continuation.validator.path -Mode Proof -Continuation $Continuation -Job $Job -BuildPath $buildPath -Objects $objects
+  if ($verified -ne $true) { throw 'Signing authenticated security/policy proof refused.' }
+  return [pscustomobject]@{key=$Job.key; imageRef=$Job.record.imageRef; originBuildId=$Job.record.originBuildId; classification=$Job.record.classification; kmsKey=$Job.substitutions._KMS_KEY_REF; buildId=$Job.id; status='SUCCESS'; sourceRevision=$Job.substitutions._SOURCE_REVISION; releaseConfigDigest=$Job.substitutions._RELEASE_CONFIG_DIGEST; currentSecurityPolicy=$Continuation.currentSecurityPolicy; validator=$Continuation.validator; objects=$objects; buildPath=$buildPath; buildSHA256=(Get-SigningContinuationHash $buildPath)}
+}
+function Invoke-SigningContinuation {
+  param([switch]$ReadOnly)
+  $c = Read-SigningContinuation $SigningContinuationPath $SigningContinuationSha256
+  if ($SigningAttemptId -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$') { throw 'Signing requires a new immutable attempt id.' }
+  $attemptDirectory = Join-Path $signingEvidenceDir "continuations\$SigningAttemptId"
+  if (Test-Path -LiteralPath $attemptDirectory) { throw 'Signing attempt id already exists; choose a new attempt.' }
+  New-Item -ItemType Directory -Path $attemptDirectory | Out-Null
+  Write-SigningContinuationImmutable (Join-Path $attemptDirectory 'admission.json') $c
+  $jobs = @($c.jobs)
+  # Intent is persisted before submit. If native capture returned but the process died
+  # before the wrapper was written, recover its ID from that capture; never submit twice.
+  foreach ($file in @(Get-ChildItem -LiteralPath $signingEvidenceDir -Filter '*.planned.json' -Recurse -File | Where-Object { $_.FullName.StartsWith((Join-Path $signingEvidenceDir 'continuations')) })) {
+    $job = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+    $nativePath = $file.FullName.Replace('.planned.json', '.native-submit.json')
+    if (-not (Test-Path -LiteralPath $nativePath)) { throw 'Signing prior submit outcome is ambiguous; authenticate its native ID before retry.' }
+    $submitted = Get-Content -LiteralPath $nativePath -Raw | ConvertFrom-Json
+    if (-not $submitted.id) { throw 'Signing prior submit outcome is ambiguous; authenticate its native ID before retry.' }
+    $job.id = [string]$submitted.id
+    Assert-SigningContinuationJob $c $job
+    if (@($jobs | Where-Object { $_.id -ceq $job.id }).Count -eq 0) { $jobs += $job }
+  }
+  $readbacks = @(); $errors = @()
+  if (-not $ReadOnly -and $c.executorConfigDigest -notin $c.acceptedSigningConfigDigests) { throw 'Signing current executor config digest is not admitted for new jobs.' }
+  $retainedReadbacks = @{}
+  if ($SigningRetainedProofIndexPath -or $SigningRetainedProofIndexSha256) {
+    if (-not $SigningRetainedProofIndexPath -or $SigningRetainedProofIndexSha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $SigningRetainedProofIndexPath) -cne $SigningRetainedProofIndexSha256) { throw 'Signing retained proof index pin mismatch.' }
+    $index = Get-Content -LiteralPath $SigningRetainedProofIndexPath -Raw | ConvertFrom-Json
+    if ($index.schema -ne 2 -or $index.kind -cne 'authenticated-successful14') { throw 'Signing requires the typed successful14 retained proof index.' }
+    $checkDirectory = Join-Path $attemptDirectory 'retained-proof-check'
+    $descriptorText = & $c.validator.path -Mode Check -Continuation $c -RetainedProofIndex $SigningRetainedProofIndexPath -RetainedProofIndexSha256 $SigningRetainedProofIndexSha256 -OutputDirectory $checkDirectory
+    $descriptor = ($descriptorText -join "`n") | ConvertFrom-Json
+    $reportPath = Join-Path $checkDirectory 'report.json'
+    if ([IO.Path]::GetFullPath($descriptor.receipt) -cne [IO.Path]::GetFullPath($reportPath) -or $descriptor.sha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $reportPath) -cne $descriptor.sha256) { throw 'Signing retained proof check receipt mismatch.' }
+    $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
+    $successful = @($report.results | Where-Object { $_.admitted -eq $true })
+    $failed = @($report.results | Where-Object { $_.admitted -ne $true })
+    $failedJob = @($c.jobs | Where-Object { $_.key -ceq 'keycloak' })
+    if ($report.schema -ne 1 -or $report.mode -cne 'Check' -or $report.authenticatedReadOnly -ne $true -or $report.originalRecords -ne 38 -or $report.submittedIds -ne 15 -or $report.newNativeIdReads -ne 0 -or $report.admittedReuses -ne 14 -or $report.nativeProofEligibleReuses -ne 14 -or $report.nativeSuccesses -ne 14 -or $report.rootExecutorAdmissionPending -ne $false -or $report.allAdmitted -ne $false -or @($report.results).Count -ne 15 -or $successful.Count -ne 14 -or @($successful.id | Sort-Object -Unique).Count -ne 14 -or $failed.Count -ne 1 -or $failedJob.Count -ne 1 -or $failed[0].id -cne $failedJob[0].id -or $failed[0].key -cne 'keycloak' -or $failed[0].nativeStatus -cne 'FAILURE' -or $failed[0].historicalOnly -ne $true -or $failed[0].nativeProofEligible -ne $false -or $failed[0].blocker -cne 'native_signing_not_success') { throw 'Signing retained proof check requires exactly14 admitted and original failed history.' }
+    foreach ($row in $successful) {
+      $matched = @($c.jobs | Where-Object { $_.id -ceq $row.id -and $_.key -ceq $row.key })
+      $requestPath = Join-Path $checkDirectory "$($row.key).proof.request.json"
+      $request = Get-Content -LiteralPath $requestPath -Raw | ConvertFrom-Json
+      if ($matched.Count -ne 1 -or $row.nativeStatus -cne 'SUCCESS' -or $row.nativeProofEligible -ne $true -or $row.proof.buildId -cne $row.id -or $row.proof.imageRef -cne $matched[0].record.imageRef -or $row.proof.originBuildId -cne $matched[0].record.originBuildId -or $row.proof.signingConfigDigest -cne $matched[0].signingConfigDigest -or $row.proof.currentPolicySHA256 -cne $c.currentSecurityPolicy.sha256 -or [DateTimeOffset]$row.proof.security.expiresAt -le [DateTimeOffset]::UtcNow -or $row.proof.kmsVerification.nativeBuildId -cne $row.id -or $row.proof.kmsVerification.atBuildTime -ne $true -or ($request.continuation | ConvertTo-Json -Depth 100 -Compress) -cne ($c | ConvertTo-Json -Depth 100 -Compress) -or ($request.job | ConvertTo-Json -Depth 100 -Compress) -cne ($matched[0] | ConvertTo-Json -Depth 100 -Compress) -or @($request.objects).Count -ne 3 -or @($row.proof.objects).Count -ne 3) { throw 'Signing retained proof native record/current admission binding mismatch.' }
+      foreach ($object in @($request.objects)) {
+        $proofObject = @($row.proof.objects | Where-Object { $_.uri -ceq $object.uri })
+        if ($proofObject.Count -ne 1 -or $proofObject[0].generation -cne $object.generation -or $proofObject[0].sha256 -cne $object.sha256 -or $proofObject[0].md5 -cne $object.md5 -or (Get-SigningContinuationHash $object.contentPath) -cne $object.sha256) { throw 'Signing retained authenticated object binding mismatch.' }
+      }
+      $job = $matched[0]
+      $retainedReadbacks[$job.id] = [pscustomobject]@{key=$job.key; imageRef=$job.record.imageRef; originBuildId=$job.record.originBuildId; classification=$job.record.classification; kmsKey=$job.substitutions._KMS_KEY_REF; buildId=$job.id; status='SUCCESS'; sourceRevision=$job.substitutions._SOURCE_REVISION; releaseConfigDigest=$job.substitutions._RELEASE_CONFIG_DIGEST; currentSecurityPolicy=$c.currentSecurityPolicy; validator=$c.validator; objects=@($request.objects); buildPath=$request.buildPath; buildSHA256=(Get-SigningContinuationHash $request.buildPath); retainedProofCheck=[pscustomobject]@{path=$reportPath;sha256=$descriptor.sha256}}
+    }
+    $retainedReadbacks[$failedJob[0].id] = [pscustomobject]@{key='keycloak';buildId=$failedJob[0].id;status='FAILURE';proof=$null}
+    Write-SigningContinuationImmutable (Join-Path $attemptDirectory 'retained-cache-selection.json') ([pscustomobject]@{index=[pscustomobject]@{path=$SigningRetainedProofIndexPath;sha256=$SigningRetainedProofIndexSha256};check=[pscustomobject]@{path=$reportPath;sha256=$descriptor.sha256};admitted=14;historicalFailures=1})
+  }
+  foreach ($job in $jobs) {
+    try { $readbacks += $(if ($retainedReadbacks.ContainsKey($job.id)) { $retainedReadbacks[$job.id] } else { Invoke-SigningContinuationReadback $c $job $attemptDirectory }) }
+    catch { $errors += "$($job.id): $($_.Exception.Message)" }
+  }
+  Write-SigningContinuationImmutable (Join-Path $attemptDirectory 'prior-readbacks.json') ([pscustomobject]@{results=$readbacks; errors=$errors})
+  if ($errors.Count) { throw 'Signing prior submitted proofs refused; all submitted IDs were attempted before any new job.' }
+  $proofs = @(); $pending = @(); $toSubmit = @()
+  foreach ($record in @($c.effectiveRecords)) {
+    $same = @($jobs | Where-Object { ($_.record | ConvertTo-Json -Compress -Depth 20) -ceq ($record | ConvertTo-Json -Compress -Depth 20) })
+    $sameIds = @($same | ForEach-Object { $_.id })
+    $successful = @($readbacks | Where-Object { $_.status -eq 'SUCCESS' -and $_.buildId -in $sameIds })
+    if ($successful.Count) { $proofs += $successful[-1]; continue }
+    if (@($readbacks | Where-Object { $_.buildId -in $sameIds -and $_.status -in @('PENDING','QUEUED','WORKING') }).Count) { $pending += $record.key; continue }
+    if ($ReadOnly) { $pending += $record.key; continue }
+    if ($record.key -notin $c.newEligibleKeys -or @($same | Where-Object { $_.id -notin $c.retryBuildIds }).Count) { throw "Signing record $($record.key) is not admitted for a new attempt." }
+    $toSubmit += $record
+  }
+  # Resolve eligibility for the entire remaining set before the first paid signing job.
+  foreach ($record in $toSubmit) {
+    $recordRevision = Resolve-RecordSourceRevision -RunSourceRevision $c.originalSourceCommit -Record $record
+    $configDigest = $c.executorConfigDigest
+    $subs = [ordered]@{_IMAGE_REF=$record.imageRef; _KMS_KEY_REF=$c.kmsKey; _SOURCE_URI=$c.sourceUri; _SOURCE_REVISION=$recordRevision; _ORIGIN_BUILD_ID=$record.originBuildId; _IMAGE_CLASSIFICATION=$record.classification; _MIRRORED_SOURCE=$record.mirroredSource; _RELEASE_SERVICE_ACCOUNT=$c.serviceAccount; _RELEASE_CONFIG_DIGEST=$configDigest; _EVIDENCE_BUCKET=$c.evidenceBucket; _EVIDENCE_PREFIX="release-evidence/$RunId/continuations/$SigningAttemptId/$($record.key)"}
+    if ($record.classification -ceq 'derived-support') { $subs._BASE_IMAGE_REF=$record.baseImageRef; $subs._ORIGIN_RELEASE_CONFIG_DIGEST=$record.releaseConfigDigest }
+    $submissionPath = Join-Path $attemptDirectory "$($record.key).native-submit.json"
+    $job = [pscustomobject]@{key=$record.key; id=''; record=$record; substitutions=[pscustomobject]$subs; signingConfigDigest=$configDigest}
+    Write-SigningContinuationImmutable (Join-Path $attemptDirectory "$($record.key).planned.json") $job
+    Invoke-NativeCapture -Stage 'Signing' -FilePath $gcloudCommand -Arguments @('builds','submit','--no-source',"--project=$project", "--region=$region", "--service-account=$($c.serviceAccount)", "--config=$signingCloudBuildConfigPath", "--substitutions=$(($subs.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ',')", '--async','--format=json','--quiet') -OutputPath $submissionPath
+    $submission = Get-Content -LiteralPath $submissionPath -Raw | ConvertFrom-Json
+    if (-not $submission.id) { throw 'Signing submit identity is ambiguous; refuse automatic retry.' }
+    $job.id = [string]$submission.id
+    Write-SigningContinuationImmutable (Join-Path $attemptDirectory "$($record.key).submitted.json") $job
+    $result = Invoke-SigningContinuationReadback $c $job $attemptDirectory
+    if ($result.status -eq 'SUCCESS') { $proofs += $result } else { $pending += $record.key }
+  }
+  $output = [pscustomobject]@{schema=1; admissionSha256=$SigningContinuationSha256; original=$c.original; replacements=$c.replacements; attempt=$SigningAttemptId; effectiveRecords=$c.effectiveRecords; proofs=$proofs; pending=$pending; completed=($proofs.Count -eq 38 -and @($proofs.key | Sort-Object -Unique).Count -eq 38)}
+  Write-SigningContinuationImmutable (Join-Path $attemptDirectory 'result.json') $output
+  if (-not $output.completed) { throw 'Signing continuation is incomplete; Runtime remains refused.' }
+  return $output
+}
+function Assert-SigningContinuationRuntimeImages {
+  param($Continuation, $Proof)
+  if (-not $Proof.completed -or $Proof.admissionSha256 -cne $SigningContinuationSha256 -or
+      ($Proof.effectiveRecords | ConvertTo-Json -Compress -Depth 20) -cne ($Continuation.effectiveRecords | ConvertTo-Json -Compress -Depth 20)) { throw 'Runtime signing continuation record set mismatch.' }
+  foreach ($pin in @($Continuation.runtimeInputs.firstPartyBuild, $Continuation.runtimeInputs.externalBuild, $Continuation.runtimeInputs.externalEvidence)) {
+    if ($pin.sha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $pin.path) -cne $pin.sha256) { throw 'Runtime effective native origin/build input missing or mismatched.' }
+  }
+  $attemptDirectory = Join-Path $signingEvidenceDir "continuations\$($Proof.attempt)"
+  $runtimeManifest = Join-Path $attemptDirectory 'runtime-effective-image-manifest.json'
+  Invoke-NativeCommand -Stage 'Runtime' -FilePath 'node' -Arguments @(
+    (Join-Path $repoRoot 'tools\deploy\generate-image-signing-manifest.mjs'),
+    '--build', $Continuation.runtimeInputs.firstPartyBuild.path,
+    '--external-build', $Continuation.runtimeInputs.externalBuild.path,
+    '--external-evidence', $Continuation.runtimeInputs.externalEvidence.path, '--out', $runtimeManifest)
+  $rendered = Get-Content -LiteralPath $runtimeManifest -Raw | ConvertFrom-Json
+  if (@($rendered.records).Count -ne 38 -or @($rendered.records.key | Sort-Object -Unique).Count -ne 38) { throw 'Runtime requires exactly 38 effective image records.' }
+  foreach ($expected in @($Continuation.effectiveRecords)) {
+    $match = @($rendered.records | Where-Object { $_.key -ceq $expected.key })
+    if ($match.Count -ne 1) { throw 'Runtime effective image record missing.' }
+    $fields = @('imageRef','classification','originBuildId','sourceRevision','releaseConfigDigest','mirroredSource')
+    if ($expected.classification -ceq 'derived-support') { $fields += 'baseImageRef' }
+    foreach ($field in $fields) {
+      $left = $match[0].PSObject.Properties[$field]; $right = $expected.PSObject.Properties[$field]
+      if ([string]$(if ($left) { $left.Value }) -cne [string]$(if ($right) { $right.Value })) { throw "Runtime effective image/origin mismatch for $($expected.key): $field." }
+    }
+  }
+  # Both existing image renderers consume these same checked native inputs.
+  $script:firstPartyBuildPath = $Continuation.runtimeInputs.firstPartyBuild.path
+  $script:externalBuildPath = $Continuation.runtimeInputs.externalBuild.path
+  $script:externalEvidencePath = $Continuation.runtimeInputs.externalEvidence.path
+  $script:imageOverlayPath = Join-Path $attemptDirectory 'image-values.yaml'
+  $script:tailscaleImageOverlayPath = Join-Path $attemptDirectory 'tailscale-image-values.yaml'
+}
+
 function Invoke-ReleaseImageSigning {
   param([string]$SourceRevision, [string]$SourceUri, [string]$ReleaseServiceAccount, [string]$ReleaseConfigDigest, [string]$EvidenceBucket)
+  if ($SigningContinuationPath) {
+    if (-not $preview) { $null = Invoke-SigningContinuation }
+    return
+  }
 
   Invoke-NativeCommand -Stage 'Builds' -FilePath 'node' -Arguments @(
     (Join-Path $repoRoot 'tools\deploy\generate-image-signing-manifest.mjs'),
@@ -2030,6 +2321,7 @@ function Invoke-ReleaseImageSigning {
         "_EVIDENCE_BUCKET=$EvidenceBucket",
         "_EVIDENCE_PREFIX=$evidencePrefix"
       ) -join ','
+      if ($record.classification -ceq 'derived-support') { $substitutions += ",_BASE_IMAGE_REF=$($record.baseImageRef),_ORIGIN_RELEASE_CONFIG_DIGEST=$($record.releaseConfigDigest)" }
       Invoke-NativeCapture -Stage 'Builds' -FilePath $gcloudCommand -Arguments @(
         'builds', 'submit', '--no-source', "--project=$project", "--region=$region",
         "--service-account=$ReleaseServiceAccount",
@@ -2103,6 +2395,13 @@ function Invoke-ReleaseImageSigning {
 }
 
 function Assert-ReleaseImageSigningEvidence {
+  if ($SigningContinuationPath) {
+    if ($preview) { return }
+    $continuation = Read-SigningContinuation $SigningContinuationPath $SigningContinuationSha256
+    $proof = Invoke-SigningContinuation -ReadOnly
+    Assert-SigningContinuationRuntimeImages -Continuation $continuation -Proof $proof
+    return
+  }
   Assert-Artifact -Path $signingManifestPath -Description 'image signing manifest'
   Assert-Artifact -Path $signingSummaryPath -Description 'image signing summary'
   if ($preview) { return }
@@ -2218,7 +2517,7 @@ Assert-Tool 'npx'
 Assert-Tool 'helm'
 Assert-HelmMajorVersion -Minimum 4
 
-if ($selectedPhases -contains 'Builds') {
+if ($selectedPhases -contains 'Builds' -and -not $DerivedSupportImages) {
   # Cloud Build builds the web image last. Compile locally before paid Builds work; web imports
   # @veyviz/shared from dist, so preserve the same dependency order as the size-guardrails gate.
   #
@@ -2345,6 +2644,7 @@ foreach ($currentPhase in $selectedPhases) {
         -PlanMetadataPath $foundationPlanMetadataPath -PrivateConfig $privateConfig
     }
     'Builds' {
+      $derivedBaseline = if ($DerivedSupportImages) { Read-DerivedSupportBaseline } else { $null }
       $buildSource = Get-SourceProvenance -RequirePushed
       if (-not $preview -and $buildSource.commit -ne $script:sourceProvenance.commit) {
         throw 'Builds source commit does not match the RunId provenance manifest.'
@@ -2373,19 +2673,6 @@ foreach ($currentPhase in $selectedPhases) {
           $evidenceBucket -ne $releaseEvidenceBucket) {
         throw 'Builds requires Terraform outputs for the dedicated release service account and source staging bucket.'
       }
-      # The staging Keycloak 26.7 trial ran on 2026-08-05 and FAILED, which is what a
-      # staging trial is for. 26 rejects the config 24 accepts:
-      #   ERROR: Provided hostname-admin is not a valid URL
-      # `hostname-admin` took a bare hostname in 24 and must be a full URL from 25 on -
-      # part of the hostname v2 rework. That value is rendered by the shared chart, so
-      # fixing it correctly means making it version-aware for two Keycloak majors at
-      # once, and the hostname option is only the first thing 26 changed. Owner decision
-      # the same day: revert staging, unblock everything else, and schedule the upgrade
-      # as its own piece of work with its own testing.
-      #
-      # Both environments therefore build the cloudbuild.images.yaml default, 24.0.4,
-      # and no environment overrides the base image. Its Bouncy Castle critical is
-      # carried by a dated acceptance in cloudbuild.sign-image.yaml, not ignored.
       $firstPartySubstitutions = @(
         "_REGISTRY=$registry", "_TAG=$BuildTag", "_RELEASE_SERVICE_ACCOUNT=$releaseServiceAccount",
         "_SOURCE_REVISION=$sourceRevision", "_RELEASE_CONFIG_DIGEST=$($script:releaseConfigSnapshot.digest)"
@@ -2441,6 +2728,27 @@ foreach ($currentPhase in $selectedPhases) {
         Write-Output "Builds source: git archive of $sourceRevision ($archiveBytes bytes)"
         $firstPartySource = $gitArchivePath
       }
+      if ($DerivedSupportImages) {
+        $derivedConfig = Join-Path $repoRoot 'cloudbuild.tailscale-derived.yaml'
+        $derivedBuildPath = Join-Path $artifactDir 'cloudbuild-tailscale-derived.json'
+        Invoke-NativeCapture -Stage $currentPhase -FilePath $gcloudCommand -Arguments (@(
+          'builds','submit',$firstPartySource,"--project=$project","--region=$region","--service-account=$releaseServiceAccount"
+        ) + $firstPartySourceArguments + @("--config=$derivedConfig","--substitutions=$firstPartySubstitutions",'--format=json','--quiet')) -OutputPath $derivedBuildPath
+        Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
+          '--max-old-space-size=128',(Join-Path $repoRoot 'tools\deploy\merge-derived-support-evidence.mjs'),
+          '--baseline',$derivedBaseline.externalEvidence.path,'--external-build',$derivedBaseline.externalBuild.path,
+          '--build',$derivedBuildPath,'--config',$derivedConfig,'--registry',$registry,
+          '--source-revision',$sourceRevision,'--release-config-digest',$script:releaseConfigSnapshot.digest,'--out',$externalEvidencePath
+        )
+        [IO.File]::Copy($derivedBaseline.firstPartyBuild.path,$firstPartyBuildPath,$false)
+        [IO.File]::Copy($derivedBaseline.externalBuild.path,$externalBuildPath,$false)
+        Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
+          '--max-old-space-size=128',(Join-Path $repoRoot 'tools\deploy\generate-image-signing-manifest.mjs'),
+          '--build',$firstPartyBuildPath,'--external-build',$externalBuildPath,'--external-evidence',$externalEvidencePath,'--out',$signingManifestPath
+        )
+        Write-Host 'Two derived support digests captured. Fresh scans/signing and explicit continuation admission remain required.'
+        break
+      }
       # $null means the full committed config, which is what has always shipped and what
       # -IncrementalBuilds off always produces.
       $imageBuildSet = Get-ImageBuildSet -SourceRevision $sourceRevision
@@ -2454,6 +2762,18 @@ foreach ($currentPhase in $selectedPhases) {
       }
       $submittedConfigPath = $firstPartyCloudBuildConfigPath
       $submittedBuildPath = $firstPartyBuildPath
+      if (-not $imageBuildSet -or @($imageBuildSet.build) -contains 'keycloak') {
+        # Use the admitted commit's immutable base, rather than the historical Cloud Build default.
+        # Preview provenance uses the literal <HEAD>; only Execute has an admitted SHA.
+        $keycloakSourceRevision = if ($preview) { 'HEAD' } else { $sourceRevision }
+        $keycloakDockerfile = & git -C $repoRoot show "${keycloakSourceRevision}:docker/keycloak/Dockerfile"
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot read the admitted Keycloak Dockerfile; no build submitted.' }
+        $keycloakBaseMatches = [regex]::Matches(($keycloakDockerfile -join "`n"), '(?m)^ARG KEYCLOAK_BASE_IMAGE=(quay\.io/keycloak/keycloak@sha256:[a-f0-9]{64})\r?$')
+        if ($keycloakBaseMatches.Count -ne 1) { throw 'Keycloak requires exactly one immutable base ARG; no build submitted.' }
+        $keycloakBaseImage = $keycloakBaseMatches[0].Groups[1].Value
+        $firstPartySubstitutions += ",_KEYCLOAK_BASE_IMAGE=$keycloakBaseImage"
+        Write-Output "Keycloak source base: $keycloakBaseImage at $sourceRevision"
+      }
       if ($imageBuildSet) {
         # Deletion only: `--narrow-config` drops reused steps, images, and their unused
         # substitutions; it rewrites no retained step, so `_RELEASE_CONFIG_DIGEST` pins the COMMITTED
@@ -2503,6 +2823,10 @@ foreach ($currentPhase in $selectedPhases) {
           -ReleaseServiceAccount $releaseServiceAccount `
           -ReleaseConfigDigest $script:releaseConfigSnapshot.digest -EvidenceBucket $evidenceBucket
       }
+    }
+    'Signing' {
+      # No image Builds submissions, local web compilation or Terraform state mutation.
+      Invoke-ReleaseImageSigning
     }
     'Runtime' {
       Assert-Artifact -Path $firstPartyBuildPath -Description 'first-party Cloud Build evidence'
