@@ -2184,12 +2184,42 @@ function Read-SigningContinuation {
   if ($admitted -ne $true) { throw 'Signing authenticated validator admission refused.' }
   return $c
 }
+function Get-SigningContinuationRetiredSubmission {
+  param($Continuation, $Job)
+  $matches = @($Continuation.retiredSubmissions | Where-Object { $_.id -ceq $Job.id })
+  if (-not $matches.Count) { return $null }
+  if ($matches.Count -ne 1) { throw 'Duplicate retired signing submission.' }
+  $retired = $matches[0]
+  foreach ($pin in @($retired.priorContinuation, $retired.planned, $retired.nativeSubmit, $retired.submitted)) {
+    if (-not $pin.path -or $pin.sha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $pin.path) -cne $pin.sha256) { throw 'Retired signing submission custody changed.' }
+  }
+  $prior = Get-Content -LiteralPath $retired.priorContinuation.path -Raw | ConvertFrom-Json
+  $planned = Get-Content -LiteralPath $retired.planned.path -Raw | ConvertFrom-Json
+  $native = Get-Content -LiteralPath $retired.nativeSubmit.path -Raw | ConvertFrom-Json
+  $submitted = Get-Content -LiteralPath $retired.submitted.path -Raw | ConvertFrom-Json
+  $planned.id = [string]$native.id
+  $old = @($prior.effectiveRecords | Where-Object { $_.key -ceq $Job.key })
+  $effective = @($Continuation.effectiveRecords | Where-Object { $_.key -ceq $Job.key })
+  if ($prior.schema -ne 1 -or $prior.runId -cne $Continuation.runId -or $prior.project -cne $Continuation.project -or $prior.region -cne $Continuation.region -or
+      $prior.original.run.sha256 -cne $Continuation.original.run.sha256 -or $prior.original.manifest.sha256 -cne $Continuation.original.manifest.sha256 -or
+      $retired.key -cne $Job.key -or $native.id -cne $Job.id -or $submitted.id -cne $Job.id -or $old.Count -ne 1 -or $effective.Count -ne 1 -or
+      $prior.executorConfigDigest -cne $Job.signingConfigDigest -or $Job.signingConfigDigest -notin $Continuation.acceptedSigningConfigDigests -or
+      ($retired.job | ConvertTo-Json -Compress -Depth 30) -cne ($Job | ConvertTo-Json -Compress -Depth 30) -or
+      ($planned | ConvertTo-Json -Compress -Depth 30) -cne ($submitted | ConvertTo-Json -Compress -Depth 30) -or
+      ($submitted | ConvertTo-Json -Compress -Depth 30) -cne ($Job | ConvertTo-Json -Compress -Depth 30) -or
+      ($old[0] | ConvertTo-Json -Compress -Depth 20) -cne ($Job.record | ConvertTo-Json -Compress -Depth 20) -or
+      ($retired.replacement.original | ConvertTo-Json -Compress -Depth 20) -cne ($Job.record | ConvertTo-Json -Compress -Depth 20) -or
+      ($retired.replacement.effective | ConvertTo-Json -Compress -Depth 20) -cne ($effective[0] | ConvertTo-Json -Compress -Depth 20) -or
+      $effective[0].imageRef -ceq $Job.record.imageRef) { throw 'Retired signing submission is outside the exact reviewed replacement.' }
+  return $retired
+}
 function Assert-SigningContinuationJob {
   param($Continuation, $Job)
   if (-not $Job.id -or $Job.key -cne $Job.record.key -or $Job.signingConfigDigest -notin $Continuation.acceptedSigningConfigDigests) { throw 'Signing job binding missing.' }
   $old = Get-Content -LiteralPath $Continuation.original.manifest.path -Raw | ConvertFrom-Json
   $record = @(@($old.records) + @($Continuation.effectiveRecords) | Where-Object { ($_.key -ceq $Job.key) -and (($_ | ConvertTo-Json -Compress -Depth 20) -ceq ($Job.record | ConvertTo-Json -Compress -Depth 20)) })
-  if (-not $record.Count) { throw 'Signing Cloud Build record is outside admitted original/effective records.' }
+  $retired = Get-SigningContinuationRetiredSubmission $Continuation $Job
+  if (-not $record.Count -and -not $retired) { throw 'Signing Cloud Build record is outside admitted original/effective records.' }
   $revision = Resolve-RecordSourceRevision -RunSourceRevision $Continuation.originalSourceCommit -Record $Job.record
   $expected = [ordered]@{_IMAGE_REF=$Job.record.imageRef; _KMS_KEY_REF=$Continuation.kmsKey; _SOURCE_URI=$Continuation.sourceUri; _SOURCE_REVISION=$revision; _ORIGIN_BUILD_ID=$Job.record.originBuildId; _IMAGE_CLASSIFICATION=$Job.record.classification; _MIRRORED_SOURCE=$Job.record.mirroredSource; _RELEASE_SERVICE_ACCOUNT=$Continuation.serviceAccount; _RELEASE_CONFIG_DIGEST=$Job.signingConfigDigest; _EVIDENCE_BUCKET=$Continuation.evidenceBucket}
   if ($Job.record.classification -ceq 'derived-support') { $expected._BASE_IMAGE_REF=$Job.record.baseImageRef; $expected._ORIGIN_RELEASE_CONFIG_DIGEST=$Job.record.releaseConfigDigest }
@@ -2219,6 +2249,18 @@ function Invoke-SigningContinuationReadback {
   foreach ($property in $Job.substitutions.PSObject.Properties) {
     $actual = $build.substitutions.PSObject.Properties[$property.Name]
     if ($null -eq $actual -or [string]$actual.Value -cne [string]$property.Value) { throw "Signing native substitution mismatch: $($property.Name)." }
+  }
+  $retired = Get-SigningContinuationRetiredSubmission $Continuation $Job
+  if ($retired) {
+    if ($build.status -cne 'FAILURE') { throw 'Retired signing submission requires authenticated terminal FAILURE.' }
+    $submitted = Get-Content -LiteralPath $retired.nativeSubmit.path -Raw | ConvertFrom-Json
+    if (@($submitted.steps).Count -eq 0 -or @($build.steps).Count -ne @($submitted.steps).Count) { throw 'Retired signing native step inputs changed.' }
+    for ($index = 0; $index -lt @($submitted.steps).Count; $index++) {
+      foreach ($field in @('id','name','args','env','entrypoint','waitFor','script','secretEnv','volumes','dir','timeout','allowFailure','allowExitCodes')) {
+        if (($submitted.steps[$index].$field | ConvertTo-Json -Compress -Depth 20) -cne ($build.steps[$index].$field | ConvertTo-Json -Compress -Depth 20)) { throw 'Retired signing native step inputs changed.' }
+      }
+    }
+    return [pscustomobject]@{key=$Job.key;buildId=$Job.id;status='RETIRED_FAILURE';proof=$null;proofEligible=$false;retryEligible=$false}
   }
   if ($build.status -ne 'SUCCESS') { return [pscustomobject]@{ key=$Job.key; buildId=$Job.id; status=$build.status; proof=$null } }
   if (-not @($build.steps).Count -or @($build.steps | Where-Object { $_.status -ne 'SUCCESS' }).Count) { throw 'Signing native successful build has incomplete steps.' }

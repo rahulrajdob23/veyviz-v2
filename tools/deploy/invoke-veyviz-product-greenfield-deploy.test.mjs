@@ -2846,6 +2846,52 @@ $failure=$null;try { ${source.slice(argsStart, argsEnd)} ${source.slice(stateSta
   }
 });
 
+test('retired signing failures require exact custody and never provide effective coverage or retry', () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'veyviz-retired-signing-'));
+  const fixturePath = path.join(directory, 'fixture.json');
+  const old = { key: 'analytics-service', imageRef: `registry/analytics-service@sha256:${'a'.repeat(64)}`, originBuildId: 'origin-old', classification: 'first-party', sourceRevision: 'b'.repeat(40), mirroredSource: 'NONE' };
+  const replacement = { ...old, imageRef: `registry/analytics-service@sha256:${'c'.repeat(64)}`, originBuildId: 'origin-new', sourceRevision: '' };
+  const id = '792ad2cc-e36a-4fc3-9a83-dc13b3269005', runId = 'retired-test';
+  const substitutions = { _IMAGE_REF: old.imageRef, _KMS_KEY_REF: 'kms', _SOURCE_URI: 'source', _SOURCE_REVISION: old.sourceRevision, _ORIGIN_BUILD_ID: old.originBuildId, _IMAGE_CLASSIFICATION: old.classification, _MIRRORED_SOURCE: 'NONE', _RELEASE_SERVICE_ACCOUNT: 'service-account', _RELEASE_CONFIG_DIGEST: 'sha256:old-config', _EVIDENCE_BUCKET: 'bucket', _EVIDENCE_PREFIX: `release-evidence/${runId}/continuations/old/analytics-service` };
+  const job = { key: old.key, id, record: old, substitutions, signingConfigDigest: 'sha256:old-config' };
+  const steps = [{ id: 'scan-image-vulnerabilities', name: 'pinned-grype', args: ['--fail-on', 'critical'] }];
+  const native = { id, projectId: 'veyviz-staging', name: `projects/687844045024/locations/asia-south1/builds/${id}`, serviceAccount: 'service-account', substitutions, steps };
+  const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+  const save = (name, value) => { const file = path.join(directory, name); writeFileSync(file, JSON.stringify(value)); return { path: file, sha256: digest(readFileSync(file)) }; };
+  const original = { run: { sha256: 'run-pin' }, manifest: save('original.json', { records: [replacement] }) };
+  const priorContinuation = save('prior.json', { schema: 1, runId, project: 'veyviz-staging', region: 'asia-south1', original, effectiveRecords: [old], executorConfigDigest: job.signingConfigDigest });
+  const retired = { key: old.key, id, priorContinuation, planned: save('planned.json', { ...job, id: '' }), nativeSubmit: save('native.json', native), submitted: save('submitted.json', job), job, replacement: { original: old, effective: replacement } };
+  const continuation = { runId, project: 'veyviz-staging', region: 'asia-south1', original, originalSourceCommit: 'd'.repeat(40), kmsKey: 'kms', sourceUri: 'source', serviceAccount: 'service-account', evidenceBucket: 'bucket', acceptedSigningConfigDigests: [job.signingConfigDigest], effectiveRecords: [replacement], retiredSubmissions: [retired] };
+  try {
+    writeFileSync(fixturePath, JSON.stringify({ continuation, job, native: { ...native, status: 'FAILURE' } }));
+    const coverageStart = source.indexOf('  $proofs = @(); $pending = @(); $toSubmit = @()');
+    const coverageEnd = source.indexOf('  # Resolve eligibility', coverageStart);
+    const outputStart = source.indexOf('  $output = [pscustomobject]@{schema=1;', coverageEnd);
+    const outputEnd = source.indexOf('\n  Write-SigningContinuationImmutable', outputStart);
+    assert(coverageStart > 0 && coverageEnd > coverageStart && outputEnd > outputStart);
+    const expression = `$ErrorActionPreference='Stop';$RunId='${runId}';$project='veyviz-staging';$region='asia-south1';$gcloudCommand='unused';$f=Get-Content -LiteralPath '${fixturePath.replaceAll("'", "''")}' -Raw|ConvertFrom-Json
+. '${path.resolve('tools/deploy/operator-assertion-rotation.ps1').replaceAll("'", "''")}'
+$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors)
+foreach($name in @('Get-SigningContinuationHash','Get-SigningContinuationRetiredSubmission','Assert-SigningContinuationJob','Invoke-SigningContinuationReadback')){$fn=@($ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath "Function:$name" -Value $fn[0].Body.GetScriptBlock()}
+function Invoke-NativeCapture {param($Stage,$FilePath,$Arguments,$OutputPath) [IO.File]::WriteAllText($OutputPath,($script:native|ConvertTo-Json -Depth 30))}
+$cases=@('valid','id','pin','priorPin','nativePin','submittedPin','source','origin','config','unknown','replacement','pending','effective','steps');$results=@()
+foreach($case in $cases){$c=$f.continuation|ConvertTo-Json -Depth 40|ConvertFrom-Json;$j=$f.job|ConvertTo-Json -Depth 30|ConvertFrom-Json;$script:native=$f.native|ConvertTo-Json -Depth 30|ConvertFrom-Json
+switch($case){'id'{$c.retiredSubmissions[0].id='different'} 'pin'{$c.retiredSubmissions[0].planned.sha256='${'f'.repeat(64)}'} 'priorPin'{$c.retiredSubmissions[0].priorContinuation.sha256='${'f'.repeat(64)}'} 'nativePin'{$c.retiredSubmissions[0].nativeSubmit.sha256='${'f'.repeat(64)}'} 'submittedPin'{$c.retiredSubmissions[0].submitted.sha256='${'f'.repeat(64)}'} 'source'{$j.record.sourceRevision='${'e'.repeat(40)}'} 'origin'{$j.record.originBuildId='foreign'} 'config'{$j.signingConfigDigest='foreign'} 'unknown'{$j.id='unknown'} 'replacement'{$c.retiredSubmissions[0].replacement=$null} 'pending'{$script:native.status='WORKING'} 'effective'{$c.effectiveRecords=@($j.record)} 'steps'{$script:native.steps[0].args=@('--fail-on','disabled')}}
+$failure=$null;$result=$null;try{$result=Invoke-SigningContinuationReadback $c $j '${directory.replaceAll("'", "''")}'}catch{$failure=$_.Exception.Message};$results+=@{case=$case;refused=($null -ne $failure);status=$result.status;proofEligible=$result.proofEligible;retryEligible=$result.retryEligible;proof=$result.proof}}
+$c=$f.continuation;$c.effectiveRecords=@($f.continuation.effectiveRecords[0]);$jobs=@($f.job);$readbacks=@(@{key=$f.job.key;buildId=$f.job.id;status='RETIRED_FAILURE';proof=$null});$ReadOnly=$true
+for($i=1;$i -le 37;$i++){$record=[pscustomobject]@{key="ordinary-$i";imageRef="image-$i"};$c.effectiveRecords+=$record;$jobs+=@{id="id-$i";record=$record};$readbacks+=@{key=$record.key;buildId="id-$i";status='SUCCESS'}}
+${source.slice(coverageStart, coverageEnd)}
+${source.slice(outputStart, outputEnd)}
+@{cases=$results;coverage=@{effective=@($c.effectiveRecords).Count;proofs=@($output.proofs).Count;pending=@($output.pending);completed=$output.completed}}|ConvertTo-Json -Depth 6 -Compress`;
+    const result = spawnSync('powershell', ['-NoProfile', '-Command', expression], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    const { cases: rows, coverage } = JSON.parse(result.stdout);
+    assert.deepEqual(rows[0], { case: 'valid', refused: false, status: 'RETIRED_FAILURE', proofEligible: false, retryEligible: false, proof: null });
+    assert(rows.slice(1).every(row => row.refused), JSON.stringify(rows));
+    assert.deepEqual(coverage, { effective: 38, proofs: 37, pending: ['analytics-service'], completed: false });
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
 test('actual build substitution follows the admitted Keycloak Dockerfile and rejects ambiguous bases', () => {
   const start = source.indexOf("      if (-not $imageBuildSet -or @($imageBuildSet.build) -contains 'keycloak') {");
   const end = source.indexOf('      if ($imageBuildSet) {', start);
