@@ -130,6 +130,8 @@ param(
   [switch]$SkipImageSigning,
   # Exact reviewed continuation admission; never a global sourceRunId override.
   [string]$SigningContinuationPath = '',
+  [string]$SigningRetainedProofIndexPath = '',
+  [string]$SigningRetainedProofIndexSha256 = '',
   [string]$SigningContinuationSha256 = '',
   [string]$SigningAttemptId = ''
 )
@@ -2168,8 +2170,39 @@ function Invoke-SigningContinuation {
     if (@($jobs | Where-Object { $_.id -ceq $job.id }).Count -eq 0) { $jobs += $job }
   }
   $readbacks = @(); $errors = @()
+  if (-not $ReadOnly -and $c.executorConfigDigest -notin $c.acceptedSigningConfigDigests) { throw 'Signing current executor config digest is not admitted for new jobs.' }
+  $retainedReadbacks = @{}
+  if ($SigningRetainedProofIndexPath -or $SigningRetainedProofIndexSha256) {
+    if (-not $SigningRetainedProofIndexPath -or $SigningRetainedProofIndexSha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $SigningRetainedProofIndexPath) -cne $SigningRetainedProofIndexSha256) { throw 'Signing retained proof index pin mismatch.' }
+    $index = Get-Content -LiteralPath $SigningRetainedProofIndexPath -Raw | ConvertFrom-Json
+    if ($index.schema -ne 2 -or $index.kind -cne 'authenticated-successful14') { throw 'Signing requires the typed successful14 retained proof index.' }
+    $checkDirectory = Join-Path $attemptDirectory 'retained-proof-check'
+    $descriptorText = & $c.validator.path -Mode Check -Continuation $c -RetainedProofIndex $SigningRetainedProofIndexPath -RetainedProofIndexSha256 $SigningRetainedProofIndexSha256 -OutputDirectory $checkDirectory
+    $descriptor = ($descriptorText -join "`n") | ConvertFrom-Json
+    $reportPath = Join-Path $checkDirectory 'report.json'
+    if ([IO.Path]::GetFullPath($descriptor.receipt) -cne [IO.Path]::GetFullPath($reportPath) -or $descriptor.sha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $reportPath) -cne $descriptor.sha256) { throw 'Signing retained proof check receipt mismatch.' }
+    $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
+    $successful = @($report.results | Where-Object { $_.admitted -eq $true })
+    $failed = @($report.results | Where-Object { $_.admitted -ne $true })
+    $failedJob = @($c.jobs | Where-Object { $_.key -ceq 'keycloak' })
+    if ($report.schema -ne 1 -or $report.mode -cne 'Check' -or $report.authenticatedReadOnly -ne $true -or $report.originalRecords -ne 38 -or $report.submittedIds -ne 15 -or $report.newNativeIdReads -ne 0 -or $report.admittedReuses -ne 14 -or $report.nativeProofEligibleReuses -ne 14 -or $report.nativeSuccesses -ne 14 -or $report.rootExecutorAdmissionPending -ne $false -or $report.allAdmitted -ne $false -or @($report.results).Count -ne 15 -or $successful.Count -ne 14 -or @($successful.id | Sort-Object -Unique).Count -ne 14 -or $failed.Count -ne 1 -or $failedJob.Count -ne 1 -or $failed[0].id -cne $failedJob[0].id -or $failed[0].key -cne 'keycloak' -or $failed[0].nativeStatus -cne 'FAILURE' -or $failed[0].historicalOnly -ne $true -or $failed[0].nativeProofEligible -ne $false -or $failed[0].blocker -cne 'native_signing_not_success') { throw 'Signing retained proof check requires exactly14 admitted and original failed history.' }
+    foreach ($row in $successful) {
+      $matched = @($c.jobs | Where-Object { $_.id -ceq $row.id -and $_.key -ceq $row.key })
+      $requestPath = Join-Path $checkDirectory "$($row.key).proof.request.json"
+      $request = Get-Content -LiteralPath $requestPath -Raw | ConvertFrom-Json
+      if ($matched.Count -ne 1 -or $row.nativeStatus -cne 'SUCCESS' -or $row.nativeProofEligible -ne $true -or $row.proof.buildId -cne $row.id -or $row.proof.imageRef -cne $matched[0].record.imageRef -or $row.proof.originBuildId -cne $matched[0].record.originBuildId -or $row.proof.signingConfigDigest -cne $matched[0].signingConfigDigest -or $row.proof.currentPolicySHA256 -cne $c.currentSecurityPolicy.sha256 -or [DateTimeOffset]$row.proof.security.expiresAt -le [DateTimeOffset]::UtcNow -or $row.proof.kmsVerification.nativeBuildId -cne $row.id -or $row.proof.kmsVerification.atBuildTime -ne $true -or ($request.continuation | ConvertTo-Json -Depth 100 -Compress) -cne ($c | ConvertTo-Json -Depth 100 -Compress) -or ($request.job | ConvertTo-Json -Depth 100 -Compress) -cne ($matched[0] | ConvertTo-Json -Depth 100 -Compress) -or @($request.objects).Count -ne 3 -or @($row.proof.objects).Count -ne 3) { throw 'Signing retained proof native record/current admission binding mismatch.' }
+      foreach ($object in @($request.objects)) {
+        $proofObject = @($row.proof.objects | Where-Object { $_.uri -ceq $object.uri })
+        if ($proofObject.Count -ne 1 -or $proofObject[0].generation -cne $object.generation -or $proofObject[0].sha256 -cne $object.sha256 -or $proofObject[0].md5 -cne $object.md5 -or (Get-SigningContinuationHash $object.contentPath) -cne $object.sha256) { throw 'Signing retained authenticated object binding mismatch.' }
+      }
+      $job = $matched[0]
+      $retainedReadbacks[$job.id] = [pscustomobject]@{key=$job.key; imageRef=$job.record.imageRef; originBuildId=$job.record.originBuildId; classification=$job.record.classification; kmsKey=$job.substitutions._KMS_KEY_REF; buildId=$job.id; status='SUCCESS'; sourceRevision=$job.substitutions._SOURCE_REVISION; releaseConfigDigest=$job.substitutions._RELEASE_CONFIG_DIGEST; currentSecurityPolicy=$c.currentSecurityPolicy; validator=$c.validator; objects=@($request.objects); buildPath=$request.buildPath; buildSHA256=(Get-SigningContinuationHash $request.buildPath); retainedProofCheck=[pscustomobject]@{path=$reportPath;sha256=$descriptor.sha256}}
+    }
+    $retainedReadbacks[$failedJob[0].id] = [pscustomobject]@{key='keycloak';buildId=$failedJob[0].id;status='FAILURE';proof=$null}
+    Write-SigningContinuationImmutable (Join-Path $attemptDirectory 'retained-cache-selection.json') ([pscustomobject]@{index=[pscustomobject]@{path=$SigningRetainedProofIndexPath;sha256=$SigningRetainedProofIndexSha256};check=[pscustomobject]@{path=$reportPath;sha256=$descriptor.sha256};admitted=14;historicalFailures=1})
+  }
   foreach ($job in $jobs) {
-    try { $readbacks += Invoke-SigningContinuationReadback $c $job $attemptDirectory }
+    try { $readbacks += $(if ($retainedReadbacks.ContainsKey($job.id)) { $retainedReadbacks[$job.id] } else { Invoke-SigningContinuationReadback $c $job $attemptDirectory }) }
     catch { $errors += "$($job.id): $($_.Exception.Message)" }
   }
   Write-SigningContinuationImmutable (Join-Path $attemptDirectory 'prior-readbacks.json') ([pscustomobject]@{results=$readbacks; errors=$errors})

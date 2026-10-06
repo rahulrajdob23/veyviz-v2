@@ -103,6 +103,52 @@ $resumeIndex=$null; $retainedResults=@()
 if ($RetainedProofIndex) {
   if ($Mode -cne 'Check' -or $RetainedProofIndexSha256 -notmatch '^[a-f0-9]{64}$' -or (Get-ValidatorHash $RetainedProofIndex) -cne $RetainedProofIndexSha256) { throw 'retained_authenticated_index_pin_required' }
   $resumeIndex=Get-Content -LiteralPath $RetainedProofIndex -Raw|ConvertFrom-Json
+  if ($resumeIndex.schema -eq 2 -and $resumeIndex.kind -ceq 'authenticated-successful14') {
+    if ($resumeIndex.originalRecords -ne 38 -or $resumeIndex.originalSubmittedIds -ne 15 -or @($resumeIndex.nativeBuilds).Count -ne 15 -or @($resumeIndex.retainedProofs).Count -ne 14) { throw 'retained_successful_exact_inventory_required' }
+    foreach ($pin in @($resumeIndex.sourceContinuation,$resumeIndex.authenticatedProject)+@($resumeIndex.nativeBuilds)) { if ((Get-ValidatorHash $pin.path) -cne $pin.sha256) { throw 'retained_authenticated_capture_changed' } }
+    $priorContinuation=Get-Content -LiteralPath $resumeIndex.sourceContinuation.path -Raw|ConvertFrom-Json
+    if (-not $priorContinuation.rootReviewed -or -not $priorContinuation.submissionReady) { throw 'retained_successful_prior_admission_required' }
+    # Only the reviewed executor revision/config and wrapper pin may advance;
+    # the newly admitted signing digest is appended without dropping old ones.
+    $priorContinuation.executorCommit=$resumeIndex.continuationDelta.executorCommit
+    $priorContinuation.executorConfigDigest=$resumeIndex.continuationDelta.executorConfigDigest
+    $priorContinuation.validator.sha256=$resumeIndex.continuationDelta.validatorSha256
+    if ($priorContinuation.executorConfigDigest -notin $priorContinuation.acceptedSigningConfigDigests) { $priorContinuation.acceptedSigningConfigDigests=@($priorContinuation.acceptedSigningConfigDigests)+@($priorContinuation.executorConfigDigest) }
+    if ((Get-ValidatorHash $c.validator.path) -cne $c.validator.sha256 -or ($priorContinuation|ConvertTo-Json -Depth 100 -Compress) -cne ($c|ConvertTo-Json -Depth 100 -Compress)) { throw 'retained_successful_unapproved_continuation_delta' }
+    if (@($resumeIndex.nativeBuilds.id|Sort-Object -Unique).Count -ne 15 -or @($resumeIndex.retainedProofs.id|Sort-Object -Unique).Count -ne 14) { throw 'retained_successful_duplicate_native_id' }
+    foreach ($native in @($resumeIndex.nativeBuilds)) {
+      $job=@($c.jobs|Where-Object{$_.id -ceq $native.id -and $_.key -ceq $native.key})
+      $build=Get-Content -LiteralPath $native.path -Raw|ConvertFrom-Json
+      if ($job.Count -ne 1 -or $build.id -cne $native.id -or $build.projectId -cne $c.project -or $build.name -cne "projects/687844045024/locations/$($c.region)/builds/$($native.id)" -or $build.serviceAccount -cne $c.serviceAccount -or ($build.substitutions|ConvertTo-Json -Depth 30 -Compress) -cne ($job[0].substitutions|ConvertTo-Json -Depth 30 -Compress)) { throw 'retained_successful_native_id_binding_mismatch' }
+      if ($native.key -ceq 'keycloak') { if ($build.status -cne 'FAILURE') { throw 'retained_original_failed_status_changed' } }
+      elseif ($build.status -cne 'SUCCESS') { throw 'retained_successful_native_status_changed' }
+    }
+    $projectPath=$resumeIndex.authenticatedProject.path
+    $admission=Invoke-ValidatorCore ([ordered]@{mode='Admission';continuation=$c}) 'retained.current-admission'
+    if (-not $admission.valid) { throw $admission.blocker }
+    foreach ($retained in @($resumeIndex.retainedProofs)) {
+      foreach ($pin in @($retained.request,$retained.result,$retained.build,$retained.origin,$retained.project)+@($retained.objects|ForEach-Object{$_.metadata;$_.content})) { if ((Get-ValidatorHash $pin.path) -cne $pin.sha256) { throw 'retained_authenticated_capture_changed' } }
+      $request=Get-Content -LiteralPath $retained.request.path -Raw|ConvertFrom-Json
+      $oldProof=Get-Content -LiteralPath $retained.result.path -Raw|ConvertFrom-Json
+      $job=@($c.jobs|Where-Object{$_.id -ceq $retained.id -and $_.key -ceq $retained.key})
+      $prior=Get-Content -LiteralPath $resumeIndex.sourceContinuation.path -Raw|ConvertFrom-Json
+      if ($job.Count -ne 1 -or $retained.key -ceq 'keycloak' -or $oldProof.valid -ne $true -or $oldProof.proof.buildId -cne $retained.id -or ($request.continuation|ConvertTo-Json -Depth 100 -Compress) -cne ($prior|ConvertTo-Json -Depth 100 -Compress) -or ($request.job|ConvertTo-Json -Depth 100 -Compress) -cne ($job[0]|ConvertTo-Json -Depth 100 -Compress)) { throw 'retained_successful_request_result_binding_mismatch' }
+      if (($job[0].record|ConvertTo-Json -Depth 30 -Compress) -cne ($c.effectiveRecords|Where-Object{$_.key -ceq $retained.key}|ConvertTo-Json -Depth 30 -Compress) -or $request.buildPath -cne $retained.build.path -or $request.originPath -cne $retained.origin.path -or $request.projectPath -cne $retained.project.path -or $retained.project.sha256 -cne $resumeIndex.authenticatedProject.sha256 -or @($request.objects).Count -ne 3 -or @($retained.objects).Count -ne 3) { throw 'retained_successful_record_capture_binding_mismatch' }
+      foreach ($object in @($request.objects)) {
+        $pin=@($retained.objects|Where-Object{$_.uri -ceq $object.uri})
+        $frozen=@($oldProof.proof.objects|Where-Object{$_.uri -ceq $object.uri})
+        if ($pin.Count -ne 1 -or $frozen.Count -ne 1 -or $object.contentPath -cne $pin[0].content.path -or $object.metadataPath -cne $pin[0].metadata.path -or $object.sha256 -cne $pin[0].content.sha256 -or $object.generation -cne $frozen[0].generation -or $object.md5 -cne $frozen[0].md5 -or $object.sha256 -cne $frozen[0].sha256) { throw 'retained_successful_object_binding_mismatch' }
+      }
+      $proofDirectory=Join-Path $directory "$($retained.key).verification"
+      $null=New-Item -ItemType Directory -Path $proofDirectory
+      $proof=Invoke-ValidatorCore ([ordered]@{mode='Proof';continuation=$c;job=$job[0];buildPath=$request.buildPath;originPath=$request.originPath;objects=@($request.objects);outputDirectory=$proofDirectory}) "$($retained.key).proof" | Select-Object valid,blocker,proof,verifiedNativeConditions
+      if ($proof.valid -ne $true) { throw $proof.blocker }
+      $retainedResults += [pscustomobject]@{key=$retained.key;id=$retained.id;nativeStatus='SUCCESS';nativeProofEligible=$true;admitted=$true;blocker=$null;proof=$proof.proof;verifiedNativeConditions=$null;retainedProof=$retained.result}
+    }
+    $failed=@($resumeIndex.nativeBuilds|Where-Object{$_.key -ceq 'keycloak'})
+    if ($failed.Count -ne 1) { throw 'retained_original_failed_id_missing' }
+    $retainedResults += [pscustomobject]@{key='keycloak';id=$failed[0].id;nativeStatus='FAILURE';nativeProofEligible=$false;admitted=$false;blocker='native_signing_not_success';historicalOnly=$true;proof=$null;verifiedNativeConditions=$null;retainedBuild=$failed[0]}
+  } else {
   if ($resumeIndex.schema -ne 1 -or $resumeIndex.originalRecords -ne 38 -or $resumeIndex.originalSubmittedIds -ne 15 -or @($resumeIndex.nativeBuilds).Count -ne 15 -or @($resumeIndex.retainedProofs).Count -ne 9 -or @($resumeIndex.missingKeys).Count -ne 5) { throw 'retained_authenticated_exact_inventory_required' }
   foreach ($pin in @($resumeIndex.sourceContinuation,$resumeIndex.authenticatedProject)+@($resumeIndex.nativeBuilds)+@($resumeIndex.nativeOrigins)+@($resumeIndex.retainedProofs|ForEach-Object{$_.request;$_.result})) { if ((Get-ValidatorHash $pin.path) -cne $pin.sha256) { throw 'retained_authenticated_capture_changed' } }
   $priorContinuation=Get-Content -LiteralPath $resumeIndex.sourceContinuation.path -Raw|ConvertFrom-Json
@@ -120,6 +166,7 @@ if ($RetainedProofIndex) {
   if ($failedBuild.status -cne 'FAILURE') { throw 'retained_original_failed_status_changed' }
   $retainedResults += [pscustomobject]@{key='keycloak';id=$failedBuild.id;nativeStatus=$failedBuild.status;nativeProofEligible=$false;admitted=$false;blocker='native_signing_not_success';retainedBuild=$failed[0]}
   $projectPath=$resumeIndex.authenticatedProject.path
+  }
 } else {
   $projectPath=Join-Path $directory 'authenticated-project.json'
   $null=Invoke-ValidatorRead @('projects','describe',$c.project,'--format=json') $projectPath
@@ -136,7 +183,7 @@ if ($Mode -eq 'Admission') {
   return $true
 }
 $results=@($retainedResults); $builds=@()
-$candidates=if ($Mode -eq 'Proof') {@($Job)} elseif ($resumeIndex) {@($c.jobs|Where-Object{$_.key -in $resumeIndex.missingKeys})} else {@($c.jobs)}
+$candidates=if ($Mode -eq 'Proof') {@($Job)} elseif ($resumeIndex -and $resumeIndex.schema -eq 2) {@()} elseif ($resumeIndex) {@($c.jobs|Where-Object{$_.key -in $resumeIndex.missingKeys})} else {@($c.jobs)}
 # Resolve every known native ID before evaluating successes. A failure cannot hide
 # a later submission, including the originally late kubectl SUCCESS.
 foreach ($candidate in $candidates) {
@@ -149,14 +196,14 @@ foreach ($candidate in $candidates) {
       $native=Get-Content -LiteralPath $capturePath -Raw|ConvertFrom-Json
     } else { $native=Invoke-ValidatorRead @('builds','describe',$candidate.id,"--project=$($c.project)","--region=$($c.region)",'--format=json') $capturePath }
     $builds += [pscustomobject]@{job=$candidate;native=$native;path=$capturePath}
-  } catch { $results += [pscustomobject]@{key=$candidate.key;id=$candidate.id;admitted=$false;blocker=$_.Exception.Message} }
+  } catch { $results += [pscustomobject]@{key=$candidate.key;id=$candidate.id;nativeStatus='UNKNOWN';nativeProofEligible=$false;admitted=$false;blocker=$_.Exception.Message;proof=$null;verifiedNativeConditions=$null} }
 }
 foreach ($b in $builds) {
-  if ($b.native.status -cne 'SUCCESS') { $results += [pscustomobject]@{key=$b.job.key;id=$b.job.id;nativeStatus=$b.native.status;admitted=$false;blocker='native_signing_not_success'}; continue }
+  if ($b.native.status -cne 'SUCCESS') { $results += [pscustomobject]@{key=$b.job.key;id=$b.job.id;nativeStatus=$b.native.status;nativeProofEligible=$false;admitted=$false;blocker='native_signing_not_success';proof=$null;verifiedNativeConditions=$null}; continue }
   try {
-    $proof=Get-ValidatorNativeProof $b.job $b.native $b.path
+    $proof=Get-ValidatorNativeProof $b.job $b.native $b.path | Select-Object valid,blocker,proof,verifiedNativeConditions
     $results += [pscustomobject]@{key=$b.job.key;id=$b.job.id;nativeStatus=$b.native.status;nativeProofEligible=($proof.valid -or $null -ne $proof.verifiedNativeConditions);admitted=$proof.valid;blocker=$proof.blocker;proof=$proof.proof;verifiedNativeConditions=$proof.verifiedNativeConditions}
-  } catch { $results += [pscustomobject]@{key=$b.job.key;id=$b.job.id;nativeStatus=$b.native.status;admitted=$false;blocker=$_.Exception.Message} }
+  } catch { $results += [pscustomobject]@{key=$b.job.key;id=$b.job.id;nativeStatus=$b.native.status;nativeProofEligible=$false;admitted=$false;blocker=$_.Exception.Message;proof=$null;verifiedNativeConditions=$null} }
 }
 $report=[ordered]@{schema=1;mode=$Mode;authenticatedReadOnly=$true;originalRecords=38;submittedIds=$(if($resumeIndex){15}else{@($candidates).Count});retainedProofIndex=$RetainedProofIndex;retainedProofIndexSha256=$RetainedProofIndexSha256;newNativeIdReads=$(if($resumeIndex){0}else{@($candidates).Count});nativeSuccesses=@($results|Where-Object{$_.nativeStatus -ceq 'SUCCESS'}).Count;nativeProofEligibleReuses=@($results|Where-Object{$_.nativeProofEligible}).Count;admittedReuses=@($results|Where-Object{$_.admitted}).Count;rootExecutorAdmissionPending=(-not $c.rootReviewed -or -not $c.submissionReady -or -not $c.executorConfigDigest);allAdmitted=(@($results|Where-Object{-not $_.admitted}).Count -eq 0);results=$results;receiptDirectory=$directory;cloudSubmissions=0;remoteObjectWrites=0;permissionsChanges=0;deployments=0}
 $reportPath=Join-Path $directory 'report.json'
