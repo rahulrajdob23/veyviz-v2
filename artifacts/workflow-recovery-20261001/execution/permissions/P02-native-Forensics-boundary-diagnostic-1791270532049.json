@@ -1,0 +1,373 @@
+{
+  "kind": "P02-actual-native-Forensics-boundary-diagnostic",
+  "mode": "observation-only",
+  "nativeOwnersUnchanged": true,
+  "productResponsesFulfilled": 0,
+  "extraRequests": 0,
+  "extraAuthFlows": 0,
+  "extraGrants": 0,
+  "extraBackendWrites": 0,
+  "familyAccepted": false,
+  "stages": [
+    "native-domain.startSearch",
+    "native-facade.hydrateStart",
+    "native-dependency.send",
+    "native-processor.assertSourceAllowed",
+    "native-processor.buildCallbackUrl",
+    "native-store.createSearchId",
+    "native-outbox.persistSearchAndDispatches",
+    "native-store.updateSearch",
+    "native-gateway.startSearch"
+  ],
+  "events": [
+    {
+      "stage": "native-gateway.startSearch",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-domain.startSearch",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-facade.hydrateStart",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "iam.allowed_cameras.resolve"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "iam.allowed_cameras.resolve"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "watchlist.get"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "watchlist.get"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "iam.allowed_cameras.resolve"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "iam.allowed_cameras.resolve"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "recordings.get"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "recordings.signed_url"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "cameras.registry"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "recordings.signed_url"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "recordings.get"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "cameras.registry"
+    },
+    {
+      "stage": "native-facade.hydrateStart",
+      "outcome": "returned"
+    },
+    {
+      "stage": "native-processor.assertSourceAllowed",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-processor.assertSourceAllowed",
+      "outcome": "returned"
+    },
+    {
+      "stage": "native-store.createSearchId",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-store.createSearchId",
+      "outcome": "returned"
+    },
+    {
+      "stage": "native-processor.buildCallbackUrl",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-processor.buildCallbackUrl",
+      "outcome": "returned"
+    },
+    {
+      "stage": "native-outbox.persistSearchAndDispatches",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-outbox.persistSearchAndDispatches",
+      "outcome": "returned"
+    },
+    {
+      "stage": "native-store.updateSearch",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-store.updateSearch",
+      "outcome": "returned"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "iam.audit.record"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "iam.audit.record"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "forensics.realtime.publish"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "error",
+      "command": "forensics.realtime.publish",
+      "error": {
+        "code": null,
+        "name": "non-Error rejection",
+        "status": null,
+        "statusCode": null,
+        "messageSHA256": "f74d744451ed13502cccccac6c65505d59099b6621cc4debe58575e9442d66e6",
+        "sourceFrames": [],
+        "rejectionKeys": [
+          "status",
+          "message"
+        ]
+      }
+    },
+    {
+      "stage": "native-domain.startSearch",
+      "outcome": "returned"
+    },
+    {
+      "stage": "native-gateway.startSearch",
+      "outcome": "returned"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "iam.allowed_cameras.resolve"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "iam.allowed_cameras.resolve"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "iam.audit.record"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "iam.audit.record"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "forensics.realtime.publish"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "error",
+      "command": "forensics.realtime.publish",
+      "error": {
+        "code": null,
+        "name": "non-Error rejection",
+        "status": null,
+        "statusCode": null,
+        "messageSHA256": "f74d744451ed13502cccccac6c65505d59099b6621cc4debe58575e9442d66e6",
+        "sourceFrames": [],
+        "rejectionKeys": [
+          "status",
+          "message"
+        ]
+      }
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "iam.allowed_cameras.resolve"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "iam.allowed_cameras.resolve"
+    },
+    {
+      "stage": "native-facade.hydrateStart",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "iam.allowed_cameras.resolve"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "iam.allowed_cameras.resolve"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "watchlist.get"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "watchlist.get"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "iam.allowed_cameras.resolve"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "iam.allowed_cameras.resolve"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "recordings.get"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "recordings.signed_url"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "cameras.registry"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "recordings.get"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "recordings.signed_url"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "cameras.registry"
+    },
+    {
+      "stage": "native-facade.hydrateStart",
+      "outcome": "returned"
+    },
+    {
+      "stage": "native-processor.assertSourceAllowed",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-processor.assertSourceAllowed",
+      "outcome": "returned"
+    },
+    {
+      "stage": "native-store.createSearchId",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-store.createSearchId",
+      "outcome": "returned"
+    },
+    {
+      "stage": "native-processor.buildCallbackUrl",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-processor.buildCallbackUrl",
+      "outcome": "returned"
+    },
+    {
+      "stage": "native-outbox.persistSearchAndDispatches",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-outbox.persistSearchAndDispatches",
+      "outcome": "returned"
+    },
+    {
+      "stage": "native-store.updateSearch",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-store.updateSearch",
+      "outcome": "returned"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "iam.audit.record"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "iam.audit.record"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "forensics.realtime.publish"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "error",
+      "command": "forensics.realtime.publish",
+      "error": {
+        "code": null,
+        "name": "non-Error rejection",
+        "status": null,
+        "statusCode": null,
+        "messageSHA256": "f74d744451ed13502cccccac6c65505d59099b6621cc4debe58575e9442d66e6",
+        "sourceFrames": [],
+        "rejectionKeys": [
+          "status",
+          "message"
+        ]
+      }
+    }
+  ],
+  "detached": true
+}

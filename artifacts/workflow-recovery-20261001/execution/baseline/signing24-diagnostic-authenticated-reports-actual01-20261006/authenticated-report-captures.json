@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "diagnosticOnly": true,
+  "buildId": "c1d7b909-2d22-432d-9f49-0a40cd47a9d9",
+  "packet": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing24-threefailed-diagnostic-root-review-DRAFT-20261006.json",
+    "sha256": "a184c3e9f11b7992babc70a84693febef509b61c37223d463de52adfd9497689"
+  },
+  "nativeBuild": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing24-diagnostic-authenticated-reports-actual01-20261006\\diagnostic-native-build.json",
+    "sha256": "f9a632b3939437b68677f5fa38b1cb63875e3bb885e020b9eee395e91861599c"
+  },
+  "reports": [
+    {
+      "key": "redis-publisher-bridge",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:ce151c0ea5816cb3a43db028ded1b2ccc442cb4d6fc9fd3c848975532fb12066",
+      "originalFailedBuildId": "9853f55c-dd86-4b02-b944-0f60e8418e86",
+      "uri": "gs://veyviz-staging-release-evidence/diagnostics/signing24-threefailed-20261006/c1d7b909-2d22-432d-9f49-0a40cd47a9d9/redis-publisher-bridge/image-vulnerabilities.json",
+      "generation": "1791277949163702",
+      "md5": "KV0XUn5KWA81mcLiOuXPJA==",
+      "metadata": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing24-diagnostic-authenticated-reports-actual01-20261006\\redis-publisher-bridge.object.json",
+        "sha256": "0bbc1d595304012d511c259d030289ccae71f408fc50f3c711f4b2c18cbe7541"
+      },
+      "content": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing24-diagnostic-authenticated-reports-actual01-20261006\\redis-publisher-bridge.vulnerabilities.json",
+        "sha256": "60101be1f4252f39651129bbf7836ccddb798c4630da3f9d15f5f797ed35ca58"
+      }
+    },
+    {
+      "key": "recordings-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:4f9d3fe477026729ecfe7b8e352d3bb120025fd521fb781d7fb65dbf2de5146c",
+      "originalFailedBuildId": "add3d68c-8f6a-4408-bf42-d8d20b8cded2",
+      "uri": "gs://veyviz-staging-release-evidence/diagnostics/signing24-threefailed-20261006/c1d7b909-2d22-432d-9f49-0a40cd47a9d9/recordings-service/image-vulnerabilities.json",
+      "generation": "1791277994130931",
+      "md5": "vWX160J6aPg5UlF0TPK5FA==",
+      "metadata": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing24-diagnostic-authenticated-reports-actual01-20261006\\recordings-service.object.json",
+        "sha256": "bda6171af781c685882ea974ec7ab0c8464066b18b2a306e1ac965a92bd93eeb"
+      },
+      "content": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing24-diagnostic-authenticated-reports-actual01-20261006\\recordings-service.vulnerabilities.json",
+        "sha256": "666f2c2e7a7d9efaf705bd098f44c2e887f7163739e377d1da137baf06572032"
+      }
+    },
+    {
+      "key": "legal-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:2ff3fb734954df16812d33ef61310739d42e70ab863b48802c6c574533c1e2e7",
+      "originalFailedBuildId": "ab61c4ce-a1c9-4ba5-997f-1cd54d8c981a",
+      "uri": "gs://veyviz-staging-release-evidence/diagnostics/signing24-threefailed-20261006/c1d7b909-2d22-432d-9f49-0a40cd47a9d9/legal-service/image-vulnerabilities.json",
+      "generation": "1791278024046131",
+      "md5": "LtgLyl+dvF53YDjoqA1HsQ==",
+      "metadata": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing24-diagnostic-authenticated-reports-actual01-20261006\\legal-service.object.json",
+        "sha256": "500323db936541d156fa7a803cb4ffb669c658503b9c072586bab29fd0242517"
+      },
+      "content": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing24-diagnostic-authenticated-reports-actual01-20261006\\legal-service.vulnerabilities.json",
+        "sha256": "e60e61a41a6a9631b3727ffdc9b75cafdfe091ae0ce2cb653c2b6932703b3d6d"
+      }
+    }
+  ],
+  "releaseAcceptance": false
+}

@@ -1,0 +1,38 @@
+{
+  "kind": "LP15-bound-actual-private-entry-and-Windows-native-exit-guard",
+  "completed": true,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-15-20261006-runtime-descriptor.json",
+    "sha256": "47c15676aab66832d7046abdefcbeb1ede1682c63d5da7e891e948c0b8aa66fa"
+  },
+  "privateEntry": {
+    "execChunk": "29444c",
+    "exitCode": 0,
+    "actualPrivateModuleImported": true,
+    "actualMainAndColdModuleImported": true,
+    "exactCurrentSourceAdmission": true,
+    "mode": "--execute --lease exactLP15 --entry-only",
+    "privateKeysRead": 0,
+    "supervisionRequests": 0
+  },
+  "actualNoncloneableBoundaryCheck": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP15-cold-packet-boundary-actual-self-check-20261006.json",
+    "sha256": "36fcd3f8c18c3a5d0a3be2d745bf4ceb55960c3cff81bd0da1234efcbd606e7d"
+  },
+  "WindowsPowerShell5Guard": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-15-20261006-Windows-source-custody-check.json",
+    "sha256": "729422a164d4401dd5dffcb44dc9f86b59bb54d6d067d65afe90c73df64a5058"
+  },
+  "nativeExitPropagation": {
+    "execChunk": "b5fe77",
+    "nativeRequestedExit": 17,
+    "actualShellExit": 17
+  },
+  "all256PriorPinsUnchanged": true,
+  "totalPins": 260,
+  "owners": 0,
+  "auth": 0,
+  "checkpointWrites": 0,
+  "runtimeExecuted": false,
+  "familyAccepted": false
+}

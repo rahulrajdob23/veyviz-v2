@@ -1,0 +1,44 @@
+{
+  "nativeModel": "AlertIncidentSchema",
+  "registeredBeforeUIReads": true,
+  "registeredAt": 1791260807263,
+  "originalAllSixRowsSHA256": "010c5df3354d49e6a5d035c2d43403288fa8b2ca7741732f7406d5e672f17336",
+  "onlyFields": [
+    "status",
+    "closedAt"
+  ],
+  "exactTargets": [
+    {
+      "_id": "6ac38c00f0a95a712c61661f",
+      "id": "955110d9-b2ad-4f32-be11-f8afa78a736f",
+      "tenantId": "f06-8c48a3cf",
+      "originalSHA256": "707b040c8e084397ecd78fb1122ff5327f6480536f2186ae7be8a302fb830de7",
+      "onlyAllowedTransition": {
+        "from": "active",
+        "to": "closed",
+        "closedAtMinimum": 1791260807263
+      },
+      "inverse": {
+        "setStatus": "active",
+        "unsetClosedAt": true
+      }
+    },
+    {
+      "_id": "6ac38c01f0a95a712c616645",
+      "id": "d8961d1f-ec65-4fe0-9ce2-ee6fbf9266cc",
+      "tenantId": "f06-8c48a3cf",
+      "originalSHA256": "199d43207d02a3a19955ddff8c8487962f2f8abd353e49e7c48c1bda3ebd392c",
+      "onlyAllowedTransition": {
+        "from": "active",
+        "to": "closed",
+        "closedAtMinimum": 1791260807263
+      },
+      "inverse": {
+        "setStatus": "active",
+        "unsetClosedAt": true
+      }
+    }
+  ],
+  "restored": false,
+  "transitions": []
+}

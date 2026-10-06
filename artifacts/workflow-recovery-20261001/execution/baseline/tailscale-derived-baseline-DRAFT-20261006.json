@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "rootReviewed": false,
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "firstPartyBuild": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\customer-native-44d8dfb14df7-20261004-prep01\\cloudbuild-first-party.json",
+    "sha256": "9a6e979d82eda07745bb3f5e2ba6ad60679f0c253c8c93e627949f79333ec0bc"
+  },
+  "externalBuild": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\customer-native-44d8dfb14df7-20261004-prep01\\cloudbuild-external.json",
+    "sha256": "54aaa2d1510fabeec69d48a9306a9c7c04d330d9915df5b2e5a9df45137a9800"
+  },
+  "externalEvidence": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\customer-native-44d8dfb14df7-20261004-prep01\\external-image-evidence.json",
+    "sha256": "19fa768dfe5a7ed371f7c127aae430e099aa6d5f8e9eef73250aacf6a48b4fed"
+  },
+  "originalManifest": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\customer-native-44d8dfb14df7-20261004-prep01\\image-signing-manifest.json",
+    "sha256": "97c9936044d9ab5676a61fefb209059a294d48dd793e312d400e919732fd966b"
+  }
+}

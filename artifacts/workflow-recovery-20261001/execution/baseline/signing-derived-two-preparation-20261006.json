@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "actualDerivedBuild": {
+    "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/customer-native-tailscale-derived-20261006-review04/cloudbuild-tailscale-derived.json",
+    "sha256": "663b453755cc2e8af3f26688a1d4e1fc7daa636307ea3420f868a64f37ac0ff2"
+  },
+  "actualDerivedRun": {
+    "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/customer-native-tailscale-derived-20261006-review04/release-run.json",
+    "sha256": "330ca3e4772964f9762467012e4451a49b7503a750ea2d5e008e67fd0d129803"
+  },
+  "admission": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-derived-two-pending-keycloak-DRAFT-20261006.json",
+    "sha256": "937f607efa76d7b566ce5fd5ddb909b9572d4f4542a4d1f03f40a85a714fae32"
+  },
+  "original38": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\customer-native-44d8dfb14df7-20261004-prep01\\image-signing-manifest.json",
+    "sha256": "97c9936044d9ab5676a61fefb209059a294d48dd793e312d400e919732fd966b"
+  },
+  "original15NativeIds": [
+    {
+      "key": "alerts-service",
+      "id": "76676996-4642-47e7-99cb-af54ef009eb5"
+    },
+    {
+      "key": "analytics-service",
+      "id": "4e5bdc3a-e96d-46a4-b509-3c3de0cb7671"
+    },
+    {
+      "key": "api-gateway",
+      "id": "a630d0e2-939b-418f-a449-49142d9d6e67"
+    },
+    {
+      "key": "clamav",
+      "id": "dda05a4e-0c0e-4361-abf0-12f4846c68da"
+    },
+    {
+      "key": "cloud-processor",
+      "id": "85cc30ea-3fe3-4328-b0f0-d1e82ec2142c"
+    },
+    {
+      "key": "cloud-sdk",
+      "id": "b0889391-c4ad-45f0-bdce-bbc229f17da6"
+    },
+    {
+      "key": "cloud-sql-proxy",
+      "id": "df7c115b-4bdd-4d59-a433-8e3294b805a6"
+    },
+    {
+      "key": "coturn",
+      "id": "3a3fc0f0-c956-4ee8-9794-bfa981ecc09d"
+    },
+    {
+      "key": "device-identity-service",
+      "id": "09823090-ec6d-4f80-a2d3-9ef47e160928"
+    },
+    {
+      "key": "forensics-service",
+      "id": "afa9c5ed-eca7-4783-a488-d60f1624f682"
+    },
+    {
+      "key": "haproxy",
+      "id": "b0d7eb2b-4447-404c-b997-b71f9c363fca"
+    },
+    {
+      "key": "iam-service",
+      "id": "45b72ce8-2b79-4dc6-b3b1-969b1fd3e786"
+    },
+    {
+      "key": "integration-dispatcher",
+      "id": "b91402f1-335c-41bc-8ac6-6ac09a669251"
+    },
+    {
+      "key": "keycloak",
+      "id": "47fb44ff-8dd7-4d7a-bc95-53040bec0b60"
+    },
+    {
+      "key": "kubectl",
+      "id": "aaa4af94-e671-4461-b44c-3155af32b30d"
+    }
+  ],
+  "freshRecords": [
+    {
+      "key": "tailscale-operator",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator@sha256:3df954d19c149a35c5baa053c0b862b54aa263b43d0a09fed23dce3b951ba453",
+      "classification": "derived-support",
+      "originBuildId": "c03b7810-c045-4315-884c-df72fcabae28",
+      "sourceRevision": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a",
+      "releaseConfigDigest": "sha256:0bbe011cb154e6ae02fdbd5a0255eae13a4e68a6e734732e264bde163b1ea1d6",
+      "baseImageRef": "docker.io/tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "tailscale-proxy",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy@sha256:8eca28dec26b553ef0ba5cc8401ff52433c8428b0362a580d3736d4afcd3a541",
+      "classification": "derived-support",
+      "originBuildId": "c03b7810-c045-4315-884c-df72fcabae28",
+      "sourceRevision": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a",
+      "releaseConfigDigest": "sha256:0bbe011cb154e6ae02fdbd5a0255eae13a4e68a6e734732e264bde163b1ea1d6",
+      "baseImageRef": "docker.io/tailscale/tailscale:v1.102.4@sha256:9482efa70e5e37180a74ad17e01fb0a43ec4b629cdde1a28a9fb79597bca63e2",
+      "mirroredSource": "NONE"
+    }
+  ],
+  "unchangedOriginalRecords": 36,
+  "retainedProofEligibleCount": 14,
+  "authenticatedObjects": 42,
+  "oldProofsRegenerated": false,
+  "rootExecutorAdmissionPending": true,
+  "pendingKeycloakReplacement": true,
+  "paidBuilds": 0,
+  "cloudCalls": 0,
+  "storageWrites": 0,
+  "sourceChanges": 0,
+  "currentDBAgeMustBeCheckedAtReuse": true
+}

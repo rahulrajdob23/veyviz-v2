@@ -1,0 +1,57 @@
+{
+  "kind": "P02-complete-composed-offline-entry",
+  "runtimeLaunchReady": true,
+  "connectedAcceptancePending": true,
+  "pins": 172,
+  "nativeWriteSchemas": 12,
+  "positiveExecutorRoutes": 9,
+  "fullForensicsPositiveRoutes": 3,
+  "genuineNewCodeFlowsDeclared": 3,
+  "retainedSessionWritesDeclared": 0,
+  "mainAndIndependentColdAttached": true,
+  "externalMonitorPrepared": true,
+  "ownersStarted": 0,
+  "requests": 0,
+  "grants": 0,
+  "dataWrites": 0,
+  "authFlows": 0,
+  "buildId": "qhOdQaWweSjGmNXJ4Lbqr",
+  "familyAccepted": false,
+  "originalNativeEntryReused": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready04-entry-20261006.json",
+    "sha256": "caf231b2f0f54462c3a518ba42d54bb17a96d818426abaca015d5f02137edd6a"
+  },
+  "identical167PinsAndFixtureContract": true,
+  "heavyNativeGraphImports": 0,
+  "base": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready04-20261006.json",
+    "sha256": "cc155576a94a4ba03321a06912fbe0830154b92b5150fe8e3560ec4d6454e990"
+  },
+  "review": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-post-LP02-root-cipher-custody05-20261006.json",
+    "sha256": "a2491db5b58e66746cbaff76fddda15fc088f4c0e2214fdb640fee871c172cd5"
+  },
+  "original167PinsUnchanged": true,
+  "checkpointBefore": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "816193230c307432be530cad3a2413abb58c47f6c2a7b0044400c444579c3df4",
+    "bytes": 25510
+  },
+  "checkpointAfter": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "fa10a450fdeb3e51e9dd793ce18d69e118d115077a1f51b726b64fc277688a4b",
+    "bytes": 25798
+  },
+  "exactDescriptorPrefix": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/permissions/P02-native-05-main",
+  "additionalChanges": [
+    "postReaderCustody",
+    "exact evidence/helper pins",
+    "sourcePins/freeze.sourcePins mirrors"
+  ],
+  "runtimeEffects": 0,
+  "written": true,
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready05-20261006.json",
+    "sha256": "fdcf5a5b44ddcdb091f56f9a0b266025a765df5b9d5eebe4dcfa2d28a97d4382"
+  }
+}

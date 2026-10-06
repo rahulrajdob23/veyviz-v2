@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "readOnly": true,
+  "selectedFailedBatch": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing24-native-status-20261006-0820.json",
+    "sha256": "4adfc62a971469fec8edc3620a0c66757f1594b2c0fd516911bd3bd678ffdf8a"
+  },
+  "nativeLogs": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing24-threefailed-scan-native-logs-actual-20261006.json",
+    "sha256": "22db382f03301340fcef43d963859fcd0d5e2dedcc90a515b47d0e55669dd168"
+  },
+  "actualFailures": [
+    {
+      "key": "redis-publisher-bridge",
+      "buildId": "9853f55c-dd86-4b02-b944-0f60e8418e86",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:ce151c0ea5816cb3a43db028ded1b2ccc442cb4d6fc9fd3c848975532fb12066",
+      "nativeDescribe": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing24-threefailed-redis-publisher-bridge-actual-20261006.describe.json",
+        "sha256": "a39dbc0647b98d1a5b6cf8b952737211d19eac073d22753471460531c77a5525"
+      },
+      "failedStep": "scan-image-vulnerabilities",
+      "exitCode": 2,
+      "configuredThreshold": "critical",
+      "actualNativeError": "Step #3 - \"scan-image-vulnerabilities\": [0172] ERROR discovered vulnerabilities at or above the severity threshold",
+      "errorTimestamp": "2026-10-06T08:22:58.569703844Z",
+      "stepsBeforeScan": [
+        {
+          "id": "validate-digest-ref",
+          "status": "SUCCESS"
+        },
+        {
+          "id": "generate-image-sbom",
+          "status": "SUCCESS"
+        },
+        {
+          "id": "write-vulnerability-policy",
+          "status": "SUCCESS"
+        }
+      ],
+      "scannerOutputArguments": [
+        "--output",
+        "json",
+        "--file",
+        "/workspace/image-vulnerabilities.json"
+      ],
+      "vulnerabilityIdsAvailableInCapturedLogs": false
+    },
+    {
+      "key": "recordings-service",
+      "buildId": "add3d68c-8f6a-4408-bf42-d8d20b8cded2",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:4f9d3fe477026729ecfe7b8e352d3bb120025fd521fb781d7fb65dbf2de5146c",
+      "nativeDescribe": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing24-threefailed-recordings-service-actual-20261006.describe.json",
+        "sha256": "140f42f228215840e8f6bd5ce01b80cc55602d3a71e2adc8633f8e7dda4f59e1"
+      },
+      "failedStep": "scan-image-vulnerabilities",
+      "exitCode": 2,
+      "configuredThreshold": "critical",
+      "actualNativeError": "Step #3 - \"scan-image-vulnerabilities\": [0180] ERROR discovered vulnerabilities at or above the severity threshold",
+      "errorTimestamp": "2026-10-06T08:24:46.973659143Z",
+      "stepsBeforeScan": [
+        {
+          "id": "validate-digest-ref",
+          "status": "SUCCESS"
+        },
+        {
+          "id": "generate-image-sbom",
+          "status": "SUCCESS"
+        },
+        {
+          "id": "write-vulnerability-policy",
+          "status": "SUCCESS"
+        }
+      ],
+      "scannerOutputArguments": [
+        "--output",
+        "json",
+        "--file",
+        "/workspace/image-vulnerabilities.json"
+      ],
+      "vulnerabilityIdsAvailableInCapturedLogs": false
+    },
+    {
+      "key": "legal-service",
+      "buildId": "ab61c4ce-a1c9-4ba5-997f-1cd54d8c981a",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:2ff3fb734954df16812d33ef61310739d42e70ab863b48802c6c574533c1e2e7",
+      "nativeDescribe": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing24-threefailed-legal-service-actual-20261006.describe.json",
+        "sha256": "929088490b20cfe03b79b8f67e8d7b6fe59b6ed408c54c884b7ccdac345e3aff"
+      },
+      "failedStep": "scan-image-vulnerabilities",
+      "exitCode": 2,
+      "configuredThreshold": "critical",
+      "actualNativeError": "Step #3 - \"scan-image-vulnerabilities\": [0176] ERROR discovered vulnerabilities at or above the severity threshold",
+      "errorTimestamp": "2026-10-06T08:19:21.556128998Z",
+      "stepsBeforeScan": [
+        {
+          "id": "validate-digest-ref",
+          "status": "SUCCESS"
+        },
+        {
+          "id": "generate-image-sbom",
+          "status": "SUCCESS"
+        },
+        {
+          "id": "write-vulnerability-policy",
+          "status": "SUCCESS"
+        }
+      ],
+      "scannerOutputArguments": [
+        "--output",
+        "json",
+        "--file",
+        "/workspace/image-vulnerabilities.json"
+      ],
+      "vulnerabilityIdsAvailableInCapturedLogs": false
+    }
+  ],
+  "conclusion": "All three actual scans reached the configured critical-severity vulnerability gate and exited2; no transport or binding error is evidenced.",
+  "vulnerabilityIdsNotEstablished": true,
+  "newSubmissions": 0,
+  "sourceChanges": 0,
+  "policyChanges": 0
+}

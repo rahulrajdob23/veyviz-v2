@@ -1,0 +1,176 @@
+{
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready08-20261006.json",
+    "sha256": "430e3bb90b86070c11755d85b1197f9dcc36422981defa15402b31c9248dba72"
+  },
+  "snapshots": [
+    {
+      "path": "services/forensics/src/modules/forensics.module.ts",
+      "beforeSha256": "ba80bf2f8ab065668e94cb071149421ff73f735be5ad942dc7cbac08be5c5c6b",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_src_modules_forensics.module.ts",
+        "sha256": "ba80bf2f8ab065668e94cb071149421ff73f735be5ad942dc7cbac08be5c5c6b"
+      }
+    },
+    {
+      "path": "services/forensics/src/domains/forensics/forensics.service.ts",
+      "beforeSha256": "57ce59e87d9413bf0a3e8ddbad9c2f3d439c6f8e6627faeedc61efe962e58e6e",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_src_domains_forensics_forensics.service.ts",
+        "sha256": "57ce59e87d9413bf0a3e8ddbad9c2f3d439c6f8e6627faeedc61efe962e58e6e"
+      }
+    },
+    {
+      "path": "services/forensics/dist/domains/forensics/forensics.service.js",
+      "beforeSha256": "37dc3083a3ddf28ef2f10db185a0b1b2519f1427beac1bd5c85a8572a80b3d51",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_dist_domains_forensics_forensics.service.js",
+        "sha256": "37dc3083a3ddf28ef2f10db185a0b1b2519f1427beac1bd5c85a8572a80b3d51"
+      }
+    },
+    {
+      "path": "services/forensics/src/domains/forensics/forensics-owner.facade.ts",
+      "beforeSha256": "99ee5efc68470cb8d5670f44642888f13cbe6455998ea9778fceab1ad90d131f",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_src_domains_forensics_forensics-owner.facade.ts",
+        "sha256": "99ee5efc68470cb8d5670f44642888f13cbe6455998ea9778fceab1ad90d131f"
+      }
+    },
+    {
+      "path": "services/forensics/dist/domains/forensics/forensics-owner.facade.js",
+      "beforeSha256": "ec4ab551cf446767397709e245398ebc909854973bca9523f005307f11d13e54",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_dist_domains_forensics_forensics-owner.facade.js",
+        "sha256": "ec4ab551cf446767397709e245398ebc909854973bca9523f005307f11d13e54"
+      }
+    },
+    {
+      "path": "services/forensics/src/domains/forensics/forensics-request.facade.ts",
+      "beforeSha256": "bb996c4f570f4f79169f7f99c42afc68cfa9de3640861b5fc015297531c654fd",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_src_domains_forensics_forensics-request.facade.ts",
+        "sha256": "bb996c4f570f4f79169f7f99c42afc68cfa9de3640861b5fc015297531c654fd"
+      }
+    },
+    {
+      "path": "services/forensics/dist/domains/forensics/forensics-request.facade.js",
+      "beforeSha256": "ff107afc03d06bd0b872a2d99a0bbe150ff07e1f37735d25f14f20fa1392a849",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_dist_domains_forensics_forensics-request.facade.js",
+        "sha256": "ff107afc03d06bd0b872a2d99a0bbe150ff07e1f37735d25f14f20fa1392a849"
+      }
+    },
+    {
+      "path": "services/forensics/src/dependencies/forensics-dependency.client.ts",
+      "beforeSha256": "734de3758747d750e6b78254d3ffa87523399f4ec74d2e884992dfdc6c6e5cb7",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_src_dependencies_forensics-dependency.client.ts",
+        "sha256": "734de3758747d750e6b78254d3ffa87523399f4ec74d2e884992dfdc6c6e5cb7"
+      }
+    },
+    {
+      "path": "services/forensics/dist/dependencies/forensics-dependency.client.js",
+      "beforeSha256": "6f0423bca0b7c9c8d2b23fc1a67bf8ae9352d01baa8ba43fc236c9e59655b99f",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_dist_dependencies_forensics-dependency.client.js",
+        "sha256": "6f0423bca0b7c9c8d2b23fc1a67bf8ae9352d01baa8ba43fc236c9e59655b99f"
+      }
+    },
+    {
+      "path": "services/forensics/src/dependencies/dependency-facade.service.ts",
+      "beforeSha256": "05cb352d0d029fad385dd27fb44a6df95e14ba04b77205a0c160e5b916bedabd",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_src_dependencies_dependency-facade.service.ts",
+        "sha256": "05cb352d0d029fad385dd27fb44a6df95e14ba04b77205a0c160e5b916bedabd"
+      }
+    },
+    {
+      "path": "services/forensics/dist/dependencies/dependency-facade.service.js",
+      "beforeSha256": "70a09598de69b60569a28b097e7e7e91b479794b8fa3bb4fc6fa7dd27fc2c923",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_dist_dependencies_dependency-facade.service.js",
+        "sha256": "70a09598de69b60569a28b097e7e7e91b479794b8fa3bb4fc6fa7dd27fc2c923"
+      }
+    },
+    {
+      "path": "services/forensics/src/services/processor-adapter.service.ts",
+      "beforeSha256": "58a4558df6efedd499652e3adbf83b37da1a131a396f152e81448fbec808f75b",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_src_services_processor-adapter.service.ts",
+        "sha256": "58a4558df6efedd499652e3adbf83b37da1a131a396f152e81448fbec808f75b"
+      }
+    },
+    {
+      "path": "services/forensics/dist/services/processor-adapter.service.js",
+      "beforeSha256": "71a0a5941058f4fd4758de8d471551ba6ae92de3d1612832ccef847cc505ac12",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_dist_services_processor-adapter.service.js",
+        "sha256": "71a0a5941058f4fd4758de8d471551ba6ae92de3d1612832ccef847cc505ac12"
+      }
+    },
+    {
+      "path": "services/forensics/src/orchestrator/forensics-outbox.store.ts",
+      "beforeSha256": "a9aec80397556aa25a913f758fa52b0c903cc6597adad3e4de61fc3b5c39d9c9",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_src_orchestrator_forensics-outbox.store.ts",
+        "sha256": "a9aec80397556aa25a913f758fa52b0c903cc6597adad3e4de61fc3b5c39d9c9"
+      }
+    },
+    {
+      "path": "services/forensics/dist/orchestrator/forensics-outbox.store.js",
+      "beforeSha256": "e969aaf939463301c6dd26e2df758bcb1930abd37951ab2ab8dfe2ad60791372",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_dist_orchestrator_forensics-outbox.store.js",
+        "sha256": "e969aaf939463301c6dd26e2df758bcb1930abd37951ab2ab8dfe2ad60791372"
+      }
+    },
+    {
+      "path": "services/forensics/src/services/forensics.store.ts",
+      "beforeSha256": "f5867bf323198b209061213e1398774ae9d59fe81a637470124d736fe1579530",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_src_services_forensics.store.ts",
+        "sha256": "f5867bf323198b209061213e1398774ae9d59fe81a637470124d736fe1579530"
+      }
+    },
+    {
+      "path": "services/forensics/dist/services/forensics.store.js",
+      "beforeSha256": "148b95ce887db17499e4b1841459b90235e6f668efb066e129271215c0471f4d",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_dist_services_forensics.store.js",
+        "sha256": "148b95ce887db17499e4b1841459b90235e6f668efb066e129271215c0471f4d"
+      }
+    },
+    {
+      "path": "services/forensics/src/services/ai-inbox.store.ts",
+      "beforeSha256": "b902d4d0b652ff6931d994ef6ec970d1e3b03b219a8884c846330824588af08d",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_src_services_ai-inbox.store.ts",
+        "sha256": "b902d4d0b652ff6931d994ef6ec970d1e3b03b219a8884c846330824588af08d"
+      }
+    },
+    {
+      "path": "services/forensics/dist/services/ai-inbox.store.js",
+      "beforeSha256": "59d9e359dd2371a992b13053c1fa221d74ef1cf2342b7ae046c765309b3e1f72",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_dist_services_ai-inbox.store.js",
+        "sha256": "59d9e359dd2371a992b13053c1fa221d74ef1cf2342b7ae046c765309b3e1f72"
+      }
+    },
+    {
+      "path": "services/forensics/src/domains/forensics/forensics-tenant-purge.service.ts",
+      "beforeSha256": "fb61d9a2564540dd9197c1d6a74a69a8fe24d64f988fdc027c520e8390afd1c6",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_src_domains_forensics_forensics-tenant-purge.service.ts",
+        "sha256": "fb61d9a2564540dd9197c1d6a74a69a8fe24d64f988fdc027c520e8390afd1c6"
+      }
+    },
+    {
+      "path": "services/forensics/dist/domains/forensics/forensics-tenant-purge.service.js",
+      "beforeSha256": "ed18075357b9aa681ae18ccac740d705a2718d04890041dd04f5e11de3dad4b8",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-before-services_forensics_dist_domains_forensics_forensics-tenant-purge.service.js",
+        "sha256": "ed18075357b9aa681ae18ccac740d705a2718d04890041dd04f5e11de3dad4b8"
+      }
+    }
+  ]
+}

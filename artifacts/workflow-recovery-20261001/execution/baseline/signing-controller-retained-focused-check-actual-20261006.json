@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "strictMode": "Latest",
+  "cases": [
+    "real_wrapper_check_once",
+    "cached_fifteen_zero_downloads",
+    "existing_readback_shape_bindings",
+    "unmatched_job_ordinary_readback",
+    "no_index_current_behavior",
+    "invalid_cache_zero_fallback"
+  ],
+  "productionFunction": "Invoke-SigningContinuation",
+  "actualController": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+    "sha256": "009c0535a957cf04b01506f0fa614e397b54c88e4fdadfba744ad6c91872f265"
+  },
+  "wrapper": {
+    "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-20261006.ps1",
+    "sha256": "1499ef37b249a8d86e13e1a9355798d72f5b39d93b4eb66738232a5d837542f2"
+  },
+  "actualLocalCurrentCoreReport": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-controller-retained-LOCAL-TEST-execution01\\retained-proof-check\\report.json",
+    "sha256": "79ca5d1602915a57c71d2f17de0d593a0ff85d4901354e822aedfe3a88b660ac"
+  },
+  "remoteCalls": 0,
+  "downloadCalls": 0,
+  "cloudSubmissions": 0,
+  "ordinaryReadbackStubCallsAreOffline": true,
+  "sourceAdmissionPending": true
+}

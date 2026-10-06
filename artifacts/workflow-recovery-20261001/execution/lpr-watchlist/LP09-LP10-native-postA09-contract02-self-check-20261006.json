@@ -1,0 +1,52 @@
+{
+  "kind": "LP-descriptor-contract-offline-check",
+  "passed": true,
+  "validCurrentPostLPCheckpoint": true,
+  "allConsumedFieldOmissionsRejected": [
+    "a02Qualification",
+    "authorized",
+    "authorizedBy",
+    "currentCheckpoint",
+    "drawing",
+    "fixtureCatalogue",
+    "forensicsRepair",
+    "kind",
+    "latestA02Receipt",
+    "latestA02ReceiptSHA256",
+    "maxNewCodeFlows",
+    "postA09Actual",
+    "postA09ConsumedRunPacket",
+    "postA09Qualification",
+    "postA09Reconciliation",
+    "prefix",
+    "readiness",
+    "reviewedReadNavigation",
+    "reviewedScopedAnnotation",
+    "reviewedVisitPost",
+    "runPacket",
+    "runPacketSHA256",
+    "temporaryCameraCapability",
+    "used"
+  ],
+  "inheritedAuthorizationChangesRejected": [
+    "temporaryCameraCapability",
+    "fixtureCatalogue",
+    "drawing",
+    "rootLeaseAuthorization",
+    "remainingLPContinuation",
+    "knownFocusGapDiagnostic"
+  ],
+  "historicalA09CipherRejectedAsCurrent": true,
+  "bootstrapBeforeGraphImports": true,
+  "virtualPacketOnly": true,
+  "owners": 0,
+  "auth": 0,
+  "grants": 0,
+  "checkpointWrites": 0,
+  "productChanges": 0,
+  "businessProof": false,
+  "contract": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-contract02-descriptor-contract-20261006.cjs",
+    "sha256": "03d3143d128efbccdeb00ffbcc720cdf5945fbcb78d927994b70645a9a9b4e66"
+  }
+}

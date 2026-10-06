@@ -1,0 +1,302 @@
+{
+  "kind": "Analytics-native-floor17-interrupted-native-role-restoration",
+  "completed": true,
+  "baseline": {
+    "file": "Analytics-A02-current-security-before-ready-flows-1791237678255.json",
+    "sha256": "ac11002d15ab281a856efda7d61ada4e46ed047c3d9274258a26861bb930fc4f"
+  },
+  "monitor": {
+    "file": "artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A03-A07-native-floor-17-main.monitor.json",
+    "sha256": "9b178b568c57985b4d2520c963f02a0c7a36d930ecf87ebbec3724f853bdf9b1",
+    "nativeExit": -1,
+    "abortReason": "host_below512_twice",
+    "lastCompletedNativeLog": {
+      "ts": "2026-10-05T22:01:34.847Z",
+      "service": "api-gateway",
+      "level": "info",
+      "event": "internal_rpc_complete",
+      "tenantId": "f06-8c48a3cf",
+      "targetService": "iam-service",
+      "command": "iam.allowed_cameras.resolve",
+      "durationMs": 7.045
+    },
+    "remainingOwnedPids": []
+  },
+  "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+  "authenticationFlows": 0,
+  "fixtureSeeds": 0,
+  "productChanges": 0,
+  "grantsRestored": [
+    {
+      "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+      "tenantId": "w06-foreign-26ad8a14",
+      "removedTemporaryReads": 14,
+      "nativeTransactionalCAS": true
+    },
+    {
+      "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+      "tenantId": "f06-8c48a3cf",
+      "removedTemporaryReads": 14,
+      "nativeTransactionalCAS": true
+    },
+    {
+      "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+      "tenantId": "f06-8c48a3cf",
+      "removedTemporaryReads": 14,
+      "nativeTransactionalCAS": true
+    }
+  ],
+  "keycloakBefore": {
+    "id": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+    "running": true,
+    "image": "sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+    "configSHA256": "767bb98e8f18d34924076d145eb81d7b5281bce60bee9b0633d8e407e66b2aa7",
+    "mountsSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "portBindingsSHA256": "a95890643119e277e2297a1c258370e72b3fc57ed705ba258ff18a46054add0b"
+  },
+  "beforeGuard": {
+    "originalMongoWholeSHA256": "fdaa6e1330ef16c4f1646bb14f26685f5b7dbc9b1898a5a5f13127a44c37697b",
+    "business": {
+      "passed": true,
+      "collections": 5,
+      "recognitions": 2,
+      "visits": 2,
+      "decisions": 7,
+      "customAlerts": 2,
+      "testOnlyJobs": 2,
+      "policies": 4,
+      "writes": 0,
+      "inventorySHA256": "8771caf75356f1141c65b7e070ec033651a20a2e4bf28f08e57d0643b00c3a26",
+      "forensics": {
+        "originalSHA256": "31f57ce76e5d06d45fa8ba61f1c748ba74cbd4d2167d8554fee79377c9807c6d",
+        "currentThreeTableSHA256": "0368c2421ed0fc4760b1722b89aa43230e07200f37dce9958a75bf15aa427b01",
+        "currentEightTableSHA256": "8813d7712927596909b20d78ab0af254588923f79777895eb9f4c935ef29e050",
+        "enumeratedOriginalLeafTransitions": [
+          {
+            "path": "forensics_searches[0].updated_row_at",
+            "before": "2026-10-05T18:49:26.512Z",
+            "after": "2026-10-05T20:10:46.701Z"
+          },
+          {
+            "path": "forensics_searches[1].updated_row_at",
+            "before": "2026-10-05T18:49:26.659Z",
+            "after": "2026-10-05T20:10:46.840Z"
+          },
+          {
+            "path": "forensics_searches[2].updated_row_at",
+            "before": "2026-10-05T18:49:26.743Z",
+            "after": "2026-10-05T20:10:46.937Z"
+          },
+          {
+            "path": "forensics_search_tasks[0].task_json.callbackHistory.items.0.processedAt",
+            "before": "2026-10-05T18:49:26.520Z",
+            "after": "2026-10-05T18:49:26.512Z"
+          },
+          {
+            "path": "forensics_search_tasks[0].updated_row_at",
+            "before": "2026-10-05T18:49:26.512Z",
+            "after": "2026-10-05T20:10:46.701Z"
+          },
+          {
+            "path": "forensics_search_tasks[1].task_json.callbackHistory.items.0.processedAt",
+            "before": "2026-10-05T18:49:26.667Z",
+            "after": "2026-10-05T18:49:26.659Z"
+          },
+          {
+            "path": "forensics_search_tasks[1].updated_row_at",
+            "before": "2026-10-05T18:49:26.659Z",
+            "after": "2026-10-05T20:10:46.840Z"
+          },
+          {
+            "path": "forensics_search_tasks[2].task_json.callbackHistory.items.0.processedAt",
+            "before": "2026-10-05T18:49:26.749Z",
+            "after": "2026-10-05T18:49:26.743Z"
+          },
+          {
+            "path": "forensics_search_tasks[2].updated_row_at",
+            "before": "2026-10-05T18:49:26.743Z",
+            "after": "2026-10-05T20:10:46.937Z"
+          },
+          {
+            "path": "forensics_results[0].result_row_id",
+            "before": "26733e12-15b3-4397-88ba-96c279b33243",
+            "after": "3a8e0a13-140c-46d8-814a-d09b586b6cfd"
+          },
+          {
+            "path": "forensics_results[0].created_at",
+            "before": "2026-10-05T18:49:26.512Z",
+            "after": "2026-10-05T20:10:46.701Z"
+          },
+          {
+            "path": "forensics_results[0].updated_at",
+            "before": "2026-10-05T18:49:26.512Z",
+            "after": "2026-10-05T20:10:46.701Z"
+          }
+        ],
+        "peopleRows": 3,
+        "evidenceRows": 8,
+        "callbackRows": 3,
+        "readAudits": 3,
+        "allCapturedBusinessFieldsUnchanged": true,
+        "mediaDomainFieldsExact": true,
+        "historicalUncapturedUUIDGap": "Original raw custody did not include people/evidence/source/callback/audit row preimages; previous synthetic snapshot UUIDs cannot be asserted preserved. Current exact eight-table rows now retained for unchanged literal A02 before/after guard.",
+        "historicalForensicsGETRewriteRetained": true,
+        "nativeReadProjectionRepairCurrent": true,
+        "fullA09Accepted": false,
+        "allCurrentRawRowsExact": true,
+        "writes": 0
+      }
+    },
+    "nativeEvents789": 0
+  },
+  "observedTemporaryRoles": [
+    {
+      "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+      "tenantId": "f06-8c48a3cf",
+      "additions": 14
+    },
+    {
+      "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+      "tenantId": "f06-8c48a3cf",
+      "additions": 14
+    },
+    {
+      "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+      "tenantId": "w06-foreign-26ad8a14",
+      "additions": 14
+    }
+  ],
+  "permissionRestoration": {
+    "semanticRestored": true,
+    "roles": 6,
+    "preexistingGrantsPreserved": true,
+    "rawDiff": {
+      "iam_roles": {
+        "baselineSHA256": "1534e122430726a634ba077b24fd1ec566a1635a17cbabc8ede4b33da5e897cf",
+        "restoredSHA256": "ff2f8e85f3259137cb620670986000adb6d2da68ed07276fe8e4c1927da7056b",
+        "rawExact": false
+      },
+      "iam_role_permissions": {
+        "baselineSHA256": "db486613d68f31aac9bfd04c291c1e981d0108cda7c5985f1ca34d33ddaeee5b",
+        "restoredSHA256": "4a38f915c9553a740043e75b0a8389d9f44574df62a66897252c3b55e4cf2cea",
+        "rawExact": false
+      },
+      "iam_principal_bindings": {
+        "baselineSHA256": "5cc6885650a15086892b72ba9bf3cbf956ae2275c3753817d5f36e21b2be4a3b",
+        "restoredSHA256": "5cc6885650a15086892b72ba9bf3cbf956ae2275c3753817d5f36e21b2be4a3b",
+        "rawExact": true
+      },
+      "iam_permissions": {
+        "baselineSHA256": "8b876d39e5acd0b97dcea603dfb8b2d7dde10bc890bb3cc51c486424e9a6245f",
+        "restoredSHA256": "8b876d39e5acd0b97dcea603dfb8b2d7dde10bc890bb3cc51c486424e9a6245f",
+        "rawExact": true
+      }
+    }
+  },
+  "afterGuard": {
+    "originalMongoWholeSHA256": "fdaa6e1330ef16c4f1646bb14f26685f5b7dbc9b1898a5a5f13127a44c37697b",
+    "business": {
+      "passed": true,
+      "collections": 5,
+      "recognitions": 2,
+      "visits": 2,
+      "decisions": 7,
+      "customAlerts": 2,
+      "testOnlyJobs": 2,
+      "policies": 4,
+      "writes": 0,
+      "inventorySHA256": "8771caf75356f1141c65b7e070ec033651a20a2e4bf28f08e57d0643b00c3a26",
+      "forensics": {
+        "originalSHA256": "31f57ce76e5d06d45fa8ba61f1c748ba74cbd4d2167d8554fee79377c9807c6d",
+        "currentThreeTableSHA256": "0368c2421ed0fc4760b1722b89aa43230e07200f37dce9958a75bf15aa427b01",
+        "currentEightTableSHA256": "8813d7712927596909b20d78ab0af254588923f79777895eb9f4c935ef29e050",
+        "enumeratedOriginalLeafTransitions": [
+          {
+            "path": "forensics_searches[0].updated_row_at",
+            "before": "2026-10-05T18:49:26.512Z",
+            "after": "2026-10-05T20:10:46.701Z"
+          },
+          {
+            "path": "forensics_searches[1].updated_row_at",
+            "before": "2026-10-05T18:49:26.659Z",
+            "after": "2026-10-05T20:10:46.840Z"
+          },
+          {
+            "path": "forensics_searches[2].updated_row_at",
+            "before": "2026-10-05T18:49:26.743Z",
+            "after": "2026-10-05T20:10:46.937Z"
+          },
+          {
+            "path": "forensics_search_tasks[0].task_json.callbackHistory.items.0.processedAt",
+            "before": "2026-10-05T18:49:26.520Z",
+            "after": "2026-10-05T18:49:26.512Z"
+          },
+          {
+            "path": "forensics_search_tasks[0].updated_row_at",
+            "before": "2026-10-05T18:49:26.512Z",
+            "after": "2026-10-05T20:10:46.701Z"
+          },
+          {
+            "path": "forensics_search_tasks[1].task_json.callbackHistory.items.0.processedAt",
+            "before": "2026-10-05T18:49:26.667Z",
+            "after": "2026-10-05T18:49:26.659Z"
+          },
+          {
+            "path": "forensics_search_tasks[1].updated_row_at",
+            "before": "2026-10-05T18:49:26.659Z",
+            "after": "2026-10-05T20:10:46.840Z"
+          },
+          {
+            "path": "forensics_search_tasks[2].task_json.callbackHistory.items.0.processedAt",
+            "before": "2026-10-05T18:49:26.749Z",
+            "after": "2026-10-05T18:49:26.743Z"
+          },
+          {
+            "path": "forensics_search_tasks[2].updated_row_at",
+            "before": "2026-10-05T18:49:26.743Z",
+            "after": "2026-10-05T20:10:46.937Z"
+          },
+          {
+            "path": "forensics_results[0].result_row_id",
+            "before": "26733e12-15b3-4397-88ba-96c279b33243",
+            "after": "3a8e0a13-140c-46d8-814a-d09b586b6cfd"
+          },
+          {
+            "path": "forensics_results[0].created_at",
+            "before": "2026-10-05T18:49:26.512Z",
+            "after": "2026-10-05T20:10:46.701Z"
+          },
+          {
+            "path": "forensics_results[0].updated_at",
+            "before": "2026-10-05T18:49:26.512Z",
+            "after": "2026-10-05T20:10:46.701Z"
+          }
+        ],
+        "peopleRows": 3,
+        "evidenceRows": 8,
+        "callbackRows": 3,
+        "readAudits": 3,
+        "allCapturedBusinessFieldsUnchanged": true,
+        "mediaDomainFieldsExact": true,
+        "historicalUncapturedUUIDGap": "Original raw custody did not include people/evidence/source/callback/audit row preimages; previous synthetic snapshot UUIDs cannot be asserted preserved. Current exact eight-table rows now retained for unchanged literal A02 before/after guard.",
+        "historicalForensicsGETRewriteRetained": true,
+        "nativeReadProjectionRepairCurrent": true,
+        "fullA09Accepted": false,
+        "allCurrentRawRowsExact": true,
+        "writes": 0
+      }
+    },
+    "nativeEvents789": 0
+  },
+  "nativeRssMiB": 120,
+  "keycloakAfter": {
+    "id": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+    "running": false,
+    "image": "sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+    "configSHA256": "767bb98e8f18d34924076d145eb81d7b5281bce60bee9b0633d8e407e66b2aa7",
+    "mountsSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "portBindingsSHA256": "a95890643119e277e2297a1c258370e72b3fc57ed705ba258ff18a46054add0b"
+  },
+  "keycloakStoppedPreserved": true,
+  "resourcesClosed": true
+}

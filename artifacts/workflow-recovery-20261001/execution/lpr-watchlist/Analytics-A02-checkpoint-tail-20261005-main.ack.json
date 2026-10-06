@@ -1,0 +1,27 @@
+{
+    "bounds":  {
+                   "hostConsecutiveSamples":  2,
+                   "aggregateNodeRssMaximumMiB":  1536,
+                   "eachNodeRssMaximumMiB":  850,
+                   "sampleSeconds":  2,
+                   "maximumSeconds":  600,
+                   "hostAbortMiB":  512,
+                   "heapMiB":  512,
+                   "coldHeapMiB":  128,
+                   "vmMinimumMiB":  1536,
+                   "hostMinimumMiB":  1536
+               },
+    "pid":  31980,
+    "argvVerified":  true,
+    "nonce":  "9639d6c6-67a5-44be-8c8b-f263e7bf4706",
+    "actualVmFreeMiB":  3091,
+    "parentPid":  15192,
+    "admitted":  true,
+    "fourStreamsEstablished":  true,
+    "actualPty":  true,
+    "creationDate":  "2026-10-05T14:19:51.2704730Z",
+    "mode":  "business",
+    "freezeSHA":  "82a80675ac1b997d386d44850089f24be413e9eaa51fcd784281d018966a404c",
+    "hostFreeMiB":  3412,
+    "wrapperSHA":  "9d6a6025af3a9fa0acefcd1fef51009e4ee6c15644b42e12820f9b751ffd83ab"
+}

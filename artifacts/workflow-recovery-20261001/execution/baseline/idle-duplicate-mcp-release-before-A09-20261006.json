@@ -1,0 +1,81 @@
+{
+  "newerServersKept": true,
+  "at": "2026-10-06T01:07:29.5497010Z",
+  "stopped": [
+    {
+      "MiB": 8.0,
+      "parent": 5800,
+      "cpu": 2.671875,
+      "command": "\"C:\\Users\\rahul\\AppData\\Roaming\\uv\\tools\\headroom-ai\\Scripts\\python.exe\" \"C:\\Users\\rahul\\.local\\bin\\headroom.exe\" mcp serve",
+      "pid": 22428,
+      "creation": "2026-10-06T06:19:29.206031+05:30"
+    },
+    {
+      "MiB": 10.0,
+      "parent": 12640,
+      "cpu": 3.21875,
+      "command": "\"C:\\Users\\rahul\\AppData\\Roaming\\uv\\tools\\archex\\Scripts\\python.exe\" \"C:\\Users\\rahul\\.local\\bin\\archex.exe\" mcp",
+      "pid": 25448,
+      "creation": "2026-10-06T05:46:24.318032+05:30"
+    },
+    {
+      "MiB": 26.0,
+      "parent": 29168,
+      "cpu": 3.171875,
+      "command": "\"C:\\Users\\rahul\\AppData\\Roaming\\uv\\tools\\archex\\Scripts\\python.exe\" \"C:\\Users\\rahul\\.local\\bin\\archex.exe\" mcp",
+      "pid": 19072,
+      "creation": "2026-10-06T05:16:12.171798+05:30"
+    },
+    {
+      "MiB": 14.0,
+      "parent": 29008,
+      "cpu": 3.40625,
+      "command": "\"C:\\Users\\rahul\\AppData\\Roaming\\uv\\tools\\archex\\Scripts\\python.exe\" \"C:\\Users\\rahul\\.local\\bin\\archex.exe\" mcp",
+      "pid": 16204,
+      "creation": "2026-10-06T04:45:41.750017+05:30"
+    },
+    {
+      "MiB": 28.0,
+      "parent": 20052,
+      "cpu": 3.296875,
+      "command": "\"C:\\Users\\rahul\\AppData\\Roaming\\uv\\tools\\archex\\Scripts\\python.exe\" \"C:\\Users\\rahul\\.local\\bin\\archex.exe\" mcp",
+      "pid": 16780,
+      "creation": "2026-10-06T04:45:41.55401+05:30"
+    },
+    {
+      "MiB": 5.0,
+      "parent": 2904,
+      "cpu": 2.03125,
+      "command": "\"C:\\Users\\rahul\\AppData\\Roaming\\uv\\tools\\headroom-ai\\Scripts\\python.exe\" \"C:\\Users\\rahul\\.local\\bin\\headroom.exe\" mcp serve",
+      "pid": 16968,
+      "creation": "2026-10-06T03:00:50.881805+05:30"
+    },
+    {
+      "MiB": 7.0,
+      "parent": 24096,
+      "cpu": 4.046875,
+      "command": "\"C:\\Users\\rahul\\AppData\\Roaming\\uv\\tools\\headroom-ai\\Scripts\\python.exe\" \"C:\\Users\\rahul\\.local\\bin\\headroom.exe\" mcp serve",
+      "pid": 10792,
+      "creation": "2026-10-06T01:00:15.713752+05:30"
+    },
+    {
+      "MiB": 4.0,
+      "parent": 35420,
+      "cpu": 3.234375,
+      "command": "\"C:\\Users\\rahul\\AppData\\Roaming\\uv\\tools\\headroom-ai\\Scripts\\python.exe\" \"C:\\Users\\rahul\\.local\\bin\\headroom.exe\" mcp serve",
+      "pid": 30636,
+      "creation": "2026-10-06T00:26:00.397248+05:30"
+    },
+    {
+      "MiB": 4.0,
+      "parent": 16732,
+      "cpu": 6.15625,
+      "command": "\"C:\\Users\\rahul\\AppData\\Roaming\\uv\\tools\\headroom-ai\\Scripts\\python.exe\" \"C:\\Users\\rahul\\.local\\bin\\headroom.exe\" mcp serve",
+      "pid": 16312,
+      "creation": "2026-10-05T10:25:53.102948+05:30"
+    }
+  ],
+  "olderThanUTC": "2026-10-06T05:30:00+05:30",
+  "indexFilesDeleted": false,
+  "idleVerifiedTwoSamples": true
+}

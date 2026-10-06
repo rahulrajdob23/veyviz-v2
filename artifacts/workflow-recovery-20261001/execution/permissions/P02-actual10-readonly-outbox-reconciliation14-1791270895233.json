@@ -1,0 +1,105 @@
+{
+  "kind": "P02-actual10-readonly-exact-six-outbox-associations14",
+  "completed": true,
+  "readOnly": true,
+  "actual": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-actual-1791270545480.json",
+    "sha256": "e426b1901ab4152f97ea355b7441eb99e00caea160d8061ec6b54b43c9413d93"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready10-20261006.json",
+    "sha256": "4eafe4e561c077452bca359a9b0a290abdfb2718ed2b4222c5de88e42dd04c6d"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-10-main.monitor.json",
+    "sha256": "2a3df5c0e77917ffd898b0d899541a23e269d0a5512433b3ffb0da9783186bfe"
+  },
+  "scope": {
+    "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+    "collection": "lpr_outbox_events",
+    "tenantId": "f06-8c48a3cf",
+    "actor": "8b9ddbbe-12f8-4058-b809-362abb27fe47",
+    "visitId": "analytics-golden-26ad8a14-visit-one",
+    "startedAt": 1791270541311,
+    "endedAt": "2026-10-06T07:09:05.479Z"
+  },
+  "exactRows": [
+    {
+      "id": "6ac49e8dd0314ed39fa37faf",
+      "eventId": "ff6c6e3a-cd4b-4954-92b0-0fe3edccb521",
+      "eventType": "lpr.visit-session.decision.requested",
+      "aggregateId": "analytics-golden-26ad8a14-visit-one",
+      "command": "lpr.visit_sessions.decision",
+      "causationEventId": null,
+      "rawSHA256": "f1301ece46b01d9a5367c7518ec10c515d5dd7b13066256e50815c1d6971c8c6"
+    },
+    {
+      "id": "6ac49e8dd0314ed39fa37fb1",
+      "eventId": "467a97b3-60c7-4450-8966-58eb80ee6848",
+      "eventType": "lpr.visit-session.visitor-log.append.requested",
+      "aggregateId": "analytics-golden-26ad8a14-visit-one",
+      "command": "lpr.visit_sessions.visitor_log",
+      "causationEventId": null,
+      "rawSHA256": "f4f8594584527304c6699f5dee61649be95e8e5cfedf2431d45c7475a74a9393"
+    },
+    {
+      "id": "6ac49e8dd0314ed39fa37fb3",
+      "eventId": "64bb8b15-7c68-4709-9567-b26fd69043b7",
+      "eventType": "lpr.visit-session.authority-flag.requested",
+      "aggregateId": "analytics-golden-26ad8a14-visit-one",
+      "command": "lpr.visit_sessions.authority_flag",
+      "causationEventId": null,
+      "rawSHA256": "0275b53e2c8ac2be46313d6fa2e97c2812b6f1421b7ebcad26c24ad8835ddc84"
+    },
+    {
+      "id": "6ac49e8dd0314ed39fa37fb0",
+      "eventId": "94d0b481-b6b2-476f-971b-a95c7410bda1",
+      "eventType": "lpr.analytics-summary-fact.v1",
+      "aggregateId": "d8efe24d22b5acf3a93bfc45e0c88348701ad6747fbb21428b22d68ae96e973c",
+      "command": "lpr.visit_sessions.decision",
+      "causationEventId": "ff6c6e3a-cd4b-4954-92b0-0fe3edccb521",
+      "rawSHA256": "073b633734e5245515b4819630c2192d6064776032aec9aefb94ddbe3ab81cc8"
+    },
+    {
+      "id": "6ac49e8dd0314ed39fa37fb2",
+      "eventId": "65341f88-671e-418e-ba65-21e91520aa25",
+      "eventType": "lpr.analytics-summary-fact.v1",
+      "aggregateId": "d8efe24d22b5acf3a93bfc45e0c88348701ad6747fbb21428b22d68ae96e973c",
+      "command": "lpr.visit_sessions.visitor_log",
+      "causationEventId": "467a97b3-60c7-4450-8966-58eb80ee6848",
+      "rawSHA256": "f179ccf640ec390606046f52f3ca5ca265d55e23cdfa8eea9adb792a10079e98"
+    },
+    {
+      "id": "6ac49e8dd0314ed39fa37fb4",
+      "eventId": "4b146405-cb60-4b01-b9af-e920d4cccfa2",
+      "eventType": "lpr.analytics-summary-fact.v1",
+      "aggregateId": "d8efe24d22b5acf3a93bfc45e0c88348701ad6747fbb21428b22d68ae96e973c",
+      "command": "lpr.visit_sessions.authority_flag",
+      "causationEventId": "64bb8b15-7c68-4709-9567-b26fd69043b7",
+      "rawSHA256": "491c4d7fc7d9ea09e5ec90639f15aa68f527b1f3a089f342bb4cec15c95cd51b"
+    }
+  ],
+  "originalWholeStoreSHA256": "9989830e341027016353636802a5f64a5e14f51507bb8a19d4e06769f383fddd",
+  "currentWholeStoreSHA256": "4b58bd74b37823dfc1e75fd103ef72404232b196b2187e596edea01709aea635",
+  "withoutOnlySixOwnedRowsSHA256": "9989830e341027016353636802a5f64a5e14f51507bb8a19d4e06769f383fddd",
+  "allOtherOriginalRowsRawExact": true,
+  "originalSourceWholeExact": true,
+  "checkpointUnchanged": true,
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "ae14c212079d8080c85a6d4d7426c64c33b74ba904462219f28e180354982bec",
+    "bytes": 25510
+  },
+  "actualBusinessFailurePreserved": true,
+  "actualCleanupFailurePreserved": true,
+  "nativeForensicsThreePositiveAndInverse": true,
+  "authorityFlag201NativeActionPersisted": true,
+  "persistedAlertOwnerNotNativeNotifyContract": true,
+  "originalRetainedSessionAssertionsPrecedeWholeStoreFailure": true,
+  "remainingPhysicalOwnedPids": [],
+  "mutations": 0,
+  "owners": 0,
+  "requests": 0,
+  "authFlows": 0,
+  "familyAccepted": false
+}

@@ -96,7 +96,7 @@ export const RECORDINGS_NAV_ACCESS: PermissionMatcher = {
  * because the gateway has no route for it, so it is a key that can never be held.
  */
 export const FORENSICS_NAV_ACCESS: PermissionMatcher = {
-  any: ['forensics.searches.execute'],
+  any: ['forensics.searches.read', 'forensics.searches.execute'],
 };
 
 export const OPERATIONS_LEDGER_NAV_ACCESS: PermissionMatcher = {

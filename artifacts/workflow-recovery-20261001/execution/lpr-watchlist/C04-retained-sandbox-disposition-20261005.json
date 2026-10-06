@@ -1,0 +1,30 @@
+{
+  "family": "C04",
+  "runId": "ed921b8f-df47-409c-91fe-4acc330295d4",
+  "readOnly": true,
+  "businessWrites": 0,
+  "closed": true,
+  "failedStage": "native_sandbox_delivery",
+  "originalFailureRecovered": {
+    "assertion": "native sandbox job",
+    "actualJobCount": 0
+  },
+  "alert": {
+    "id": "C04-match-ed921b8f-df47-409c-91fe-4acc330295d4",
+    "incidentId": "31a6c26f-0d9b-40af-8f2a-7a7dc19c374c",
+    "ts": 1790899205000,
+    "incidentNotification": false,
+    "whatsappRecipientCount": 1
+  },
+  "incident": {
+    "id": "31a6c26f-0d9b-40af-8f2a-7a7dc19c374c",
+    "status": "closed",
+    "firstSeenAt": 1790899205000,
+    "lastSeenAt": 1790899205000,
+    "closedAt": 1790899325000,
+    "detectionCount": 1
+  },
+  "attemptCount": 0,
+  "protectedSealFile": "C04-A02-lineage-tail-after-cleanup-seal-20261005.json",
+  "protectedSealSHA256": "580d15a7d9a6260d8faca703ced925326e9445e60e42dfee53ccc02ecb9a6fbc"
+}

@@ -1,0 +1,21 @@
+{
+  "kind": "LP12-source-only-main-one-cold-one-real429-phase-budget",
+  "completed": true,
+  "source": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail12-ui-20261006.cjs",
+    "sha256": "1d6281d435212ab07d054a6595f093fd37e26aeedeb03ae7cbb69633a7dbdf2f"
+  },
+  "mainMaximumRetries": 1,
+  "independentColdMaximumRetries": 1,
+  "totalMaximumRetries": 2,
+  "maximumRealHeaderWaitEachMs": 60000,
+  "mainUsedBooleanViaIPC": true,
+  "coldPhaseInitializerOnlyOnce": true,
+  "non429AndUnknownOrOver60RetryAfterFailClosed": true,
+  "quotaKeysIPAndConfigurationUnchanged": true,
+  "productImports": 0,
+  "owners": 0,
+  "auth": 0,
+  "network": 0,
+  "runtimeExecuted": false
+}

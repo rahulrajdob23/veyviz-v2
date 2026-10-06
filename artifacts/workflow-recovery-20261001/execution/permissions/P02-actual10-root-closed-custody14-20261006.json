@@ -1,0 +1,35 @@
+{
+  "kind": "LP13-root-closed-P02-custody",
+  "authorizedBy": "root",
+  "rootReviewed": true,
+  "resourcesClosed": true,
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-10-main.state.json",
+    "sha256": "e426b1901ab4152f97ea355b7441eb99e00caea160d8061ec6b54b43c9413d93"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-10-main.monitor.json",
+    "sha256": "2a3df5c0e77917ffd898b0d899541a23e269d0a5512433b3ffb0da9783186bfe"
+  },
+  "reconciliation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual10-exact-outbox-CAS14-1791271088364.json",
+    "sha256": "459b8345583bbdd1f68a2ac968fad8ba30007cd2b5df4b65cc0b2306193c9e84"
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "ae14c212079d8080c85a6d4d7426c64c33b74ba904462219f28e180354982bec",
+    "bytes": 25510,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "originalSourceDatabaseRawExact": true,
+  "allOriginalCloneRowsPreserved": true,
+  "remainingOwnedPids": [],
+  "originalFailedExecutionPreserved": true,
+  "completedAcceptance": false
+}

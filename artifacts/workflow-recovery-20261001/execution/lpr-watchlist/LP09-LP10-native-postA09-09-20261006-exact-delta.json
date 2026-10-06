@@ -1,0 +1,314 @@
+{
+  "kind": "LP09-root-reviewed-Web10-refresh-control-exact-continuation",
+  "completed": true,
+  "rootReview": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP09-Web10-root-reviewed-delta-20261006.json",
+    "sha256": "7360a12eae7fef85a1008ff52feabbd9cdb503a9786611c4c6de570077be1bae"
+  },
+  "originalFailure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-08-20261006.state.json",
+    "sha256": "44233a60c76947b008174ad1211ad493d6b3218bdf031c747d13fad50c6b5031"
+  },
+  "retainedFirstFault": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP08-refresh-control-first-failure-20261006.json",
+    "sha256": "1d4c6efb60f5473cc42b426670943ef77d6441ef70b6c1fb19760160567589f8"
+  },
+  "parentFreeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-08-20261006-freeze.json",
+    "sha256": "7d9b1183166fd8929a905ae888a8f9031dd5712cdf2edc5ed488288b5d15697c"
+  },
+  "changes": [
+    {
+      "part": "Web10-reviewed-admission",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-canonical-remaining18-reviewed-admission-20261006.cjs",
+        "sha256": "73ea6ca8f7339036a5a5e9e5e2483e6f6d3ecd5042f4bbf79aea288a694cd932"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-LP09-Web10-reviewed-admission-20261006.cjs",
+        "sha256": "444ad414463bad61bf3f1beb212c7c89a0ea7931ba64a9ccaabc2945d8778aec"
+      },
+      "deltas": [
+        {
+          "before": "function navigationDelta(){",
+          "after": "\nconst refreshReference={\"path\":\"artifacts/workflow-recovery-20261001/execution/baseline/LP09-Web10-root-reviewed-delta-20261006.json\",\"sha256\":\"7360a12eae7fef85a1008ff52feabbd9cdb503a9786611c4c6de570077be1bae\"},refreshParentFreeze={\"path\":\"artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-08-20261006-freeze.json\",\"sha256\":\"7d9b1183166fd8929a905ae888a8f9031dd5712cdf2edc5ed488288b5d15697c\"},refreshAllowed=[\"apps/web/app/[locale]/lnpr/page.tsx\",\"apps/web/.next/BUILD_ID\",\"apps/web/.next/required-server-files.json\",\"apps/web/.next/server/edge-runtime-webpack.js\",\"apps/web/.next/server/middleware-manifest.json\",\"apps/web/.next/server/middleware.js\"];\nfunction refreshDelta(){const crypto=require('node:crypto'),sha=b=>crypto.createHash('sha256').update(b).digest('hex'),checked=r=>{const b=fs.readFileSync(path.resolve(root,r.path));assert.equal(sha(b),r.sha256,'LP09_refresh_review_custody');return JSON.parse(b);},review=checked(refreshReference),old=checked(refreshParentFreeze);assert(review.completed&&review.rootReviewed&&review.finalWebBuildReady);assert.equal(review.priorReview.sha256,'401fb045d4a929db35d767bc5321850c4afa02bc9c47a9d14df927b9ae390c28');checked(review.priorReview);assert.deepEqual(review.changes.map(r=>r.path).sort(),[...refreshAllowed].sort());assert.equal(review.test.exitCode,0);assert(review.test.tests>0);assert.equal(review.build.exitCode,0);for(const proof of [review.test,review.build])assert.equal(sha(fs.readFileSync(path.resolve(root,proof.log))),proof.sha256);const pins=new Map(Object.entries({...review.sourcePins,...review.compiledWebPins}));assert.deepEqual([...pins.keys()].sort(),[...refreshAllowed].sort());for(const row of review.changes){assert.equal(row.beforeSha256,old.sourcePins[row.path]);assert.equal(pins.get(row.path),row.afterSha256);assert.equal(sha(fs.readFileSync(path.resolve(root,row.path))),row.afterSha256);if(row.path===refreshAllowed[0]){assert.equal(row.beforeSha256,'f83e605c9ecf18d3953a181d3f429bd2732bcd10697b473284c27bf236839c1b');assert.equal(row.preimage.sha256,row.beforeSha256);assert.equal(sha(fs.readFileSync(path.resolve(root,row.preimage.path))),row.beforeSha256);}}assert.equal(fs.readFileSync(path.resolve(root,'apps/web/.next/BUILD_ID'),'utf8').trim(),review.build.buildId);return{reference:refreshReference,review,pins};}\nfunction refreshCurrent(file,historical){const delta=refreshDelta(),change=delta.review.changes.find(r=>r.path===file);if(!change)return historical;assert([change.beforeSha256,change.afterSha256].includes(historical),'LP09_unrelated_refresh_pin:'+file);return change.afterSha256;}\nfunction navigationDelta(){",
+          "count": 1
+        },
+        {
+          "before": "function navigationDelta(){const crypto=require('node:crypto'),sha=b=>crypto.createHash('sha256').update(b).digest('hex'),reference={\"path\":\"artifacts/workflow-recovery-20261001/execution/baseline/A09-read-navigation-root-reviewed-delta-20261006.json\",\"sha256\":\"401fb045d4a929db35d767bc5321850c4afa02bc9c47a9d14df927b9ae390c28\"},bytes=fs.readFileSync(path.resolve(root,reference.path));assert.equal(sha(bytes),reference.sha256);const review=JSON.parse(bytes),source=['apps/web/lib/access-control.ts','apps/web/lib/access-control.spec.ts','apps/web/app/[locale]/forensics/page.tsx'],generated=allowedGenerated;assert(review.completed&&review.rootReviewed&&review.finalWebBuildReady);assert.deepEqual(review.changes.map(row=>row.path).sort(),[...source,...generated].sort());assert.equal(review.priorReview.sha256,'0da5c086c5b5e3848245d492a13db18cb816673690751a03cdee9b8e8c257594');assert.equal(review.test.tests,48);assert.equal(review.test.exitCode,0);assert.equal(review.build.exitCode,0);assert.equal(Object.keys(review.unchangedPins).length,21);const prior=JSON.parse(fs.readFileSync(path.resolve(root,review.priorReview.path)));assert.equal(sha(fs.readFileSync(path.resolve(root,review.priorReview.path))),review.priorReview.sha256);const pins=new Map(Object.entries({...review.sourcePins,...review.compiledWebPins}));for(const row of review.changes){assert.equal(pins.get(row.path),row.afterSha256);assert.equal(sha(fs.readFileSync(path.resolve(root,row.path))),row.afterSha256);if(source.includes(row.path)){assert.equal(row.preimage.sha256,row.beforeSha256);assert.equal(sha(fs.readFileSync(path.resolve(root,row.preimage.path))),row.beforeSha256);}else assert.equal(prior.compiledWebPins[row.path],row.beforeSha256,'exact_reviewed_generated_preimage_chain');}for(const[file,expected]of Object.entries(review.unchangedPins))assert.equal(sha(fs.readFileSync(path.resolve(root,file))),expected);for(const log of [review.test,review.build])assert.equal(sha(fs.readFileSync(path.resolve(root,log.log))),log.sha256);assert.equal(fs.readFileSync(path.resolve(root,'apps/web/.next/BUILD_ID'),'utf8').trim(),review.build.buildId);return{reference,review,pins};}\n",
+          "after": "function navigationDelta(){const crypto=require('node:crypto'),sha=b=>crypto.createHash('sha256').update(b).digest('hex'),reference={\"path\":\"artifacts/workflow-recovery-20261001/execution/baseline/A09-read-navigation-root-reviewed-delta-20261006.json\",\"sha256\":\"401fb045d4a929db35d767bc5321850c4afa02bc9c47a9d14df927b9ae390c28\"},bytes=fs.readFileSync(path.resolve(root,reference.path));assert.equal(sha(bytes),reference.sha256);const review=JSON.parse(bytes),source=['apps/web/lib/access-control.ts','apps/web/lib/access-control.spec.ts','apps/web/app/[locale]/forensics/page.tsx'],generated=allowedGenerated;assert(review.completed&&review.rootReviewed&&review.finalWebBuildReady);assert.deepEqual(review.changes.map(row=>row.path).sort(),[...source,...generated].sort());assert.equal(review.priorReview.sha256,'0da5c086c5b5e3848245d492a13db18cb816673690751a03cdee9b8e8c257594');assert.equal(review.test.tests,48);assert.equal(review.test.exitCode,0);assert.equal(review.build.exitCode,0);assert.equal(Object.keys(review.unchangedPins).length,21);const prior=JSON.parse(fs.readFileSync(path.resolve(root,review.priorReview.path)));assert.equal(sha(fs.readFileSync(path.resolve(root,review.priorReview.path))),review.priorReview.sha256);const pins=new Map(Object.entries({...review.sourcePins,...review.compiledWebPins}));for(const row of review.changes){assert.equal(pins.get(row.path),row.afterSha256);assert.equal(sha(fs.readFileSync(path.resolve(root,row.path))),refreshCurrent(row.path,row.afterSha256));if(source.includes(row.path)){assert.equal(row.preimage.sha256,row.beforeSha256);assert.equal(sha(fs.readFileSync(path.resolve(root,row.preimage.path))),row.beforeSha256);}else assert.equal(prior.compiledWebPins[row.path],row.beforeSha256,'exact_reviewed_generated_preimage_chain');}for(const[file,expected]of Object.entries(review.unchangedPins))assert.equal(sha(fs.readFileSync(path.resolve(root,file))),refreshCurrent(file,expected));for(const log of [review.test,review.build])assert.equal(sha(fs.readFileSync(path.resolve(root,log.log))),log.sha256);assert.equal(fs.readFileSync(path.resolve(root,'apps/web/.next/BUILD_ID'),'utf8').trim(),refreshDelta().review.build.buildId);const refresh=refreshDelta();for(const[file,expected]of refresh.pins)pins.set(file,expected);return{reference,review:{...review,build:{...review.build,buildId:refresh.review.build.buildId}},historicalReview:review,refreshReview:refresh.reference,pins};}\n",
+          "count": 1
+        },
+        {
+          "before": "if(!change)return historical;assert([change.beforeSha256,change.afterSha256].includes(historical),'unrelated_pin_not_covered_by_exact_navigation_delta:'+file);return change.afterSha256;",
+          "after": "if(!change)return refreshCurrent(file,historical);assert([change.beforeSha256,change.afterSha256].includes(historical),'unrelated_pin_not_covered_by_exact_navigation_delta:'+file);return refreshCurrent(file,change.afterSha256);",
+          "count": 1
+        },
+        {
+          "before": "function install(){",
+          "after": "function install(){Object.assign(require('./Analytics-A09-canonical-remaining18-reviewed-admission-20261006.cjs'),{admission,admitPins,install,reviewedBuild,scopedDelta,guardDelta,webDelta,navigationDelta,refreshDelta});",
+          "count": 1
+        },
+        {
+          "before": "webDelta,navigationDelta};",
+          "after": "webDelta,navigationDelta,refreshDelta};",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "part": "descriptor-contract",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire08-descriptor-contract-20261006.cjs",
+        "sha256": "1b0a6e792b3669acdd013f0650832dce451b9cc96079982821fbbad2977a66b1"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire09-descriptor-contract-20261006.cjs",
+        "sha256": "8efe923e3f4e721831b382cb629da387715421de290f3b85eb83cda8400ea366"
+      },
+      "deltas": [
+        {
+          "before": "closedRef={\"path\":\"artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-07-20261006.state.json\",\"sha256\":\"1873e155d0d746b3cac57e3eb951ab7e486290ff36772096f2c411bfe35bdf40\"},inherited=",
+          "after": "closedRef={\"path\":\"artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-08-20261006.state.json\",\"sha256\":\"44233a60c76947b008174ad1211ad493d6b3218bdf031c747d13fad50c6b5031\"},inherited=",
+          "count": 1
+        },
+        {
+          "before": "assert.equal(actual.error.name,'AssertionError');assert.equal(actual.error.message,'LP_actual_browser_identity_responses_required');",
+          "after": "assert.equal(actual.error.name,'TimeoutError');assert(actual.error.message.includes(\"name: 'Refresh visit', exact: true\"));assert.deepEqual(actual.lp09.states.map(row=>[row.name,row.passed]),[['None',true],['Processing',true]]);",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "part": "ui",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire08-ui-20261006.cjs",
+        "sha256": "924b19c18bc8b5c58a070199e3bd2d02bd8c75269e92dffcf84864304acbe983"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire09-ui-20261006.cjs",
+        "sha256": "924b19c18bc8b5c58a070199e3bd2d02bd8c75269e92dffcf84864304acbe983"
+      },
+      "deltas": []
+    },
+    {
+      "part": "workflow",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire08-workflow-20261006.cjs",
+        "sha256": "3091d083190d6be356de8c9a2c35fdf0ca0c094348b24a55e9eb010ed46f4337"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire09-workflow-20261006.cjs",
+        "sha256": "76deb270fbba1364658efaaaecc5b35044b7c632cd99967f6159f23110e1e96e"
+      },
+      "deltas": [
+        {
+          "before": "LP09-LP10-native-postA09-wire08-ui-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire09-ui-20261006.cjs",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "part": "media",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire08-media-20261006.cjs",
+        "sha256": "4cfc0f3dc2c8df7d0e85582cb1bfde401f655b9af3cd917bbce967a2f1804c9e"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire09-media-20261006.cjs",
+        "sha256": "381ebd6507502280692946f58435476c43914df05f7c9b1bb8ba155a65e19f4d"
+      },
+      "deltas": [
+        {
+          "before": "LP09-LP10-native-postA09-wire08-workflow-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire09-workflow-20261006.cjs",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "part": "graph",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire08-graph-20261006.cjs",
+        "sha256": "79a18f1c95d4784bdd79abaa1836b4251fce2c4af90bec66b769a70ae5a1116c"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire09-graph-20261006.cjs",
+        "sha256": "440b776207b2ae8d779f00879deedb3d6ded71a9fd10bbf3b28afe5623cfe08a"
+      },
+      "deltas": [
+        {
+          "before": "LP09-LP10-native-postA09-wire08-descriptor-contract-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire09-descriptor-contract-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire08-source-admission-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire09-source-admission-20261006.cjs",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "part": "source-admission",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire08-source-admission-20261006.cjs",
+        "sha256": "76ef9f7e10a05cd43abde0abadc93a6813b12cfb91c98321217a83eff722b357"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire09-source-admission-20261006.cjs",
+        "sha256": "f8447d812429355fcf01b341505ada19324aa3ca7be210443536ad2399fc8268"
+      },
+      "deltas": [
+        {
+          "before": "LP09-LP10-native-postA09-wire08-descriptor-contract-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire09-descriptor-contract-20261006.cjs",
+          "count": 2
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire08-ui-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire09-ui-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire08-graph-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire09-graph-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "Analytics-A09-canonical-remaining18-reviewed-admission-20261006.cjs",
+          "after": "Analytics-LP09-Web10-reviewed-admission-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "assert.equal(build.receipt.webBuildId,'qhOdQaWweSjGmNXJ4Lbqr');",
+          "after": "assert.equal(build.receipt.webBuildId,\"B0F6jUoyWqt3KwiRTOOMD\");assert.deepEqual(admission.refreshDelta().reference,lease.reviewedRefreshControl);",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "part": "main",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire08-main-20261006.cjs",
+        "sha256": "154ed8fd5e61159ca8cedba3129217690dd71ac1f237029a2e5dfb58dca9e9ef"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire09-main-20261006.cjs",
+        "sha256": "960e1173aaeb17a69d88553a045872d8d98f1d8cb57c2792ffb66327aa4ee939"
+      },
+      "deltas": [
+        {
+          "before": "LP09-LP10-native-postA09-wire08-descriptor-contract-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire09-descriptor-contract-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire08-workflow-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire09-workflow-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire08-media-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire09-media-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire08-graph-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire09-graph-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire08-source-admission-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire09-source-admission-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "Analytics-A09-canonical-remaining18-reviewed-admission-20261006.cjs",
+          "after": "Analytics-LP09-Web10-reviewed-admission-20261006.cjs",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "part": "private-launch",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire08-private-launch-20261006.cjs",
+        "sha256": "5d66ab15747f3222d4d12bfd66d0e66fccd7125181426407ef80dd82c5b49619"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire09-private-launch-20261006.cjs",
+        "sha256": "272e8cac18db22a575b3500587b74e4686b413bcd8d68418a02217f69512cc5b"
+      },
+      "deltas": [
+        {
+          "before": "LP09-LP10-native-postA09-wire08-descriptor-contract-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire09-descriptor-contract-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire08-graph-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire09-graph-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire08-source-admission-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire09-source-admission-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-wire08-main-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-wire09-main-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "Analytics-A09-canonical-remaining18-reviewed-admission-20261006.cjs",
+          "after": "Analytics-LP09-Web10-reviewed-admission-20261006.cjs",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "explicitRootWebPinDeltas": [
+    {
+      "path": "apps/web/app/[locale]/lnpr/page.tsx",
+      "beforeSha256": "f83e605c9ecf18d3953a181d3f429bd2732bcd10697b473284c27bf236839c1b",
+      "afterSha256": "ce8ac9504f867e62c4bfb47b2c20542158a49d127156cb4f1e0e7b8d939878f4"
+    },
+    {
+      "path": "apps/web/.next/BUILD_ID",
+      "beforeSha256": "6e312cd61ac74520299bc191acbf8311071d62593ff13724e887e1957db640e8",
+      "afterSha256": "508ce49b855d313d8feb04cc555cceb9736790c8427d6bc4d8a8f137d31b5b24"
+    },
+    {
+      "path": "apps/web/.next/required-server-files.json",
+      "beforeSha256": "7b88402256ce03eb3be5ae0afcc725d7e2a3c448b6d6b5eb5bb23313a925e134",
+      "afterSha256": "7b88402256ce03eb3be5ae0afcc725d7e2a3c448b6d6b5eb5bb23313a925e134"
+    },
+    {
+      "path": "apps/web/.next/server/edge-runtime-webpack.js",
+      "beforeSha256": "1d4d9adefed01f14d2dd914ce5cb743cde6990ace1cd5e3a447a3aae554655ff",
+      "afterSha256": "1d4d9adefed01f14d2dd914ce5cb743cde6990ace1cd5e3a447a3aae554655ff"
+    },
+    {
+      "path": "apps/web/.next/server/middleware-manifest.json",
+      "beforeSha256": "f23284e5c546494ee86aa3f222d09f502327e28672c5632f1722a82e9e44047c",
+      "afterSha256": "ec9856b04c74c1c3f5680f502fdaf5d195abbeaae5b95a6c51056c241d1d2c41"
+    },
+    {
+      "path": "apps/web/.next/server/middleware.js",
+      "beforeSha256": "472734c2f3fc5f14405ac0b655405283203270705a9558373b5ec876918e555c",
+      "afterSha256": "472734c2f3fc5f14405ac0b655405283203270705a9558373b5ec876918e555c"
+    }
+  ],
+  "unchangedHistoricalPins": 204,
+  "normalizedQueryAndWireOperatorActionsRetained": true,
+  "allMediaAssertionsAndIndependentColdUnchanged": true,
+  "missingObjectFirstFaultStillRequired": true,
+  "imports": 0,
+  "owners": 0,
+  "auth": 0,
+  "runtimeExecuted": false,
+  "familyAccepted": false
+}

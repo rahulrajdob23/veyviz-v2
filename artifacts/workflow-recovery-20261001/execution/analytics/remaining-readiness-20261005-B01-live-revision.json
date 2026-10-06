@@ -1,0 +1,28 @@
+{
+  "kind": "B01-independent-unauthenticated-live-web-revision-read",
+  "at": "2026-10-05T15:38:06.447Z",
+  "candidateHead": "f9a4c75787188da33fb32c012a7eed80cc393eea",
+  "candidateWebBuildId": "o1V4QCdKM3Oo6qxPLWgyH",
+  "url": "https://staging.veyviz.com/en/login",
+  "status": 200,
+  "bytes": 230859,
+  "bodySha256": "d561df7d2442eaf10030d14c51d27b2ef72bee1df686a0d296d6d262de91c0ec",
+  "observedWebBuildIds": [],
+  "candidateMatchesObserved": false,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "etag": null,
+    "x-powered-by": "Next.js",
+    "x-build-id": null,
+    "x-release-sha": null
+  },
+  "authenticated": false,
+  "codeFlows": 0,
+  "writes": 0,
+  "ownerStarts": 0,
+  "familyAccepted": false,
+  "gaps": [
+    "No exact deployed backend digest/release manifest mapping",
+    "No genuine cold-open/reload affected route matrix"
+  ]
+}

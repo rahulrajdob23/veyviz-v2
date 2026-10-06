@@ -1,0 +1,19 @@
+{
+  "kind": "C01-C02-native-prefix-preparation-check",
+  "at": "2026-10-06T03:42:33.783Z",
+  "syntaxAndNoUndef": true,
+  "helpers": 16,
+  "sourcePins": 167,
+  "freezeSHA": "9d27f0950a417523efabd585fa947169cadf1814ef7f5dc7a602b8b9ec00439e",
+  "ownerWrites": 0,
+  "authFlows": 0,
+  "runtimeLaunches": 0,
+  "fullChainReady": false,
+  "checks": [
+    "strict source freeze",
+    "root-only partial lease gate",
+    "compiled configuration required in worker",
+    "no mocked product response helper"
+  ],
+  "runtimeAcceptanceClaimed": false
+}

@@ -1,0 +1,77 @@
+{
+  "kind": "LP13-bound-readonly-source-entry",
+  "completed": true,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-13-20261006-runtime-descriptor.json",
+    "sha256": "a2e27580e5491fae0f1596b8de5e6d8cc10264e62c990b34f6a1f51dade87fcb"
+  },
+  "contract": {
+    "completed": true,
+    "allConsumedLeaseFields": [
+      "a02Qualification",
+      "authorized",
+      "authorizedBy",
+      "currentCheckpoint",
+      "drawing",
+      "fixtureCatalogue",
+      "forensicsRepair",
+      "kind",
+      "latestA02Receipt",
+      "latestA02ReceiptSHA256",
+      "maxNewCodeFlows",
+      "postA09Actual",
+      "postA09ConsumedRunPacket",
+      "postA09Qualification",
+      "postA09Reconciliation",
+      "prefix",
+      "readiness",
+      "reviewedReadNavigation",
+      "reviewedScopedAnnotation",
+      "reviewedVisitPost",
+      "runPacket",
+      "runPacketSHA256",
+      "temporaryCameraCapability",
+      "used"
+    ],
+    "originalBusinessDescriptor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-focus-gap-diagnostic-runtime-descriptor-20261006.json",
+      "sha256": "6163e65703a22968a3401dba480e402d7316cd2b6fcee82f93fc607ccca2e9d1"
+    },
+    "postLPClosed": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.state.json",
+      "sha256": "0211c8900d4af951b3dd0ab73e6bc03e77e50402079691752c409b27c1fb2e8d"
+    },
+    "currentCheckpoint": {
+      "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+      "sha256": "ae14c212079d8080c85a6d4d7426c64c33b74ba904462219f28e180354982bec",
+      "bytes": 25510,
+      "currentUserDPAPI": true,
+      "privateFileCount": 1,
+      "plaintextFiles": 0,
+      "observedCallbacks": 3,
+      "keysGenerated": 0,
+      "newCodeFlows": 0,
+      "samePrivateFileUpdated": true
+    },
+    "owners": 0,
+    "auth": 0,
+    "writes": 0
+  },
+  "entry": {
+    "completed": true,
+    "owners": 0,
+    "auth": 0,
+    "grants": 0,
+    "writes": 0,
+    "exactCurrentSourceAdmission": true,
+    "currentCipherBound": true,
+    "rootLaunchOnly": true
+  },
+  "owners": 0,
+  "auth": 0,
+  "grants": 0,
+  "writes": 0,
+  "checkpointWrites": 0,
+  "runtimeExecuted": false,
+  "familyAccepted": false
+}

@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "kind": "source-only-signing-retained14-controller-seam-review",
+  "sources": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "a213cb14b6c76275fa1cbb776330daeb2d5bbb66db1fe11679bccfbcda908baa"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-20261006.ps1",
+      "sha256": "4acc0ef387c48cb36ada3588e97b42dc8c8191064a180cbab795d516e45f07fc"
+    }
+  ],
+  "patch": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-retained-controller-wrapper-review-20261006.patch",
+    "sha256": "73189375db17b36e80d5a2d4a12d7b2ffccc6f2a2ba042b44ad5d17e65a84f27"
+  },
+  "tests": [
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-controller-retained-focused-check-actual03-20261006.json",
+      "sha256": "b0a521691523448c43889dbf87493d4e917d875bc39ec53f2b8df96152a6182d"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-successful14-focused-check-actual03-20261006.json",
+      "sha256": "b9d7d768005bb09c55af7ed219ec93a7ede9b1cfe368ca84843bb0979d62e3ac"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-wrapper-shape-focused-check-actual03-20261006.json",
+      "sha256": "598ac96988326cb2d7775a4805ebce6a2b5162f5d3cb03d8d6fc877a31ef5c68"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-executor-config-pre-submit-guard-check-actual-20261006.json",
+      "sha256": "e930cb6328cb43c049a6fbd67b36e32e5427b86399503b52681e459206f1caca"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-controller-retained-LOCAL-TEST-execution03/retained-proof-check/report.json",
+      "sha256": "74585c0ba885b8833361155a1dfe4b26a429917eb8b79d61cfbae3c06be23dde"
+    }
+  ],
+  "indexPackager": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-successful14-index-prepare-20261006.cjs",
+    "sha256": "f513446fc94aae479dedf6af4ef52c5715ed57649663ee05200e062d99fd7db2"
+  },
+  "indexPackagerArguments": [
+    "actual-root-next-continuation-path",
+    "actual-root-next-sha256",
+    "new-immutable-index-prefix"
+  ],
+  "nextContinuationAllowedDelta": [
+    "executorCommit",
+    "executorConfigDigest",
+    "validator.sha256",
+    "acceptedSigningConfigDigests: preserve existing order/entries, append exact new executorConfigDigest only if absent"
+  ],
+  "rootLaunchAdditionalParameters": [
+    "SigningRetainedProofIndexPath",
+    "SigningRetainedProofIndexSha256"
+  ],
+  "actualOriginalAttempt02Preserved": true,
+  "localPreviewContinuation": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-wrapper-successful14-LOCAL-TEST-continuation03.json",
+    "sha256": "7b04db2ba0757c00a0dde728133aaa41235288a95ec02932602855feb809d51e"
+  },
+  "localPreviewIndex": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-successful14-LOCAL-TEST-index03.json",
+    "sha256": "a3e14621ef72ad89ed3f09c99bae77d0f4f4116b837578421023942585d6b9d4"
+  },
+  "localPreviewIsNotCanonicalAdmission": true,
+  "legacyNinePlusFiveUnchanged": true,
+  "currentCoreSha256": "698363a891ac0f49161df9863ef1f6b071671bd52aef33274a0df60166aae925",
+  "currentSigningConfigSha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+  "controllerCacheCheckOnce": true,
+  "cachedAccounting": {
+    "admitted": 14,
+    "historicalFailedNotReused": 1,
+    "unmatchedUsesOrdinaryReadback": true,
+    "invalidCacheNoFallback": true,
+    "noIndexRetainsOrdinaryReadback": true
+  },
+  "coreChanged": false,
+  "policyChanged": false,
+  "paidSubmissions": 0,
+  "remoteCalls": 0,
+  "commit": null,
+  "push": false,
+  "rootReviewAndPublicationPending": true
+}

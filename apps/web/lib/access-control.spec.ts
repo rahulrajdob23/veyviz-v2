@@ -3,6 +3,7 @@ import {
   ANALYTICS_NAV_ACCESS,
   IAM_NAV_ACCESS,
   FORENSICS_NAV_ACCESS,
+  FORENSICS_SEARCH_ACCESS,
   INVENTORY_NAV_ACCESS,
   LNPR_SETTINGS_ACCESS,
   OPERATIONS_EVENT_REVIEW_ACCESS,
@@ -283,15 +284,13 @@ describe('access-control matchers', () => {
   // sold. The assertions are inverted deliberately rather than deleted, so the leak stays pinned in
   // the direction that is now correct.
   //
-  // `forensics.searches.read` stays OUT of the matcher: reading a search RESULT is not the same as
-  // holding the workspace, and that rule predates this change and is kept.
+  // Saved job readers can open the workspace without permission to execute jobs.
   it('is opened by the forensics module alone, never by watchlist keys', () => {
     for (const permission of [
       'watchlist.people.read',
       'watchlist.people.write',
       'watchlist.people.delete',
       'watchlist.matches.read',
-      'forensics.searches.read',
     ]) {
       expect(
         hasAccess({ permissions: [permission], scopedPermissions: [] }, FORENSICS_NAV_ACCESS),
@@ -306,6 +305,16 @@ describe('access-control matchers', () => {
         FORENSICS_NAV_ACCESS,
       ),
     ).toBe(true);
+  });
+
+  it('allows saved job readers through navigation without authorizing search mutations', () => {
+    for (const access of [
+      { permissions: ['forensics.searches.read'], scopedPermissions: [] },
+      { permissions: [], scopedPermissions: ['forensics.searches.read'] },
+    ]) {
+      expect(hasAccess(access, FORENSICS_NAV_ACCESS)).toBe(true);
+      expect(hasAccess(access, FORENSICS_SEARCH_ACCESS)).toBe(false);
+    }
   });
 
   it('does not allow narrow IAM readers to manage service-client onboarding', () => {

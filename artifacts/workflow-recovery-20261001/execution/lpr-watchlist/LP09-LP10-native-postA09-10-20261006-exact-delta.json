@@ -1,0 +1,90 @@
+{
+  "kind": "LP10-process-local-completed-refresh-proof-memoization-only",
+  "completed": true,
+  "changes": [
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-LP09-Web10-reviewed-admission-20261006.cjs",
+        "sha256": "444ad414463bad61bf3f1beb212c7c89a0ea7931ba64a9ccaabc2945d8778aec"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-LP10-Web10-memoized-reviewed-admission-20261006.cjs",
+        "sha256": "b2259127a4ff1697d21c0255181b496fc864719f051f68865268ab3497fc6a54"
+      },
+      "deltas": [
+        {
+          "before": "function refreshDelta(){",
+          "after": "let refreshCache;\nfunction refreshDelta(){if(refreshCache)return refreshCache;"
+        },
+        {
+          "before": "return{reference:refreshReference,review,pins};}",
+          "after": "return refreshCache={reference:refreshReference,review,pins};}"
+        },
+        {
+          "before": "function install(){",
+          "after": "function install(){Object.assign(require('./Analytics-LP09-Web10-reviewed-admission-20261006.cjs'),{admission,admitPins,install,reviewedBuild,scopedDelta,guardDelta,webDelta,navigationDelta,refreshDelta});"
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire09-main-20261006.cjs",
+        "sha256": "960e1173aaeb17a69d88553a045872d8d98f1d8cb57c2792ffb66327aa4ee939"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire10-main-20261006.cjs",
+        "sha256": "4f8edc0d142b938edaa9623ef8f971034341f9d6df39afbd6b85268d13b67a95"
+      },
+      "deltas": {
+        "onlyAdmissionReferenceChanged": true,
+        "privateNativeMainReferenceChanged": false,
+        "businessAndColdAssertionsUnchanged": true
+      }
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire09-private-launch-20261006.cjs",
+        "sha256": "272e8cac18db22a575b3500587b74e4686b413bcd8d68418a02217f69512cc5b"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-wire10-private-launch-20261006.cjs",
+        "sha256": "0f9492d300aa2857e1b5f20d5174a9d0a577a287176a625940932723e93f1a2c"
+      },
+      "deltas": {
+        "onlyAdmissionReferenceChanged": true,
+        "privateNativeMainReferenceChanged": true,
+        "businessAndColdAssertionsUnchanged": true
+      }
+    }
+  ],
+  "priorFreeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-09-20261006-freeze.json",
+    "sha256": "7964064600c9c15f2babdbd05d1b2bfc5db85698b9c99c31913265fee683a4ae"
+  },
+  "all220OriginalPinsUnchanged": true,
+  "priorPreeffectsClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006-prior-preeffects-closure.json",
+    "sha256": "6d4ddd622dba62b03200e4932e129c15db231a914597e63688125524d8d1f2b8"
+  },
+  "cacheSeam": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006-cache-seam.json",
+    "sha256": "905e8f544622bfe0584bc4318938d027c740886dfe3421cee3d235d9559f1afe"
+  },
+  "hashCostBefore": {
+    "refreshDeltaCallsPerReviewedBuild": 62618,
+    "hashedBytesPerRefreshDelta": 940114,
+    "estimatedHashedGiBPerReviewedBuild": 54.82515176013112,
+    "readsPerReviewedBuild": 814034
+  },
+  "after": {
+    "fullOverlayProofCallsPerProcess": 1,
+    "sourceOnlyCacheSeamActualCalls": 9
+  },
+  "finalCommonAdmitAndMainColdAssertPinsUnchanged": true,
+  "noPersistentCache": true,
+  "noCrossProcessCache": true,
+  "owners": 0,
+  "auth": 0,
+  "runtimeExecuted": false,
+  "familyAccepted": false
+}

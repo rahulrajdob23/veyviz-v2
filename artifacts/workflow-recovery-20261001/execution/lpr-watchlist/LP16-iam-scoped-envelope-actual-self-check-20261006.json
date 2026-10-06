@@ -1,0 +1,20 @@
+{
+  "completed": true,
+  "actualExportedFixtureEnvelopeInvoked": true,
+  "actualCompiledIamGuardInvoked": true,
+  "oldGenericSentinelRejected": true,
+  "scopedSentinelAccepted": true,
+  "missingScopedCredentialRejected": true,
+  "tenantActorAndBodyPreserved": true,
+  "humanCredentialUsed": false,
+  "credentialsPrinted": false,
+  "owners": 0,
+  "auth": 0,
+  "writes": 0,
+  "networkCalls": 0,
+  "sourcePins": {
+    "services/iam/src/internal-auth.ts": "a532322cadb5849c55fd657984081ded19cbf7bff7e5c0ba6bbf5a727c30a529",
+    "services/iam/dist/internal-auth.js": "d426c2094cdd9bcc81bef044aa8065df2aa0343f3285ccefe600a73ddf715583",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP16-iam-scoped-envelope-20261006.cjs": "2f42d123cd5f7d415576129c0b87066d9a5651a13bdf7997f91cb2ce178d3009"
+  }
+}

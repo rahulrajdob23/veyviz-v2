@@ -1,0 +1,20 @@
+{
+    "kind":  "signing-continuation-canonical-offline-check",
+    "passed":  true,
+    "originalSourceSha256":  "97d2abbd60e397a63b2fba33b69a8c8c8682f87e304e5dc45e92db3f284dcd5e",
+    "reconstructedSourceSha256":  "56d3184ba1766ea027a7dcbf2bb5583ee2238e484819f39f5c5a3556bf06202d",
+    "parserErrors":  0,
+    "exactHooks":  10,
+    "executedSigningPhaseRouting":  [
+                                        "Signing"
+                                    ],
+    "BuildsExcluded":  true,
+    "localWebCompileExcluded":  true,
+    "originalSourceRunIdGuardByteEquivalent":  true,
+    "continuationBeforeOriginalManifestGeneration":  true,
+    "RuntimeReadOnlySameEffective38":  true,
+    "productEdits":  0,
+    "cloudCalls":  0,
+    "storageMutations":  0,
+    "deploys":  0
+}

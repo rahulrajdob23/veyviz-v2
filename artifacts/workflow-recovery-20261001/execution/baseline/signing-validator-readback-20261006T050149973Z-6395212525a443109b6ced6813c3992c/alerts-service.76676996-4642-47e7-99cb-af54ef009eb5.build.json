@@ -1,0 +1,502 @@
+{
+    "createTime":  "2026-10-05T01:51:39.317649606Z",
+    "finishTime":  "2026-10-05T01:56:24.896526Z",
+    "id":  "76676996-4642-47e7-99cb-af54ef009eb5",
+    "logUrl":  "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/76676996-4642-47e7-99cb-af54ef009eb5?project=687844045024",
+    "name":  "projects/687844045024/locations/asia-south1/builds/76676996-4642-47e7-99cb-af54ef009eb5",
+    "options":  {
+                    "logging":  "CLOUD_LOGGING_ONLY",
+                    "pool":  {
+
+                             },
+                    "requestedVerifyOption":  "VERIFIED"
+                },
+    "projectId":  "veyviz-staging",
+    "queueTtl":  "3600s",
+    "results":  {
+                    "buildStepImages":  [
+                                            "sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+                                            "sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+                                            "sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+                                            "sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+                                            "sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+                                            "sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+                                            "sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+                                            "sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+                                            "sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+                                            "sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+                                            "sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+                                            "sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+                                            "sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+                                            "sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31"
+                                        ],
+                    "buildStepOutputs":  [
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             ""
+                                         ],
+                    "buildStepResults":  {
+                                             "cosign-attest-provenance":  {
+
+                                                                          },
+                                             "cosign-attest-sbom":  {
+
+                                                                    },
+                                             "cosign-sign":  {
+
+                                                             },
+                                             "cosign-verify":  {
+
+                                                               },
+                                             "cosign-verify-provenance-attestation":  {
+
+                                                                                      },
+                                             "cosign-verify-sbom-attestation":  {
+
+                                                                                },
+                                             "export-provenance-evidence":  {
+
+                                                                            },
+                                             "export-release-evidence":  {
+
+                                                                         },
+                                             "export-vulnerability-evidence":  {
+
+                                                                               },
+                                             "generate-image-sbom":  {
+
+                                                                     },
+                                             "generate-provenance-predicate":  {
+
+                                                                               },
+                                             "scan-image-vulnerabilities":  {
+
+                                                                            },
+                                             "validate-digest-ref":  {
+
+                                                                     },
+                                             "write-vulnerability-policy":  {
+
+                                                                            }
+                                         }
+                },
+    "serviceAccount":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+    "sourceProvenance":  {
+
+                         },
+    "startTime":  "2026-10-05T01:51:41.066572471Z",
+    "status":  "SUCCESS",
+    "steps":  [
+                  {
+                      "args":  [
+                                   "-ceu",
+                                   "case \"asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a\" in\n  *@sha256:*) ;;\n  *)\n    echo \"_IMAGE_REF must be an immutable image digest ref: image@sha256:\u003cdigest\u003e\" \u003e\u00262\n    exit 2\n    ;;\nesac\ncase \"gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing\" in\n  gcpkms://*) ;;\n  *)\n    echo \"_KMS_KEY_REF must be a cosign gcpkms:// key reference\" \u003e\u00262\n    exit 2\n    ;;\nesac\ntest \"b275164d7d41117ce8c6681eca31cb682ec16dee\" != \"REQUIRED_SOURCE_REVISION\"\ntest \"2729840d-d8e6-40f6-9de1-1eae1e064cd3\" != \"REQUIRED_ORIGIN_BUILD_ID\"\ntest \"sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39\" != \"REQUIRED_RELEASE_CONFIG_DIGEST\"\ntest \"veyviz-staging-release-evidence\" != \"REQUIRED_EVIDENCE_BUCKET\"\ntest \"release-evidence/customer-native-44d8dfb14df7-20261004-prep01/alerts-service\" != \"REQUIRED_EVIDENCE_PREFIX\"\ncase \"veyviz-staging-release-evidence\" in *[!a-z0-9._-]*|\u0027\u0027) exit 2 ;; esac\ncase \"release-evidence/customer-native-44d8dfb14df7-20261004-prep01/alerts-service\" in /*|*..*|\u0027\u0027) exit 2 ;; esac\ncase \"projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com\" in\n  projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;\n  *) echo \"release service account must belong to veyviz-staging\" \u003e\u00262; exit 2 ;;\nesac\ncase \"first-party\" in\n  first-party|mirrored-support) ;;\n  *) echo \"invalid _IMAGE_CLASSIFICATION\" \u003e\u00262; exit 2 ;;\nesac\n"
+                               ],
+                      "entrypoint":  "sh",
+                      "id":  "validate-digest-ref",
+                      "name":  "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+                      "pullTiming":  {
+                                         "endTime":  "2026-10-05T01:51:48.619631743Z",
+                                         "startTime":  "2026-10-05T01:51:41.914404428Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-10-05T01:51:49.329242908Z",
+                                     "startTime":  "2026-10-05T01:51:41.914404428Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a",
+                                   "-o",
+                                   "cyclonedx-json=/workspace/image-sbom.cdx.json"
+                               ],
+                      "env":  [
+                                  "HOME=/tmp",
+                                  "DOCKER_CONFIG=/builder/home/.docker"
+                              ],
+                      "id":  "generate-image-sbom",
+                      "name":  "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+                      "pullTiming":  {
+                                         "endTime":  "2026-10-05T01:51:55.652020820Z",
+                                         "startTime":  "2026-10-05T01:51:49.329550064Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-10-05T01:52:13.511539674Z",
+                                     "startTime":  "2026-10-05T01:51:49.329550064Z"
+                                 },
+                      "waitFor":  [
+                                      "validate-digest-ref"
+                                  ]
+                  },
+                  {
+                      "args":  [
+                                   "-e",
+                                   "const fs = require(\u0027node:fs\u0027);\nconst ACCEPTED = [\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-5cgq-3rg8-m6cv\",\"expires\":\"2026-11-03\",\"reason\":\"Go library vendored into the MongoDB image\u0027s bundled tools; only MongoDB can rebuild the published image. mongod itself is C++ and unaffected.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-89gr-r52h-f8rx\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image\u0027s bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-f5wc-c3c7-36mc\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image\u0027s bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-jppx-rxg9-jmrx\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image\u0027s bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-rm3j-f69w-wqmq\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image\u0027s bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-vgwf-h737-ff37\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image\u0027s bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-x527-x647-q7gg\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image\u0027s bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"stdlib\",\"vulnerability\":\"CVE-2025-68121\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the MongoDB image\u0027s bundled tools; fixed only by MongoDB recompiling.\"},\n  {\"image\":\"mongodb\",\"package\":\"stdlib\",\"vulnerability\":\"CVE-2026-27143\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the MongoDB image\u0027s bundled tools; fixed only by MongoDB recompiling.\"},\n  {\"image\":\"mongodb\",\"package\":\"stdlib\",\"vulnerability\":\"GO-2026-4337\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the MongoDB image\u0027s bundled tools; fixed only by MongoDB recompiling.\"},\n  {\"image\":\"kubectl\",\"package\":\"stdlib\",\"vulnerability\":\"CVE-2025-68121\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go. Runs as a one-shot in-cluster job with no untrusted input.\"},\n  {\"image\":\"kubectl\",\"package\":\"stdlib\",\"vulnerability\":\"CVE-2026-27143\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go.\"},\n  {\"image\":\"kubectl\",\"package\":\"stdlib\",\"vulnerability\":\"GO-2026-4337\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go.\"},\n  {\"image\":\"redis-publisher-gateway\",\"package\":\"zlib\",\"vulnerability\":\"CVE-2026-85091\",\"expires\":\"2026-10-03\",\"reason\":\"Current upstream Redis Alpine image carries this vendor zlib finding with no published fixed package. The gateway is a mirrored support image; replace this short acceptance when Redis publishes a fixed Alpine image.\"},\n  {\"image\":\"tailscale-operator\",\"package\":\"libcrypto3\",\"vulnerability\":\"CVE-2026-63073\",\"expires\":\"2026-10-03\",\"reason\":\"Current upstream Tailscale operator v1.102.4 still carries this Alpine OpenSSL finding. The image is mirrored support software; remove this short acceptance when Tailscale publishes a rebuilt image with libcrypto3 3.5.8-r0 or later.\"},\n  {\"image\":\"tailscale-operator\",\"package\":\"libssl3\",\"vulnerability\":\"CVE-2026-63073\",\"expires\":\"2026-10-03\",\"reason\":\"Current upstream Tailscale operator v1.102.4 still carries this Alpine OpenSSL finding. The image is mirrored support software; remove this short acceptance when Tailscale publishes a rebuilt image with libssl3 3.5.8-r0 or later.\"},\n  {\"image\":\"tailscale-operator\",\"package\":\"libcrypto3\",\"vulnerability\":\"CVE-2026-75803\",\"expires\":\"2026-10-03\",\"reason\":\"Current upstream Tailscale operator v1.102.4 still carries this Alpine OpenSSL finding. The image is mirrored support software; remove this short acceptance when Tailscale publishes a rebuilt image with libcrypto3 3.5.8-r0 or later.\"},\n  {\"image\":\"tailscale-operator\",\"package\":\"libssl3\",\"vulnerability\":\"CVE-2026-75803\",\"expires\":\"2026-10-03\",\"reason\":\"Current upstream Tailscale operator v1.102.4 still carries this Alpine OpenSSL finding. The image is mirrored support software; remove this short acceptance when Tailscale publishes a rebuilt image with libssl3 3.5.8-r0 or later.\"},\n  {\"image\":\"tailscale-proxy\",\"package\":\"libcrypto3\",\"vulnerability\":\"CVE-2026-63073\",\"expires\":\"2026-10-03\",\"reason\":\"Current upstream Tailscale proxy v1.102.4 still carries this Alpine OpenSSL finding. The image is mirrored support software; remove this short acceptance when Tailscale publishes a rebuilt image with libcrypto3 3.5.8-r0 or later.\"},\n  {\"image\":\"tailscale-proxy\",\"package\":\"libssl3\",\"vulnerability\":\"CVE-2026-63073\",\"expires\":\"2026-10-03\",\"reason\":\"Current upstream Tailscale proxy v1.102.4 still carries this Alpine OpenSSL finding. The image is mirrored support software; remove this short acceptance when Tailscale publishes a rebuilt image with libssl3 3.5.8-r0 or later.\"},\n  {\"image\":\"tailscale-proxy\",\"package\":\"libcrypto3\",\"vulnerability\":\"CVE-2026-75803\",\"expires\":\"2026-10-03\",\"reason\":\"Current upstream Tailscale proxy v1.102.4 still carries this Alpine OpenSSL finding. The image is mirrored support software; remove this short acceptance when Tailscale publishes a rebuilt image with libcrypto3 3.5.8-r0 or later.\"},\n  {\"image\":\"tailscale-proxy\",\"package\":\"libssl3\",\"vulnerability\":\"CVE-2026-75803\",\"expires\":\"2026-10-03\",\"reason\":\"Current upstream Tailscale proxy v1.102.4 still carries this Alpine OpenSSL finding. The image is mirrored support software; remove this short acceptance when Tailscale publishes a rebuilt image with libssl3 3.5.8-r0 or later.\"},\n  {\"image\":\"keycloak\",\"firstParty\":true,\"package\":\"bcprov-jdk18on\",\"vulnerability\":\"GHSA-574f-3g2m-x479\",\"expires\":\"2026-11-03\",\"reason\":\"The ONLY first-party acceptance, and it needs the firstParty opt-in below to apply at all. Our Dockerfile is FROM quay.io/keycloak/keycloak plus a COPY of themes - we do not build Keycloak or bundle Bouncy Castle, so this is a vendor-base flaw in an image we only add files to. No Keycloak release before 26.7 fixes it, and 26.7 was trialled on staging on 2026-08-05 and failed on a breaking hostname-admin config change. The fix is that upgrade, done properly, not a rebuild.\"},\n  {\"image\":\"keycloak\",\"firstParty\":true,\"package\":\"pcre2\",\"vulnerability\":\"CVE-2026-89161\",\"expires\":\"2026-10-03\",\"reason\":\"Keycloak 26.7.4 is a vendor-supplied immutable runtime image with no package manager, so the published pcre2 fix cannot be applied in the derived theme image. Rebuild immediately when the vendor publishes a base containing the fixed package; this short acceptance is limited to the vendor base and expires in 15 days.\"},\n  {\"image\":\"keycloak\",\"firstParty\":true,\"package\":\"pcre2-syntax\",\"vulnerability\":\"CVE-2026-89161\",\"expires\":\"2026-10-03\",\"reason\":\"Same immutable Keycloak vendor base finding reported on the pcre2-syntax subpackage; remove when the vendor image includes the fixed package.\"}\n  ,{\"image\":\"keycloak\",\"firstParty\":true,\"package\":\"pcre2\",\"vulnerability\":\"CVE-2026-86145\",\"expires\":\"2026-10-03\",\"reason\":\"Keycloak vendor base carries the same unfixed pcre2 package advisory; remove when the vendor publishes a fixed runtime image.\"}\n  ,{\"image\":\"keycloak\",\"firstParty\":true,\"package\":\"pcre2-syntax\",\"vulnerability\":\"CVE-2026-86145\",\"expires\":\"2026-10-03\",\"reason\":\"Keycloak vendor base carries the same unfixed pcre2-syntax advisory; remove when the vendor publishes a fixed runtime image.\"}\n  ,{\"image\":\"keycloak\",\"firstParty\":true,\"package\":\"netty-handler\",\"vulnerability\":\"GHSA-c4c3-7fpv-j4q5\",\"expires\":\"2026-10-03\",\"reason\":\"Keycloak 26.7.4 vendor runtime bundles netty-handler and is immutable; remove this short acceptance when Keycloak publishes a base with the fixed Netty version.\"}\n  ,{\"image\":\"keycloak\",\"firstParty\":true,\"package\":\"bcprov-jdk18on\",\"vulnerability\":\"GHSA-9pwp-9qqc-pr26\",\"expires\":\"2026-10-05\",\"reason\":\"Temporary staging rollout exception approved 2026-09-28 for this Keycloak vendor image only; remove when the vendor image includes bcprov-jdk18on 1.85 or later. This acceptance expires 2026-10-05.\"}\n];\nconst [classification, imageRef, out] = process.argv.slice(1);\n// A first-party image gets an acceptance ONLY when the entry opts in explicitly.\n// We build those, so the default has to stay empty; but Keycloak is a vendor\n// binary we add themes to, and refusing to name that honestly would just push\n// someone toward the blunter fix of turning the gate down for everything.\nconst applicable = ACCEPTED.filter(\n  (entry) =\u003e\n    imageRef.includes(\u0027/\u0027 + entry.image + \u0027@\u0027) \u0026\u0026\n    (classification === \u0027mirrored-support\u0027 ? !entry.firstParty : entry.firstParty === true),\n);\nconst expired = applicable.filter((entry) =\u003e entry.expires \u003c new Date().toISOString().slice(0, 10));\nif (expired.length \u003e 0) {\n  throw new Error(\n    \u0027vulnerability acceptances expired, review them instead of extending blindly: \u0027 +\n      expired.map((entry) =\u003e entry.image + \u0027 \u0027 + entry.vulnerability + \u0027 (\u0027 + entry.expires + \u0027)\u0027).join(\u0027, \u0027),\n  );\n}\nconst lines = [\u0027# generated by cloudbuild.sign-image.yaml\u0027, \u0027only-fixed: true\u0027];\nlines.push(applicable.length === 0 ? \u0027ignore: []\u0027 : \u0027ignore:\u0027);\nfor (const entry of applicable) {\n  lines.push(\u0027  - vulnerability: \u0027 + entry.vulnerability);\n  lines.push(\u0027    package:\u0027);\n  lines.push(\u0027      name: \u0027 + entry.package);\n}\nfs.writeFileSync(out, lines.join(\u0027\\n\u0027) + \u0027\\n\u0027, \u0027utf8\u0027);\nconsole.log(\n  \u0027vulnerability policy: classification=\u0027 + classification +\n    \u0027 only-fixed=true named-acceptances=\u0027 + applicable.length,\n);\n",
+                                   "first-party",
+                                   "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a",
+                                   "/workspace/grype-policy.yaml"
+                               ],
+                      "entrypoint":  "node",
+                      "id":  "write-vulnerability-policy",
+                      "name":  "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+                      "pullTiming":  {
+                                         "endTime":  "2026-10-05T01:51:49.332685045Z",
+                                         "startTime":  "2026-10-05T01:51:49.329507165Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-10-05T01:51:50.444531021Z",
+                                     "startTime":  "2026-10-05T01:51:49.329507165Z"
+                                 },
+                      "waitFor":  [
+                                      "validate-digest-ref"
+                                  ]
+                  },
+                  {
+                      "args":  [
+                                   "-c",
+                                   "/workspace/grype-policy.yaml",
+                                   "sbom:/workspace/image-sbom.cdx.json",
+                                   "--output",
+                                   "json",
+                                   "--file",
+                                   "/workspace/image-vulnerabilities.json",
+                                   "--fail-on",
+                                   "critical"
+                               ],
+                      "env":  [
+                                  "GRYPE_CHECK_FOR_APP_UPDATE=false"
+                              ],
+                      "id":  "scan-image-vulnerabilities",
+                      "name":  "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+                      "pullTiming":  {
+                                         "endTime":  "2026-10-05T01:52:18.164680501Z",
+                                         "startTime":  "2026-10-05T01:52:13.511720111Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-10-05T01:55:12.590196200Z",
+                                     "startTime":  "2026-10-05T01:52:13.511720111Z"
+                                 },
+                      "waitFor":  [
+                                      "generate-image-sbom",
+                                      "write-vulnerability-policy"
+                                  ]
+                  },
+                  {
+                      "args":  [
+                                   "-e",
+                                   "const fs = require(\u0027node:fs\u0027);\nconst [imageRef, out, project, region, sourceUri, sourceRevision, originBuildId,\n  classification, mirroredSource] = process.argv.slice(1);\nconst match = /^(.+)@sha256:([a-f0-9]{64})$/.exec(imageRef);\nif (!match) throw new Error(\u0027image ref must be immutable\u0027);\nconst materials = [{ uri: sourceUri, digest: { gitCommit: sourceRevision } },\n  { uri: match[1], digest: { sha256: match[2] } }];\nif (classification === \u0027mirrored-support\u0027 \u0026\u0026 mirroredSource !== \u0027NONE\u0027) {\n  const source = /^(.+)@sha256:([a-f0-9]{64})$/.exec(mirroredSource);\n  if (!source) throw new Error(\u0027mirrored source must be immutable\u0027);\n  materials.push({ uri: source[1], digest: { sha256: source[2] } });\n}\nconst predicate = {\n  builder: { id: `https://cloudbuild.googleapis.com/projects/${project}/locations/${region}` },\n  buildType: \u0027https://cloudbuild.googleapis.com/CloudBuild/v1\u0027,\n  invocation: {\n    configSource: { uri: sourceUri, digest: { gitCommit: sourceRevision },\n      entryPoint: \u0027cloudbuild.sign-image.yaml\u0027 },\n    parameters: { imageRef, classification, originBuildId, mirroredSource },\n    environment: { project, region, sourceRevision },\n  },\n  metadata: {\n    buildInvocationId: process.env.BUILD_ID,\n    buildStartedOn: new Date().toISOString(),\n    completeness: { parameters: true, environment: true, materials: true },\n    reproducible: false,\n  },\n  materials,\n};\nfs.writeFileSync(out, `${JSON.stringify(predicate, null, 2)}\\n`, \u0027utf8\u0027);\n",
+                                   "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a",
+                                   "/workspace/image-provenance.json",
+                                   "veyviz-staging",
+                                   "asia-south1",
+                                   "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+                                   "b275164d7d41117ce8c6681eca31cb682ec16dee",
+                                   "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+                                   "first-party",
+                                   "NONE"
+                               ],
+                      "entrypoint":  "node",
+                      "id":  "generate-provenance-predicate",
+                      "name":  "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+                      "pullTiming":  {
+                                         "endTime":  "2026-10-05T01:55:12.592143538Z",
+                                         "startTime":  "2026-10-05T01:55:12.590382651Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-10-05T01:55:13.332127893Z",
+                                     "startTime":  "2026-10-05T01:55:12.590382651Z"
+                                 },
+                      "waitFor":  [
+                                      "scan-image-vulnerabilities"
+                                  ]
+                  },
+                  {
+                      "args":  [
+                                   "sign",
+                                   "--yes",
+                                   "--key",
+                                   "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+                                   "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a"
+                               ],
+                      "env":  [
+                                  "HOME=/tmp",
+                                  "DOCKER_CONFIG=/builder/home/.docker"
+                              ],
+                      "id":  "cosign-sign",
+                      "name":  "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+                      "pullTiming":  {
+                                         "endTime":  "2026-10-05T01:55:28.152575798Z",
+                                         "startTime":  "2026-10-05T01:55:13.332307884Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-10-05T01:55:30.668468023Z",
+                                     "startTime":  "2026-10-05T01:55:13.332307884Z"
+                                 },
+                      "waitFor":  [
+                                      "generate-provenance-predicate"
+                                  ]
+                  },
+                  {
+                      "args":  [
+                                   "attest",
+                                   "--yes",
+                                   "--key",
+                                   "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+                                   "--predicate",
+                                   "/workspace/image-sbom.cdx.json",
+                                   "--type",
+                                   "cyclonedx",
+                                   "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a"
+                               ],
+                      "env":  [
+                                  "HOME=/tmp",
+                                  "DOCKER_CONFIG=/builder/home/.docker"
+                              ],
+                      "id":  "cosign-attest-sbom",
+                      "name":  "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+                      "pullTiming":  {
+                                         "endTime":  "2026-10-05T01:55:30.670544954Z",
+                                         "startTime":  "2026-10-05T01:55:30.668801056Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-10-05T01:55:33.612676853Z",
+                                     "startTime":  "2026-10-05T01:55:30.668801056Z"
+                                 },
+                      "waitFor":  [
+                                      "cosign-sign"
+                                  ]
+                  },
+                  {
+                      "args":  [
+                                   "attest",
+                                   "--yes",
+                                   "--key",
+                                   "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+                                   "--predicate",
+                                   "/workspace/image-provenance.json",
+                                   "--type",
+                                   "slsaprovenance",
+                                   "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a"
+                               ],
+                      "env":  [
+                                  "HOME=/tmp",
+                                  "DOCKER_CONFIG=/builder/home/.docker"
+                              ],
+                      "id":  "cosign-attest-provenance",
+                      "name":  "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+                      "pullTiming":  {
+                                         "endTime":  "2026-10-05T01:55:33.614746832Z",
+                                         "startTime":  "2026-10-05T01:55:33.612872642Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-10-05T01:55:35.808282116Z",
+                                     "startTime":  "2026-10-05T01:55:33.612872642Z"
+                                 },
+                      "waitFor":  [
+                                      "cosign-attest-sbom"
+                                  ]
+                  },
+                  {
+                      "args":  [
+                                   "storage",
+                                   "cp",
+                                   "/workspace/image-sbom.cdx.json",
+                                   "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/alerts-service/image-sbom.cdx.json",
+                                   "--if-generation-match=0"
+                               ],
+                      "entrypoint":  "gcloud",
+                      "id":  "export-release-evidence",
+                      "name":  "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+                      "pullTiming":  {
+                                         "endTime":  "2026-10-05T01:56:02.261078438Z",
+                                         "startTime":  "2026-10-05T01:55:35.808477862Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-10-05T01:56:09.954497293Z",
+                                     "startTime":  "2026-10-05T01:55:35.808477862Z"
+                                 },
+                      "waitFor":  [
+                                      "cosign-attest-provenance"
+                                  ]
+                  },
+                  {
+                      "args":  [
+                                   "storage",
+                                   "cp",
+                                   "/workspace/image-provenance.json",
+                                   "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/alerts-service/image-provenance.json",
+                                   "--if-generation-match=0"
+                               ],
+                      "entrypoint":  "gcloud",
+                      "id":  "export-provenance-evidence",
+                      "name":  "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+                      "pullTiming":  {
+                                         "endTime":  "2026-10-05T01:56:09.956144934Z",
+                                         "startTime":  "2026-10-05T01:56:09.954713728Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-10-05T01:56:17.357639591Z",
+                                     "startTime":  "2026-10-05T01:56:09.954713728Z"
+                                 },
+                      "waitFor":  [
+                                      "export-release-evidence"
+                                  ]
+                  },
+                  {
+                      "args":  [
+                                   "storage",
+                                   "cp",
+                                   "/workspace/image-vulnerabilities.json",
+                                   "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/alerts-service/image-vulnerabilities.json",
+                                   "--if-generation-match=0"
+                               ],
+                      "entrypoint":  "gcloud",
+                      "id":  "export-vulnerability-evidence",
+                      "name":  "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+                      "pullTiming":  {
+                                         "endTime":  "2026-10-05T01:56:17.360690470Z",
+                                         "startTime":  "2026-10-05T01:56:17.357865230Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-10-05T01:56:24.661560873Z",
+                                     "startTime":  "2026-10-05T01:56:17.357865230Z"
+                                 },
+                      "waitFor":  [
+                                      "export-provenance-evidence"
+                                  ]
+                  },
+                  {
+                      "args":  [
+                                   "verify",
+                                   "--key",
+                                   "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+                                   "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a"
+                               ],
+                      "env":  [
+                                  "HOME=/tmp",
+                                  "DOCKER_CONFIG=/builder/home/.docker"
+                              ],
+                      "id":  "cosign-verify",
+                      "name":  "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+                      "pullTiming":  {
+                                         "endTime":  "2026-10-05T01:55:35.810308106Z",
+                                         "startTime":  "2026-10-05T01:55:35.808588258Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-10-05T01:55:38.635506672Z",
+                                     "startTime":  "2026-10-05T01:55:35.808588258Z"
+                                 },
+                      "waitFor":  [
+                                      "cosign-attest-provenance"
+                                  ]
+                  },
+                  {
+                      "args":  [
+                                   "verify-attestation",
+                                   "--key",
+                                   "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+                                   "--type",
+                                   "cyclonedx",
+                                   "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a"
+                               ],
+                      "env":  [
+                                  "HOME=/tmp",
+                                  "DOCKER_CONFIG=/builder/home/.docker"
+                              ],
+                      "id":  "cosign-verify-sbom-attestation",
+                      "name":  "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+                      "pullTiming":  {
+                                         "endTime":  "2026-10-05T01:55:38.637917950Z",
+                                         "startTime":  "2026-10-05T01:55:38.635700747Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-10-05T01:55:40.396013816Z",
+                                     "startTime":  "2026-10-05T01:55:38.635700747Z"
+                                 },
+                      "waitFor":  [
+                                      "cosign-verify"
+                                  ]
+                  },
+                  {
+                      "args":  [
+                                   "verify-attestation",
+                                   "--key",
+                                   "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+                                   "--type",
+                                   "slsaprovenance",
+                                   "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a"
+                               ],
+                      "env":  [
+                                  "HOME=/tmp",
+                                  "DOCKER_CONFIG=/builder/home/.docker"
+                              ],
+                      "id":  "cosign-verify-provenance-attestation",
+                      "name":  "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+                      "pullTiming":  {
+                                         "endTime":  "2026-10-05T01:55:40.397832276Z",
+                                         "startTime":  "2026-10-05T01:55:40.396234697Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-10-05T01:55:42.266944038Z",
+                                     "startTime":  "2026-10-05T01:55:40.396234697Z"
+                                 },
+                      "waitFor":  [
+                                      "cosign-verify-sbom-attestation"
+                                  ]
+                  }
+              ],
+    "substitutions":  {
+                          "_CLOUD_SDK_IMAGE":  "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+                          "_COSIGN_IMAGE":  "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+                          "_EVIDENCE_BUCKET":  "veyviz-staging-release-evidence",
+                          "_EVIDENCE_PREFIX":  "release-evidence/customer-native-44d8dfb14df7-20261004-prep01/alerts-service",
+                          "_GRYPE_IMAGE":  "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+                          "_IMAGE_CLASSIFICATION":  "first-party",
+                          "_IMAGE_REF":  "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a",
+                          "_KMS_KEY_REF":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+                          "_MIRRORED_SOURCE":  "NONE",
+                          "_NODE_IMAGE":  "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+                          "_ORIGIN_BUILD_ID":  "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+                          "_PROVENANCE_PREDICATE":  "/workspace/image-provenance.json",
+                          "_RELEASE_CONFIG_DIGEST":  "sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39",
+                          "_RELEASE_SERVICE_ACCOUNT":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+                          "_SBOM_PREDICATE":  "/workspace/image-sbom.cdx.json",
+                          "_SOURCE_REVISION":  "b275164d7d41117ce8c6681eca31cb682ec16dee",
+                          "_SOURCE_URI":  "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+                          "_SYFT_IMAGE":  "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+                          "_VULNERABILITY_POLICY":  "/workspace/grype-policy.yaml",
+                          "_VULNERABILITY_REPORT":  "/workspace/image-vulnerabilities.json"
+                      },
+    "timeout":  "3600s",
+    "timing":  {
+                   "BUILD":  {
+                                 "endTime":  "2026-10-05T01:56:24.661820694Z",
+                                 "startTime":  "2026-10-05T01:51:41.262988592Z"
+                             }
+               }
+}

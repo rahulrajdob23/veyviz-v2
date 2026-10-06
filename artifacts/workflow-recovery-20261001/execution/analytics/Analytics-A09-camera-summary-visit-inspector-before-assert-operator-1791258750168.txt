@@ -1,0 +1,187 @@
+Alert Notifications
+Watchlist
+Analytics
+LPR
+Recordings
+Forensics
+Site Topology
+System Settings
+Sign out
+Dashboard
+All sites
+English
+C
+
+Current tenant policy inventory: 4
+
+VISITS IN SELECTED TIME RANGE
+2
+All matches for the selected camera (if set); excludes plate search, policy and page filters.
+MONITORED VISITS ON THIS PAGE
+0
+ALLOWED VISITS ON THIS PAGE
+0
+RESTRICTED VISITS ON THIS PAGE
+0
+Active policies on this page: 0
+OPEN VISITS ON THIS PAGE
+2
+Exited on this page: 0 • Avg dwell in range 0m
+All
+Monitored
+Allowed
+Restricted
+No special policy
+Refresh
+Filters
+Export
+View
+LPR visit ledger
+
+Entry evidence leads by default. Exit evidence, recordings, and passenger logs stay attached to the same vehicle visit.
+
+Page 1 of 1
+#	EVIDENCE	
+Plate
+	
+Status
+	
+Camera
+	
+Entry
+	
+Exit
+	
+Duration
+	PASSENGERS	ACTIONS
+1	
+No image
+	
+GOLD1234
+vehicle / 0%
+	
+Unknown
+Unconfigured
+Open
+	
+analytics-golden-26ad8a14-camera-one
+--
+	
+Oct 5, 2026, 5:07 PM
+Capture direction: Unknown
+	
+--
+Exit pending
+	
+Unavailable
+	
+--
+	
+
+2	
+No image
+	
+GOLD1234
+vehicle / 0%
+	
+Unknown
+Unconfigured
+Open
+	
+analytics-golden-26ad8a14-camera-one
+--
+	
+Oct 5, 2026, 5:07 PM
+Capture direction: Unknown
+	
+--
+Exit pending
+	
+Unavailable
+	
+--
+	
+ROWS
+20
+Previous
+Next
+Refreshing visit details...Refresh visit
+Visit inspector
+
+Review evidence, confirm the session state, play back any recording the AI provided, and add operator-side visit details for passenger record keeping.
+
+GOLD1234
+analytics-golden-26ad8a14-camera-one
+Unknown
+Unconfigured
+Open
+SESSION STATE
+Open
+ENTRY
+Oct 5, 2026, 5:07 PM
+EXIT
+--
+DURATION
+Unavailable
+EVIDENCE TRAIL
+Entry snapshot: Evidence is not available
+Exit snapshot: Evidence is not available
+Recording: Evidence is not available
+Evidence is restricted for your role
+ACTIONS
+VEHICLE POLICY
+Alert on Detection
+Allow Entry
+Restrict Entry
+Configure policy
+ESCALATION
+Flag to authorities
+VISIT RECORD
+Add visit log
+VISIT DECISION
+Resolved
+Denied entry
+Authorized once
+Authorized by manager
+False read
+Escalated
+Resolved
+DECISION HISTORY
+Resolved
+Controlled native owner input
+Oct 5, 2026, 5:08 PM
+--
+Resolved
+Controlled native owner input
+Oct 5, 2026, 5:07 PM
+--
+Escalated
+Controlled native owner input
+Escalation accepted by Alerts; notification delivery is not yet verified.
+Oct 5, 2026, 5:07 PM
+--
+False read
+Controlled native owner input
+Oct 5, 2026, 5:07 PM
+--
+Authorized by manager
+Controlled native owner input
+Oct 5, 2026, 5:07 PM
+--
+Authorized once
+Controlled native owner input
+Oct 5, 2026, 5:07 PM
+--
+Denied entry
+Controlled native owner input
+Oct 5, 2026, 5:07 PM
+--
+View live
+SNAPSHOTS
+No snapshots were attached to this visit session yet.
+RECORDINGS
+No recording was attached to this vehicle visit.
+PASSENGER AND VISIT DETAILS
+Add visit log
+Evidence is restricted for your role
+Close

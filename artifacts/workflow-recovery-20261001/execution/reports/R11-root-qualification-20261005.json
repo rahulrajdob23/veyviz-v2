@@ -1,0 +1,469 @@
+{
+  "family": "R11",
+  "qualified": true,
+  "at": "2026-10-05T15:23:23.928Z",
+  "sourceCommit": "f9a4c75787188da33fb32c012a7eed80cc393eea",
+  "receipts": {
+    "R11-native-shadow-switch-main-20261005-01.json": {
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R11-native-shadow-switch-main-20261005-01.json",
+      "sha256": "58483d4304b375cf4f522c412b9fb81aa0f10f1b87d32d7d615a8484567500a8"
+    },
+    "R11-native-shadow-switch-cold-20261005-01.json": {
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R11-native-shadow-switch-cold-20261005-01.json",
+      "sha256": "7a6b5b13de0954aaaef9a59182c1b17086d628fe85a0e97bb495a9f5d1cbaf8a"
+    },
+    "R10-late-tail-main-343d94ca-3a6c-4695-b677-0d06248a8214.json": {
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R10-late-tail-main-343d94ca-3a6c-4695-b677-0d06248a8214.json",
+      "sha256": "0ae0dadd9004ed70e110902ec2e6aa1f77ee7629cdae5b6fa24a677c26d7aa7d"
+    },
+    "R11-native-shadow-switch-main-20261005-01.monitor.json": {
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R11-native-shadow-switch-main-20261005-01.monitor.json",
+      "sha256": "edd9cf054bb523b28c9f1daac79de8273f6f1f2a990258547b8f0727c1b4cd07"
+    },
+    "R11-native-shadow-switch-cold-20261005-01.monitor.json": {
+      "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R11-native-shadow-switch-cold-20261005-01.monitor.json",
+      "sha256": "cb04f0caa237f6fcfae875b5b4ec00ec05b7879f27ef9bf02e7a6b74b8cec880"
+    }
+  },
+  "attribution": [
+    {
+      "metric": "total",
+      "scope": {
+        "tenantId": "tenant-a",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a",
+          "local-a"
+        ],
+        "timezone": "UTC",
+        "from": 1783641600000,
+        "to": 1790899200000
+      },
+      "equal": true,
+      "rollbackEqual": true,
+      "cause": "Equal scoped native results",
+      "inputDifference": {
+        "eventId": "R10-late-343d94ca-3a6c-4695-b677-0d06248a8214",
+        "incidentId": "3fdae752-d860-4b08-a28b-5aeaa8965819",
+        "occurredAt": 1783684860000,
+        "cameraId": "resource-a",
+        "siteId": "site-a",
+        "floorId": "floor-a",
+        "type": "synthetic_crowd",
+        "category": "operational"
+      }
+    },
+    {
+      "metric": "detectionTotal",
+      "scope": {
+        "tenantId": "tenant-a",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a",
+          "local-a"
+        ],
+        "timezone": "UTC",
+        "from": 1783641600000,
+        "to": 1790899200000
+      },
+      "equal": false,
+      "rollbackEqual": true,
+      "cause": "Identified v2-only late source event R10-late-343d94ca-3a6c-4695-b677-0d06248a8214; each source matches its separate raw native oracle",
+      "inputDifference": {
+        "eventId": "R10-late-343d94ca-3a6c-4695-b677-0d06248a8214",
+        "incidentId": "3fdae752-d860-4b08-a28b-5aeaa8965819",
+        "occurredAt": 1783684860000,
+        "cameraId": "resource-a",
+        "siteId": "site-a",
+        "floorId": "floor-a",
+        "type": "synthetic_crowd",
+        "category": "operational"
+      }
+    },
+    {
+      "metric": "hourly",
+      "scope": {
+        "tenantId": "tenant-a",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a",
+          "local-a"
+        ],
+        "timezone": "UTC",
+        "from": 1783641600000,
+        "to": 1790899200000
+      },
+      "equal": false,
+      "rollbackEqual": true,
+      "cause": "Identified v2-only late source event R10-late-343d94ca-3a6c-4695-b677-0d06248a8214; each source matches its separate raw native oracle",
+      "inputDifference": {
+        "eventId": "R10-late-343d94ca-3a6c-4695-b677-0d06248a8214",
+        "incidentId": "3fdae752-d860-4b08-a28b-5aeaa8965819",
+        "occurredAt": 1783684860000,
+        "cameraId": "resource-a",
+        "siteId": "site-a",
+        "floorId": "floor-a",
+        "type": "synthetic_crowd",
+        "category": "operational"
+      }
+    },
+    {
+      "metric": "daily",
+      "scope": {
+        "tenantId": "tenant-a",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a",
+          "local-a"
+        ],
+        "timezone": "UTC",
+        "from": 1783641600000,
+        "to": 1790899200000
+      },
+      "equal": false,
+      "rollbackEqual": true,
+      "cause": "Identified v2-only late source event R10-late-343d94ca-3a6c-4695-b677-0d06248a8214; each source matches its separate raw native oracle",
+      "inputDifference": {
+        "eventId": "R10-late-343d94ca-3a6c-4695-b677-0d06248a8214",
+        "incidentId": "3fdae752-d860-4b08-a28b-5aeaa8965819",
+        "occurredAt": 1783684860000,
+        "cameraId": "resource-a",
+        "siteId": "site-a",
+        "floorId": "floor-a",
+        "type": "synthetic_crowd",
+        "category": "operational"
+      }
+    },
+    {
+      "metric": "byFloor",
+      "scope": {
+        "tenantId": "tenant-a",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a",
+          "local-a"
+        ],
+        "timezone": "UTC",
+        "from": 1783641600000,
+        "to": 1790899200000
+      },
+      "equal": true,
+      "rollbackEqual": true,
+      "cause": "Equal scoped native results",
+      "inputDifference": {
+        "eventId": "R10-late-343d94ca-3a6c-4695-b677-0d06248a8214",
+        "incidentId": "3fdae752-d860-4b08-a28b-5aeaa8965819",
+        "occurredAt": 1783684860000,
+        "cameraId": "resource-a",
+        "siteId": "site-a",
+        "floorId": "floor-a",
+        "type": "synthetic_crowd",
+        "category": "operational"
+      }
+    },
+    {
+      "metric": "byZone",
+      "scope": {
+        "tenantId": "tenant-a",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a",
+          "local-a"
+        ],
+        "timezone": "UTC",
+        "from": 1783641600000,
+        "to": 1790899200000
+      },
+      "equal": true,
+      "rollbackEqual": true,
+      "cause": "Equal scoped native results",
+      "inputDifference": {
+        "eventId": "R10-late-343d94ca-3a6c-4695-b677-0d06248a8214",
+        "incidentId": "3fdae752-d860-4b08-a28b-5aeaa8965819",
+        "occurredAt": 1783684860000,
+        "cameraId": "resource-a",
+        "siteId": "site-a",
+        "floorId": "floor-a",
+        "type": "synthetic_crowd",
+        "category": "operational"
+      }
+    },
+    {
+      "metric": "byCategory",
+      "scope": {
+        "tenantId": "tenant-a",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a",
+          "local-a"
+        ],
+        "timezone": "UTC",
+        "from": 1783641600000,
+        "to": 1790899200000
+      },
+      "equal": true,
+      "rollbackEqual": true,
+      "cause": "Equal scoped native results",
+      "inputDifference": {
+        "eventId": "R10-late-343d94ca-3a6c-4695-b677-0d06248a8214",
+        "incidentId": "3fdae752-d860-4b08-a28b-5aeaa8965819",
+        "occurredAt": 1783684860000,
+        "cameraId": "resource-a",
+        "siteId": "site-a",
+        "floorId": "floor-a",
+        "type": "synthetic_crowd",
+        "category": "operational"
+      }
+    },
+    {
+      "metric": "byType",
+      "scope": {
+        "tenantId": "tenant-a",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a",
+          "local-a"
+        ],
+        "timezone": "UTC",
+        "from": 1783641600000,
+        "to": 1790899200000
+      },
+      "equal": true,
+      "rollbackEqual": true,
+      "cause": "Equal scoped native results",
+      "inputDifference": {
+        "eventId": "R10-late-343d94ca-3a6c-4695-b677-0d06248a8214",
+        "incidentId": "3fdae752-d860-4b08-a28b-5aeaa8965819",
+        "occurredAt": 1783684860000,
+        "cameraId": "resource-a",
+        "siteId": "site-a",
+        "floorId": "floor-a",
+        "type": "synthetic_crowd",
+        "category": "operational"
+      }
+    },
+    {
+      "metric": "total",
+      "scope": {
+        "tenantId": "tenant-a",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a",
+          "local-a"
+        ],
+        "timezone": "UTC",
+        "from": 1783641600000,
+        "to": 1783728000000
+      },
+      "equal": true,
+      "rollbackEqual": true,
+      "cause": "Equal scoped native results",
+      "inputDifference": {
+        "eventId": "R10-late-343d94ca-3a6c-4695-b677-0d06248a8214",
+        "incidentId": "3fdae752-d860-4b08-a28b-5aeaa8965819",
+        "occurredAt": 1783684860000,
+        "cameraId": "resource-a",
+        "siteId": "site-a",
+        "floorId": "floor-a",
+        "type": "synthetic_crowd",
+        "category": "operational"
+      }
+    },
+    {
+      "metric": "detectionTotal",
+      "scope": {
+        "tenantId": "tenant-a",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a",
+          "local-a"
+        ],
+        "timezone": "UTC",
+        "from": 1783641600000,
+        "to": 1783728000000
+      },
+      "equal": false,
+      "rollbackEqual": true,
+      "cause": "Identified v2-only late source event R10-late-343d94ca-3a6c-4695-b677-0d06248a8214; each source matches its separate raw native oracle",
+      "inputDifference": {
+        "eventId": "R10-late-343d94ca-3a6c-4695-b677-0d06248a8214",
+        "incidentId": "3fdae752-d860-4b08-a28b-5aeaa8965819",
+        "occurredAt": 1783684860000,
+        "cameraId": "resource-a",
+        "siteId": "site-a",
+        "floorId": "floor-a",
+        "type": "synthetic_crowd",
+        "category": "operational"
+      }
+    },
+    {
+      "metric": "hourly",
+      "scope": {
+        "tenantId": "tenant-a",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a",
+          "local-a"
+        ],
+        "timezone": "UTC",
+        "from": 1783641600000,
+        "to": 1783728000000
+      },
+      "equal": false,
+      "rollbackEqual": true,
+      "cause": "Identified v2-only late source event R10-late-343d94ca-3a6c-4695-b677-0d06248a8214; each source matches its separate raw native oracle",
+      "inputDifference": {
+        "eventId": "R10-late-343d94ca-3a6c-4695-b677-0d06248a8214",
+        "incidentId": "3fdae752-d860-4b08-a28b-5aeaa8965819",
+        "occurredAt": 1783684860000,
+        "cameraId": "resource-a",
+        "siteId": "site-a",
+        "floorId": "floor-a",
+        "type": "synthetic_crowd",
+        "category": "operational"
+      }
+    },
+    {
+      "metric": "daily",
+      "scope": {
+        "tenantId": "tenant-a",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a",
+          "local-a"
+        ],
+        "timezone": "UTC",
+        "from": 1783641600000,
+        "to": 1783728000000
+      },
+      "equal": false,
+      "rollbackEqual": true,
+      "cause": "Identified v2-only late source event R10-late-343d94ca-3a6c-4695-b677-0d06248a8214; each source matches its separate raw native oracle",
+      "inputDifference": {
+        "eventId": "R10-late-343d94ca-3a6c-4695-b677-0d06248a8214",
+        "incidentId": "3fdae752-d860-4b08-a28b-5aeaa8965819",
+        "occurredAt": 1783684860000,
+        "cameraId": "resource-a",
+        "siteId": "site-a",
+        "floorId": "floor-a",
+        "type": "synthetic_crowd",
+        "category": "operational"
+      }
+    },
+    {
+      "metric": "byFloor",
+      "scope": {
+        "tenantId": "tenant-a",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a",
+          "local-a"
+        ],
+        "timezone": "UTC",
+        "from": 1783641600000,
+        "to": 1783728000000
+      },
+      "equal": true,
+      "rollbackEqual": true,
+      "cause": "Equal scoped native results",
+      "inputDifference": {
+        "eventId": "R10-late-343d94ca-3a6c-4695-b677-0d06248a8214",
+        "incidentId": "3fdae752-d860-4b08-a28b-5aeaa8965819",
+        "occurredAt": 1783684860000,
+        "cameraId": "resource-a",
+        "siteId": "site-a",
+        "floorId": "floor-a",
+        "type": "synthetic_crowd",
+        "category": "operational"
+      }
+    },
+    {
+      "metric": "byZone",
+      "scope": {
+        "tenantId": "tenant-a",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a",
+          "local-a"
+        ],
+        "timezone": "UTC",
+        "from": 1783641600000,
+        "to": 1783728000000
+      },
+      "equal": true,
+      "rollbackEqual": true,
+      "cause": "Equal scoped native results",
+      "inputDifference": {
+        "eventId": "R10-late-343d94ca-3a6c-4695-b677-0d06248a8214",
+        "incidentId": "3fdae752-d860-4b08-a28b-5aeaa8965819",
+        "occurredAt": 1783684860000,
+        "cameraId": "resource-a",
+        "siteId": "site-a",
+        "floorId": "floor-a",
+        "type": "synthetic_crowd",
+        "category": "operational"
+      }
+    },
+    {
+      "metric": "byCategory",
+      "scope": {
+        "tenantId": "tenant-a",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a",
+          "local-a"
+        ],
+        "timezone": "UTC",
+        "from": 1783641600000,
+        "to": 1783728000000
+      },
+      "equal": true,
+      "rollbackEqual": true,
+      "cause": "Equal scoped native results",
+      "inputDifference": {
+        "eventId": "R10-late-343d94ca-3a6c-4695-b677-0d06248a8214",
+        "incidentId": "3fdae752-d860-4b08-a28b-5aeaa8965819",
+        "occurredAt": 1783684860000,
+        "cameraId": "resource-a",
+        "siteId": "site-a",
+        "floorId": "floor-a",
+        "type": "synthetic_crowd",
+        "category": "operational"
+      }
+    },
+    {
+      "metric": "byType",
+      "scope": {
+        "tenantId": "tenant-a",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a",
+          "local-a"
+        ],
+        "timezone": "UTC",
+        "from": 1783641600000,
+        "to": 1783728000000
+      },
+      "equal": true,
+      "rollbackEqual": true,
+      "cause": "Equal scoped native results",
+      "inputDifference": {
+        "eventId": "R10-late-343d94ca-3a6c-4695-b677-0d06248a8214",
+        "incidentId": "3fdae752-d860-4b08-a28b-5aeaa8965819",
+        "occurredAt": 1783684860000,
+        "cameraId": "resource-a",
+        "siteId": "site-a",
+        "floorId": "floor-a",
+        "type": "synthetic_crowd",
+        "category": "operational"
+      }
+    }
+  ],
+  "qualification": "Actual implemented incident-family shadow/owner/legacy selection and rollback; eight metrics/two scopes, raw owner-specific oracles, main and independent cold, originals unchanged. Differences are identified source coverage, not an approved semantic-equivalence claim.",
+  "limitations": [
+    "No equal coverage or comparable revision basis claimed; native sourceAudit truthfully refuses comparison",
+    "Gauge and recording coverage owners are explicitly unaffected by incident source mode",
+    "Native output contract qualified; this row does not require a new rendered Web/PDF workflow",
+    "Controlled retained source fixtures and internal native TCP leaf; no human OIDC/device/deployment claim"
+  ]
+}

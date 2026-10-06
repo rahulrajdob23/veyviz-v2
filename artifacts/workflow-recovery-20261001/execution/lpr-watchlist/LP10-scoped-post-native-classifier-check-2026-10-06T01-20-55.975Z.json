@@ -1,0 +1,75 @@
+{
+  "kind": "LP10-pure-current-native-classifier-regression",
+  "at": "2026-10-06T01:20:55.973Z",
+  "sourceSHA256": "558eddbf86a009c50e9eee0a0b82031462ffb1c9eebf9e007589129645ea3383",
+  "compiledSHA256": "34623570e7c586335acaadc59e9f3021a7354c710c4bb6c08ec940bd4b16b1f3",
+  "results": [
+    {
+      "method": "POST",
+      "route": "/api/lpr/visit-sessions/session-a/decision",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "method": "POST",
+      "route": "/api/lpr/visit-sessions/session-a/visitor-log",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "method": "POST",
+      "route": "/api/lpr/visit-sessions/session-a/authority-flag",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "method": "POST",
+      "route": "/api/lpr/visit-sessions/session-a/decision/extra",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "method": "POST",
+      "route": "/api/lpr/visit-sessions/session-a/rebuild",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "method": "POST",
+      "route": "/api/lpr/recognitions",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "method": "POST",
+      "route": "/api/lpr/vehicle-policies",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "method": "POST",
+      "route": "/api/lpr/purposes",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "method": "PUT",
+      "route": "/api/lpr/visit-sessions/session-a/decision",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "authenticationFlows": 0,
+  "ownerReadsWrites": 0,
+  "nativeRuntimeQualification": false
+}

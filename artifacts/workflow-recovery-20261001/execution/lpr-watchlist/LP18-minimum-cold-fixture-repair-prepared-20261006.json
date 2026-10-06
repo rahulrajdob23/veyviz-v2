@@ -1,0 +1,55 @@
+{
+  "kind": "LP18-minimum-coldSuffix-branch-and-exact-native-fixture-inverse-source",
+  "completed": true,
+  "deferredUntilRootClosed17": true,
+  "all268PriorPinsMustRemain": true,
+  "onlyFourNewRuntimeHelpers": true,
+  "helpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail18-media-20261006.cjs",
+      "sha256": "66b2c6e32a30ff2e91cfdfeeaa7503432b50dcac2a1d5079c988f72db5820b1a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail18-main-20261006.cjs",
+      "sha256": "1a8dd449110d488c0e1cded895813a9702e81bd41deb967e82c9613be2e461d8"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail18-private-launch-20261006.cjs",
+      "sha256": "34f8a6c23b1ee8e8741ec28303857da33aea09b5b42600fc71ccf6a9dd2be292"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail18-descriptor-contract-20261006.cjs",
+      "sha256": "ed09604d2c6d0345f0b0639754918f6a230fec84726fa019156388bbcde3b3c0"
+    }
+  ],
+  "productSourceChanges": 0,
+  "actualDeniedMissingOracleUnchanged": true,
+  "retainedLP15ActualCold": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-cold-2026-10-06T07-47-55.455Z.json",
+    "sha256": "66ec382f58c31fa71e8ea65c73404d6fb8089ac064b924777831555928bea724"
+  },
+  "requiresRootClosed17": true,
+  "readinessReplayed": false,
+  "runtimeExecuted": false,
+  "owners": 0,
+  "auth": 0,
+  "familyAccepted": false,
+  "preexecutionAdmissionVersion": 2,
+  "preexecutionMechanicalDelta": {
+    "preimages": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP18-preexecution-checkpoint-metadata-repair-20261006/preimages.json",
+      "sha256": "579f6d5cf9ba18b97f243ca9d6588ab1ff23f334612936b6dd9aa9e0a1cc1d20"
+    },
+    "actualBootstrapContractCheck": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP18-preexecution-checkpoint-metadata-repair-20261006/actual-bootstrap-contract-check.json",
+      "sha256": "242e7d0c78f2c578c9446915bba41c3d970e75b82962e1a1bf61f5d4f10aa426"
+    },
+    "onlyChangedRuntimeHelper": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail18-descriptor-contract-20261006.cjs",
+      "sha256": "ed09604d2c6d0345f0b0639754918f6a230fec84726fa019156388bbcde3b3c0"
+    },
+    "fourHelperPathsUnchanged": true,
+    "all268PriorPinsUnchanged": true,
+    "actualSourceOraclesUnchanged": true
+  }
+}
