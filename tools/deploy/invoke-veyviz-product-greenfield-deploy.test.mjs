@@ -3037,6 +3037,22 @@ $failure=$null;try { ${source.slice(argsStart, argsEnd)} ${source.slice(stateSta
   }
 });
 
+test('ordinary signing packets permit absent retirement history under native StrictMode', () => {
+  const result = spawnSync('powershell', ['-NoProfile', '-Command', `
+$ErrorActionPreference='Stop';Set-StrictMode -Version 2.0
+$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors)
+$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -CEQ 'Get-SigningContinuationRetiredSubmission')
+Set-Item -LiteralPath Function:Get-SigningContinuationRetiredSubmission -Value $fn[0].Body.GetScriptBlock()
+$ordinary='{"schema":1,"jobs":[],"effectiveRecords":[]}'|ConvertFrom-Json
+if($null -ne (Get-SigningContinuationRetiredSubmission $ordinary ([pscustomobject]@{id='native-original'}))){throw 'ordinary job classified retired'}
+$ordinary|Add-Member retiredSubmissions @()
+if($null -ne (Get-SigningContinuationRetiredSubmission $ordinary ([pscustomobject]@{id='native-original'}))){throw 'empty retirement history classified retired'}
+'accepted'
+`], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), 'accepted');
+});
+
 test('retired signing failures require exact custody and never provide effective coverage or retry', () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'veyviz-retired-signing-'));
   const fixturePath = path.join(directory, 'fixture.json');

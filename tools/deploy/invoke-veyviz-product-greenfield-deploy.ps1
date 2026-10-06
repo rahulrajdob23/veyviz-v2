@@ -2210,7 +2210,9 @@ function Assert-SigningContinuationBatch {
 }
 function Get-SigningContinuationRetiredSubmission {
   param($Continuation, $Job)
-  $matches = @($Continuation.retiredSubmissions | Where-Object { $_.id -ceq $Job.id })
+  $history = $Continuation.PSObject.Properties['retiredSubmissions']
+  if (-not $history) { return $null }
+  $matches = @($history.Value | Where-Object { $_.id -ceq $Job.id })
   if (-not $matches.Count) { return $null }
   if ($matches.Count -ne 1) { throw 'Duplicate retired signing submission.' }
   $retired = $matches[0]
