@@ -1,0 +1,3 @@
+{"type":"c04_supervision_requested","pid":17524,"parentPid":31720,"ownersStarted":0,"humanCodeFlows":0}
+[Nest] 17524  - 05/10/2026, 8:58:59 pm   ERROR [WatchlistStore] Failed to connect to Redis for watchlist storage. Watchlist service will fail to start.
+[Nest] 17524  - 05/10/2026, 8:58:59 pm   ERROR [WatchlistStore] Error: EBUSY: resource busy or locked, open 'E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\lpr-watchlist\C04-ed921b8f-fresh-delivery-tail-20261005.runner.stdout.log'

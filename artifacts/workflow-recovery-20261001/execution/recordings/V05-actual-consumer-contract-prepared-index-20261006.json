@@ -1,0 +1,92 @@
+{
+  "kind": "V05-actual-consumer-contract-preparation-only",
+  "at": "2026-10-06T01:41:20.319Z",
+  "familyAccepted": false,
+  "runtimeStarted": false,
+  "rootFinalFreeze": "HELD pending one root Web focus build and complete fresh attach graph/cold input",
+  "literalMatrix": {
+    "sequence": "Signed access expires before open and mid-play -> owner refresh; revoked permission",
+    "oracle": "Expiry can refresh via media owner; denial cannot bypass through cached/new URL; no raw storage path in UI/log/export",
+    "ledgerStatus": "Not run"
+  },
+  "reviewLineage": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-visit-post-root-reviewed-delta-20261006.json",
+    "sha256": "b4ca42c1f00381b88b427ee0e43d08c134a1b1a8cc6c19e294760850215fd290"
+  },
+  "retained": {
+    "nativePositivePreauth": {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-candidate-positive-preauth-b1094c96-5ee0-419e-9732-588a9e648e14.json",
+      "sha256": "b1fd35eac54a6befdb8f929194a1986c3269a8eca8ef7fe9b150aed7896e04f3",
+      "completed": true,
+      "authFlows": 0,
+      "securityWrites": 0,
+      "securityCASPassed": true,
+      "resourcesClosed": true,
+      "qualification": "Historical actual native dependencies only; stale source/build/security envelope not admitted as current runtime"
+    },
+    "w06": {
+      "rootQualification": {
+        "path": "artifacts/workflow-recovery-20261001/execution/baseline/W06-final-independent-verification.json",
+        "sha256": "91a32ecb8655382bd3ea834f3a5c34812b778392fd26a4b3890341c737f30736"
+      },
+      "mainAndCold": [
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-05T08-55-33.262Z.json",
+          "sha256": "9496b3f3dd35ed49a2cfa7c08041cb40559681e757a7a9535f6beb0dd02ff514"
+        },
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-cold-2026-10-05T08-55-31.208Z.json",
+          "sha256": "18eddeec5f2e7806c29e1e9ae5e98a3c9899d0d409abba204446ef8ed5ded9bb"
+        }
+      ],
+      "clipSha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "explicitSeekSeconds": 5,
+      "qualification": "Actual genuine human callbacks, opaque private Web recording route and retained decoded same-ID MP4; no V05 expiry/revocation promotion"
+    }
+  },
+  "preparedHelpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-actual-consumer-contract-tail-20261006.cjs",
+      "sha256": "8ae79fa870e70c73b5cef03100bc3885fa3867a6953ca37914f2f71a871df992"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-actual-consumer-contract-cold-20261006.cjs",
+      "sha256": "11775128a2e649dd34adef12e489c766804ba6e6cf728863763d52da5e2dc648"
+    }
+  ],
+  "checks": [
+    {
+      "passed": true,
+      "rootFinalFreezeHeld": true,
+      "nativeConstructors": true,
+      "boundedUpstreamAdaptation": true,
+      "rangeAssertions": 4,
+      "ownersStarted": 0,
+      "authFlows": 0,
+      "securityWrites": 0,
+      "familyAccepted": false
+    },
+    {
+      "passed": true,
+      "originalColdFrozen": true,
+      "rootFinalFreezeHeld": true,
+      "ownersStarted": 0,
+      "authFlows": 0,
+      "effectsReplayed": 0,
+      "familyAccepted": false
+    }
+  ],
+  "exactNativeInputs": [
+    "Root final frozen source/build scope, this pair of helper pins, fresh current permission SHA and monitored exclusive lease",
+    "Native owned recordingReader/media + IAM models/rpc + current Gateway resolver and same-URL Web/auth Redis15 composition",
+    "Two separate genuine independent operator/viewer callback browser contexts/JWKS tokens, private encrypted callback references; do not revoke baseline held sessions",
+    "Independent child private stdin: exact frozen scope reference, observed storageStates/bearers, source/clone whole graphs, restored permission list, audit prefix and main proof"
+  ],
+  "uncovered": [
+    "No new actual SDK expiry/renew/revoked issuance run",
+    "No new actual Web/mobile session expiry or grant/SID revocation run/cold readback",
+    "Actual installed Veyviz physical app playback and cold denial need connected authorized device; ADB was empty, phone Chrome is excluded",
+    "Full product UI/log/export non-disclosure remains to be observed in actual root runtime; helper only prepares byte/DOM/log assertions"
+  ],
+  "readyColdCommand": "rtk proxy node --max-old-space-size=128 artifacts/workflow-recovery-20261001/execution/recordings/V05-actual-consumer-contract-cold-20261006.cjs --cold (root supplies private stdin after actual main)"
+}

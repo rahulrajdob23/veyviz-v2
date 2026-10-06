@@ -1,0 +1,32 @@
+diff --git a/services/forensics/src/services/forensics.store.ts b/services/forensics/src/services/forensics.store.ts
+--- a/services/forensics/src/services/forensics.store.ts
++++ b/services/forensics/src/services/forensics.store.ts
+@@ -1,5 +1,6 @@
+ import { ConflictException, Injectable } from '@nestjs/common';
+ import { randomUUID } from 'node:crypto';
++import { isDeepStrictEqual } from 'node:util';
+ import type { PoolClient } from 'pg';
+ import {
+   buildForensicsCallbackDedupeKey,
+@@ -252,15 +253,18 @@
+         return null;
+       }
+ 
+-      const mutation = mutator(cloneSearch(current));
++      const baseline = ForensicsSearchRecordSchema.parse(cloneSearch(current));
++      const mutation = mutator(cloneSearch(baseline));
+       if (options?.skipIfNull && mutation == null) return current;
+-      const updated = ForensicsSearchRecordSchema.parse(mutation ?? current);
++      const updated = ForensicsSearchRecordSchema.parse(mutation ?? baseline);
+       let callbackEventId: string | undefined;
+       if (options?.callbackEvent) {
+         callbackEventId = await this.insertCallbackEventTx(client, tenantId, options.callbackEvent);
+       }
+ 
+-      await this.saveSearchTx(client, updated);
++      if (!isDeepStrictEqual(updated, baseline)) {
++        await this.saveSearchTx(client, updated);
++      }
+ 
+       if (callbackEventId) {
+         await this.markCallbackEventProcessedTx(client, tenantId, callbackEventId);

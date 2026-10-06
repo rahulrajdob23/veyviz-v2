@@ -1,0 +1,8 @@
+ForEach-Object : You cannot call a method on a null-valued expression.
+At E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\lpr-watchlist\W06-business-owned-monitor.p
+s1:38 char:121
++ ... $taskLive | ForEach-Object{$taskStats=Get-Process -Id $_.ProcessId -E ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [ForEach-Object], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull,Microsoft.PowerShell.Commands.ForEachObjectCommand
+ 

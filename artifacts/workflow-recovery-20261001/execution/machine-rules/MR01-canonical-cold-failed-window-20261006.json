@@ -1,0 +1,48 @@
+{
+  "family": "MR01",
+  "mode": "independent-cold-readback",
+  "at": "2026-10-05T19:27:13.269Z",
+  "completed": false,
+  "checks": [
+    {
+      "name": "exact_main_source_and_compiled_custody",
+      "passed": true,
+      "details": {
+        "pairs": 289
+      }
+    },
+    {
+      "name": "same_persisted_native_projection_rules_and_bindings",
+      "passed": true
+    }
+  ],
+  "cases": [],
+  "mutations": 0,
+  "ingressRequests": 0,
+  "newGrants": 0,
+  "limits": [
+    "Fresh process native internal Alerts owner API reads of SAME main IDs; no new machine intake or human-session claim."
+  ],
+  "mainCompleted": false,
+  "mainError": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "Expected values to be strictly equal:\n\n3 !== 2\n",
+    "firstLine": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:"
+  },
+  "canonicalIncidentOracleMatched": false,
+  "mainReceipt": "artifacts/workflow-recovery-20261001/execution/machine-rules/MR01-canonical-addon-main-2026-10-05T19-24-47.835Z-2148bf54-9072-40d1-84ec-b4a8b5c394da.json",
+  "mainSHA": "f130952f105ccfcd71adf24ee9151b0f3db65a0f071fb452d8873c8a10ef2a92",
+  "cloneDB": "workflow_mr01_authority_clone_83a142579968472e9a2bebdfd2b79ad1",
+  "tenantId": "applying-01e1801c",
+  "mongoBeforeSHA": "9ba0b31c6166827789a045e3afd27573e156a29346a64b6d461e53f5273d0bdb",
+  "ports": {
+    "topology": 62839,
+    "alerts": 62840
+  },
+  "error": {
+    "message": "Internal server error"
+  },
+  "resourcesClosed": true,
+  "helperSHA": "353dc382160d9a982488e306737f470e14aab70670c6837dc58488d951faa6b3"
+}

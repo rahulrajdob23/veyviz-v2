@@ -1,0 +1,140 @@
+﻿{
+    "mode":  "business",
+    "nativeExit":  0,
+    "signal":  null,
+    "abortReason":  null,
+    "error":  null,
+    "identityEstablished":  true,
+    "rootIdentity":  {
+                         "creationDate":  "2026-10-05T17:10:49.1737850Z",
+                         "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-runner.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-report-four-camera-cold-child-20261005.json cf885d0ba66c8ee24b6236022819beaf0adcf169b21ecdaa74701d7ffa9f9991 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-report-four-camera-cold-20261005",
+                         "pid":  20676,
+                         "name":  "node.exe",
+                         "parentPid":  21256
+                     },
+    "owned":  [
+                  {
+                      "creationDate":  "2026-10-05T17:10:49.1737850Z",
+                      "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-runner.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-report-four-camera-cold-child-20261005.json cf885d0ba66c8ee24b6236022819beaf0adcf169b21ecdaa74701d7ffa9f9991 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-report-four-camera-cold-20261005",
+                      "pid":  20676,
+                      "name":  "node.exe",
+                      "parentPid":  21256
+                  }
+              ],
+    "samples":  [
+                    {
+                        "at":  "2026-10-05T17:10:50.4814266Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  86.74,
+                                          "pid":  20676,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              20676
+                                          ],
+                        "elapsedSeconds":  0.59,
+                        "hostFreeMiB":  3055,
+                        "aggregateNodeMiB":  86.74
+                    },
+                    {
+                        "at":  "2026-10-05T17:10:53.0531396Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  223.91,
+                                          "pid":  20676,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              20676
+                                          ],
+                        "elapsedSeconds":  3.17,
+                        "hostFreeMiB":  2841,
+                        "aggregateNodeMiB":  223.91
+                    },
+                    {
+                        "at":  "2026-10-05T17:10:55.6075579Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  258.86,
+                                          "pid":  20676,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              20676
+                                          ],
+                        "elapsedSeconds":  5.73,
+                        "hostFreeMiB":  2893,
+                        "aggregateNodeMiB":  258.86
+                    },
+                    {
+                        "at":  "2026-10-05T17:10:58.1676403Z",
+                        "nodes":  [
+
+                                  ],
+                        "liveOwnedPids":  [
+                                              null
+                                          ],
+                        "elapsedSeconds":  8.28,
+                        "hostFreeMiB":  3171,
+                        "aggregateNodeMiB":  0
+                    }
+                ],
+    "killedOwned":  [
+
+                    ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "closed":  true,
+    "peakNodeRssMiB":  259,
+    "peakAggregateNodeRssMiB":  259,
+    "freeze":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-report-four-camera-cold-child-20261005.json",
+    "freezeSHA":  "cf885d0ba66c8ee24b6236022819beaf0adcf169b21ecdaa74701d7ffa9f9991",
+    "wrapperSHA":  "869774353717f5333a69c0a5e777c9f323cf0afa6a98128caed0bd6d296fc56f",
+    "monitorSHA":  "6d88849d4313a72f1026ef65d0c5d7ba2baa03481d76ae45cc0fc618bb08c65c",
+    "request":  {
+                    "mode":  "business",
+                    "pid":  20676,
+                    "parentPid":  21256,
+                    "nonce":  "a12c1d45-dfeb-45f1-b73f-66989862becc",
+                    "freezePath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-report-four-camera-cold-child-20261005.json",
+                    "freezeSHA":  "cf885d0ba66c8ee24b6236022819beaf0adcf169b21ecdaa74701d7ffa9f9991",
+                    "wrapperSHA":  "869774353717f5333a69c0a5e777c9f323cf0afa6a98128caed0bd6d296fc56f",
+                    "stdinTTY":  true,
+                    "streams":  {
+                                    "runnerStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-report-four-camera-cold-20261005.runner.stdout.log",
+                                    "runnerStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-report-four-camera-cold-20261005.runner.stderr.log"
+                                }
+                },
+    "runnerSummary":  {
+                          "type":  "c04_native_final",
+                          "completed":  true,
+                          "nativeExit":  0,
+                          "resourcesClosed":  true,
+                          "familyAccepted":  true,
+                          "codeFlows":  0,
+                          "newIamGrants":  0,
+                          "newSecurityIdentities":  0,
+                          "signingKeys":  0,
+                          "status":  "passed"
+                      },
+    "monitorStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-report-four-camera-cold-20261005.monitor.stdout.log",
+    "monitorStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-report-four-camera-cold-20261005.monitor.stderr.log",
+    "bounds":  {
+                   "hostConsecutiveSamples":  2,
+                   "aggregateNodeRssMaximumMiB":  1536,
+                   "eachNodeRssMaximumMiB":  850,
+                   "sampleSeconds":  2,
+                   "maximumSeconds":  600,
+                   "hostAbortMiB":  512,
+                   "heapMiB":  512,
+                   "coldHeapMiB":  512,
+                   "vmMinimumMiB":  null,
+                   "hostMinimumMiB":  1800
+               },
+    "passed":  true
+}

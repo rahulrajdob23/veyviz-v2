@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "nativeOwnersStarted": 0,
+  "businessWrites": 0,
+  "runtimeLaunch": false,
+  "mainCompile": true,
+  "coldCompile": true,
+  "wrongIDRejected": true,
+  "eventCap2Rejected": true,
+  "dryRunFalseRejected": true,
+  "missingKeyRejected": true,
+  "noOldReplayOrRetry": true,
+  "predelivery": {
+    "nativeSubmission": "simulated",
+    "providerFetches": 0,
+    "keyKind": "explicit_nonsecret_process_only_test_value",
+    "dryRun": true,
+    "businessWrites": 0
+  }
+}

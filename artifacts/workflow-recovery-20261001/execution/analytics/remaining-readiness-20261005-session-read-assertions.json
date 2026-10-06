@@ -1,0 +1,41 @@
+{
+  "kind": "bounded-post-A02-genuine-session-read-assertions",
+  "candidate": "f9a4c75787188da33fb32c012a7eed80cc393eea",
+  "webBuildId": "o1V4QCdKM3Oo6qxPLWgyH",
+  "executed": false,
+  "additionalFlows": 0,
+  "writes": 0,
+  "familyPromotion": false,
+  "custody": "Only an observed, live A02 principal/context may execute reads; native createdAt/lastSeenAt idle bound applies before every continuation. The unchanged approved runner completes main/cold and cleanup first.",
+  "A03": {
+    "reuse": "Analytics-A02-ready-connected-browser-20261005.cjs independentO3 and genuine row locator",
+    "cameraOpen": "page.getByRole('row').filter({hasText: nativeCamera.name ?? nativeCamera.id}); expect count 1, visible, then click",
+    "pane": "page.locator('div.fixed.inset-y-0.z-50')",
+    "metric": "pane.getByTestId('camera-measurement-'+perimeterId); direct reading and native source timestamp; unit from independentO3",
+    "queries": ["sites", "agents", "cameras", "analytics/perimeters?agentId=<observed-floor-id>", "analytics/camera-analytics/<observed-camera-id>", "analytics/operator-facts?siteId=<observed-site-id>"],
+    "remaining": "camera/floor/site/All-sites exact membership per metric, current geometry/custom type/disabled-camera exclusions and independent cold"
+  },
+  "A07": {
+    "queries": ["analytics/camera-analytics/<observed-camera-id>", "analytics/operator-facts?siteId=<observed-site-id>"],
+    "selectors": ["area-fact-<scope-id>-value", "camera-measurement-<perimeter-id>", "camera-direct-reading"],
+    "assertions": ["null with unavailable reason is distinct from explicit value 0", "observedAt/data-through retained across actual page reload", "native widget isStale follows current time minus observed source timestamp"],
+    "remaining": "Actual stop/reconnect and missing-source transitions require their finite effects; do not invoke runRecovery writes under the read tail"
+  },
+  "DA06": {
+    "queries": ["alerts with exact observed scope/time/filter query", "alerts/<observed-public-id>"],
+    "row": "page.getByTestId('alert-row-'+publicId)",
+    "assertions": ["exact selected publicId retained after catch-up", "one visible row per publicId", "reconcile owner count and membership against identical scope/event interval"],
+    "remaining": "No new detection, socket disconnect/reconnect or filter mutation is executed by these read assertions"
+  },
+  "D21": {
+    "route": "/en/admin/tools/drawing",
+    "queries": ["topology/cameras/<observed-registry-id>/calibration"],
+    "selectors": ["drawing-rule-set-editor", "drawing-chain-status", "measurement-readiness-review", "drawing-interaction-canvas"],
+    "assertions": ["draft geometry/rules and current selection retained independently from published and last application receipt", "latest readiness alone does not establish applied revision"],
+    "remaining": "Publish/delayed actual apply/partial reject/corrected publish/stale ACK and cold require separate finite effects; no fabricated ACK"
+  },
+  "A09": {
+    "reuse": "Analytics-LPR-scoped-read-tail-20261005.cjs only when genuine current principals have actual permitted owner routes",
+    "remaining": "Original screens/Analytics/Reports exact period facts plus unavailable/partial states; missing Forensics process key is not replaced or generated"
+  }
+}

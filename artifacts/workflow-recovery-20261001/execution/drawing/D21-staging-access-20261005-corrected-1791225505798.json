@@ -1,0 +1,256 @@
+{
+  "checkedAt": "2026-10-05T18:38:25.798Z",
+  "target": "https://staging.veyviz.com",
+  "correctedAttempt": true,
+  "signInAttempts": 1,
+  "complete": false,
+  "acceptancePromotion": false,
+  "businessWrites": 0,
+  "securityWrites": 0,
+  "externalMessages": 0,
+  "stages": [
+    "browser-launch",
+    "sign-in-discovery",
+    "sign-in-submit",
+    "signed-session-read",
+    "iam-read",
+    "permitted-camera-read",
+    "drawing-navigation",
+    "drawing-observation",
+    "drawing-camera-observation"
+  ],
+  "requests": [
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/api/auth/session",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "POST",
+      "path": "/api/auth/discovery",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/api/auth/csrf",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "POST",
+      "path": "/api/auth/signin/keycloak",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/api/auth/callback/keycloak",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/api/auth/session",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "via": "authenticated-context",
+      "method": "GET",
+      "path": "/api/auth/session",
+      "status": 200
+    },
+    {
+      "via": "authenticated-context",
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "POST",
+      "path": "/api/auth/discovery",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "POST",
+      "path": "/api/auth/discovery",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/dashboard/snapshot",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/alerts/stats",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/alerts/stats",
+      "status": 200
+    },
+    {
+      "via": "authenticated-context",
+      "method": "GET",
+      "path": "/web-api/live/cameras",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/alerts/stats",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/api/auth/session",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "POST",
+      "path": "/api/auth/discovery",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/alert-types",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/live/cameras",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 200
+    },
+    {
+      "via": "browser",
+      "method": "GET",
+      "path": "/web-api/live/cameras",
+      "status": 200
+    }
+  ],
+  "blockedNonGet": [
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket"
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/live/sd-demand-leases"
+    }
+  ],
+  "checks": {
+    "session": {
+      "signedUserPresent": true,
+      "signedAdmin": true,
+      "tenantPresent": true,
+      "authMode": "oidc",
+      "sessionErrorPresent": false
+    },
+    "iam": {
+      "principalType": "user",
+      "iamAdmin": true,
+      "directPolygonWrite": true,
+      "scopedPolygonWrite": false
+    },
+    "requiredAdminAndDirectPolygonWrite": true,
+    "permittedCameraCount": 14,
+    "drawingNavigationStatus": 200,
+    "drawingPageVisible": true,
+    "cameraOptionCount": 14,
+    "drawingCanvasVisible": true,
+    "readinessVisible": true,
+    "readOnlyAccessPassed": true
+  },
+  "finalStage": "drawing-camera-observation"
+}
