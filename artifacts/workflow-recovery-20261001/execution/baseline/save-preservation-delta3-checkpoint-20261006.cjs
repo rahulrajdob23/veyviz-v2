@@ -1,17 +1,17 @@
 'use strict';
-// Third delta saver: current9c receipt mtime; exact two reviewed Alerts sources, unchanged scanner/temp-index/CAS mechanics.
+// Incremental saver: current72192 receipt mtime; Alerts sources already preserved, unchanged scanner/temp-index/CAS mechanics.
 // --contract-check is effect-free. Only explicit --save writes Git objects/ref.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'), assert = require('node:assert/strict'), { execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '../../../..'), execution = 'artifacts/workflow-recovery-20261001/execution', baseline = execution + '/baseline';
-const prior = '9c3a1d8002054d97e54f7d5d103eb46119c57773', ref = 'refs/heads/codex/acceptance-evidence-checkpoint-20261005', releaseRef = 'refs/heads/codex/release-v2';
-const receiptPath = baseline + '/preservation-delta-checkpoint-1791302601780-receipt.json', receiptSHA = 'd78495d557b66bac1484f63ef9733a3e265df1c694ebf69960b34230bb57122b';
+const prior = '72192ed009ae412ba77260b5fc1cd5ba7db659f4', ref = 'refs/heads/codex/acceptance-evidence-checkpoint-20261005', releaseRef = 'refs/heads/codex/release-v2';
+const receiptPath = baseline + '/preservation-delta-checkpoint-1791311413691-receipt.json', receiptSHA = 'dac7bb08f655e6a07de50c1112eca01340b698ae2af3cfc274f93d3cf48a4c58';
 const historicalReceiptPath = baseline + '/preservation-checkpoint-20261006-receipt.json', historicalReceiptSHA = 'e48199cbd749b94f381c0b373b051c2361ce2739b73424c443fa215ba4778a34';
 const expectedReleaseSHA = '63631d78a443d0ef49cd56ebf4ac57ac1864edaf';
 const held = new Set([
   execution + '/dashboard-alerts/DA06-clone-copy-2026-10-05T20-13-21.316Z.json', execution + '/dashboard-alerts/DA06-clone-copy.cjs',
   execution + '/drawing/editor-browser-after.json', execution + '/drawing/editor-browser-full.json', execution + '/drawing/editor-browser-rerun.log', execution + '/drawing/history-pointer-after.json'
 ]);
-const reviewedSources = new Map([['services/alerts/src/app.service.ts', '30f895741e3c536a418b3dd35883ae7b735dace6403153c3cf42b2931adbc0d6'], ['services/alerts/src/app.service.alert-list.spec.ts', 'b36f45b364fedb17acd5bbc0e0da6e92e6f62e0fbd235c15f212b5dfa290a968']]);
+const reviewedSources = new Map();
 const skipDirs = new Set(['node_modules', '.git', '.next', '.cache', '.pnpm-store', '.archex', '.tokensave', 'dependency-workspace', 'e2e-db-mongo']);
 const allowed = /\.(?:md|json|cjs|mjs|js|ts|tsx|ps1|psm1|yaml|yml|sql|html|css|py|csv|txt|diff|patch|log|xml|png|jpe?g|webp|mp4)$/i;
 const sensitive = /\.(?:key|pem|dpapi|pfx|p12|rdb|bson|db|sqlite|zip)$/i, media = /\.(?:png|jpe?g|webp|mp4)$/i;
@@ -45,12 +45,12 @@ function historicalHeld(receipt) { assert.deepEqual(new Set(receipt.scannerHeld.
 function assertHeldAbsent(treeRows) { assert.equal(treeRows, '', 'six historical private files must be absent independently of current scanner findings'); }
 function contractCheck() {
   historicalHeld({ scannerHeld: [...held].map(path => ({ path })) }); assert.throws(() => historicalHeld({ scannerHeld: [] })); assertHeldAbsent(''); assert.throws(() => assertHeldAbsent('unexpected-private-tree-entry'));
-  assert.equal(prior, '9c3a1d8002054d97e54f7d5d103eb46119c57773'); assert.equal(expectedReleaseSHA, '63631d78a443d0ef49cd56ebf4ac57ac1864edaf');
+  assert.equal(prior, '72192ed009ae412ba77260b5fc1cd5ba7db659f4'); assert.equal(expectedReleaseSHA, '63631d78a443d0ef49cd56ebf4ac57ac1864edaf');
   for (const file of held) assert(!eligible(file, 1, true)); assert(!eligible(execution + '/lane/current.worker-state.json', 1, true)); assert(!eligible(execution + '/lane/current_worker_state.log', 1, true));
   for (const file of [execution + '/permissions/P02-active.state.json', execution + '/lane/worker-state/data.json', execution + '/lane/run-worker-state/identity.json', execution + '/lane/identity.dpapi']) assert(!eligible(file, 1, false));
   assert(eligible(execution + '/permissions/P02-closed.json', 1, true));
   assert(eligible('context/CURRENT_TASK.md', 1, false)); assert(!eligible('services/iam/src/domain/iam.service.ts', 1, false));
-  for (const file of reviewedSources.keys()) assert(eligible(file, 1, false)); assert.equal(reviewedSources.size, 2);
+  for (const file of reviewedSources.keys()) assert(eligible(file, 1, false)); assert.equal(reviewedSources.size, 0);
   for (const file of ['services/alerts/dist/app.service.js', 'services/alerts/src/other.ts', 'services/alerts/package.json']) assert(!eligible(file, 1, true));
   assert(eligible(baseline + '/retained35-sign02-root.log', 1, true));
   assert(!eligible(execution + '/lane/oversized.json', 10 * 1024 * 1024 + 1, false));

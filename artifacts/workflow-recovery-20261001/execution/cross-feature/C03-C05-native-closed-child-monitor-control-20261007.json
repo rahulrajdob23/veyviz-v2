@@ -1,0 +1,21 @@
+﻿{
+    "owners":  0,
+    "creationTimeMismatchRejected":  true,
+    "passed":  true,
+    "liveCurrentPid":  34412,
+    "runtimeGraph":  0,
+    "auth":  0,
+    "pressureThresholdsExact":  true,
+    "kind":  "C03-C05-native-closed-child-monitor-control",
+    "nativeExit":  0,
+    "at":  "2026-10-06T18:41:26.9915955Z",
+    "familyAccepted":  false,
+    "liveCurrentRssMiB":  94.96,
+    "newClosedChildMetricAbsent":  true,
+    "oldHeldProcessStartTimeFailed":  false,
+    "child":  {
+                  "pid":  34432,
+                  "nativeExit":  0,
+                  "absent":  true
+              }
+}

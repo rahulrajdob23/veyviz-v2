@@ -1,0 +1,39 @@
+{
+  "kind": "root-reviewed-narrow-native-runtime-candidate",
+  "at": "2026-10-06T18:56:17.895Z",
+  "rootReviewed": true,
+  "target": "veyviz-staging",
+  "reviewCommit": "408a9e7e5438659ce523bf2bd36a9282a5ebc191",
+  "privateEvidence": [
+    {
+      "path": "C:/secure/acceptance-native-runtime-gc-20261006/runtime-custody.json",
+      "sha256": "f6bbaa4f368afea6e670273a9d211a021e38cf59e902edc6190a638a7ebc507d"
+    },
+    {
+      "path": "C:/secure/acceptance-native-runtime-gc-20261006/native-runtime-ready-receipt.json",
+      "sha256": "e6e35a2be8a6b3b02bb2670631e04732fe961fd1b183d48698442cb56daa6467"
+    },
+    {
+      "path": "C:/secure/acceptance-native-runtime-gc-20261006/render-comparison.json",
+      "sha256": "62e6e2a887cc5d820dd4ff452ee1fc03029e3bf0569572d3e175899e5518140d"
+    }
+  ],
+  "nativeCheckerExit": 0,
+  "resourceScope": {
+    "selectedDeploymentCount": 4,
+    "expectedChangedResources": 10,
+    "legacyBootstrapJobsRemoved": 4,
+    "tenantScopedReconcileJobsAdded": 1,
+    "MongoTURNTailscalePreserved": true,
+    "unmodifiedBootstrapSupportResources": 3
+  },
+  "deployed": false,
+  "remainingGates": [
+    "effective38 native signing admission",
+    "genuine merged-executor configuration binding",
+    "canonical Terraform and digest admission",
+    "fresh live custody and native server render",
+    "post-rollout auth/native app and workflow checks"
+  ],
+  "familyAccepted": false
+}

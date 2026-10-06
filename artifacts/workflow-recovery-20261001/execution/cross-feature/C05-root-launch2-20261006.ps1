@@ -1,8 +1,9 @@
-param([string]$DescriptorSHA256,[switch]$PreparationCheck)
+param([string]$DescriptorSHA256,[switch]$PreparationCheck,[string]$DescriptorPath)
 $ErrorActionPreference='Stop'
 function Get-W06SHA([string]$Path){$taskStream=[IO.File]::OpenRead($Path);$taskSHA=[Security.Cryptography.SHA256]::Create();try{return ([BitConverter]::ToString($taskSHA.ComputeHash($taskStream))).Replace('-','').ToLowerInvariant()}finally{$taskStream.Dispose();$taskSHA.Dispose()}}
 $taskRoot='E:\vw\veyviz-mobile-app-v2'
 $taskDescriptor=Join-Path $PSScriptRoot 'C05-root-descriptor-actual02-20261006.json'
+if($DescriptorPath){$taskDescriptor=[IO.Path]::GetFullPath($DescriptorPath);if([IO.Path]::GetDirectoryName($taskDescriptor) -cne $PSScriptRoot){throw 'C_descriptor_must_remain_in_cross_feature_workspace'}}
 $taskMonitor=Join-Path $PSScriptRoot 'C03-C05-root-owned-monitor-20261006.ps1'
 $taskWrapper=Join-Path $PSScriptRoot 'C03-C05-root-wrapper-20261006.cjs'
 if($PreparationCheck){$taskErrors=$null;$taskTokens=$null;[void][Management.Automation.Language.Parser]::ParseFile($PSCommandPath,[ref]$taskTokens,[ref]$taskErrors);if($taskErrors.Count){throw 'C_launcher_parser_error'};@{preparationOnly=$true;parserErrors=0;runtimeLaunches=0} | ConvertTo-Json -Compress;exit 0}

@@ -1,0 +1,44 @@
+{
+  "kind": "C03-C05-current-source-admission-actual-control",
+  "at": "2026-10-06T18:45:40.905Z",
+  "nativeExit": 0,
+  "actualWrapperDescriptorAdmission": true,
+  "actualMainAdmit": true,
+  "effectivePins": 1420,
+  "descriptorPins": 1421,
+  "mainWholeBusinessEffectsCleanupBytesExact": true,
+  "coldWholeOwnerUIByteOracleExact": true,
+  "opaqueHandoffEffectsUnchanged": true,
+  "nativePowerShellParserFiles": 3,
+  "parserErrors": 0,
+  "monitorNativeControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-closed-child-monitor-control-20261007.json",
+    "sha256": "50ec2ed5c595506c7564166b60fa29f899f10b39d23376838603f176f6241745"
+  },
+  "admission": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-current-reviewed-admission-20261007.json",
+    "sha256": "c60e3abf0814460ecc60cd709b6de5d314225bb867bbe1d6e0668a419924a441"
+  },
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C05-root-descriptor-actual03-20261007.json",
+    "sha256": "269dbc354f316d9917d9d05bc39b3844511379615eec715a52d9d9f1672f369a"
+  },
+  "launcher": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C05-root-launch3-20261007.command.ps1",
+    "sha256": "eff024b93784ead0a903c39280b2a652688618809e59fbb045d1a1e703d33e08"
+  },
+  "originalFreeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-source-freeze-20261006.json",
+    "sha256": "200312d5bc8ee9275cda221798880484e4aefe00ba65bbbd085ee505726bf37b"
+  },
+  "completeC12DescriptorUnchanged": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-descriptor-actual12-20261006.json",
+    "sha256": "98ae434a5065ed8046e59e798d230ec78f3372fd219bdef9ea6b5c5aa7fbdb92"
+  },
+  "ForensicsReviewTestAndNativeBuildRefsSHAExact": true,
+  "reviewedProductOverlays": 13,
+  "owners": 0,
+  "auth": 0,
+  "runtime": 0,
+  "familyAccepted": false
+}

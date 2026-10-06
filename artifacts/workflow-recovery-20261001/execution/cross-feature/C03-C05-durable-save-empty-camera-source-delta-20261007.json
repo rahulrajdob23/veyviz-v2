@@ -1,0 +1,119 @@
+{
+  "kind": "C03-C05-durable-save-empty-camera-source-only-delta",
+  "at": "2026-10-06T18:35:35.281Z",
+  "sourceControl": {
+    "passed": true,
+    "parsersPassed": true,
+    "reverseReplacementAllOtherBytesExact": true,
+    "mainSaveForwardedToGraph": true,
+    "graphSaveForwardedToExistingNativeMQTT": true,
+    "saveRequiredBeforeGraphEffects": true,
+    "nativeMQTTDurablePreSubscribeFlushAlreadyImplemented": true,
+    "callbackWiringProofLayer": "parsed exact call sites and byte-exact mechanical replacements; no runtime callback invocation claimed",
+    "nativeAbsentDraftContractMatched": true
+  },
+  "changes": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-main-20261006.cjs",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-durable-save-empty-camera-preimages-20261007/C03-C05-native-main-20261006.cjs",
+        "sha256": "8cfbce342a61393662c05d6127831488517311167cbd70ebdf6c43f2ee67f79f"
+      },
+      "afterSha256": "098c9ead460e944a04f3bf7b67c7a4a1f332bf110772cb057e3340047a83adfa",
+      "originalFreezeSha256": "8cfbce342a61393662c05d6127831488517311167cbd70ebdf6c43f2ee67f79f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-graph-20261006.cjs",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-durable-save-empty-camera-preimages-20261007/C03-C05-native-graph-20261006.cjs",
+        "sha256": "c6fa3e89a9bc7afafb6df454bc46e8b6c51eb718922beebc8129734fa67d4237"
+      },
+      "afterSha256": "619be9ef065daee77d6f66f5e7f5b6eb1973a265e7e263d82d7b52ce5647bf17",
+      "originalFreezeSha256": "4261ef25f236be8a790ad2cb329e3c83e74f79b7b4fba87eeb1583ebc1917b7e"
+    }
+  ],
+  "effectsUnchanged": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-effects-20261006.cjs",
+    "sha256": "999ac6044ab09c08ebb1e6dc0b8dcb2a140f4499355807a15e028b6abcc04376"
+  },
+  "existingMQTTUnchanged": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-mqtt-20261006.cjs",
+    "sha256": "c2bc5392d4d895a4f70da3296b789f03bdc697d7e38745b4e749706421e49e6b"
+  },
+  "nativeDrawingContract": {
+    "path": "services/topology/src/services/camera-calibrations.service.ts",
+    "sha256": "d66ad7178bc13f633cba8d640514d12ee3023721ca0d3931baa52ae88fb7fa1d"
+  },
+  "normalNativeEmptyDraftActual": {
+    "state": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-actual11.state.json",
+      "sha256": "b0573a9e8d9bfcfa62888ecf65463bfddfdf3d13be5248b647992f7db9a22958"
+    },
+    "reply": {
+      "data": {
+        "draft": null,
+        "published": null,
+        "canonicalRuntimeCapabilities": {
+          "schemaVersion": 2,
+          "tenantId": "applying-01e1801c",
+          "evaluatorVersion": "scalar-v2-1",
+          "available": true,
+          "supportedPredicates": [
+            "queue_depth",
+            "occupancy_count"
+          ],
+          "supportedMeasurementKinds": [
+            "queue_depth",
+            "occupancy"
+          ]
+        }
+      }
+    }
+  },
+  "C12EffectivePins": {
+    "descriptor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-descriptor-actual12-20261006.json",
+      "sha256": "98ae434a5065ed8046e59e798d230ec78f3372fd219bdef9ea6b5c5aa7fbdb92"
+    },
+    "completePinCount": 1286,
+    "threeCandidatePathsAbsent": true,
+    "noC12PinChanged": true
+  },
+  "originalFreeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-source-freeze-20261006.json",
+    "sha256": "200312d5bc8ee9275cda221798880484e4aefe00ba65bbbd085ee505726bf37b",
+    "pinCount": 1408,
+    "unchanged": true
+  },
+  "priorInstalledSignalingDelta": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-installed-signaling-source-delta-20261006.json",
+    "sha256": "7b8cdc72d091e3683372836f573b4a133b057b5dc3b3a978949e38eceac41b39"
+  },
+  "reviewedCurrentProductAndSharedSourceAdmission": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-admission-compatibility-retry12-delta-20261006.json",
+    "sha256": "d1b7fb65c5099a89287a2482869ac8eff3ee443e83888d486cf2eedb8f630352"
+  },
+  "latestClosedOwnerCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-closed-failed11-custody-20261006.json",
+    "sha256": "2a763461dea3d8d31b6ace930afe02bfe9cdb7b3c49d41f2aa6a99ac6a5138b8"
+  },
+  "checkpoint": {
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766,
+    "authenticationSource": false
+  },
+  "remainingAdmissionSeam": {
+    "files": [
+      "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-root-wrapper-20261006.cjs",
+      "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-root-launch2-20261006.ps1",
+      "artifacts/workflow-recovery-20261001/execution/cross-feature/C05-root-launch2-20261006.ps1"
+    ],
+    "constraint": "Existing descriptor and native main hardcode immutable original1408 freeze; derivative explicit reviewed pin admission must be consumed at every layer. Those shared admission paths are outside assigned edits; no blind repin/new freeze or binding."
+  },
+  "C03OpaqueHandoffOutcomeUnchanged": true,
+  "readiness": false,
+  "owners": 0,
+  "auth": 0,
+  "runtime": 0,
+  "familyAccepted": false
+}

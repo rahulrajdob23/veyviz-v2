@@ -1,0 +1,19 @@
+# Existing parent input custody — source preparation only
+
+No runtime, identities, grants, owner writes, process crashes, bindings or acceptance were executed. C12 and C05 maps are unchanged.
+
+C06's ledger clause is C01–C05 permitted/denied portions by role, second tenant, phone/Arabic and affected native consumer; administrator must not substitute for viewer, and responsive web is separate from device proof.
+
+Existing C05 parent Applying-human-identity.cjs creates exactly viewer/admin signed-role humans in one owned realm; C03-C05-native-scope-20261006.cjs assigns camera/global native IAM scopes in that same realm. Existing P02-native-scoped-controls-20261006.cjs declares exactly positive/global, other-site/site and foreign-tenant/site humans; P02-native-human-login-20261006.cjs verifies all three signed admin. These actual inventories must not be described as three distinct role variants.
+
+Required C06 attach inputs: live same-parent viewer and admin contexts with genuine actor/realm claims and native IAM readback, a genuine second-tenant context accepted by that parent's Web allowed-tenant configuration, exact existing C01–C05 object IDs/read/write bodies and denial/readback oracle, and actual phone plus Arabic observations. P02's three scoped admin controls cannot silently fill the viewer slot. No callable complete role/tenant/device attach exists in the inspected parents. The missing live second-tenant plus cross-feature viewer/session handoff is an input/export gap; no permission matrix was invented.
+
+C07's ledger clause requires concurrent editors/schedulers, actual process crash at commit/claim boundary and narrow rollback/redeploy, with no partial revision/lost decision/duplicate delivery/unreadable report.
+
+C01-C02-native-worker-20261006.cjs is an in-process ActiveConfig adapter exposing fetch/apply/observe; it is not a killable processor. C03-C05-native-http-20261006.cjs exposes an owned forked Gateway and a dropNextPublish transport control, but no restart-at-boundary factory. C03-C05-native-effects-20261006.cjs closes/recreates Nest owners within the parent process, which is owner restart rather than process crash. C01-C02-full-drawing-20261006.cjs already exercises committed publish response loss and exact persisted publication; that does not prove concurrent commit/claim crashes.
+
+Required C07 attach inputs: exact test-owned child PID+creation/parent/argv custody and registered inverse, a supported same-owner restart callable, a real observable commit/claim boundary, concurrent genuine editor/scheduler actors with native optimistic-version/idempotency keys, typed preimages plus exact inverse scope for every revision/projection/outbox/cursor change, and rollback/redeploy's canonical target/runtime evidence. A generic callback that merely asserts those facts would not prove them, so no artificial runnable wrapper was added.
+
+C08's read-only historical baseline is docs/architecture/phase-8l-load-soak-baseline-execution-packet.md: maximum5 concurrent read workers,300 seconds,p95<=2000ms,HTTP5xx<=1%,timeouts<=1%; operator-approved request-rate ceiling remains a prerequisite. These are read-traffic limits, not existing sync/outbox/playback/report-schedule acceptance SLOs. Existing C parent1800MiB/600s guards are safety/timeout bounds, not latency acceptance.
+
+To predeclare complete C08, root must choose sustained workflow duration/repeat count/concurrency/request ceiling and p95 or maximum deadlines separately for sync application, secondary outbox backlog recovery after interruption, private playback readiness/seek, and report schedule/generation. Existing zero duplicate/lost IDs and exact committed artifacts remain functional correctness oracles; historical read-only percentages must not waive them. No arbitrary limits or pass were selected.

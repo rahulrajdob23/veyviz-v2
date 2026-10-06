@@ -1,0 +1,241 @@
+{
+  "kind": "P01-existing-V05-native-parent-source-candidate",
+  "authorizedScope": "source preparation only; root alone executes actual graph",
+  "at": "2026-10-06T19:29:07.417Z",
+  "familyAccepted": false,
+  "runtimeStarted": false,
+  "owners": 0,
+  "auth": 0,
+  "DBWrites": 0,
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766
+  },
+  "parentFreeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-descriptor-actual12-20261006.json",
+    "sha256": "98ae434a5065ed8046e59e798d230ec78f3372fd219bdef9ea6b5c5aa7fbdb92",
+    "bytes": 185210
+  },
+  "sourceDeltas": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P-real-role-readonly.cjs",
+      "before": {
+        "gitCommit": "72192ed009ae412ba77260b5fc1cd5ba7db659f4",
+        "sha256": "8a304768e1d5580b7d7124c0d11c7b0aa0eb421fa750f8858c46d522609b077e",
+        "bytes": 12184
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P-real-role-readonly.cjs",
+        "sha256": "291bed23c697b68371cc2b955da8f684d2758978e279dd290c8578394c867fcb",
+        "bytes": 56804
+      }
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-actual-native-parent-20261006.cjs",
+      "before": {
+        "gitCommit": "72192ed009ae412ba77260b5fc1cd5ba7db659f4",
+        "sha256": "e99f92d1a085e06b66d29ede98349d73fc1f84d85eb823356ba7f1bfc8b1ab18",
+        "bytes": 18844
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-actual-native-parent-20261006.cjs",
+        "sha256": "b01d20a8fa7bf74034eafa6dea4345036e018046b111950aa749a8c1efde0afd",
+        "bytes": 24445
+      }
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-standalone-consumer.cjs",
+      "before": {
+        "gitCommit": "72192ed009ae412ba77260b5fc1cd5ba7db659f4",
+        "sha256": "51ccdba879734237d5c231d7fd856688a7d43514bdb854d4e9564fc50a51801a",
+        "bytes": 32029
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-standalone-consumer.cjs",
+        "sha256": "47a91ed9924bcc92d684a52c381419d4917f68c5cd16ff0bc3a79750c7e9c6fc",
+        "bytes": 32491
+      }
+    }
+  ],
+  "nonOverlap": [
+    {
+      "map": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-descriptor-actual12-20261006.json",
+        "sha256": "98ae434a5065ed8046e59e798d230ec78f3372fd219bdef9ea6b5c5aa7fbdb92",
+        "bytes": 185210
+      },
+      "allThreeCandidatesAbsent": true
+    },
+    {
+      "map": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready18-20261006.json",
+        "sha256": "4d0d4a5e2e0df0a61985fd38c04f638e22c9d9d2460a257bd5803a5a12869783",
+        "bytes": 253041
+      },
+      "allThreeCandidatesAbsent": true
+    },
+    {
+      "map": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C05-root-descriptor-actual03-20261007.json",
+        "sha256": "269dbc354f316d9917d9d05bc39b3844511379615eec715a52d9d9f1672f369a",
+        "bytes": 197072
+      },
+      "allThreeCandidatesAbsent": true
+    }
+  ],
+  "explicitSourceAdditions": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P-real-role-readonly.cjs",
+      "sha256": "291bed23c697b68371cc2b955da8f684d2758978e279dd290c8578394c867fcb",
+      "bytes": 56804
+    },
+    {
+      "path": "apps/web/lib/menu-config.ts",
+      "sha256": "97a177e7ae5943f404ea03d4783244f78e8beb206a5e03064c939a3074d0016f",
+      "bytes": 11775
+    },
+    {
+      "path": "apps/web/lib/menu-config.server.ts",
+      "sha256": "d9d3c1e5bc8f5e73a2b045d2498b650e4762d6b0566160bab22cabe3ab839673",
+      "bytes": 3763
+    },
+    {
+      "path": "apps/web/components/layout/sidebar.tsx",
+      "sha256": "05b714895ba1fdbe1e25d20d32b839b86c07aac247c135f6c3b4de80467556b1",
+      "bytes": 17213
+    },
+    {
+      "path": "services/watchlist/src/services/watchlist.store.ts",
+      "sha256": "16108d9950a814268eeefac09d0a04ff2ff67e42740651e53c1e6515c01e3f84",
+      "bytes": 72655
+    },
+    {
+      "path": "apps/web/i18n/messages/dashboard.ts",
+      "sha256": "7025b2ffaaa534c5b508ce254431f63abcbd51550832e48471046a098e56d965",
+      "bytes": 42007
+    },
+    {
+      "path": "apps/web/i18n/messages/inventory.ts",
+      "sha256": "accf16e531bbb338e3c52bc5e531705014077b4547af7eb4a2ffeef7b73ed4e3",
+      "bytes": 40886
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-browser.cjs",
+      "sha256": "92a0042717d0dc7ed7316b2c0d67f51f76457671e41c2d52d2e5ac389688b0ac",
+      "bytes": 18747
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery-20261006.cjs",
+      "sha256": "7e795955b0bb35ed9992c4264c4f9091abf9f2fc50c9cc64fdb60b9c5a100cfd",
+      "bytes": 20699
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recover-human-auth.cjs",
+      "sha256": "66babe623bb46affb10857a5fc8d4625136e7566c6dc80421af617bc263bd813",
+      "bytes": 14385
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "sha256": "f9c9ab89d6a2deb9583e3b291d98f4617ca39589906e82e78e84bd2ffafed8e0",
+      "bytes": 2926
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-tenant-scope-proposal.json",
+      "sha256": "7c199b563b1f424e9f3ecc913db79230f6020ae9ab380ca784a8b2df1edd8766",
+      "bytes": 6383
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-metric-checks.cjs",
+      "sha256": "353d8755fd5df3fc3d4c9a3f2121305a550370b9320c886e06521d40520d2186",
+      "bytes": 1546
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-owners.cjs",
+      "sha256": "e9947a7cd50c53b40eca7d7dab229a50ec8065ee175a1735b27d774db1cf3c58",
+      "bytes": 13177
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+      "sha256": "87e09275801b6ab4fde74fb036374f18d7f2a1b6dfab916d551ac24c78b2aab3",
+      "bytes": 23406
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P01-P05-P06-R18-native-browser-sidecar-20261006.cjs",
+      "sha256": "59957cca461cad8303206ae8ce015722f85b85d9b1871d29f3e1e639066ceb9e",
+      "bytes": 28410
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-a02-only-private-20261005.cjs",
+      "sha256": "a69ae1322546bcce92048f7d8f462cabd8cc8656c0a308dbe03e164f7268f98b",
+      "bytes": 3767
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ready-private-checkpoint-20261005.cjs",
+      "sha256": "1d4209b291ee14ac47343b61d9f46c7e8db96f917b99bcacdc771faeee09edaf",
+      "bytes": 6438
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-cold-refresh-native-bridge-20261006.cjs",
+      "sha256": "0dfc82d82f15e7c3bb067dbbff21c80529b8cdc25e2754092a7ad5b9e597b542",
+      "bytes": 21554
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-continuation-business-20261005.cjs",
+      "sha256": "3e2d79e88f5ec6f92f59e65517356d46266f4e082cf3ede2da8b5480394a619d",
+      "bytes": 25445
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-dataset-20261005.json",
+      "sha256": "4d72bdbadecc877f391227d0e372ed9eaa3b9ae35356410be0d4a7e50246c814",
+      "bytes": 8441
+    }
+  ],
+  "requiredExistingPinsChecked": 57,
+  "control": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P01-existing-native-parent-control-20261007.log",
+    "sha256": "60e8f6ae7452de6fd7aa28ce9e15f7500707d71efc72791f9d5724c66894f4a5",
+    "bytes": 525,
+    "exitCode": 0,
+    "result": {
+      "effectFreeControl": true,
+      "sourceNativeRouteMappings": 31,
+      "disciplines": 15,
+      "nativePermissionAndRoleDecoratorsChecked": true,
+      "sourceDeclaredOperatorWriteAllowed": true,
+      "viewerAndForeignWriteDenied": true,
+      "adminAsViewerSubstitutionRefused": true,
+      "missingPositiveSchemaRefused": true,
+      "checkpointDriftRefused": true,
+      "existingV05ParentWiredThreeGenuineRoles": true,
+      "existingNativeOwnersAttached": true,
+      "actualProductionHTTPPatchChecked": true,
+      "sealBeforeP01BeforeV05Revocation": true,
+      "owners": 0,
+      "auth": 0,
+      "DBWrites": 0,
+      "familyAccepted": false
+    },
+    "nativeControlHeapMiB": 128
+  },
+  "rootCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P01-existing-native-parent-root-command-20261007.ps1",
+    "sha256": "eadac0fcc30ec494f62372cac9a88b8156063fd833ccaff87b7d837b0b7452e1",
+    "bytes": 975
+  },
+  "prefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-P01-native-20261007-01",
+  "authentication": "Existing three W06 approved realms/users and sealed credentials; live native session resume or genuine native login on actual expiry; no new identities/grants/resets or synthetic cookies. New per-attempt CurrentUser DPAPI session custody wx sealed before P01, original6832 cipher unchanged.",
+  "ownerPlan": {
+    "nativeOwnerAssembly": "existing W06-chain-owners + A02 continuation-business.attach on retained Mongo/Forensics",
+    "watchlistWrite": "operator native PATCH name only; exact full Mongo current-document CAS and five native Redis DUMP key CAS inverse pre-registered; actual typed preimages encrypted and roundtrip checked before PATCH",
+    "reportRefresh": "native POST readArtifact(includeBytes=false), owner snapshot unchanged; no report-generation/inverse claim",
+    "graphCleanup": "existing V05 parent cleanup; root must separately qualify all native audit/legal transitions and full graph/source/PG/resource closure",
+    "sequence": "three actual subjects -> sealed sessions -> P01 15-discipline role/sidebar/direct/API/schema/scopes/write+inverse -> existing V05 native revocation/SDK expiry -> existing independent V05 cold -> root closure"
+  },
+  "limits": [
+    "Source/control readiness is not actual P01 acceptance.",
+    "P03 requires its own native Drawing/ticket inputs; its admin-specific journey is not relabeled as these viewer role contexts.",
+    "This prepares current bindings only; any prior run changing the checkpoint requires a new root-admitted binding before execution.",
+    "Current native store/admission and exact private inverse bounds remain fail-closed inside existing root preparation/execution."
+  ]
+}
