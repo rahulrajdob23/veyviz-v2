@@ -2862,6 +2862,38 @@ if($null -ne (Get-SigningContinuationRetiredSubmission $ordinary ([pscustomobjec
   assert.equal(result.stdout.trim(), 'accepted');
 });
 
+test('signing resume diagnoses an actual runtime-values parameter configuration mismatch', () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'veyviz-signing-config-'));
+  const run = path.join(directory, 'run.json');
+  const overlay = path.join(directory, 'values.yaml');
+  writeFileSync(run, '{}\n');
+  writeFileSync(overlay, 'runtimePlaceholders: {}\n');
+  try {
+    const result = spawnSync('powershell', ['-NoProfile', '-Command', `
+$ErrorActionPreference='Stop';Set-StrictMode -Version 2.0
+$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors)
+$functions=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true))
+foreach($name in @('Get-Sha256Digest','Get-TextSha256Digest','Get-SigningContinuationHash','Get-ReleaseConfigSnapshot')){$fn=@($functions|Where-Object Name -CEQ $name)[0];Set-Item -LiteralPath ('Function:'+$name) -Value $fn.Body.GetScriptBlock()}
+$repoRoot=(Resolve-Path '.').Path;$terraformDir=Join-Path $repoRoot 'deploy/terraform/envs/prod';$tailscaleChartPath=Join-Path $repoRoot 'deploy/helm/tailscale-operator'
+$firstPartyCloudBuildConfigPath=Join-Path $repoRoot 'cloudbuild.images.yaml';$externalCloudBuildConfigPath=Join-Path $repoRoot 'cloudbuild.external-images.yaml';$signingCloudBuildConfigPath=Join-Path $repoRoot 'cloudbuild.sign-image.yaml';$targetRendererPath=Join-Path $repoRoot 'tools/deploy/render-greenfield-target-profile.mjs'
+$tfvarsPath=Join-Path $repoRoot 'deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json';$backendPath=Join-Path $terraformDir 'backend-veyviz-staging.hcl';$targetInputPath=Join-Path $repoRoot 'deploy/config/environments/veyviz-staging.json';$ProjectBootstrapTfvarsPath='';$RuntimeValuesPath='';$ReviewedRuntimeCustodyPath=''
+$sealed=Get-ReleaseConfigSnapshot;$RuntimeValuesPath='${overlay.replaceAll("'", "''")}';$actual=Get-ReleaseConfigSnapshot
+$runManifestPath='${run.replaceAll("'", "''")}';$c=[pscustomobject]@{original=@{run=@{sha256=(Get-SigningContinuationHash $runManifestPath)}};originalSourceCommit='old';originalConfigDigest='original';executorCommit='current';executorConfigDigest=$sealed.digest}
+$fn=@($functions|Where-Object Name -CEQ 'Assert-SigningContinuationResume')[0];$guard=@($fn.Body.EndBlock.Statements|Where-Object{$_.Extent.Text.StartsWith('if ((Get-SigningContinuationHash $runManifestPath)')})[0].Extent.Text
+$control=[scriptblock]::Create('param($Existing,$CurrentSource,$CurrentConfig)'+[Environment]::NewLine+$guard)
+$failure='';try{& $control -Existing @{source=@{commit='old'};config=@{digest='original'}} -CurrentSource @{commit='current';clean=$true} -CurrentConfig $actual}catch{$failure=$_.Exception.Message}
+@{failure=$failure;actual=$actual.digest;sealed=$sealed.digest;changed=($actual.digest -cne $sealed.digest)}|ConvertTo-Json -Compress
+`], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    const measured = JSON.parse(result.stdout);
+    assert.equal(measured.changed, true);
+    assert.match(measured.failure, /"executorConfig":false/);
+    assert.match(measured.failure, /"executorSource":true/);
+    assert(measured.failure.includes(`actualConfig=${measured.actual}`));
+    assert(measured.failure.includes(`expectedConfig=${measured.sealed}`));
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
 test('retired signing failures require exact custody and never provide effective coverage or retry', () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'veyviz-retired-signing-'));
   const fixturePath = path.join(directory, 'fixture.json');
