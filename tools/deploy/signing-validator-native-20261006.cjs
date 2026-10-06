@@ -110,7 +110,7 @@ function origin(c,r,b) {
     const bytes=pin(c.derivedSupportBuildConfig),repo=path.dirname(c.currentSigningConfig.path);
     demand(hash(bytes)===hash(command('git',['-C',repo,'show',r.sourceRevision+':cloudbuild.tailscale-derived.yaml'])),'derived_origin_source_config_bytes_mismatch');
     const dockerfile=command('git',['-C',repo,'show',r.sourceRevision+':docker/'+r.key+'/Dockerfile']);
-    demand(dockerfile.startsWith('FROM '+r.baseImageRef+'\n') && dockerfile.includes('apk upgrade --no-cache libcrypto3=3.5.9-r0 libssl3=3.5.9-r0') && dockerfile.includes('cmp /tmp/packages.before /tmp/packages.after') && dockerfile.includes('sha256sum -c /tmp/binaries.before'),'derived_origin_base_package_binary_contract_mismatch');
+    demand(dockerfile.startsWith('FROM '+r.baseImageRef+'\n') && dockerfile.includes('apk add --upgrade --no-cache libcrypto3=3.5.9-r0 libssl3=3.5.9-r0') && dockerfile.includes('cmp /tmp/packages.before /tmp/packages.after') && dockerfile.includes('sha256sum -c /tmp/binaries.before'),'derived_origin_base_package_binary_contract_mismatch');
     const config=yaml.load(bytes.toString('utf8')),subs={...config.substitutions,...b.substitutions,PROJECT_ID:c.project,LOCATION:c.region};
     const resolve=v=>typeof v==='string'?v.replace(/\$\{([A-Z_]+)\}/g,(m,k)=>subs[k]??m):Array.isArray(v)?v.map(resolve):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,resolve(x)])):v;
     demand(b.steps?.length===config.steps.length && b.steps.every(s=>s.status==='SUCCESS'),'derived_origin_steps_not_success');
