@@ -90,3 +90,35 @@ test('uses per-image Cloud Build origins for merged release evidence', () => {
     'new-revision',
   );
 });
+
+test('retains reviewed mirrored source revisions across signing and Runtime regeneration', () => {
+  const sourceRevision = 'b275164d7d41117ce8c6681eca31cb682ec16dee';
+  const inputs = {
+    firstPartyBuild: {
+      id: 'fresh-first-party-build',
+      results: { images: EXPECTED_IMAGES.map((key) => ({ name: `${registry}/${key}:release`, digest })) },
+    },
+    externalBuild: { id: 'fresh-external-build' },
+    externalEvidence: {
+      images: Object.fromEntries(EXTERNAL_IMAGES.map((key) => [key, {
+        repository: `${registry}/${key}`, digest,
+        ...(key === 'tailscale-proxy' ? { originBuildId: 'retained-external-build', sourceRevision } : {}),
+      }])),
+    },
+  };
+  const signed = buildImageSigningManifest(inputs);
+  assert.equal(signed.valid, true, signed.issues.join('\n'));
+  assert.deepEqual(buildImageSigningManifest(structuredClone(inputs)), signed);
+  assert.deepEqual(signed.records.find((entry) => entry.key === 'tailscale-proxy'), {
+    key: 'tailscale-proxy', imageRef: `${registry}/tailscale-proxy@${digest}`,
+    classification: 'mirrored-support', originBuildId: 'retained-external-build', sourceRevision,
+    mirroredSource: EXPECTED_EXTERNAL_SOURCES.get('tailscale-proxy'),
+  });
+  assert.equal(Object.hasOwn(signed.records.find((entry) => entry.key === 'mongodb'), 'sourceRevision'), false);
+  for (const invalid of ['', null, 'HEAD', `${sourceRevision}0`, sourceRevision.toUpperCase()]) {
+    inputs.externalEvidence.images['tailscale-proxy'].sourceRevision = invalid;
+    const refused = buildImageSigningManifest(inputs);
+    assert.equal(refused.valid, false);
+    assert.match(refused.issues.join('\n'), /invalid mirrored support source revision for tailscale-proxy/);
+  }
+});

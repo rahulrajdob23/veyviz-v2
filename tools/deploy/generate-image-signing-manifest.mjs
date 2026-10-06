@@ -52,11 +52,13 @@ export function buildImageSigningManifest({ firstPartyBuild, externalBuild, exte
       continue;
     }
     if (entry.classification && entry.classification !== 'mirrored-support') issues.push(`invalid external classification for ${key}`);
+    if (entry.sourceRevision !== undefined && !/^[a-f0-9]{40}$/.test(entry.sourceRevision ?? '')) issues.push(`invalid mirrored support source revision for ${key}`);
     records.push({
       key,
       imageRef: `${entry.repository}@${entry.digest}`,
       classification: 'mirrored-support',
       originBuildId: entry.originBuildId ?? externalBuild.id ?? '',
+      ...(entry.sourceRevision !== undefined ? { sourceRevision: entry.sourceRevision } : {}),
       mirroredSource: EXPECTED_EXTERNAL_SOURCES.get(key),
     });
   }
