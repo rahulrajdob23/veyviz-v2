@@ -1,0 +1,80 @@
+{
+  "status": "pass",
+  "fixtureId": "9c798acf-145b-4528-b9c4-e2c39284d0f8",
+  "container": "workflow-native-keycloak-9c798acf-145b-4528-b9c4-e2c39284d0f8",
+  "imageDigest": "sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+  "realms": [
+    "native-9c798acf-off",
+    "native-9c798acf-new"
+  ],
+  "reads": 16,
+  "writes": 0,
+  "checks": [
+    {
+      "name": "stopped owner, limits, loopback-only port, and pinned image verified",
+      "passed": true
+    },
+    {
+      "name": "read-only tenant-scoped realm/client/scope/count snapshots match before and after",
+      "passed": true,
+      "reads": 16
+    }
+  ],
+  "parentReceipts": {
+    "main": {
+      "file": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\customer-native-policy-keycloak-2026-10-06T20-11-43.584Z-9c798acf-145b-4528-b9c4-e2c39284d0f8.json",
+      "sha256": "847ec9ff4dbcfbb75574aab9bdfa896a2483c5543cbfbddde2b33e74ba689a8a",
+      "helperSha": "b9f498bddd1932e13916c9d41ade631b6246f2731c55b01f2b376c5141bbc9e3"
+    },
+    "runtime": {
+      "file": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\local-keycloak-runtime-2026-10-06T20-11-14.799Z-9c798acf-145b-4528-b9c4-e2c39284d0f8.json",
+      "sha256": "30a0035ded4b0bd4d04b0ce9827398bcb17e9c700a9c70e2cd23a2003bb92a31"
+    }
+  },
+  "sourcePins": {
+    "services\\iam\\src\\clients\\keycloak-admin.service.ts": "43ab4148dc8fa35bb1468026745a9109e421bb8a5a68db4760c28c0e1924edab",
+    "services\\iam\\dist\\clients\\keycloak-admin.service.js": "a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e",
+    "services\\iam\\src\\domain\\keycloak-provisioner.service.ts": "4106f29642751977baa80dbb2de7e87035d9057bc0a976cdf1c08193b6271870",
+    "services\\iam\\dist\\domain\\keycloak-provisioner.service.js": "6117a4758403ea44b055fbe753d1934b2b5738d9f70e8a39f6469b2878d2d810",
+    "services\\iam\\src\\iam.controller.ts": "4bd47f824212e13fe6d4045f3766371165fad5ac80d92cb7d8f06fe812c43fd8",
+    "services\\iam\\dist\\iam.controller.js": "668c6bbbef63ac973e70d44afa48659ba334983b5d0d9438ee764c94d394f3e1",
+    "services\\tenancy\\src\\iam-identity-provisioner.ts": "ca877ffde9349075238d8007dbceaa6b4c81f100bf4b4db480fbe6f98710da92",
+    "services\\tenancy\\dist\\iam-identity-provisioner.js": "3ff35b75fea9f44720eced7e3058aa979321f0102c9ef2b35486de4081fade3c"
+  },
+  "hostFreeBytes": 1187078144,
+  "dockerVmAvailableBytes": 3106070528,
+  "port": 64581,
+  "beforeSha256": "e2b3fd63247ef72884cbd2ff85039ec1a997094523d1b76dd1759671097127fd",
+  "afterSha256": "e2b3fd63247ef72884cbd2ff85039ec1a997094523d1b76dd1759671097127fd",
+  "realmSummary": {
+    "native-9c798acf-off": {
+      "nativeClient": "hub-mobile-native-direct",
+      "defaultScopes": [
+        "basic",
+        "email",
+        "profile",
+        "roles",
+        "web-origins"
+      ],
+      "userCount": 0
+    },
+    "native-9c798acf-new": {
+      "nativeClient": "hub-mobile-native-direct",
+      "defaultScopes": [
+        "basic",
+        "email",
+        "profile",
+        "roles",
+        "web-origins"
+      ],
+      "userCount": 1
+    }
+  },
+  "cleanup": {
+    "stopped": true,
+    "removed": false,
+    "otherContainersTouched": false,
+    "volumesTouched": false
+  },
+  "stage": "complete_cold_stopped"
+}

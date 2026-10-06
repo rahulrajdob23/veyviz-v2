@@ -1,0 +1,12 @@
+﻿{
+    "kind":  "keycloak-upgrade-deployed-database-readonly",
+    "capturedUtc":  "2026-10-06T20:25:33.6749399Z",
+    "project":  "veyviz-staging",
+    "instance":  "veyviz-veyviz-staging-keycloak-pg",
+    "databaseVersion":  "POSTGRES_16",
+    "databaseFlags":  [
+                          null
+                      ],
+    "availabilityType":  "ZONAL",
+    "databaseWrites":  0
+}

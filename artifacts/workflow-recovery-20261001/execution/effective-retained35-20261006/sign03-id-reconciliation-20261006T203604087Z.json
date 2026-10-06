@@ -1,0 +1,616 @@
+{
+  "rootReviewed": false,
+  "submissionReady": false,
+  "terminal": 35,
+  "status": "EXACT_NATIVE_ID_RECONCILIATION_ALL35_TERMINAL_SCOPE_UNAPPROVED",
+  "nativeStatus": {
+    "sha256": "6c55eca62e4df5b655d946350a6f9134059fa8e551f739cecd1e92f4c3bde1f0",
+    "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/sign03-native-status-20261006T203604087Z.json"
+  },
+  "continuation": {
+    "sha256": "4003a39769b1d8fac1eb63bdea877fa47489ee58704b41a74aceecb86b92844d",
+    "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/signing-continuation03.json"
+  },
+  "controller": {
+    "sha256": "2cc0ba0819cd637c2515b6564a8fd4c9cf1fc365bcf4f91c766439ef521f287e",
+    "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1"
+  },
+  "rows": [
+    {
+      "planned": {
+        "sha256": "f319aa6f8dcc51561d574c9b5f2dc8c3b60e21158a7e8eeb2dbd189b4c3ea9fe",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\alerts-service.planned.json"
+      },
+      "key": "alerts-service",
+      "status": "SUCCESS",
+      "nativeSubmit": {
+        "sha256": "154ea765a7325e5c95a7366fcb18ada2d088fdd478ccfc0254aa2580e96e40d4",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\alerts-service.native-submit.json"
+      },
+      "id": "c6db8572-0131-4b5c-9624-60b51bcb6d9b",
+      "submitted": {
+        "sha256": "5c0649dcbd9b38fd1df5ae9a72e798686f2744be54419958f61b6f5f1cda784e",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\alerts-service.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "3ddc3fc8ce6f2b79c4dc7188e6556636c63675571a8167a0f422e22804a58e20",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\analytics-service.planned.json"
+      },
+      "key": "analytics-service",
+      "status": "FAILURE",
+      "nativeSubmit": {
+        "sha256": "f8626e6b5d4f8c6b659ec5a23148e49f65abd8798b0469e5055f4ae96459afb8",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\analytics-service.native-submit.json"
+      },
+      "id": "792ad2cc-e36a-4fc3-9a83-dc13b3269005",
+      "submitted": {
+        "sha256": "2a1a6e92b511b924f1f351a5a3a1dd02f6101e47f180bd66589416d3a161a9ed",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\analytics-service.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "89c62a02cf5bc0f2c097a53c739267e5338ffbd660aae1097d8e3ed1d26674f7",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\clamav.planned.json"
+      },
+      "key": "clamav",
+      "status": "SUCCESS",
+      "nativeSubmit": {
+        "sha256": "14b409afd3042e0431df7743c3e746af07406280ab0ac27559797562f377b5f6",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\clamav.native-submit.json"
+      },
+      "id": "d770a0ef-7a65-4d39-8f50-37683716a78c",
+      "submitted": {
+        "sha256": "3727e92e4b54753d79798e53c427ff26dcc9ab435d26bcdfb195d358eb18e56f",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\clamav.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "7b51f2c0cc50eb4fe30d8256b9029a7747e4911b697a2a3a114fd3f4ebe522b2",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\cloud-processor.planned.json"
+      },
+      "key": "cloud-processor",
+      "status": "SUCCESS",
+      "nativeSubmit": {
+        "sha256": "d0ca5a768cbc9d499544fe49de6921646438dcb564267cbe0faaa0fed174fb33",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\cloud-processor.native-submit.json"
+      },
+      "id": "53e61d5c-6e5b-4bf1-bebe-2bc5eb2e4be0",
+      "submitted": {
+        "sha256": "59715958cf51818adf87ad3dd8558a0555e2da5efaea9e72ac78a2cd7395d7f9",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\cloud-processor.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "919f8bef81a40ddcddc6c93784cd7ed4a684883b5328e7909cdd9fee5a1d1799",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\cloud-sdk.planned.json"
+      },
+      "key": "cloud-sdk",
+      "status": "SUCCESS",
+      "nativeSubmit": {
+        "sha256": "31d1ceb024504ab6bdd377c87b424d3e4aea50e5b4d9d7e64142b36e516057ce",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\cloud-sdk.native-submit.json"
+      },
+      "id": "6912a1ab-2df0-486d-bc16-b9c9da1f786b",
+      "submitted": {
+        "sha256": "97851ab63e76bce5d343d60342ca0bf58db2b3e2e23f550b3b9f4804f03fd755",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\cloud-sdk.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "cfe20764bbb640fe5de02afcd9d886d827f29c5ceb201962ed004eec2449409f",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\cloud-sql-proxy.planned.json"
+      },
+      "key": "cloud-sql-proxy",
+      "status": "SUCCESS",
+      "nativeSubmit": {
+        "sha256": "4c288f5b1d40744aba5fb25dd8dbfd672130942bcee6e7b769394c0736122c9a",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\cloud-sql-proxy.native-submit.json"
+      },
+      "id": "5b398729-30f2-4409-9688-b1f4b23634c7",
+      "submitted": {
+        "sha256": "07253f55d23091c6d8ac61c5c1d344a1bda16bf153abbc88a918104a0e1e0bdb",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\cloud-sql-proxy.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "88b8f24250b57345089424a164e3dbb97ad09d819447221b86f89a862aa5764e",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\coturn.planned.json"
+      },
+      "key": "coturn",
+      "status": "SUCCESS",
+      "nativeSubmit": {
+        "sha256": "6683977d9415b370a1cd1a495d7641535536762e3dc5c3e5e1d94e8b98803da2",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\coturn.native-submit.json"
+      },
+      "id": "11b27711-dde3-4127-a0b5-d8c63c7767b4",
+      "submitted": {
+        "sha256": "7f297fe03beceeb8ac16971d01a3e0db62a964ed04a61ca3508e2a273b09e06c",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\coturn.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "78c601b8b26edc0b0430d4d2135981bf70fc225dcef855f8f92903b96aac2675",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\device-identity-service.planned.json"
+      },
+      "key": "device-identity-service",
+      "status": "FAILURE",
+      "nativeSubmit": {
+        "sha256": "429315148c54de800cf3b3270ffdebfecebc652a8b6398949e28170625c60ada",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\device-identity-service.native-submit.json"
+      },
+      "id": "c0d1a821-0bee-43d4-a0da-eea3fd4727a8",
+      "submitted": {
+        "sha256": "cc6689d948302203d8cf17a146829af0ee8cc04cf74dab8775f3a8142d745e35",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\device-identity-service.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "835bb73210d444825d3801f5ef26660acef5cb9036566a6a32d09bfb550373e6",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\forensics-service.planned.json"
+      },
+      "key": "forensics-service",
+      "status": "SUCCESS",
+      "nativeSubmit": {
+        "sha256": "9c5e93cbf40b87d22d68d8e347326a5efccef9f5549fd240bf9bd3410dc40921",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\forensics-service.native-submit.json"
+      },
+      "id": "698740ea-e3f9-4b28-9d9e-a4978da5f142",
+      "submitted": {
+        "sha256": "0851941f2fe69a7a45b8207ec0549f537d710b26776c4a0d3c46007fcadc3cc3",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\forensics-service.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "8aae254e1e3bcaa5549f439835ca8178f89a0ab7722e78cc4a2dac556cc71efd",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\haproxy.planned.json"
+      },
+      "key": "haproxy",
+      "status": "SUCCESS",
+      "nativeSubmit": {
+        "sha256": "c94f6a6d614bef79d7e7f7c7cb0529090477a77ff462959c7b759802f3cc2582",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\haproxy.native-submit.json"
+      },
+      "id": "1e7bc088-a85e-40ea-9272-da9638676162",
+      "submitted": {
+        "sha256": "9e5e1079e4577c531683d121851257bbba2f10fc1d0633fd41dd4b5e5a288b16",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\haproxy.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "60861fcb9c358f51cabedf34afe3448b6c2b480295fae965e64c202f11e11ff0",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\integration-dispatcher.planned.json"
+      },
+      "key": "integration-dispatcher",
+      "status": "SUCCESS",
+      "nativeSubmit": {
+        "sha256": "20258c717b898f5d083aaf7c82bd124365bcb8aba9931477dc9bc437f942da44",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\integration-dispatcher.native-submit.json"
+      },
+      "id": "8f356d45-0b3b-47cc-9459-344d7f2376ce",
+      "submitted": {
+        "sha256": "266c18689ac62c2af21d6f5a828346a6459c98af8a19ec76bdf4073fdca771d4",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\integration-dispatcher.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "5ed34070e62901962fa73b4cb97559f2b041ceb816d6d41f142cf0b724c81ce3",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\keycloak.planned.json"
+      },
+      "key": "keycloak",
+      "status": "FAILURE",
+      "nativeSubmit": {
+        "sha256": "c8decca434905a287e9c0e7dc74b9ed3817984778479f6feebeca343e29e01a9",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\keycloak.native-submit.json"
+      },
+      "id": "e2a98979-76bc-4083-8f72-0a664f408824",
+      "submitted": {
+        "sha256": "6598d96e5e1848b8ab88406662754b5757997ab4b1c4c1ad648031afd803f607",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\keycloak.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "426ae3e544eda9b741fd2b05f36b53661808a7081acf15f8afb2b821a3ef80e8",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\kubectl.planned.json"
+      },
+      "key": "kubectl",
+      "status": "EXPIRED",
+      "nativeSubmit": {
+        "sha256": "534dd59d34e9d226836b916735ed0b194e567922d7942ead981fea1d1a0a606e",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\kubectl.native-submit.json"
+      },
+      "id": "20f97ac9-99ae-440e-9c0c-c6ef47b61c19",
+      "submitted": {
+        "sha256": "4acb8bc0ed293d182848b30a94874463fba44a5506ac5a310e2ee84430af231f",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\kubectl.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "5987e2debe364a2efbc60db21c0096d7c530c91096a4d9b28bb92a905bd14859",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\legal-service.planned.json"
+      },
+      "key": "legal-service",
+      "status": "EXPIRED",
+      "nativeSubmit": {
+        "sha256": "22b2f4cca646c81306dd71e28d311492d53de76968fda30749adc7d3a73b7874",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\legal-service.native-submit.json"
+      },
+      "id": "8d0a0b01-4173-4552-9e23-9afe28bd0675",
+      "submitted": {
+        "sha256": "b4a0c854eda7ce4c81175a4ce592d8414dd98ddfb1daaa2bc49bc90ea61c3af2",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\legal-service.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "d5e2ba80a690d231b16971e5213df321a0876cac688e1c8a80a23ad390b723de",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\live-transcoder.planned.json"
+      },
+      "key": "live-transcoder",
+      "status": "SUCCESS",
+      "nativeSubmit": {
+        "sha256": "249918a6d48938be4b97347c4ad22775d2f3dc201825343edec7e5e9fefbac1f",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\live-transcoder.native-submit.json"
+      },
+      "id": "58c0823a-a039-4e34-b6e9-4915337ba360",
+      "submitted": {
+        "sha256": "b2c950933479e72b07a8f2cb952b2dd20c5a4315ee0c57dc9f0b2e9f60c2281c",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\live-transcoder.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "a29fa6b2b11860fc7c9c9e051be9387a10fdded1d67081639db80f008a82390d",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\lpr-service.planned.json"
+      },
+      "key": "lpr-service",
+      "status": "FAILURE",
+      "nativeSubmit": {
+        "sha256": "6d4516fce59513921520d4216441eeaefff736b3a1eee144c04da6325565e4f9",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\lpr-service.native-submit.json"
+      },
+      "id": "14d9b1fa-948a-41b2-a11e-0b0b58b15053",
+      "submitted": {
+        "sha256": "4336980bd6b8c0e4ed4e187f729dc4b2371546be4d3cdbf5d9e29a601886027e",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\lpr-service.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "d0717699835ea37d520a0f502273b7941887df76423124e73b3c6a019ce1aff1",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\mediamtx.planned.json"
+      },
+      "key": "mediamtx",
+      "status": "SUCCESS",
+      "nativeSubmit": {
+        "sha256": "88b7a66bdeaed63ee8f60405a2d815660033e960a3129d4ceb79b79e7bb99058",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\mediamtx.native-submit.json"
+      },
+      "id": "94a67b80-af4b-4996-94e0-21e444292cc7",
+      "submitted": {
+        "sha256": "65c976458d857680276cfab73661ac6aca0d81d41240ac8eff01944ded729b09",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\mediamtx.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "6cb6775c7ed49c3f5aab78b6e482393fe477a0445ed22498b747b2703a78ac94",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\mobile-experience-service.planned.json"
+      },
+      "key": "mobile-experience-service",
+      "status": "FAILURE",
+      "nativeSubmit": {
+        "sha256": "314f58306b66b71561f343cc812732daa67b50ec5e8f0918178329124226703f",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\mobile-experience-service.native-submit.json"
+      },
+      "id": "3bce5a00-6b38-40a9-bd8b-ed87605ca1e4",
+      "submitted": {
+        "sha256": "e2717667864b0a08ef5638ce015f8e25ccd11beafaf41b07df3de2d070746fd3",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\mobile-experience-service.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "b470d3848ce6b5a55964ca9c1b06d1ba5ee75daffd5aaa9024fc267a59450dcc",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\mongodb.planned.json"
+      },
+      "key": "mongodb",
+      "status": "SUCCESS",
+      "nativeSubmit": {
+        "sha256": "3457b913f71d0d8a23a628934e3560cbc9e376966bb6a237789a56f8dac6310c",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\mongodb.native-submit.json"
+      },
+      "id": "6da0401f-1ac6-4008-970e-de014b00b358",
+      "submitted": {
+        "sha256": "5f89ac9ff6e80e6a4084de9cb77cb3644ed8b3752de2c90d1791780bcca5fdc4",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\mongodb.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "21b4961bd53b5c0a176619720af8efd6b07da1846c2126e1c34426f644d33c6e",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\mqtt-bridge.planned.json"
+      },
+      "key": "mqtt-bridge",
+      "status": "SUCCESS",
+      "nativeSubmit": {
+        "sha256": "90e13560e5424d2edf542334494e969c34e5d7169a8759761be07ac5cec0bc3d",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\mqtt-bridge.native-submit.json"
+      },
+      "id": "c6545f7c-9895-4de3-88e6-7fbf330d3c5d",
+      "submitted": {
+        "sha256": "beb7fb189e1e6e37d85d1f8f68afdddfb31a20a4e7442b1951e2f2b8664bba0c",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\mqtt-bridge.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "41d621826e1d70c4f1886406954b435d8711dc5d951778103ae7ddd1767c201e",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\operations-ledger-service.planned.json"
+      },
+      "key": "operations-ledger-service",
+      "status": "FAILURE",
+      "nativeSubmit": {
+        "sha256": "2faf97b44c46ef9de1eeaf4ea3e19b3d91ec1aea29478f9da00ba30190431d8a",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\operations-ledger-service.native-submit.json"
+      },
+      "id": "bcc47381-8e74-4cba-9d1f-94ce135dde0d",
+      "submitted": {
+        "sha256": "3467f8e5bd23d9b811401004c217def4f543c119e8dc6dcbe07f4948a9c21698",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\operations-ledger-service.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "6f7bac6707083ea55428be2a02294702dfb008652cb48cfc0ce74bf6fff7dbf8",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\policy-audit-service.planned.json"
+      },
+      "key": "policy-audit-service",
+      "status": "FAILURE",
+      "nativeSubmit": {
+        "sha256": "1bdc5a19c613e3cd04780c73abe45699ac84e5bbfefc86b47d5dba7b2cf52784",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\policy-audit-service.native-submit.json"
+      },
+      "id": "3e2be2ad-8a18-4688-8a26-939564c7f971",
+      "submitted": {
+        "sha256": "1bd1f41c467a5bbaa90ef91f3fd005f474a5cb26a7b727a76d799f478e1f76ed",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\policy-audit-service.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "ae8849c8529e2c8178309482766468d9d926fcaf2c9abddd92659ddebdcc3cab",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\recordings-service.planned.json"
+      },
+      "key": "recordings-service",
+      "status": "EXPIRED",
+      "nativeSubmit": {
+        "sha256": "984ba665147b3a5a5f118378ca5e80e929837717d97db443a847d7636f4b2476",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\recordings-service.native-submit.json"
+      },
+      "id": "99393a9f-5b14-484a-bfe0-80025c8b3ae0",
+      "submitted": {
+        "sha256": "a7d4b33ddec14731ea01744583b909352078759bbfb9dec686bb2d9e27619127",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\recordings-service.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "3b634703ca981d9ebad042748fd91d43398e4fbb9e88adcc9464a5e893c11e67",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\redis-publisher-bridge.planned.json"
+      },
+      "key": "redis-publisher-bridge",
+      "status": "FAILURE",
+      "nativeSubmit": {
+        "sha256": "970663745821fc1d384a4a8df7d9d0876c6553688de83a40de4ade7627eb074e",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\redis-publisher-bridge.native-submit.json"
+      },
+      "id": "73ccb490-bffd-44c5-b4d7-fef42c953aa1",
+      "submitted": {
+        "sha256": "3e3ed8f1a88d44af8577b75b53fe2a86e6326ca0f1b4093a9987a45f624553c7",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\redis-publisher-bridge.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "c7fd8357e03ff2506c7ab664ad8818a648416d1fbef5b18b0503b39c5f3d83d1",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\redis-publisher-gateway.planned.json"
+      },
+      "key": "redis-publisher-gateway",
+      "status": "SUCCESS",
+      "nativeSubmit": {
+        "sha256": "5f070306e6fbe3350d865cc727d44cf4f87e0b9e90eb503451e94f82bd545e1b",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\redis-publisher-gateway.native-submit.json"
+      },
+      "id": "6963ac46-7e5d-4fe5-9a9b-b09a3dd0eb73",
+      "submitted": {
+        "sha256": "adc1089b4894931b2ae31ff0c32e7ba8e32fd2751e619cc16e354358208677c4",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\redis-publisher-gateway.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "144ae969b2a443163b5947b80added5426f420081f3e7fa4ffa99523967b591c",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\redis-publisher-lifecycle-service.planned.json"
+      },
+      "key": "redis-publisher-lifecycle-service",
+      "status": "EXPIRED",
+      "nativeSubmit": {
+        "sha256": "5921ec589e49619ee19731886d54a80648e466ef450fc7059c64548929d31e86",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\redis-publisher-lifecycle-service.native-submit.json"
+      },
+      "id": "907a770e-7ce4-4b5b-a767-bdfd42a1512d",
+      "submitted": {
+        "sha256": "0f249f73e389a8260adf6e423d902a5fefe503747777bc0f8b28b479b4fa8e7b",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\redis-publisher-lifecycle-service.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "dcd3cf715e49e57324924adf97550fc0644a371ff525daba7a2dfe1bba6b77aa",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\reports-service.planned.json"
+      },
+      "key": "reports-service",
+      "status": "FAILURE",
+      "nativeSubmit": {
+        "sha256": "e977b962d9d19e586f1f316dc1300fafa2f064fb0f60df8719ce080e976f62e3",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\reports-service.native-submit.json"
+      },
+      "id": "aa1b69e7-5b3a-4260-86dd-8c97488624f5",
+      "submitted": {
+        "sha256": "4b61795f77ed38bde924af6046821a5f4c9c19d7ea4a5b7be3cc18991776134d",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\reports-service.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "9fb34c5bb53f09fee66dccf1ddf8a313ac2cc6c5ad09f0b7ce28bc98bf15f4b2",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\runtime-config-controller.planned.json"
+      },
+      "key": "runtime-config-controller",
+      "status": "SUCCESS",
+      "nativeSubmit": {
+        "sha256": "1ccc376e58c64f97339e6311d2c3182f1b5d60f0d08fa3d8372d11bcdf9b49c1",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\runtime-config-controller.native-submit.json"
+      },
+      "id": "9143d21b-e565-48e8-ab79-f558f9a6a1f4",
+      "submitted": {
+        "sha256": "d40f3aeb02f0133dd2f0dafd2d5da5527f0a71c288df0e508caaa946480c2aac",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\runtime-config-controller.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "2e4288caa20056cb0be03f3a51d34273a98a8625a8a7104df3e1024e175db601",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\signaling.planned.json"
+      },
+      "key": "signaling",
+      "status": "FAILURE",
+      "nativeSubmit": {
+        "sha256": "df8e2e84c336eaedfd88fb62368199da26605c4aa158f807c944a3f170c64a01",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\signaling.native-submit.json"
+      },
+      "id": "dc433d9e-f859-4aa3-95b0-8ba6cace82ab",
+      "submitted": {
+        "sha256": "a886db35dc8edbc9300dbcfd32e312086ae93a2423d6d4e4f4b1277d8d3fcec7",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\signaling.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "c6e5f0acfdc11e7b497c6da9623c01368e74fbb22ab808c6195da36638f185a3",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\tailscale-operator.planned.json"
+      },
+      "key": "tailscale-operator",
+      "status": "EXPIRED",
+      "nativeSubmit": {
+        "sha256": "d06e906f33bf437e4b34010fd76ac9f975ae1bd0f38236acc244552a4b250e6f",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\tailscale-operator.native-submit.json"
+      },
+      "id": "edf099a7-5995-44b6-a0c1-aede330d5621",
+      "submitted": {
+        "sha256": "4b9669e610dad687ab63dd8e1d0bde9ca30f647d3ff38e722cb27e5ccce18b67",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\tailscale-operator.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "4ea9691b2c05229cfe97e099ae5a65d5b1398f6d890eb9f747f54b1a9be73f4d",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\tailscale-proxy.planned.json"
+      },
+      "key": "tailscale-proxy",
+      "status": "FAILURE",
+      "nativeSubmit": {
+        "sha256": "40bf9fd44ed9a17699945bffb58867997e0d0b546fa03b01d1a870b0308af02d",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\tailscale-proxy.native-submit.json"
+      },
+      "id": "477efedc-808e-4cca-a0e6-66eea353cd89",
+      "submitted": {
+        "sha256": "cfef5856ec163abcbf3153a47ddf2f16e875d273d1d9c58d9917fc0c51df565e",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\tailscale-proxy.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "dae288929f2c4bb3708dd6ae532c99c1e4ef6253ef00704c01b08288b48026b9",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\topology-service.planned.json"
+      },
+      "key": "topology-service",
+      "status": "EXPIRED",
+      "nativeSubmit": {
+        "sha256": "cb36418a6af54b158c40e96f21d6c198223443531246a8c6345765c81c83a122",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\topology-service.native-submit.json"
+      },
+      "id": "dc0f018f-c148-43b1-904f-0a686169a8e9",
+      "submitted": {
+        "sha256": "e0cbd52940c1212baf05c0e1d146931dbe79441e480677505b8851e96bb657f2",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\topology-service.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "5f1945109a553e9220f4918ac119ae24591694d156baa4cc1b87294a067440c5",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\vernemq.planned.json"
+      },
+      "key": "vernemq",
+      "status": "EXPIRED",
+      "nativeSubmit": {
+        "sha256": "373fe1c2433b52c760e58cbd5a2c81d3f98c678df4d0b51b608185b61a6a5f3f",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\vernemq.native-submit.json"
+      },
+      "id": "be950a5d-fda9-47b8-88fc-a17dd3c01bd0",
+      "submitted": {
+        "sha256": "563d520f9ce17a3888901c83d58e83ea4e2ec71171d28adf91c8ec8c5c75eea6",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\vernemq.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "12bbd71bed5451e484b4c90905d4ef9730ec5f2dc8f7387555f605c84b27a7c4",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\watchlist-service.planned.json"
+      },
+      "key": "watchlist-service",
+      "status": "EXPIRED",
+      "nativeSubmit": {
+        "sha256": "b979ce7017d6e477d40f8ce3ff8223af311a560d104dceccea65c205adeda317",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\watchlist-service.native-submit.json"
+      },
+      "id": "3914099c-02ed-4ebf-a7f2-8376ce76db15",
+      "submitted": {
+        "sha256": "e45f7a5a76650f1d21b3f28ba574a8d04d480890e4b9aa82a3573023b2e1ea0e",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\watchlist-service.submitted.json"
+      }
+    },
+    {
+      "planned": {
+        "sha256": "fba5247ba94bd82a31b4b77ef47979fecf8f76a689c09f06ab20abfe6f7fb431",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\web.planned.json"
+      },
+      "key": "web",
+      "status": "SUCCESS",
+      "nativeSubmit": {
+        "sha256": "6928275d2b4ffce62a56389bbab1bb8dcf077336fca1605b31b1dfaa6b73109c",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\web.native-submit.json"
+      },
+      "id": "e0e73f9b-15c4-4a13-ba0d-8bf42cbbc7b0",
+      "submitted": {
+        "sha256": "b951aa6db5a5b464aed93e0e3d82129e350e9b9104bc960ce8a81c2f4a6fbb58",
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\web.submitted.json"
+      }
+    }
+  ],
+  "matched": 35
+}

@@ -1,0 +1,36 @@
+{
+  "kind": "root-recording-identity-source-fix-check",
+  "at": "2026-10-06T20:38:23.157Z",
+  "commit": "fc2454ba124c525c2bd286f99d97d89132e4acb9",
+  "branch": "codex/acceptance-recording-identity",
+  "pushed": true,
+  "files": [
+    {
+      "file": "services/api-gateway/src/dto/lpr.dto.ts",
+      "sha256": "063a1f11273e1339370cb9ccf6c7b97480d0c13261a1cb4c84a7564e1bc48942"
+    },
+    {
+      "file": "services/api-gateway/src/dto/lpr.dto.spec.ts",
+      "sha256": "70a317e51e953f478d0556a2b2e07835252055fadbe5115c58b2391830192558"
+    }
+  ],
+  "actualExistingDtoJest": {
+    "nativeExitCode": 0,
+    "suites": 1,
+    "passed": 5,
+    "failed": 0,
+    "mode": "ts-jest isolatedModules; existing primary installed dependencies; review source",
+    "heapMiB": 256,
+    "fullTypecheck": false
+  },
+  "failedPreparationPreserved": {
+    "reviewJestNotInstalled": true,
+    "existingDependencyDirectoryNotReplaced": true,
+    "typeCompilation512MiBHeapExhausted": true
+  },
+  "fullGatewayBuildPassed": false,
+  "connectedC03Passed": false,
+  "acceptance": false,
+  "stagingChanged": false,
+  "frozenPrimaryFilesChanged": false
+}

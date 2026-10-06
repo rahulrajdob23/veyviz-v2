@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),dir=__dirname;
+const original=fs.readFileSync(path.join(dir,'keycloak-2675-human-connected-20261006.cjs'),'utf8');
+const start=original.indexOf(" response=await tokenRequest({grant_type:'refresh_token'"),end=original.indexOf(" proof.status='pass';",start);assert(start>0&&end>start);
+let successor=original.slice(0,start)+` const common=require('./keycloak-upgrade-common-20261007.cjs');
+ proof.keycloakVersion=await common.version(session,'26.7.4');
+ const identity=await common.signed(token.access_token,base.href.replace(/\\/$/,''),enabledRealm);
+ const snapshot=await common.snapshot(session,enabledRealm);
+ proof.privateBaseline=common.seal(process.env.KEYCLOAK_UPGRADE_BASELINE_CIPHER,{schema:'keycloak-upgrade-baseline-v1',runId:id,base:base.href.replace(/\\/$/,''),realm:enabledRealm,username,password,refreshToken:token.refresh_token,identity,snapshot,secrets:Object.fromEntries(['KEYCLOAK_ADMIN','KEYCLOAK_ADMIN_PASSWORD','KEYCLOAK_CLIENT_SECRET_API','KEYCLOAK_CLIENT_SECRET_WEB','KEYCLOAK_CLIENT_SECRET_BRIDGE','MOBILE_OIDC_NATIVE_CLIENT_SECRET'].map(k=>[k,process.env[k]]))});
+ check('genuine signed old-image session and stable config/roles/keys sealed privately before stop; logout deferred');
+`+original.slice(end);
+successor=successor.replace('isolated immutable Cloud Build Keycloak26.7.5 candidate','isolated deployed-derived Keycloak26.7.4 baseline');
+successor=successor.replace("proof.error={name:e.name,message:String(e.message).slice(0,400)}","proof.error={name:e.name,code:'baseline_failed'}");
+successor=successor.replace("{name:e.name,message:String(e.message).slice(0,200)}","{name:e.name,code:'baseline_cleanup_failed'}");
+fs.writeFileSync(path.join(dir,'keycloak-upgrade-baseline-20261007.cjs'),successor,{flag:'wx'});
+console.log(JSON.stringify({generated:'keycloak-upgrade-baseline-20261007.cjs',sourceOnly:true,ownersStarted:0}));

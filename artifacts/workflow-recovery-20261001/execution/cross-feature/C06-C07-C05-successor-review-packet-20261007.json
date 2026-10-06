@@ -1,0 +1,195 @@
+{
+    "kind":  "C06-C07-existing-C05-successor-source-review",
+    "createdAt":  "2026-10-06T20:28:42.5931595Z",
+    "rootReviewRequired":  true,
+    "runtimeReady":  false,
+    "acceptance":  false,
+    "actualSourceControl":  {
+                                "heapMiB":  128,
+                                "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-successor-source-control-actual03-20261007.json",
+                                "sha256":  "e1203dc1297ebdf1d3003c541e62ba980c41e64064fa0179cdd3bc7f25a27649",
+                                "nativeExit":  0
+                            },
+    "sourceEdits":  [
+                        {
+                            "file":  "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-identity.cjs",
+                            "beforeSHA256":  "27c1fbd0ebd07535f5e520fe57afb3a6d134129bb4d7028e8b2a0a93ea5acf0c",
+                            "afterSHA256":  "be8fd38dc88fee7f54ebfd2cfc94f4de0014b519a11bb054afd7159f8d76c8b1",
+                            "replacements":  [
+                                                 [
+                                                     "async function provision({ keycloakBase, webUrl, cleanup, receipt, privateState }) {",
+                                                     "async function provision({ keycloakBase, webUrl, cleanup, receipt, privateState, c06Foreign = false, existingWebSecret }) {"
+                                                 ],
+                                                 [
+                                                     "assert.equal(receipt.tenantId, c.selected.tenantId);",
+                                                     "assert.equal(receipt.tenantId, c06Foreign ? c.selected.tenantId + \u0027-c06-foreign\u0027 : c.selected.tenantId); if (c06Foreign) assert(typeof existingWebSecret === \u0027string\u0027 \u0026\u0026 existingWebSecret.length \u003e= 32, \u0027same native confidential web client secret required\u0027);"
+                                                 ],
+                                                 [
+                                                     "roles: [\u0027viewer\u0027, \u0027admin\u0027]",
+                                                     "roles: c06Foreign ? [\u0027viewer\u0027] : [\u0027viewer\u0027, \u0027admin\u0027]"
+                                                 ],
+                                                 [
+                                                     "const webSecret = crypto.randomBytes(32).toString(\u0027base64url\u0027), representation",
+                                                     "const webSecret = c06Foreign ? existingWebSecret : crypto.randomBytes(32).toString(\u0027base64url\u0027), representation"
+                                                 ],
+                                                 [
+                                                     "for (const signedRole of [\u0027viewer\u0027, \u0027admin\u0027])",
+                                                     "for (const signedRole of (c06Foreign ? [\u0027viewer\u0027] : [\u0027viewer\u0027, \u0027admin\u0027]))"
+                                                 ],
+                                                 [
+                                                     "key: \u0027applying-\u0027 + signedRole, realm",
+                                                     "key: c06Foreign ? \u0027c06-foreign-viewer\u0027 : \u0027applying-\u0027 + signedRole, realm"
+                                                 ]
+                                             ]
+                        },
+                        {
+                            "file":  "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-graph-20261006.cjs",
+                            "beforeSHA256":  "619be9ef065daee77d6f66f5e7f5b6eb1973a265e7e263d82d7b52ce5647bf17",
+                            "afterSHA256":  "88de4a69af13fe4293b139b8bbc8336c76057ee52d468e55ea04b1fd0382c9c0",
+                            "replacements":  [
+                                                 [
+                                                     "async function prepare({ receipt, cleanup, guard, privateState, save })",
+                                                     "async function prepare({ receipt, cleanup, guard, privateState, save, freeze })"
+                                                 ],
+                                                 [
+                                                     "  const tls = await require(\u0027../applying-human/Applying-human-tls.cjs\u0027).start",
+                                                     "  if (process.env.C06_C07_ATTACH === \u0027approved\u0027) await require(\u0027./C06-C05-native-role-handoff-20261007.cjs\u0027).prepare({ auth, iam, webUrl, cleanup, receipt, privateState, freeze, prefix: process.env.C01_C02_ROOT_PREFIX, save });\n  const tls = await require(\u0027../applying-human/Applying-human-tls.cjs\u0027).start"
+                                                 ]
+                                             ]
+                        },
+                        {
+                            "file":  "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-main-20261006.cjs",
+                            "beforeSHA256":  "28aa735129c5e0b53d2c4d8267c75a1c39611cede7194ca75ab962757cd66e15",
+                            "afterSHA256":  "c034925f4858f5ddd4ccb0f2df0149dd5a7d750b6390123b77f2641bcabd947e",
+                            "replacements":  [
+                                                 [
+                                                     "const freeze=admit(),chain=process.env.C03_C05_CHAIN,prefix=path.resolve(process.env.C01_C02_ROOT_PREFIX);",
+                                                     "const freeze=admit(),chain=process.env.C03_C05_CHAIN,prefix=path.resolve(process.env.C01_C02_ROOT_PREFIX);assert(!process.env.C06_C07_ATTACH||process.env.C06_C07_ATTACH===\u0027approved\u0027);if(process.env.C06_C07_ATTACH===\u0027approved\u0027)assert.equal(chain,\u0027C05\u0027);"
+                                                 ],
+                                                 [
+                                                     ".prepare({receipt,cleanup,guard,privateState:{},save}),{chromium}",
+                                                     ".prepare({receipt,cleanup,guard,privateState:{},save,freeze}),{chromium}"
+                                                 ],
+                                                 [
+                                                     "const proof=await require(\u0027./C03-C05-native-effects-20261006.cjs\u0027).run({graph,session,receipt,guard,save,cleanup,chain});",
+                                                     "const proof=process.env.C06_C07_ATTACH===\u0027approved\u0027?await require(\u0027./C06-C05-native-role-handoff-20261007.cjs\u0027).runChains({graph,browser,session,receipt,cleanup,guard,save,freeze,prefix}):await require(\u0027./C03-C05-native-effects-20261006.cjs\u0027).run({graph,session,receipt,guard,save,cleanup,chain});"
+                                                 ]
+                                             ]
+                        },
+                        {
+                            "file":  "services/api-gateway/src/dto/lpr.dto.ts",
+                            "beforeSHA256":  "67e83313b7cfd5a7cec71974367811c3448703a765cacace5a33bde74ee917d6",
+                            "afterSHA256":  "063a1f11273e1339370cb9ccf6c7b97480d0c13261a1cb4c84a7564e1bc48942",
+                            "replacements":  [
+                                                 [
+                                                     "  recording: LprMediaPointerSchema.optional(),",
+                                                     "  recording: LprMediaPointerSchema.extend({\n    id: z.string().trim().min(1).max(512).refine(\n      (value) =\u003e !/^(?:https?|gs|s3):|[\\\\/]/i.test(value),\n      \u0027Opaque recording id is required\u0027,\n    ).optional(),\n  }).optional(),"
+                                                 ]
+                                             ]
+                        },
+                        {
+                            "file":  "services/api-gateway/src/dto/lpr.dto.spec.ts",
+                            "beforeSHA256":  "6cba6822b36187e9d0c210ec68c103759caae2d465a0aa35989759ae8cf4713f",
+                            "afterSHA256":  "70a317e51e953f478d0556a2b2e07835252055fadbe5115c58b2391830192558",
+                            "replacements":  [
+                                                 [
+                                                     "describe(\u0027LPR DTO contracts\u0027, () =\u003e {",
+                                                     "describe(\u0027LPR DTO contracts\u0027, () =\u003e {\n  it(\u0027preserves an optional opaque recording owner id without accepting a URL as identity\u0027, () =\u003e {\n    const input = { timestamp: 1_781_222_400_000, camera: { id: \u0027camera-1\u0027 }, agent: { id: \u0027client-1\u0027 }, plate: { text: \u0027MH12AB1234\u0027 }, snapshot: { bucket: \u0027private-evidence\u0027, objectKey: \u0027tenant-a/frame.jpg\u0027 }, recording: { id: \u0027rec-owner-1\u0027, publicUrl: \u0027https://private.invalid/clip.mp4\u0027 } };\n    expect(LprRecognitionIngestSchema.parse(input).recording?.id).toBe(\u0027rec-owner-1\u0027);\n    for (const id of [\u0027\u0027, \u0027  \u0027, \u0027https://private.invalid/clip.mp4\u0027, \u0027gs:bucket\u0027, \u0027tenant-a/clip.mp4\u0027]) expect(LprRecognitionIngestSchema.safeParse({ ...input, recording: { ...input.recording, id } }).success).toBe(false);\n    const { id: _id, ...legacy } = input.recording;\n    expect(LprRecognitionIngestSchema.parse({ ...input, recording: legacy }).recording).toEqual(legacy);\n  });"
+                                                 ]
+                                             ]
+                        },
+                        {
+                            "file":  "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-effects-20261006.cjs",
+                            "beforeSHA256":  "999ac6044ab09c08ebb1e6dc0b8dcb2a140f4499355807a15e028b6abcc04376",
+                            "afterSHA256":  "f26990996808d6aea795472f3d36a91bf6699510ddb8c5234e209247eaceb545",
+                            "replacements":  [
+                                                 [
+                                                     "assert(indexed);proof.recording.nativeIndex=indexed;",
+                                                     "assert(indexed);assert.equal(indexed.id,recordingId);assert.equal(indexed.tenantId,tenantId);assert.equal(indexed.cameraId,fixture.camera.id);proof.recording.nativeIndex=indexed;proof.recording.opaqueOwnerBeforeRecognition={id:indexed.id,tenantId:indexed.tenantId,cameraId:indexed.cameraId,sha256:sha(JSON.stringify(indexed))};"
+                                                 ],
+                                                 [
+                                                     "recording:{publicUrl:media.retained.clipUrl",
+                                                     "recording:{id:recordingId,publicUrl:media.retained.clipUrl"
+                                                 ],
+                                                 [
+                                                     "sourceField:\u0027supported public LprRecognitionIngestSchema.recording has publicUrl/bucket/objectKey, no opaque id; native materializer requires recording.id/recordingId for owner relation\u0027",
+                                                     "sourceField:\u0027validated optional recording.id is the same native registered recording owner; native materializer retains its opaque id, private owner enforces tenant/camera/media policy\u0027"
+                                                 ]
+                                             ]
+                        }
+                    ],
+    "helperPins":  [
+                       {
+                           "file":  "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C05-native-role-handoff-20261007.cjs",
+                           "sha256":  "a850e4569fe202e2a597107b3bfb02a26495488c74da441e0200d32696320276"
+                       },
+                       {
+                           "file":  "artifacts/workflow-recovery-20261001/execution/cross-feature/C07-C05-native-crash-attach-20261007.cjs",
+                           "sha256":  "eafd8f6d1461d1343e18f1388e17706e1024aa16adbc7583fcb771cbcae69b7a"
+                       },
+                       {
+                           "file":  "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-successor-source-control-20261007.cjs",
+                           "sha256":  "e47118c166cf5cdc625bac6412a68f878fd9720dd28c2398a6cef6e6bd5ff398"
+                       }
+                   ],
+    "controls":  {
+                     "actualOldDTOIdStripped":  true,
+                     "invalidIdCases":  5,
+                     "frozenOriginalsUnchanged":  true,
+                     "recordingOnlyExtension":  true,
+                     "c07":  {
+                                 "sourceOnly":  true,
+                                 "native5sAnd30sContractsBound":  true,
+                                 "privateInverseBeforeProducer":  true,
+                                 "samePrincipalKeyReplay":  true,
+                                 "fabricatedReplyBytes":  0,
+                                 "owners":  0,
+                                 "crashes":  0,
+                                 "acceptance":  false
+                             },
+                     "actualNewDTOPreservesId":  true,
+                     "c06":  {
+                                 "sourceOnly":  true,
+                                 "nativeRouteSources":  7,
+                                 "emptyOwnerRefused":  true,
+                                 "privateInverseBeforeEffects":  true,
+                                 "exactNativeReferenceGuard":  true,
+                                 "actors":  0,
+                                 "owners":  0,
+                                 "writes":  0,
+                                 "familyAccepted":  false
+                             },
+                     "actualMaterializerMethods":  true,
+                     "legacyPreserved":  true,
+                     "unpinnedNewFiles":  true
+                 },
+    "existingRootCommand":  {
+                                "chain":  "C05",
+                                "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/C05-root-launch3-20261007.command.ps1",
+                                "sha256":  "eff024b93784ead0a903c39280b2a652688618809e59fbb045d1a1e703d33e08",
+                                "consumeAfterExplicitSuccessorDescriptorOnly":  true,
+                                "additionalEnvironment":  "C06_C07_ATTACH=approved"
+                            },
+    "prerequisites":  [
+                          "Root must review and apply only the six exact source deltas; reconstruct via exported candidates(), matching every beforeSHA and afterSHA, never blindly repin.",
+                          "Root compiles actual optional recording-id DTO with pnpm --filter @veyviz/api-gateway build; admit its exact source/compiled delta and focused existing DTO spec before runtime.",
+                          "Root C05 successor admission pins the two new attachments and unchanged root C07 process factory, custody primitive, actual new source/compiled bytes; original ready3/descriptor, C12 and P02ready19 stay historical/immutable.",
+                          "Run only under root exclusive lease, current verified closure/checkpoint, fresh original RAM/process guards, separate immutable prefix and private wx DPAPI paths; do not run the old saved descriptor with new sources."
+                      ],
+    "runtimeChain":  [
+                         "Existing fresh C05 graph and native original admin/viewer IAM scope",
+                         "Pre-effects typed encrypted IAM/audit/security inverse; isolated second-tenant genuine viewer realm; only isolated read grants",
+                         "Three genuine code flows then separate private sealed session custody before Drawing/business",
+                         "Actual Drawing prefix then existing full C03 and C05 bodies with strict opaque recording owner reference",
+                         "C06 same original owner IDs: genuine admin/viewer/foreign native IAM and consumer reads, denied writes",
+                         "C07 exact typed preimages, native TCP acknowledgement hold, durable Alert+processing claim, SIGKILL actual LPR child before 5s timeout",
+                         "Same DB/port native restart, same authenticated principal/key/body replay, natural 30s stale claim recovery, exact one action/Alert/outbox and native projection",
+                         "Frozen original C03/C05 PDFs unchanged then original independent C05 cold and all native cleanup"
+                     ],
+    "securityLimits":  [
+                           "Opaque ID does not grant access. Native LPR availability verifies returned owner tenant/id/camera; authenticated private clip additionally enforces native tenant/camera/storage-owner policy. Foreign runtime denial remains unexecuted.",
+                           "C06 phone/Arabic are unexecuted; browser attachment is not whole-family acceptance.",
+                           "Native grant audit/live-reader invalidation appends are retained only after exact owned IDs/actors/source and original rows are checked; no zero-effect claim.",
+                           "Source control proves no owner/auth/DB execution, not a process-crash or workflow pass."
+                       ]
+}
