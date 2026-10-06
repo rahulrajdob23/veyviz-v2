@@ -1,0 +1,41 @@
+{
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready19-20261007.json",
+    "sha256": "dbf81260ff0745705d2840aeae43a4ad674e1f0681ef7664d66ccc537fe52397"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-ready19-command22-20261007.ps1",
+    "sha256": "6c960dc9adc270a272f680cbf20ed93d1ec68ed44988ebe22d58c08cc7c6a47a"
+  },
+  "sourceMaps": 3,
+  "pinsPerMap": 377,
+  "unchangedPins": 376,
+  "explicitChangedPin": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-remaining15-20261006.cjs",
+    "from": "9e83c2c2ed8bac8bfe4ace6c8581e035009fbd0a82d585a559f1ded2518f9cca",
+    "to": "bec76f41a5811d4e2a920d42bfefcdbce48fe2aca2463639bd5574e5c49cf21e"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766
+  },
+  "rootClosedPredecessor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual18-root-closed-custody-20261007.json",
+    "sha256": "9f5070eee4fa45acf95a8d567f1fa2c9edcbae11775d8f5ec4e514bef9e7b80e"
+  },
+  "guardFloor": {
+    "rootFreshMiB": 2300,
+    "nativeMainMiB": 1800,
+    "hostAbortMiB": 512,
+    "VMminimumMiB": 1536,
+    "mainHeapMiB": 512
+  },
+  "control": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-ready19-parent-custody-control-20261007.json",
+    "sha256": "29eb982e5a39a9722706e7bfd57305eb38f363e06ab4be891d7161ab5b0b2093"
+  },
+  "entryNotExecuted": true,
+  "businessNotExecuted": true,
+  "familyAccepted": false
+}

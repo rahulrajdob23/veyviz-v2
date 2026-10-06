@@ -1,0 +1,86 @@
+{
+  "kind": "P02-actual18-root-qualified-failed-closure",
+  "at": "2026-10-06T19:51:07.126Z",
+  "authorizedBy": "root",
+  "rootReviewed": true,
+  "completed": false,
+  "familyAccepted": false,
+  "resourcesClosed": true,
+  "ownerDataClosureQualified": true,
+  "remainingOwnedPids": [],
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-18-main.state.json",
+    "sha256": "71367fc4e71ca4ac34e47664ed1299985dead6c8e51a5f20c54f813e89f2cb64"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-18-main.monitor.json",
+    "sha256": "a45613cb25605ec09f8fe82306a9e6a14f97ddab7e6a869c15c70edd492948ab"
+  },
+  "parent": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-18-main.parent.json",
+    "sha256": "1b8b4eb4db0037d9eb616facc4b13f5928d3cb25c7c2d83cde817b019727520d"
+  },
+  "lease": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready18-20261006.json",
+    "sha256": "4d0d4a5e2e0df0a61985fd38c04f638e22c9d9d2460a257bd5803a5a12869783"
+  },
+  "originalFailurePreserved": true,
+  "nativeMainExit": 1,
+  "mainAccepted": false,
+  "coldAccepted": false,
+  "authFlows": 3,
+  "inverses": {
+    "nativeClosed": 85,
+    "positiveCompleted": 4,
+    "exactOriginalStore": true,
+    "exactOriginalReports": true,
+    "exactOriginalNativeSessions": true
+  },
+  "freshPhysical": {
+    "checkedPids": [
+      29172,
+      26156,
+      20212,
+      21600,
+      17536,
+      32088,
+      8024,
+      7384,
+      33404,
+      28408,
+      4312,
+      28732,
+      11640,
+      14292,
+      1868,
+      4652,
+      36332,
+      11620,
+      30704
+    ],
+    "checkedPorts": [
+      3443,
+      54275,
+      55431,
+      55415
+    ],
+    "ports": [],
+    "pids": [],
+    "containerRunning": false
+  },
+  "freshMongo": {
+    "cloneSHA256": "1da648c3af17145356807c03ea6ded52da8ef5c5d94d7b1f63ea9fcbf07cd75e",
+    "sourceSHA256": "fdaa6e1330ef16c4f1646bb14f26685f5b7dbc9b1898a5a5f13127a44c37697b",
+    "readOnly": true
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766
+  },
+  "closureDataWrites": 0,
+  "sourceFix": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-remaining15-20261006.cjs",
+    "sha256": "bec76f41a5811d4e2a920d42bfefcdbce48fe2aca2463639bd5574e5c49cf21e"
+  }
+}
