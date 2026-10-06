@@ -1,0 +1,25 @@
+{
+  "graphImportsBeforeACK": 0,
+  "correctedInvocation": "exec_command tty=true",
+  "closed": true,
+  "originalBootstrapError": "root actual PTY required",
+  "authFlows": 0,
+  "prefixReusableBeforeEffects": true,
+  "preservedStreams": [
+    {
+      "sha256": "0ac34590b07337a27c00a24a5073b252abda40271c9cfa92ec40252b32eaf801",
+      "file": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C01-C02-actual07-preeffects-nonTTY-refusal\\C01-C02-root-actual07.monitor.json"
+    },
+    {
+      "sha256": "856cbfeb4b7e1cc7d1692d5818afafa38485c253e148701f13df65735da2fcd4",
+      "file": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C01-C02-actual07-preeffects-nonTTY-refusal\\C01-C02-root-actual07.monitor.stdout.log"
+    },
+    {
+      "sha256": "894f154b6d9638566eaf7b7a8610edebd9d0e465e0434dc5b3127c87d1da0fdf",
+      "file": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C01-C02-actual07-preeffects-nonTTY-refusal\\C01-C02-root-actual07.monitor.stderr.log"
+    }
+  ],
+  "kind": "root invocation nonTTY preeffect refusal",
+  "businessOwners": 0,
+  "identityEstablished": false
+}

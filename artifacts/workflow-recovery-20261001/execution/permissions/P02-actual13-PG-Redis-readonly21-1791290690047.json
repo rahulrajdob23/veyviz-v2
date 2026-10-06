@@ -1,0 +1,562 @@
+{
+  "kind": "P02-actual13-bounded-PG-Redis-readonly21",
+  "at": "2026-10-06T12:44:50.046Z",
+  "readOnly": true,
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-13-main.state.json",
+    "sha256": "5e11fb0e7250a4fb90f7e2eddfe7dc64adf12b108784fca8c19f658f0b277f70"
+  },
+  "mongoInventory": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual13-mongo-difference-inventory-20261006.json",
+    "sha256": "f0b32fec6397dcb72bf079242f3745c50fb178229680c85b69be7ea27ccc2feb"
+  },
+  "postgres": {
+    "tables": 18,
+    "currentSHA256": "bb359cabafc03d860bcd58912b7fa9b6a4d7ab6fa0f14f160b783396512ecdc1",
+    "recordedBeforeSHA256": "84f9cb0f841e27a035c910afe932831ed712e6d0ed0fe908354b4f001f2f71d9",
+    "virtualAfterSHA256": "84f9cb0f841e27a035c910afe932831ed712e6d0ed0fe908354b4f001f2f71d9",
+    "virtualAfterEqualsRecordedBefore": true,
+    "scope": {
+      "tenantId": "f06-8c48a3cf",
+      "actorSub": "cdb577c5-c544-4d85-97e2-f91c3c80a5cc",
+      "searchIds": [
+        "6d8429c1-ba51-4548-86e4-1ddca8be12d7",
+        "b953e45d-1c3c-40a2-8834-cca520ccee19"
+      ]
+    },
+    "operations": [
+      {
+        "table": "forensics_audit_events",
+        "searchId": "6d8429c1-ba51-4548-86e4-1ddca8be12d7",
+        "actorSub": "cdb577c5-c544-4d85-97e2-f91c3c80a5cc",
+        "fieldNames": [
+          "audit_id",
+          "tenant_id",
+          "search_id",
+          "task_id",
+          "actor_id",
+          "actor_type",
+          "event_type",
+          "detail_json",
+          "created_at"
+        ],
+        "rowSHA256": "538c1e75a82b3ff245a6e2a45c6c453538531fe49ad6583cc1aced5f5f1dfb9c",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": false
+      },
+      {
+        "table": "forensics_audit_events",
+        "searchId": "b953e45d-1c3c-40a2-8834-cca520ccee19",
+        "actorSub": "cdb577c5-c544-4d85-97e2-f91c3c80a5cc",
+        "fieldNames": [
+          "audit_id",
+          "tenant_id",
+          "search_id",
+          "task_id",
+          "actor_id",
+          "actor_type",
+          "event_type",
+          "detail_json",
+          "created_at"
+        ],
+        "rowSHA256": "1222f8abdfe9b21b5c8e8f2fae080f2ebc38e664968a855c9133ac187c6b41ee",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": false
+      },
+      {
+        "table": "forensics_audit_events",
+        "searchId": "6d8429c1-ba51-4548-86e4-1ddca8be12d7",
+        "actorSub": "cdb577c5-c544-4d85-97e2-f91c3c80a5cc",
+        "fieldNames": [
+          "audit_id",
+          "tenant_id",
+          "search_id",
+          "task_id",
+          "actor_id",
+          "actor_type",
+          "event_type",
+          "detail_json",
+          "created_at"
+        ],
+        "rowSHA256": "de1eabc4684db220d16c26a450fca2962a418298ee6db5e9c223cd443e3439ce",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": false
+      },
+      {
+        "table": "forensics_audit_events",
+        "searchId": "b953e45d-1c3c-40a2-8834-cca520ccee19",
+        "actorSub": "cdb577c5-c544-4d85-97e2-f91c3c80a5cc",
+        "fieldNames": [
+          "audit_id",
+          "tenant_id",
+          "search_id",
+          "task_id",
+          "actor_id",
+          "actor_type",
+          "event_type",
+          "detail_json",
+          "created_at"
+        ],
+        "rowSHA256": "168aa7dbec943823b09b92a34f00f5ad96b6e47f5f152fd75ed929ce6904312f",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": false
+      },
+      {
+        "table": "forensics_audit_events",
+        "searchId": "6d8429c1-ba51-4548-86e4-1ddca8be12d7",
+        "actorSub": "cdb577c5-c544-4d85-97e2-f91c3c80a5cc",
+        "fieldNames": [
+          "audit_id",
+          "tenant_id",
+          "search_id",
+          "task_id",
+          "actor_id",
+          "actor_type",
+          "event_type",
+          "detail_json",
+          "created_at"
+        ],
+        "rowSHA256": "cb8f16734a771d717c5a799c2b400db5ce61b334a4abbdc54f2c8984c2c6355c",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": false
+      },
+      {
+        "table": "forensics_audit_events",
+        "searchId": "6d8429c1-ba51-4548-86e4-1ddca8be12d7",
+        "actorSub": "cdb577c5-c544-4d85-97e2-f91c3c80a5cc",
+        "fieldNames": [
+          "audit_id",
+          "tenant_id",
+          "search_id",
+          "task_id",
+          "actor_id",
+          "actor_type",
+          "event_type",
+          "detail_json",
+          "created_at"
+        ],
+        "rowSHA256": "825367d4623573a7e6a011223dc5666097d63b1c33a0d4365d286184d2800c7b",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": false
+      },
+      {
+        "table": "forensics_dispatch_attempts",
+        "searchId": "6d8429c1-ba51-4548-86e4-1ddca8be12d7",
+        "actorSub": null,
+        "fieldNames": [
+          "outbox_id",
+          "search_id",
+          "task_id",
+          "tenant_id",
+          "person_id",
+          "status",
+          "attempt_count",
+          "max_attempts",
+          "next_attempt_at",
+          "lease_until",
+          "last_attempt_at",
+          "accepted_at",
+          "completed_at",
+          "external_job_id",
+          "last_error",
+          "request_json",
+          "created_at",
+          "updated_at"
+        ],
+        "rowSHA256": "df602ee3b6c22acba31c64166d8fbcdacf7c226c2b8e9a351b374b64f9072e2f",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": false
+      },
+      {
+        "table": "forensics_dispatch_attempts",
+        "searchId": "b953e45d-1c3c-40a2-8834-cca520ccee19",
+        "actorSub": null,
+        "fieldNames": [
+          "outbox_id",
+          "search_id",
+          "task_id",
+          "tenant_id",
+          "person_id",
+          "status",
+          "attempt_count",
+          "max_attempts",
+          "next_attempt_at",
+          "lease_until",
+          "last_attempt_at",
+          "accepted_at",
+          "completed_at",
+          "external_job_id",
+          "last_error",
+          "request_json",
+          "created_at",
+          "updated_at"
+        ],
+        "rowSHA256": "f0cf7fc2785ec3df81af4da34e180cf6f1f4374a3eb5d84fd6b410424c97c674",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": false
+      },
+      {
+        "table": "forensics_retry_receipts",
+        "searchId": "b953e45d-1c3c-40a2-8834-cca520ccee19",
+        "actorSub": "cdb577c5-c544-4d85-97e2-f91c3c80a5cc",
+        "fieldNames": [
+          "tenant_id",
+          "predecessor_search_id",
+          "retry_key",
+          "actor_sub",
+          "search_id",
+          "created_at"
+        ],
+        "rowSHA256": "f01c8896247dcea1eecb3e092de24ebb750214254e16d1667cafdc22756fe64c",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": true
+      },
+      {
+        "table": "forensics_search_people_snapshot",
+        "searchId": "6d8429c1-ba51-4548-86e4-1ddca8be12d7",
+        "actorSub": null,
+        "fieldNames": [
+          "snapshot_id",
+          "search_id",
+          "tenant_id",
+          "person_id",
+          "sort_index",
+          "face_refs_json",
+          "person_snapshot_json",
+          "created_at"
+        ],
+        "rowSHA256": "f0790ef20a8e5e284a40c7d17afb5d41902c58f709036d64050272c77b57ac77",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": false
+      },
+      {
+        "table": "forensics_search_people_snapshot",
+        "searchId": "b953e45d-1c3c-40a2-8834-cca520ccee19",
+        "actorSub": null,
+        "fieldNames": [
+          "snapshot_id",
+          "search_id",
+          "tenant_id",
+          "person_id",
+          "sort_index",
+          "face_refs_json",
+          "person_snapshot_json",
+          "created_at"
+        ],
+        "rowSHA256": "222a56ffcd3415cb73c347886a8764f5e04a46c1b59482a11346c81946c36f88",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": false
+      },
+      {
+        "table": "forensics_search_source_snapshot",
+        "searchId": "6d8429c1-ba51-4548-86e4-1ddca8be12d7",
+        "actorSub": null,
+        "fieldNames": [
+          "search_id",
+          "tenant_id",
+          "source_type",
+          "source_json",
+          "created_at"
+        ],
+        "rowSHA256": "c8144805224252074d6d2f94cd4cbda55dc0570b79750493ad3a2ca9766eb16d",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": false
+      },
+      {
+        "table": "forensics_search_source_snapshot",
+        "searchId": "b953e45d-1c3c-40a2-8834-cca520ccee19",
+        "actorSub": null,
+        "fieldNames": [
+          "search_id",
+          "tenant_id",
+          "source_type",
+          "source_json",
+          "created_at"
+        ],
+        "rowSHA256": "2c5da33eccf5abc391be1abc1d00e9b55ee021ce02b3b1bb7f63494b3410db06",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": false
+      },
+      {
+        "table": "forensics_search_tasks",
+        "searchId": "6d8429c1-ba51-4548-86e4-1ddca8be12d7",
+        "actorSub": null,
+        "fieldNames": [
+          "task_id",
+          "search_id",
+          "tenant_id",
+          "person_id",
+          "status",
+          "processor_job_id",
+          "submitted_at",
+          "updated_at",
+          "completed_at",
+          "task_json",
+          "created_at",
+          "updated_row_at"
+        ],
+        "rowSHA256": "3e642d55743dc7b95222a959f884e4666b7ede7647ae57e19a3e3cf9b522fe99",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": false
+      },
+      {
+        "table": "forensics_search_tasks",
+        "searchId": "b953e45d-1c3c-40a2-8834-cca520ccee19",
+        "actorSub": null,
+        "fieldNames": [
+          "task_id",
+          "search_id",
+          "tenant_id",
+          "person_id",
+          "status",
+          "processor_job_id",
+          "submitted_at",
+          "updated_at",
+          "completed_at",
+          "task_json",
+          "created_at",
+          "updated_row_at"
+        ],
+        "rowSHA256": "c74fd4e84ca61b96dcee14bdb69a34dfd1b215616683d0690f9ac71ade7b2fa7",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": false
+      },
+      {
+        "table": "forensics_searches",
+        "searchId": "6d8429c1-ba51-4548-86e4-1ddca8be12d7",
+        "actorSub": null,
+        "fieldNames": [
+          "search_id",
+          "tenant_id",
+          "status",
+          "request_id",
+          "source_json",
+          "requested_by_json",
+          "errors_json",
+          "created_at",
+          "updated_at",
+          "completed_at",
+          "created_row_at",
+          "updated_row_at",
+          "predecessor_search_id"
+        ],
+        "rowSHA256": "f16446a91b48773a978cf97579ad88fadd6eda7de19ae51d95e57d3f2d2b22a5",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": false
+      },
+      {
+        "table": "forensics_searches",
+        "searchId": "b953e45d-1c3c-40a2-8834-cca520ccee19",
+        "actorSub": null,
+        "fieldNames": [
+          "search_id",
+          "tenant_id",
+          "status",
+          "request_id",
+          "source_json",
+          "requested_by_json",
+          "errors_json",
+          "created_at",
+          "updated_at",
+          "completed_at",
+          "created_row_at",
+          "updated_row_at",
+          "predecessor_search_id"
+        ],
+        "rowSHA256": "2e817f999ccbad7a563de36c6e34356f60d9c835cd362278ce13f2e3c506477a",
+        "nativeOwnSearch": true,
+        "nativeOwnRetry": false
+      }
+    ],
+    "tableCounts": [
+      {
+        "table": "forensics_ai_execution_configurations",
+        "current": 0,
+        "virtualAfter": 0
+      },
+      {
+        "table": "forensics_ai_jobs",
+        "current": 0,
+        "virtualAfter": 0
+      },
+      {
+        "table": "forensics_ai_notices",
+        "current": 0,
+        "virtualAfter": 0
+      },
+      {
+        "table": "forensics_ai_tenant_fences",
+        "current": 0,
+        "virtualAfter": 0
+      },
+      {
+        "table": "forensics_audit_entries",
+        "current": 0,
+        "virtualAfter": 0
+      },
+      {
+        "table": "forensics_audit_events",
+        "current": 39,
+        "virtualAfter": 33
+      },
+      {
+        "table": "forensics_callback_events",
+        "current": 3,
+        "virtualAfter": 3
+      },
+      {
+        "table": "forensics_dispatch_attempts",
+        "current": 2,
+        "virtualAfter": 0
+      },
+      {
+        "table": "forensics_dispatch_outbox",
+        "current": 0,
+        "virtualAfter": 0
+      },
+      {
+        "table": "forensics_evidence_artifacts",
+        "current": 8,
+        "virtualAfter": 8
+      },
+      {
+        "table": "forensics_results",
+        "current": 1,
+        "virtualAfter": 1
+      },
+      {
+        "table": "forensics_retry_receipts",
+        "current": 1,
+        "virtualAfter": 0
+      },
+      {
+        "table": "forensics_search_people",
+        "current": 0,
+        "virtualAfter": 0
+      },
+      {
+        "table": "forensics_search_people_snapshot",
+        "current": 5,
+        "virtualAfter": 3
+      },
+      {
+        "table": "forensics_search_results",
+        "current": 0,
+        "virtualAfter": 0
+      },
+      {
+        "table": "forensics_search_source_snapshot",
+        "current": 5,
+        "virtualAfter": 3
+      },
+      {
+        "table": "forensics_search_tasks",
+        "current": 5,
+        "virtualAfter": 3
+      },
+      {
+        "table": "forensics_searches",
+        "current": 5,
+        "virtualAfter": 3
+      }
+    ],
+    "fullRawRowPreimagesPersisted": false,
+    "executed": false
+  },
+  "redis": {
+    "originalKeysEmpty": true,
+    "currentAuthKeys": 3,
+    "sessions": [
+      {
+        "keySHA256": "0bdb4eea08663dbcdd1f65a3dc4142f51e17cbab44ec81db92a3036b8ac026d0",
+        "valueSHA256": "0aba8a654d3519f497f7bed33d4b566e7f310eabbc24f10f79aa3d71febdcc1d",
+        "valueBytes": 3893,
+        "realm": "f06-8c48a3cf",
+        "sub": "71b82d14-4868-4f12-81d5-f76a06ce4463",
+        "sessionPayloadFieldNames": [
+          "accessToken",
+          "refreshToken",
+          "idToken",
+          "accessTokenExpires",
+          "accessTokenIssuedAt",
+          "createdAt",
+          "lastSeenAt",
+          "authMode",
+          "tenant"
+        ],
+        "nativeCallbackAndJWKSObserved": true
+      },
+      {
+        "keySHA256": "18f186ee3ce72037ee6170ce3e7cccd388cba5159cac04e268a58ae64d8ec0a2",
+        "valueSHA256": "4bcf2fc3848bf3a18ad3bb79bb126f5adbc05856429a9d6f856732c2595b37f1",
+        "valueBytes": 3966,
+        "realm": "w06-foreign-26ad8a14",
+        "sub": "2c15baa2-a16c-4183-935e-e4e46cbb807e",
+        "sessionPayloadFieldNames": [
+          "accessToken",
+          "refreshToken",
+          "idToken",
+          "accessTokenExpires",
+          "accessTokenIssuedAt",
+          "createdAt",
+          "lastSeenAt",
+          "authMode",
+          "tenant"
+        ],
+        "nativeCallbackAndJWKSObserved": true
+      },
+      {
+        "keySHA256": "dd8a45b4a47d1ce72aa9d18b4de1e6e9b38375faa416ee3d829c361a817078b5",
+        "valueSHA256": "69117c232e3bd9590015c98711e1082672998f4a0bd2d75e393c210e5502b643",
+        "valueBytes": 3893,
+        "realm": "f06-8c48a3cf",
+        "sub": "cdb577c5-c544-4d85-97e2-f91c3c80a5cc",
+        "sessionPayloadFieldNames": [
+          "accessToken",
+          "refreshToken",
+          "idToken",
+          "accessTokenExpires",
+          "accessTokenIssuedAt",
+          "createdAt",
+          "lastSeenAt",
+          "authMode",
+          "tenant"
+        ],
+        "nativeCallbackAndJWKSObserved": true
+      }
+    ],
+    "allCurrentKeysExactNative13Subjects": true,
+    "priorOpaqueCookieCustodyMissing": true,
+    "syntheticCookieOrSessionProposed": false,
+    "executed": false
+  },
+  "keycloak": {
+    "createdSubjects": [
+      {
+        "key": "p02-native-final-20261006-positive",
+        "realm": "f06-8c48a3cf",
+        "sub": "cdb577c5-c544-4d85-97e2-f91c3c80a5cc"
+      },
+      {
+        "key": "p02-native-final-20261006-other-site",
+        "realm": "f06-8c48a3cf",
+        "sub": "71b82d14-4868-4f12-81d5-f76a06ce4463"
+      },
+      {
+        "key": "p02-native-final-20261006-foreign",
+        "realm": "w06-foreign-26ad8a14",
+        "sub": "2c15baa2-a16c-4183-935e-e4e46cbb807e"
+      }
+    ],
+    "pendingExactNativeSubjectDelete": true,
+    "originalSubjectUntouchedRequired": true,
+    "realmRolePreimageNotRecordedInState": true,
+    "executed": false
+  },
+  "credentialsEmitted": false,
+  "authFlows": 0,
+  "databaseWrites": 0,
+  "nativeOwnersStarted": 0,
+  "nativeImports": 0,
+  "familyAccepted": false
+}

@@ -1,0 +1,109 @@
+{
+  "kind": "C03-C05-signaling-native-resolution-effectfree-control",
+  "completed": true,
+  "familyAccepted": false,
+  "graph": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-graph-20261006.cjs",
+    "beforeSHA": "4261ef25f236be8a790ad2cb329e3c83e74f79b7b4fba87eeb1583ebc1917b7e",
+    "afterSHA": "c6fa3e89a9bc7afafb6df454bc46e8b6c51eb718922beebc8129734fa67d4237",
+    "unchangedRemainderExact": true
+  },
+  "activeP02": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready13-20261006.json",
+    "sha256": "b0d7baeb404683634c2b5ba69db24c23fae95416b9d1c848ef98461ca63367b6",
+    "pinCount": 318,
+    "changedFileOverlap": false
+  },
+  "preparationOnly": true,
+  "authenticationFlows": 0,
+  "ownerWrites": 0,
+  "memory": {
+    "currentRssMiB": 101.078125,
+    "peakRssMiB": 107.79296875,
+    "permittedMiB": 128
+  },
+  "nativeDependencies": {
+    "nativeResolutionOwner": "services/signaling/dist/live-control-http.js",
+    "targets": [
+      {
+        "request": "node:assert/strict",
+        "loaded": true
+      },
+      {
+        "request": "node:fs",
+        "loaded": true
+      },
+      {
+        "request": "node:path",
+        "loaded": true
+      },
+      {
+        "request": "node:crypto",
+        "loaded": true
+      },
+      {
+        "request": "node:module",
+        "loaded": true
+      },
+      {
+        "request": "./Applying-human-common.cjs",
+        "sha256": "4386f65cb7b15ce633fb408016bc801ac42b070f59a8ebba306e63b9a9804cda",
+        "loaded": true
+      },
+      {
+        "request": "../ai-sync/runtime.cjs",
+        "sha256": "b163bfea009e7cf3ab4b2a2dba75ce7bb4b857efb71cb3e4c3ec490d619a2b53",
+        "loaded": true
+      },
+      {
+        "request": "typescript",
+        "sha256": "3ae902c92cc44dace175c0e69e13a4b0899f6983c6121d76b9ab8dd5795e7675",
+        "loaded": true
+      },
+      {
+        "request": "express",
+        "sha256": "4d2f5afc192178c5b0dc418d2da5826d52a8b6998771b011aede7fdba9118140",
+        "loaded": true
+      },
+      {
+        "request": "ioredis",
+        "sha256": "917030e4386dbb1e4f512416f826fcdce9dff041dc163a2dc221e7188d5bb70d",
+        "loaded": true
+      },
+      {
+        "request": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\live-control-http.js",
+        "sha256": "03653d125fefc3f2297693bc597253b4b0623e2782db3dcc6a02e42811b8c174",
+        "loaded": true
+      },
+      {
+        "request": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\live-control-service.js",
+        "sha256": "08997cb1e0e7e3e8464471e4637cc7bc94b457ab38c5c43ee86acf8c56ed3f91",
+        "loaded": true
+      },
+      {
+        "request": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\live-control-store.js",
+        "sha256": "f591e7283f986ea7ae78bc1d4a4d43aeebcc6598d4c15736fab929bdfe7862a2",
+        "loaded": true
+      },
+      {
+        "request": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\live-projection.js",
+        "sha256": "dfd66b2591fe8284221f5334d64022841dc6098f74df8513e8f18ec82a718893",
+        "loaded": true
+      },
+      {
+        "request": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\media-readiness.js",
+        "sha256": "c870e62daf606e29cf6d7d7c9fb80914695e4fedfcf7a97b09dda69aa26520d2",
+        "loaded": true
+      },
+      {
+        "request": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling\\dist\\sd-demand-notifier.js",
+        "sha256": "2b540111714886a8d4e3aad60cf2c55d4bda22697dc75fcbf56ac2433cfaf94d",
+        "loaded": true
+      }
+    ],
+    "listeners": 0,
+    "redisConnections": 0,
+    "ownerWrites": 0
+  },
+  "forbiddenRuntimeAttempts": []
+}

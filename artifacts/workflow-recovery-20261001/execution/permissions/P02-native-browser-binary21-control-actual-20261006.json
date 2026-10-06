@@ -1,0 +1,34 @@
+{
+  "kind": "P02-real-browser-binary21-clip-control",
+  "passed": true,
+  "source": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+    "sha256": "f1613cb173c1882b032417f46553ea8a61401af67dac0c716f09ed932f660e77"
+  },
+  "originalSource": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-before-binary21-20261006.cjs",
+    "sha256": "e4c1a44d0f39ea2a01b54e96d87eefc3f74fe132252859e21dce493329a3e0b7"
+  },
+  "originalBytesOutsideRequestUnchanged": true,
+  "original32MiBBoundUnchanged": true,
+  "sameBrowserCredentialedFetch": true,
+  "realLocalHTTP": true,
+  "realChromium": true,
+  "clipRequests": 1,
+  "bytes": 4392489,
+  "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+  "status": 200,
+  "headersExact": true,
+  "bufferExact": true,
+  "elapsedMs": 108,
+  "nodeHeapLimitMiB": 128,
+  "nodeRSSBeforeMiB": 129.7734375,
+  "nodeRSSAfterMiB": 156.80859375,
+  "heapUsedAfterMiB": 51.59242248535156,
+  "authFlows": 0,
+  "databaseReads": 0,
+  "databaseWrites": 0,
+  "fixtureWrites": 0,
+  "businessRuntimeLaunched": false,
+  "familyAccepted": false
+}

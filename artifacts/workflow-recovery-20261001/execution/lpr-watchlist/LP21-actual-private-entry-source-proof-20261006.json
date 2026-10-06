@@ -1,0 +1,32 @@
+{
+  "kind": "LP21-actual-private-entry-filesystem-import-repair",
+  "completed": true,
+  "actualNativeExit": 0,
+  "startedAt": "2026-10-06T13:18:44.5512824Z",
+  "endedAt": "2026-10-06T13:19:19.2855156Z",
+  "entryCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-21-20261006-root-entry-command.ps1",
+    "sha256": "5d096b5b3ce9dd6539aaf6216f811cc8777cb168385bd1f275912c0298c7d58c"
+  },
+  "output": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP21-actual-private-entry-output-20261006.log",
+    "sha256": "c185c14d01ff7bff6ca3225d5328bfdc4cd70fb524b48df1d4ad645d5d338ab6"
+  },
+  "proof": [
+    {
+      "actualNarrowPrivateEntryImported": true,
+      "exactCurrentSourceAdmission": true,
+      "retainedHistoricalActualAdmission": true,
+      "owners": 0,
+      "auth": 0,
+      "privateKeysRead": 0,
+      "checkpointWrites": 0,
+      "supervisionRequests": 0
+    }
+  ],
+  "owners": 0,
+  "auth": 0,
+  "checkpointWrites": 0,
+  "runtime": 0,
+  "familyAccepted": false
+}

@@ -1,0 +1,62 @@
+Target: veyviz-staging (the only deployment target).
+Build source: projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2
+npm warn Unknown project config "virtual-store-dir-max-length". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown project config "virtual-store-dir-max-length". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of C:\Users\rahul\package-lock.json as the root directory.
+ To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
+ Detected additional lockfiles: 
+   * C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\pnpm-lock.yaml
+
+<w> [webpack.cache.PackFileCacheStrategy/webpack.FileSystemInfo] Parsing of C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\node_modules\.pnpm\next-intl@4.8_prmhxwmutmqnbmecqg7whdvdle\node_modules\next-intl\dist\esm\production\extractor\format\index.js for build dependencies failed at 'import(t)'.
+<w> Build dependencies behind this expression are ignored and might cause incorrect cache invalidation.
+<w> [webpack.cache.PackFileCacheStrategy/webpack.FileSystemInfo] Parsing of C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\node_modules\.pnpm\next-intl@4.8_prmhxwmutmqnbmecqg7whdvdle\node_modules\next-intl\dist\esm\production\extractor\format\index.js for build dependencies failed at 'import(t)'.
+<w> Build dependencies behind this expression are ignored and might cause incorrect cache invalidation.
+Failed to compile.
+
+./app/[locale]/reports/page.tsx
+Module not found: Can't resolve '@veyviz/contracts/dist/report-artifact-access'
+
+https://nextjs.org/docs/messages/module-not-found
+
+./components/analytics/occupancy-correction.tsx
+Module not found: Can't resolve '@veyviz/contracts/dist/operator-facts'
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./app/[locale]/analytics/page.tsx
+
+./lib/dashboard-stats-adapter.ts
+Module not found: Can't resolve '@veyviz/contracts/dist/operator-facts'
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./hooks/use-dashboard-stats-stream.ts
+./components/dashboard/hub-dashboard.tsx
+./app/[locale]/page.tsx
+
+./lib/site-operator-facts.ts
+Module not found: Can't resolve '@veyviz/contracts/dist/operator-facts'
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./components/analytics/occupancy-correction.tsx
+./app/[locale]/analytics/page.tsx
+
+./app/web-api/analytics/operator-facts/correction/route.ts
+Module not found: Can't resolve '@veyviz/contracts/dist/operator-facts'
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+> Build failed because of webpack errors
+Exception: C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\tools\deploy\invoke-veyviz-product-greenfield-deploy.ps1:802
+Line |
+ 802 |      throw "$Stage failed while running $FilePath (exit $($result.Exit …
+     |      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Preflight failed while running npx (exit 1).
+

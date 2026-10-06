@@ -1,0 +1,28 @@
+{
+  "kind": "LP18-root-reviewed-exact-atomic-CAS-recovery",
+  "completed": true,
+  "packet": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP18-exact-fixture-projection-CAS-recovery-packet02-20261006.json",
+    "sha256": "9c17315fdf68484963689ba6e9c51684e700e418a8bf95452e88e7f81031b6af"
+  },
+  "deleted": 12,
+  "projectionRestored": 1,
+  "fullDocumentCAS": true,
+  "atomic": true,
+  "afterWholeCloneExact": true,
+  "sourceWholeNativeBeforeAfterExact": true,
+  "checkpointUnchanged": true,
+  "preserve": {
+    "nativeIamOutboxAppends": 6,
+    "nativeLegalAcceptances": 3,
+    "legalUpdatedAtTransitions": 3,
+    "allOtherFieldsAndRows": true
+  },
+  "originalFailurePreserved": true,
+  "monitorClosedNotManufactured": true,
+  "rootPhysicalClosureAttested": true,
+  "rootProjectionModelFidelityAttested": true,
+  "historicalWireTypeExactNotClaimed": true,
+  "familyAccepted": false,
+  "databaseConnectionClosed": true
+}

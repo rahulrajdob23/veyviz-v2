@@ -1,0 +1,20 @@
+{
+  "kind": "C01-C02-retry08-actual-pure-admission-source-control",
+  "passed": true,
+  "delta": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-admission-compatibility-retry08-delta-20261006.json",
+    "sha256": "7f4d27d6d6f0a3b4a0fdce356b5cd6805e2b59f2ef00d0b295a72df0eb705dec"
+  },
+  "productMappingCount": 7,
+  "separateAdmissionHelpers": 7,
+  "original1263DescriptorUnchanged": true,
+  "effectivePins1266": true,
+  "newMonitorPinned": true,
+  "launcherOnlyMonitorReferenceChanged": true,
+  "binderSyntaxPassed": true,
+  "retainedParent07DeltaExact": true,
+  "owners": 0,
+  "auth": 0,
+  "runtime": 0,
+  "familyAccepted": false
+}
