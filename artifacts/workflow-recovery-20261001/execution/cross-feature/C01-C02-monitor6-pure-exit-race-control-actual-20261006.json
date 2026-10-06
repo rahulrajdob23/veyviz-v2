@@ -1,0 +1,21 @@
+{
+    "CPressureAndConfiguredBoundsByteExact":  true,
+    "validExactStatsAccepted":  true,
+    "auth":  0,
+    "processesStopped":  0,
+    "checkedP02MonitorSHA256":  "afad69d234d85035b42f1734a5c5c6e20a04ef19fc53f523e097017da79394c9",
+    "familyAccepted":  false,
+    "successorMonitorSHA256":  "b81873e7d737f755c6708736e4de8faf597a977c8c3e5155fa80505aee13e345",
+    "nativeParserErrors":  0,
+    "owners":  0,
+    "nullMissingMismatchAndThrowingStatsRejected":  true,
+    "liveUnmeasuredNodeRefusalByteExact":  true,
+    "kind":  "C01-C02-monitor6-pure-exit-race-control",
+    "legacyNullStartTimeReproduced":  true,
+    "passed":  true,
+    "databaseWrites":  0,
+    "processesStarted":  0,
+    "oldMonitorSHA256":  "149de32dd974fbc85538988b3452cc7ceec57b7e1fbd43b0a5afd91c34d8347d",
+    "checkedMetricFunctionByteExact":  true,
+    "runtime":  false
+}

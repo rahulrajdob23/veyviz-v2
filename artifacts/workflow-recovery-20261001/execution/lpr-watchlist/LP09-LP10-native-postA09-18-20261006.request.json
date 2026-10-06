@@ -1,0 +1,17 @@
+{
+  "mode": "business",
+  "pid": 8280,
+  "parentPid": 19604,
+  "nonce": "a0ace71b-d4b8-419b-9f4e-dcd51b1919f8",
+  "freezePath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-native-postA09-18-20261006-freeze.json",
+  "freezeSHA": "714dca0bfc9f4f2203cfc6893503b48ae4eb095ae1f38402101d42ab032f1d67",
+  "wrapperSHA": "9d6a6025af3a9fa0acefcd1fef51009e4ee6c15644b42e12820f9b751ffd83ab",
+  "stdinTTY": true,
+  "stdoutTTY": false,
+  "stderrTTY": false,
+  "startedAt": "2026-10-06T10:10:39.258Z",
+  "streams": {
+    "runnerStdout": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-native-postA09-18-20261006.runner.stdout.log",
+    "runnerStderr": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-native-postA09-18-20261006.runner.stderr.log"
+  }
+}

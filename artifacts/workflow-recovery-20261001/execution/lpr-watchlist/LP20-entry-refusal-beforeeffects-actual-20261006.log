@@ -1,0 +1,16 @@
+E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\lpr-watchlist\LP09-single-expiry-recovery-20261006.cjs:19
+if(require.main===module){if(process.argv.includes('--private-launch')||process.argv.includes('--execute')){const at=process.argv.indexOf('--lease');assert(at>=0&&process.argv[at+1]);const lease=JSON.parse(fs.readFileSync(path.resolve(root,process.argv[at+1])));(process.argv.includes('--private-launch')?privateLaunch(lease):main(lease)).catch(error=>{console.error(JSON.stringify({name:error.name,message:String(error.message).replace(/Bearer\s+\S+|eyJ[A-Za-z0-9_.-]+/g,'[redacted]').slice(0,250)}));process.exitCode=1;});}else console.log(JSON.stringify({callableSingleClause:true,deferredUntilRootClosedOwnerCustody:true,owners:0,auth:0,runtime:0,familyAccepted:false}));}
+                                                                                                                                                                                                              ^
+
+ReferenceError: fs is not defined
+    at Object.<anonymous> (E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\lpr-watchlist\LP09-single-expiry-recovery-20261006.cjs:19:207)
+    at Module._compile (node:internal/modules/cjs/loader:1829:14)
+    at Object..js (node:internal/modules/cjs/loader:1969:10)
+    at Module.load (node:internal/modules/cjs/loader:1552:32)
+    at Module._load (node:internal/modules/cjs/loader:1354:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47
+
+Node.js v25.9.0
+

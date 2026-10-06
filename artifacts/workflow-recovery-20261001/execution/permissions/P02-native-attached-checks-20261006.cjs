@@ -77,8 +77,8 @@ function positiveOracle(row,spec){
 }
 async function request(session,webUrl,spec){
  const url=new URL('web-api/'+spec.route,webUrl);assert.equal(url.origin,new URL(webUrl).origin);assert.equal(new URL(session.page.url()).origin,url.origin,'P02_native_same_origin_page_required');
- const row=await session.page.evaluate(async({url,method,body,headers})=>{const response=await fetch(url,{method,credentials:'include',headers:{...(body===undefined?{}:{'content-type':'application/json'}),...headers},...(body===undefined?{}:{body:JSON.stringify(body)})});const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length>33554432)throw Error('P02_response_too_large');return{status:response.status,headers:Object.fromEntries(response.headers),bytes:Array.from(bytes)};},{url:url.href,method:spec.method??'GET',body:spec.body,headers:spec.headers??{}});
- return{...row,bytes:Buffer.from(row.bytes)};
+ const row=await session.page.evaluate(async({url,method,body,headers})=>{const response=await fetch(url,{method,credentials:'include',headers:{...(body===undefined?{}:{'content-type':'application/json'}),...headers},...(body===undefined?{}:{body:JSON.stringify(body)})});const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length>33554432)throw Error('P02_response_too_large');const bytesBase64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(Error('P02_response_binary_encoding_failed'));reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.readAsDataURL(new Blob([bytes]));});return{status:response.status,headers:Object.fromEntries(response.headers),bytesBase64};},{url:url.href,method:spec.method??'GET',body:spec.body,headers:spec.headers??{}});
+ const{bytesBase64,...metadata}=row;return{...metadata,bytes:Buffer.from(bytesBase64,'base64')};
 }
 async function verifyHuman(state,row,lease,receipt){
  const binding=await state.connection.db.collection('iam_principal_bindings').findOne({tenantId:row.human.realm,id:row.bindingId,principalId:row.human.sub,scope:'site',scopeId:row.siteId,principalType:'user'});assert(binding,'P02_exact_native_site_binding');

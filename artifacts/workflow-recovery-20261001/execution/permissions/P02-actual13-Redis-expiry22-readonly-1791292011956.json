@@ -1,0 +1,70 @@
+{
+  "kind": "P02-actual13-Redis-owned-session-expiry22-readonly",
+  "at": "2026-10-06T13:06:51.956Z",
+  "packet": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual13-scoped-recovery21-DRAFT-1791291150649.json",
+    "sha256": "e2205211b19fa85248e3f5c433f48b2de0702eff057b9f479bb169cfbcab7906"
+  },
+  "privateCurrentCAS": {
+    "path": "C:\\secure\\veyviz-P02-native-13-scoped-recovery21-graph-inverse-20261006.dpapi",
+    "sha256": "38e0e8c34f9627a371e2b9f8784694ee3865185f7e146933e3e2cb32bd3b9a06",
+    "bytes": 38598,
+    "currentUserDPAPI": true,
+    "plaintextFiles": 0,
+    "bindingSHA256": "6380955e6f467d68df8792e41b886a7c78b9a0872de3cb808eddee34abf0a2c7",
+    "beforeRawSHA256": "5ec26166b888a2afc3e1c0777b39a48d9b9c75e485bed61221c422bac7008bca",
+    "originalAuthSHA256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "originalSourceSHA256": "fdaa6e1330ef16c4f1646bb14f26685f5b7dbc9b1898a5a5f13127a44c37697b",
+    "packedSHA256": "7e95f478534195a30ea84f7136f60ec1a57920645c73fc6997107843517a1fb7",
+    "payloadSHA256": "537512a89906cb8faf01e2fbf3798ccdf1a05d56969b53bc59394d49ca7c46ff",
+    "registeredBeforeNativeEffects": true,
+    "freshProcessDPAPIRoundTripExact": true
+  },
+  "originalAuthNamespaceEmpty": true,
+  "expectedOwnedSessions": 3,
+  "presentOwnedSessions": 0,
+  "absentOwnedSessions": 3,
+  "foreignOrNewKeyHashes": [],
+  "allPresentValuesExact": true,
+  "rows": [
+    {
+      "keySHA256": "0bdb4eea08663dbcdd1f65a3dc4142f51e17cbab44ec81db92a3036b8ac026d0",
+      "expectedValueSHA256": "0aba8a654d3519f497f7bed33d4b566e7f310eabbc24f10f79aa3d71febdcc1d",
+      "currentValueSHA256": null,
+      "present": false,
+      "ttlMilliseconds": -2,
+      "type": "none",
+      "exactOriginalValueOrAbsent": true,
+      "accessTokenExpiredAtRead": true,
+      "idleAgeMilliseconds": 2228359
+    },
+    {
+      "keySHA256": "18f186ee3ce72037ee6170ce3e7cccd388cba5159cac04e268a58ae64d8ec0a2",
+      "expectedValueSHA256": "4bcf2fc3848bf3a18ad3bb79bb126f5adbc05856429a9d6f856732c2595b37f1",
+      "currentValueSHA256": null,
+      "present": false,
+      "ttlMilliseconds": -2,
+      "type": "none",
+      "exactOriginalValueOrAbsent": true,
+      "accessTokenExpiredAtRead": true,
+      "idleAgeMilliseconds": 2227191
+    },
+    {
+      "keySHA256": "dd8a45b4a47d1ce72aa9d18b4de1e6e9b38375faa416ee3d829c361a817078b5",
+      "expectedValueSHA256": "69117c232e3bd9590015c98711e1082672998f4a0bd2d75e393c210e5502b643",
+      "currentValueSHA256": null,
+      "present": false,
+      "ttlMilliseconds": -2,
+      "type": "none",
+      "exactOriginalValueOrAbsent": true,
+      "accessTokenExpiredAtRead": true,
+      "idleAgeMilliseconds": 2229782
+    }
+  ],
+  "ttlRemovalCauseNotIndependentlyObserved": true,
+  "absenceNotSessionRecreation": true,
+  "readOnly": true,
+  "databaseWrites": 0,
+  "credentialsEmitted": false,
+  "familyAccepted": false
+}
