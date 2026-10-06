@@ -1,0 +1,67 @@
+{
+  "kind": "C06-C07-C05-image04-root-executable-source-ready",
+  "readyForRootReview": true,
+  "runtimeExecuted": false,
+  "familyAccepted": false,
+  "attempt": "04",
+  "packet": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-packet.json",
+    "sha256": "24f5e9860eb22fef2c5eb5d4a4066963e259c7a741b0ea06d7cb68dc30781e55"
+  },
+  "descriptor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-descriptor.json",
+    "sha256": "73a2dc0151f89057c786f69077305806c8c52c5b50eafb692f6a37136959c484"
+  },
+  "command": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-root.command.ps1",
+    "sha256": "d9fbd583fc6ab55d029ae54655da1d39c8376156612078d261c128c4923b317a"
+  },
+  "sourceControl": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\C06-C07-C05-extracted-binding-20261007-image04-source-control.cjs",
+    "sha256": "feda15c539406c16d1076e832cf8143b06a6441899fb5ef4cb385f9469d53513"
+  },
+  "sourceControlReceipt": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\C06-C07-C05-extracted-binding-20261007-image04-source-control.json",
+    "sha256": "30d43b9145a672f9a5801d79f8e82fa55d6871511d27d0642931bba0318a93ff"
+  },
+  "nativeSourceChecks": {
+    "parserErrors": 0,
+    "launcherPreparationExit": 0,
+    "monitorPreparationExit": 0,
+    "engine": "PowerShell7.6.5",
+    "runtimeLaunches": 0
+  },
+  "executionBindings": {
+    "selectedExecutedDTO": "0084bf9f4ddf56c7589735afabc7e0caad00806d39ea22bcb3a77a3d762a9995",
+    "actualImage": "sha256:e6751a73b3a8576fcc36d992448d097cdd1c031bdda710061387d276886aca1f",
+    "originalDependencyResolutionPreserved": true,
+    "originalPhysicalDTO": "37880cf5aeff4eb88b4fa6eb4c2ca95bf7825a7d6fd81cc87d929481aa265f3c",
+    "physicalSourceReadsUnmodified": true,
+    "allSixOverlaysExplicit": true
+  },
+  "preparedNativePath": [
+    "Original full C03 and C05 owner chain; genuine admin/viewer/second-tenant C06 reads and private clip proxy",
+    "Original C07 real held-ACK/actual SIGKILL/same-DB restart/same principal/key/body replay/natural30s recovery/outbox/cursor",
+    "Original independent C05 cold plus fresh-process sealed genuine C06 sessions, same role/tenant/owner/private proxy, C07 final complete action/Alert/outbox/projection rows"
+  ],
+  "remainingMatrix": [
+    "physical phone/Arabic",
+    "full concurrent-editor/scheduler and rollback schedules"
+  ],
+  "unchanged": [
+    "original frozen files",
+    "primary product source and compiled distributions",
+    "root lease/headroom/PTY/PID-creation/streams/timeout supervision",
+    "original stores/checkpoint/custody gates",
+    "staging Runtime and all signing/release gates"
+  ],
+  "effects": {
+    "primaryDistWrites": 0,
+    "nativeOwnerLaunches": 0,
+    "DockerCalls": 0,
+    "primarySourceWrites": 0,
+    "compilerBuilds": 0,
+    "cloudCalls": 0
+  },
+  "rootLaunchRequirement": "Review complete new helper sources first; execute command only with fresh existing exclusive lease/headroom guards. Source readiness is not workflow acceptance."
+}

@@ -1,0 +1,12 @@
+{
+  "kind": "two-new-idle-optional-python-bridge-recovery",
+  "closed": [
+    31196,
+    13592
+  ],
+  "beforeMiB": 1406.0,
+  "afterMiB": 1676.0,
+  "indexesChanged": false,
+  "activeCanonicalSigningProtected": true,
+  "timestamp": "2026-10-06T23:35:34.8455097Z"
+}

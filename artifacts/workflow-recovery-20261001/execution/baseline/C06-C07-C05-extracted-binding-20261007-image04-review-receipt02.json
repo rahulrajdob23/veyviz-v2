@@ -1,0 +1,270 @@
+{
+  "kind": "C06-C07-C05-image04-final-root-review-receipt",
+  "ready": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\C06-C07-C05-extracted-binding-20261007-image04-ready.json",
+    "sha256": "4d8b04b94d4f1a13862c2a7aa5614280caa67e390c6805ca34c58e48d4a4a5cb"
+  },
+  "packet": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-packet.json",
+    "sha256": "24f5e9860eb22fef2c5eb5d4a4066963e259c7a741b0ea06d7cb68dc30781e55"
+  },
+  "descriptor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-descriptor.json",
+    "sha256": "73a2dc0151f89057c786f69077305806c8c52c5b50eafb692f6a37136959c484"
+  },
+  "command": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-root.command.ps1",
+    "sha256": "d9fbd583fc6ab55d029ae54655da1d39c8376156612078d261c128c4923b317a"
+  },
+  "rootReviewed": false,
+  "rootReviewRequired": true,
+  "sourceReady": true,
+  "nativeWorkflowExecuted": false,
+  "familyAccepted": false,
+  "sourceControl": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\C06-C07-C05-extracted-binding-20261007-image04-source-control.json",
+    "sha256": "30d43b9145a672f9a5801d79f8e82fa55d6871511d27d0642931bba0318a93ff"
+  },
+  "newPublicFiles": 17,
+  "modifiedLogicReviewLocations": [
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-bootstrap.cjs",
+        "sha256": "428c3e7200cb13903ee8ca608faa8581157aa3489dc9b054944a3e5de0c9b29e"
+      },
+      "lines": [
+        4,
+        12,
+        20
+      ],
+      "modifiedLogic": "SHA-bound14 sources; original physical six preimages; selected Identity cache bytes; unchanged canonical physical admission plus explicit image DTO"
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-gateway.cjs",
+        "sha256": "9be49dff96efd47f1b738efb942c456c0d33ecab4ce808a0567afa66609a12b0"
+      },
+      "lines": [
+        4,
+        5,
+        24
+      ],
+      "modifiedLogic": "Actual image DTO preloaded before first native import; physical and executed SHA reported separately"
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-main.cjs",
+        "sha256": "09f84d2a14891616be9591fd698a1c1c1ba23c71c8b706128a01316125b3504f"
+      },
+      "lines": [
+        3,
+        4,
+        5
+      ],
+      "modifiedLogic": "Explicit selected Identity binding and new graph/role/cold paths; native Gateway physical/executed checks; full native cold inputs"
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-graph.cjs",
+        "sha256": "adf72086ce4941ba8df799bca6c4a63526e6745fed7e73bd55b4d1df625b02fb"
+      },
+      "lines": [
+        3,
+        26
+      ],
+      "modifiedLogic": "Existing native graph composes exact new role preparation with frozen physical parents retained"
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-role.cjs",
+        "sha256": "6cb1607e0da7623e19d54cb2d2a1c075eaf4ba769392586de445040c4049dd45"
+      },
+      "lines": [
+        189,
+        196,
+        209
+      ],
+      "modifiedLogic": "Same genuine main three roles/private recording clip; original C03/C05 and C07 native bodies reused"
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-cold.cjs",
+        "sha256": "ad6508e364f320c0fbc598582740b044c8b7d11f0b3c5a0693788dff780cceab"
+      },
+      "lines": [
+        3
+      ],
+      "modifiedLogic": "Original independent C05 reader calls extra C06/C07 reader before completed=true"
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-cold-checks.cjs",
+        "sha256": "71e0a57ae25bc089b61c73ee9e33f8673162f932c13faf7d293256555f09a3af"
+      },
+      "lines": [
+        4,
+        9,
+        18,
+        34
+      ],
+      "modifiedLogic": "Fresh-process DPAPI qualified sessions; real same-origin page; same owner/private proxy; full C07 action/Alert/outbox/projection equality"
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-wrapper.cjs",
+        "sha256": "88b064afc5850439ce934b91e4edd1ab914b21caf4b1e35793c0e62b16a2d9f8"
+      },
+      "lines": [
+        7
+      ],
+      "modifiedLogic": "Exact attempt04/paths/prefix and packet SHA, retained PTY/ACK/streams/source guards"
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-launcher.ps1",
+        "sha256": "71e683ce602b57776a4573172d7811c7a92e718cbb07aabb0913eef714c5d469"
+      },
+      "lines": [
+        7,
+        8,
+        12
+      ],
+      "modifiedLogic": "Exact coherent root executor filenames and explicit packet environment"
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-monitor.ps1",
+        "sha256": "4c643aa2cdda3e9669d84e0a2df7e619537db29af7af56574541cd4d31957ee9"
+      },
+      "lines": [
+        22,
+        28
+      ],
+      "modifiedLogic": "Exact successor wrapper/main/monitor identities; unchanged native PID/creation/metric/PTY/bounds checks"
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-identity-selected.cjs",
+        "sha256": "be8fd38dc88fee7f54ebfd2cfc94f4de0014b519a11bb054afd7159f8d76c8b1"
+      },
+      "lines": [
+        7,
+        8,
+        15,
+        16,
+        20,
+        21
+      ],
+      "modifiedLogic": "Exact reviewed isolated foreign realm/viewer and shared real confidential client binding"
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-dto-source.ts",
+        "sha256": "063a1f11273e1339370cb9ccf6c7b97480d0c13261a1cb4c84a7564e1bc48942"
+      },
+      "lines": [
+        230,
+        233
+      ],
+      "modifiedLogic": "Native-image compiled schema source selected63a; physical67e remains unchanged"
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-dto-spec.ts",
+        "sha256": "70a317e51e953f478d0556a2b2e07835252055fadbe5115c58b2391830192558"
+      },
+      "lines": [
+        8
+      ],
+      "modifiedLogic": "Exact reviewed typed source test candidate; no compiler/test execution claim in this preparation"
+    },
+    {
+      "source": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-effects.cjs",
+        "sha256": "f26990996808d6aea795472f3d36a91bf6699510ddb8c5234e209247eaceb545"
+      },
+      "lines": [
+        8,
+        11
+      ],
+      "modifiedLogic": "Exact native registered owner id enters genuine DTO ingress; native private owner policies unchanged"
+    }
+  ],
+  "reverseByteComparisons": [
+    "identity-selected.cjs",
+    "dto-source.ts",
+    "dto-spec.ts",
+    "effects.cjs",
+    "graph.cjs",
+    "role.cjs",
+    "gateway.cjs",
+    "main.cjs",
+    "cold.cjs",
+    "wrapper.cjs",
+    "monitor.ps1",
+    "launcher.ps1"
+  ],
+  "newLogicNotReverseBodyCompared": [
+    "bootstrap.cjs",
+    "cold-checks.cjs"
+  ],
+  "sourceControls": {
+    "authenticOriginalAdmissionAndWrapperValidator": "PASS",
+    "PowerShellParserErrors": 0,
+    "componentDTOControlNotRepeated": true,
+    "allAttachmentPins": "PASS",
+    "launcherNativePreparationExit": 0,
+    "monitorNativePreparationExit": 0,
+    "commonJSSyntax": "PASS",
+    "bodyComparisons": 12
+  },
+  "declaredGuards": {
+    "heapMiB": 512,
+    "abortBelowMiBTwice": 512,
+    "startupHostTwoSamplesMiB": 2248,
+    "currentCheckpointAndOriginalClosure": true,
+    "mainHostMinimumMiB": 1800,
+    "timeoutSeconds": 600,
+    "realPtyAndFourStreamsBeforeAck": true,
+    "coldHeapMiB": 128,
+    "exclusiveLease": true,
+    "eachNodeRssMaximumMiB": 850,
+    "actualVmMinimumMiB": 1536,
+    "nativePidCreationAndDescendantIdentity": true,
+    "monitorHostMinimumMiB": 1800,
+    "aggregateNodeRssMaximumMiB": 1536
+  },
+  "expectedNativeEffects": [
+    "Fresh original graph/genuine local admin+viewer code flows and isolated second-tenant genuine viewer callback;3sealedstates, no fresh cold auth",
+    "Scoped native IAM read grants plus audit/security invalidation append rows and legal acceptance observations; exact typed preimages sealed before grant/provisioning",
+    "Original Drawing/C03/C05 native owner writes to existing prepared isolated business scope: recording/visit/action/Alerts/outboxes/people/Forensics/reports; exact scoped source custody and cleanup retained",
+    "C07 normal same principal/key/body decision producer, actual owned child SIGKILL/restart; natural stale-claim recovery with exact one action/Alert/outboxes/cursor",
+    "C06 cold role/tenant/private-owner reads and C07 exact full-row cold verification may append native audit records; no zero-effect claim and no external notification sends"
+  ],
+  "inverseCustody": [
+    "Existing native cleanup stack registers identity/grant/process and business inverse before effects",
+    "C06 exact CurrentUser DPAPI grant/identity audit preimages and genuine session state custody retained privately",
+    "C07 exact typed preimages before producer effects, scoped replacement process inverse and root-qualified final owner/audit closure required",
+    "Original whole-checkpoint and retained A02/post-LP business data gates unchanged; no broad restore command or store mutation in preparation"
+  ],
+  "currentTaskEffects": {
+    "Git": 0,
+    "primarySourceWrites": 0,
+    "compilerBuilds": 0,
+    "ownerLaunches": 0,
+    "authFlows": 0,
+    "primaryDistWrites": 0,
+    "cloud": 0,
+    "Docker": 0
+  },
+  "remainingMatrix": [
+    "physical phone/Arabic",
+    "full concurrent-editor/scheduler and rollback schedules"
+  ],
+  "rootExecutionHeldForFreshExistingCapacity": true,
+  "preparedDrafts": "unsealed path-draft01/02 retained as history; executable authority is final packet/descriptor/command pins above",
+  "precedingReviewReceipt": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\C06-C07-C05-extracted-binding-20261007-image04-review-receipt.json",
+    "sha256": "8e085ebe9b52421861d36f145bc2136d85fb0818eabf5640aaf02991bf5a8da8"
+  }
+}

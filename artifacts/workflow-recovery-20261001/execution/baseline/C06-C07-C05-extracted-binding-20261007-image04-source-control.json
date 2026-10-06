@@ -1,0 +1,39 @@
+{
+  "kind": "C06-C07-C05-image04-complete-path-source-control",
+  "passed": true,
+  "sourceBodyReverseComparisons": [
+    "identity-selected.cjs",
+    "dto-source.ts",
+    "dto-spec.ts",
+    "effects.cjs",
+    "graph.cjs",
+    "role.cjs",
+    "gateway.cjs",
+    "main.cjs",
+    "cold.cjs",
+    "wrapper.cjs",
+    "monitor.ps1",
+    "launcher.ps1"
+  ],
+  "packetSHA256": "24f5e9860eb22fef2c5eb5d4a4066963e259c7a741b0ea06d7cb68dc30781e55",
+  "descriptorSHA256": "73a2dc0151f89057c786f69077305806c8c52c5b50eafb692f6a37136959c484",
+  "originalPhysicalPinsRetained": true,
+  "executedDTOSeparatelyBound": true,
+  "originalAdmissionExecutedEffectFree": true,
+  "actualWrapperDescriptorValidatorPassed": true,
+  "allAttachmentPinsPresent": true,
+  "commonJSSyntaxChecked": true,
+  "wholeMainColdPathPrepared": true,
+  "ownerProcesses": 0,
+  "authFlows": 0,
+  "compilerBuilds": 0,
+  "cloudCalls": 0,
+  "DockerCalls": 0,
+  "primaryWrites": 0,
+  "workflowExecuted": false,
+  "familyAccepted": false,
+  "remainingMatrix": [
+    "physical phone/Arabic",
+    "full concurrent-editor/scheduler and rollback schedules"
+  ]
+}
