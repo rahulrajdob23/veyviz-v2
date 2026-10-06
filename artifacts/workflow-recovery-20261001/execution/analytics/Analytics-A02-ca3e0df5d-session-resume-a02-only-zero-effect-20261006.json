@@ -1,0 +1,32 @@
+{
+  "kind": "A02-current-build-literal-only-full-zero-effect-admission",
+  "at": "2026-10-05T20:19:12.070Z",
+  "passed": false,
+  "ownersStarted": 0,
+  "codeFlows": 0,
+  "keysGenerated": 0,
+  "writes": 0,
+  "checks": [
+    {
+      "name": "five_syntax_no_undef",
+      "passed": true
+    },
+    {
+      "name": "literal_A02_all_three_main_then_atomic_latest_independent_cold",
+      "passed": true,
+      "optionalTailCalls": 0,
+      "runtimeAcceptance": false
+    },
+    {
+      "name": "common_current_freeze_exact_new_Web_build",
+      "passed": true,
+      "sha256": "6035aa154a346e90b4c9534a21590668cf2cf4e10cf2000321f438c31006052b",
+      "webBuildId": "25-KQoerk6D8KNRBwhJ48"
+    }
+  ],
+  "error": {
+    "name": "AssertionError",
+    "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '25-KQoerk6D8KNRBwhJ48'\n- 'UfLLlC02Sk1lS57tweJxY'\n"
+  },
+  "clientsClosed": true
+}

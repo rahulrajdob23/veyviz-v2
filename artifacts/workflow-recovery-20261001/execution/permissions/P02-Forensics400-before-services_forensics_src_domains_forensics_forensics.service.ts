@@ -1,0 +1,1408 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import {
+  AiInboxRequestSchema,
+  AiObservedIntervalSchema,
+  AiRouteIdSchema,
+  type AiInboxRequest,
+} from '@veyviz/contracts';
+import { aggregateForensicsStatus, flattenForensicsResults } from '../../services/forensics.store';
+import {
+  ForensicsDispatchOutboxStore,
+  type ForensicsDispatchRequest,
+} from '../../orchestrator/forensics-outbox.store';
+import {
+  mapInternalTaskStatusToPublicStatus,
+  normalizeInternalTaskStatus,
+} from '../../orchestrator/forensics-state-machine';
+import {
+  ForensicsProcessorAdapterService,
+  assertRecordingSourceUrl,
+} from '../../services/processor-adapter.service';
+import {
+  buildForensicsCallbackHistoryItem,
+  buildForensicsCallbackDedupeKey,
+  normalizeForensicsCallbackEvent,
+  normalizeForensicsCallbackResults,
+  normalizeTaskError,
+} from '../../callbacks/forensics-callback-event';
+import {
+  buildForensicsCallbackHistorySummary,
+  buildForensicsSearchReadModel,
+} from '../../read-models/forensics-read-model';
+import {
+  ForensicsCallbackSchema,
+  ForensicsSearchRecordSchema,
+  ForensicsSearchStartSchema,
+  type ForensicsCallback,
+  type ForensicsCallbackEvent,
+  type ForensicsCallbackHistoryItem,
+  type ForensicsSearchPerson,
+  type ForensicsSearchReadModel,
+  type ForensicsSearchRecord as SearchRecord,
+  type ForensicsSearchTask,
+  type ForensicsTaskLifecycleStatus,
+} from '../../services/forensics.types';
+import { requireInternalServiceJwt, type InternalMessage } from '../internal-service-jwt';
+import type { InternalServiceJwtClaims } from '../internal-service-jwt';
+import type { TenantPurgeResult } from '@veyviz/contracts';
+import { ForensicsStore, retryablePersonIds } from '../../services/forensics.store';
+import { AiInboxStore } from '../../services/ai-inbox.store';
+import { ForensicsTenantPurgeService } from './forensics-tenant-purge.service';
+import { ForensicsDependencyClient } from '../../dependencies/forensics-dependency.client';
+import {
+  ForensicsAiExecutionConfigInputSchema,
+  ForensicsAiExecutionConfigService,
+} from '../../services/forensics-ai-execution-config.service';
+import { AiInboxRuntimeAuthority } from '../../services/ai-inbox.runtime';
+import {
+  ForensicsOwnerFacade,
+  type ForensicsPrincipalContext,
+  type ForensicsPublicProjection,
+} from './forensics-owner.facade';
+
+export const FORENSICS_AI_FACE_SEARCH_CONFIGURATION_READER =
+  'FORENSICS_AI_FACE_SEARCH_CONFIGURATION_READER';
+
+const ForensicsAiReferenceSchema = AiRouteIdSchema;
+
+export const ForensicsAiFaceSearchConfigurationSchema = z
+  .object({
+    tenantId: ForensicsAiReferenceSchema,
+    serviceClientId: ForensicsAiReferenceSchema,
+    recordingId: ForensicsAiReferenceSchema,
+    cameraRef: ForensicsAiReferenceSchema,
+    scopeKind: z.enum(['site', 'zone']),
+    scopeRef: ForensicsAiReferenceSchema,
+    subjectRef: ForensicsAiReferenceSchema,
+    sourceEpoch: ForensicsAiReferenceSchema,
+    configurationRevision: ForensicsAiReferenceSchema,
+    recipeVersion: ForensicsAiReferenceSchema,
+    providerVersion: ForensicsAiReferenceSchema,
+    modelGeneration: ForensicsAiReferenceSchema,
+    executionMode: z.enum(['live', 'mock']),
+    requestedInterval: AiObservedIntervalSchema,
+  })
+  .strict();
+
+export type ForensicsAiFaceSearchConfiguration = z.infer<
+  typeof ForensicsAiFaceSearchConfigurationSchema
+>;
+
+export type ForensicsAiFaceSearchConfigurationQuery = Pick<
+  ForensicsAiFaceSearchConfiguration,
+  | 'tenantId'
+  | 'serviceClientId'
+  | 'recordingId'
+  | 'cameraRef'
+  | 'scopeKind'
+  | 'scopeRef'
+  | 'subjectRef'
+> & { searchId: string; taskId: string; faceAttachmentId: string; faceUrl: string };
+
+export interface ForensicsAiFaceSearchConfigurationReader {
+  readCommitted(
+    query: ForensicsAiFaceSearchConfigurationQuery,
+  ): Promise<ForensicsAiFaceSearchConfiguration>;
+  readRevision(
+    query: ForensicsAiFaceSearchConfigurationQuery,
+    configurationRevision: string,
+  ): Promise<ForensicsAiFaceSearchConfiguration>;
+}
+
+/** No configuration owner is wired in this deployment; never invent revision values. */
+export const unconfiguredForensicsAiFaceSearchConfigurationReader: ForensicsAiFaceSearchConfigurationReader =
+  {
+    async readCommitted() {
+      throw new ServiceUnavailableException(
+        'Forensics AI submission requires committed recipe, provider, model and configuration revisions',
+      );
+    },
+    async readRevision() {
+      throw new ServiceUnavailableException(
+        'Forensics AI submission requires committed recipe, provider, model and configuration revisions',
+      );
+    },
+  };
+
+type StartSearchMessage = InternalMessage & {
+  body?: unknown;
+  requestId?: string;
+  sourceIp?: string;
+};
+
+type SearchLookupMessage = InternalMessage & {
+  id?: string;
+  mediaPath?: unknown;
+  searchId?: string;
+  body?: { searchId?: string };
+  authContext?: ForensicsPrincipalContext;
+  sourceIp?: string;
+  requestId?: string;
+};
+
+type CallbackMessage = InternalMessage & {
+  body?: unknown;
+  authContext?: ForensicsPrincipalContext;
+  sourceIp?: string;
+  requestId?: string;
+};
+
+type SearchMutationMessage = InternalMessage & {
+  id?: string;
+  body?: unknown;
+  authContext?: ForensicsPrincipalContext;
+  sourceIp?: string;
+  requestId?: string;
+};
+
+const CancelSearchBodySchema = z.object({ reason: z.string().trim().min(1).max(500).optional() }).strict();
+const RetrySearchBodySchema = z.object({ retryKey: z.string().trim().min(1).max(128) }).strict();
+
+type TenantPurgeMessage = InternalMessage & {
+  purgeId?: string;
+};
+
+type ExecutionConfigMessage = InternalMessage & {
+  serviceClientId?: string;
+  body?: unknown;
+};
+
+const ForensicsSiteSummaryQuerySchema = z
+  .object({
+    siteRef: z.string().trim().min(1).max(180),
+    cameraRefs: z
+      .array(ForensicsAiReferenceSchema)
+      .max(100)
+      .refine((values) => new Set(values).size === values.length, 'cameraRefs must be unique'),
+    from: z.string().datetime({ offset: true }),
+    to: z.string().datetime({ offset: true }),
+  })
+  .strict();
+
+type ForensicsSiteSummaryMessage = InternalMessage & {
+  siteRef?: string;
+  cameraRefs?: string[];
+  from?: string;
+  to?: string;
+};
+
+@Injectable()
+export class ForensicsDomainService {
+  private readonly logger = new Logger(ForensicsDomainService.name);
+  constructor(
+    private readonly store: ForensicsStore,
+    private readonly processor: ForensicsProcessorAdapterService,
+    private readonly dispatchOutbox: ForensicsDispatchOutboxStore,
+    private readonly facade: ForensicsOwnerFacade,
+    private readonly tenantPurge: ForensicsTenantPurgeService,
+    @Optional()
+    private readonly executionConfig?: ForensicsAiExecutionConfigService,
+    @Optional()
+    @Inject(AiInboxRuntimeAuthority)
+    private readonly aiInboxAuthority?: Pick<AiInboxRuntimeAuthority, 'resolveRequestAssignment'>,
+    @Optional()
+    @Inject(FORENSICS_AI_FACE_SEARCH_CONFIGURATION_READER)
+    private readonly aiFaceSearchConfigurationReader?: ForensicsAiFaceSearchConfigurationReader,
+    @Optional()
+    @Inject(ForensicsDependencyClient)
+    private readonly dependencyClient?: ForensicsDependencyClient,
+    @Optional()
+    private readonly aiInboxStore?: AiInboxStore,
+  ) {}
+
+  async getAiExecutionConfig(payload: ExecutionConfigMessage) {
+    const claims = await requireInternalServiceJwt(payload, {
+      expectedPurpose: 'forensics.execution-config.current.get',
+    });
+    const { tenantId } = this.bindVerifiedContext(payload, claims);
+    return {
+      data: await this.requireExecutionConfigService().getCurrent(
+        tenantId,
+        this.requireServiceClientId(payload),
+      ),
+    };
+  }
+
+  async reviseAiExecutionConfig(payload: ExecutionConfigMessage) {
+    const claims = await requireInternalServiceJwt(payload, {
+      expectedPurpose: 'forensics.execution-config.revise',
+    });
+    const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
+    return {
+      data: await this.requireExecutionConfigService().revise(
+        tenantId,
+        this.requireServiceClientId(payload),
+        ForensicsAiExecutionConfigInputSchema.parse(payload.body),
+        principal.sub,
+      ),
+    };
+  }
+
+  async revokeAiExecutionConfig(payload: ExecutionConfigMessage) {
+    const claims = await requireInternalServiceJwt(payload, {
+      expectedPurpose: 'forensics.execution-config.revoke',
+    });
+    const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
+    return {
+      data: await this.requireExecutionConfigService().revoke(
+        tenantId,
+        this.requireServiceClientId(payload),
+        principal.sub,
+      ),
+    };
+  }
+
+  async reportSiteSummary(payload: ForensicsSiteSummaryMessage) {
+    const claims = await requireInternalServiceJwt(payload, {
+      expectedPurpose: 'forensics.report.site-summary',
+    });
+    const { tenantId } = this.bindVerifiedContext(payload, claims);
+    const query = ForensicsSiteSummaryQuerySchema.parse({
+      siteRef: payload.siteRef,
+      cameraRefs: payload.cameraRefs,
+      from: payload.from,
+      to: payload.to,
+    });
+    const from = new Date(query.from);
+    const to = new Date(query.to);
+    const span = to.getTime() - from.getTime();
+    if (span <= 0 || span > 366 * 24 * 60 * 60 * 1000) {
+      throw new BadRequestException('Forensics summary interval must be within 366 days');
+    }
+    await this.assertSummaryScopeExists(tenantId, query.siteRef, query.cameraRefs);
+    return {
+      data: await this.store.getSiteSummary({
+        tenantId,
+        siteRef: query.siteRef,
+        cameraRefs: query.cameraRefs,
+        from: from.toISOString(),
+        to: to.toISOString(),
+      }),
+    };
+  }
+
+  async startSearch(payload: StartSearchMessage): Promise<{ data: ForensicsPublicProjection }> {
+    const claims = await requireInternalServiceJwt(payload, {
+      expectedPurpose: 'forensics.searches.start',
+    });
+    const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
+    return this.createSearch(payload, tenantId, principal);
+  }
+
+  private async createSearch(payload: StartSearchMessage, tenantId: string, principal: ForensicsPrincipalContext,
+    retry?: { predecessorId: string; retryKey: string; actorId: string }): Promise<{ data: ForensicsPublicProjection }> {
+    const rawBody = payload.body;
+    const target = configuredForensicsDispatchTarget();
+    this.rejectPrincipalMismatch(extractStartPrincipal(rawBody), principal);
+    const body = await this.prepareStartRequest(rawBody, tenantId, principal, payload, target);
+    const searchId = this.store.createSearchId();
+    const nowIso = new Date().toISOString();
+    const search: SearchRecord = ForensicsSearchRecordSchema.parse({
+      id: searchId,
+      tenantId,
+      status: 'queued',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      requestId: body.requestId ?? payload.requestId,
+      predecessorSearchId: retry?.predecessorId,
+      source: body.source,
+      requestedBy: body.requestedBy,
+      people: body.people,
+      tasks: body.people.map((person) => this.buildTask(person, nowIso)),
+      results: [],
+      errors: [],
+    });
+
+    if (target === 'processor' && !this.processor.isEnabled()) {
+      throw new ServiceUnavailableException(
+        'Forensics processor integration is not configured yet.',
+      );
+    }
+
+    const callbackUrl = target === 'processor' ? this.processor.buildCallbackUrl() : undefined;
+    const dispatchRequests: ForensicsDispatchRequest[] = await Promise.all(
+      search.people.map(async (person, index) => {
+        const task = search.tasks[index];
+        if (!task) throw new Error('Forensics search task is missing for a selected person');
+        const common = {
+          searchId: search.id,
+          taskId: task.taskId,
+          tenantId,
+          source: body.source,
+          person,
+          requestId: body.requestId ?? payload.requestId,
+        };
+        if (target === 'processor') {
+          return {
+            ...common,
+            target,
+            callbackUrl: callbackUrl!,
+          };
+        }
+        return {
+          ...common,
+          target,
+          aiRequest: await this.buildAiInboxRequest(search, task, person, nowIso),
+        };
+      }),
+    );
+
+    const persisted = await this.dispatchOutbox.persistSearchAndDispatches(
+      search,
+      dispatchRequests,
+      retry,
+    );
+
+    if (persisted.id !== search.id) return { data: this.facade.project(persisted) };
+
+    await this.store.updateSearch(tenantId, persisted.id, (record) => record, {
+      auditEvent: {
+        tenantId,
+        actorId: body.requestedBy?.sub,
+        actorType: 'requester',
+        eventType: 'forensics.search.start',
+        detail: { sourceType: body.source.type, personCount: body.people.length },
+      },
+    });
+    const publicStatus = this.facade.project(persisted);
+    await this.facade.recordPolicyAudit({
+      tenantId,
+      principal: body.requestedBy!,
+      action: 'forensics.search.start',
+      sourceIp: payload.sourceIp,
+      requestId: payload.requestId,
+      context: { searchId: persisted.id, sourceType: body.source.type },
+    });
+    await this.facade
+      .publishSearch(persisted, publicStatus)
+      .catch(() =>
+        this.logger.debug(`forensics realtime publish dropped searchId=${persisted.id}`),
+      );
+
+    return { data: publicStatus };
+  }
+
+  private async prepareStartRequest(
+    body: unknown,
+    tenantId: string,
+    principal: ForensicsPrincipalContext,
+    payload: StartSearchMessage,
+    target: 'processor' | 'ai_inbox',
+  ) {
+    const prepared = isOwnerStartInput(body)
+      ? await this.facade.hydrateStart(tenantId, {
+          request: body.request,
+          principal,
+          sourceIp: payload.sourceIp,
+          requestId: payload.requestId,
+        })
+      : this.parseLegacyStart(body);
+    try {
+      if (target === 'ai_inbox') {
+        if (prepared.source.type !== 'recording') {
+          throw new Error('AI face search supports registered recordings only');
+        }
+        const allowedHosts = (process.env.FORENSICS_ALLOWED_SOURCE_HOSTS ?? '')
+          .split(',')
+          .map((host) => host.trim())
+          .filter(Boolean);
+        assertRecordingSourceUrl(prepared.source.url ?? '', allowedHosts);
+      } else {
+        this.processor.assertSourceAllowed(prepared.source);
+      }
+    } catch (error) {
+      throw new BadRequestException(
+        error instanceof Error ? error.message : 'forensics source is not allowed',
+      );
+    }
+    return prepared;
+  }
+
+  private async buildAiInboxRequest(
+    search: SearchRecord,
+    task: ForensicsSearchTask,
+    person: ForensicsSearchPerson,
+    createdAt: string,
+  ): Promise<AiInboxRequest> {
+    const source = search.source;
+    const scopeKind = source.type === 'recording' && source.siteId ? 'site' : 'zone';
+    const scopeRef = source.type === 'recording' ? (source.siteId ?? source.zoneId) : undefined;
+    const cameraRef = source.type === 'recording' ? source.cameraId : undefined;
+    if (
+      source.type !== 'recording' ||
+      !source.recordingId ||
+      !cameraRef ||
+      !scopeRef ||
+      !search.requestedBy?.sub ||
+      (search.requestedBy.principalType && search.requestedBy.principalType !== 'user')
+    ) {
+      throw new ForbiddenException(
+        'AI face search requires a user-owned, registered recording with committed camera scope',
+      );
+    }
+    const faceRefs = Array.isArray(person.faceReferences)
+      ? person.faceReferences.filter(isRecord)
+      : [];
+    const face = faceRefs.find(
+      (item) => typeof item.attachmentId === 'string' && typeof item.faceUrl === 'string',
+    );
+    if (!face || typeof face.attachmentId !== 'string' || typeof face.faceUrl !== 'string') {
+      throw new ForbiddenException('AI face search requires a committed Watchlist face attachment');
+    }
+    if (!this.aiInboxAuthority || !this.aiFaceSearchConfigurationReader) {
+      throw new ServiceUnavailableException('Forensics AI owner configuration is not registered');
+    }
+
+    const assignment = await this.aiInboxAuthority.resolveRequestAssignment({
+      tenantId: search.tenantId,
+      cameraRef,
+      scopeKind,
+      scopeRef,
+      capability: 'forensics.face_search.v1',
+      kind: 'read_investigation',
+    });
+    if (assignment.tenantId !== search.tenantId) {
+      throw new ForbiddenException('AI assignment tenant does not match the committed search');
+    }
+
+    const query: ForensicsAiFaceSearchConfigurationQuery = {
+      tenantId: search.tenantId,
+      searchId: search.id,
+      taskId: task.taskId,
+      recordingId: source.recordingId,
+      cameraRef,
+      scopeKind,
+      scopeRef,
+      subjectRef: person.personId,
+      faceAttachmentId: face.attachmentId,
+      faceUrl: face.faceUrl,
+      serviceClientId: assignment.serviceClientId,
+    };
+    let configuration: ForensicsAiFaceSearchConfiguration;
+    try {
+      configuration = ForensicsAiFaceSearchConfigurationSchema.parse(
+        await this.aiFaceSearchConfigurationReader.readCommitted(query),
+      );
+    } catch {
+      throw new ServiceUnavailableException(
+        'Committed Forensics AI source and configuration references are unavailable or invalid',
+      );
+    }
+    if (
+      configuration.tenantId !== query.tenantId ||
+      configuration.serviceClientId !== query.serviceClientId ||
+      configuration.recordingId !== query.recordingId ||
+      configuration.cameraRef !== query.cameraRef ||
+      configuration.scopeKind !== query.scopeKind ||
+      configuration.scopeRef !== query.scopeRef ||
+      configuration.subjectRef !== query.subjectRef
+    ) {
+      throw new ForbiddenException('Committed AI configuration does not match the search source');
+    }
+    const recordingInterval = search.source.type === 'recording' ? search.source.recordingInterval : undefined;
+    if (recordingInterval && (Date.parse(configuration.requestedInterval.from) < Date.parse(recordingInterval.from) ||
+      Date.parse(configuration.requestedInterval.to) > Date.parse(recordingInterval.to))) {
+      throw new BadRequestException('Committed AI interval is outside the recording owner interval');
+    }
+
+    const createdAtMs = Date.parse(createdAt);
+    return AiInboxRequestSchema.parse({
+      schemaVersion: 'veyviz.ai-job.v1.target',
+      requestId: `forensics-${task.taskId}`,
+      kind: 'read_investigation',
+      binding: {
+        tenantId: assignment.tenantId,
+        serviceClientId: assignment.serviceClientId,
+        connectorAgentId: assignment.connectorAgentId,
+        associationVersion: assignment.associationVersion,
+        jobId: task.taskId,
+        cameraRef,
+        scopeRef,
+        scopeKind,
+        subjectRef: person.personId,
+        sourceEpoch: configuration.sourceEpoch,
+        configurationRevision: configuration.configurationRevision,
+        recipeVersion: configuration.recipeVersion,
+        providerVersion: configuration.providerVersion,
+        modelGeneration: configuration.modelGeneration,
+      },
+      capability: 'forensics.face_search.v1',
+      requestedInterval: configuration.requestedInterval,
+      createdAt,
+      deadlineAt: new Date(createdAtMs + 60_000).toISOString(),
+      priority: 1,
+      costBudget: { maxRuntimeMs: 60_000 },
+      requester: { owner: 'forensics', referenceId: search.id, generation: 1 },
+    });
+  }
+
+  async getSearch(
+    payload: SearchLookupMessage,
+  ): Promise<{ data: ForensicsPublicProjection | null; media?: {tenantId: string; bucket: string; objectKey: string} }> {
+    const claims = await requireInternalServiceJwt(payload, {
+      expectedPurpose: 'forensics.searches.get',
+    });
+    const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
+    this.rejectPrincipalMismatch(payload.authContext, principal);
+    const searchId = this.requireSearchId(payload);
+    const record = await this.store.getSearch(tenantId, searchId);
+    if (!record) return { data: null };
+    if (payload.mediaPath !== undefined) {
+      const media = await this.facade.readEvidence(tenantId, record, {
+        principal, sourceIp: payload.sourceIp, requestId: payload.requestId,
+      }, payload.mediaPath);
+      return { data: null, media };
+    }
+    const publicStatus = await this.facade.projectForRead(tenantId, record, {
+      principal,
+      sourceIp: payload.sourceIp,
+      requestId: payload.requestId,
+    });
+    await this.store.updateSearch(tenantId, searchId, (current) => current, {
+      auditEvent: {
+        tenantId,
+        actorId: principal.sub,
+        actorType: 'requester',
+        eventType: 'forensics.search.read',
+        detail: {
+          status: record.status,
+          itemCount: Array.isArray(publicStatus.items) ? publicStatus.items.length : 0,
+        },
+      },
+    });
+    await this.facade.recordPolicyAudit({
+      tenantId,
+      principal,
+      action: 'forensics.search.read',
+      sourceIp: payload.sourceIp,
+      requestId: payload.requestId,
+      context: { searchId, status: record.status },
+    });
+    return { data: publicStatus };
+  }
+
+  async retrySearch(payload: SearchMutationMessage): Promise<{ data: ForensicsPublicProjection }> {
+    const claims = await requireInternalServiceJwt(payload, { expectedPurpose: 'forensics.searches.retry' });
+    const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
+    this.rejectPrincipalMismatch(payload.authContext, principal);
+    if (principal.principalType !== 'user') throw new ForbiddenException('Forensics retry requires a human principal');
+    const id = z.string().trim().min(1).max(200).safeParse(payload.id);
+    const body = RetrySearchBodySchema.safeParse(payload.body);
+    if (!id.success || !body.success) throw new BadRequestException('Invalid Forensics retry request');
+    const previous = await this.store.getSearch(tenantId, id.data);
+    if (!previous) throw new NotFoundException('Forensics search not found');
+    await this.facade.authorizeMutation(tenantId, previous, { principal, sourceIp: payload.sourceIp, requestId: payload.requestId });
+    const replay = await this.store.findRetrySearch(tenantId, id.data, body.data.retryKey, principal.sub);
+    if (replay) {
+      await this.facade.authorizeMutation(tenantId, replay, { principal, sourceIp: payload.sourceIp, requestId: payload.requestId });
+      return { data: this.facade.project(replay) };
+    }
+    if (previous.source.type !== 'recording') throw new ConflictException('Forensics retry requires a registered recording; legacy URL sources cannot be rehydrated');
+    const personIds = retryablePersonIds(previous);
+    return this.createSearch({ ...payload, body: { request: { personIds, source: { type: 'recording', recordingId: previous.source.recordingId } } } },
+      tenantId, principal, { predecessorId: id.data, retryKey: body.data.retryKey, actorId: principal.sub });
+  }
+
+  async cancelSearch(payload: SearchMutationMessage): Promise<{ data: ForensicsPublicProjection }> {
+    const claims = await requireInternalServiceJwt(payload, { expectedPurpose: 'forensics.searches.cancel' });
+    const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
+    this.rejectPrincipalMismatch(payload.authContext, principal);
+    if (principal.principalType !== 'user') throw new ForbiddenException('Forensics cancellation requires a human principal');
+    const id = z.string().trim().min(1).max(200).safeParse(payload.id);
+    const body = CancelSearchBodySchema.safeParse(payload.body ?? {});
+    if (!id.success || !body.success) throw new BadRequestException('Invalid Forensics cancellation request');
+    const current = await this.store.getSearch(tenantId, id.data);
+    if (!current) throw new NotFoundException('Forensics search not found');
+    await this.facade.authorizeMutation(tenantId, current, { principal, sourceIp: payload.sourceIp, requestId: payload.requestId });
+    const cancelled = await this.store.cancelSearch(tenantId, id.data, principal.sub, body.data.reason);
+    if (!cancelled) throw new NotFoundException('Forensics search not found');
+    // This cleanup never holds a search lock while acquiring AI-job locks.
+    await this.aiInboxStore?.cancelSearchJobs(tenantId, id.data).catch(() => this.logger.warn('Forensics AI cancellation cleanup deferred to transaction fences'));
+    const publicStatus = this.facade.project(cancelled);
+    await this.facade.recordPolicyAudit({ tenantId, principal, action: 'forensics.search.cancel',
+      sourceIp: payload.sourceIp, requestId: payload.requestId, context: { searchId: id.data } });
+    await this.facade.publishSearch(cancelled, publicStatus).catch(() => this.logger.debug('Forensics cancellation realtime publication deferred'));
+    return { data: publicStatus };
+  }
+
+  async ingestCallback(payload: CallbackMessage): Promise<{ data: ForensicsPublicProjection }> {
+    const claims = await requireInternalServiceJwt(payload, {
+      expectedPurpose: 'forensics.callbacks.ingest',
+    });
+    const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
+    this.rejectPrincipalMismatch(payload.authContext, principal);
+    const callbackPrincipal = this.facade.assertCallbackIdentity(tenantId, principal);
+    const body = ForensicsCallbackSchema.parse(payload.body);
+    const taskId = body.taskId ?? body.opId ?? body.job_id;
+    if (!taskId) {
+      throw new BadRequestException('taskId, opId, or job_id is required');
+    }
+
+    const nowIso = new Date().toISOString();
+    const callbackEventId = buildForensicsCallbackDedupeKey({
+      searchId: body.searchId,
+      taskId,
+      status: body.status,
+      results: body.results,
+      error: body.error,
+      text: body.text,
+      rawPayloadSnapshot: payload.body,
+    });
+    const rawEvent = normalizeForensicsCallbackEvent({
+      searchId: body.searchId,
+      taskId,
+      callbackEventId,
+      receivedAt: nowIso,
+      rawPayloadSnapshot: payload.body,
+      callback: body,
+    });
+
+    const current = await this.store.getSearch(tenantId, body.searchId);
+    if (!current) {
+      await this.store.withTransaction(async (client) => {
+        await this.store.insertAuditEntryTx(client, {
+          tenantId,
+          actorId: 'forensics-callback',
+          actorType: 'callback',
+          eventType: 'forensics.callback.rejected',
+          searchId: body.searchId,
+          taskId,
+          detail: {
+            eventId: rawEvent.eventId,
+            dedupeKey: rawEvent.dedupeKey,
+            status: rawEvent.status,
+            rejectionReason: `Forensics search ${body.searchId} not found`,
+          },
+        });
+      });
+      throw new NotFoundException(`Forensics search ${body.searchId} not found`);
+    }
+
+    const task = this.findCallbackTask(current.tasks, taskId, body.opId, body.job_id);
+    if (!task) {
+      const rejectionReason = `Forensics task ${taskId} not found for search ${body.searchId}`;
+      const rejectedEvent: ForensicsCallbackEvent = {
+        ...rawEvent,
+        outcome: 'rejected',
+        rejectionReason,
+      };
+      await this.store.updateSearch(
+        tenantId,
+        body.searchId,
+        (record) =>
+          appendCallbackHistoryToSearch(record, rejectedEvent, 'rejected', rejectionReason),
+        {
+          callbackEvent: rejectedEvent,
+          auditEvent: {
+            tenantId,
+            actorId: 'forensics-callback',
+            actorType: 'callback',
+            eventType: 'forensics.callback.rejected',
+            searchId: body.searchId,
+            taskId,
+            detail: {
+              eventId: rejectedEvent.eventId,
+              dedupeKey: rejectedEvent.dedupeKey,
+              status: rejectedEvent.status,
+              rejectionReason,
+            },
+          },
+        },
+      );
+      throw new NotFoundException(`Forensics task ${taskId} not found for search ${body.searchId}`);
+    }
+
+    this.assertCallbackCorrelation(body, current, task);
+    const enrichedEvent = this.enrichCallbackEvent(rawEvent, current, task, body);
+    let duplicate = false;
+    const projected = await this.store.updateSearch(
+      tenantId,
+      body.searchId,
+      (record) => {
+        const lockedTask = this.findCallbackTask(record.tasks, taskId, body.opId, body.job_id);
+        if (!lockedTask) throw new NotFoundException('Forensics task no longer exists');
+        if (lockedTask.internalStatus === 'cancelled') throw new ConflictException('Forensics task is cancelled');
+        this.assertCallbackCorrelation(body, record, lockedTask);
+        if (this.wasCallbackAlreadyApplied(lockedTask, enrichedEvent)) {
+          duplicate = true;
+          return null;
+        }
+        return this.applyCallbackEvent(record, enrichedEvent);
+      },
+      {
+        skipIfNull: true,
+        callbackEvent: enrichedEvent,
+        auditEvents: [{
+          tenantId, actorId: 'forensics-callback', actorType: 'callback',
+          eventType: 'forensics.callback.accepted', searchId: body.searchId, taskId,
+          detail: { eventId: rawEvent.eventId, dedupeKey: rawEvent.dedupeKey, status: rawEvent.status, resultCount: rawEvent.results?.length ?? 0 },
+        }, {
+          tenantId,
+          actorId: 'forensics-callback',
+          actorType: 'callback',
+          eventType: 'forensics.callback.projected',
+          searchId: body.searchId,
+          taskId,
+          detail: {
+            eventId: rawEvent.eventId,
+            status: rawEvent.status,
+          },
+        }],
+      },
+    );
+
+    if (!projected) {
+      throw new NotFoundException(`Forensics search ${body.searchId} not found`);
+    }
+
+    const publicStatus = this.facade.project(projected);
+    if (duplicate) return { data: publicStatus };
+    await this.facade.recordPolicyAudit({
+      tenantId,
+      principal: callbackPrincipal,
+      action: 'forensics.callback.write',
+      sourceIp: payload.sourceIp,
+      requestId: payload.requestId,
+      context: { searchId: body.searchId, taskId, status: body.status },
+    });
+    await this.facade
+      .publishSearch(projected, publicStatus)
+      .catch(() =>
+        this.logger.debug(`forensics realtime publish dropped searchId=${projected.id}`),
+      );
+    return { data: publicStatus };
+  }
+
+  /**
+   * `forensics.tenant.purge` — same guard as every other internal handler on this class: a signed
+   * internal-service JWT, purpose-pinned, tenant-bound. `bindVerifiedContext` also requires a
+   * verified `requestedBy` principal, exactly as `startSearch`/`getSearch`/`ingestCallback` do; this
+   * command carries no human-facing body, so there is nothing else to validate once the tenant and
+   * the principal are bound.
+   */
+  async purgeTenant(payload: TenantPurgeMessage): Promise<TenantPurgeResult> {
+    const claims = await requireInternalServiceJwt(payload, {
+      expectedPurpose: 'forensics.tenant.purge',
+    });
+    const { tenantId } = this.bindVerifiedContext(payload, claims);
+    return this.tenantPurge.purgeTenant(tenantId);
+  }
+
+  private buildTask(person: ForensicsSearchPerson, nowIso: string): ForensicsSearchTask {
+    return {
+      taskId: randomUUID(),
+      personId: person.personId,
+      personName: person.personName,
+      status: 'queued',
+      internalStatus: 'dispatch_pending',
+      acceptedAt: nowIso,
+      submittedAt: nowIso,
+      updatedAt: nowIso,
+    };
+  }
+
+  private requireTenant(payload: InternalMessage): string {
+    const tenantId = payload?.tenantId?.trim();
+    if (!tenantId) {
+      throw new BadRequestException('tenantId is required');
+    }
+    return tenantId;
+  }
+
+  private requireServiceClientId(payload: ExecutionConfigMessage): string {
+    return AiRouteIdSchema.parse(payload.serviceClientId);
+  }
+
+  private requireExecutionConfigService(): ForensicsAiExecutionConfigService {
+    if (!this.executionConfig) {
+      throw new ServiceUnavailableException('Forensics AI configuration owner is unavailable');
+    }
+    return this.executionConfig;
+  }
+
+  private async assertSummaryScopeExists(tenantId: string, siteRef: string, cameraRefs: string[]) {
+    if (!this.dependencyClient) {
+      throw new ServiceUnavailableException('Forensics topology scope validation is unavailable');
+    }
+    const [sitesReply, camerasReply] = await Promise.all([
+      this.dependencyClient.send<unknown>('sites.list', { tenantId }),
+      this.dependencyClient.send<unknown>('cameras.registry', { tenantId }),
+    ]);
+    const sites = extractRecordArray(sitesReply, 'data');
+    const cameras = extractRecordArray(camerasReply, 'items');
+    if (
+      siteRef !== 'all' &&
+      !sites.some((site) => site.id === siteRef && site.tenantId === tenantId)
+    ) {
+      throw new NotFoundException('Forensics summary site was not found in this tenant');
+    }
+    const registered = new Map(
+      cameras
+        .filter((camera) => camera.tenantId === tenantId && typeof camera.id === 'string')
+        .map((camera) => [camera.id as string, camera]),
+    );
+    for (const cameraRef of cameraRefs) {
+      const camera = registered.get(cameraRef);
+      if (!camera || (siteRef !== 'all' && camera.site !== siteRef)) {
+        throw new NotFoundException(
+          'Forensics summary camera was not found in this tenant and site',
+        );
+      }
+    }
+  }
+
+  private bindVerifiedContext(payload: InternalMessage, claims: InternalServiceJwtClaims) {
+    const tenantId = this.requireTenant(payload);
+    if (claims.tenantId?.trim() !== tenantId) {
+      throw new BadRequestException('verified tenant context is invalid');
+    }
+    const requestedBy = claims.requestedBy;
+    if (!requestedBy?.sub?.trim()) {
+      throw new BadRequestException('verified principal context is invalid');
+    }
+    return {
+      tenantId,
+      principal: normalizePrincipal(requestedBy),
+    };
+  }
+
+  private rejectPrincipalMismatch(
+    envelope: ForensicsPrincipalContext | undefined,
+    verified: ForensicsPrincipalContext,
+  ) {
+    if (envelope && principalFingerprint(envelope) !== principalFingerprint(verified)) {
+      throw new BadRequestException('principal context does not match verified internal JWT');
+    }
+  }
+
+  private parseLegacyStart(body: unknown) {
+    if (!allowLegacyPrehydratedStart()) {
+      throw new BadRequestException('legacy pre-hydrated forensics start envelope is disabled');
+    }
+    const parsed = ForensicsSearchStartSchema.parse(body);
+    // Legacy callers never supply recording time authority.
+    if (parsed.source.type === 'recording') parsed.source.recordingInterval = undefined;
+    return parsed;
+  }
+
+  private requireSearchId(payload: SearchLookupMessage): string {
+    const searchId =
+      payload.searchId?.trim() || payload.id?.trim() || payload.body?.searchId?.trim();
+    if (!searchId) {
+      throw new BadRequestException('searchId is required');
+    }
+    return searchId;
+  }
+
+  private findCallbackTask(
+    tasks: SearchRecord['tasks'],
+    taskId: string,
+    opId?: string,
+    jobId?: string,
+  ): SearchRecord['tasks'][number] | undefined {
+    return tasks.find((entry) => {
+      const processorJobId = entry.processorJobId?.trim();
+      return (
+        entry.taskId === taskId ||
+        (Boolean(processorJobId) &&
+          (processorJobId === taskId ||
+            (Boolean(jobId) && processorJobId === jobId) ||
+            (Boolean(opId) && processorJobId === opId)))
+      );
+    });
+  }
+
+  private assertCallbackCorrelation(
+    body: z.infer<typeof ForensicsCallbackSchema>,
+    record: SearchRecord,
+    task: ForensicsSearchTask,
+  ) {
+    const match = (value: unknown, expected: unknown, field: string) => {
+      if (value !== undefined && value !== expected) {
+        throw new BadRequestException(`Callback ${field} does not match the committed search`);
+      }
+    };
+    const timestamp = (value: string | undefined) => {
+      if (value !== undefined && !Number.isFinite(Date.parse(value))) {
+        throw new BadRequestException('Callback capturedAt must be a valid timestamp');
+      }
+      const interval = record.source.type === 'recording' ? record.source.recordingInterval : undefined;
+      if (value !== undefined && interval && (Date.parse(value) < Date.parse(interval.from) || Date.parse(value) >= Date.parse(interval.to))) {
+        throw new BadRequestException('Callback capturedAt is outside the committed recording interval');
+      }
+    };
+    const source = (value?: {
+      sourceType?: string; type?: string; recordingId?: string; cameraId?: string;
+      zoneId?: string; siteId?: string; capturedAt?: string;
+    }) => {
+      if (!value) return;
+      match(value.sourceType, record.source.type, 'source type');
+      match(value.type, record.source.type, 'source type');
+      match(value.recordingId, record.source.type === 'recording' ? record.source.recordingId : undefined, 'recording');
+      match(value.cameraId, record.source.cameraId, 'camera');
+      match(value.zoneId, record.source.zoneId, 'zone');
+      match(value.siteId, record.source.siteId, 'site');
+      timestamp(value.capturedAt);
+    };
+    const evidence = (refs?: Array<{ personId?: string; taskId?: string; capturedAt?: string }>) => {
+      for (const ref of refs ?? []) {
+        match(ref.personId, task.personId, 'evidence person');
+        match(ref.taskId, task.taskId, 'evidence task');
+        timestamp(ref.capturedAt);
+      }
+    };
+    const faces = (refs?: Array<{ personId: string }>) => {
+      for (const ref of refs ?? []) match(ref.personId, task.personId, 'face person');
+    };
+    match(body.tenantId, record.tenantId, 'tenant');
+    match(body.requestSnapshot?.person?.personId, task.personId, 'request person');
+    const requestedSource = body.requestSnapshot?.source;
+    if (requestedSource) {
+      source({ type: requestedSource.type,
+        recordingId: requestedSource.type === 'recording' ? requestedSource.recordingId : undefined,
+        cameraId: requestedSource.cameraId, zoneId: requestedSource.zoneId, siteId: requestedSource.siteId });
+    }
+    source(body.sourceSnapshot);
+    evidence(body.resultRefs);
+    evidence(body.evidenceRefs);
+    faces(body.faceRefs);
+    for (const result of body.results ?? []) {
+      match(result.personId, task.personId, 'person');
+      match(result.taskId, task.taskId, 'task');
+      source({ cameraId: result.cameraId, zoneId: result.zoneId, siteId: result.siteId, capturedAt: result.capturedAt });
+      source(result.sourceSnapshot);
+      evidence(result.evidenceRefs);
+      faces(result.faceRefs);
+    }
+  }
+
+  private enrichCallbackEvent(
+    event: ForensicsCallbackEvent,
+    record: SearchRecord,
+    task: SearchRecord['tasks'][number],
+    callback: ForensicsCallback,
+  ): ForensicsCallbackEvent {
+    const person = record.people.find((entry) => entry.personId === task.personId);
+    const sourceSnapshot = {
+      sourceType: record.source.type,
+      recordingId: record.source.type === 'recording' ? record.source.recordingId : undefined,
+      url: record.source.url,
+      label: record.source.type === 'approvedUrl' ? record.source.label : undefined,
+      cameraId: record.source.cameraId,
+      zoneId: record.source.zoneId,
+      siteId: record.source.siteId,
+      capturedAt: event.receivedAt,
+      sourceId: event.eventId,
+    };
+
+    return normalizeForensicsCallbackEvent({
+      searchId: record.id,
+      taskId: event.taskId ?? task.taskId,
+      personId: task.personId,
+      personName: task.personName,
+      callbackEventId: event.eventId,
+      receivedAt: event.receivedAt,
+      rawPayloadSnapshot: event.payloadSnapshot,
+      callback,
+      requestSnapshot: {
+        source: record.source,
+        person: person
+          ? {
+              personId: person.personId,
+              personName: person.personName,
+              faceUrl: person.faceUrl,
+            }
+          : undefined,
+        requestId: record.requestId,
+      },
+      sourceSnapshot,
+    });
+  }
+
+  private wasCallbackAlreadyApplied(
+    task: SearchRecord['tasks'][number],
+    event: ForensicsCallbackEvent,
+  ): boolean {
+    return (
+      task.callbackHistory?.items.some(
+        (item) =>
+          item.eventId === event.eventId || (item.dedupeKey && item.dedupeKey === event.dedupeKey),
+      ) ?? false
+    );
+  }
+
+  // Returns a read model on every path except the unknown-task branch below,
+  // which hands back the untouched record. SearchRecord is the honest common
+  // type; do not narrow it to ForensicsSearchReadModel without rebuilding that
+  // branch too.
+  private applyCallbackEvent(current: SearchRecord, event: ForensicsCallbackEvent): SearchRecord {
+    const next = cloneSearchRecord(current);
+    const task = this.findCallbackTask(
+      next.tasks,
+      event.taskId ?? event.opId ?? event.job_id ?? event.searchId,
+      event.opId,
+      event.job_id,
+    );
+    if (!task) {
+      return next;
+    }
+
+    const nowIso = event.processedAt ?? new Date().toISOString();
+    const previousStatus = task.status;
+    const previousInternalStatus = normalizeInternalTaskStatus(task);
+    const incomingResults = normalizeForensicsCallbackResults(
+      task,
+      event.results,
+      event.text,
+      event.eventId,
+    );
+    task.updatedAt = nowIso;
+    task.processorJobId = task.processorJobId ?? event.opId ?? event.job_id;
+    task.results = mergeForensicsResults(task.results ?? [], incomingResults);
+    task.errorDetail = mergeTaskErrorDetail(
+      task.errorDetail,
+      event,
+      nowIso,
+      current.id,
+      task.taskId,
+    );
+    task.error = mergeTaskErrorMessage(task.error, task.errorDetail, event, previousStatus);
+    task.callbackHistory = buildForensicsCallbackHistorySummary(
+      appendHistoryItem(task.callbackHistory?.items ?? [], event, 'accepted', nowIso),
+      task.taskId,
+      task.processorJobId,
+    );
+
+    const nextStatus = resolveMonotonicTaskStatus(
+      previousStatus,
+      event.status,
+      previousInternalStatus,
+    );
+    const nextInternalStatus = resolveNextInternalTaskStatus(previousInternalStatus, nextStatus);
+    task.status = mapInternalTaskStatusToPublicStatus(nextInternalStatus);
+    task.internalStatus = nextInternalStatus;
+    task.acceptedAt = task.acceptedAt ?? task.submittedAt ?? current.createdAt;
+    if (nextInternalStatus === 'running') {
+      task.startedAt = task.startedAt ?? nowIso;
+    }
+    if (previousStatus !== 'done' && previousStatus !== 'error') {
+      if (task.status === 'done' || task.status === 'error') {
+        task.completedAt = nowIso;
+      } else if (task.status === 'queued' || task.status === 'running') {
+        task.completedAt = undefined;
+      }
+    } else if (event.status === 'error' && !task.errorDetail) {
+      task.errorDetail = mergeTaskErrorDetail(
+        task.errorDetail,
+        event,
+        nowIso,
+        current.id,
+        task.taskId,
+      );
+    }
+
+    next.results = flattenForensicsResults(next.tasks);
+    next.errors = collectSearchErrors(next.tasks);
+    next.status = aggregateForensicsStatus(next.tasks.map((entry) => entry.status));
+    next.callbackHistory = buildForensicsCallbackHistorySummary(
+      appendHistoryItem(next.callbackHistory?.items ?? [], event, 'accepted', nowIso),
+      next.id,
+      event.job_id ?? event.opId,
+    );
+    next.summary = undefined;
+    next.publicStatus = undefined;
+    next.readStatus = undefined;
+    next.taskListVisibility = undefined;
+    next.updatedAt = nowIso;
+    return buildForensicsSearchReadModel(next);
+  }
+}
+
+function isOwnerStartInput(value: unknown): value is {
+  request: Parameters<ForensicsOwnerFacade['hydrateStart']>[1]['request'];
+  requestedBy?: ForensicsPrincipalContext;
+} {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return Boolean(record.request);
+}
+
+function extractStartPrincipal(value: unknown): ForensicsPrincipalContext | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const requestedBy = (value as { requestedBy?: unknown }).requestedBy;
+  return requestedBy && typeof requestedBy === 'object' && !Array.isArray(requestedBy)
+    ? (requestedBy as ForensicsPrincipalContext)
+    : undefined;
+}
+
+function normalizePrincipal(
+  principal: NonNullable<InternalServiceJwtClaims['requestedBy']>,
+): ForensicsPrincipalContext {
+  return {
+    sub: principal.sub.trim(),
+    email: principal.email?.trim() || undefined,
+    principalType: principal.principalType,
+    principalIds: uniqueStrings(principal.principalIds),
+    sid: principal.sid?.trim() || undefined,
+    jti: principal.jti?.trim() || undefined,
+  };
+}
+
+function principalFingerprint(principal: ForensicsPrincipalContext): string {
+  return JSON.stringify({
+    sub: principal.sub?.trim() || '',
+    email: principal.email?.trim() || '',
+    principalType: principal.principalType ?? '',
+    principalIds: (uniqueStrings(principal.principalIds) ?? []).sort(),
+    sid: principal.sid?.trim() || '',
+    jti: principal.jti?.trim() || '',
+  });
+}
+
+function uniqueStrings(values: unknown): string[] | undefined {
+  if (!Array.isArray(values)) return undefined;
+  return Array.from(
+    new Set(
+      values
+        .filter((value): value is string => typeof value === 'string')
+        .map((value) => value.trim())
+        .filter(Boolean),
+    ),
+  );
+}
+
+function allowLegacyPrehydratedStart(): boolean {
+  if (process.env.NODE_ENV === 'production') return false;
+  return process.env.FORENSICS_ALLOW_LEGACY_PREHYDRATED_START?.trim().toLowerCase() === 'true';
+}
+
+function appendCallbackHistoryToSearch(
+  record: SearchRecord,
+  event: ForensicsCallbackEvent,
+  outcome: 'accepted' | 'rejected',
+  rejectionReason?: string,
+): ForensicsSearchReadModel {
+  const next = cloneSearchRecord(record);
+  const items = next.callbackHistory?.items ?? [];
+  const updatedItems = appendHistoryItem(
+    items,
+    event,
+    outcome,
+    event.processedAt ?? event.receivedAt,
+    rejectionReason,
+  );
+  if (updatedItems === items) {
+    return buildForensicsSearchReadModel(next);
+  }
+
+  next.callbackHistory = buildForensicsCallbackHistorySummary(
+    updatedItems,
+    next.id,
+    event.job_id ?? event.opId,
+  );
+  next.updatedAt = event.processedAt ?? event.receivedAt;
+  return buildForensicsSearchReadModel(next);
+}
+
+function appendHistoryItem(
+  items: ForensicsCallbackHistoryItem[],
+  event: ForensicsCallbackEvent,
+  outcome: 'accepted' | 'rejected',
+  processedAt: string,
+  rejectionReason?: string,
+): ForensicsCallbackHistoryItem[] {
+  const historyItem = buildForensicsCallbackHistoryItem(event, {
+    outcome,
+    processedAt,
+    rejectionReason,
+  });
+  const exists = items.some(
+    (item) =>
+      item.eventId === historyItem.eventId ||
+      (item.dedupeKey && item.dedupeKey === historyItem.dedupeKey),
+  );
+  if (exists) {
+    return items;
+  }
+  return [...items, historyItem];
+}
+
+function resolveMonotonicTaskStatus(
+  current: SearchRecord['tasks'][number]['status'],
+  incoming: SearchRecord['tasks'][number]['status'],
+  currentInternalStatus?: ForensicsTaskLifecycleStatus,
+): SearchRecord['tasks'][number]['status'] {
+  if (currentInternalStatus === 'timed_out') {
+    if (incoming === 'done' || incoming === 'running' || incoming === 'queued') {
+      return incoming;
+    }
+  }
+  const currentRank = rankTaskStatus(current);
+  const incomingRank = rankTaskStatus(incoming);
+  if (incomingRank > currentRank) {
+    return incoming;
+  }
+  if (incomingRank < currentRank) {
+    return current;
+  }
+  return current;
+}
+
+function resolveNextInternalTaskStatus(
+  current: ForensicsTaskLifecycleStatus,
+  incoming: SearchRecord['tasks'][number]['status'],
+): ForensicsTaskLifecycleStatus {
+  switch (incoming) {
+    case 'queued':
+      return current === 'accepted' || current === 'dispatch_pending' ? 'submitted' : current;
+    case 'running':
+      if (current === 'completed' || current === 'cancelled') {
+        return current;
+      }
+      return 'running';
+    case 'done':
+      if (current === 'cancelled') {
+        return current;
+      }
+      return 'completed';
+    case 'error':
+      if (current === 'completed' || current === 'cancelled') {
+        return current;
+      }
+      return 'failed';
+    default:
+      return current;
+  }
+}
+
+function rankTaskStatus(status: SearchRecord['tasks'][number]['status']): number {
+  switch (status) {
+    case 'queued':
+      return 0;
+    case 'running':
+      return 1;
+    case 'done':
+    case 'error':
+      return 2;
+    default:
+      return 0;
+  }
+}
+
+function cloneSearchRecord(record: SearchRecord): SearchRecord {
+  return JSON.parse(JSON.stringify(record)) as SearchRecord;
+}
+
+function mergeForensicsResults(
+  existing: SearchRecord['results'],
+  incoming: SearchRecord['results'],
+): SearchRecord['results'] {
+  return flattenForensicsResults([{ results: existing ?? [] }, { results: incoming ?? [] }]);
+}
+
+function mergeTaskErrorDetail(
+  current: SearchRecord['tasks'][number]['errorDetail'] | undefined,
+  event: ForensicsCallbackEvent,
+  processedAt: string,
+  searchId: string,
+  taskId: string,
+): SearchRecord['tasks'][number]['errorDetail'] | undefined {
+  const candidate =
+    event.taskError ??
+    (event.status === 'error' || event.error || event.text
+      ? normalizeTaskError(
+          {
+            message: event.error ?? event.text ?? 'forensics task failed',
+            source: 'callback',
+            eventId: event.eventId,
+            searchId,
+            taskId,
+            at: processedAt,
+          },
+          event.eventId,
+          searchId,
+          taskId,
+        )
+      : undefined);
+
+  return candidate ?? current;
+}
+
+function mergeTaskErrorMessage(
+  current: string | undefined,
+  errorDetail: SearchRecord['tasks'][number]['errorDetail'] | undefined,
+  event: ForensicsCallbackEvent,
+  previousStatus: SearchRecord['tasks'][number]['status'],
+): string | undefined {
+  const candidate = event.taskError?.message ?? event.error ?? event.text ?? errorDetail?.message;
+  if (candidate) {
+    return candidate;
+  }
+  if (previousStatus === 'done' || previousStatus === 'error') {
+    return current;
+  }
+  return undefined;
+}
+
+function collectSearchErrors(tasks: SearchRecord['tasks']): SearchRecord['errors'] {
+  const errors: SearchRecord['errors'] = [];
+  const seen = new Set<string>();
+  for (const task of tasks) {
+    const message = task.errorDetail?.message ?? task.error;
+    if (!message) {
+      continue;
+    }
+    const entry = {
+      taskId: task.taskId,
+      personId: task.personId,
+      message,
+      errorDetail: task.errorDetail,
+    };
+    const key = `${entry.taskId ?? ''}:${entry.personId ?? ''}:${entry.message}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    errors.push(entry);
+  }
+  return errors;
+}
+
+function configuredForensicsDispatchTarget(): 'processor' | 'ai_inbox' {
+  const configured = process.env.FORENSICS_DISPATCH_TARGET?.trim();
+  const target = configured || 'processor';
+  if (target !== 'processor' && target !== 'ai_inbox') {
+    throw new ServiceUnavailableException('FORENSICS_DISPATCH_TARGET is invalid');
+  }
+
+  if (
+    target === 'ai_inbox' &&
+    !['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? '')
+  ) {
+    throw new ServiceUnavailableException('Forensics AI Inbox target is disabled');
+  }
+  return target;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function extractRecordArray(value: unknown, key: string): Record<string, unknown>[] {
+  if (!isRecord(value) || !Array.isArray(value[key])) return [];
+  return value[key].filter(isRecord);
+}

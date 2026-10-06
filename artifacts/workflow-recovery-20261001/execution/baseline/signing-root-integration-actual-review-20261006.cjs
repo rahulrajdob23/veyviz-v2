@@ -1,0 +1,16 @@
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),cp=require('node:child_process'),assert=require('node:assert/strict');
+const base=__dirname,root='C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2';
+const pin=p=>({path:p,sha256:crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')});
+const preparedPath=path.join(base,'signing-integration-prepared02-20261006.json'),reviewPath=path.join(base,'signing-integration-root-review-20261006.json');
+assert.equal(pin(preparedPath).sha256,'41c3a59fd774d686716bf0f624c983b4093eb262bf22d0c56bd81703c87e5148');
+assert.equal(pin(reviewPath).sha256,'f2a221fcdefeadc5c12b9ff678573fa480180971e4ab4dc2e5540077f27cc6b3');
+const p=JSON.parse(fs.readFileSync(preparedPath)),r=JSON.parse(fs.readFileSync(reviewPath));
+const git=args=>cp.execFileSync('git',['-C',root,...args],{encoding:'utf8'}).trim();
+const commit=git(['rev-parse','HEAD']);assert.equal(commit,'cdb8f65c322f873c1ed7702c75275354466de82a');
+const status=git(['status','--porcelain=v1']);assert.equal(status,'');
+const expected=['tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/signing-validator-native-20261006.cjs','tools/deploy/signing-validator-authenticated-20261006.ps1'];
+const paths=git(['diff-tree','--no-commit-id','--name-only','-r',commit]).split(/\r?\n/).sort();assert.deepEqual(paths,[...expected].sort());
+const files=expected.map(rel=>pin(path.join(root,rel)));
+for(let i=0;i<files.length;i++)assert.equal(files[i].sha256,[p.canonicalCandidate,p.candidateCore,p.candidateWrapper][i].sha256);
+const receipt={kind:'signing-root-integration-actual-review',checkedAtUtc:new Date().toISOString(),integrationPassed:true,reviewWorktree:root,commit,worktreeClean:true,exactCommittedPaths:paths,integratedFiles:files,prepared:pin(preparedPath),candidateChecks:pin(reviewPath),executedOfflineRouteChecks:r.offlineRouteChecks,executedArtifactDirectoryCheck:r.offlineArtifactDirectoryCheck,executedMockControlCases:r.mockControlCases,actualAuthenticatedCompleted14Receipt:r.actualAuthenticatedCompleted14Receipt,actual14CandidateProofSemanticEquivalence:true,testsRepeatedAfterExactHashIntegration:false,rootIntegratedAndCommitted:true,workerProductEdits:0,workerRemoteCalls:0,rootCommandRetry:false,pushPerformed:false,newCloudJobs:0,storageMutations:0,deploys:0,original38ManifestAnd15SubmittedIdsPreserved:true,originalSourceRunIdAndRequirePushedGuardsPreserved:true,nativeProofEligible:14,admittedExecutionReuses:0,rootExecutorAdmissionPending:true,remainingBlockers:['RequirePushed source proof','image replacements','current explicit executor admission'],familyPassClaimed:false};
+const out=path.join(base,'signing-root-integration-actual-review-20261006.json');fs.writeFileSync(out,JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});process.stdout.write(JSON.stringify({receipt:pin(out),commit,worktreeClean:true,exactThreeFiles:true})+'\n');

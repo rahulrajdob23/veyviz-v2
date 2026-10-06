@@ -1,0 +1,49 @@
+{
+  "valid": true,
+  "proof": {
+    "key": "iam-service",
+    "buildId": "45b72ce8-2b79-4dc6-b3b1-969b1fd3e786",
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:49ea5c12e7c68fe5fe590d0b7bf6b114512913949f275aa8bd372c4d325fa93d",
+    "originBuildId": "6ab834f8-9b1e-45d3-93fa-9cc9c7aab2e8",
+    "signingConfigDigest": "sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39",
+    "currentPolicySHA256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+    "objects": [
+      {
+        "uri": "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/iam-service/image-sbom.cdx.json",
+        "generation": "1791167346669814",
+        "sha256": "eaa780dba3a7084e68cea19af4b21d56dcb15e50c3114da03b54cc64796316cd",
+        "md5": "WJw7FIVWcY7JlwZQyDnYnQ=="
+      },
+      {
+        "uri": "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/iam-service/image-provenance.json",
+        "generation": "1791167359408223",
+        "sha256": "c3ce36a5579fc5ef7f6316ad73d954832e97c9d2baad38a243dbdf23dcc49f5a",
+        "md5": "g/IYzWxVlEoT4RGyyZPKlQ=="
+      },
+      {
+        "uri": "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/iam-service/image-vulnerabilities.json",
+        "generation": "1791167367460112",
+        "sha256": "ce7aafcf4faf51092f8c1a50acd6c53457028820788ca71f539c5bf137b38faa",
+        "md5": "l8Eg7PmKZiERlYBoEsKPyQ=="
+      }
+    ],
+    "security": {
+      "nativeBuildId": "45b72ce8-2b79-4dc6-b3b1-969b1fd3e786",
+      "scannerImage": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+      "scannerVersion": "0.112.0",
+      "scanTimestamp": "2026-10-05T02:28:09.719798665Z",
+      "databaseBuilt": "2026-10-04T08:11:47Z",
+      "databaseArchiveSHA256": "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+      "maximumDatabaseAgeNanoseconds": 432000000000000,
+      "expiresAt": "2026-10-09T08:11:47Z",
+      "criticalActive": 0,
+      "newScanPerformed": false
+    },
+    "kmsVerification": {
+      "nativeBuildId": "45b72ce8-2b79-4dc6-b3b1-969b1fd3e786",
+      "atBuildTime": true,
+      "newLocalVerification": false
+    },
+    "provenanceBuildIdOmitted": true
+  }
+}

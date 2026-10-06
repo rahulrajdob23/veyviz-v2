@@ -67,6 +67,23 @@ describe('prepareForensicsSearchRequest', () => {
     );
   });
 
+  it('returns a deliberate bad request for insecure owner face references or source URLs', () => {
+    const inputs = [
+      { ...base, watchlistPeople: [{ ...base.watchlistPeople[0], attachments: [{ url: 'http://127.0.0.1/face.jpg' }] }] },
+      { ...base, request: { ...base.request, source: { ...base.request.source, url: 'http://127.0.0.1/source.mp4' } } },
+    ];
+    for (const input of inputs) {
+      try {
+        prepareForensicsSearchRequest(input);
+        throw new Error('Invalid media must be rejected');
+      } catch (error) {
+        expect(error).toBeInstanceOf(BadRequestException);
+        expect((error as BadRequestException).getStatus()).toBe(400);
+        expect((error as BadRequestException).message).toBe('Face search source or face references are invalid');
+      }
+    }
+  });
+
   it('rejects an approved URL without camera context', () => {
     expect(() =>
       prepareForensicsSearchRequest({

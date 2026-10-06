@@ -1,0 +1,18 @@
+{
+    "owners":  0,
+    "sourcePins":  265,
+    "imports":  0,
+    "currentCipherCustodyHeldForRootAfterP02":  true,
+    "familyAccepted":  false,
+    "freezeSHA256":  "96583839d82e4d93fa5de89669f05c75b9079d67b02abbd2ba14ba12094b95b1",
+    "powershellVersion":  "5.1.26100.9444",
+    "auth":  0,
+    "kind":  "LP16-actual-PowerShell5-source-only-custody-guard",
+    "exactDescriptorSHA256":  "478d55f13ac6ba430bb747f03ccb5b022d53464cffe0267c3c6f20661bf4b679",
+    "actualWindowsContainsContract":  true,
+    "completed":  true,
+    "savedCommandParserErrors":  0,
+    "runtimeExecuted":  false,
+    "monitors":  0,
+    "unusedPrefix":  true
+}

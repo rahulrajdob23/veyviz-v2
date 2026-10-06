@@ -1,0 +1,24 @@
+{
+  "kind": "observed-native-Forensics-read-persistence-defect",
+  "open": true,
+  "source": {
+    "domain": "services/forensics/src/domains/forensics/forensics.service.ts:getSearch",
+    "store": "services/forensics/src/services/forensics.store.ts:updateSearch/saveSearchTx"
+  },
+  "actualEvidence": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-current-Forensics-prefix-diff-20261006.json",
+  "cause": "identity updateSearch for read/start audits rewrites all search projections, regenerating result/people/evidence surrogate IDs and row timestamps",
+  "historicalGap": "people/evidence surrogate UUID preimages not sealed; no historical raw preservation claim",
+  "boundedAdmission": {
+    "reviewer": "Astra medium",
+    "jevId": "gen-dec-1791231789-hBxH8ugTDa33TcnI4Px5",
+    "excludeUnrelatedGetFromA02": true,
+    "enumerateExactObservedChanges": true,
+    "protectDomainIdsOutcomesCallbackMediaAndUnrelatedRows": true
+  },
+  "repairStatus": "minimal shared no-op save guard + independent native PG test being prepared; no source edit/build/runtime yet",
+  "familiesAffected": [
+    "A09",
+    "C05"
+  ],
+  "testsWaived": false
+}

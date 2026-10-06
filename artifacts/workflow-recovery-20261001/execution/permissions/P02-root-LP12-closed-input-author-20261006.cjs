@@ -1,0 +1,5 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process'),base='artifacts/workflow-recovery-20261001/execution/permissions/';
+let text=fs.readFileSync(base+'P02-root-LP10-closed-input-20261006.cjs','utf8');assert.equal(text.split('d48a9071cc96c8d25d745445245b51e5303729c4524224e757acb3235c0cf625').length,2);assert(text.includes('/toHaveCount\\(expected\\) failed/'));
+text=text.replaceAll('LP10','LP12').replace('LP09-LP12-native','LP09-LP10-native').replace('postA09-10-20261006','postA09-12-20261006').replace('d48a9071cc96c8d25d745445245b51e5303729c4524224e757acb3235c0cf625','ae14c212079d8080c85a6d4d7426c64c33b74ba904462219f28e180354982bec').replace('/toHaveCount\\(expected\\) failed/','/LP09_registered_metadata_with_missing_object_must_not_claim_available/');
+const out=base+'P02-root-LP12-closed-input-20261006.cjs';fs.writeFileSync(out,text,{flag:'wx'});process.stdout.write(execFileSync(process.execPath,['--max-old-space-size=128',out],{encoding:'utf8',windowsHide:true}));

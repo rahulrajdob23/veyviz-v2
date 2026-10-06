@@ -39,6 +39,7 @@ type RecordingsGetMessage = InternalMessage & {
 type RecordingsMediaMetadataMessage = InternalMessage & {
   id: string;
   allowedCameraIds?: string[];
+  includeAvailability?: boolean;
 };
 
 type RecordingsDeleteMessage = InternalMessage & {
@@ -132,6 +133,7 @@ export class RecordingsDomainService {
       payload.id,
       tenantId,
       Array.isArray(payload.allowedCameraIds) ? payload.allowedCameraIds : undefined,
+      payload.includeAvailability === true,
     );
   }
 

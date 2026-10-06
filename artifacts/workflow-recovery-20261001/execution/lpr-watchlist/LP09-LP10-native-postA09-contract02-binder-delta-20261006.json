@@ -1,0 +1,79 @@
+{
+  "before": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-bind-20261006.cjs",
+    "sha256": "db4dc74f4b3c3f4cfea84f56e097d2e66ecb420065b81b3e3d458dd0d2c969e0"
+  },
+  "after": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-contract02-bind-20261006.cjs",
+    "sha256": "c23419a3cd586668fbf9841750555b413768cc89448193ba6419cbac40c85427"
+  },
+  "replacements": [
+    {
+      "before": "qualified='LP09-LP10-native-postA09-'",
+      "after": "qualified='LP09-LP10-native-postA09-contract02-'",
+      "count": 1
+    },
+    {
+      "before": "currentCheckpoint:actual.privateSessionCheckpoint,a02Qualification:",
+      "after": "currentCheckpoint:read(\"artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-main-2026-10-06T04-16-44.870Z.json\").privateSessionCheckpoint,postLPClosed:ref(\"artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-main-2026-10-06T04-16-44.870Z.json\"),originalLPBusinessDescriptor:ref(\"artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-focus-gap-diagnostic-runtime-descriptor-20261006.json\"),...Object.fromEntries([\"temporaryCameraCapability\",\"fixtureCatalogue\",\"drawing\",\"rootLeaseAuthorization\",\"remainingLPContinuation\",\"knownFocusGapDiagnostic\"].map(key=>[key,read(\"artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-focus-gap-diagnostic-runtime-descriptor-20261006.json\")[key]])),a02Qualification:",
+      "count": 1
+    },
+    {
+      "before": "const helpers=[...review.originalHelpers,...review.changes.map(row=>row.after),ref(base+qualified+'bind-20261006.cjs')];",
+      "after": "const helpers=[...review.originalHelpers,...review.changes.map(row=>row.after),...review.additionalHelpers,ref(base+qualified+'bind-20261006.cjs')];",
+      "count": 1
+    },
+    {
+      "before": "custody.nativeRemainingContinuation={",
+      "after": "custody.temporaryCameraCapability=lease.temporaryCameraCapability;custody.nativeRemainingContinuation={",
+      "count": 1
+    },
+    {
+      "before": "packet.freeze=ref(out+'freeze.json');",
+      "after": "packet.temporaryCameraCapability=lease.temporaryCameraCapability;packet.freeze=ref(out+'freeze.json');",
+      "count": 1
+    },
+    {
+      "before": "lease.readiness=ref(out+'readiness.json');",
+      "after": "lease.runtimeDescriptorPath=out+'runtime-descriptor.json';lease.readiness=ref(out+'readiness.json');",
+      "count": 1
+    },
+    {
+      "before": "const entry=currentAdmission.entry(lease);",
+      "after": "const contract=require('./LP09-LP10-native-postA09-contract02-descriptor-contract-20261006.cjs').contract(lease);const entry=currentAdmission.entry(lease);",
+      "count": 1
+    },
+    {
+      "before": "rootRetrospectiveA09Admission:true,",
+      "after": "wholeDescriptorPreEffectsContract:contract,rootRetrospectiveA09Admission:true,",
+      "count": 1
+    }
+  ],
+  "review": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-contract02-exact-helper-delta-20261006.json",
+    "sha256": "1869d85d84efaed544d3a6c14e537cc750c7b3d1726f7512ffeb47d1d951c3f4"
+  },
+  "contract": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-contract02-descriptor-contract-20261006.cjs",
+    "sha256": "03d3143d128efbccdeb00ffbcc720cdf5945fbcb78d927994b70645a9a9b4e66"
+  },
+  "postLPClosed": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-main-2026-10-06T04-16-44.870Z.json",
+    "sha256": "32bd72b370f90b0e774d6bcd20ca12e35da20065ed493b2156d1ac1c71404a2f"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "2aacd7d376913490637e47f2f8149f910b67e0f74fde66596867eb03f9779076",
+    "bytes": 25798,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "owners": 0,
+  "auth": 0,
+  "writes": 0
+}

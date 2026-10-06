@@ -1,0 +1,53 @@
+{
+  "kind": "P02-private-parent-native-exit",
+  "main": {
+    "code": 1,
+    "signal": null
+  },
+  "monitor": {
+    "code": 1,
+    "signal": null
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready10-20261006.json",
+    "sha256": "4eafe4e561c077452bca359a9b0a290abdfb2718ed2b4222c5de88e42dd04c6d"
+  },
+  "closedEntryChild": {
+    "kind": "P02-actual-closed-entry-child-memory-handoff",
+    "parentPid": 36752,
+    "parentBeforeEntryRssMiB": 55.171875,
+    "freshHostBeforeEntryMiB": 2375.1875,
+    "entryHeapMiB": 128,
+    "mainHeapMiB": 512,
+    "entryChildClosedBeforeMain": true,
+    "entryChild": {
+      "kind": "P02-actual-entry-child-memory",
+      "pid": 10128,
+      "parentPid": 36752,
+      "exitCode": 0,
+      "rssMiB": 161.9453125,
+      "heapUsedMiB": 44.713523864746094,
+      "freshHostFreeMiB": 2244.015625,
+      "ownersStarted": 0,
+      "authFlows": 0,
+      "requests": 0,
+      "grants": 0,
+      "dataWrites": 0
+    },
+    "entryExit": {
+      "code": 0,
+      "signal": null
+    },
+    "parentAfterEntryRssMiB": 55.6640625,
+    "freshHostAfterEntryMiB": 2366.5703125,
+    "parentNativeModules": 0,
+    "ownersStarted": 0,
+    "requests": 0,
+    "grants": 0,
+    "dataWrites": 0,
+    "authFlows": 0
+  },
+  "passed": false,
+  "privateValuesEmitted": false,
+  "familyAccepted": false
+}

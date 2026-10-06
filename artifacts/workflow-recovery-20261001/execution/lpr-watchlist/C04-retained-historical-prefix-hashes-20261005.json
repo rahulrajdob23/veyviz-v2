@@ -1,0 +1,27 @@
+{
+  "runId": "ed921b8f-df47-409c-91fe-4acc330295d4",
+  "readOnly": true,
+  "businessWrites": 0,
+  "rows": [
+    {
+      "collection": "watchlist_people",
+      "id": "6ac3a3ecd0314ed39fa37da6",
+      "SHA256": "1e92e1a09c84551fb3584ef5335530467f743f78cdc44c8e678e2fb1cf9fef78"
+    },
+    {
+      "collection": "alerts",
+      "id": "6ac3bcdca3fdfb43e9893f08",
+      "SHA256": "cd5b48419397e6a4dc023444a4918bfc696a3d98e3a63e723ff0a667066466fd"
+    },
+    {
+      "collection": "watchlist_matches",
+      "id": "6ac3bcddd0314ed39fa37daa",
+      "SHA256": "5a6cbae34406ab3a71759160d1d86e1aa11064ee2a6d765c835a5665925ec2f5"
+    },
+    {
+      "collection": "alert_incidents",
+      "id": "6ac3bcdda3fdfb43e9893f0f",
+      "SHA256": "453c0f9df976f1a1977e12fa72b48f16ee4b3b62b86ba272884cfc74bb5147ad"
+    }
+  ]
+}

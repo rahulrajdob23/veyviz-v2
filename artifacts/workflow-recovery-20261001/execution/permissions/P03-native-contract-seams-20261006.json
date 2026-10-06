@@ -1,0 +1,73 @@
+{
+  "kind": "P03-bounded-native-contract-investigation",
+  "completed": true,
+  "executionProof": false,
+  "runtimeLaunchReady": false,
+  "familyAccepted": false,
+  "owners": 0,
+  "authFlows": 0,
+  "grants": 0,
+  "dataWrites": 0,
+  "externalMessages": 0,
+  "pins": {
+    "apps/web/lib/auth/session-store.ts": "e40d2a4cb266a7604ed0213f6aafebbaf85c6696682046d5cff33f7bb75a16e1",
+    "apps/web/lib/auth/request-auth.ts": "fd2480bde0813070b2feb9bf0682c53c89fcaa73082a1b10dd1ca5f041cdc447",
+    "apps/web/pages/api/auth/[...nextauth].ts": "5ed723835fc297341a16a15e6ad8f95e506fa6bc2d805793b09ac3975e25a472",
+    "apps/web/lib/calibration/camera-calibration-client.ts": "0407c956f3b5f9e57435923a1541f5ab37ff39d47ba278ec3ebd3a82347598bd",
+    "apps/web/components/drawing/VideoCanvasOverlay.tsx": "969f7d0726447dac45ce80f49c1f801477c7022a17892da6eaf72055fdbdc8e4",
+    "services/api-gateway/src/api/topology/camera-calibrations.controller.ts": "82ac174a14fa95abf6d5d4c00d75e0d6e1c4cd682071cbc9d5d5497ca3f8ba68",
+    "services/api-gateway/dist/api/topology/camera-calibrations.controller.js": "56121a53f5deb27eb8d8d87992bff233fcce3f4d3c46d47a4254c48b5a454590",
+    "services/api-gateway/src/ws/ws-ticket-store.ts": "303d4ff5ec91a19916450602e55abc5937d48db274b911d90cfed2867bb4172a",
+    "services/api-gateway/dist/ws/ws-ticket-store.js": "16f80eceebb0ed8ac45c3717e5a2d7d5570d7462b73b605bd917331543808243",
+    "services/api-gateway/src/main.ts": "e38ff2a7588794dd6dde24f2cd9cbc28b46dce31eb904267b07098010b757df6",
+    "services/api-gateway/dist/main.js": "28f52b2224eec0f770e73fc492bda33daf7d6b2ef542e3e0f4b0c6d7912bd826",
+    "services/api-gateway/src/ws/realtime-ws.service.ts": "5253179451f34998e897dcad14f2239cd3156d2f227327b8e7c9b380ea218640",
+    "services/api-gateway/dist/ws/realtime-ws.service.js": "9f4e33911b275950a00f60ba7c2add4a560cafe415333340890581359642e1ea",
+    "services/iam/src/domain/iam.service.ts": "d94067ed6c68488bbf5bc905892d8432c8846b1a59b62664552ede989d1ca098",
+    "services/iam/dist/domain/iam.service.js": "78a188cc91d62013b397192c7793ce85ef382c7f96e6dc74b8bec44e8e391982",
+    "services/iam/src/clients/configured-live-reader-security-event.transport.ts": "3ca8fced24dadaeb7279d85dbe973ffa985866b67a8f83e139d7338d1244911b",
+    "services/iam/dist/clients/configured-live-reader-security-event.transport.js": "ed53626c2f1c76c570d6300a0dcfa7f5ca3ee0b0242a79955018db353a66da6f",
+    "services/iam/src/domain/live-reader-security-outbox.dispatcher.ts": "042c081befb80a84a7518f888eec2dbf68c8a5aa2950e298f347d943ba97e1ce",
+    "services/iam/dist/domain/live-reader-security-outbox.dispatcher.js": "9911c944df7becc2d66428547ab6f88f495a1f8310e06f1001bac6f47be80904",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs": "3e62cd507581c5c03290e32955b9da853a00441c626fb52d25b4b6eef6f3c3b9",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-http-composition-20261006.cjs": "d1b755d6c1577320be14ef02affaf033042e1b55cae74a4b79e203e0dffa7bdc",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-human-login-20261006.cjs": "9b4d31e1fd8809a6655b2ff708fac2f2db70b21d17252f1c3f236d62012a0a45",
+    "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-gateway.cjs": "612a7e810ba400d4673048e1560e84cd0e3468963be672b2335d6cf5938c3779",
+    "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-topology.cjs": "97297caebcd5fe54c3f137c25d36962adc20bd78bb0be9e27997870b79a02a20",
+    "apps/web/.next/server/pages/api/auth/[...nextauth].js": "85cf2514f90a1255943dc7a2715b71d02f0031324b8a2acb2ffc47f4ec39a6a5"
+  },
+  "expiry": {
+    "environment": {
+      "AUTH_ABSOLUTE_SESSION_MAX_SECONDS": "45",
+      "AUTH_IDLE_TIMEOUT_SECONDS": "90",
+      "AUTH_SESSION_LAST_SEEN_WRITE_INTERVAL_SECONDS": "1"
+    },
+    "whereApplied": "NEW isolated P03 Web process environment before next start; login after native-owner/UI warmup",
+    "nativeSeam": "readAuthSession naturally tests createdAt/lastSeenAt and deletes expired handle",
+    "observation": "Actual native callback/JWKS proof; private RAM read of own createdAt only; wait real elapsed time; five UI actions in one expiry batch with matching native BFF401 and whole-owner count/readback equality",
+    "clockOrSessionEdits": false,
+    "retainedUsersRecreated": false
+  },
+  "socket": {
+    "expiry": "Consumed signed ticket expiry in compiled native Gateway main; minimum native ttlMs5000; ticket expiry and human-session expiry remain distinct observations",
+    "revocation": "Actual native IAM deleteBinding -> native signed own security event/Redis transport -> RealtimeWsService4003 closure; no synthesized envelope or direct close injection"
+  },
+  "draft": {
+    "saveFailure": "Actual editor leaves unsaved state while displaying error",
+    "publication": "Actual editor keeps pending publish identity on401/403; retries that same identity before a newer save; observe native version/count and no duplicate after genuine reauth",
+    "acceptance": "Requires actual UI selection/dirty draft/readback observation before and after denial+recovery; source alone awards nothing"
+  },
+  "neededComposition": [
+    "NEW full native Drawing topology providers on retained W06 rows and original raw guard, adapting existing Applying-human full graph without fixed MR07 identifiers",
+    "NEW Gateway compiled-main/raw-upgrade child with P02 real guards/controllers plus Drawing+WS native routes, no warm req.user injection",
+    "Native own security-event publisher/consumer on isolated Redis with registered inverse for original and own IAM outbox/session rows; actual native signaling consumer if dispatched, not fake success"
+  ],
+  "separateLease": {
+    "after": "P02 independent cold and complete cleanup",
+    "runtimeMaximumSeconds": 600,
+    "nativeHeapMiB": 512,
+    "coldHeapMiB": 128,
+    "extraP03FailureDoesNotRewriteP02": true,
+    "authBatch": "One new genuine human; actual expiry batch5 edit/save/publish/download/socket; same human genuine reauth; own role reduction batch5; independent cold observes final forbidden action/counts; finite callback budget declared by concrete launcher"
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "kind": "P02-Web10-post-LP10-closed-reader-observer-custody10",
+  "rootReviewed": false,
+  "rootInput": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-root-closed-LP10-custody-input-20261006.json",
+    "sha256": "83a4ba95b8e94d625e209bbe13369aeacf5dc81438da8cee299963cc7203b2b0"
+  },
+  "actualReader": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.state.json",
+    "sha256": "0211c8900d4af951b3dd0ab73e6bc03e77e50402079691752c409b27c1fb2e8d"
+  },
+  "actualMonitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.monitor.json",
+    "sha256": "2cdd298e37621198b93be0180f4225983271b51690b8e79dfac35f106169f42e"
+  },
+  "actualReaderCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006-custody.json",
+    "sha256": "8f327b6b9129fb21fa92f0a4090b838db54e5c7ec655e8e5f88158208442a997"
+  },
+  "actualReaderFreeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006-freeze.json",
+    "sha256": "814c60133d8aa7674bf6117623170934642c3a32aa9434d18b12eceb7ea402ec"
+  },
+  "rootWeb10Review": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP09-Web10-root-reviewed-delta-20261006.json",
+    "sha256": "7360a12eae7fef85a1008ff52feabbd9cdb503a9786611c4c6de570077be1bae"
+  },
+  "previousCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "277dcdb2b4bc2f2e2f7054544e460969b41b8ba9852b5f833ad3259a6a4be197",
+    "bytes": 26294
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "d48a9071cc96c8d25d745445245b51e5303729c4524224e757acb3235c0cf625",
+    "bytes": 25510
+  },
+  "readerCompleted": false,
+  "readerError": {
+    "name": "Error",
+    "message": "expect(locator).toHaveCount(expected) failed\n\nLocator:  getByRole('row').filter({ hasText: 'LP09AVAILABLEde0d32a8' })\nExpected: 1\nReceived: 0\nTimeout:  15000ms\n\nCall log:\n  - Expect \"to.have.count\" with timeout 15000ms\n  - waiting for getByRole('row'"
+  },
+  "monitorPassed": false,
+  "monitorNativeExit": 1,
+  "resourcesClosed": true,
+  "originalP02FailurePreserved": true,
+  "allOriginalAndProtectedStoresQualified": true,
+  "lp04IndependentReconciliationAndRootClosureRetained": true,
+  "lp05ExactRedisRecoveryRetained": true,
+  "original190PinsPreservedExceptExplicitSixWeb10": true,
+  "strictUnchangedPins": 184,
+  "actualChangedWebHashes": 3,
+  "nativeReadTransitions": [
+    {
+      "collection": "lpr_read_model_projections",
+      "id": "6ac3acedd0314ed39fa37da8",
+      "onlyFields": [
+        "payload",
+        "sourceCursor",
+        "rebuiltAt",
+        "updatedAt"
+      ],
+      "beforeSHA256": "2202a0e04d61b398abad0348f246cb10d085f0c49bef968499aae59957671f7c",
+      "afterSHA256": "d55a96e20138187f9f6b86e678365fa87c15b2d1d729bc13bc343112f345e151",
+      "nativeReadWitness": true,
+      "independentRawParity": true
+    },
+    {
+      "collection": "legal_documents",
+      "id": "6ac2fbd2dc7de3b2ec05de42",
+      "onlyFields": [
+        "updatedAt"
+      ],
+      "beforeSHA256": "959f78821ccb10878f5df530e1333a40f1f5cdbbf92d7ac341f56f5c97d93b62",
+      "afterSHA256": "4a26b3caa4d1b2658061bce7e886e02fbeafc545c922d58160d843c00d5559de",
+      "nativeReadWitness": true
+    },
+    {
+      "collection": "legal_documents",
+      "id": "6ac2fbd2dc7de3b2ec05de43",
+      "onlyFields": [
+        "updatedAt"
+      ],
+      "beforeSHA256": "ea40d240adf8d3ab00e8f66958426882b44b9b89d72543484c74e511c9822fff",
+      "afterSHA256": "1cf3b74af2833514ea85872ca99dea8e23e906f3ccd59798cde169edf04817bb",
+      "nativeReadWitness": true
+    },
+    {
+      "collection": "legal_documents",
+      "id": "6ac2fbd2dc7de3b2ec05de44",
+      "onlyFields": [
+        "updatedAt"
+      ],
+      "beforeSHA256": "1908c1fd3b80db62b02dbfe4e256822bdd94fd88de578838035a8836e92e998f",
+      "afterSHA256": "186cb00830806af0eb10240db7e7e6f43c3718c8f461449f4e65071507378787",
+      "nativeReadWitness": true
+    }
+  ],
+  "ownedDurableAuditAppends": [
+    {
+      "collection": "iam_live_reader_security_outbox",
+      "id": "6ac4955d83844610d6e2785a",
+      "sha256": "9654424e38d83887d8767253b21307c930bd4b4047e2eee6abcefbfd97f91bc3",
+      "type": "iam.live-reader.principal-authorization-invalidated.v1",
+      "onlyOwnedIsolatedHuman": true
+    },
+    {
+      "collection": "iam_live_reader_security_outbox",
+      "id": "6ac4955d83844610d6e2786e",
+      "sha256": "f4a6d65dad9152c7bbbc3e35282952eac568673747ebd61d15b73ce2986275f0",
+      "type": "iam.live-reader.principal-authorization-invalidated.v1",
+      "onlyOwnedIsolatedHuman": true
+    },
+    {
+      "collection": "iam_live_reader_security_outbox",
+      "id": "6ac4956e83844610d6e28366",
+      "sha256": "c6d3f067195abf2c056aa01fd1560b9f91e42a0bc4dfd810841dcc7a5f5ee932",
+      "type": "iam.live-reader.session-revoked.v1",
+      "onlyOwnedIsolatedHuman": true
+    },
+    {
+      "collection": "iam_live_reader_security_outbox",
+      "id": "6ac4957f83844610d6e284a1",
+      "sha256": "c06aa843b058af41b369d32b4475d2899221309fd7adb949dce3cb3f71fb5790",
+      "type": "iam.live-reader.principal-authorization-invalidated.v1",
+      "onlyOwnedIsolatedHuman": true
+    },
+    {
+      "collection": "iam_live_reader_security_outbox",
+      "id": "6ac4957f83844610d6e284ab",
+      "sha256": "77a47c7b2f7ad87c5be2725f796c1ec32a1fe6d9806e2b3a1db24929b01b3a72",
+      "type": "iam.live-reader.principal-authorization-invalidated.v1",
+      "onlyOwnedIsolatedHuman": true
+    },
+    {
+      "collection": "legal_acceptances",
+      "id": "6ac4955fd0314ed39fa37f4d",
+      "sha256": "4adc2bd928655587c967542c9a2d504e10f1d099ddd9596e6bd45835b6878a4c",
+      "type": "terms_and_conditions",
+      "onlyOwnedIsolatedHuman": true
+    },
+    {
+      "collection": "legal_acceptances",
+      "id": "6ac4955fd0314ed39fa37f4e",
+      "sha256": "35e96c401442290f130ff8e8b298c65290b2bc720adbf1672c42b7d7870214ba",
+      "type": "privacy_policy",
+      "onlyOwnedIsolatedHuman": true
+    },
+    {
+      "collection": "legal_acceptances",
+      "id": "6ac4955fd0314ed39fa37f4f",
+      "sha256": "3a30a8eda01b50eda24ca769cc20b9a5ce2f9d52cc955e3f807bbcf55dbcc11c",
+      "type": "ai_acceptable_use_policy",
+      "onlyOwnedIsolatedHuman": true
+    }
+  ],
+  "checkpointDerivation": {
+    "actualObservedCallbacks": 3,
+    "actualNewCodeFlows": 0,
+    "cipherWritesByBinder": 0,
+    "keysGenerated": 0,
+    "plaintextFiles": 0
+  },
+  "sameWholeP02Effects": true,
+  "familyAccepted": false,
+  "noBroadRepin": true
+}

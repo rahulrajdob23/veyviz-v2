@@ -1,0 +1,20 @@
+{
+  "kind": "MR07-retained-native-readback",
+  "parent": "MR07-owned-native-main-2026-10-05T21-49-47.957Z-e4f9f28d-34ef-4ec0-9744-80d74d54cc58.json",
+  "parentSHA256": "7d5eeb514292bb5afd5a984d1d34daeb1e04acd7cb0280dd974c16743db7b37f",
+  "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+  "tenantId": "applying-01e1801c",
+  "completed": false,
+  "humanUiHeld": true,
+  "familyAccepted": false,
+  "intakeFrames": 0,
+  "crashes": 0,
+  "authenticationFlows": 0,
+  "error": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "The expression evaluated to a falsy value:",
+    "location": "at main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\machine-rules\\MR07-retained-native-readback-20261006.cjs:26:5)"
+  },
+  "resourcesClosed": true
+}

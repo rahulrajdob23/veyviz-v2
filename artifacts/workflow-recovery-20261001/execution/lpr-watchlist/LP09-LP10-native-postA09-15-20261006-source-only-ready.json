@@ -1,0 +1,79 @@
+{
+  "kind": "LP15-cold-only-bound-source-delta",
+  "completed": true,
+  "postLP14Closed": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP14-root-closed-custody-20261006.json",
+    "sha256": "27ec1a4b9efeb32686a00e20b8f67f928f8004d512d8a731da641071cb8f0f50"
+  },
+  "retainedCurrentSourceMain14": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-14-20261006.state.json",
+    "sha256": "5ba576bcc805dc115a0d186d39c052578863ed21f64b14d5eb0dee42470b5d68"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "33d3fbec417066f9ed1ac43bdccd745c7c814c884a67b8d726e565a85f9630ee",
+    "bytes": 26294,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 3,
+    "samePrivateFileUpdated": true
+  },
+  "actualBoundaryCheck": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP15-cold-packet-boundary-actual-self-check-20261006.json",
+    "sha256": "36fcd3f8c18c3a5d0a3be2d745bf4ceb55960c3cff81bd0da1234efcbd606e7d"
+  },
+  "all256PriorPinsUnchanged": true,
+  "onlyFourNewRuntimeHelperPins": true,
+  "totalPins": 260,
+  "helpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail15-descriptor-contract-20261006.cjs",
+      "sha256": "0230e84e75d1b73ae6461d8f685a03cff5c98af74b0aea78bd3bb974d774896b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail15-media-20261006.cjs",
+      "sha256": "68944cc457488633ffeb753581c678c39c2ae3e3cfccc2e353e2e34e7f43b237"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail15-main-20261006.cjs",
+      "sha256": "d93367e9fcdd6a9e884a694b140e48870a587eca1ce5473f20559956c156dee2"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail15-private-launch-20261006.cjs",
+      "sha256": "4e97f72f7cfc1118261193345bbf7f25eb7e560a1f574600c7c252d3d66828fa"
+    }
+  ],
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-15-20261006-runtime-descriptor.json",
+    "sha256": "47c15676aab66832d7046abdefcbeb1ede1682c63d5da7e891e948c0b8aa66fa"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-15-20261006-freeze.json",
+    "sha256": "75d73331f3b8ca019620453cdcc4a24ee8a0da11c5ed9c4bf5528c7e459d4158"
+  },
+  "readiness": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-15-20261006-readiness.json",
+    "sha256": "64ab7c9e6e3d8e55b395ea3ccde3ff26c8cbd5be3c477abe8afca8054a78db7d"
+  },
+  "monitorCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-15-20261006-root-monitor-command.ps1",
+    "sha256": "5c8c49b5cc78e398c09cc963dd9a93931de548ea041fc0099704f0b0f9ac0be0"
+  },
+  "PTYCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-15-20261006-root-PTY-command.ps1",
+    "sha256": "a777f6c4475664f6c16800b1d3c315b5a9cd1fadf7f18365bb04309597be3c42"
+  },
+  "WindowsGuard": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP15-Windows-source-custody-guard-20261006.ps1",
+    "sha256": "819e9bd9deeac4f3d205f669c70ce79b2957f787ce54b4225a98a1510eb7ce11"
+  },
+  "nativeColdOracleUnchanged": true,
+  "noSuccessful14MediaMainReplay": true,
+  "owners": 0,
+  "auth": 0,
+  "runtimeExecuted": false,
+  "familyAccepted": false
+}

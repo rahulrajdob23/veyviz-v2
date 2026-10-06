@@ -1,0 +1,26 @@
+{
+  "kind": "P02-native-Forensics-positive",
+  "fixturePerson": "cfb74f1d-63ee-4629-9349-0883f6f0a8ab",
+  "actor": "a71c6ada-1495-4b56-b5c2-af8d60c5a58d",
+  "tenantId": "f06-8c48a3cf",
+  "rawBefore": "84f9cb0f841e27a035c910afe932831ed712e6d0ed0fe908354b4f001f2f71d9",
+  "writes": [
+    {
+      "id": "job-start",
+      "method": "POST",
+      "route": "forensics/searches",
+      "status": 500,
+      "bytes": 139,
+      "sha256": "60ff56eceefd4fb479f4713f61618850720f6ca8f6cf649b47fe6bf4042f8bb4",
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-Forensics-job-start-1791268423297.json",
+      "bodySHA256": "0f5acc0cdbb8cc0f2253a4be763eb0de4409a0c69c4319c4198e25627b85f1d3",
+      "expectedStatus": 201,
+      "inverseRegistered": true,
+      "ownerRawReadback": false
+    }
+  ],
+  "inverseRegistered": true,
+  "dispatchWorkers": 0,
+  "callbacks": 0,
+  "familyAccepted": false
+}

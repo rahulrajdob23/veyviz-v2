@@ -694,6 +694,43 @@ async function mockLprApis(
 }
 
 test.describe('LPR browser slice', () => {
+  test('processing recording can refresh the same visit after its owner recovers', async ({ page }) => {
+    let recovered = false;
+    let detailReads = 0;
+    await installBrowserStubs(page, { emitRealtime: false });
+    await mockLprApis(page);
+    await page.route('**/web-api/lpr/visit-sessions/visit-1', async (route) => {
+      detailReads += 1;
+      await route.fulfill({
+        json: {
+          ...visitRow,
+          operatorActions: [],
+          recording: {
+            ...visitRow.recording,
+            state: recovered ? 'available' : 'processing',
+            playable: recovered,
+            downloadable: recovered,
+          },
+        },
+      });
+    });
+    await seedLocalSession(page.context(), 'admin');
+    await page.goto('/en/lnpr', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('row', { name: /DL10CV8821/i }).click();
+    const inspector = page.getByRole('dialog', { name: 'Visit inspector' });
+    await expect(inspector.getByText('Evidence is still processing', { exact: true })).toBeVisible();
+    const refresh = inspector.getByRole('button', { name: 'Refresh visit', exact: true });
+    await expect(refresh).toBeEnabled();
+    const beforeRefresh = detailReads;
+    recovered = true;
+    await refresh.focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => detailReads).toBeGreaterThan(beforeRefresh);
+    await expect(inspector.getByRole('link', { name: 'Play recording', exact: true })).toBeVisible();
+    await expect(inspector.getByText('Evidence is still processing', { exact: true })).toHaveCount(0);
+    await expect(inspector).toContainText(visitRow.plateText);
+  });
+
   test('visit totals use the full summary scope and label visible-row counts as page-only', async ({
     page,
   }) => {

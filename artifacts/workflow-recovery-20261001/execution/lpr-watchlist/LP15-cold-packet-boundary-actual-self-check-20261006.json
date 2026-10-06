@@ -1,0 +1,39 @@
+{
+  "kind": "LP15-actual-corrected-function-invocation-with-noncloneable-NestApplication",
+  "completed": true,
+  "main": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail15-main-20261006.cjs",
+    "sha256": "d93367e9fcdd6a9e884a694b140e48870a587eca1ce5473f20559956c156dee2"
+  },
+  "media": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail15-media-20261006.cjs",
+    "sha256": "68944cc457488633ffeb753581c678c39c2ae3e3cfccc2e353e2e34e7f43b237"
+  },
+  "selfCheck": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP15-cold-packet-boundary-self-check-20261006.cjs",
+    "sha256": "a4f2f91c75b940de04350f2c538b6ae0a5fd059077373f731a3c9bb650a21161"
+  },
+  "originalAdvancedSerializationFailureReproduced": {
+    "name": "Error",
+    "message": "#<NestApplication> could not be cloned."
+  },
+  "actualCorrectedFunctionInvocations": 1,
+  "actualV8AdvancedWireSerializationPassed": true,
+  "packetRoundtripExact": true,
+  "onlyThreeHTTPStringFields": true,
+  "liveGatewayStateServicesExcluded": true,
+  "deepDataCopyBeforeChildFork": true,
+  "coldLp10ByteExact": true,
+  "coldRunByteExact": true,
+  "coldMediaOriginalBranchByteExact": true,
+  "noSuccessfulMainMediaReplay": true,
+  "syntheticBoundaryInputOnly": true,
+  "productResponseMocks": 0,
+  "forks": 0,
+  "owners": 0,
+  "auth": 0,
+  "fixtureWrites": 0,
+  "checkpointWrites": 0,
+  "runtimeExecuted": false,
+  "familyAccepted": false
+}

@@ -1,0 +1,10 @@
+{
+  "kind": "A02-exclusive-lease-fresh-1800MiB-admission-after-authorized-host-cleanup",
+  "at": "2026-10-05T15:50:01.450Z",
+  "hostAvailableMiB": 2172,
+  "actualVmAvailableMiB": 3084,
+  "minimumMiB": 1800,
+  "passed": true,
+  "ownerStarts": 0,
+  "codeFlows": 0
+}

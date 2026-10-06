@@ -1,0 +1,85 @@
+{
+  "at": "2026-10-05T19:33:50.847Z",
+  "database": "workflow_mr01_authority_clone_83a142579968472e9a2bebdfd2b79ad1",
+  "tenantId": "applying-01e1801c",
+  "readOnly": true,
+  "mainReceipt": "artifacts/workflow-recovery-20261001/execution/machine-rules/MR01-canonical-addon-main-2026-10-05T19-24-47.835Z-2148bf54-9072-40d1-84ec-b4a8b5c394da.json",
+  "collections": [
+    "agents",
+    "alert_incidents",
+    "alert_types",
+    "alerts",
+    "alerts_camera_copies",
+    "alerts_daily",
+    "alerts_incident_change_cursors",
+    "alerts_incident_changes",
+    "alerts_incident_journal",
+    "alerts_incident_journal_cursors",
+    "alerts_workflow_outbox",
+    "analytics_business_outbox",
+    "cameras",
+    "iam_destroyed_principals",
+    "iam_live_reader_security_outbox",
+    "iam_permissions",
+    "iam_principal_bindings",
+    "iam_role_permissions",
+    "iam_roles",
+    "measurement_config_projections",
+    "measurement_current_state",
+    "measurement_dead_letters",
+    "measurement_history",
+    "measurement_inbox",
+    "rule_episodes",
+    "session_revocations",
+    "sites",
+    "zones"
+  ],
+  "nativeOwnerCounts": {
+    "camera_calibrations": 0,
+    "drawing_geometry_revisions": 0,
+    "measurement_binding_revisions": 0,
+    "drawing_rule_revisions": 0,
+    "measurement_config_projection_outbox": 0,
+    "sync_counters": 0
+  },
+  "projection": {
+    "registryId": "camera-neither",
+    "calibrationVersion": 1,
+    "projectionSeq": 2,
+    "rules": [
+      {
+        "ruleId": "queue-rule",
+        "ruleRevisionId": "queue-rule-revision",
+        "ruleHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "geometryRevisionId": "geometry-rev1",
+        "episodePolicy": {
+          "clearDurationSeconds": 0,
+          "cooldownSeconds": 0,
+          "evidenceLossGraceSeconds": 0
+        }
+      },
+      {
+        "ruleId": "crowd-rule",
+        "ruleRevisionId": "crowd-rule-revision",
+        "ruleHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "geometryRevisionId": "geometry-rev1",
+        "episodePolicy": {
+          "clearDurationSeconds": 0,
+          "cooldownSeconds": 0,
+          "evidenceLossGraceSeconds": 0
+        }
+      }
+    ],
+    "geometryRevisionIds": [
+      "geometry-rev1"
+    ]
+  },
+  "camera": {
+    "_id": "6abfa5dfd4a242efb2d17fbf",
+    "id": "camera-neither",
+    "cameraId": "local-camera",
+    "siteId": "site-neither"
+  },
+  "blocker": "Supported native Drawing rule revision producer requires native geometry/binding owners and published calibration; retained clone contains none. Embedded Analytics projection is not canonical Drawing owner authority.",
+  "resourcesClosed": true
+}

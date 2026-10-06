@@ -1,0 +1,81 @@
+{
+  "completed": true,
+  "entryProof": {
+    "completed": true,
+    "composedLeaseAndSourceAdmission": true,
+    "protectedEnvelopeAndSealedCredentialBinding": true,
+    "historicalRecoveryClientPinsPresent": true,
+    "retainedContainerBinding": true,
+    "ownerStarts": 0,
+    "auth": 0,
+    "grants": 0,
+    "fixtureWrites": 0,
+    "checkpointWrites": 0,
+    "builds": 0,
+    "nativeGlobalCatalogue": true,
+    "requiredCustomerKeys": [
+      "alerts.alerts.read",
+      "analytics.lnpr.read",
+      "camera.registry.read",
+      "lpr.policies.read",
+      "lpr.policies.write",
+      "lpr.purposes.read",
+      "lpr.visits.annotate",
+      "recording.files.read",
+      "topology.agents.read",
+      "topology.sites.read",
+      "topology.zones.read"
+    ],
+    "existingRequiredRows": 7,
+    "preparedMissingDefinitions": [
+      "lpr.policies.read",
+      "lpr.policies.write",
+      "lpr.purposes.read",
+      "lpr.visits.annotate"
+    ],
+    "preparedMissingDefinitionCount": 4,
+    "allRequiredRowsAlreadyExist": false,
+    "allExistingRowsHaveNoTenantId": true,
+    "canonicalNativeRouteKeysVerified": true,
+    "customerCatalogueOmitsReserved": true,
+    "reservedKeysNotRequired": true,
+    "nativeFixtureSchemaVerified": true,
+    "globalCatalogueSHA256": "69964d908431edf781dd53351166eb8e6c31db0dc906822a216c6b99ad31076a",
+    "originalFourIAMCollectionsRawExact": true,
+    "originalSourceDatabaseRawExact": true,
+    "writes": 0
+  },
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-focus-gap-diagnostic-readiness-20261006.json",
+    "sha256": "9ae4b08ec6bfc5f3e88ae2443fab2b0ff3a4823b2604c7189bc4fdfa79079e2c"
+  },
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-focus-gap-diagnostic-runtime-descriptor-20261006.json",
+    "sha256": "6163e65703a22968a3401dba480e402d7316cd2b6fcee82f93fc607ccca2e9d1"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-focus-gap-diagnostic-freeze-20261006.json",
+    "sha256": "4ef7d452fcddf6b351fe9939566e334bc381f8b763c73de1a399d57a36010b5e"
+  },
+  "command": "rtk proxy node \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-focus-gap-diagnostic-private-launch-20261006.cjs\" --execute --lease \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-focus-gap-diagnostic-runtime-descriptor-20261006.json\"",
+  "prefix": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-focus-gap-diagnostic-native-09-20261006",
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "41593ecbb89590f18c54e00db82b3e80808e0f91d572f123558eac5e7f3b984f",
+    "bytes": 24006,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "owners": 0,
+  "auth": 0,
+  "grants": 0,
+  "writes": 0,
+  "runtimeExecuted": false,
+  "LP10Accepted": false,
+  "P05Accepted": false
+}

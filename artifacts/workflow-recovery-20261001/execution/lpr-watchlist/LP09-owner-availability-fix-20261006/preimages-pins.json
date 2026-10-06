@@ -1,0 +1,296 @@
+﻿{
+    "dist":  [
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\app.module.js",
+                     "sha256":  "f734cb41a3615085c4c024aed652c44b879e8d8ef3de38115770684b26467d86",
+                     "bytes":  305
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\bootstrap-microservice.js",
+                     "sha256":  "2b0ac8d85f59c0c0aa963b62f3c2194736014ce837e3a87a46a731780c4c7d62",
+                     "bytes":  4543
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\http-rpc-exception.filter.js",
+                     "sha256":  "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec",
+                     "bytes":  2577
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\main.js",
+                     "sha256":  "29d38ab32da0a2602ee6654712afaa62b9c5856eac9bb6e07bca9540ebaa9887",
+                     "bytes":  768
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\common\\internal-tcp-client.js",
+                     "sha256":  "394f311aa81d84964a7f302e15a2cbdd34a3d0a2aacfe854e82d2e1f5fda1075",
+                     "bytes":  2692
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\config\\mongo.module.js",
+                     "sha256":  "32c207710d062ec2ec59ddde508734068be80306898b232cdeaa5cdf67092366",
+                     "bytes":  1906
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\db\\paginate.js",
+                     "sha256":  "f4c2fb7be68775889b97f7a1527a4c5cb5d6500fadf6c5a86b5dcb02c4a4a7f6",
+                     "bytes":  945
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\domains\\internal-auth.js",
+                     "sha256":  "5bcd84a6cf18000f4a17e3881b1a293b38ad3542c81f111fcccc748f98680f0d",
+                     "bytes":  1569
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\domains\\media-owner.controller.js",
+                     "sha256":  "16e871d2dc866cc298a605224767b1674543250fe1a2a01cf192ad9123e03ce4",
+                     "bytes":  3250
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\domains\\recording-exports\\recording-export-internal-http.controller.js",
+                     "sha256":  "d351de109ae600e5b6d3b5efb274c866391c732b4a9c2634cf6c0310750acf34",
+                     "bytes":  8297
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\domains\\recording-exports\\recording-exports.controller.js",
+                     "sha256":  "a41bc901e329fd7621acb5a554277f823ff00a1cd6a3bdbd9b0a7b2a5c1d58db",
+                     "bytes":  5112
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\domains\\recording-exports\\recording-exports.service.js",
+                     "sha256":  "f619be224b485a33e22b0a61cdcf25a5770125e5f39b1a9b7e6cf43e2a34a5a0",
+                     "bytes":  4908
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\domains\\recordings\\recordings.controller.js",
+                     "sha256":  "61c74ac473acff4d3d7a05bf7b54efe72a142f84fcd0bb957bf17f5d09ffc2a2",
+                     "bytes":  5407
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\domains\\recordings\\recordings.service.js",
+                     "sha256":  "ba3cf0171506a44731e71972c7c37a06159f432952a4c390814f479afd98c9ba",
+                     "bytes":  8357
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\dto\\common.js",
+                     "sha256":  "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+                     "bytes":  77
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\dto\\media.dto.js",
+                     "sha256":  "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+                     "bytes":  77
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\dto\\recordings.dto.js",
+                     "sha256":  "13290abebe0f432e6a76dae785f02e4860c7ac9a13cf9cd39e5a92a3093f97bd",
+                     "bytes":  1268
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\health\\recordings-health.controller.js",
+                     "sha256":  "35490142cddb86eaf46a5ac66de492d91f8b4ee1fa78c175f936d359b3685a76",
+                     "bytes":  5531
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\models\\recording-export-job.model.js",
+                     "sha256":  "609b6911481c4314e102dc0cfff873d1e0bb9f4803f3e9e09e13c3ff91e06d24",
+                     "bytes":  7136
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\models\\recording.model.js",
+                     "sha256":  "5e22ebf461aac21414303dbc1fe7d630fcd3f732b001045ca5bcd4128f02d089",
+                     "bytes":  4819
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\modules\\recordings.module.js",
+                     "sha256":  "83668b14ae0d53fed981d5097c1bdc4c1babfcab6047a92fcd038473d9ac73cf",
+                     "bytes":  3196
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\modules\\shared-domain-imports.js",
+                     "sha256":  "4a268d220ae6795d64dd2156fa3ec821fe7c59896893f1b7e2e0824a806df27e",
+                     "bytes":  863
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\services\\media-owner.service.js",
+                     "sha256":  "9b085dedad824f75c03aba0a04d3c7d12b19e10f1c8bf1532209e39f2711fd10",
+                     "bytes":  5510
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\services\\recording-export-jobs.service.js",
+                     "sha256":  "605bdd988fad23b6069e2b7c388e43607e376cd4304bf7898488f047c225aebc",
+                     "bytes":  30617
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\services\\recording-export.worker.js",
+                     "sha256":  "4c67b36c895357b060afd155989f8dd9b57fd5436ab1bc6b6be70165087b66a5",
+                     "bytes":  12846
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\services\\recordings.service.js",
+                     "sha256":  "12e5dda3313074e716299b964b5afc77dbef1406e1944ee83e4ca42e987bb8d1",
+                     "bytes":  33304
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\services\\storage.service.js",
+                     "sha256":  "3fa4f7240e95f9205c54266e23ce4b2a357a77583519fdcd80cd5335ac63b642",
+                     "bytes":  15720
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\services\\vault.service.js",
+                     "sha256":  "9eaeb26ba228c188b4b8a5e50da19b19c57f879903048bc7b44ad8887657211f",
+                     "bytes":  4865
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\utils\\normalize.js",
+                     "sha256":  "493160fd324bc4b69c195989db6654bd8301651635ce5b08dc782cdb60f71730",
+                     "bytes":  385
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\utils\\storage.js",
+                     "sha256":  "d862c81f7583dd0d741d7e5ba25445264089f7a77100c908eaf1dd7106c63777",
+                     "bytes":  2304
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\http-rpc-exception.filter.js",
+                     "sha256":  "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec",
+                     "bytes":  2577
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\lpr.module.js",
+                     "sha256":  "19b06ed69da5aad066c0346ecc5f08e209b4e6be7bad2bd63ea12b9489e15f6c",
+                     "bytes":  4181
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\main.js",
+                     "sha256":  "73d04ccd9f0bbbc63640c84bc11e38a954c7af918f07b7da5696ddc8cef15363",
+                     "bytes":  1904
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\auth\\internal-auth.js",
+                     "sha256":  "d267db94e1300f152ae5c2d9a50961cf57e0a0f10ffb9c7c70e63b8fb7b014ef",
+                     "bytes":  1586
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\common\\internal-tcp-client.js",
+                     "sha256":  "394f311aa81d84964a7f302e15a2cbdd34a3d0a2aacfe854e82d2e1f5fda1075",
+                     "bytes":  2692
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\config\\lpr-mongo.module.js",
+                     "sha256":  "09bb15cfc8107702f814e7978789e6dc0bded95041beaea58bddf207c66a8495",
+                     "bytes":  1766
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\contracts\\lpr-analytics-summary-facts.js",
+                     "sha256":  "3a0c02a78132f2bec3155cb9ed0808334e716e80eb84d8368c33a9af13ba4ee4",
+                     "bytes":  2017
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\contracts\\lpr-command-contracts.js",
+                     "sha256":  "04675b9afc348b0c17a6b4be5913dfb9ba94513db12f8ca037e942be107e52d9",
+                     "bytes":  1968
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\domains\\lpr-analytics-summary.dispatcher.js",
+                     "sha256":  "e1c8fea1d0dd4e9355c72f58695517949389c77eca593de17e2848a5afd51f05",
+                     "bytes":  6075
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\domains\\lpr-authority.service.js",
+                     "sha256":  "2bece5f9d5df85be09d9191d2c20da2feb1b61e514754eee2f81fc84b9931c63",
+                     "bytes":  36243
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\domains\\lpr-outbox.schemas.js",
+                     "sha256":  "33f57565a0bf7d4497ccd944c209e106c12cc0c42717dc474fff6e1cb52260c8",
+                     "bytes":  1717
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\domains\\lpr-outbox.service.js",
+                     "sha256":  "a9281812a1b8320c4b343ceeaf594bac2af8a54270829984a6430a466f464655",
+                     "bytes":  6329
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\domains\\lpr-read.controller.js",
+                     "sha256":  "f520447d6d5e348e1ef8bcc30a88f25f7412d717d6234fe2b4efe1af8c392650",
+                     "bytes":  6116
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\domains\\lpr-read.schemas.js",
+                     "sha256":  "490abab4d5a7db734f745fb75cd7ea8450dc6eee5ba6ff3508587be9e358391a",
+                     "bytes":  2375
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\domains\\lpr-read.service.js",
+                     "sha256":  "1f8733b5ef28924b2a2b54cace6bc06c85b13e17e46176af0ce1c75265aa5b50",
+                     "bytes":  53218
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\domains\\lpr-read.types.js",
+                     "sha256":  "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+                     "bytes":  77
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\domains\\lpr-recognition-materializer.service.js",
+                     "sha256":  "19102d5f52f5bfee759eb22a3bc1089a0427bf82390063f7d9a84d087602ea19",
+                     "bytes":  26004
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\domains\\lpr-tenant-purge.service.js",
+                     "sha256":  "0f84781d845997fecdc8ea424ba107bde960a3b6da7aff1a563545a949f8cae6",
+                     "bytes":  3493
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\domains\\lpr-write.controller.js",
+                     "sha256":  "7c9a75ec5666cfadf078c8d069e61b4e42386cbd8f03737304f347801f188730",
+                     "bytes":  21819
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\health\\lpr-health.controller.js",
+                     "sha256":  "bdfc1018e524aa5ec9ffa81084ac5fd3829ca353c950cb43f609aee9e2f3bde7",
+                     "bytes":  21660
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\runtime\\lpr-runtime-package-readiness.js",
+                     "sha256":  "fecf6b12c78400b5396dd3030abb4cb90d0e20f5653570fee5249b4c7b86435f",
+                     "bytes":  1138
+                 },
+                 {
+                     "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\workflow\\lpr-workflow.store.js",
+                     "sha256":  "ce0f8005c3aef0453cc2bd5f7f2b5ddca76da88e96eede2778b5d4d4fa3c0a75",
+                     "bytes":  21578
+                 }
+             ],
+    "sources":  [
+                    {
+                        "path":  "services/recordings/src/services/recordings.service.ts",
+                        "sha256":  "0fd9f3f41b748728b701d872d69f65de700debb541e1782582a6e0d6b411e42e",
+                        "bytes":  35175
+                    },
+                    {
+                        "path":  "services/recordings/src/domains/recordings/recordings.service.ts",
+                        "sha256":  "ac52b4c86dd7bf87ef3f7df67e2ed35d55beb02eecd077467f73bd989272935c",
+                        "bytes":  8951
+                    },
+                    {
+                        "path":  "services/lpr/src/domains/lpr-read.service.ts",
+                        "sha256":  "3063a8bb1da0bdd21201a6c88b3a60d02aa5ab8f6ab3a159319131787af9f56a",
+                        "bytes":  49557
+                    },
+                    {
+                        "path":  "services/recordings/src/services/recordings.service.spec.ts",
+                        "sha256":  "b334a73ae3e2d7fa279ab3c7b3938aaa3a904ac97a89161521261862fe012129",
+                        "bytes":  30801
+                    },
+                    {
+                        "path":  "services/recordings/src/domains/recordings/recordings.service.spec.ts",
+                        "sha256":  "820687903bf70debbfcaa721608191f1da58e6328ae42bad367b3454dfd6c21a",
+                        "bytes":  6656
+                    },
+                    {
+                        "path":  "services/lpr/src/domains/lpr-read.service.spec.ts",
+                        "sha256":  "aa9fa06a6b3577d44eaef5c1d30bd65d08ef33903ba04e82f0d57482dd502098",
+                        "bytes":  33235
+                    }
+                ]
+}

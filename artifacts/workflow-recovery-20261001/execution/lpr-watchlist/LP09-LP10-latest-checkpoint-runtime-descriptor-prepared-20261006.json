@@ -1,0 +1,34 @@
+{
+  "kind": "LP09-LP10-exclusive-runtime-lease",
+  "authorizedBy": "root",
+  "authorized": false,
+  "used": false,
+  "latestA02Receipt": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-cold-refresh-actual-2026-10-05T20-54-33.577Z.json",
+  "latestA02ReceiptSHA256": "7333979bf5f80c606d82bf692d78096884e10a58b012bc96b99122971deb099a",
+  "runPacket": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-run-packet-prepared-20261006.json",
+  "runPacketSHA256": "24c18dc415f6923e7242918c58e88a62ae583e907446f0dd25d4fe7e1b4abb37",
+  "prefix": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-native-03-20261006",
+  "maxNewCodeFlows": 5,
+  "readiness": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-readiness-20261006.json",
+    "sha256": "3eda9b819cf1dc3ff42a3998c58bec9a6c3f7027ad2f290b7cc797bbb6039f65"
+  },
+  "drawing": false,
+  "pending": "Wait actual forthcoming A03 independent cold cleanup/checkpoint; original reviewed source/build/effects unchanged",
+  "a02Qualification": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-A02-qualified-main-cold-20261006.json",
+    "sha256": "e4ad8c31ca523867e9a81b3d69223fd284ce51dd2b38f3e8cefb6c7cab00231d"
+  },
+  "forensicsRepair": {
+    "path": "artifacts/workflow-recovery-20261001/execution/face-connected-ui/Forensics-read-projection-completed-20261006.json",
+    "sha256": "e9eec2b4fd878683bfe833ee407f27094767c45841ea6a1a3892a91ea0e3505d"
+  },
+  "currentCheckpoint": null,
+  "observedCustody": null,
+  "restoration": null,
+  "reviewedDABuild": {
+    "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-root-build-review-20261006.json",
+    "sha256": "fc4ba5ffbdfc4004b158d884744826aaca49e56bd158879b7d78e491afca6c40"
+  },
+  "latestCustodySource": null
+}

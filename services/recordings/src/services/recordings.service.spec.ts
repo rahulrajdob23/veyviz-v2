@@ -32,6 +32,7 @@ describe('RecordingsService tenant safety', () => {
       deleteObject: jest.fn(),
       signObject: jest.fn(),
       hasObject: jest.fn().mockResolvedValue(false),
+      inspectObjectAvailability: jest.fn().mockResolvedValue('available'),
       createReadStream: jest.fn().mockResolvedValue(Readable.from(Buffer.from('video'))),
       saveBuffer: jest.fn().mockResolvedValue(undefined),
     };
@@ -53,6 +54,7 @@ describe('RecordingsService tenant safety', () => {
       recordingModel,
       storage,
       vaultService,
+      mediaOwner,
     };
   };
 
@@ -311,6 +313,57 @@ describe('RecordingsService tenant safety', () => {
       'recordings-bucket',
       'tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
     );
+    expect(storage.inspectObjectAvailability).not.toHaveBeenCalled();
+  });
+
+  it.each(['available', 'missing', 'unknown'] as const)('optionally reports owner object availability: %s', async (availability) => {
+    const { service, storage } = makeService({ id: 'rec-1', tenantId: 'tenant-a', cameraId: 'cam-1',
+      storageBucket: 'recordings-bucket', vaultKey: 'tenants/tenant-a/recordings/rec-1.mp4' });
+    storage.inspectObjectAvailability.mockResolvedValue(availability);
+    await expect(service.getMediaMetadata('rec-1', 'tenant-a', ['cam-1'], true)).resolves.toMatchObject({
+      id: 'rec-1', tenantId: 'tenant-a', cameraId: 'cam-1', availability,
+    });
+    expect(storage.inspectObjectAvailability).toHaveBeenCalledWith('recordings-bucket', 'tenants/tenant-a/recordings/rec-1.mp4');
+  });
+
+  it('returns unknown when an authorized availability probe fails or exceeds 500ms', async () => {
+    jest.useFakeTimers();
+    try {
+      const { service, storage } = makeService({ id: 'rec-1', tenantId: 'tenant-a', cameraId: 'cam-1',
+        storageBucket: 'recordings-bucket', vaultKey: 'tenants/tenant-a/recordings/rec-1.mp4' });
+      storage.inspectObjectAvailability.mockRejectedValueOnce(new Error('storage unavailable'));
+      await expect(service.getMediaMetadata('rec-1', 'tenant-a', ['cam-1'], true)).resolves.toHaveProperty('availability', 'unknown');
+      expect(jest.getTimerCount()).toBe(0);
+      storage.inspectObjectAvailability.mockImplementationOnce(() => new Promise(() => {}));
+      const pending = service.getMediaMetadata('rec-1', 'tenant-a', ['cam-1'], true);
+      await jest.advanceTimersByTimeAsync(499);
+      expect(jest.getTimerCount()).toBe(1);
+      await jest.advanceTimersByTimeAsync(1);
+      await expect(pending).resolves.toHaveProperty('availability', 'unknown');
+      expect(jest.getTimerCount()).toBe(0);
+    } finally { jest.useRealTimers(); }
+  });
+
+  it('never probes storage before tenant, camera and media ownership authorization', async () => {
+    const row = { id: 'rec-1', tenantId: 'tenant-a', cameraId: 'cam-1', storageBucket: 'recordings-bucket',
+      vaultKey: 'tenants/tenant-a/recordings/rec-1.mp4' };
+    const denied = makeService(row);
+    await expect(denied.service.getMediaMetadata('rec-1', 'tenant-a', [], true)).rejects.toThrow('not found');
+    expect(denied.storage.resolveObjectKey).not.toHaveBeenCalled();
+    expect(denied.storage.inspectObjectAvailability).not.toHaveBeenCalled();
+    const absent = makeService(null);
+    await expect(absent.service.getMediaMetadata('rec-1', 'tenant-b', ['cam-1'], true)).rejects.toThrow('not found');
+    expect(absent.recordingModel.findOne).toHaveBeenCalledWith({ id: 'rec-1', tenantId: 'tenant-b', identityVersion: 1 });
+    expect(absent.storage.inspectObjectAvailability).not.toHaveBeenCalled();
+    const blocked = makeService(row);
+    blocked.mediaOwner.assertReadAllowed.mockImplementation(() => { throw new Error('owner denied'); });
+    await expect(blocked.service.getMediaMetadata('rec-1', 'tenant-a', ['cam-1'], true)).rejects.toThrow('owner denied');
+    expect(blocked.storage.resolveObjectKey).not.toHaveBeenCalled();
+    expect(blocked.storage.inspectObjectAvailability).not.toHaveBeenCalled();
+    const foreign = makeService({ ...row, vaultKey: 'tenants/tenant-b/clip.mp4' });
+    await expect(foreign.service.getMediaMetadata('rec-1', 'tenant-a', ['cam-1'], true)).rejects.toThrow('outside tenant scope');
+    expect(foreign.storage.resolveObjectKey).not.toHaveBeenCalled();
+    expect(foreign.storage.inspectObjectAvailability).not.toHaveBeenCalled();
   });
 
   it('returns cached tenant-scoped thumbnail metadata when the thumbnail object already exists', async () => {

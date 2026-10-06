@@ -1,0 +1,28 @@
+﻿[
+    {
+        "prefixExact":  true,
+        "strict1800":  true,
+        "descriptorSHA":  "b279a6c91f0663a4d60fd918679cde4c72ff49caed42cfb98699aae695763c01",
+        "runtimeLaunches":  0,
+        "startup180":  true,
+        "aggregate1536IncludesContainers448":  true,
+        "parserErrors":  0,
+        "chain":  "C03",
+        "arguments":  14,
+        "nativeWindowsPaths":  true,
+        "postpinAdmit2248":  true
+    },
+    {
+        "prefixExact":  true,
+        "strict1800":  true,
+        "descriptorSHA":  "ee77b0d33eadcd5e2075a4faf57372b4218d6e809bf74fa58b6bef7a1e8f3a3a",
+        "runtimeLaunches":  0,
+        "startup180":  true,
+        "aggregate1536IncludesContainers448":  true,
+        "parserErrors":  0,
+        "chain":  "C05",
+        "arguments":  14,
+        "nativeWindowsPaths":  true,
+        "postpinAdmit2248":  true
+    }
+]

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "continuationDraft": "937f607efa76d7b566ce5fd5ddb909b9572d4f4542a4d1f03f40a85a714fae32",
+  "currentValidatorCore": "698363a891ac0f49161df9863ef1f6b071671bd52aef33274a0df60166aae925",
+  "executedMode": "Inventory",
+  "result": {
+    "valid": true,
+    "originalRecords": 38,
+    "submittedIds": 15
+  },
+  "freshDerivedReplacementsBound": 2,
+  "rootAdmissionExecuted": false,
+  "nativeCloudCalls": 0,
+  "proofsRegenerated": 0,
+  "KeycloakNativePending": true,
+  "finalizerSyntaxPassed": true,
+  "rootCommandParserErrors": 0
+}

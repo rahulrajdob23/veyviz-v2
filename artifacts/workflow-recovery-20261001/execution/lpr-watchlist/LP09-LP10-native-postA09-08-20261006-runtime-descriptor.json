@@ -1,0 +1,279 @@
+{
+  "kind": "LP09-LP10-exclusive-runtime-lease",
+  "authorizedBy": "root",
+  "authorized": true,
+  "used": false,
+  "latestA02Receipt": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-cold-refresh-actual-2026-10-05T20-54-33.577Z.json",
+  "latestA02ReceiptSHA256": "7333979bf5f80c606d82bf692d78096884e10a58b012bc96b99122971deb099a",
+  "runPacket": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-08-20261006-run-packet.json",
+  "runPacketSHA256": "0a2cf47a3a33ff20493cd088322ae737ff105b244d3492206c033e18794742d9",
+  "prefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-native-postA09-08-20261006",
+  "maxNewCodeFlows": 5,
+  "readiness": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-08-20261006-readiness.json",
+    "sha256": "fc3ed2149938b72b8a6bbb5656bef63ac53ab5d9dfc801f5e1fc608f5db2ebae"
+  },
+  "drawing": false,
+  "pending": null,
+  "a02Qualification": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-A02-qualified-main-cold-20261006.json",
+    "sha256": "e4ad8c31ca523867e9a81b3d69223fd284ce51dd2b38f3e8cefb6c7cab00231d"
+  },
+  "forensicsRepair": {
+    "path": "artifacts/workflow-recovery-20261001/execution/face-connected-ui/Forensics-read-projection-completed-20261006.json",
+    "sha256": "e9eec2b4fd878683bfe833ee407f27094767c45841ea6a1a3892a91ea0e3505d"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "943c5ae09506357f1002ae36c052e65897ac1fb9e84996ebc23d72bb3c4b9634",
+    "bytes": 25510,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "observedCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-checkpoint-observed-1791245814333.json",
+    "sha256": "034dfe3dbd1e3b55f9655d8c36cfd13b1a689de3abace084954af1a1ae5a72ac"
+  },
+  "restoration": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-checkpoint-observed-1791245814333.json",
+    "sha256": "034dfe3dbd1e3b55f9655d8c36cfd13b1a689de3abace084954af1a1ae5a72ac"
+  },
+  "reviewedDABuild": {
+    "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-root-build-review-20261006.json",
+    "sha256": "fc4ba5ffbdfc4004b158d884744826aaca49e56bd158879b7d78e491afca6c40"
+  },
+  "latestCustodySource": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-actual-2026-10-06T00-10-14.212Z.json",
+    "sha256": "c01430b098ab1ac4e9f4db0f19b21a866a83c775b7c14479859f0301df7cd7ef"
+  },
+  "rootLeaseAuthorization": "Root authorized retained failed focus check plus remaining native UI/media/cold diagnostic; LP10/P05 remain unaccepted. Root sole launch after current graph cleanup.",
+  "fixtureCatalogue": {
+    "authorized": true,
+    "authorization": "Direct standing user approval; root exact four-definition isolated fixture decision",
+    "isolatedClone": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+    "keys": [
+      "lpr.policies.read",
+      "lpr.policies.write",
+      "lpr.purposes.read",
+      "lpr.visits.annotate"
+    ],
+    "newDefinitions": 4,
+    "globalCloneOnly": true,
+    "expectedOriginalCatalogueSHA256": "69964d908431edf781dd53351166eb8e6c31db0dc906822a216c6b99ad31076a",
+    "creation": "native IamPermissionEntity model fields key/service/resource/action; no tenantId or platform bypass",
+    "cleanup": "exact_created_id_and_key_after_roles_and_bindings",
+    "originalSourceChanges": 0,
+    "productSourceChanges": 0
+  },
+  "reviewedScopedAnnotation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-scoped-annotation-root-reviewed-delta-20261006.json",
+    "sha256": "1a92cc56bd9eb6aa223de333a86186bc3ab3c07a83f6335ce228c3ee83ffab5b"
+  },
+  "previousLPActualCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-native-06-20261006.state.json",
+    "sha256": "d30ced5e523f8c4e6825d4d68aee623f8d01c839365f0496eb11181158744727"
+  },
+  "remainingLPContinuation": {
+    "prior": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-readiness-20261006.json",
+      "sha256": "023562eacd3a18153c5ca0d09c6540f368dceb1108d6f6079edbe7bf751abd71"
+    },
+    "closedLP": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-native-06-20261006.state.json",
+      "sha256": "d30ced5e523f8c4e6825d4d68aee623f8d01c839365f0496eb11181158744727"
+    },
+    "nativeProof": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-native-06-20261006.state.json",
+      "sha256": "d30ced5e523f8c4e6825d4d68aee623f8d01c839365f0496eb11181158744727",
+      "policyCreate201": true,
+      "threeGenuineHumanDenials": true,
+      "exactAnnotationAndPolicyWriteRevocation403": true,
+      "nativeRowsUnchanged": true,
+      "resourcesClosed": true,
+      "originalIAMRawExact": true,
+      "originalSourceRawExact": true,
+      "replayed": false,
+      "priorFixtureRemoved": true
+    },
+    "latestObservedCustody": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-checkpoint-observed-1791245814333.json",
+      "sha256": "034dfe3dbd1e3b55f9655d8c36cfd13b1a689de3abace084954af1a1ae5a72ac"
+    },
+    "onlyNewHelperPins": [
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-workflow-20261006.cjs",
+        "sha256": "f095e367b18029158435dbc2533702c7259aeb6a5e38c88976ef6408ab12aeca"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-media-20261006.cjs",
+        "sha256": "5f229b07042cbbe9329f5e5fed9ee0965a37cad2dcff28692991a3260065b3ed"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-main-20261006.cjs",
+        "sha256": "6170064688d157492995835d0d963edad78ab88279b2c341b3b525aec18c0a7e"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-private-launch-20261006.cjs",
+        "sha256": "db83741e150202d85125b76cac92af0f03d29a93ae4fa2625129ecb78bb57fe8"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-observe-20261006.cjs",
+        "sha256": "8b65a38cf747bfcd1ad4a40e366dfc8087abf4e8137d9f377b3aba38eb859f1a"
+      }
+    ],
+    "replayedNativePolicyDenialMatrix": false,
+    "newPolicyFixtures": 0,
+    "newNecessaryConfirmationVisits": 1,
+    "mediaVisitFixtures": 4,
+    "mediaMetadataFixtures": 1,
+    "newMediaObjects": 0,
+    "physicalNativeConsumer": false,
+    "familyAccepted": false
+  },
+  "postA09Actual": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-actual-2026-10-06T03-53-48.438Z.json",
+    "sha256": "835e4984538f52de6e32c85ca6f7d29a3eb7e535ec8f110cc2249f3a181aac3d"
+  },
+  "postA09Reconciliation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-actual19d-closed-reconciliation-1791259205371.json",
+    "sha256": "81e0d69bf0ffb9564942f22dd53908cd931d6fae827339cea326002b4cfd9332"
+  },
+  "postA09Qualification": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/A09-root-qualified-actual19d-main-cold-20261006.json",
+    "sha256": "ad8fbf70b0388442ac1bf8465b70f333f567ec75fcf19dfb0c00e2fa5a27f874"
+  },
+  "postA09ConsumedRunPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-canonical-remaining18-run-packet-20261006.json",
+    "sha256": "c33dc92ba51c44f03781809b043ac2dd4343340476b8aa13d07a579b868addb2"
+  },
+  "postLPClosed": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-07-20261006.state.json",
+    "sha256": "1873e155d0d746b3cac57e3eb951ab7e486290ff36772096f2c411bfe35bdf40"
+  },
+  "originalLPBusinessDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-focus-gap-diagnostic-runtime-descriptor-20261006.json",
+    "sha256": "6163e65703a22968a3401dba480e402d7316cd2b6fcee82f93fc607ccca2e9d1"
+  },
+  "temporaryCameraCapability": {
+    "closedLP": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-native-07-20261006.state.json",
+      "sha256": "a1bb3db12d42c8b1037c9f9a6575de0edfd4d735513ffef89859d77f028e3fb5"
+    },
+    "priorReady": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-readiness-20261006.json",
+      "sha256": "9ed75e830d6d6666179bf4d2ed7aa0d077030af8c41008de93daf5abcf31ff7b"
+    },
+    "diagnosis": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-camera-eligibility-readback-1791246288268.json",
+      "sha256": "3d74544d4e38c5601ac9b49158e1fc8808b7c3312753f70b6c6cd0af326502a5"
+    },
+    "onlyNewHelperPins": [
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-camera-capability-fixture-20261006.cjs",
+        "sha256": "77f1590fe60c0bb0ae3e0d9c5a234782c34c1d4f640ce2819d64d7d81db67cdb"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-camera-capability-main-20261006.cjs",
+        "sha256": "11445524b86d280db46a5b622949539b613cb7e4eb1d55cae36bb637bf295efa"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-camera-capability-media-20261006.cjs",
+        "sha256": "ce61aa4fe82b4116bce2a959723dc3c05d751733c37da8cd99ddf72cda9b7396"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-camera-capability-private-launch-20261006.cjs",
+        "sha256": "bde2b586e009dcc191ce2a0d07a56c9c1b4cdf4389a84caea16cca4a08a8c238"
+      }
+    ],
+    "nativeModelOnlyCapability": {
+      "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+      "tenantId": "f06-8c48a3cf",
+      "cameraId": "owned-camera",
+      "onlyField": "lnprEnabled",
+      "before": false,
+      "during": true,
+      "after": false,
+      "exactIdAndBooleanCAS": true,
+      "registerRestorationBeforeWrite": true,
+      "fullCameraEJSONBeforeDuringAfter": true,
+      "otherFieldsUnchanged": true,
+      "identityVersionUnchanged": true,
+      "ruleIntentsUnchanged": true,
+      "originalSourceRawExact": true,
+      "newGrants": 0
+    },
+    "retainedNativeMatrix": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-native-06-20261006.state.json",
+      "sha256": "d30ced5e523f8c4e6825d4d68aee623f8d01c839365f0496eb11181158744727",
+      "policyCreate201": true,
+      "threeGenuineHumanDenials": true,
+      "exactAnnotationAndPolicyWriteRevocation403": true,
+      "nativeRowsUnchanged": true,
+      "resourcesClosed": true,
+      "originalIAMRawExact": true,
+      "originalSourceRawExact": true,
+      "replayed": false,
+      "priorFixtureRemoved": true
+    },
+    "newPolicyFixtures": 0,
+    "physicalNativeConsumer": false,
+    "familyAccepted": false
+  },
+  "knownFocusGapDiagnostic": {
+    "priorReady": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-camera-capability-readiness-20261006.json",
+      "sha256": "342b39e8936aee89e0168624c7258e7a431b74173b16f015fae7d9801adc6bf4"
+    },
+    "closedLP08": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-camera-capability-native-08-20261006.state.json",
+      "sha256": "dcbed6d44152877e3ee7a26400b32ddd0d121ffa1561615a7338b195ef51eea5"
+    },
+    "helpers": [
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-focus-gap-diagnostic-workflow-20261006.cjs",
+        "sha256": "def5f87d6df15f1fa70d7bf024e46834c9545150c7931e64d0be82702638ae1f"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-focus-gap-diagnostic-main-20261006.cjs",
+        "sha256": "fa3db340a76e309d8839e71483a269b2471ce27932c01476f8c14f5649f2a24a"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-focus-gap-diagnostic-private-launch-20261006.cjs",
+        "sha256": "da54c62223182d1e5212655dab4b05ac5f5c2689429769bbf0cbc2a35bb94d6f"
+      }
+    ],
+    "knownCheck": "LP10_focus_not_restored_to_connected_control",
+    "onlyContinuedFailure": "after1000ms activeElement BODY after known confirmation close",
+    "allOtherAssertionsRemain": true,
+    "noGrantOrNativeDenialReplay": true,
+    "LP10Accepted": false,
+    "P05Accepted": false,
+    "physicalNativeConsumer": false
+  },
+  "reviewedReadNavigation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/A09-read-navigation-root-reviewed-delta-20261006.json",
+    "sha256": "401fb045d4a929db35d767bc5321850c4afa02bc9c47a9d14df927b9ae390c28"
+  },
+  "reviewedVisitPost": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-visit-post-root-reviewed-delta-20261006.json",
+    "sha256": "b4ca42c1f00381b88b427ee0e43d08c134a1b1a8cc6c19e294760850215fd290"
+  },
+  "runtimeDescriptorPath": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-08-20261006-runtime-descriptor.json",
+  "previousPostLPClosed": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-06-20261006.state.json",
+    "sha256": "0389d448052c7515e46f82d256146a989cd91d6683d5581c5fada120dd6255b1"
+  },
+  "wireSchemaDelta": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-07-20261006-wire-schema-diagnosis.json",
+    "sha256": "d2484af3df6971e3cd19214195d0ceef8e0bba718fbc850816870e229ec5eaf9"
+  },
+  "normalizedQueryDelta": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-08-20261006-normalization-diagnosis.json",
+    "sha256": "3ac98fa9c1bf422e006968009e17f28db048633afd074d13f8ae69c2dcec1394"
+  }
+}

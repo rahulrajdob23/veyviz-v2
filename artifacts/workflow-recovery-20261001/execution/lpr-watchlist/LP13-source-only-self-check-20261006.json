@@ -1,0 +1,71 @@
+{
+  "kind": "LP13-readonly-source-contract-self-check",
+  "completed": true,
+  "helpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail13-admission-20261006.cjs",
+      "sha256": "454253e2829f2de6adbd8618a623916072c0b71d767f47b1e03fe769499f8391"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail13-descriptor-contract-20261006.cjs",
+      "sha256": "0a7decfb1964eff172d85cfe02f9b1ece9c284224993c5dc2cfcf857c8b059df"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail13-media-20261006.cjs",
+      "sha256": "c8dfa812b400a11ca85030ee0bf891f43330d08d07e926847151e8833c6ddef5"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail13-main-20261006.cjs",
+      "sha256": "574bd9ee44e86fc2735196aa58794e48b98f8b3ac352c478840b98b1be512d95"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail13-private-launch-20261006.cjs",
+      "sha256": "8c4f2c0cedef9a45e29c0f893af90dd17227e680482f8e6254aa8718a1916b2e"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP13-source-only-prepare-20261006.cjs",
+      "sha256": "81f0bff9facd30fd085bd89ff391d352c61e3184571acb85b7541de7f217d904"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP13-deferred-custody-bind-20261006.cjs",
+      "sha256": "1b54a8083e5e8953ed612158748425f142982a3f31e91f767ff3bdf91ce287b8"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP13-source-only-self-check-20261006.cjs",
+      "sha256": "7c9c82b220cbc37427ab112824c22d1d2c46a5c2a40878a23c157738e1b8bad8"
+    }
+  ],
+  "prepared": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP13-source-only-prepared-20261006.json",
+    "sha256": "efba81d019382f86618d25830ebcb4cae75d4d0cdc0f252ba3f4923ba84a3853"
+  },
+  "syntaxAndNoUndefined": 8,
+  "coldLp10ByteExact": true,
+  "coldRunByteExact": true,
+  "coldOriginalFourStateBranchByteExact": true,
+  "coldRemainingDeniedMissingAssertionsPreserved": true,
+  "missingObjectSharedActualAssertionsPreserved": true,
+  "newMissingObjectNoPlayLinkAssertion": true,
+  "firstMainActualAssertionMissingObject": true,
+  "inheritedRetryAfterSeconds": [
+    1,
+    60
+  ],
+  "maximumRealRetriesPerPhase": 1,
+  "maximumTotalRealRetries": 2,
+  "ownerAvailabilityReview": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-owner-availability-fix-20261006/root-reviewed-delta.json",
+    "sha256": "1b7570d5f3daff08313738cd90c03c50422c917568dd7bb8691a9e26feefc228"
+  },
+  "exactChangedOwnerPins": 6,
+  "unchangedOwnerPins": 49,
+  "immutableJSONHashBeforeBOMNormalization": true,
+  "negativeBindWithoutRootCall": true,
+  "finalFreezeHeld": true,
+  "productImports": 0,
+  "owners": 0,
+  "auth": 0,
+  "checkpointWrites": 0,
+  "runtimeExecuted": false,
+  "familyAccepted": false
+}
