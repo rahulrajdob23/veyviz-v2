@@ -1,0 +1,162 @@
+{
+  "kind": "C06-C07-C05-actual-extracted-binding-eligibility01",
+  "componentBindingExecuted": true,
+  "runtimeAdmitted": false,
+  "familyAccepted": false,
+  "supersedesPreparedInventoryAbsenceInRecipe01": true,
+  "priorRecipe": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\C06-C07-C05-extracted-binding-20261007-recipe01.json",
+    "sha256": "ff2640ccf00c93c969c565d4eb1377bde7f083b749fef0115d50ba7538bdf9f7"
+  },
+  "adapter": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\C06-C07-C05-extracted-binding-20261007-adapter01.cjs",
+    "sha256": "b3f5da4c714d7f31b1959f1fbd99ec192cf7a01e7e47977e975bbc28d8e18697"
+  },
+  "request": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\C06-C07-C05-extracted-binding-20261007-request01.json",
+    "sha256": "4366f94f286f43627176e4b3524d6951d2824bdfdaaac9dde4049df0929eaa0d"
+  },
+  "controlSource": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\C06-C07-C05-extracted-binding-20261007-control01.cjs",
+    "sha256": "f721154543275a84c1561bc6a83ee096f4128767196e3809f204c03e759f9943"
+  },
+  "controlReceipt": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\C06-C07-C05-extracted-binding-20261007-control01.json",
+    "sha256": "b2d9e127c36fc03949181a0c06bd31e086d6e4c92ee15f8e415cca0f48f20de0"
+  },
+  "extractionReceipt": {
+    "path": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/extraction-receipt.json",
+    "sha256": "212b0a21461aa7a66e5ff5a1022b8471dcbef4f31541f9ae287a889d0231b893"
+  },
+  "imageInventory": {
+    "path": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/compiled-image-inventory.json",
+    "sha256": "1b15c5e59350d07169d6a46dde65789b90d53b83211d3e73ca669aea99da9e4b"
+  },
+  "imageDelta": {
+    "path": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/restored-versus-image-delta.json",
+    "sha256": "19854ee6f8f1e01317ad833d2ac7ff96bb28518633285c5f568ce6d61e233544"
+  },
+  "imageFiles": 375,
+  "consumedDescriptorCompiledFiles": 272,
+  "missingConsumedFiles": [],
+  "changedConsumedFiles": [
+    "services/api-gateway/dist/dto/lpr.dto.js"
+  ],
+  "fullDelta": {
+    "removedTestExecutable": "shared/config/secret-env.spec.js",
+    "removedRuntimeExecutables": [],
+    "changed": [
+      {
+        "path": "gateway/dto/lpr.dto.js",
+        "kind": "changed",
+        "beforeSHA256": "37880cf5aeff4eb88b4fa6eb4c2ca95bf7825a7d6fd81cc87d929481aa265f3c",
+        "imageSHA256": "0084bf9f4ddf56c7589735afabc7e0caad00806d39ea22bcb3a77a3d762a9995"
+      },
+      {
+        "path": "gateway/i18n/ar/common.json",
+        "kind": "changed",
+        "beforeSHA256": "db07159f909bb3f717a2fe4e34fbba531b544e2f34763d5e64e445a901f07822",
+        "imageSHA256": "fecab8cba2ecde690bd70f81db9e05f6d03d62c5b9cc6c177d442925f1848037"
+      },
+      {
+        "path": "gateway/i18n/en/common.json",
+        "kind": "changed",
+        "beforeSHA256": "793d5112d63c9dc1e55303889e7a9c856c03526ff605340516ebfa714d3185e4",
+        "imageSHA256": "09fa32708aa416cfea81b39a4bdf09edcd49936c6c9c19091bfbdcdf24138a4c"
+      },
+      {
+        "path": "gateway/tsconfig.build.tsbuildinfo",
+        "kind": "changed",
+        "beforeSHA256": "cae34b400523ef5fc5186f6c0f68740007acabe08e9145fd39650ac5f50e9539",
+        "imageSHA256": "311bc8bc03af23002f0c1b1d994b2136f43baeea6ac422da6862114b2f55582a"
+      }
+    ],
+    "added": 0,
+    "removedDeclarations": 87
+  },
+  "localizationDifferences": [
+    "ar/common.json and en/common.json differ in bytes but decoded objects equal current native src/i18n JSON. Existing loader consumes src/i18n; no fields removed or hash normalized."
+  ],
+  "sourcePreimageStatus": [
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-identity.cjs",
+      "currentSHA256": "27c1fbd0ebd07535f5e520fe57afb3a6d134129bb4d7028e8b2a0a93ea5acf0c",
+      "beforeSHA256": "27c1fbd0ebd07535f5e520fe57afb3a6d134129bb4d7028e8b2a0a93ea5acf0c",
+      "candidateSHA256": "be8fd38dc88fee7f54ebfd2cfc94f4de0014b519a11bb054afd7159f8d76c8b1",
+      "beforeMatches": true,
+      "candidateAlreadyInstalled": false
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-graph-20261006.cjs",
+      "currentSHA256": "619be9ef065daee77d6f66f5e7f5b6eb1973a265e7e263d82d7b52ce5647bf17",
+      "beforeSHA256": "619be9ef065daee77d6f66f5e7f5b6eb1973a265e7e263d82d7b52ce5647bf17",
+      "candidateSHA256": "88de4a69af13fe4293b139b8bbc8336c76057ee52d468e55ea04b1fd0382c9c0",
+      "beforeMatches": true,
+      "candidateAlreadyInstalled": false
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-main-20261006.cjs",
+      "currentSHA256": "28aa735129c5e0b53d2c4d8267c75a1c39611cede7194ca75ab962757cd66e15",
+      "beforeSHA256": "28aa735129c5e0b53d2c4d8267c75a1c39611cede7194ca75ab962757cd66e15",
+      "candidateSHA256": "c034925f4858f5ddd4ccb0f2df0149dd5a7d750b6390123b77f2641bcabd947e",
+      "beforeMatches": true,
+      "candidateAlreadyInstalled": false
+    },
+    {
+      "file": "services/api-gateway/src/dto/lpr.dto.ts",
+      "currentSHA256": "67e83313b7cfd5a7cec71974367811c3448703a765cacace5a33bde74ee917d6",
+      "beforeSHA256": "67e83313b7cfd5a7cec71974367811c3448703a765cacace5a33bde74ee917d6",
+      "candidateSHA256": "063a1f11273e1339370cb9ccf6c7b97480d0c13261a1cb4c84a7564e1bc48942",
+      "beforeMatches": true,
+      "candidateAlreadyInstalled": false
+    },
+    {
+      "file": "services/api-gateway/src/dto/lpr.dto.spec.ts",
+      "currentSHA256": "6cba6822b36187e9d0c210ec68c103759caae2d465a0aa35989759ae8cf4713f",
+      "beforeSHA256": "6cba6822b36187e9d0c210ec68c103759caae2d465a0aa35989759ae8cf4713f",
+      "candidateSHA256": "70a317e51e953f478d0556a2b2e07835252055fadbe5115c58b2391830192558",
+      "beforeMatches": true,
+      "candidateAlreadyInstalled": false
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-effects-20261006.cjs",
+      "currentSHA256": "999ac6044ab09c08ebb1e6dc0b8dcb2a140f4499355807a15e028b6abcc04376",
+      "beforeSHA256": "999ac6044ab09c08ebb1e6dc0b8dcb2a140f4499355807a15e028b6abcc04376",
+      "candidateSHA256": "f26990996808d6aea795472f3d36a91bf6699510ddb8c5234e209247eaceb545",
+      "beforeMatches": true,
+      "candidateAlreadyInstalled": false
+    }
+  ],
+  "compiledSourceContinuity": {
+    "primaryDtoSourceSHA256": "67e83313b7cfd5a7cec71974367811c3448703a765cacace5a33bde74ee917d6",
+    "imageDtoNativeSource": {
+      "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/services/api-gateway/src/dto/lpr.dto.ts",
+      "sha256": "063a1f11273e1339370cb9ccf6c7b97480d0c13261a1cb4c84a7564e1bc48942"
+    },
+    "wholeGatewayRebuildRequired": false,
+    "nativeCompiledDtoSHA256": "0084bf9f4ddf56c7589735afabc7e0caad00806d39ea22bcb3a77a3d762a9995",
+    "primaryCompiledDtoSHA256": "37880cf5aeff4eb88b4fa6eb4c2ca95bf7825a7d6fd81cc87d929481aa265f3c"
+  },
+  "explicitBindingCall": "require('E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/C06-C07-C05-extracted-binding-20261007-adapter01.cjs').bindGatewayDTO('E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/C06-C07-C05-extracted-binding-20261007-request01.json', '4366f94f286f43627176e4b3524d6951d2824bdfdaaac9dde4049df0929eaa0d')",
+  "pendingAdmissionSteps": [
+    "Root reviews adapter/request/control. No automatic require hook, filesystem hash interception, or primary dist mutation exists.",
+    "Insert exact explicit bindGatewayDTO call before native Gateway first load in a newly admitted helper derivative. Native Gateway pins report executedSHA256 for selected DTO while retaining distinct physicalSHA256 and selected native source/origin evidence.",
+    "Update exact existing effectiveFreeze and Gateway-entry comparison derivatives to authenticate original physical baseline and selected external executed DTO separately; old descriptor/admission remain unchanged and refuse this selection.",
+    "Apply exact six-source helper candidate bytes under root successor admission after every primary preimage and candidate SHA matches. Image native source SHA063a is exact existing DTO candidate; no local compiler required.",
+    "Qualify an independent C06 same-owner/private-proxy cold attachment; existing C05-only cold does not claim it. C07 actual held-ACK crash/30s replay/outbox/cursor logic remains exact existing helper.",
+    "Only then bind one fresh root C05 successor descriptor/prefix and execute genuine main+cold under existing RAM/process/checkpoint/custody gates. No accepted command is emitted by this component preparation."
+  ],
+  "proofLimits": [
+    "Actual compiled DTO was executed with original Node filename/real dependency resolution; same native require() observes selected exports. This is a component control, not native Gateway owner ingress/workflow.",
+    "No C06/C07/C05 runtime, genuine role/session/private owner proxy, crash/recovery or cold check executed in this task."
+  ],
+  "effects": {
+    "DockerCalls": 0,
+    "authFlows": 0,
+    "builds": 0,
+    "cloudCalls": 0,
+    "ownerProcesses": 0,
+    "primarySourceWrites": 0,
+    "primaryDistWrites": 0
+  }
+}

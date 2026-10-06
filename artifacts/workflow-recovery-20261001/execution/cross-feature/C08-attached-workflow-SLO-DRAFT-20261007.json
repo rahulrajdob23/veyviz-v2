@@ -1,0 +1,75 @@
+{
+  "kind": "C08-attached-workflow-SLO",
+  "rootReviewed": false,
+  "readOnlyBaselineReused": false,
+  "scope": null,
+  "externalSendsAllowed": 0,
+  "sourcePins": [
+    {
+      "path": "services/lpr/src/domains/lpr-authority.service.ts",
+      "sha256": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a"
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-outbox.service.ts",
+      "sha256": "e85bafabc83cfab41b151189ef1228f40b5e0604f7ea3fe41e01b38d11455069"
+    },
+    {
+      "path": "services/reports/src/services/reports.service.ts",
+      "sha256": "14fcc71d5c5777349aadf0dc90681fd8a36553d057580a25493a50511b22bef3"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-effects-20261006.cjs",
+      "sha256": "999ac6044ab09c08ebb1e6dc0b8dcb2a140f4499355807a15e028b6abcc04376"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-native-worker-20261006.cjs",
+      "sha256": "0833e07d5bbe2583c52e7824c3d42bc76a402f2e83bc940be38e4a7b290fb1b6"
+    }
+  ],
+  "producerBindings": {
+    "sync": null,
+    "outbox": null,
+    "playback": null,
+    "schedule": null
+  },
+  "limits": {
+    "repeats": 2,
+    "concurrency": 1,
+    "minDurationMs": 120000,
+    "maxDurationMs": 360000,
+    "maxOperations": 8,
+    "maxOperationsPerSecond": 1,
+    "coldDeadlineMs": 75000,
+    "deadlinesMs": {
+      "sync": 15000,
+      "outbox": 75000,
+      "playback": 15000,
+      "schedule": 90000
+    },
+    "maxFailureRate": {
+      "sync": 0,
+      "outbox": 0,
+      "playback": 0,
+      "schedule": 0
+    },
+    "maxLostEffects": 0,
+    "maxDuplicateEffects": 0,
+    "maxBacklogAtCold": 0
+  },
+  "limitStatus": "proposal only; exact root approval and native parent/scheduler/typed inverse handoffs required before effects",
+  "derivation": {
+    "sync": "existing15s native HTTP bound; stateful registered machine worker fetch/apply must serialize; synthetic processor disclosed",
+    "outbox": "5s active/30s idle poll; stale processing claim30s; event claim30s, retry15s multiples; existing75s recovery bound",
+    "playback": "existing real video seek15s, exact bytes and offset; no fallback",
+    "schedule": "native Cron EVERY_MINUTE, scheduled tick lease5min; proposed90s deadline covers one tick plus bounded generation, must be reviewed; sandbox delivery required, external sends0",
+    "repeats": "two is the minimum repeated workflow observation; proposed120s spans two native scheduler periods; root selects final duration/rate/repeats"
+  },
+  "requiredParentBindings": [
+    "same genuine parent actor context/current private session custody",
+    "exact native four producer code paths/exports with hashes",
+    "existing CurrentUserDPAPI typed inverse registered before repeated writes",
+    "native scheduler enabled for owned tenant only and native delivery dry-run, actual tick/Run linkage",
+    "owned LPR command-outbox publisher/backlog readback",
+    "existing root whole-store/source/resource cleanup qualification"
+  ]
+}

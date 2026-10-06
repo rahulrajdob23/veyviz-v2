@@ -1,0 +1,67 @@
+{
+  "kind": "keycloak-persisted-upgrade-root-runtime",
+  "runId": "26dfbbdb-6b87-4091-a625-c2e913e89a95",
+  "completed": false,
+  "stage": "postgres_create",
+  "images": {
+    "baseline": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+    "candidate": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+    "postgres": "docker.io/library/postgres@sha256:75adc2a65806c96bc0e59030230bfe3f1c1b0d6d8f8181a8913e2b8b53bdc166"
+  },
+  "limits": {
+    "postgresMiB": 192,
+    "keycloakMiB": 768,
+    "combinedDockerMiB": 960,
+    "javaHeapMiB": 384,
+    "checkerHeapMiB": 128,
+    "startupHostGateMiB": 1728,
+    "runtimeHostFloorMiB": 512,
+    "runtimeVmGateMiB": 1536
+  },
+  "owners": [
+    {
+      "kind": "postgres",
+      "image": "docker.io/library/postgres@sha256:75adc2a65806c96bc0e59030230bfe3f1c1b0d6d8f8181a8913e2b8b53bdc166",
+      "name": "workflow-keycloak-upgrade-26dfbbdb-6b87-4091-a625-c2e913e89a95-postgres",
+      "id": "69aa997353ac0e5d63a5d46a9a95e7cd92e8876f7d9c3ff3324c5161ebc269d4",
+      "createAttempted": true,
+      "stopped": true
+    }
+  ],
+  "phases": [],
+  "cleanup": [
+    {
+      "id": "69aa997353ac0e5d63a5d46a9a95e7cd92e8876f7d9c3ff3324c5161ebc269d4",
+      "kind": "postgres",
+      "stopped": true,
+      "removed": false
+    }
+  ],
+  "writesToExistingStores": 0,
+  "cloudMutations": 0,
+  "stagingAcceptance": false,
+  "packet": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-upgrade-packet02-20261007.json",
+    "sha256": "ee25a429aad2347ee0acf15d60b7dc267ed3a422a0def14533430d5c5ff73f97"
+  },
+  "startupHostFreeBytes": 2300346368,
+  "hostFreeBytes": 2300346368,
+  "hostPort": 55019,
+  "privateRuntime": {
+    "path": "C:\\secure\\veyviz-keycloak-upgrade-26dfbbdb-6b87-4091-a625-c2e913e89a95-runtime.dpapi",
+    "sha256": "450500b76026a4f826694522d45b70749e0b39a8889edd49973e51030713eeb2",
+    "bytes": 886,
+    "currentUserDPAPI": true,
+    "plaintextFiles": 0
+  },
+  "error": {
+    "name": "AssertionError",
+    "code": "upgrade_postgres_create_failed",
+    "nativeFailure": null
+  },
+  "network": {
+    "name": "workflow-keycloak-upgrade-26dfbbdb-6b87-4091-a625-c2e913e89a95",
+    "created": true,
+    "retained": true
+  }
+}

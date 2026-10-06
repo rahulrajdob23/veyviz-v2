@@ -1,0 +1,15 @@
+{
+  "outputAndCopyPathTraversalRefused": true,
+  "passed": true,
+  "runtimeAcceptance": false,
+  "actualWindowsNestedPathNormalized": true,
+  "inventoryAddedChangedRemovedPreserved": true,
+  "kind": "signed-Gateway-stopped-extraction-source-control",
+  "localDistWrites": 0,
+  "extractorSHA256": "5c5db989ad8cbe4e0da73653809cd525cba78ca52f3de97046316ca9ef1807b7",
+  "wrongIdImageOwnerRequestRunningStartedNetworkMountsRefused": 8,
+  "containerStarts": 0,
+  "explicitNativeDockerContext": "desktop-linux",
+  "actualCompiledInventoryDTOPathNormalized": true,
+  "DockerCalls": 0
+}

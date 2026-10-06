@@ -1,0 +1,6 @@
+{"completed":false,"stage":"postgres_create","receipt":"keycloak-upgrade-26dfbbdb-6b87-4091-a625-c2e913e89a95-runtime.json","phases":[],"allOwnersStopped":true}
+Exception: E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\keycloak-upgrade-root-command-DRAFT02-20261007.ps1:23
+Line |
+  23 |  … CODE -ne 0){throw 'actual_upgrade_failed; inspect typed retained-owne …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | actual_upgrade_failed; inspect typed retained-owner receipt before retry

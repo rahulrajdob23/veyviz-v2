@@ -1,0 +1,103 @@
+{
+  "kind": "signed-Gateway-never-started-compiled-extraction-request03",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:e6751a73b3a8576fcc36d992448d097cdd1c031bdda710061387d276886aca1f",
+  "outputPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03",
+  "containerName": "gateway-e675-compiled-extract03",
+  "owner": "signed-gateway-compiled-extraction-20261007",
+  "securityProof": {
+    "sha256": "cd9e59c65575f66e72601c0a23d81e902090cae7c1387d25461375e405895627",
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-component-readback-20261006T224918700Z-9e1611e31aca45e2bd9e0ce28507f336\\proof.result.json"
+  },
+  "nativeOrigin": {
+    "sha256": "674278d6d6f4ea5e5c66eba4a394a9d30d277d344db1ddbbf42d3c8497ebd352",
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-gateway-c0724751-20261007-build01\\cloudbuild-gateway-native.json"
+  },
+  "compiledDtoProof": {
+    "sha256": "e02857f6c0869efd85304834fca3e763fab25a441afc00a08bb6e6994a385473",
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-candidate-compiled-dto-actual01-20261007.json"
+  },
+  "dockerfile": {
+    "sha256": "9542c7c620874978199b323a67a187e0d7e80aee77ab884e4a9ec3207f6f35b1",
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\services\\api-gateway\\Dockerfile"
+  },
+  "beforeInventory": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-restored-compiled-inventory02-20261007.json",
+    "sha256": "188de3817e57df3e03d20d04127f69242fe9f1012e05b9ece251b9458e1f5e65"
+  },
+  "extractor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-signed-compiled-extract03-20261007.ps1",
+    "sha256": "f9acb54690c5517789156fdb948feaee34be0f7459fcd5e0e37e5b16b897f926"
+  },
+  "comparisonRoots": [
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/services/api-gateway/dist",
+      "key": "gateway"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/libs/contracts/dist",
+      "key": "contracts"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/libs/shared/dist",
+      "key": "shared"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/libs/internal-rpc/dist",
+      "key": "internal-rpc"
+    }
+  ],
+  "copies": [
+    {
+      "destination": "gateway",
+      "source": "/app/dist"
+    },
+    {
+      "destination": "contracts",
+      "source": "/app/node_modules/@veyviz/contracts/dist"
+    },
+    {
+      "destination": "shared",
+      "source": "/app/node_modules/@veyviz/shared/dist"
+    },
+    {
+      "destination": "internal-rpc",
+      "source": "/app/node_modules/@veyviz/internal-rpc/dist"
+    },
+    {
+      "destination": "app-package.json",
+      "source": "/app/package.json"
+    },
+    {
+      "destination": "contracts-package.json",
+      "source": "/app/node_modules/@veyviz/contracts/package.json"
+    },
+    {
+      "destination": "shared-package.json",
+      "source": "/app/node_modules/@veyviz/shared/package.json"
+    },
+    {
+      "destination": "internal-rpc-package.json",
+      "source": "/app/node_modules/@veyviz/internal-rpc/package.json"
+    }
+  ],
+  "DockerCallsInPreparation": 0,
+  "containerStarts": 0,
+  "imagePulls": 0,
+  "localDistWrites": 0,
+  "overlayRebound": false,
+  "runtimeAuthorized": false,
+  "dockerContext": "desktop-linux",
+  "originalExtractionRequest": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-signed-compiled-extract-request-20261007.json",
+    "sha256": "6d07f87292270654a2d5a3d86be647b74aa36b5c1313ccc4dad65331682201c7",
+    "executed": false
+  },
+  "precedingExtractionRequest": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-signed-compiled-extract-request02-20261007.json",
+    "sha256": "db5199fda696b0c627c979273df891b390e9ace34877c8ec5907dc4ba5ca5b94"
+  },
+  "precedingExtractionClosure": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-extraction02-root-closed-20261007.json",
+    "sha256": "35fc58616b0c48b72cba39940472d6d60f160bce85d3d76fd1c5ce9056ae7f34"
+  }
+}

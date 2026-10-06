@@ -1,0 +1,2 @@
+Target: veyviz-staging (the only deployment target).
+Build source: projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2

@@ -1,0 +1,125 @@
+{
+  "kind": "exact-idle-optional-bridge-memory-recovery",
+  "observedAt": "2026-10-06T22:55:22.8305056Z",
+  "beforeMiB": 1218.0,
+  "afterMiB": 2451.0,
+  "targets": [
+    {
+      "pid": 10984,
+      "parentPid": 34444,
+      "kind": "Computer-use",
+      "createdAt": "2026-10-06T22:13:55.4576990Z",
+      "stopped": true
+    },
+    {
+      "pid": 15416,
+      "parentPid": 21304,
+      "kind": "Computer-use",
+      "createdAt": "2026-10-06T22:13:55.4678270Z",
+      "stopped": true
+    },
+    {
+      "pid": 11956,
+      "parentPid": 34444,
+      "kind": "QMD",
+      "createdAt": "2026-10-06T22:13:55.4770180Z",
+      "stopped": true
+    },
+    {
+      "pid": 10416,
+      "parentPid": 16284,
+      "kind": "Headroom",
+      "createdAt": "2026-10-06T22:13:55.5115490Z",
+      "stopped": true
+    },
+    {
+      "pid": 6852,
+      "parentPid": 7844,
+      "kind": "Archex",
+      "createdAt": "2026-10-06T22:13:55.5290120Z",
+      "stopped": true
+    },
+    {
+      "pid": 29820,
+      "parentPid": 860,
+      "kind": "Computer-use",
+      "createdAt": "2026-10-06T22:13:55.5319120Z",
+      "stopped": true
+    },
+    {
+      "pid": 26140,
+      "parentPid": 16260,
+      "kind": "Playwright",
+      "createdAt": "2026-10-06T22:13:55.7585390Z",
+      "stopped": true
+    },
+    {
+      "pid": 33020,
+      "parentPid": 12728,
+      "kind": "Playwright",
+      "createdAt": "2026-10-06T22:14:01.3590640Z",
+      "stopped": true
+    },
+    {
+      "pid": 28812,
+      "parentPid": 34444,
+      "kind": "Computer-use",
+      "createdAt": "2026-10-06T22:47:18.3077880Z",
+      "stopped": true
+    },
+    {
+      "pid": 13048,
+      "parentPid": 34444,
+      "kind": "QMD",
+      "createdAt": "2026-10-06T22:47:18.3136100Z",
+      "stopped": true
+    },
+    {
+      "pid": 36768,
+      "parentPid": 8200,
+      "kind": "Computer-use",
+      "createdAt": "2026-10-06T22:47:18.3707450Z",
+      "stopped": true
+    },
+    {
+      "pid": 18872,
+      "parentPid": 17668,
+      "kind": "Computer-use",
+      "createdAt": "2026-10-06T22:47:18.3780280Z",
+      "stopped": true
+    },
+    {
+      "pid": 17208,
+      "parentPid": 9556,
+      "kind": "Headroom",
+      "createdAt": "2026-10-06T22:47:18.3822040Z",
+      "stopped": true
+    },
+    {
+      "pid": 7576,
+      "parentPid": 11260,
+      "kind": "Archex",
+      "createdAt": "2026-10-06T22:47:18.3870250Z",
+      "stopped": true
+    },
+    {
+      "pid": 4656,
+      "parentPid": 29288,
+      "kind": "Playwright",
+      "createdAt": "2026-10-06T22:47:18.6092530Z",
+      "stopped": true
+    },
+    {
+      "pid": 27892,
+      "parentPid": 21040,
+      "kind": "Playwright",
+      "createdAt": "2026-10-06T22:47:24.1187980Z",
+      "stopped": true
+    }
+  ],
+  "indexWrites": 0,
+  "protectedAppStops": 0,
+  "databaseStops": 0,
+  "dockerStops": 0,
+  "activeSigningStops": 0
+}

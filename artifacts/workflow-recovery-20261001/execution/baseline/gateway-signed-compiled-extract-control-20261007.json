@@ -1,0 +1,12 @@
+{
+  "containerStarts": 0,
+  "passed": true,
+  "DockerCalls": 0,
+  "wrongIdImageOwnerRequestRunningStartedNetworkMountsRefused": 8,
+  "extractorSHA256": "c98a4ee725a2eec013a636906673c3c3c79acd43b99947db0aff32cfd34008d8",
+  "inventoryAddedChangedRemovedPreserved": true,
+  "outputAndCopyPathTraversalRefused": true,
+  "localDistWrites": 0,
+  "kind": "signed-Gateway-stopped-extraction-source-control",
+  "runtimeAcceptance": false
+}

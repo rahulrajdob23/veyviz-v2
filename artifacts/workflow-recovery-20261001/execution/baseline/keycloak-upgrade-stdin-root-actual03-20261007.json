@@ -1,0 +1,19 @@
+{
+  "kind": "actual-owned-postgres-exec-stdin-regression",
+  "ownerId": "69aa997353ac0e5d63a5d46a9a95e7cd92e8876f7d9c3ff3324c5161ebc269d4",
+  "withoutInteractive": {
+    "code": 0,
+    "outputEmpty": true
+  },
+  "withInteractive": {
+    "code": 0,
+    "serverMajor": 16
+  },
+  "sameNativeSql": true,
+  "originalStoreWrites": 0,
+  "authFlows": 0,
+  "secretsEmitted": false,
+  "passed": true,
+  "timestamp": "2026-10-06T23:14:36.9883441Z",
+  "ownerStopped": true
+}

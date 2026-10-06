@@ -1,0 +1,66 @@
+{
+  "kind": "signed-Gateway-stopped-container-compiled-extraction",
+  "requestSha256": "53a67e83f7d30939f893377a6df554ba2c9f8a26906ab24b7bb210d917586613",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:e6751a73b3a8576fcc36d992448d097cdd1c031bdda710061387d276886aca1f",
+  "nativeBuildId": "56524590-0edf-4b1c-882c-6e5bb19df1e1",
+  "signingBuildId": "066725f6-532a-4241-a4b6-96249f99e857",
+  "sourceCommit": "c0724751e5d71525a975236b94ef3068bd161ffc",
+  "releaseConfigDigest": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+  "securityProof": {
+    "sha256": "cd9e59c65575f66e72601c0a23d81e902090cae7c1387d25461375e405895627",
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-component-readback-20261006T224918700Z-9e1611e31aca45e2bd9e0ce28507f336\\proof.result.json"
+  },
+  "startedAt": "2026-10-06T23:12:43.8649944Z",
+  "completed": true,
+  "containerStarts": 0,
+  "imagePulls": 0,
+  "localDistWrites": 0,
+  "copied": [
+    {
+      "source": "/app/dist",
+      "destination": "C:\\secure\\acceptance-gateway-e675-compiled-20261007-extract03\\gateway"
+    },
+    {
+      "source": "/app/node_modules/@veyviz/contracts/dist",
+      "destination": "C:\\secure\\acceptance-gateway-e675-compiled-20261007-extract03\\contracts"
+    },
+    {
+      "source": "/app/node_modules/@veyviz/shared/dist",
+      "destination": "C:\\secure\\acceptance-gateway-e675-compiled-20261007-extract03\\shared"
+    },
+    {
+      "source": "/app/node_modules/@veyviz/internal-rpc/dist",
+      "destination": "C:\\secure\\acceptance-gateway-e675-compiled-20261007-extract03\\internal-rpc"
+    },
+    {
+      "source": "/app/package.json",
+      "destination": "C:\\secure\\acceptance-gateway-e675-compiled-20261007-extract03\\app-package.json"
+    },
+    {
+      "source": "/app/node_modules/@veyviz/contracts/package.json",
+      "destination": "C:\\secure\\acceptance-gateway-e675-compiled-20261007-extract03\\contracts-package.json"
+    },
+    {
+      "source": "/app/node_modules/@veyviz/shared/package.json",
+      "destination": "C:\\secure\\acceptance-gateway-e675-compiled-20261007-extract03\\shared-package.json"
+    },
+    {
+      "source": "/app/node_modules/@veyviz/internal-rpc/package.json",
+      "destination": "C:\\secure\\acceptance-gateway-e675-compiled-20261007-extract03\\internal-rpc-package.json"
+    }
+  ],
+  "cleanup": [
+    {
+      "removedWithoutForce": true,
+      "sameExactOwnedId": "6399e1f2b348ddaea00af70c4f7161b1ea9945e63c637e4b619134da7c1f9042",
+      "neverStarted": true
+    }
+  ],
+  "runtimeAuthorized": false,
+  "overlayRebound": false,
+  "localImageId": "sha256:e6751a73b3a8576fcc36d992448d097cdd1c031bdda710061387d276886aca1f",
+  "containerId": "6399e1f2b348ddaea00af70c4f7161b1ea9945e63c637e4b619134da7c1f9042",
+  "imageFiles": 375,
+  "deltaCount": 92,
+  "endedAt": "2026-10-06T23:13:01.3256731Z"
+}

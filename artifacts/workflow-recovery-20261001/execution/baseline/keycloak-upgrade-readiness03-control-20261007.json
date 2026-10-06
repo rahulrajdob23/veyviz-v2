@@ -1,0 +1,29 @@
+{
+  "kind": "keycloak-upgrade-readiness03-source-control",
+  "status": "pass",
+  "delta": "One --interactive flag in shared pg(sql); no other runtime change.",
+  "cases": [
+    {
+      "interactive": false,
+      "sharedHelperConsumesSQL": true,
+      "nativeDockerCalls": 0,
+      "simulationOnly": true
+    },
+    {
+      "interactive": true,
+      "sharedHelperConsumesSQL": true,
+      "nativeDockerCalls": 0,
+      "simulationOnly": true
+    }
+  ],
+  "commonRunActualNativeNodeStdin": {
+    "passed": true,
+    "exitCode": 0,
+    "expired": false
+  },
+  "actualDockerControlExecuted": false,
+  "actualUpgradeExecuted": false,
+  "ownersStarted": 0,
+  "databaseWrites": 0,
+  "cloudMutations": 0
+}

@@ -1,0 +1,2343 @@
+{
+  "kind": "C06-C07-C05-extracted-compiled-binding-recipe",
+  "preparedOnly": true,
+  "runtimeReady": false,
+  "rootReviewRequired": true,
+  "originalDescriptor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C05-root-descriptor-actual03-20261007.json",
+    "sha256": "269dbc354f316d9917d9d05bc39b3844511379615eec715a52d9d9f1672f369a"
+  },
+  "sixSourceReview": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-successor-review-packet-20261007.json",
+    "sha256": "95dba633b6bc5c1afe203253141f18a55d5eafc4f2c8c6f4eba68d3723fb28c3"
+  },
+  "helpers": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-successor-review-packet-20261007.json",
+      "sha256": "95dba633b6bc5c1afe203253141f18a55d5eafc4f2c8c6f4eba68d3723fb28c3"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-successor-source-control-20261007.cjs",
+      "sha256": "e47118c166cf5cdc625bac6412a68f878fd9720dd28c2398a6cef6e6bd5ff398"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C03-C05-reviewed-admission-20261007.cjs",
+      "sha256": "249c0fc295c4cfe855287fd3f9d2950e740cb66788f2d5c7a0a3da11cff576a3"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C01-C02-reviewed-compatibility-overlay-20261006.cjs",
+      "sha256": "ac5513a53e090f4bf6c3896c5adb3f7565a28427017f6d83b990a3b0bfad21ae"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C03-C05-native-gateway-20261006.cjs",
+      "sha256": "ef522efb7ce5806c18af5849b62c980753b84bb1e1ac724b46fa9f8a516e90ef"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C03-C05-native-main-20261006.cjs",
+      "sha256": "28aa735129c5e0b53d2c4d8267c75a1c39611cede7194ca75ab962757cd66e15"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C03-C05-native-graph-20261006.cjs",
+      "sha256": "619be9ef065daee77d6f66f5e7f5b6eb1973a265e7e263d82d7b52ce5647bf17"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C03-C05-native-effects-20261006.cjs",
+      "sha256": "999ac6044ab09c08ebb1e6dc0b8dcb2a140f4499355807a15e028b6abcc04376"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C03-C05-native-cold-20261006.cjs",
+      "sha256": "b78e4b7b553d07be3957cace10d76448dce55ddce0f78ec17b5d939196ad6dd0"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C05-native-role-handoff-20261007.cjs",
+      "sha256": "a850e4569fe202e2a597107b3bfb02a26495488c74da441e0200d32696320276"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C07-C05-native-crash-attach-20261007.cjs",
+      "sha256": "eafd8f6d1461d1343e18f1388e17706e1024aa16adbc7583fcb771cbcae69b7a"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C07-native-lpr-process-20261007.cjs",
+      "sha256": "d493cf437e8fb0e4609174a7a91f713ac2fdb5d86d7c60c9ed05d8fcda087fa0"
+    }
+  ],
+  "runtimeHelper": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\runtime.cjs",
+    "sha256": "b163bfea009e7cf3ab4b2a2dba75ce7bb4b857efb71cb3e4c3ec490d619a2b53"
+  },
+  "extractorRequest": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-signed-compiled-extract-request03-20261007.json",
+    "sha256": "53a67e83f7d30939f893377a6df554ba2c9f8a26906ab24b7bb210d917586613"
+  },
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:e6751a73b3a8576fcc36d992448d097cdd1c031bdda710061387d276886aca1f",
+  "nativeOrigin": "56524590-0edf-4b1c-882c-6e5bb19df1e1",
+  "signingId": "066725f6-532a-4241-a4b6-96249f99e857",
+  "sourceCommit": "c0724751e5d71525a975236b94ef3068bd161ffc",
+  "releaseConfigDigest": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+  "currentDtoSource": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway\\src\\dto\\lpr.dto.ts",
+    "sha256": "67e83313b7cfd5a7cec71974367811c3448703a765cacace5a33bde74ee917d6"
+  },
+  "currentDtoCompiled": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway\\dist\\dto\\lpr.dto.js",
+    "sha256": "37880cf5aeff4eb88b4fa6eb4c2ca95bf7825a7d6fd81cc87d929481aa265f3c"
+  },
+  "signedImageDtoExpectedSHA256": "0084bf9f4ddf56c7589735afabc7e0caad00806d39ea22bcb3a77a3d762a9995",
+  "mappings": [
+    {
+      "key": "gateway",
+      "primaryPrefix": "services/api-gateway/dist/",
+      "imageRoot": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway"
+    },
+    {
+      "key": "contracts",
+      "primaryPrefix": "libs/contracts/dist/",
+      "imageRoot": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts"
+    },
+    {
+      "key": "shared",
+      "primaryPrefix": "libs/shared/dist/",
+      "imageRoot": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared"
+    },
+    {
+      "key": "internal-rpc",
+      "primaryPrefix": "libs/internal-rpc/dist/",
+      "imageRoot": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/internal-rpc"
+    }
+  ],
+  "consumedCompiledPins": [
+    {
+      "file": "services/api-gateway/dist/ws/realtime-ws.service.js",
+      "oldDescriptorSHA256": "9f4e33911b275950a00f60ba7c2add4a560cafe415333340890581359642e1ea",
+      "currentRestoredSHA256": "9f4e33911b275950a00f60ba7c2add4a560cafe415333340890581359642e1ea",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/ws/realtime-ws.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/iam/iam.controller.js",
+      "oldDescriptorSHA256": "dd29fe13130ae8e8de11dfeb5e06a98cae867f29a48474228c7cda9baba8278a",
+      "currentRestoredSHA256": "dd29fe13130ae8e8de11dfeb5e06a98cae867f29a48474228c7cda9baba8278a",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/iam/iam.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/permissions.guard.js",
+      "oldDescriptorSHA256": "34623570e7c586335acaadc59e9f3021a7354c710c4bb6c08ec940bd4b16b1f3",
+      "currentRestoredSHA256": "34623570e7c586335acaadc59e9f3021a7354c710c4bb6c08ec940bd4b16b1f3",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/permissions.guard.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/topology/ai-rule-measurements.controller.js",
+      "oldDescriptorSHA256": "eb59ef9b1a550d80d260da9a6afee81459a24aabdf42f620a93b8cb629506a48",
+      "currentRestoredSHA256": "eb59ef9b1a550d80d260da9a6afee81459a24aabdf42f620a93b8cb629506a48",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/topology/ai-rule-measurements.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/topology/ai-rule-measurements.service.js",
+      "oldDescriptorSHA256": "be28509de1834b21dc543e7276fdd2e8f344686f14853a7c9211ecab3aed0d34",
+      "currentRestoredSHA256": "be28509de1834b21dc543e7276fdd2e8f344686f14853a7c9211ecab3aed0d34",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/topology/ai-rule-measurements.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/permissions-resolver.service.js",
+      "oldDescriptorSHA256": "044b8425c74f33b4e38d2a34a26ab5fe3e343355bf1fe71a6dfca843bbb2d824",
+      "currentRestoredSHA256": "044b8425c74f33b4e38d2a34a26ab5fe3e343355bf1fe71a6dfca843bbb2d824",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/permissions-resolver.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/internal-tcp-client.js",
+      "oldDescriptorSHA256": "394f311aa81d84964a7f302e15a2cbdd34a3d0a2aacfe854e82d2e1f5fda1075",
+      "currentRestoredSHA256": "394f311aa81d84964a7f302e15a2cbdd34a3d0a2aacfe854e82d2e1f5fda1075",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/internal-tcp-client.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/audit-redaction.js",
+      "oldDescriptorSHA256": "2e38ab3cd833f61c08ba5f355bdfa5ce29b8ae275d986c11de4d8aa9558d2a79",
+      "currentRestoredSHA256": "2e38ab3cd833f61c08ba5f355bdfa5ce29b8ae275d986c11de4d8aa9558d2a79",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/audit-redaction.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/owner-internal-token.js",
+      "oldDescriptorSHA256": "e1a4619b10b58bc3003056eccfddef311ebccfccfa26f9a813291c652bd78e3a",
+      "currentRestoredSHA256": "e1a4619b10b58bc3003056eccfddef311ebccfccfa26f9a813291c652bd78e3a",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/owner-internal-token.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/iam-authorization-cache.js",
+      "oldDescriptorSHA256": "bf486c2654b288963a32d3e98ffbe0c59db8dae3f4fa16fe55a1de19f30c241a",
+      "currentRestoredSHA256": "bf486c2654b288963a32d3e98ffbe0c59db8dae3f4fa16fe55a1de19f30c241a",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/iam-authorization-cache.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/iam-authorization.metrics.js",
+      "oldDescriptorSHA256": "3676cade0abffcc04fbb79470cb4662112d4f21206764462c5734e370a41ee36",
+      "currentRestoredSHA256": "3676cade0abffcc04fbb79470cb4662112d4f21206764462c5734e370a41ee36",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/iam-authorization.metrics.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/metrics.js",
+      "oldDescriptorSHA256": "351201b3cbc66fd654cb1f244d4e998e75b657efa656c1728d611ae29c495843",
+      "currentRestoredSHA256": "351201b3cbc66fd654cb1f244d4e998e75b657efa656c1728d611ae29c495843",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/metrics.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/revocations-resolver.service.js",
+      "oldDescriptorSHA256": "90f9afe03c70a2f8a56dcd84c1ca38b9dd3112a8962703595c4fe4d1ca68bfaf",
+      "currentRestoredSHA256": "90f9afe03c70a2f8a56dcd84c1ca38b9dd3112a8962703595c4fe4d1ca68bfaf",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/revocations-resolver.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/security/jwt-assertion-verifier.service.js",
+      "oldDescriptorSHA256": "7870bd8e6733d19387c53fe337908e1fb56c39c36e68c6266d176f0158e8c0de",
+      "currentRestoredSHA256": "7870bd8e6733d19387c53fe337908e1fb56c39c36e68c6266d176f0158e8c0de",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/security/jwt-assertion-verifier.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/oidc.guard.js",
+      "oldDescriptorSHA256": "e8d3cd00528f97fbf350068c1198d6be3d2916c384cbb0ee4279da142bf54828",
+      "currentRestoredSHA256": "e8d3cd00528f97fbf350068c1198d6be3d2916c384cbb0ee4279da142bf54828",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/oidc.guard.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/ws/ws-ticket-store.js",
+      "oldDescriptorSHA256": "16f80eceebb0ed8ac45c3717e5a2d7d5570d7462b73b605bd917331543808243",
+      "currentRestoredSHA256": "16f80eceebb0ed8ac45c3717e5a2d7d5570d7462b73b605bd917331543808243",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/ws/ws-ticket-store.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/request-audit.js",
+      "oldDescriptorSHA256": "397636fd71c441966c6636f806daa75e24a3c33b6e2a1f68b308ce0f5af2531e",
+      "currentRestoredSHA256": "397636fd71c441966c6636f806daa75e24a3c33b6e2a1f68b308ce0f5af2531e",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/request-audit.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/device-mtls-identity.js",
+      "oldDescriptorSHA256": "f250d6969b73c271bbb2d98a0393f694c4159da3f9ff1c4317d53d93ad328522",
+      "currentRestoredSHA256": "f250d6969b73c271bbb2d98a0393f694c4159da3f9ff1c4317d53d93ad328522",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/device-mtls-identity.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/mtls-certificate-status.service.js",
+      "oldDescriptorSHA256": "b45fe09987c19824a6ca1edb843f4d4fdee65dbd4660746bc17a1bb814982d0b",
+      "currentRestoredSHA256": "b45fe09987c19824a6ca1edb843f4d4fdee65dbd4660746bc17a1bb814982d0b",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/mtls-certificate-status.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/service-client-mtls-identity.js",
+      "oldDescriptorSHA256": "bdeec76909a7413f5c331f53421ab6489d539ac9ab898ffe261e473967a92b1b",
+      "currentRestoredSHA256": "bdeec76909a7413f5c331f53421ab6489d539ac9ab898ffe261e473967a92b1b",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/service-client-mtls-identity.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/tenant-state.js",
+      "oldDescriptorSHA256": "ce3010c409be04f8674c3fb77790247f33cb99cb63903e9c2f4c29ea4b5ea543",
+      "currentRestoredSHA256": "ce3010c409be04f8674c3fb77790247f33cb99cb63903e9c2f4c29ea4b5ea543",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/tenant-state.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/internal-payload.js",
+      "oldDescriptorSHA256": "6fa00341b90b8e070a4836600a6b2758b92cc97c60e2ee64ce6a8a628230e9cc",
+      "currentRestoredSHA256": "6fa00341b90b8e070a4836600a6b2758b92cc97c60e2ee64ce6a8a628230e9cc",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/internal-payload.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/platform/platform-realm.guard.js",
+      "oldDescriptorSHA256": "00d8644540b567a4b6da6baeb75587fe8ef496c7f09856b7a15beeaa1c43afbf",
+      "currentRestoredSHA256": "00d8644540b567a4b6da6baeb75587fe8ef496c7f09856b7a15beeaa1c43afbf",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/platform/platform-realm.guard.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/roles.guard.js",
+      "oldDescriptorSHA256": "25c8ddba96c66529340470c745d3e6e15e3178df61ef81cc8fd371856741a51d",
+      "currentRestoredSHA256": "25c8ddba96c66529340470c745d3e6e15e3178df61ef81cc8fd371856741a51d",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/roles.guard.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/roles.decorator.js",
+      "oldDescriptorSHA256": "e7b1cfa77a10d4eaa7f4f190cfb66f43e5a3e25ae570ec50b179ace3847ad450",
+      "currentRestoredSHA256": "e7b1cfa77a10d4eaa7f4f190cfb66f43e5a3e25ae570ec50b179ace3847ad450",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/roles.decorator.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/permissions.decorator.js",
+      "oldDescriptorSHA256": "a7a15b5850690e529733e568f68082898f085d9b853e3d69323cb85183ca1a07",
+      "currentRestoredSHA256": "a7a15b5850690e529733e568f68082898f085d9b853e3d69323cb85183ca1a07",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/permissions.decorator.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/permission-aliases.js",
+      "oldDescriptorSHA256": "0db8bb4bb6625cc1a96e4e8a2b210e131d5edb17277bc2ec17d32dbf7d397f66",
+      "currentRestoredSHA256": "0db8bb4bb6625cc1a96e4e8a2b210e131d5edb17277bc2ec17d32dbf7d397f66",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/permission-aliases.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/i18n/app-i18n.service.js",
+      "oldDescriptorSHA256": "9ccf76d701f4c3cd294899a17648d6f6a99c21df0bb9bc947a4aacf3a12ef755",
+      "currentRestoredSHA256": "9ccf76d701f4c3cd294899a17648d6f6a99c21df0bb9bc947a4aacf3a12ef755",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/i18n/app-i18n.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/problem.filter.js",
+      "oldDescriptorSHA256": "31b4c90c16d3bfff297ec5746925da654b6cb521eb4a218388746b6deb9856fc",
+      "currentRestoredSHA256": "31b4c90c16d3bfff297ec5746925da654b6cb521eb4a218388746b6deb9856fc",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/problem.filter.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/services/storage.service.js",
+      "oldDescriptorSHA256": "15b14a61d71b7368261ac8066e451bad0f3fe3a5b6c7112a3d1675dff83c955d",
+      "currentRestoredSHA256": "15b14a61d71b7368261ac8066e451bad0f3fe3a5b6c7112a3d1675dff83c955d",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/services/storage.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/utils/storage.js",
+      "oldDescriptorSHA256": "2a5a9db1f15f4bc00f31f6fbecb99e71e91dd751af9595d54a60903ca415d7a4",
+      "currentRestoredSHA256": "2a5a9db1f15f4bc00f31f6fbecb99e71e91dd751af9595d54a60903ca415d7a4",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/utils/storage.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/log-sanitization.js",
+      "oldDescriptorSHA256": "301068a069f31ee5dcf344bd63a27c35d09fcfcee25d2126c7243df3f9038e53",
+      "currentRestoredSHA256": "301068a069f31ee5dcf344bd63a27c35d09fcfcee25d2126c7243df3f9038e53",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/log-sanitization.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/ws/dashboard-stats-subscriptions.js",
+      "oldDescriptorSHA256": "077abc86cfe7c2c5d0bd49c5b628f7ebb1225a53dd756b7bb9676dee96027c64",
+      "currentRestoredSHA256": "077abc86cfe7c2c5d0bd49c5b628f7ebb1225a53dd756b7bb9676dee96027c64",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/ws/dashboard-stats-subscriptions.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/ws/dashboard-stats-authorizer.js",
+      "oldDescriptorSHA256": "28d149400ffa66298f5ceb6d28354e7b20cf6ccc21541c22aaafa2120db270a1",
+      "currentRestoredSHA256": "28d149400ffa66298f5ceb6d28354e7b20cf6ccc21541c22aaafa2120db270a1",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/ws/dashboard-stats-authorizer.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/ws/dashboard-stats-frames.js",
+      "oldDescriptorSHA256": "87413e8c9a7f00a4953c6f8db6cf6047eff23dcf257b5dc3849a5f46a357a143",
+      "currentRestoredSHA256": "87413e8c9a7f00a4953c6f8db6cf6047eff23dcf257b5dc3849a5f46a357a143",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/ws/dashboard-stats-frames.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/alert-types/alert-types.controller.js",
+      "oldDescriptorSHA256": "52780036e6d455a16f6af8344b61103aa98a2fe702e730bfc68c5638002a122e",
+      "currentRestoredSHA256": "52780036e6d455a16f6af8344b61103aa98a2fe702e730bfc68c5638002a122e",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/alert-types/alert-types.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/zod.pipe.js",
+      "oldDescriptorSHA256": "bab0342a3ff4381ebef1dff143eecc99b3d78462336d21887fc6000a882f1ef3",
+      "currentRestoredSHA256": "bab0342a3ff4381ebef1dff143eecc99b3d78462336d21887fc6000a882f1ef3",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/zod.pipe.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/dto/alert-types.dto.js",
+      "oldDescriptorSHA256": "7162512d6b64ad18357a149eef257c4effeadcfa01b3f75905a09776e55cf5a4",
+      "currentRestoredSHA256": "7162512d6b64ad18357a149eef257c4effeadcfa01b3f75905a09776e55cf5a4",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/dto/alert-types.dto.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/tenant.decorator.js",
+      "oldDescriptorSHA256": "0cd6c1c5cc10c4da535c814fea3343d7d26b22119b21fd96a0d274be436f9653",
+      "currentRestoredSHA256": "0cd6c1c5cc10c4da535c814fea3343d7d26b22119b21fd96a0d274be436f9653",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/tenant.decorator.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/alert-types/alert-types.service-contract.js",
+      "oldDescriptorSHA256": "677ac9492c95f38f4be54962fe0ecdbfc47c655d361aab33b031ae8bd8e48416",
+      "currentRestoredSHA256": "677ac9492c95f38f4be54962fe0ecdbfc47c655d361aab33b031ae8bd8e48416",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/alert-types/alert-types.service-contract.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/topology/drawing-revisions.service.js",
+      "oldDescriptorSHA256": "bff5187e7402e3abb4dbb8c7a297796e58424c321fb8234d1748195d79537e20",
+      "currentRestoredSHA256": "bff5187e7402e3abb4dbb8c7a297796e58424c321fb8234d1748195d79537e20",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/topology/drawing-revisions.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/services/alert-types.service.js",
+      "oldDescriptorSHA256": "e2b2c0e9e2d9d9eb0d8476f09cd3c105d28f54edad7f5dbed6800915217a2163",
+      "currentRestoredSHA256": "e2b2c0e9e2d9d9eb0d8476f09cd3c105d28f54edad7f5dbed6800915217a2163",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/services/alert-types.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/internal-rpc-client.js",
+      "oldDescriptorSHA256": "1e67e4fb6d41e537e1032c76d2b7189a9595350a8a6b340777542c60d9459942",
+      "currentRestoredSHA256": "1e67e4fb6d41e537e1032c76d2b7189a9595350a8a6b340777542c60d9459942",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/internal-rpc-client.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/request-principal.js",
+      "oldDescriptorSHA256": "021856cefef5bc0cd4361567ab5fa5b0da2c2435f845e8b38edb6ae373aeab34",
+      "currentRestoredSHA256": "021856cefef5bc0cd4361567ab5fa5b0da2c2435f845e8b38edb6ae373aeab34",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/request-principal.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/reports/reports.controller.js",
+      "oldDescriptorSHA256": "96fabe53e0e83ad5f028358188850f123f00fb8e854ecba823054441985cfb60",
+      "currentRestoredSHA256": "96fabe53e0e83ad5f028358188850f123f00fb8e854ecba823054441985cfb60",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/reports/reports.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/services/reports.service.js",
+      "oldDescriptorSHA256": "4fff400ed4069f8359179fe97c282e04703d9e2fb53a7164478e6d89e7dec837",
+      "currentRestoredSHA256": "4fff400ed4069f8359179fe97c282e04703d9e2fb53a7164478e6d89e7dec837",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/services/reports.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/delivery-proof-sanitization.js",
+      "oldDescriptorSHA256": "0bfcc1fda7636cbea73d8581933af6bffdeb2a597cc9155543cc316cafd3815a",
+      "currentRestoredSHA256": "0bfcc1fda7636cbea73d8581933af6bffdeb2a597cc9155543cc316cafd3815a",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/delivery-proof-sanitization.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/dto/delivery-query.dto.js",
+      "oldDescriptorSHA256": "eb0d53adeb1133b48085c82b00c1e7d6d743478b267742d5450d670e329e0098",
+      "currentRestoredSHA256": "eb0d53adeb1133b48085c82b00c1e7d6d743478b267742d5450d670e329e0098",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/dto/delivery-query.dto.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/services/report-settings.service.js",
+      "oldDescriptorSHA256": "584da58c645d66e9ec61385b9019945d078d3bf1dc8eec8e698d7d6fb131fd5c",
+      "currentRestoredSHA256": "584da58c645d66e9ec61385b9019945d078d3bf1dc8eec8e698d7d6fb131fd5c",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/services/report-settings.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/provider-callback-transport.js",
+      "oldDescriptorSHA256": "f30ae7411c92a65a621c8a0a88bcba06ae6e47185430f2f666798193ac893c0f",
+      "currentRestoredSHA256": "f30ae7411c92a65a621c8a0a88bcba06ae6e47185430f2f666798193ac893c0f",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/provider-callback-transport.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/service-client-principal.guard.js",
+      "oldDescriptorSHA256": "494033987e96c34f2b811f9c26f16c14210dba46adb4bfd9492dd3941a760212",
+      "currentRestoredSHA256": "494033987e96c34f2b811f9c26f16c14210dba46adb4bfd9492dd3941a760212",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/service-client-principal.guard.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/internal-or-service-client-media-ingest.guard.js",
+      "oldDescriptorSHA256": "da9489fd3abca5854b484d9a851a4e5a0a76e5b6e69ea0241cca30f6c10b0a82",
+      "currentRestoredSHA256": "da9489fd3abca5854b484d9a851a4e5a0a76e5b6e69ea0241cca30f6c10b0a82",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/internal-or-service-client-media-ingest.guard.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/main.js",
+      "oldDescriptorSHA256": "28f52b2224eec0f770e73fc492bda33daf7d6b2ef542e3e0f4b0c6d7912bd826",
+      "currentRestoredSHA256": "28f52b2224eec0f770e73fc492bda33daf7d6b2ef542e3e0f4b0c6d7912bd826",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/main.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/app.module.js",
+      "oldDescriptorSHA256": "0c58ff74add54eb82d452ec32265cd275c775478fba899d45820e34beb8d6e82",
+      "currentRestoredSHA256": "0c58ff74add54eb82d452ec32265cd275c775478fba899d45820e34beb8d6e82",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/app.module.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api-domain.module.js",
+      "oldDescriptorSHA256": "0304e5fcdf202786aa9900fb3ec3f06af486b5b7724cd16db1a4066b5dd7ab21",
+      "currentRestoredSHA256": "0304e5fcdf202786aa9900fb3ec3f06af486b5b7724cd16db1a4066b5dd7ab21",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api-domain.module.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/health/health.controller.js",
+      "oldDescriptorSHA256": "b12ee59b715ed3b976a9501eda60b6c1d096e46ddc1ff5c8c191d8f152f42124",
+      "currentRestoredSHA256": "b12ee59b715ed3b976a9501eda60b6c1d096e46ddc1ff5c8c191d8f152f42124",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/health/health.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/health/gateway-health.controller.js",
+      "oldDescriptorSHA256": "b1de9d41a225a38d27318dcccf096140e0d6050d8adde0026acde20c40754f93",
+      "currentRestoredSHA256": "b1de9d41a225a38d27318dcccf096140e0d6050d8adde0026acde20c40754f93",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/health/gateway-health.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/iam-authorization-revocation-subscriber.service.js",
+      "oldDescriptorSHA256": "3523d74959b87cb876ebe303b29a3a3662b21f6a7bd8edca2ed8c70734ed4223",
+      "currentRestoredSHA256": "3523d74959b87cb876ebe303b29a3a3662b21f6a7bd8edca2ed8c70734ed4223",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/iam-authorization-revocation-subscriber.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/agents/agents.controller.js",
+      "oldDescriptorSHA256": "24dec6ddc09271da723685c300c43b62fa1c34b94a3e846308eb2bb1e1e44648",
+      "currentRestoredSHA256": "24dec6ddc09271da723685c300c43b62fa1c34b94a3e846308eb2bb1e1e44648",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/agents/agents.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/dto/common.js",
+      "oldDescriptorSHA256": "f5e547b90ee6af0fdf465811f4dad8bbee7d2762851d8bb72bb9ec5d91d46f14",
+      "currentRestoredSHA256": "f5e547b90ee6af0fdf465811f4dad8bbee7d2762851d8bb72bb9ec5d91d46f14",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/dto/common.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/agents/agents.service.js",
+      "oldDescriptorSHA256": "63d00290b7f4affbb01315d8384c0918f2858bc9c2bae9d1f39a81d7705df500",
+      "currentRestoredSHA256": "63d00290b7f4affbb01315d8384c0918f2858bc9c2bae9d1f39a81d7705df500",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/agents/agents.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/cameras/cameras.controller.js",
+      "oldDescriptorSHA256": "ac0397715accef2ac50d89e4d3e241f8dd0f278dee7a1b3108fe56bc64934152",
+      "currentRestoredSHA256": "ac0397715accef2ac50d89e4d3e241f8dd0f278dee7a1b3108fe56bc64934152",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/cameras/cameras.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/cameras/cameras.service.js",
+      "oldDescriptorSHA256": "0795af0748f18dd42e442dc5bed9fe7ba9c592b0779d67177631acef387dc5ee",
+      "currentRestoredSHA256": "0795af0748f18dd42e442dc5bed9fe7ba9c592b0779d67177631acef387dc5ee",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/cameras/cameras.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/rpc-http-error.js",
+      "oldDescriptorSHA256": "8fef44d124e3eb69f59abd78888cf803315681e4c429871731601f6259c000fa",
+      "currentRestoredSHA256": "8fef44d124e3eb69f59abd78888cf803315681e4c429871731601f6259c000fa",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/rpc-http-error.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/internal-fetch.js",
+      "oldDescriptorSHA256": "efa69e0ffa5a5397e94193b076718074dc0bea767d3e43ddd8062822c778876d",
+      "currentRestoredSHA256": "efa69e0ffa5a5397e94193b076718074dc0bea767d3e43ddd8062822c778876d",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/internal-fetch.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/outbound-target-policy.js",
+      "oldDescriptorSHA256": "261b9ccc3f2bb0f76621605434517982fee14b621f96fd89817fe58285f6c5cc",
+      "currentRestoredSHA256": "261b9ccc3f2bb0f76621605434517982fee14b621f96fd89817fe58285f6c5cc",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/outbound-target-policy.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/runtime-config-stream-policy.js",
+      "oldDescriptorSHA256": "f69a4e97cce5d3a6d987a8a6a7d1572abc532aaf2c80917941a5a64e48858e78",
+      "currentRestoredSHA256": "f69a4e97cce5d3a6d987a8a6a7d1572abc532aaf2c80917941a5a64e48858e78",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/runtime-config-stream-policy.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/cameras/ai-hd-client-access.service.js",
+      "oldDescriptorSHA256": "fd001c8fe2e064433cfc8bdbd244a93bc4a1c77ad06f6147431db6e310f61433",
+      "currentRestoredSHA256": "fd001c8fe2e064433cfc8bdbd244a93bc4a1c77ad06f6147431db6e310f61433",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/cameras/ai-hd-client-access.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/service-clients/service-clients.service.js",
+      "oldDescriptorSHA256": "a6c9f4d0a29d1d51603337957362bdd06f02027f60dffe761ecc2e08dd2156a1",
+      "currentRestoredSHA256": "a6c9f4d0a29d1d51603337957362bdd06f02027f60dffe761ecc2e08dd2156a1",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/service-clients/service-clients.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/iam/iam.service.js",
+      "oldDescriptorSHA256": "c37478dc89f65d63a3a48eb42d8e26ed4e807f143dbe23f979ed021887d60fe0",
+      "currentRestoredSHA256": "c37478dc89f65d63a3a48eb42d8e26ed4e807f143dbe23f979ed021887d60fe0",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/iam/iam.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/recordings/recordings.controller.js",
+      "oldDescriptorSHA256": "c3e0a1edd23528331991bcddd73840611a4a01bbc083737f81188fe19f841e7d",
+      "currentRestoredSHA256": "c3e0a1edd23528331991bcddd73840611a4a01bbc083737f81188fe19f841e7d",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/recordings/recordings.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/recordings/recordings.service.js",
+      "oldDescriptorSHA256": "746cb76b43182fa6479c5f985d0a12f7cd5fa6ebb1ecfddf878f889567f6bbee",
+      "currentRestoredSHA256": "746cb76b43182fa6479c5f985d0a12f7cd5fa6ebb1ecfddf878f889567f6bbee",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/recordings/recordings.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/dto/recordings.dto.js",
+      "oldDescriptorSHA256": "3d9c9899e8f632c271ce174a1ea1fdcc83afbd4f5896abb09560f56030f2d157",
+      "currentRestoredSHA256": "3d9c9899e8f632c271ce174a1ea1fdcc83afbd4f5896abb09560f56030f2d157",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/dto/recordings.dto.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/alerts/alerts.controller.js",
+      "oldDescriptorSHA256": "57951f6da5198e66feb541d8800602abf847028b861bd9c52aa51cc7afa4edc2",
+      "currentRestoredSHA256": "57951f6da5198e66feb541d8800602abf847028b861bd9c52aa51cc7afa4edc2",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/alerts/alerts.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/alerts/alerts.service.js",
+      "oldDescriptorSHA256": "97b2cae3e4bc89176d80cbc9d9652aef502da7f3781431532bc80ee8cd86be88",
+      "currentRestoredSHA256": "97b2cae3e4bc89176d80cbc9d9652aef502da7f3781431532bc80ee8cd86be88",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/alerts/alerts.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/alerts/meta-webhook.controller.js",
+      "oldDescriptorSHA256": "b294d93343e25fd792b4d160d08914ac1bc97a612fe7d7330636e602b98d50b1",
+      "currentRestoredSHA256": "b294d93343e25fd792b4d160d08914ac1bc97a612fe7d7330636e602b98d50b1",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/alerts/meta-webhook.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/heartbeats/heartbeats.controller.js",
+      "oldDescriptorSHA256": "784745e5e5d492c293b8d1c524fa264595cd337f036a318ad18f9805d2efb8b0",
+      "currentRestoredSHA256": "784745e5e5d492c293b8d1c524fa264595cd337f036a318ad18f9805d2efb8b0",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/heartbeats/heartbeats.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/live-transcoder-internal.guard.js",
+      "oldDescriptorSHA256": "f922cb7124671141528a076ea26fbb9f78c5bb6f3e1fb59aa580ca2ab1734cd3",
+      "currentRestoredSHA256": "f922cb7124671141528a076ea26fbb9f78c5bb6f3e1fb59aa580ca2ab1734cd3",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/live-transcoder-internal.guard.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/heartbeats/heartbeats.service.js",
+      "oldDescriptorSHA256": "90b5ea800594a4104731c53fa4c6cc1b0efa79f96627c89a58f397490d1019ea",
+      "currentRestoredSHA256": "90b5ea800594a4104731c53fa4c6cc1b0efa79f96627c89a58f397490d1019ea",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/heartbeats/heartbeats.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/sites/sites.controller.js",
+      "oldDescriptorSHA256": "e1a56d386db1eda8050b04c17daa99067961d1b7aae6fb6a484ffceb4fbe65c7",
+      "currentRestoredSHA256": "e1a56d386db1eda8050b04c17daa99067961d1b7aae6fb6a484ffceb4fbe65c7",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/sites/sites.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/sites/sites.service.js",
+      "oldDescriptorSHA256": "cf8b0c462e31a945dd69405098438c00441b04d0fa2f26b81cebed8b7c90b0c5",
+      "currentRestoredSHA256": "cf8b0c462e31a945dd69405098438c00441b04d0fa2f26b81cebed8b7c90b0c5",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/sites/sites.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/live/live.controller.js",
+      "oldDescriptorSHA256": "9dca2becf8172854c865a9f7f414f6cce0f8d414f592f8e17dd8f9124cf97425",
+      "currentRestoredSHA256": "9dca2becf8172854c865a9f7f414f6cce0f8d414f592f8e17dd8f9124cf97425",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/live/live.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/live/live-hd-lease.service.js",
+      "oldDescriptorSHA256": "f52f51f3443195d8bfa0500d6fcc6be6221690485eace2250aed77cc7150b88f",
+      "currentRestoredSHA256": "f52f51f3443195d8bfa0500d6fcc6be6221690485eace2250aed77cc7150b88f",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/live/live-hd-lease.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/live/live-control.client.js",
+      "oldDescriptorSHA256": "b1a407818c93bd0cacbb5598a65f56a45ea1275cdcc66964aaf9d32ab1085070",
+      "currentRestoredSHA256": "b1a407818c93bd0cacbb5598a65f56a45ea1275cdcc66964aaf9d32ab1085070",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/live/live-control.client.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/live/live.service.js",
+      "oldDescriptorSHA256": "2380ff01451b0159d7600f8c17d66e7627e649bb7753b3344739dcffad25fc4a",
+      "currentRestoredSHA256": "2380ff01451b0159d7600f8c17d66e7627e649bb7753b3344739dcffad25fc4a",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/live/live.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/mqtt-bridge-target-policy.js",
+      "oldDescriptorSHA256": "88e04f45f40308223f8875e7108e211479ce01b68313b3d1ea1d79fa6c5889a2",
+      "currentRestoredSHA256": "88e04f45f40308223f8875e7108e211479ce01b68313b3d1ea1d79fa6c5889a2",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/mqtt-bridge-target-policy.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/services/rtsp-auth.service.js",
+      "oldDescriptorSHA256": "bd41b777bc2bf7e12d060a69ef28dd469d8dce35660df27ace3db3de9e24f047",
+      "currentRestoredSHA256": "bd41b777bc2bf7e12d060a69ef28dd469d8dce35660df27ace3db3de9e24f047",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/services/rtsp-auth.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/live/site-reporting-day.js",
+      "oldDescriptorSHA256": "d149c36c51274f4374d7a82450e96f263deed178dea6140e710e5f21a5dcc216",
+      "currentRestoredSHA256": "d149c36c51274f4374d7a82450e96f263deed178dea6140e710e5f21a5dcc216",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/live/site-reporting-day.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/live/live-sd-transcode-lease.service.js",
+      "oldDescriptorSHA256": "2690224ddf4b77a5144ff1fee2ba1082644ed76a95cb604ecb26308da41f035d",
+      "currentRestoredSHA256": "2690224ddf4b77a5144ff1fee2ba1082644ed76a95cb604ecb26308da41f035d",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/live/live-sd-transcode-lease.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/live/live-state.controller.js",
+      "oldDescriptorSHA256": "bc745da31ea5879ab738ee90afb1705f4d9742c0e5a84869b07d787b250b91b3",
+      "currentRestoredSHA256": "bc745da31ea5879ab738ee90afb1705f4d9742c0e5a84869b07d787b250b91b3",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/live/live-state.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/live/live-state.service.js",
+      "oldDescriptorSHA256": "df9c20a0e53776f2f749407fcf20a55b3f1dffffd5a421a7296dcc882e68a5d8",
+      "currentRestoredSHA256": "df9c20a0e53776f2f749407fcf20a55b3f1dffffd5a421a7296dcc882e68a5d8",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/live/live-state.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/zones/zones.controller.js",
+      "oldDescriptorSHA256": "b3cc665638ab48f3e4e45346c7aad736815b31b0b80445ee387037a2e47374da",
+      "currentRestoredSHA256": "b3cc665638ab48f3e4e45346c7aad736815b31b0b80445ee387037a2e47374da",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/zones/zones.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/zones/zones.service.js",
+      "oldDescriptorSHA256": "7cf48d5079196cbdd5fc2acd23249a894994b4b936e447e37b507d29325f0827",
+      "currentRestoredSHA256": "7cf48d5079196cbdd5fc2acd23249a894994b4b936e447e37b507d29325f0827",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/zones/zones.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/watchlist/watchlist.controller.js",
+      "oldDescriptorSHA256": "0a43ee6caf9828a6bcd9f08e258c9598465bc233b1acce11943f12cddae8967f",
+      "currentRestoredSHA256": "0a43ee6caf9828a6bcd9f08e258c9598465bc233b1acce11943f12cddae8967f",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/watchlist/watchlist.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/config/tenant-menu-config.js",
+      "oldDescriptorSHA256": "4f91b5024dcba9b7246bb95e8f5dbe58e8b976f4493d2ca6b376267c43c97128",
+      "currentRestoredSHA256": "4f91b5024dcba9b7246bb95e8f5dbe58e8b976f4493d2ca6b376267c43c97128",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/config/tenant-menu-config.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/dto/watchlist.dto.js",
+      "oldDescriptorSHA256": "a522c1d11c6c595df5070ac1b10b54039083ed88b20beca23e34532f391a1846",
+      "currentRestoredSHA256": "a522c1d11c6c595df5070ac1b10b54039083ed88b20beca23e34532f391a1846",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/dto/watchlist.dto.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/watchlist/watchlist.service.js",
+      "oldDescriptorSHA256": "558ed956959bc61de15d603cc3d0fa9f1df859673cf0b87b5b5dc43f66399cae",
+      "currentRestoredSHA256": "558ed956959bc61de15d603cc3d0fa9f1df859673cf0b87b5b5dc43f66399cae",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/watchlist/watchlist.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/forensics/forensics.controller.js",
+      "oldDescriptorSHA256": "a5848e8eed04c9e2cb39e515adc62edf9550e3e0199f640afcbf580930a85f2e",
+      "currentRestoredSHA256": "a5848e8eed04c9e2cb39e515adc62edf9550e3e0199f640afcbf580930a85f2e",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/forensics/forensics.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/dto/forensics.dto.js",
+      "oldDescriptorSHA256": "e06223fb48067cc7abd0ecbc416583258bd9b270a46090342b0fa36c4514695a",
+      "currentRestoredSHA256": "e06223fb48067cc7abd0ecbc416583258bd9b270a46090342b0fa36c4514695a",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/dto/forensics.dto.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/forensics/client-principal.guard.js",
+      "oldDescriptorSHA256": "21a8b5e8353e90a4446e06a3564ba65dbd7433ca05c7025cc3f08c19f5321e69",
+      "currentRestoredSHA256": "21a8b5e8353e90a4446e06a3564ba65dbd7433ca05c7025cc3f08c19f5321e69",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/forensics/client-principal.guard.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/forensics/forensics.service.js",
+      "oldDescriptorSHA256": "ec32c0d9edd62966c0186f01e3f5afd594fb0bd7c8f6b712032b92df87b945de",
+      "currentRestoredSHA256": "ec32c0d9edd62966c0186f01e3f5afd594fb0bd7c8f6b712032b92df87b945de",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/forensics/forensics.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/internal-service-jwt.js",
+      "oldDescriptorSHA256": "e1471b197928815d7c436b8b75c4fd4eb78d625c54774d97dccf986d130a71a4",
+      "currentRestoredSHA256": "e1471b197928815d7c436b8b75c4fd4eb78d625c54774d97dccf986d130a71a4",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/internal-service-jwt.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/production-observability.js",
+      "oldDescriptorSHA256": "2675807e36f7305d23b1b2c7fa7ec413f348c2ddc5ec1f1bf1a5d157706770a4",
+      "currentRestoredSHA256": "2675807e36f7305d23b1b2c7fa7ec413f348c2ddc5ec1f1bf1a5d157706770a4",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/production-observability.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/forensics/forensics-report-summary.internal.controller.js",
+      "oldDescriptorSHA256": "a5a115e5cbae2e42c8ede793bdc1e14175829265eec4f3ac66b048ca122a16fa",
+      "currentRestoredSHA256": "a5a115e5cbae2e42c8ede793bdc1e14175829265eec4f3ac66b048ca122a16fa",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/forensics/forensics-report-summary.internal.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/internal-service.guard.js",
+      "oldDescriptorSHA256": "be0b5c71507209b1547e01191b7d72a9e0a6462c6e993c935f55aaee7ae0368c",
+      "currentRestoredSHA256": "be0b5c71507209b1547e01191b7d72a9e0a6462c6e993c935f55aaee7ae0368c",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/internal-service.guard.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/ai-jobs/ai-jobs.controller.js",
+      "oldDescriptorSHA256": "1301431eeb5ff3786658699f065996c738c44e4e99c14a62597d26e4775b4495",
+      "currentRestoredSHA256": "1301431eeb5ff3786658699f065996c738c44e4e99c14a62597d26e4775b4495",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/ai-jobs/ai-jobs.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/ai-jobs/ai-jobs.service.js",
+      "oldDescriptorSHA256": "607bf5de013c1e11b1171ecc49edf35c6cd74fd1f69423bd306a69eedcbbbace",
+      "currentRestoredSHA256": "607bf5de013c1e11b1171ecc49edf35c6cd74fd1f69423bd306a69eedcbbbace",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/ai-jobs/ai-jobs.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/media/media.controller.js",
+      "oldDescriptorSHA256": "258db7d6eeaa69722cb72b80348e76d1dcf4618b0724d263d2032085186d815e",
+      "currentRestoredSHA256": "258db7d6eeaa69722cb72b80348e76d1dcf4618b0724d263d2032085186d815e",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/media/media.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/dto/media.dto.js",
+      "oldDescriptorSHA256": "b53d03d1f2cd7d58845b470e929d024ed06adf53a209f3773b3cf754a10cfbdd",
+      "currentRestoredSHA256": "b53d03d1f2cd7d58845b470e929d024ed06adf53a209f3773b3cf754a10cfbdd",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/dto/media.dto.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/media/media.service.js",
+      "oldDescriptorSHA256": "66e9ad9ee1651ebb7a6037760f9c67186c5c78b728ea4b283ecaef402212bc3b",
+      "currentRestoredSHA256": "66e9ad9ee1651ebb7a6037760f9c67186c5c78b728ea4b283ecaef402212bc3b",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/media/media.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/analytics/analytics.controller.js",
+      "oldDescriptorSHA256": "f76e151e748bf9a180d2e3d998c46830d61734518e158ebade7e89f6e2251310",
+      "currentRestoredSHA256": "f76e151e748bf9a180d2e3d998c46830d61734518e158ebade7e89f6e2251310",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/analytics/analytics.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/analytics/analytics.service.js",
+      "oldDescriptorSHA256": "58f9bc71ea88bcdfe7f9a6b2ace189ab6db1495779ab894f1e23319acbb6f7a9",
+      "currentRestoredSHA256": "58f9bc71ea88bcdfe7f9a6b2ace189ab6db1495779ab894f1e23319acbb6f7a9",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/analytics/analytics.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/lpr/lpr-authority-routing.service.js",
+      "oldDescriptorSHA256": "d97fd02a9ca7efcdbe7e881bc0e56bd117ece9c06f42fbbb20361d9ddcfd0920",
+      "currentRestoredSHA256": "d97fd02a9ca7efcdbe7e881bc0e56bd117ece9c06f42fbbb20361d9ddcfd0920",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/lpr/lpr-authority-routing.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/lpr/lpr.controller.js",
+      "oldDescriptorSHA256": "c23a9f359262c4a5fc6de22bd20e1b237a79c4ac4a48e8019a6b54abf10c5a55",
+      "currentRestoredSHA256": "c23a9f359262c4a5fc6de22bd20e1b237a79c4ac4a48e8019a6b54abf10c5a55",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/lpr/lpr.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/dto/lpr.dto.js",
+      "oldDescriptorSHA256": "37880cf5aeff4eb88b4fa6eb4c2ca95bf7825a7d6fd81cc87d929481aa265f3c",
+      "currentRestoredSHA256": "37880cf5aeff4eb88b4fa6eb4c2ca95bf7825a7d6fd81cc87d929481aa265f3c",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/dto/lpr.dto.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/operations-ledger/operations-ledger.controller.js",
+      "oldDescriptorSHA256": "6a666cfb99ff17394578df4c1805c90d39994a0b76976941dfbd8dbf22bf0f84",
+      "currentRestoredSHA256": "6a666cfb99ff17394578df4c1805c90d39994a0b76976941dfbd8dbf22bf0f84",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/operations-ledger/operations-ledger.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/operations-ledger/operations-ledger.service.js",
+      "oldDescriptorSHA256": "9492d95d81e195107e2eedabaa0e4b4b7f6107d1501356a839c4c78764b34f37",
+      "currentRestoredSHA256": "9492d95d81e195107e2eedabaa0e4b4b7f6107d1501356a839c4c78764b34f37",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/operations-ledger/operations-ledger.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/operations-ledger/operations-ledger.object-auth.js",
+      "oldDescriptorSHA256": "2586719bb2d2a7c9848f46bbc557ed6f29f5b2c073b8d76f22ae1339a88bb82a",
+      "currentRestoredSHA256": "2586719bb2d2a7c9848f46bbc557ed6f29f5b2c073b8d76f22ae1339a88bb82a",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/operations-ledger/operations-ledger.object-auth.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/operations-ledger/operations-ledger.schemas.js",
+      "oldDescriptorSHA256": "9fe2a07d2dae38f0682fa451943eb11032aa78f0656715d2625ad4c375262161",
+      "currentRestoredSHA256": "9fe2a07d2dae38f0682fa451943eb11032aa78f0656715d2625ad4c375262161",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/operations-ledger/operations-ledger.schemas.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/features/features.controller.js",
+      "oldDescriptorSHA256": "81fe23adc7cc4dbeb46e7e917da867468d27e8f6775e1c766f30fb6b37aee0cf",
+      "currentRestoredSHA256": "81fe23adc7cc4dbeb46e7e917da867468d27e8f6775e1c766f30fb6b37aee0cf",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/features/features.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/features/features.service.js",
+      "oldDescriptorSHA256": "35945e873767056b50fcb227716920c34b6e3d267dab8a289e991ff290cbb67b",
+      "currentRestoredSHA256": "35945e873767056b50fcb227716920c34b6e3d267dab8a289e991ff290cbb67b",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/features/features.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/polygons/polygons.controller.js",
+      "oldDescriptorSHA256": "b7b4501895b6b6fc5cbc1034741ae5182db8727030dd9810521ac1b64ba8ceb0",
+      "currentRestoredSHA256": "b7b4501895b6b6fc5cbc1034741ae5182db8727030dd9810521ac1b64ba8ceb0",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/polygons/polygons.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/polygons/polygons.service.js",
+      "oldDescriptorSHA256": "81a16f9404ffe9616570ffe942fb02a2dbf660aaa8bf0b73beeabdc5029ea8fe",
+      "currentRestoredSHA256": "81a16f9404ffe9616570ffe942fb02a2dbf660aaa8bf0b73beeabdc5029ea8fe",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/polygons/polygons.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/dashboard/dashboard.controller.js",
+      "oldDescriptorSHA256": "e693d3794c7103a30870ccf39e0f0b817c488e34c46c1dd67748d94d68b12120",
+      "currentRestoredSHA256": "e693d3794c7103a30870ccf39e0f0b817c488e34c46c1dd67748d94d68b12120",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/dashboard/dashboard.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/dashboard/dashboard.service.js",
+      "oldDescriptorSHA256": "4f71d9cac018e45f0041a046f4fefd2cb280ba6c359b925cda4a67f0ef5d3840",
+      "currentRestoredSHA256": "4f71d9cac018e45f0041a046f4fefd2cb280ba6c359b925cda4a67f0ef5d3840",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/dashboard/dashboard.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/ws/ws-ticket.controller.js",
+      "oldDescriptorSHA256": "60109983228a3e498e1fba7ee4634bce371bfc957951ac0c7b9342c12da3bda2",
+      "currentRestoredSHA256": "60109983228a3e498e1fba7ee4634bce371bfc957951ac0c7b9342c12da3bda2",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/ws/ws-ticket.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/ws/ws-ticket.service.js",
+      "oldDescriptorSHA256": "b293d1cea28586b692d7ac22b7a71120ca25aa1999766c036d88e894d2c03510",
+      "currentRestoredSHA256": "b293d1cea28586b692d7ac22b7a71120ca25aa1999766c036d88e894d2c03510",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/ws/ws-ticket.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/ws/dashboard-stats-trial-scope.js",
+      "oldDescriptorSHA256": "d6260254c6c0ddd9cfa3ae861051893843ce854dac6d0c8a2f7f01993f507486",
+      "currentRestoredSHA256": "d6260254c6c0ddd9cfa3ae861051893843ce854dac6d0c8a2f7f01993f507486",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/ws/dashboard-stats-trial-scope.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/dto/iam.dto.js",
+      "oldDescriptorSHA256": "40d52d5c5b36a49a462a6527ec7295d0dd19e0c8593ddeab459e5df688ff258a",
+      "currentRestoredSHA256": "40d52d5c5b36a49a462a6527ec7295d0dd19e0c8593ddeab459e5df688ff258a",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/dto/iam.dto.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/legal/legal.controller.js",
+      "oldDescriptorSHA256": "14c42ed5dc1b1fa6e01393f6c77b87b3d8d5f0b32a23410c5a5f91405d4b3e7b",
+      "currentRestoredSHA256": "14c42ed5dc1b1fa6e01393f6c77b87b3d8d5f0b32a23410c5a5f91405d4b3e7b",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/legal/legal.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/legal/legal.service.js",
+      "oldDescriptorSHA256": "16834ba67b85bd667b94a285f13370ec01301d0c339c8b43387cb1dfdf082e67",
+      "currentRestoredSHA256": "16834ba67b85bd667b94a285f13370ec01301d0c339c8b43387cb1dfdf082e67",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/legal/legal.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/device-mtls.guard.js",
+      "oldDescriptorSHA256": "ab969eb6e09ebbd4c0a44a44f79e3670072b0556d97580463f1f05412cb35414",
+      "currentRestoredSHA256": "ab969eb6e09ebbd4c0a44a44f79e3670072b0556d97580463f1f05412cb35414",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/device-mtls.guard.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/device/device.controller.js",
+      "oldDescriptorSHA256": "53b300473c53d1f323ca105e19d23de2365edba460ff34790e658365a5c2c4e3",
+      "currentRestoredSHA256": "53b300473c53d1f323ca105e19d23de2365edba460ff34790e658365a5c2c4e3",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/device/device.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/dto/device.dto.js",
+      "oldDescriptorSHA256": "2c88c64bffc8cdc244fbfc817a5776a92ba5a5aab642a47011da2f8be04b8031",
+      "currentRestoredSHA256": "2c88c64bffc8cdc244fbfc817a5776a92ba5a5aab642a47011da2f8be04b8031",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/dto/device.dto.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/dto/pem-csr.js",
+      "oldDescriptorSHA256": "c1ba8bafc972570ba17fcf50407a1265f75f38b23a20368934f338b3fdca9225",
+      "currentRestoredSHA256": "c1ba8bafc972570ba17fcf50407a1265f75f38b23a20368934f338b3fdca9225",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/dto/pem-csr.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/device/device.service.js",
+      "oldDescriptorSHA256": "1e7c83b4f6afa71ca7fbe520788d93d14f6c0a4e42c2af78c8d6c5f1f6aee212",
+      "currentRestoredSHA256": "1e7c83b4f6afa71ca7fbe520788d93d14f6c0a4e42c2af78c8d6c5f1f6aee212",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/device/device.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/turn-credentials.js",
+      "oldDescriptorSHA256": "ec8ba9ed10665a37e043ddd611093f15026a6d5996191aa096c3d2add09d1b8f",
+      "currentRestoredSHA256": "ec8ba9ed10665a37e043ddd611093f15026a6d5996191aa096c3d2add09d1b8f",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/turn-credentials.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/service-clients/service-clients.controller.js",
+      "oldDescriptorSHA256": "4c265ad76f14acff9509dc32ee67e476b31012ae9798595276abfa181703616c",
+      "currentRestoredSHA256": "4c265ad76f14acff9509dc32ee67e476b31012ae9798595276abfa181703616c",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/service-clients/service-clients.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/dto/service-client.dto.js",
+      "oldDescriptorSHA256": "aadc311e64db3d20b01fbe53dfd1ab4930c06c3e832b822f05bba088390f5247",
+      "currentRestoredSHA256": "aadc311e64db3d20b01fbe53dfd1ab4930c06c3e832b822f05bba088390f5247",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/dto/service-client.dto.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/service-clients/forensics-ai-config.controller.js",
+      "oldDescriptorSHA256": "0e496c9311069a12821c20098bc08e93e0d3311639de4ed81bffd6d49c2ba96c",
+      "currentRestoredSHA256": "0e496c9311069a12821c20098bc08e93e0d3311639de4ed81bffd6d49c2ba96c",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/service-clients/forensics-ai-config.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/redis-publishers/redis-publishers.controller.js",
+      "oldDescriptorSHA256": "99c01951c3952711897f7dae0f3536c0ca1f071607728886141975b47fce8c7a",
+      "currentRestoredSHA256": "99c01951c3952711897f7dae0f3536c0ca1f071607728886141975b47fce8c7a",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/redis-publishers/redis-publishers.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/dto/redis-publisher.dto.js",
+      "oldDescriptorSHA256": "6e9e83c5a618ea46004ef05b1e6aef500a659936dfdb1fa9d99c8fca3a6f3326",
+      "currentRestoredSHA256": "6e9e83c5a618ea46004ef05b1e6aef500a659936dfdb1fa9d99c8fca3a6f3326",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/dto/redis-publisher.dto.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/redis-publishers/redis-publishers.service.js",
+      "oldDescriptorSHA256": "e8ef73268cf437ac3b51755359e92995d690ae32e1ec0243fd1d93790f177e9d",
+      "currentRestoredSHA256": "e8ef73268cf437ac3b51755359e92995d690ae32e1ec0243fd1d93790f177e9d",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/redis-publishers/redis-publishers.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/integrations/integrations.controller.js",
+      "oldDescriptorSHA256": "97441a610251b94867afdca0eefc71fd8faff5d6234885278d8afdb6497a3603",
+      "currentRestoredSHA256": "97441a610251b94867afdca0eefc71fd8faff5d6234885278d8afdb6497a3603",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/integrations/integrations.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/topology/topology-sync.controller.js",
+      "oldDescriptorSHA256": "00d2bf146b132bcd73106b1bea08cb56f3e80341e2156b4845a670edc19c018b",
+      "currentRestoredSHA256": "00d2bf146b132bcd73106b1bea08cb56f3e80341e2156b4845a670edc19c018b",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/topology/topology-sync.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/dto/topology-sync.dto.js",
+      "oldDescriptorSHA256": "6d3f29e6285590e1ebeaf8f0d33f55bb91c70ede3d411dafac16d825bd200145",
+      "currentRestoredSHA256": "6d3f29e6285590e1ebeaf8f0d33f55bb91c70ede3d411dafac16d825bd200145",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/dto/topology-sync.dto.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/topology/topology-sync.service.js",
+      "oldDescriptorSHA256": "31870dbd716f68dcf33487cbe1546ec46c911e0f346314393188f82c3cf298b5",
+      "currentRestoredSHA256": "31870dbd716f68dcf33487cbe1546ec46c911e0f346314393188f82c3cf298b5",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/topology/topology-sync.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/topology/camera-calibrations.controller.js",
+      "oldDescriptorSHA256": "56121a53f5deb27eb8d8d87992bff233fcce3f4d3c46d47a4254c48b5a454590",
+      "currentRestoredSHA256": "56121a53f5deb27eb8d8d87992bff233fcce3f4d3c46d47a4254c48b5a454590",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/topology/camera-calibrations.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/topology/camera-calibrations.service.js",
+      "oldDescriptorSHA256": "957d9697385554a5cb29454e6f9e933bed99c9783e582f9eb6dee72c9e81f520",
+      "currentRestoredSHA256": "957d9697385554a5cb29454e6f9e933bed99c9783e582f9eb6dee72c9e81f520",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/topology/camera-calibrations.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/topology/camera-calibration-frames.controller.js",
+      "oldDescriptorSHA256": "b1dfcd19049c7b319a26970d5e0248ec30ae32123e9bfa9be436566319fc05dd",
+      "currentRestoredSHA256": "b1dfcd19049c7b319a26970d5e0248ec30ae32123e9bfa9be436566319fc05dd",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/topology/camera-calibration-frames.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/topology/camera-calibration-frames.service.js",
+      "oldDescriptorSHA256": "6cb8405bbff0e05b74c279c2f38807060a12d78bad13f19aa028e8fc40a976d3",
+      "currentRestoredSHA256": "6cb8405bbff0e05b74c279c2f38807060a12d78bad13f19aa028e8fc40a976d3",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/topology/camera-calibration-frames.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/topology/camera-calibration-readiness.controller.js",
+      "oldDescriptorSHA256": "ac4f471236cd2927f24534ef923fa9c071bfc7919e1d3e570ca8acb2cbf89d92",
+      "currentRestoredSHA256": "ac4f471236cd2927f24534ef923fa9c071bfc7919e1d3e570ca8acb2cbf89d92",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/topology/camera-calibration-readiness.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/topology/camera-calibration-readiness.service.js",
+      "oldDescriptorSHA256": "36fa6f5480ad7b4143206db5ac1104fbc839967477ae1e1cbbd807efeb8e0b22",
+      "currentRestoredSHA256": "36fa6f5480ad7b4143206db5ac1104fbc839967477ae1e1cbbd807efeb8e0b22",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/topology/camera-calibration-readiness.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/topology/ai-rule-criteria.controller.js",
+      "oldDescriptorSHA256": "0924e50dd3536c0ec2c5ff8deebb249a5a693bd5030d16165439ec0e8f36150f",
+      "currentRestoredSHA256": "0924e50dd3536c0ec2c5ff8deebb249a5a693bd5030d16165439ec0e8f36150f",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/topology/ai-rule-criteria.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/topology/ai-rule-criteria.service.js",
+      "oldDescriptorSHA256": "ae9c2cb5ccfac5c550239a79a9541e046a1dc0061d061d3e06ae057c5ab760f9",
+      "currentRestoredSHA256": "ae9c2cb5ccfac5c550239a79a9541e046a1dc0061d061d3e06ae057c5ab760f9",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/topology/ai-rule-criteria.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/topology/drawing-revisions.controller.js",
+      "oldDescriptorSHA256": "5ce4a3c5ceac7ab4b8655dd6db091b60ff21457914c4f87b227456bddf2b48c3",
+      "currentRestoredSHA256": "5ce4a3c5ceac7ab4b8655dd6db091b60ff21457914c4f87b227456bddf2b48c3",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/topology/drawing-revisions.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/topology/ai-sync.controller.js",
+      "oldDescriptorSHA256": "e2f84929c1b3f400c6e9b3aa25d134d58c8aa0024718ab0f11fa18b3abf1f6e0",
+      "currentRestoredSHA256": "e2f84929c1b3f400c6e9b3aa25d134d58c8aa0024718ab0f11fa18b3abf1f6e0",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/topology/ai-sync.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/topology/ai-sync.service.js",
+      "oldDescriptorSHA256": "e8e355782b18ca46e5d28251e761767b71ad2518c2c2df9a79c275da20127d40",
+      "currentRestoredSHA256": "e8e355782b18ca46e5d28251e761767b71ad2518c2c2df9a79c275da20127d40",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/topology/ai-sync.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/internal/audit.controller.js",
+      "oldDescriptorSHA256": "4c5be615a7a0ea3b248f78a36bffecab3ba1bb1a689ecd374eb5492eb954e0dd",
+      "currentRestoredSHA256": "4c5be615a7a0ea3b248f78a36bffecab3ba1bb1a689ecd374eb5492eb954e0dd",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/internal/audit.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/internal/iam-bootstrap.controller.js",
+      "oldDescriptorSHA256": "c7374a08d544f527930e8ae17a95c1c48d970351d39f4a8a0b4ddff4e159a4de",
+      "currentRestoredSHA256": "c7374a08d544f527930e8ae17a95c1c48d970351d39f4a8a0b4ddff4e159a4de",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/internal/iam-bootstrap.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/internal/live-transcoder.controller.js",
+      "oldDescriptorSHA256": "5adb1da00b6fdcf5072cee9076ae38e88028cea8158814c3f547855b65880ef1",
+      "currentRestoredSHA256": "5adb1da00b6fdcf5072cee9076ae38e88028cea8158814c3f547855b65880ef1",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/internal/live-transcoder.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/internal/ai-session.controller.js",
+      "oldDescriptorSHA256": "6c15c43277c7b7d662b868ee0fe86c0c9677996d6e6f073effb1eb96497839d1",
+      "currentRestoredSHA256": "6c15c43277c7b7d662b868ee0fe86c0c9677996d6e6f073effb1eb96497839d1",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/internal/ai-session.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/internal/media-proof.controller.js",
+      "oldDescriptorSHA256": "5f3068ecf322a5a478b89f0b280922abdbc455fa6a6788fb1c683b611e7465f4",
+      "currentRestoredSHA256": "5f3068ecf322a5a478b89f0b280922abdbc455fa6a6788fb1c683b611e7465f4",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/internal/media-proof.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/internal/rtsp-auth.controller.js",
+      "oldDescriptorSHA256": "1ce2454e8d5cce9ec806f0ea35a2c3d5d1762d7d20aa56752a842f63e020ebed",
+      "currentRestoredSHA256": "1ce2454e8d5cce9ec806f0ea35a2c3d5d1762d7d20aa56752a842f63e020ebed",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/internal/rtsp-auth.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/mobile/mobile-read.controller.js",
+      "oldDescriptorSHA256": "e30e368614d6a43c4c178b87a3b43d508679cdb5267db7ab6eb409b79afb2121",
+      "currentRestoredSHA256": "e30e368614d6a43c4c178b87a3b43d508679cdb5267db7ab6eb409b79afb2121",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/mobile/mobile-read.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/mobile/mobile-api-foundation.js",
+      "oldDescriptorSHA256": "93de8fae07ee8bcd6f492361264fd9503a0c59fa18c73a3a3c34cc4d27fa8a15",
+      "currentRestoredSHA256": "93de8fae07ee8bcd6f492361264fd9503a0c59fa18c73a3a3c34cc4d27fa8a15",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/mobile/mobile-api-foundation.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/mobile/mobile-availability.guard.js",
+      "oldDescriptorSHA256": "9bc77237eef67928e20f6227b0c2ea838c8469ca038c422406c37e302623a15e",
+      "currentRestoredSHA256": "9bc77237eef67928e20f6227b0c2ea838c8469ca038c422406c37e302623a15e",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/mobile/mobile-availability.guard.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/mobile/mobile-read.service.js",
+      "oldDescriptorSHA256": "4781c3b144da22376eb6b762abdd4aa9aae60ca1d48b1080bd9b8dbf97247559",
+      "currentRestoredSHA256": "4781c3b144da22376eb6b762abdd4aa9aae60ca1d48b1080bd9b8dbf97247559",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/mobile/mobile-read.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/mobile/mobile-experience.client.js",
+      "oldDescriptorSHA256": "8b2285c71d8d9adfce0ee7ff37c2bae43c137998bee690c4abeb4dfb08d0fedb",
+      "currentRestoredSHA256": "8b2285c71d8d9adfce0ee7ff37c2bae43c137998bee690c4abeb4dfb08d0fedb",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/mobile/mobile-experience.client.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/mobile/tenant-labels.js",
+      "oldDescriptorSHA256": "d2cd2f21e48870bed913e95bea3223683823f03c9376ead8ea558b0ff129e15a",
+      "currentRestoredSHA256": "d2cd2f21e48870bed913e95bea3223683823f03c9376ead8ea558b0ff129e15a",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/mobile/tenant-labels.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/mobile/mobile-recording-export-proxy.service.js",
+      "oldDescriptorSHA256": "6f365d93b4a116336b15bf4723111d2fcca04849fa085ceaa1af6b5211a9d48b",
+      "currentRestoredSHA256": "6f365d93b4a116336b15bf4723111d2fcca04849fa085ceaa1af6b5211a9d48b",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/mobile/mobile-recording-export-proxy.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/mobile/mobile-media.controller.js",
+      "oldDescriptorSHA256": "efbff3d96837e98f3c7f265dab3459c8c8a61174be3a64c0ff94c9444cc6336f",
+      "currentRestoredSHA256": "efbff3d96837e98f3c7f265dab3459c8c8a61174be3a64c0ff94c9444cc6336f",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/mobile/mobile-media.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/mobile/mobile-auth.controller.js",
+      "oldDescriptorSHA256": "ce41f0e1029abc1e2997a6a6c39e016bc5182bf65107eb4f3ecbd2770b018887",
+      "currentRestoredSHA256": "ce41f0e1029abc1e2997a6a6c39e016bc5182bf65107eb4f3ecbd2770b018887",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/mobile/mobile-auth.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/mobile/mobile-auth.service.js",
+      "oldDescriptorSHA256": "68b82cd7c61b3325fec4c4526ee39419c449f8e376f2029890fb287e041e6e71",
+      "currentRestoredSHA256": "68b82cd7c61b3325fec4c4526ee39419c449f8e376f2029890fb287e041e6e71",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/mobile/mobile-auth.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/mobile/mobile-live.controller.js",
+      "oldDescriptorSHA256": "c389d0a1593c61e2d1c5e7071d7fd21d6bc90b6aaf0d933e43a8e1ed6d352f93",
+      "currentRestoredSHA256": "c389d0a1593c61e2d1c5e7071d7fd21d6bc90b6aaf0d933e43a8e1ed6d352f93",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/mobile/mobile-live.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/mobile/mobile-live-preview-ticket.contract.js",
+      "oldDescriptorSHA256": "0b3e0abd96876f36513dd16cf082a795297aab9d673fcf59aa8be3cbb3e1894e",
+      "currentRestoredSHA256": "0b3e0abd96876f36513dd16cf082a795297aab9d673fcf59aa8be3cbb3e1894e",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/mobile/mobile-live-preview-ticket.contract.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/mobile/mobile-live.service.js",
+      "oldDescriptorSHA256": "ada1250079d7919f2c1a1b7d180c39d8fc6ba084df33c7a23f46fb874a82bb59",
+      "currentRestoredSHA256": "ada1250079d7919f2c1a1b7d180c39d8fc6ba084df33c7a23f46fb874a82bb59",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/mobile/mobile-live.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/platform/platform-operators.controller.js",
+      "oldDescriptorSHA256": "b67d69f35ede7b765522d7ab1d3ddeab33a161fae7fa1a7d8a5e22e25fadce5b",
+      "currentRestoredSHA256": "b67d69f35ede7b765522d7ab1d3ddeab33a161fae7fa1a7d8a5e22e25fadce5b",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/platform/platform-operators.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/platform/platform-operators.dto.js",
+      "oldDescriptorSHA256": "54fa066506b915793d2eeaabe341efb726a2cf32e40369c0d40b7ea5e9038855",
+      "currentRestoredSHA256": "54fa066506b915793d2eeaabe341efb726a2cf32e40369c0d40b7ea5e9038855",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/platform/platform-operators.dto.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/platform/platform-operators.service.js",
+      "oldDescriptorSHA256": "ec16a164d64fe0d512c7f5e6eaa504516d6fcb0c1ebd504e70facb6a55cd3398",
+      "currentRestoredSHA256": "ec16a164d64fe0d512c7f5e6eaa504516d6fcb0c1ebd504e70facb6a55cd3398",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/platform/platform-operators.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/platform/platform-tenants.service.js",
+      "oldDescriptorSHA256": "29ccd0867398f65425f8e2ed853fb9ba6d90972f98a3a163d4198b1585dec301",
+      "currentRestoredSHA256": "29ccd0867398f65425f8e2ed853fb9ba6d90972f98a3a163d4198b1585dec301",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/platform/platform-tenants.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/platform/platform-tenants.controller.js",
+      "oldDescriptorSHA256": "ac5853e8455bcdf8cab7fbe0a5b0b0ed2c97a4bef11cebc56b4eb0a01e9e86dd",
+      "currentRestoredSHA256": "ac5853e8455bcdf8cab7fbe0a5b0b0ed2c97a4bef11cebc56b4eb0a01e9e86dd",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/platform/platform-tenants.controller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/api/platform/platform-tenants.dto.js",
+      "oldDescriptorSHA256": "c1af9d37a1ebd564562439f34425e2918487d57637f197bcf736a5db7cd6337a",
+      "currentRestoredSHA256": "c1af9d37a1ebd564562439f34425e2918487d57637f197bcf736a5db7cd6337a",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/api/platform/platform-tenants.dto.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/health/gateway-health.module.js",
+      "oldDescriptorSHA256": "1c1e1950d2936f29d9714ad05dc4025f734bd2106cd3faaf955546bd0810ed7c",
+      "currentRestoredSHA256": "1c1e1950d2936f29d9714ad05dc4025f734bd2106cd3faaf955546bd0810ed7c",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/health/gateway-health.module.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/legal-acceptance.guard.js",
+      "oldDescriptorSHA256": "79427660b6477e5678c3659d2e4578e67ec2d18f85a8f9884176aef5857f86a6",
+      "currentRestoredSHA256": "79427660b6477e5678c3659d2e4578e67ec2d18f85a8f9884176aef5857f86a6",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/legal-acceptance.guard.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/security-audit.interceptor.js",
+      "oldDescriptorSHA256": "7a7a2eda8620214300b308b8e6e11070ce169549fe23edad922bd41387816d4d",
+      "currentRestoredSHA256": "7a7a2eda8620214300b308b8e6e11070ce169549fe23edad922bd41387816d4d",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/security-audit.interceptor.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/i18n/request-language.resolver.js",
+      "oldDescriptorSHA256": "2420dedb43cb1c5ebf7710e6c07a6e15b0a9c6528af3f4f200471913179c8c2d",
+      "currentRestoredSHA256": "2420dedb43cb1c5ebf7710e6c07a6e15b0a9c6528af3f4f200471913179c8c2d",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/i18n/request-language.resolver.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/request-tracing.interceptor.js",
+      "oldDescriptorSHA256": "cce4903ae7776ca65822fa57bbdc6b000d3f05be1815e33b9bf5a830aec76938",
+      "currentRestoredSHA256": "cce4903ae7776ca65822fa57bbdc6b000d3f05be1815e33b9bf5a830aec76938",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/request-tracing.interceptor.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/metrics-endpoint.js",
+      "oldDescriptorSHA256": "14745a195c5dfa07da29fd7eb87c6c25b2973d7b9aeb4059796dd04c4be3c949",
+      "currentRestoredSHA256": "14745a195c5dfa07da29fd7eb87c6c25b2973d7b9aeb4059796dd04c4be3c949",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/metrics-endpoint.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/auth/tenant-state-ws-gate.js",
+      "oldDescriptorSHA256": "70bb83fdba31476f7335a226fec660aa71cd546f86443dd2a963f490fb2152cb",
+      "currentRestoredSHA256": "70bb83fdba31476f7335a226fec660aa71cd546f86443dd2a963f490fb2152cb",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/auth/tenant-state-ws-gate.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/rate-limit.middleware.js",
+      "oldDescriptorSHA256": "0af03342a651c00fb6cc601d02e4123ab746e9c34ee5ea2f41429ec7538c0d6b",
+      "currentRestoredSHA256": "0af03342a651c00fb6cc601d02e4123ab746e9c34ee5ea2f41429ec7538c0d6b",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/rate-limit.middleware.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/rate-limit.service.js",
+      "oldDescriptorSHA256": "dbddd6ae8f59f42274e9d1196d2e527af6282f362a805a44e28d9e01845a338b",
+      "currentRestoredSHA256": "dbddd6ae8f59f42274e9d1196d2e527af6282f362a805a44e28d9e01845a338b",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/rate-limit.service.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "services/api-gateway/dist/common/sdp-body-parser.js",
+      "oldDescriptorSHA256": "d4e92d63b4edfa2b7b0304f1f00994261d179700ac45e39736c2bd88482896dc",
+      "currentRestoredSHA256": "d4e92d63b4edfa2b7b0304f1f00994261d179700ac45e39736c2bd88482896dc",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/gateway/common/sdp-body-parser.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/ai-wakeup-v1.js",
+      "oldDescriptorSHA256": "b8a1c8b39d3a1df2a5baeccd450b262dce251f3528c4de9be841b558f8de676c",
+      "currentRestoredSHA256": "b8a1c8b39d3a1df2a5baeccd450b262dce251f3528c4de9be841b558f8de676c",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/ai-wakeup-v1.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/index.js",
+      "oldDescriptorSHA256": "8c858b5ced9d129efb64d18ae6c0bff9d08a20e2a6aba977367ca0b79329a4fb",
+      "currentRestoredSHA256": "8c858b5ced9d129efb64d18ae6c0bff9d08a20e2a6aba977367ca0b79329a4fb",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/index.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/tenant-context.js",
+      "oldDescriptorSHA256": "2b12f07dd0debed9718cc218e7df4f16cb3668e60b361908ef78a1a79f78645c",
+      "currentRestoredSHA256": "2b12f07dd0debed9718cc218e7df4f16cb3668e60b361908ef78a1a79f78645c",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/tenant-context.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/rpc-envelope.js",
+      "oldDescriptorSHA256": "76420339926c0b65ccb1eba8864478c0f0b4ee1fc7fa93bcb6970bdd40ec9ffe",
+      "currentRestoredSHA256": "76420339926c0b65ccb1eba8864478c0f0b4ee1fc7fa93bcb6970bdd40ec9ffe",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/rpc-envelope.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/contract-error.js",
+      "oldDescriptorSHA256": "f970379045499fdedbc90cd0ebfe0e88a1809926cae4a2aa38c0f1fab5bc5520",
+      "currentRestoredSHA256": "f970379045499fdedbc90cd0ebfe0e88a1809926cae4a2aa38c0f1fab5bc5520",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/contract-error.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/api-gateway-commands.js",
+      "oldDescriptorSHA256": "30d2715b166321b91d3f24426e5adad412dba7a2c45e7d06e60c5f7f40a92c02",
+      "currentRestoredSHA256": "30d2715b166321b91d3f24426e5adad412dba7a2c45e7d06e60c5f7f40a92c02",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/api-gateway-commands.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/ai-scope-v1.js",
+      "oldDescriptorSHA256": "4603c36c2e7ec97c6bac9b45b942f979743cbbee49dd3e3d182a4950ce6e41d0",
+      "currentRestoredSHA256": "4603c36c2e7ec97c6bac9b45b942f979743cbbee49dd3e3d182a4950ce6e41d0",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/ai-scope-v1.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/generated/internal-command-catalog.js",
+      "oldDescriptorSHA256": "673ca2ab005e81db2c951ba2fa5ba02be091b69784fa7f41e2656ada5d104bc6",
+      "currentRestoredSHA256": "673ca2ab005e81db2c951ba2fa5ba02be091b69784fa7f41e2656ada5d104bc6",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/generated/internal-command-catalog.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/private-media.js",
+      "oldDescriptorSHA256": "4df0d8b56223bc54ad5f081aee49f69ebea0f50712fbb731c72516aa2c2fd672",
+      "currentRestoredSHA256": "4df0d8b56223bc54ad5f081aee49f69ebea0f50712fbb731c72516aa2c2fd672",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/private-media.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/mobile-v1.js",
+      "oldDescriptorSHA256": "5dd4372b473ffcb25d17cd2ce08196f53a5fbf632afd3aaf8a9f47c741724e11",
+      "currentRestoredSHA256": "5dd4372b473ffcb25d17cd2ce08196f53a5fbf632afd3aaf8a9f47c741724e11",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/mobile-v1.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/device-identity-commands.js",
+      "oldDescriptorSHA256": "1c5964a04db20c59dfb55b5453f0f18dda0ec21c9529ebecea4a3625997efb95",
+      "currentRestoredSHA256": "1c5964a04db20c59dfb55b5453f0f18dda0ec21c9529ebecea4a3625997efb95",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/device-identity-commands.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/iam-commands.js",
+      "oldDescriptorSHA256": "12591758888b0b062136cdb86896a6377b9b0f593fef6c582b179114246a2a6b",
+      "currentRestoredSHA256": "12591758888b0b062136cdb86896a6377b9b0f593fef6c582b179114246a2a6b",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/iam-commands.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/tenancy-commands.js",
+      "oldDescriptorSHA256": "7d4d554ba4f745a03c3230f869572630e052a366a52e7447fd006fb87d225568",
+      "currentRestoredSHA256": "7d4d554ba4f745a03c3230f869572630e052a366a52e7447fd006fb87d225568",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/tenancy-commands.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/health/index.js",
+      "oldDescriptorSHA256": "4791dae8612747860845c8936f743353ae4daf37bc7f5663ed2136f284ccf38a",
+      "currentRestoredSHA256": "4791dae8612747860845c8936f743353ae4daf37bc7f5663ed2136f284ccf38a",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/health/index.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/health/health-contract.js",
+      "oldDescriptorSHA256": "15de4fa2cf1b295dc4328bee34431993e478299f48cd089b62cb6325eda187e3",
+      "currentRestoredSHA256": "15de4fa2cf1b295dc4328bee34431993e478299f48cd089b62cb6325eda187e3",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/health/health-contract.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/observability-boundary.js",
+      "oldDescriptorSHA256": "49d7f87882d3a4da90d01f9791c216cb75190af840a3286dc0886ec83a3293d8",
+      "currentRestoredSHA256": "49d7f87882d3a4da90d01f9791c216cb75190af840a3286dc0886ec83a3293d8",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/observability-boundary.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/operations-ledger-commands.js",
+      "oldDescriptorSHA256": "6e09881de3ffbba5344f543a1a17a8fbf36faa1ac3fa41fef2769e38b4f2e9a9",
+      "currentRestoredSHA256": "6e09881de3ffbba5344f543a1a17a8fbf36faa1ac3fa41fef2769e38b4f2e9a9",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/operations-ledger-commands.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/live-readiness.js",
+      "oldDescriptorSHA256": "65d877342c5883d428eb02761b836016809b50565983b54fd944d45ef760c490",
+      "currentRestoredSHA256": "65d877342c5883d428eb02761b836016809b50565983b54fd944d45ef760c490",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/live-readiness.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/mobile-v1-p0.js",
+      "oldDescriptorSHA256": "0b1412afcd612c2dea2ed8e0d0477e80cfcbf534ba71683d2109bdcbc8c9f6da",
+      "currentRestoredSHA256": "0b1412afcd612c2dea2ed8e0d0477e80cfcbf534ba71683d2109bdcbc8c9f6da",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/mobile-v1-p0.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/media-endpoints-v3.js",
+      "oldDescriptorSHA256": "64d20c6469b59c0b47a0147b8cc39f0ff03436f125af2cc186cc2ffc228018a5",
+      "currentRestoredSHA256": "64d20c6469b59c0b47a0147b8cc39f0ff03436f125af2cc186cc2ffc228018a5",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/media-endpoints-v3.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/customer-stabilization-v1-3.js",
+      "oldDescriptorSHA256": "5025bba99910a509241fac8cc137c8415851f993b418184ed8a04b6f75b3abb6",
+      "currentRestoredSHA256": "5025bba99910a509241fac8cc137c8415851f993b418184ed8a04b6f75b3abb6",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/customer-stabilization-v1-3.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/billing-entitlements.js",
+      "oldDescriptorSHA256": "e7dff8712ca09dadcefdf3972ea16f09a46629095238c134dc62e1902d86a84c",
+      "currentRestoredSHA256": "e7dff8712ca09dadcefdf3972ea16f09a46629095238c134dc62e1902d86a84c",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/billing-entitlements.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/billing-commands.js",
+      "oldDescriptorSHA256": "5d3560cb5550c979d28147ceca19e4f89804a5062cac1c2c3a30e32c5224b4e3",
+      "currentRestoredSHA256": "5d3560cb5550c979d28147ceca19e4f89804a5062cac1c2c3a30e32c5224b4e3",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/billing-commands.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/measurement-v2-commands.js",
+      "oldDescriptorSHA256": "153d8a907709135fa8bb5e9beaff10418959cf41256789b264814704cdfaf7aa",
+      "currentRestoredSHA256": "153d8a907709135fa8bb5e9beaff10418959cf41256789b264814704cdfaf7aa",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/measurement-v2-commands.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/operator-facts.js",
+      "oldDescriptorSHA256": "7013b45c38f36adda86b64be333f64151629ba829b1849b3beac8d719529b80d",
+      "currentRestoredSHA256": "7013b45c38f36adda86b64be333f64151629ba829b1849b3beac8d719529b80d",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/operator-facts.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/ai-assignment-resolution-v1.js",
+      "oldDescriptorSHA256": "883f2fb3420d0ffa745a89a79e85f657ee4d064ff1dff09f5c657924f76f93b0",
+      "currentRestoredSHA256": "883f2fb3420d0ffa745a89a79e85f657ee4d064ff1dff09f5c657924f76f93b0",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/ai-assignment-resolution-v1.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/report-owner-summary.js",
+      "oldDescriptorSHA256": "223eb63d5e4c5d123633e3dc886b9121f103ec47617216c948b0d788304967a0",
+      "currentRestoredSHA256": "223eb63d5e4c5d123633e3dc886b9121f103ec47617216c948b0d788304967a0",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/report-owner-summary.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/report-artifact-access.js",
+      "oldDescriptorSHA256": "595d5ceff8fa2520d70d737d58f773cc08c926fbb19fe4dac42b60e88a7e0e89",
+      "currentRestoredSHA256": "595d5ceff8fa2520d70d737d58f773cc08c926fbb19fe4dac42b60e88a7e0e89",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/report-artifact-access.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/direct-feed-ticket.js",
+      "oldDescriptorSHA256": "a2ad16ea7ecb5bb8bb4c7c0898054b74b8d18204af525d58f0c3faf4d0c9f586",
+      "currentRestoredSHA256": "a2ad16ea7ecb5bb8bb4c7c0898054b74b8d18204af525d58f0c3faf4d0c9f586",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/direct-feed-ticket.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/contracts/dist/forensics-assignment-validation-v1.js",
+      "oldDescriptorSHA256": "7fbcb0ee627d8abe7e13380ea58a6925643ae1d8c7da8aec41c92fb984599aef",
+      "currentRestoredSHA256": "7fbcb0ee627d8abe7e13380ea58a6925643ae1d8c7da8aec41c92fb984599aef",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/contracts/forensics-assignment-validation-v1.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/measurement-v2.js",
+      "oldDescriptorSHA256": "7ce7f5cc4233f55ded652f4dc777cfd69864d98585e0bff22a5112269af19e7b",
+      "currentRestoredSHA256": "7ce7f5cc4233f55ded652f4dc777cfd69864d98585e0bff22a5112269af19e7b",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/measurement-v2.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/camera-calibration.js",
+      "oldDescriptorSHA256": "7f303a27c4da1dfc8b1f14f07396b336084d44406bdb5c79617a3b54afcdeaec",
+      "currentRestoredSHA256": "7f303a27c4da1dfc8b1f14f07396b336084d44406bdb5c79617a3b54afcdeaec",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/camera-calibration.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/config/secret-env.js",
+      "oldDescriptorSHA256": "5f8ae5ed40e01922338d498720e1fa1bed79367f7660d92ba56933d42d7cf412",
+      "currentRestoredSHA256": "5f8ae5ed40e01922338d498720e1fa1bed79367f7660d92ba56933d42d7cf412",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/config/secret-env.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/timezone.js",
+      "oldDescriptorSHA256": "b9d1b4b3a795b9eed89e15358525359c06917aa4e45dc794d21a10657a95533c",
+      "currentRestoredSHA256": "b9d1b4b3a795b9eed89e15358525359c06917aa4e45dc794d21a10657a95533c",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/timezone.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/ai-rule-measurements.js",
+      "oldDescriptorSHA256": "ccfefbaa017dc3ab00694881fd3cc54a17c3f9cd67601c7a6c282e87fce1bb4c",
+      "currentRestoredSHA256": "ccfefbaa017dc3ab00694881fd3cc54a17c3f9cd67601c7a6c282e87fce1bb4c",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/ai-rule-measurements.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/ai-rule-criteria.js",
+      "oldDescriptorSHA256": "abc3e3db1cc292ee0637d8e961c5e65f57a531b7efc9e509c42edc0216200754",
+      "currentRestoredSHA256": "abc3e3db1cc292ee0637d8e961c5e65f57a531b7efc9e509c42edc0216200754",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/ai-rule-criteria.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/enums.js",
+      "oldDescriptorSHA256": "b9ffb1d11297dd6a7ec67ac50eeb267c7fcbea5cea54fcac7ac3f15407d6f099",
+      "currentRestoredSHA256": "b9ffb1d11297dd6a7ec67ac50eeb267c7fcbea5cea54fcac7ac3f15407d6f099",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/enums.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/measurement-v2-flags.js",
+      "oldDescriptorSHA256": "a7fbb29b76a7f8b2b250ea00f6f25cf29420c8f36f315145da8ebeb3fda8f875",
+      "currentRestoredSHA256": "a7fbb29b76a7f8b2b250ea00f6f25cf29420c8f36f315145da8ebeb3fda8f875",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/measurement-v2-flags.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/i18n.js",
+      "oldDescriptorSHA256": "064d3c1fd23d238e86a82ed9c079cdd91c840916be5870435c406186cc70f93d",
+      "currentRestoredSHA256": "064d3c1fd23d238e86a82ed9c079cdd91c840916be5870435c406186cc70f93d",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/i18n.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/alert-type.js",
+      "oldDescriptorSHA256": "964bc5cb141990df2212b6570331714f0a190e33a78d62a7b4c93e901fe6d4c6",
+      "currentRestoredSHA256": "964bc5cb141990df2212b6570331714f0a190e33a78d62a7b4c93e901fe6d4c6",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/alert-type.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/ids.js",
+      "oldDescriptorSHA256": "692d69a2d8e0ff578ede8d26d9dde9de0d0135458933f694fe73d4fb80bed9f8",
+      "currentRestoredSHA256": "692d69a2d8e0ff578ede8d26d9dde9de0d0135458933f694fe73d4fb80bed9f8",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/ids.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/delivery-outbox.js",
+      "oldDescriptorSHA256": "6769514bc359baf875c494a50ee54a9e1501885d60d3a55a772f63805d597f84",
+      "currentRestoredSHA256": "6769514bc359baf875c494a50ee54a9e1501885d60d3a55a772f63805d597f84",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/delivery-outbox.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/report-owner-scope.js",
+      "oldDescriptorSHA256": "a07ce9549ee8e28ec92d033714d9a4b278e566e624f201e03f147beea47b9a08",
+      "currentRestoredSHA256": "a07ce9549ee8e28ec92d033714d9a4b278e566e624f201e03f147beea47b9a08",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/report-owner-scope.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/adaptive-poller.js",
+      "oldDescriptorSHA256": "d5649ff43149e24be740f12651e6386c9b9783797b519a6d6b9ee1526200d006",
+      "currentRestoredSHA256": "d5649ff43149e24be740f12651e6386c9b9783797b519a6d6b9ee1526200d006",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/adaptive-poller.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/delivery-outbox-hash.js",
+      "oldDescriptorSHA256": "3220dbfeebbb1b858d536625a81ebb8354cf5f1a7b5446cdb17808047ee56c2c",
+      "currentRestoredSHA256": "3220dbfeebbb1b858d536625a81ebb8354cf5f1a7b5446cdb17808047ee56c2c",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/delivery-outbox-hash.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/notification-recipient.js",
+      "oldDescriptorSHA256": "09132dd5dd95b6651b1809b3de40ef01d5b75dd697a770513c1a780d08094c0f",
+      "currentRestoredSHA256": "09132dd5dd95b6651b1809b3de40ef01d5b75dd697a770513c1a780d08094c0f",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/notification-recipient.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/plate-text.js",
+      "oldDescriptorSHA256": "d0c6009ca3ac8bc536e44607a3c2b0249c76b653fc4280de231644a292c99a16",
+      "currentRestoredSHA256": "d0c6009ca3ac8bc536e44607a3c2b0249c76b653fc4280de231644a292c99a16",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/plate-text.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/tenant-workspace-catalog.js",
+      "oldDescriptorSHA256": "48abb540fd1e5ffd4b83f9a0a0878443204ea054f62c8692e081efa9ca860130",
+      "currentRestoredSHA256": "48abb540fd1e5ffd4b83f9a0a0878443204ea054f62c8692e081efa9ca860130",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/tenant-workspace-catalog.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/config/timeline.js",
+      "oldDescriptorSHA256": "e26e0b56d9f91c5067a297571c5b06878caaae3aa7b9b54d035358254c9ae559",
+      "currentRestoredSHA256": "e26e0b56d9f91c5067a297571c5b06878caaae3aa7b9b54d035358254c9ae559",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/config/timeline.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/alert-type-scope.js",
+      "oldDescriptorSHA256": "549c8d4aed799923606406fd0122525855ee18312e1e072627c31b21d3735825",
+      "currentRestoredSHA256": "549c8d4aed799923606406fd0122525855ee18312e1e072627c31b21d3735825",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/alert-type-scope.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/index.js",
+      "oldDescriptorSHA256": "1c5075a10e2ee006900b99e6cecdfe476f3e3299ff3a5c6d402faf47e7fc8c73",
+      "currentRestoredSHA256": "1c5075a10e2ee006900b99e6cecdfe476f3e3299ff3a5c6d402faf47e7fc8c73",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/index.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/schemas/alert.js",
+      "oldDescriptorSHA256": "e2b04fdbb4e3bef281fb911588beb6b22317527c017961f65171a21cc203f04f",
+      "currentRestoredSHA256": "e2b04fdbb4e3bef281fb911588beb6b22317527c017961f65171a21cc203f04f",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/schemas/alert.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/types.js",
+      "oldDescriptorSHA256": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+      "currentRestoredSHA256": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/types.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/agent.js",
+      "oldDescriptorSHA256": "bec2723c5157aa9f4edd155acc5ad9223bdc0baf9bc902f51dc8892213d636bd",
+      "currentRestoredSHA256": "bec2723c5157aa9f4edd155acc5ad9223bdc0baf9bc902f51dc8892213d636bd",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/agent.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/camera.js",
+      "oldDescriptorSHA256": "c6c7f61e0db06848703dfacc4819b04a4c8e593c7178e4485c515425b9d1c75f",
+      "currentRestoredSHA256": "c6c7f61e0db06848703dfacc4819b04a4c8e593c7178e4485c515425b9d1c75f",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/camera.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/recording.js",
+      "oldDescriptorSHA256": "84515c8f3dd5a326832e36ab67d4b60d98defba0ac0dbce55f602e1cac020c2c",
+      "currentRestoredSHA256": "84515c8f3dd5a326832e36ab67d4b60d98defba0ac0dbce55f602e1cac020c2c",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/recording.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/alert.js",
+      "oldDescriptorSHA256": "3f226c6891608ff9f5da8da30d945fddb62bb0b20c906eafdf0c4fc0c434c2b1",
+      "currentRestoredSHA256": "3f226c6891608ff9f5da8da30d945fddb62bb0b20c906eafdf0c4fc0c434c2b1",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/alert.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/site.js",
+      "oldDescriptorSHA256": "696591751bb3f12e6a05ffc0f7f5b37bddb87eca2552836b33eb93196a61890c",
+      "currentRestoredSHA256": "696591751bb3f12e6a05ffc0f7f5b37bddb87eca2552836b33eb93196a61890c",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/site.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/heartbeat.js",
+      "oldDescriptorSHA256": "ebcd970ff30642e4b072461c6d2d79b5fedd7b579f2026a3f35882a7add89571",
+      "currentRestoredSHA256": "ebcd970ff30642e4b072461c6d2d79b5fedd7b579f2026a3f35882a7add89571",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/heartbeat.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/livestate.js",
+      "oldDescriptorSHA256": "01d05753d39b55f9baa6e79e8ab2605fc3a2c7c766b6c8560492c773bab2908e",
+      "currentRestoredSHA256": "01d05753d39b55f9baa6e79e8ab2605fc3a2c7c766b6c8560492c773bab2908e",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/livestate.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/pagination.js",
+      "oldDescriptorSHA256": "a0a696c9b209f7cae0f5a7cf4a81bda9a81ba352917bbfef55c702aa576cb5ba",
+      "currentRestoredSHA256": "a0a696c9b209f7cae0f5a7cf4a81bda9a81ba352917bbfef55c702aa576cb5ba",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/pagination.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/dashboard.js",
+      "oldDescriptorSHA256": "5704dee41d066994c5e146c4675a7af6619eff11e0b9367428e42d2b86090a70",
+      "currentRestoredSHA256": "5704dee41d066994c5e146c4675a7af6619eff11e0b9367428e42d2b86090a70",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/dashboard.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/config/dashboard.js",
+      "oldDescriptorSHA256": "3c775f2cedf09c3a7d7dbb273bfadf219d26f0bf37b52d1336fccfd1dfb17892",
+      "currentRestoredSHA256": "3c775f2cedf09c3a7d7dbb273bfadf219d26f0bf37b52d1336fccfd1dfb17892",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/config/dashboard.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/zone.js",
+      "oldDescriptorSHA256": "6338134a978d0722e3e46fb3d27cf866aba22655dee50d28e5560ef4c30ec0d6",
+      "currentRestoredSHA256": "6338134a978d0722e3e46fb3d27cf866aba22655dee50d28e5560ef4c30ec0d6",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/zone.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/config/service-mongo.js",
+      "oldDescriptorSHA256": "093af5f73bc2241702257b03235958fff89f692928a0cba7e9160a8899adf0a2",
+      "currentRestoredSHA256": "093af5f73bc2241702257b03235958fff89f692928a0cba7e9160a8899adf0a2",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/config/service-mongo.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/history.js",
+      "oldDescriptorSHA256": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+      "currentRestoredSHA256": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/history.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/permission-catalog.js",
+      "oldDescriptorSHA256": "37d40ca6f72460f475f6a4827e4f4f0cf94b0882a83ee486555e9b7f5f96fd73",
+      "currentRestoredSHA256": "37d40ca6f72460f475f6a4827e4f4f0cf94b0882a83ee486555e9b7f5f96fd73",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/permission-catalog.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/operations-ledger.js",
+      "oldDescriptorSHA256": "770c94f50043c1ef3e863624727dd3acca1a89f49f64bebeaf98e2faa3c1cd1e",
+      "currentRestoredSHA256": "770c94f50043c1ef3e863624727dd3acca1a89f49f64bebeaf98e2faa3c1cd1e",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/operations-ledger.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/report-run-context.js",
+      "oldDescriptorSHA256": "4f4c745a2b8a33e8865382b63944b1145c4eec4a51ed85bd67b20f32857f81d3",
+      "currentRestoredSHA256": "4f4c745a2b8a33e8865382b63944b1145c4eec4a51ed85bd67b20f32857f81d3",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/report-run-context.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/report-contract.js",
+      "oldDescriptorSHA256": "c1552a57ede83f8785a3a04b883c2bd77e15c0f5de9897f6b86b49f8ebb32318",
+      "currentRestoredSHA256": "c1552a57ede83f8785a3a04b883c2bd77e15c0f5de9897f6b86b49f8ebb32318",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/report-contract.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/tenant-catalog-projection.js",
+      "oldDescriptorSHA256": "38d1cce3c9e142963b4e65c3d9094452176d4c5dad1e5ae5cd92344d2431661d",
+      "currentRestoredSHA256": "38d1cce3c9e142963b4e65c3d9094452176d4c5dad1e5ae5cd92344d2431661d",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/tenant-catalog-projection.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/integration-providers.js",
+      "oldDescriptorSHA256": "1fdbee6ad3556014cef12a36049d68992299fba1e72ee36fae0463fdcfeee4a8",
+      "currentRestoredSHA256": "1fdbee6ad3556014cef12a36049d68992299fba1e72ee36fae0463fdcfeee4a8",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/integration-providers.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/domain/redis-publisher.js",
+      "oldDescriptorSHA256": "d16cc428e13ead8e5b8c2dd6529bf29ae7f3334ae8616b4d3165a0299db8d82d",
+      "currentRestoredSHA256": "d16cc428e13ead8e5b8c2dd6529bf29ae7f3334ae8616b4d3165a0299db8d82d",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/domain/redis-publisher.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/shared/dist/ws/socket-expiry.js",
+      "oldDescriptorSHA256": "ab8eafc4df48398707acecc28f162af535b83d772e5ba075b31c829b1577cef2",
+      "currentRestoredSHA256": "ab8eafc4df48398707acecc28f162af535b83d772e5ba075b31c829b1577cef2",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/shared/ws/socket-expiry.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/internal-rpc/dist/index.js",
+      "oldDescriptorSHA256": "bb1cda4c3ec63339e2bb453da44be68ad50a5b0cc6ff78566926283c382acedf",
+      "currentRestoredSHA256": "bb1cda4c3ec63339e2bb453da44be68ad50a5b0cc6ff78566926283c382acedf",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/internal-rpc/index.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/internal-rpc/dist/types.js",
+      "oldDescriptorSHA256": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+      "currentRestoredSHA256": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/internal-rpc/types.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/internal-rpc/dist/errors.js",
+      "oldDescriptorSHA256": "9c8e6fbd43e7a4bbb435327406f26e33f4a007d53ef9d78ed8c2c4a82d632f48",
+      "currentRestoredSHA256": "9c8e6fbd43e7a4bbb435327406f26e33f4a007d53ef9d78ed8c2c4a82d632f48",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/internal-rpc/errors.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/internal-rpc/dist/circuit-breaker.js",
+      "oldDescriptorSHA256": "288452d80a9382cffc758aab4b767f71c4fb1312156ce83e549dd5c94b61edd8",
+      "currentRestoredSHA256": "288452d80a9382cffc758aab4b767f71c4fb1312156ce83e549dd5c94b61edd8",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/internal-rpc/circuit-breaker.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    },
+    {
+      "file": "libs/internal-rpc/dist/execute.js",
+      "oldDescriptorSHA256": "17c8e5777686aa28537d78cdbd935fa784a9157f543e327639794e566414b55e",
+      "currentRestoredSHA256": "17c8e5777686aa28537d78cdbd935fa784a9157f543e327639794e566414b55e",
+      "extractedPath": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/internal-rpc/execute.js",
+      "imageSHA256": null,
+      "imageBindingPending": true
+    }
+  ],
+  "consumedCompiledCounts": [
+    {
+      "key": "gateway",
+      "count": 193
+    },
+    {
+      "key": "contracts",
+      "count": 30
+    },
+    {
+      "key": "shared",
+      "count": 44
+    },
+    {
+      "key": "internal-rpc",
+      "count": 5
+    }
+  ],
+  "requiredActualEvidence": [
+    "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/extraction-receipt.json",
+    "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/compiled-image-inventory.json",
+    "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03/restored-versus-image-delta.json"
+  ],
+  "recipe": [
+    "Verify successful signed-image extraction, exact request/image/native source/security pins, zero starts/pulls/local writes and exact owned cleanup.",
+    "Review full added/removed/changed compiled inventory including all four library/Gateway trees and package metadata; do not infer all deltas from the DTO component.",
+    "Preserve original freeze/descriptor. Build one derivative admission with explicit old-to-image rows for all affected consumed pins; reject missing/extra/unreviewed differences and keep unchanged owners/web/security/custody/checkpoint pins.",
+    "Existing hardcoded PRIMARY imports and path-based hash admission require a separately reviewed exact root-owned external-byte binding seam before launch. This recipe supplies no source/dist writes or permissive resolver.",
+    "Apply only independently admitted exact helper source deltas; primary DTO is already source-updated, so historical six-source before hashes must not be blindly applied.",
+    "Launch only one new immutable root C05 successor prefix with C06_C07_ATTACH=approved after fresh exclusive lease/process/RAM/custody guards; execute genuine C03/C05/C06/C07 main and qualified separate cold checks before acceptance."
+  ],
+  "observedRuntimeChecks": [
+    "C06 uses genuine admin/viewer/foreign sessions and native permission/private-owner reads/denials after C03 and C05 bodies.",
+    "C07 holds actual native acknowledgement, observes durable Alert and processing claim before five-second RPC timeout, abruptly kills exact LPR child, restarts same DB/port and replays same authenticated principal/key/body.",
+    "C07 requires natural >=30000ms stale-claim recovery, exact one action/Alert/each outbox, actual IAM camera cursor/native projection and unchanged frozen report rows/PDFs."
+  ],
+  "blockers": [
+    "Actual extract03 compiled inventory and full delta absent; image hashes intentionally null.",
+    "No existing external compiled-root option in native Gateway load()/ai-sync runtime.product() or reviewed admission filesystem hash checks.",
+    "Existing C06 attachment explicitly claims no C06 independent cold; existing separate C05 cold is insufficient for the requested C06 same-owner/private-proxy cold path. C07 main proof is not a separate cold proof."
+  ],
+  "effects": {
+    "DockerCalls": 0,
+    "cloudCalls": 0,
+    "builds": 0,
+    "primarySourceWrites": 0,
+    "primaryDistWrites": 0,
+    "ownerProcesses": 0,
+    "authFlows": 0,
+    "runtimeLaunches": 0
+  },
+  "acceptance": {
+    "C06": false,
+    "C07": false,
+    "C05": false,
+    "familyAccepted": false
+  }
+}

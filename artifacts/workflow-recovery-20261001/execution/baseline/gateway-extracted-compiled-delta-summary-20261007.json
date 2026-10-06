@@ -1,0 +1,45 @@
+{
+  "kind": "signed-Gateway-extracted-compiled-delta-summary",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:e6751a73b3a8576fcc36d992448d097cdd1c031bdda710061387d276886aca1f",
+  "imageFiles": 375,
+  "changed": 4,
+  "removed": 88,
+  "added": 0,
+  "changedFiles": [
+    {
+      "path": "gateway/dto/lpr.dto.js",
+      "kind": "changed",
+      "beforeSHA256": "37880cf5aeff4eb88b4fa6eb4c2ca95bf7825a7d6fd81cc87d929481aa265f3c",
+      "imageSHA256": "0084bf9f4ddf56c7589735afabc7e0caad00806d39ea22bcb3a77a3d762a9995"
+    },
+    {
+      "path": "gateway/i18n/ar/common.json",
+      "kind": "changed",
+      "beforeSHA256": "db07159f909bb3f717a2fe4e34fbba531b544e2f34763d5e64e445a901f07822",
+      "imageSHA256": "fecab8cba2ecde690bd70f81db9e05f6d03d62c5b9cc6c177d442925f1848037"
+    },
+    {
+      "path": "gateway/i18n/en/common.json",
+      "kind": "changed",
+      "beforeSHA256": "793d5112d63c9dc1e55303889e7a9c856c03526ff605340516ebfa714d3185e4",
+      "imageSHA256": "09fa32708aa416cfea81b39a4bdf09edcd49936c6c9c19091bfbdcdf24138a4c"
+    },
+    {
+      "path": "gateway/tsconfig.build.tsbuildinfo",
+      "kind": "changed",
+      "beforeSHA256": "cae34b400523ef5fc5186f6c0f68740007acabe08e9145fd39650ac5f50e9539",
+      "imageSHA256": "311bc8bc03af23002f0c1b1d994b2136f43baeea6ac422da6862114b2f55582a"
+    }
+  ],
+  "removedDeclarations": 87,
+  "removedOther": [
+    {
+      "path": "shared/config/secret-env.spec.js",
+      "kind": "removed",
+      "beforeSHA256": "99fdbb591b60aed89bfcabdb580e6f7009fa0c271b030367848b56738627e986",
+      "imageSHA256": null
+    }
+  ],
+  "localDistWrites": 0,
+  "runtimeAcceptancePending": true
+}

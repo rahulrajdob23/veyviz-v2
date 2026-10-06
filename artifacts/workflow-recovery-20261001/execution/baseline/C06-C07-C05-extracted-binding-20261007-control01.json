@@ -1,0 +1,35 @@
+{
+  "kind": "C06-C07-C05-actual-extracted-DTO-binding-component-control",
+  "passed": true,
+  "requestSHA256": "4366f94f286f43627176e4b3524d6951d2824bdfdaaac9dde4049df0929eaa0d",
+  "adapterSHA256": "b3f5da4c714d7f31b1959f1fbd99ec192cf7a01e7e47977e975bbc28d8e18697",
+  "binding": {
+    "physicalFilename": "E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway\\dist\\dto\\lpr.dto.js",
+    "imageFilename": "C:\\secure\\acceptance-gateway-e675-compiled-20261007-extract03\\gateway\\dto\\lpr.dto.js",
+    "physicalSHA256": "37880cf5aeff4eb88b4fa6eb4c2ca95bf7825a7d6fd81cc87d929481aa265f3c",
+    "executedSHA256": "0084bf9f4ddf56c7589735afabc7e0caad00806d39ea22bcb3a77a3d762a9995",
+    "nativeSource": {
+      "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/services/api-gateway/src/dto/lpr.dto.ts",
+      "sha256": "063a1f11273e1339370cb9ccf6c7b97480d0c13261a1cb4c84a7564e1bc48942"
+    },
+    "nativeSourceCommit": "c0724751e5d71525a975236b94ef3068bd161ffc",
+    "requestSHA256": "4366f94f286f43627176e4b3524d6951d2824bdfdaaac9dde4049df0929eaa0d",
+    "dependencyResolutionUsesOriginalDirname": true,
+    "primaryWrites": 0,
+    "componentOnly": true,
+    "runtimeAdmitted": false
+  },
+  "exactNativeRequireCacheExport": true,
+  "validOpaqueIdRetained": true,
+  "fiveInvalidIdentitiesRefused": true,
+  "legacyPointerRetained": true,
+  "staleRequestPinRefused": true,
+  "preloadedModuleRefused": true,
+  "ownerProcesses": 0,
+  "authFlows": 0,
+  "primaryWrites": 0,
+  "cloudCalls": 0,
+  "DockerCalls": 0,
+  "nativeWorkflowAccepted": false,
+  "runtimeAdmitted": false
+}

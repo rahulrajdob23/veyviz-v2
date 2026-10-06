@@ -1,0 +1,17 @@
+{
+  "kind": "C08-source-contract-control",
+  "executedAt": "2026-10-06T23:02:56.619Z",
+  "contractPassed": true,
+  "negativeRefusals": 14,
+  "sourceControlOnly": true,
+  "collectorSha256": "4a533dfa39f1b246e8e33e408c134b8a3949c09f9f0c5d175206520849fd58b1",
+  "controlSha256": "1b56a5870d70414ec8414673d7cc1628969affb7f2a2bcf86fe6f7c89b2b57e1",
+  "descriptorSha256": "ae555b81e7575cbe690dfb6e07485f5be318c41c0b74924c63f27b91bedbc25e",
+  "ownersStarted": 0,
+  "authFlows": 0,
+  "producerCalls": 0,
+  "ownerWrites": 0,
+  "cloudCalls": 0,
+  "familyAccepted": false,
+  "remaining": "root reviewed exact scope/limits and four native parent producer handoffs; actual repeat/cold/full inverse execution"
+}

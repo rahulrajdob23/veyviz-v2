@@ -1,0 +1,20 @@
+{
+  "kind": "authenticated-native-terminal-metadata",
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "jobs": [
+    {
+      "finishTime": "2026-10-06T23:07:29.035827Z",
+      "id": "161ca9d6-0149-4ba1-8158-e5ba248df211",
+      "status": "SUCCESS"
+    },
+    {
+      "finishTime": "2026-10-06T23:08:20.787652Z",
+      "id": "67780c36-5233-46f3-a808-81093ac3fc5a",
+      "status": "SUCCESS"
+    }
+  ],
+  "proofAdmissionPending": true,
+  "runtimeAuthorized": false,
+  "readAt": "2026-10-06T23:10:57.6696577Z"
+}

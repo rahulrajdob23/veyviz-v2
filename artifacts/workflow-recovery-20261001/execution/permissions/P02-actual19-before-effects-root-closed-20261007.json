@@ -1,0 +1,27 @@
+{
+  "kind": "P02-actual19-before-effects-root-closure",
+  "qualifiedBeforeEffects": true,
+  "familyAccepted": false,
+  "mainSource": {
+    "path": "artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-main04-20261006.cjs",
+    "refusalLine": 10,
+    "predicate": "hostFreeMiB>=1800 before supervision/auth/store work",
+    "sha256": "8a9ec23e84f6111f2ce939f3a86c2aec6623d368bb024637f3e2acf1881df971"
+  },
+  "parentReceipt": {
+    "sha256": "1a53dc8d7489f415aa010e1c4619917ea0395081a248e2060e7eb4fc3c29511e",
+    "path": "artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-19-main.parent.json"
+  },
+  "freeAfterEntryMiB": 1567.2578125,
+  "requestAbsent": true,
+  "stateAbsent": true,
+  "ownersAbsent": true,
+  "retainedCheckpointUnchanged": true,
+  "retainedCheckpointSHA256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+  "signIns": 0,
+  "grants": 0,
+  "businessWrites": 0,
+  "wholeDatabaseEqualityClaimed": false,
+  "blanketExecuteFlagIsNotEvidenceOfEffects": true,
+  "timestamp": "2026-10-06T23:10:42.7094777Z"
+}

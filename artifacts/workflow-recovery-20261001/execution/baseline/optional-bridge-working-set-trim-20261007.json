@@ -1,0 +1,102 @@
+{
+  "kind": "idle-optional-bridge-working-set-trim",
+  "method": "Psapi.EmptyWorkingSet",
+  "documentation": "https://learn.microsoft.com/en-us/windows/win32/api/psapi/nf-psapi-emptyworkingset",
+  "observedAt": "2026-10-06T23:02:14.6440317Z",
+  "beforeHostMiB": 1470.0,
+  "afterHostMiB": 1558.0,
+  "targets": [
+    {
+      "pid": 17580,
+      "createdAt": "2026-10-06T22:55:42.4051280Z",
+      "beforeWorkingMiB": 43.0,
+      "trimmed": true,
+      "error": 0,
+      "processStopped": false
+    },
+    {
+      "pid": 21972,
+      "createdAt": "2026-10-06T22:55:42.4142170Z",
+      "beforeWorkingMiB": 39.0,
+      "trimmed": true,
+      "error": 0,
+      "processStopped": false
+    },
+    {
+      "pid": 21860,
+      "createdAt": "2026-10-06T22:55:42.4586070Z",
+      "beforeWorkingMiB": 4.0,
+      "trimmed": true,
+      "error": 0,
+      "processStopped": false
+    },
+    {
+      "pid": 3740,
+      "createdAt": "2026-10-06T22:55:42.4698310Z",
+      "beforeWorkingMiB": 102.0,
+      "trimmed": true,
+      "error": 0,
+      "processStopped": false
+    },
+    {
+      "pid": 10988,
+      "createdAt": "2026-10-06T22:55:42.4791060Z",
+      "beforeWorkingMiB": 46.0,
+      "trimmed": true,
+      "error": 0,
+      "processStopped": false
+    },
+    {
+      "pid": 34840,
+      "createdAt": "2026-10-06T22:55:42.4831450Z",
+      "beforeWorkingMiB": 81.0,
+      "trimmed": true,
+      "error": 0,
+      "processStopped": false
+    },
+    {
+      "pid": 29968,
+      "createdAt": "2026-10-06T22:55:42.4866070Z",
+      "beforeWorkingMiB": 4.0,
+      "trimmed": true,
+      "error": 0,
+      "processStopped": false
+    },
+    {
+      "pid": 26988,
+      "createdAt": "2026-10-06T22:55:42.5493300Z",
+      "beforeWorkingMiB": 160.0,
+      "trimmed": true,
+      "error": 0,
+      "processStopped": false
+    },
+    {
+      "pid": 16816,
+      "createdAt": "2026-10-06T22:55:42.5566020Z",
+      "beforeWorkingMiB": 81.0,
+      "trimmed": true,
+      "error": 0,
+      "processStopped": false
+    },
+    {
+      "pid": 27268,
+      "createdAt": "2026-10-06T22:55:42.8334540Z",
+      "beforeWorkingMiB": 108.0,
+      "trimmed": true,
+      "error": 0,
+      "processStopped": false
+    },
+    {
+      "pid": 23312,
+      "createdAt": "2026-10-06T22:55:46.8297430Z",
+      "beforeWorkingMiB": 94.0,
+      "trimmed": true,
+      "error": 0,
+      "processStopped": false
+    }
+  ],
+  "processStops": 0,
+  "indexWrites": 0,
+  "protectedApplicationsTouched": 0,
+  "databaseOrDockerChanges": 0
+}

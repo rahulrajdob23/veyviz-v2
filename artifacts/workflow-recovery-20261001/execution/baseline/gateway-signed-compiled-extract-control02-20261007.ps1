@@ -1,0 +1,19 @@
+param([Parameter(Mandatory)][string]$OutputPath)
+$ErrorActionPreference='Stop';Set-StrictMode -Version Latest
+$source=Join-Path $PSScriptRoot 'gateway-signed-compiled-extract02-20261007.ps1';$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile($source,[ref]$tokens,[ref]$errors);if(@($errors).Count){throw 'extraction parser control failed'}
+foreach($function in $ast.EndBlock.Statements|Where-Object{$_ -is [Management.Automation.Language.FunctionDefinitionAst]}){. ([scriptblock]::Create($function.Extent.Text))}
+$cid='a'*64;$imageId='sha256:'+('b'*64);$request=@{containerName='gateway-e675-compiled-extract02';owner='signed-gateway-compiled-extraction-20261007'};$hash='c'*64
+$container=[pscustomobject]@{Id=$cid;Image=$imageId;Name='/gateway-e675-compiled-extract02';Config=@{Labels=@{'veyviz.extraction-owner'=$request.owner;'veyviz.extraction-request'=$hash}};State=@{Status='created';Running=$false;StartedAt='0001-01-01T00:00:00Z'};RestartCount=0;HostConfig=@{NetworkMode='none';PortBindings=$null};Mounts=@()}
+Assert-OwnedStoppedContainer $container $request $cid $imageId $hash
+foreach($mutation in @({param($x)$x.Id='d'*64},{param($x)$x.Image='wrong'},{param($x)$x.Config.Labels.'veyviz.extraction-owner'='other'},{param($x)$x.Config.Labels.'veyviz.extraction-request'='other'},{param($x)$x.State.Running=$true},{param($x)$x.State.StartedAt='2026-10-07T00:00:00Z'},{param($x)$x.HostConfig.NetworkMode='bridge'},{param($x)$x.Mounts=@(@{Source='retained'})})){$copy=$container|ConvertTo-Json -Depth 20|ConvertFrom-Json;& $mutation $copy;$refused=$false;try{Assert-OwnedStoppedContainer $copy $request $cid $imageId $hash}catch{$refused=$true};if(-not $refused){throw 'unsafe container accepted for copy/cleanup'}}
+$refused=$false;try{Assert-ExtractionRoot 'C:/secure/../retained'}catch{$refused=$true};if(-not $refused){throw 'unsafe extraction root accepted'}
+$refused=$false;try{Assert-ExtractionCopies @(@{source='/app/dist';destination='../retained'})}catch{$refused=$true};if(-not $refused){throw 'copy path traversal accepted'}
+$before=@(@{key='gateway';path='same.js';sha256='1'},@{key='gateway';path='changed.js';sha256='2'},@{key='shared';path='removed.js';sha256='3'});$after=@(@{key='gateway';path='same.js';sha256='1'},@{key='gateway';path='changed.js';sha256='4'},@{key='contracts';path='added.js';sha256='5'});$delta=Extraction-Delta $before $after;if($delta.Count -ne 3 -or @($delta|Where-Object kind -CEQ 'changed').Count -ne 1 -or @($delta|Where-Object kind -CEQ 'removed').Count -ne 1 -or @($delta|Where-Object kind -CEQ 'added').Count -ne 1){throw 'exact compiled inventory comparison failed'}
+$actualWindowsRelative=[IO.Path]::GetRelativePath('C:/secure/native-path-control','C:/secure/native-path-control/dto/lpr.dto.js').Replace([char]92,[char]47)
+if($actualWindowsRelative -cne 'dto/lpr.dto.js'){throw 'actual Windows nested-path normalizer failed'}
+$actualGateway=Compiled-Inventory @(@{key='gateway';path='E:/vw/veyviz-mobile-app-v2/services/api-gateway/dist'})
+$actualDto=@($actualGateway|Where-Object path -CEQ 'dto/lpr.dto.js')
+if($actualDto.Count -ne 1 -or @($actualGateway|Where-Object{$_.path.Contains([char]92)}).Count){throw 'actual compiled inventory nested Windows paths failed'}
+if(-not [IO.File]::ReadAllText($source).Contains('& docker.exe --context desktop-linux @Arguments')){throw 'explicit native Docker context missing'}
+$result=@{kind='signed-Gateway-stopped-extraction-source-control';passed=$true;actualWindowsNestedPathNormalized=$true;actualCompiledInventoryDTOPathNormalized=$true;explicitNativeDockerContext='desktop-linux';extractorSHA256=(Extract-Hash $source);wrongIdImageOwnerRequestRunningStartedNetworkMountsRefused=8;outputAndCopyPathTraversalRefused=$true;inventoryAddedChangedRemovedPreserved=$true;DockerCalls=0;containerStarts=0;localDistWrites=0;runtimeAcceptance=$false}
+Extract-WriteNew $OutputPath $result;$result|ConvertTo-Json -Compress

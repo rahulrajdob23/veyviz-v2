@@ -1,0 +1,12 @@
+{
+  "kind": "root-extraction02-closure",
+  "containerId": "190fe897960c6616a20b552f6feeacc232edebb0b9bfa359a00f8c2a209af8b8",
+  "requestSha256": "db5199fda696b0c627c979273df891b390e9ace34877c8ec5907dc4ba5ca5b94",
+  "allIdentityAndIsolationPredicatesPassed": true,
+  "startedAtParsedType": "System.DateTime",
+  "startedAtTicks": 0,
+  "neverStarted": true,
+  "copiedFiles": 0,
+  "removedWithoutForce": true,
+  "timestamp": "2026-10-06T23:09:24.6535668Z"
+}

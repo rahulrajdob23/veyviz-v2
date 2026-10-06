@@ -1,0 +1,32 @@
+{
+  "kind": "keycloak-upgrade-readiness04-dns-source-control",
+  "status": "pass",
+  "controls": [
+    {
+      "case": "valid_alias_address",
+      "passed": true,
+      "nativeCalls": 0,
+      "simulationOnly": true
+    },
+    {
+      "case": "missing_alias_rejected",
+      "passed": true,
+      "nativeCalls": 0,
+      "simulationOnly": true
+    },
+    {
+      "case": "wrong_address_rejected",
+      "passed": true,
+      "nativeCalls": 0,
+      "simulationOnly": true
+    }
+  ],
+  "allKeycloakStartsGuarded": true,
+  "pgInteractiveStdinPreserved": true,
+  "alias": "postgres",
+  "originalContainerOwnershipGuardsPreserved": true,
+  "actualNativeDNSExecuted": false,
+  "ownersStarted": 0,
+  "existingStoreWrites": 0,
+  "authRequests": 0
+}

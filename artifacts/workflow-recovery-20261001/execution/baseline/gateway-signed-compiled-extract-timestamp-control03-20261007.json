@@ -1,0 +1,24 @@
+{
+  "kind": "signed-Gateway-native-parsed-timestamp-control03",
+  "passed": true,
+  "engine": "7.6.5",
+  "actualClosure": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-extraction02-root-closed-20261007.json",
+    "sha256": "35fc58616b0c48b72cba39940472d6d60f160bce85d3d76fd1c5ce9056ae7f34"
+  },
+  "extractor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-signed-compiled-extract03-20261007.ps1",
+    "sha256": "f9acb54690c5517789156fdb948feaee34be0f7459fcd5e0e37e5b16b897f926"
+  },
+  "requestSha256": "53a67e83f7d30939f893377a6df554ba2c9f8a26906ab24b7bb210d917586613",
+  "parsedDockerStartedAtType": "System.DateTime",
+  "parsedDockerStartedAtTicks": 0,
+  "zeroDateTimeAccepted": true,
+  "zeroDateTimeOffsetAccepted": true,
+  "nonzeroAndUntypedRefused": true,
+  "fullOwnerGuardAccepted": true,
+  "startedContainerRefused": true,
+  "DockerCalls": 0,
+  "containerStarts": 0,
+  "localDistWrites": 0
+}
