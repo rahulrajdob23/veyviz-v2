@@ -1,0 +1,25 @@
+{
+  "kind": "LP24-canonical-native-camera-scope-source-delta",
+  "before": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery23-20261006.cjs",
+    "sha256": "66a0333f07acc8a0671118c41e800dd0965e05822b6099f07918093fb279b578"
+  },
+  "after": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery24-20261006.cjs",
+    "sha256": "5881b28d8023bc661e6d478c3f440ad334e95f793c7a7593c45af84681b53450"
+  },
+  "nativeOneMissingReadOnly": true,
+  "original21Preserved": true,
+  "original23Preserved": true,
+  "replacements": [
+    {
+      "before": "const nativeCameraRows=await connection.db.collection('cameras').find({tenantId:human.realm}).toArray();assert(nativeCameraRows.length<=128);const allowedRecordingCameras=[...await state.iam.resolveAllowedCameraIdsForPermission({tenantId:human.realm,principalType:'user',principalIds:[human.sub],permissionId:'recording.files.read',cameras:nativeCameraRows.map(row=>({cameraId:row.id,siteId:row.siteId,zoneId:row.zoneId})),sourceIp:'127.0.0.1'})].sort();assert(allowedRecordingCameras.includes(fixture.cameraId));proof.nativeRecordingCameraScope={actualNativeIAMResolution:true,permissionId:'recording.files.read',tenantId:human.realm,subjectSHA256:sha(human.sub),allowedCameraIds:allowedRecordingCameras};",
+      "after": "const nativeScopeRequest={principalType:'user',principalIds:[human.sub],permissionId:'recording.files.read',sourceIp:'127.0.0.1'};const nativeScopeReply=await state.iamRpc('iam.allowed_cameras.resolve',nativeScopeRequest,human.realm,state.actorId);assert(Array.isArray(nativeScopeReply.data)&&nativeScopeReply.data.length<=128&&nativeScopeReply.data.every(id=>typeof id==='string'&&id.length>0));const allowedRecordingCameras=[...nativeScopeReply.data].sort();assert.equal(new Set(allowedRecordingCameras).size,allowedRecordingCameras.length);assert(allowedRecordingCameras.includes(fixture.cameraId));proof.nativeRecordingCameraScope={actualNativeIAMResolution:true,nativeControllerTopologyAliasResolution:true,permissionId:'recording.files.read',tenantId:human.realm,subjectSHA256:sha(human.sub),request:{command:'iam.allowed_cameras.resolve',tenantId:human.realm,principalType:nativeScopeRequest.principalType,principalIdSHA256:sha(human.sub),permissionId:nativeScopeRequest.permissionId,sourceIp:nativeScopeRequest.sourceIp,suppliedCameras:false},response:{data:[...nativeScopeReply.data]},allowedCameraIds:allowedRecordingCameras};onState();",
+      "count": 1
+    }
+  ],
+  "canonicalControllerOwnsTopologyAliasResolution": true,
+  "allOtherEntryBytesUnchanged": true,
+  "noNewGrants": true,
+  "noProductChanges": true
+}

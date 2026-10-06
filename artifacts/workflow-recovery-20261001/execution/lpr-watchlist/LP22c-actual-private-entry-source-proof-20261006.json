@@ -1,0 +1,49 @@
+{
+  "kind": "LP22c-actual-private-entry-source-proof",
+  "executed": true,
+  "nativeExitCode": 0,
+  "actualOutput": {
+    "actualNarrowPrivateEntryImported": true,
+    "exactCurrentSourceAdmission": true,
+    "retainedHistoricalActualAdmission": true,
+    "owners": 0,
+    "auth": 0,
+    "privateKeysRead": 0,
+    "checkpointWrites": 0,
+    "supervisionRequests": 0
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-22c-20261006-root-entry-command.ps1",
+    "sha256": "b85be9158b5b2ebce6cfe929bbfd931070b612ce1e12b88a2c09585447f46d60"
+  },
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-22c-20261006-source-only-ready.json",
+    "sha256": "7fde11bbd52a3cc5ecd122eaa18717e85c4d1b9309af2dbef275507821dc9ac4"
+  },
+  "prepared": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery-prepared22c-20261006.json",
+    "sha256": "00bda01a70cbe9dcb733a1e25c59cefb698e3ac0815f955f8da6e3d37cc03518"
+  },
+  "sourceControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-required-read22c-control-actual01-20261006.json",
+    "sha256": "315f185a67e903fcb459d13d84ac29d577d3814f0d5b2dc8871dc291f08671e2"
+  },
+  "singleClausePureControlExecuted": true,
+  "all279OriginalPinsUnchanged": true,
+  "businessExecuted": false,
+  "familyAccepted": false,
+  "actualGrantProtectedReadsAndInverseStillRequired": true,
+  "qualifierContract": {
+    "nativeGrantAndInverseOutboxCount": 2,
+    "nativePolicyAuditCount": 4,
+    "scope": "existing operator / f06-8c48a3cf / owned-site / owned-camera / only missing analytics.lnpr.read",
+    "originalIAMFullTypedRestoreRequired": true,
+    "originalSecurityOutboxRowsExactRequired": true,
+    "retainOnlyExactOwnedNativeAppends": true,
+    "individualNativeAuditHashOriginalOperationContextOrder": true,
+    "postgresJSONBKeyReorderingNotHashWaiver": true,
+    "historicalPGWholeEqualityClaimed": false,
+    "fullPGChainContinuityClaimed": false
+  },
+  "originalFailuresAndUnexecutedPreparationsPreserved": true
+}

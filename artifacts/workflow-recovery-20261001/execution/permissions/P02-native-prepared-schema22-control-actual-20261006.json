@@ -1,0 +1,388 @@
+{
+  "kind": "P02-prepared-native-schema22-source-control",
+  "passed": true,
+  "sourceOnly": true,
+  "base": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready13-20261006.json",
+    "sha256": "b0d7baeb404683634c2b5ba69db24c23fae95416b9d1c848ef98461ca63367b6"
+  },
+  "publicWriteSchemas": [
+    {
+      "id": "visit-decision",
+      "class": "LprController",
+      "handler": "recordVisitDecision",
+      "nativePipe": "ZodValidationPipe",
+      "valid": true
+    },
+    {
+      "id": "visitor-log",
+      "class": "LprController",
+      "handler": "appendVisitorLog",
+      "nativePipe": "ZodValidationPipe",
+      "valid": true
+    },
+    {
+      "id": "authority-flag",
+      "class": "LprController",
+      "handler": "flagToAuthorities",
+      "nativePipe": "ZodValidationPipe",
+      "valid": true
+    },
+    {
+      "id": "job-cancel",
+      "class": "ForensicsController",
+      "handler": "cancelSearch",
+      "nativePipe": "ZodValidationPipe",
+      "valid": true
+    },
+    {
+      "id": "job-retry",
+      "class": "ForensicsController",
+      "handler": "retrySearch",
+      "nativePipe": "ZodValidationPipe",
+      "valid": true
+    },
+    {
+      "id": "job-start",
+      "class": "ForensicsController",
+      "handler": "startSearch",
+      "nativePipe": "ZodValidationPipe",
+      "valid": true
+    },
+    {
+      "id": "report-refresh",
+      "class": "ReportsController",
+      "handler": "artifactRefresh",
+      "nativePipe": "ZodValidationPipe",
+      "valid": true
+    },
+    {
+      "id": "report-run",
+      "class": "ReportsController",
+      "handler": "runNow",
+      "nativePipe": "ZodValidationPipe",
+      "valid": true
+    },
+    {
+      "id": "report-upload",
+      "class": "ReportsController",
+      "handler": "upload",
+      "nativePipe": "ZodValidationPipe",
+      "valid": true
+    },
+    {
+      "id": "rule-activate",
+      "class": "AiRuleCriteriaService",
+      "handler": "parseCriteria",
+      "valid": true
+    },
+    {
+      "id": "report-delivery-retry",
+      "handler": "retryDeliveries",
+      "noConsumedBody": true,
+      "valid": true
+    },
+    {
+      "id": "recording-delete",
+      "handler": "delete",
+      "nativeParams": true,
+      "valid": true
+    }
+  ],
+  "controlModelChecks": [
+    {
+      "label": "assigned site",
+      "schema": "SiteSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-positive role",
+      "schema": "IamRoleSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-positive binding template",
+      "schema": "IamPrincipalBindingSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-positive permission topology.ai_rule_criteria.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-positive permission topology.ai_rule_criteria.write",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-positive permission analytics.lnpr.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-positive permission lpr.visits.annotate",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-positive permission lpr.authorities.notify",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-positive permission forensics.searches.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-positive permission forensics.searches.execute",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-positive permission alerts.alerts.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-positive permission recording.files.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-positive permission recording.files.delete",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-positive permission report.summary.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-positive permission report.jobs.execute",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-positive permission report.uploads.write",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-other-site role",
+      "schema": "IamRoleSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-other-site binding template",
+      "schema": "IamPrincipalBindingSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-other-site permission topology.ai_rule_criteria.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-other-site permission topology.ai_rule_criteria.write",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-other-site permission analytics.lnpr.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-other-site permission lpr.visits.annotate",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-other-site permission lpr.authorities.notify",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-other-site permission forensics.searches.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-other-site permission forensics.searches.execute",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-other-site permission alerts.alerts.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-other-site permission recording.files.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-other-site permission recording.files.delete",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-other-site permission report.summary.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-other-site permission report.jobs.execute",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-other-site permission report.uploads.write",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-foreign role",
+      "schema": "IamRoleSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-foreign binding template",
+      "schema": "IamPrincipalBindingSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-foreign permission topology.ai_rule_criteria.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-foreign permission topology.ai_rule_criteria.write",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-foreign permission analytics.lnpr.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-foreign permission lpr.visits.annotate",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-foreign permission lpr.authorities.notify",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-foreign permission forensics.searches.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-foreign permission forensics.searches.execute",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-foreign permission alerts.alerts.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-foreign permission recording.files.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-foreign permission recording.files.delete",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-foreign permission report.summary.read",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-foreign permission report.jobs.execute",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "p02-native-final-20261006-foreign permission report.uploads.write",
+      "schema": "IamRolePermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "missing catalogue topology.ai_rule_criteria.read",
+      "schema": "IamPermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "missing catalogue topology.ai_rule_criteria.write",
+      "schema": "IamPermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "missing catalogue lpr.visits.annotate",
+      "schema": "IamPermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "missing catalogue lpr.authorities.notify",
+      "schema": "IamPermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "missing catalogue forensics.searches.execute",
+      "schema": "IamPermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "missing catalogue recording.files.delete",
+      "schema": "IamPermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "missing catalogue report.jobs.execute",
+      "schema": "IamPermissionSchema",
+      "valid": true
+    },
+    {
+      "label": "missing catalogue report.uploads.write",
+      "schema": "IamPermissionSchema",
+      "valid": true
+    }
+  ],
+  "schemaPins": {
+    "services/topology/src/models/site.model.ts": "743d959181086850c6cf0a0486cbb4ca17bd80b4d04794dc648b3ae8ea609ead",
+    "services/topology/dist/models/site.model.js": "887477d206c2cc0b3c533e1b14fe86a55f6167752bbd31704600d7c9b42e3e91",
+    "services/iam/src/models/iam-role.model.ts": "3984eec519c9b67ba53579064379dfbc61826fa3554192d1528a5991f4f98a2e",
+    "services/iam/dist/models/iam-role.model.js": "cf984d3d7fd5636ba8267339372a23a89556f6d35d6f912a9743b56c874692ed",
+    "services/iam/src/models/iam-principal-binding.model.ts": "8e84dc0228ff97d35eee1336c3a9beb17e31cdf0200efd816cf449ee3026a816",
+    "services/iam/dist/models/iam-principal-binding.model.js": "6a04d7d6eacd03ce7d9e7ece1b89a72e16880f17dc9fe68088e561fefa543ea2",
+    "services/iam/src/models/iam-role-permission.model.ts": "c48926a328817d08f0f2f02189a5b9cf4d2706f339e2df280eaff258dc62f4bf",
+    "services/iam/dist/models/iam-role-permission.model.js": "08b54c71a68156ca02df3a05d3ac0f3172bc67daa6217c53443232f79bd3db91",
+    "services/iam/src/models/iam-permission.model.ts": "54bad4c077d7dec1138dfc11edc18f478770fc84482a71e6139d689dbf414b79",
+    "services/iam/dist/models/iam-permission.model.js": "c6e3915211d3b9196dbaa1551a7cf77a483161d77dd0cae37c785a5d0b10fce8"
+  },
+  "controlSubjectIsPlaceholderOnly": true,
+  "actualPrincipalMustComeFromGenuineNativeLogin": true,
+  "invalidBindingEnumRefused": true,
+  "invalidPublicDecisionRefused": true,
+  "ownersStarted": 0,
+  "authFlows": 0,
+  "requests": 0,
+  "databaseReads": 0,
+  "databaseWrites": 0,
+  "DPAPIInvoked": false,
+  "runtimeLaunched": false,
+  "familyAccepted": false
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "C01-C02-isolated-entry-source-only-control",
+  "at": "2026-10-06T15:54:57.824Z",
+  "nativeExit": 0,
+  "entry": true,
+  "pins": 101,
+  "owners": 0,
+  "auth": 0,
+  "writes": 0,
+  "minimumHostMiB": 2248,
+  "runtimeProof": false,
+  "helperSHA": "a9445b7e3e630381bbbb00e01429a16349273ca548049adf9ffc5e01d9d2e95f",
+  "sourceDeltaSHA": "16f0e9514987627792ad97b7fb0cac92ded3f96684d1091cc3f91f01055ca292",
+  "currentControlCustody": "1f68f2156524aad7bd5cda00664b8daee80bd54dbf7116db156d281dc6966cf1",
+  "futureRuntimeMustBindLatestClosedCustody": true
+}

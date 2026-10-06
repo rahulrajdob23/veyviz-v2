@@ -1,0 +1,29 @@
+{
+  "kind": "LP24-real-effectfree-entry-actual",
+  "executedAtUtc": "2026-10-06T14:52:06.6003277Z",
+  "nativeExit": 0,
+  "entryCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-24-20261006-root-entry-command.ps1",
+    "sha256": "c8022b5f14d96375d5118b4b1fa6602f5b63866ea0775ea734b38aebf7071c47"
+  },
+  "sourceOnlyReady": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-24-20261006-source-only-ready.json",
+    "sha256": "a17593df47342fc87fc45ead0e7db8da0d238876275ea0691ee90abbc0a1e1c2"
+  },
+  "actualResult": {
+    "actualNarrowPrivateEntryImported": true,
+    "exactCurrentSourceAdmission": true,
+    "retainedHistoricalActualAdmission": true,
+    "owners": 0,
+    "auth": 0,
+    "privateKeysRead": 0,
+    "checkpointWrites": 0,
+    "supervisionRequests": 0
+  },
+  "control": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP24-existing-single-expiry-source-control-actual-20261006.json",
+    "sha256": "7ef470412a499c8db959fb43c33e8e69fbbfdfe3a775d3933994e459724a0c78"
+  },
+  "businessRuntimeExecuted": false,
+  "familyAccepted": false
+}

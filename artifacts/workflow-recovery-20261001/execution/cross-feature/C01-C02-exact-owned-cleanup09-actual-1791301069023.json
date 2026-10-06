@@ -1,0 +1,34 @@
+{
+  "kind": "C01-C02-exact-owned-cleanup09-actual",
+  "startedAt": "2026-10-06T15:37:46.498Z",
+  "before": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-exact-owned-cleanup09-fresh-1791301066496.json",
+    "sha256": "45720b11d9c560bee81acef4176f5102b9fd2a4f9b5ff80a55af9fa2f21fbe6b"
+  },
+  "completed": true,
+  "mutations": [
+    {
+      "type": "exact-owned-container-and-anonymous-volumes-removed",
+      "id": "9afb506aa44fc871485aa6b747cf82b0d39390ca2ba26550292ccade3dad8ab1",
+      "name": "/veyviz-c01-884174ab"
+    },
+    {
+      "type": "exact-owned-container-and-anonymous-volumes-removed",
+      "id": "0e271bba1a4112803306c933ec6e4ad97f6745648586b987c376a34c259c9d7a",
+      "name": "/workflow-d21-47eb1cdc93b24da090ee2b8e46f7161c"
+    },
+    {
+      "type": "exact-owned-temp-removed",
+      "path": "C:/Users/rahul/AppData/Local/Temp/veyviz-c01-mqtt-9owcvF"
+    },
+    {
+      "type": "exact-owned-identity-clone-dropped",
+      "database": "workflow_ah_identity_b49baf3e7b004718a47d8d3df803cac8"
+    }
+  ],
+  "ownedFoundationRowsRetained": true,
+  "originalMainFinallyNotClaimed": true,
+  "originalPGAndThreeOriginalMongoExact": true,
+  "checkpointExact": true,
+  "endedAt": "2026-10-06T15:37:49.023Z"
+}

@@ -1,0 +1,1258 @@
+{
+  "kind": "LP22c-exact-twelve-fixtures-one-projection-atomic-CAS-packet",
+  "completed": true,
+  "readOnly": true,
+  "rootReviewRequired": true,
+  "rootExecutionRequired": true,
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-22c-20261006.state.json",
+    "sha256": "617521ffb4cb566fda14b5fbdba6989a475f654d9f5dd667b86b7ecec3caddc7"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-22c-20261006.monitor.json",
+    "sha256": "08d967649479fe0cadfeb45181092b7f5e8a2e51dde5271e227e283be31eb5f8"
+  },
+  "baseline": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-native-remaining-raw-before-1791295611416.json",
+    "sha256": "4fe73b1e65974b031c50fe75289fa2366bbfc4cd852651419b8df7ddb08cebe5",
+    "collections": 58
+  },
+  "physicalBefore": {
+    "pidsChecked": [
+      30916,
+      5024,
+      21948,
+      36160,
+      10096,
+      3564,
+      4088,
+      26648,
+      19832,
+      28272,
+      21356,
+      5160,
+      7804,
+      32068,
+      8836,
+      14012,
+      30416,
+      4124,
+      34824
+    ],
+    "portsChecked": [
+      3001,
+      3443,
+      54275,
+      55415
+    ],
+    "remainingPids": [],
+    "remainingPorts": [],
+    "containerId": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+    "containerRunning": false,
+    "freshNativeCIM": true
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "b7409961726d5d6d8ed559e1ad8f514ae4e9f6d3fbd319302ef6e0cb2aea7eca",
+    "bytes": 26294,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 3,
+    "samePrivateFileUpdated": true
+  },
+  "sourcePins": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP22c-exact-fixture-projection-recovery-20261006.cjs",
+      "sha256": "0ff13f535d6d6b526b72dd0f1c94ada1cc9c73fc17f9400747bdd385f31e096f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-required-read23-20261006.cjs",
+      "sha256": "f91b838ef0b3290f681be24d2c8696bb842e3df4b694c95bd090c88e394ea1ad"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP17-exact-twelve-fixture-CAS-recovery-20261006.cjs",
+      "sha256": "69d43eb6f7fe8bcf31e7dd6294fa3b8f1a3833de595e85102f9c3cb2900d9e48"
+    },
+    {
+      "path": "services/iam/src/clients/policy-audit.client.ts",
+      "sha256": "ac37b0cef0d418d85d4db397a5691ae33c02f768f47cbb8cdd8d4435f7eb13d7"
+    }
+  ],
+  "scope": {
+    "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+    "tenantId": "f06-8c48a3cf",
+    "fixturePrefix": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa"
+  },
+  "changes": [
+    {
+      "collection": "lnpr_events",
+      "added": [
+        {
+          "id": "6ac50086bb0cca5d46dd750c",
+          "sha256": "5cd60cd613d75a176a37adb55150ad7be3ca5a1c71880dc3e3eade81af8a0990"
+        },
+        {
+          "id": "6ac50086bb0cca5d46dd7515",
+          "sha256": "42406ca60454d14aa3da5f3bcc3f7a067afd55c5901a8ef3b6568d66b6730967"
+        },
+        {
+          "id": "6ac50086bb0cca5d46dd751e",
+          "sha256": "e4ef3a4fc748ae5b957e5cffa27c0b75c119272fe66d5d792f3cc88ec44c2a62"
+        }
+      ],
+      "changed": [],
+      "removed": []
+    },
+    {
+      "collection": "iam_live_reader_security_outbox",
+      "added": [
+        {
+          "id": "6ac50086bb0cca5d46dd74c3",
+          "sha256": "6d3a08514bdbc23550916667c17d1536c8280f62959beccb0e25304623779047"
+        },
+        {
+          "id": "6ac50088bb0cca5d46dd7679",
+          "sha256": "63ec8bfb69e54f884c7077b02d1301f5d1d5129b1de8745b39a7f3228a2a4f38"
+        },
+        {
+          "id": "6ac5008bbb0cca5d46dd76fa",
+          "sha256": "b4388daddb3f0b5160c84173be54867cf42655f49b2321a3d24587500c8d863b"
+        }
+      ],
+      "changed": [],
+      "removed": []
+    },
+    {
+      "collection": "lpr_visit_sessions",
+      "added": [
+        {
+          "id": "6ac50086d0314ed39fa38040",
+          "sha256": "c6b5c08a958300da9aa9a2904a6a0beac70ca9fd79b208d45db74000debab31d"
+        },
+        {
+          "id": "6ac50086d0314ed39fa38043",
+          "sha256": "e3c3e7f641b676764daf44a93ad93f7a7a7a092528410455a2d67d73f2560923"
+        },
+        {
+          "id": "6ac50086d0314ed39fa38046",
+          "sha256": "ae28913e1ce6da8cb9789078b377971e9af60e6469c619c184be05ed0c28807e"
+        }
+      ],
+      "changed": [],
+      "removed": []
+    },
+    {
+      "collection": "lpr_outbox_events",
+      "added": [
+        {
+          "id": "6ac50086d0314ed39fa3803f",
+          "sha256": "f48099dd045dffabac097fc8165eacf0650396a43d8a8839af00bf8defffa2ac"
+        },
+        {
+          "id": "6ac50086d0314ed39fa38041",
+          "sha256": "a920245bafea51ba47e79ba398dc763165de050b5e121611326e7de222e05487"
+        },
+        {
+          "id": "6ac50086d0314ed39fa38042",
+          "sha256": "958706ea130bc45c8001999cbd7c77d961aa9e064a1e22b57b052caf43a76ad5"
+        },
+        {
+          "id": "6ac50086d0314ed39fa38044",
+          "sha256": "f7d203c671317d2a65acfd3be382c4dce947ec8127678610d5e65343b59f3ec5"
+        },
+        {
+          "id": "6ac50086d0314ed39fa38045",
+          "sha256": "d6e13ea7afe5877570a1ad3a7e762a83e24c599c7f273933a02875b2132a5705"
+        },
+        {
+          "id": "6ac50086d0314ed39fa38047",
+          "sha256": "b2d59d8500fb4dac2e1d6d9f1184b903ff282cfd69703e703d448362753b6688"
+        }
+      ],
+      "changed": [],
+      "removed": []
+    },
+    {
+      "collection": "lpr_read_model_projections",
+      "added": [],
+      "changed": [
+        {
+          "id": "6ac3acedd0314ed39fa37da8",
+          "changedFields": [
+            "payload",
+            "rebuiltAt",
+            "sourceCursor",
+            "updatedAt"
+          ],
+          "beforeSHA256": "b3b551e40d9aaeaf9141c46898807072ebbb5ce999236835b5285990ac723fd8",
+          "afterSHA256": "86d1e877a4e3da50c5f6654ed62d19bcd587c04810be28fe1e98ecca6739ec88"
+        }
+      ],
+      "removed": []
+    },
+    {
+      "collection": "legal_documents",
+      "added": [],
+      "changed": [
+        {
+          "id": "6ac2fbd2dc7de3b2ec05de42",
+          "changedFields": [
+            "updatedAt"
+          ],
+          "beforeSHA256": "9f9da49fc0c299616960d3c858bad7760ac50361f6c68774ba1bdec405d0904c",
+          "afterSHA256": "82e96d48094f8d20d0ae1686ce238691872f683dcae6babfdffb2cc79d17c121"
+        },
+        {
+          "id": "6ac2fbd2dc7de3b2ec05de43",
+          "changedFields": [
+            "updatedAt"
+          ],
+          "beforeSHA256": "9c8b00f90eac76d474b75054271283e4300ada862b759e472242ed70fa4fa0fa",
+          "afterSHA256": "2f1b4696afc1d84911493ed9aff1dc21217a9750744b5004d4ab8e410aea65f8"
+        },
+        {
+          "id": "6ac2fbd2dc7de3b2ec05de44",
+          "changedFields": [
+            "updatedAt"
+          ],
+          "beforeSHA256": "a93efefee5f87036f45fae1a4a9a6c6ce44c8e966f8fdf2b425ac0cc30fc94cd",
+          "afterSHA256": "991923317a220346b377533e3fb4acff888a60186a585c5bbdee2b7ff46bb906"
+        }
+      ],
+      "removed": []
+    }
+  ],
+  "rows": [
+    {
+      "collection": "lnpr_events",
+      "id": "6ac50086bb0cca5d46dd750c",
+      "currentDocument": {
+        "_id": {
+          "$oid": "6ac50086bb0cca5d46dd750c"
+        },
+        "sourceEventId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-available",
+        "tenantId": "f06-8c48a3cf",
+        "agentId": "controlled-agent",
+        "cameraId": "owned-camera",
+        "confidence": {
+          "$numberInt": "0"
+        },
+        "direction": "unknown",
+        "normalizedPlateText": "LP09AVAILABLE871E9AFA",
+        "plateText": "LP09AVAILABLE871e9afa",
+        "policyEvaluation": {
+          "schemaVersion": {
+            "$numberInt": "1"
+          },
+          "basis": "current_policy_at_first_recognition_commit",
+          "scopeBasis": "topology_at_first_processing",
+          "evaluatedAt": "2026-10-06T14:07:02.570Z",
+          "inputDigest": "ba5fc97d32732a90193378344bbc8c67a23e41d7464a9dfe2c3a2f48abc47dfa",
+          "outcome": "no_match",
+          "policyStatus": "unconfigured",
+          "alertOnDetection": false,
+          "automateGateAccess": false,
+          "restrictEntry": false
+        },
+        "recordingId": "owned-recording",
+        "registryId": "owned-camera",
+        "siteId": "owned-site",
+        "ts": {
+          "$numberDouble": "1790899205000.0"
+        },
+        "vehicleClass": "vehicle",
+        "watchlistStatus": "unknown"
+      },
+      "currentDocumentSHA256": "89c8111c9f03e8dfad1923a1eb82c3a1457facf6b50267d85596eb38c0b2c511"
+    },
+    {
+      "collection": "lnpr_events",
+      "id": "6ac50086bb0cca5d46dd7515",
+      "currentDocument": {
+        "_id": {
+          "$oid": "6ac50086bb0cca5d46dd7515"
+        },
+        "sourceEventId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-missingreference",
+        "tenantId": "f06-8c48a3cf",
+        "agentId": "controlled-agent",
+        "cameraId": "owned-camera",
+        "confidence": {
+          "$numberInt": "0"
+        },
+        "direction": "unknown",
+        "normalizedPlateText": "LP09MISSINGREFERENCE871E9AFA",
+        "plateText": "LP09MISSINGREFERENCE871e9afa",
+        "policyEvaluation": {
+          "schemaVersion": {
+            "$numberInt": "1"
+          },
+          "basis": "current_policy_at_first_recognition_commit",
+          "scopeBasis": "topology_at_first_processing",
+          "evaluatedAt": "2026-10-06T14:07:02.642Z",
+          "inputDigest": "3b801119620d35644f65ae9c35e874486e205f3e568a4644890444494da1165e",
+          "outcome": "no_match",
+          "policyStatus": "unconfigured",
+          "alertOnDetection": false,
+          "automateGateAccess": false,
+          "restrictEntry": false
+        },
+        "recordingId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-absent-recording",
+        "registryId": "owned-camera",
+        "siteId": "owned-site",
+        "ts": {
+          "$numberDouble": "1790899205000.0"
+        },
+        "vehicleClass": "vehicle",
+        "watchlistStatus": "unknown"
+      },
+      "currentDocumentSHA256": "55937e4c88d84bc66290f5efa7e72a8ed936ccc22899270ebe9b2ecb44cc780d"
+    },
+    {
+      "collection": "lnpr_events",
+      "id": "6ac50086bb0cca5d46dd751e",
+      "currentDocument": {
+        "_id": {
+          "$oid": "6ac50086bb0cca5d46dd751e"
+        },
+        "sourceEventId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-missingobject",
+        "tenantId": "f06-8c48a3cf",
+        "agentId": "controlled-agent",
+        "cameraId": "owned-camera",
+        "confidence": {
+          "$numberInt": "0"
+        },
+        "direction": "unknown",
+        "normalizedPlateText": "LP09MISSINGOBJECT871E9AFA",
+        "plateText": "LP09MISSINGOBJECT871e9afa",
+        "policyEvaluation": {
+          "schemaVersion": {
+            "$numberInt": "1"
+          },
+          "basis": "current_policy_at_first_recognition_commit",
+          "scopeBasis": "topology_at_first_processing",
+          "evaluatedAt": "2026-10-06T14:07:02.678Z",
+          "inputDigest": "aa9ffa42169596b9f63d294284a65bf46b5dc5c768e28938b713f02f921ade17",
+          "outcome": "no_match",
+          "policyStatus": "unconfigured",
+          "alertOnDetection": false,
+          "automateGateAccess": false,
+          "restrictEntry": false
+        },
+        "recordingId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-missing-object-recording",
+        "registryId": "owned-camera",
+        "siteId": "owned-site",
+        "ts": {
+          "$numberDouble": "1790899205000.0"
+        },
+        "vehicleClass": "vehicle",
+        "watchlistStatus": "unknown"
+      },
+      "currentDocumentSHA256": "2d0053819ff12a25e15df0b27368651c866bbdbbc157bc290eeb839169c89628"
+    },
+    {
+      "collection": "lpr_visit_sessions",
+      "id": "6ac50086d0314ed39fa38040",
+      "currentDocument": {
+        "_id": {
+          "$oid": "6ac50086d0314ed39fa38040"
+        },
+        "tenantId": "f06-8c48a3cf",
+        "sourceEventId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-available",
+        "agentId": "controlled-agent",
+        "alertOnDetection": false,
+        "automateGateAccess": false,
+        "cameraId": "owned-camera",
+        "confidence": {
+          "$numberInt": "0"
+        },
+        "detectionCount": {
+          "$numberInt": "1"
+        },
+        "direction": "unknown",
+        "entryAt": {
+          "$numberDouble": "1790899205000.0"
+        },
+        "firstDetectionAt": {
+          "$numberDouble": "1790899205000.0"
+        },
+        "id": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-available",
+        "latestDetectionAt": {
+          "$numberDouble": "1790899205000.0"
+        },
+        "normalizedPlateText": "LP09AVAILABLE871E9AFA",
+        "operatorActions": [],
+        "plateText": "LP09AVAILABLE871e9afa",
+        "policyStatus": "unconfigured",
+        "recordingId": "owned-recording",
+        "registryId": "owned-camera",
+        "restrictEntry": false,
+        "siteId": "owned-site",
+        "snapshots": [],
+        "status": "open",
+        "vehicleClass": "vehicle",
+        "visitorLog": [],
+        "watchlistStatus": "unknown"
+      },
+      "currentDocumentSHA256": "612b114fb259d36e0b71b8cc74552f432898bf4b1e5cebfd9d1e4072b30798f0"
+    },
+    {
+      "collection": "lpr_visit_sessions",
+      "id": "6ac50086d0314ed39fa38043",
+      "currentDocument": {
+        "_id": {
+          "$oid": "6ac50086d0314ed39fa38043"
+        },
+        "sourceEventId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-missingreference",
+        "tenantId": "f06-8c48a3cf",
+        "agentId": "controlled-agent",
+        "alertOnDetection": false,
+        "automateGateAccess": false,
+        "cameraId": "owned-camera",
+        "confidence": {
+          "$numberInt": "0"
+        },
+        "detectionCount": {
+          "$numberInt": "1"
+        },
+        "direction": "unknown",
+        "entryAt": {
+          "$numberDouble": "1790899205000.0"
+        },
+        "firstDetectionAt": {
+          "$numberDouble": "1790899205000.0"
+        },
+        "id": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-missingreference",
+        "latestDetectionAt": {
+          "$numberDouble": "1790899205000.0"
+        },
+        "normalizedPlateText": "LP09MISSINGREFERENCE871E9AFA",
+        "operatorActions": [],
+        "plateText": "LP09MISSINGREFERENCE871e9afa",
+        "policyStatus": "unconfigured",
+        "recordingId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-absent-recording",
+        "registryId": "owned-camera",
+        "restrictEntry": false,
+        "siteId": "owned-site",
+        "snapshots": [],
+        "status": "open",
+        "vehicleClass": "vehicle",
+        "visitorLog": [],
+        "watchlistStatus": "unknown"
+      },
+      "currentDocumentSHA256": "1c2741f13b3ed4757cca2c1eb3f3a4a8d575c7de1830b052cad9950f72ec2968"
+    },
+    {
+      "collection": "lpr_visit_sessions",
+      "id": "6ac50086d0314ed39fa38046",
+      "currentDocument": {
+        "_id": {
+          "$oid": "6ac50086d0314ed39fa38046"
+        },
+        "sourceEventId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-missingobject",
+        "tenantId": "f06-8c48a3cf",
+        "agentId": "controlled-agent",
+        "alertOnDetection": false,
+        "automateGateAccess": false,
+        "cameraId": "owned-camera",
+        "confidence": {
+          "$numberInt": "0"
+        },
+        "detectionCount": {
+          "$numberInt": "1"
+        },
+        "direction": "unknown",
+        "entryAt": {
+          "$numberDouble": "1790899205000.0"
+        },
+        "firstDetectionAt": {
+          "$numberDouble": "1790899205000.0"
+        },
+        "id": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-missingobject",
+        "latestDetectionAt": {
+          "$numberDouble": "1790899205000.0"
+        },
+        "normalizedPlateText": "LP09MISSINGOBJECT871E9AFA",
+        "operatorActions": [],
+        "plateText": "LP09MISSINGOBJECT871e9afa",
+        "policyStatus": "unconfigured",
+        "recordingId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-missing-object-recording",
+        "registryId": "owned-camera",
+        "restrictEntry": false,
+        "siteId": "owned-site",
+        "snapshots": [],
+        "status": "open",
+        "vehicleClass": "vehicle",
+        "visitorLog": [],
+        "watchlistStatus": "unknown"
+      },
+      "currentDocumentSHA256": "881ff0c66e48eae08fd0ab7793abc016233207596334ff29ea70ab0b1f9599f9"
+    },
+    {
+      "collection": "lpr_outbox_events",
+      "id": "6ac50086d0314ed39fa3803f",
+      "currentDocument": {
+        "_id": {
+          "$oid": "6ac50086d0314ed39fa3803f"
+        },
+        "tenantId": "f06-8c48a3cf",
+        "idempotencyKey": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-available-ingest",
+        "aggregateId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-available",
+        "aggregateType": "lpr.recognition",
+        "attemptCount": {
+          "$numberInt": "0"
+        },
+        "eventId": "ab3668ea-35f0-4210-8cfa-3c90b3d91bba",
+        "eventType": "lpr.recognition.ingest.requested",
+        "maxAttempts": {
+          "$numberInt": "5"
+        },
+        "metadata": {
+          "command": "lpr.recognitions.ingest",
+          "source": "lpr-write-controller"
+        },
+        "nextAttemptAt": {
+          "$date": {
+            "$numberLong": "1791295622527"
+          }
+        },
+        "occurredAt": {
+          "$date": {
+            "$numberLong": "1791295622527"
+          }
+        },
+        "payload": {
+          "tenantId": "f06-8c48a3cf",
+          "sourceEventId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-available",
+          "registryId": "owned-camera",
+          "cameraId": "owned-camera",
+          "agentId": "controlled-agent",
+          "siteId": "owned-site",
+          "plateText": "LP09AVAILABLE871e9afa",
+          "ts": {
+            "$numberDouble": "1790899205000.0"
+          },
+          "recordingId": "owned-recording"
+        },
+        "schemaVersion": {
+          "$numberInt": "1"
+        },
+        "status": "pending"
+      },
+      "currentDocumentSHA256": "8fef8425e84b435a2ae0025365c35a714018f32eddc865ee8d2b32ebb551086c"
+    },
+    {
+      "collection": "lpr_outbox_events",
+      "id": "6ac50086d0314ed39fa38041",
+      "currentDocument": {
+        "_id": {
+          "$oid": "6ac50086d0314ed39fa38041"
+        },
+        "tenantId": "f06-8c48a3cf",
+        "idempotencyKey": "lpr:analytics-summary:v1:f06-8c48a3cf:ab3668ea-35f0-4210-8cfa-3c90b3d91bba",
+        "aggregateId": "15645c3ec96d14b7acf2e212295f52783d6492230774f7ecd939331bbd3829c5",
+        "aggregateType": "lpr.recognition",
+        "attemptCount": {
+          "$numberInt": "0"
+        },
+        "eventId": "c42add02-a125-4d6c-bd10-0069896f95e9",
+        "eventType": "lpr.analytics-summary-fact.v1",
+        "maxAttempts": {
+          "$numberInt": "5"
+        },
+        "metadata": {
+          "contract": "lpr.analytics-summary-fact.v1",
+          "consumer": "analytics-service",
+          "source": "lpr-service"
+        },
+        "nextAttemptAt": {
+          "$date": {
+            "$numberLong": "1791295622615"
+          }
+        },
+        "occurredAt": {
+          "$date": {
+            "$numberLong": "1791295622615"
+          }
+        },
+        "payload": {
+          "factId": "de72141f4dfea95aac77c2844412518151141d65e8d98538341f293f014f10fb",
+          "factType": "lpr.analytics-summary-fact.v1",
+          "schemaVersion": {
+            "$numberInt": "1"
+          },
+          "tenantId": "f06-8c48a3cf",
+          "sourceService": "lpr-service",
+          "consumerService": "analytics-service",
+          "occurredAt": "2026-10-06T14:07:02.615Z",
+          "causationEventId": "ab3668ea-35f0-4210-8cfa-3c90b3d91bba",
+          "idempotencyKey": "lpr:analytics-summary:v1:f06-8c48a3cf:ab3668ea-35f0-4210-8cfa-3c90b3d91bba",
+          "aggregate": {
+            "type": "lpr.recognition",
+            "id": "15645c3ec96d14b7acf2e212295f52783d6492230774f7ecd939331bbd3829c5"
+          },
+          "summary": {
+            "command": "lpr.recognitions.ingest",
+            "materialized": true,
+            "sourceEventIdHash": "b265f937",
+            "lnprUpserted": {
+              "$numberInt": "1"
+            },
+            "visitSessionUpserted": {
+              "$numberInt": "1"
+            },
+            "cameraId": "owned-camera",
+            "siteId": "owned-site"
+          }
+        },
+        "schemaVersion": {
+          "$numberInt": "1"
+        },
+        "status": "pending"
+      },
+      "currentDocumentSHA256": "5bff25b24ef17bc5258b43474fefd5e16add59ecd82eea9c9e0cedc9851d0810"
+    },
+    {
+      "collection": "lpr_outbox_events",
+      "id": "6ac50086d0314ed39fa38042",
+      "currentDocument": {
+        "_id": {
+          "$oid": "6ac50086d0314ed39fa38042"
+        },
+        "idempotencyKey": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-missingreference-ingest",
+        "tenantId": "f06-8c48a3cf",
+        "aggregateId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-missingreference",
+        "aggregateType": "lpr.recognition",
+        "attemptCount": {
+          "$numberInt": "0"
+        },
+        "eventId": "d58d8240-3874-44a4-bd6e-9ab5e1052035",
+        "eventType": "lpr.recognition.ingest.requested",
+        "maxAttempts": {
+          "$numberInt": "5"
+        },
+        "metadata": {
+          "command": "lpr.recognitions.ingest",
+          "source": "lpr-write-controller"
+        },
+        "nextAttemptAt": {
+          "$date": {
+            "$numberLong": "1791295622634"
+          }
+        },
+        "occurredAt": {
+          "$date": {
+            "$numberLong": "1791295622634"
+          }
+        },
+        "payload": {
+          "tenantId": "f06-8c48a3cf",
+          "sourceEventId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-missingreference",
+          "registryId": "owned-camera",
+          "cameraId": "owned-camera",
+          "agentId": "controlled-agent",
+          "siteId": "owned-site",
+          "plateText": "LP09MISSINGREFERENCE871e9afa",
+          "ts": {
+            "$numberDouble": "1790899205000.0"
+          },
+          "recordingId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-absent-recording"
+        },
+        "schemaVersion": {
+          "$numberInt": "1"
+        },
+        "status": "pending"
+      },
+      "currentDocumentSHA256": "8724bd123f5e1038e7e8a31aa15f15734fbce06106af43c41d75fd07b947de8f"
+    },
+    {
+      "collection": "lpr_outbox_events",
+      "id": "6ac50086d0314ed39fa38044",
+      "currentDocument": {
+        "_id": {
+          "$oid": "6ac50086d0314ed39fa38044"
+        },
+        "tenantId": "f06-8c48a3cf",
+        "idempotencyKey": "lpr:analytics-summary:v1:f06-8c48a3cf:d58d8240-3874-44a4-bd6e-9ab5e1052035",
+        "aggregateId": "7ebc23570045a8d063692f412dcce457ca5f4b5d57ee23bf9c6a187a5d311731",
+        "aggregateType": "lpr.recognition",
+        "attemptCount": {
+          "$numberInt": "0"
+        },
+        "eventId": "2d76b310-18e8-4c80-874a-9c8ca9c6a7d2",
+        "eventType": "lpr.analytics-summary-fact.v1",
+        "maxAttempts": {
+          "$numberInt": "5"
+        },
+        "metadata": {
+          "contract": "lpr.analytics-summary-fact.v1",
+          "consumer": "analytics-service",
+          "source": "lpr-service"
+        },
+        "nextAttemptAt": {
+          "$date": {
+            "$numberLong": "1791295622651"
+          }
+        },
+        "occurredAt": {
+          "$date": {
+            "$numberLong": "1791295622651"
+          }
+        },
+        "payload": {
+          "factId": "c2530f8b909718e41c686bd76395cf7f0f9e9ee53bf8b5b3e3ccb5057e5b6dd9",
+          "factType": "lpr.analytics-summary-fact.v1",
+          "schemaVersion": {
+            "$numberInt": "1"
+          },
+          "tenantId": "f06-8c48a3cf",
+          "sourceService": "lpr-service",
+          "consumerService": "analytics-service",
+          "occurredAt": "2026-10-06T14:07:02.651Z",
+          "causationEventId": "d58d8240-3874-44a4-bd6e-9ab5e1052035",
+          "idempotencyKey": "lpr:analytics-summary:v1:f06-8c48a3cf:d58d8240-3874-44a4-bd6e-9ab5e1052035",
+          "aggregate": {
+            "type": "lpr.recognition",
+            "id": "7ebc23570045a8d063692f412dcce457ca5f4b5d57ee23bf9c6a187a5d311731"
+          },
+          "summary": {
+            "command": "lpr.recognitions.ingest",
+            "materialized": true,
+            "sourceEventIdHash": "cb860a77",
+            "lnprUpserted": {
+              "$numberInt": "1"
+            },
+            "visitSessionUpserted": {
+              "$numberInt": "1"
+            },
+            "cameraId": "owned-camera",
+            "siteId": "owned-site"
+          }
+        },
+        "schemaVersion": {
+          "$numberInt": "1"
+        },
+        "status": "pending"
+      },
+      "currentDocumentSHA256": "b5a5595f531d453b3b13c286527d035631fcacf8bbbb750f7220549fad643d3a"
+    },
+    {
+      "collection": "lpr_outbox_events",
+      "id": "6ac50086d0314ed39fa38045",
+      "currentDocument": {
+        "_id": {
+          "$oid": "6ac50086d0314ed39fa38045"
+        },
+        "tenantId": "f06-8c48a3cf",
+        "idempotencyKey": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-missingobject-ingest",
+        "aggregateId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-missingobject",
+        "aggregateType": "lpr.recognition",
+        "attemptCount": {
+          "$numberInt": "0"
+        },
+        "eventId": "c8c5b836-0d52-4110-9039-45e4dc51c996",
+        "eventType": "lpr.recognition.ingest.requested",
+        "maxAttempts": {
+          "$numberInt": "5"
+        },
+        "metadata": {
+          "command": "lpr.recognitions.ingest",
+          "source": "lpr-write-controller"
+        },
+        "nextAttemptAt": {
+          "$date": {
+            "$numberLong": "1791295622667"
+          }
+        },
+        "occurredAt": {
+          "$date": {
+            "$numberLong": "1791295622667"
+          }
+        },
+        "payload": {
+          "tenantId": "f06-8c48a3cf",
+          "sourceEventId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-lp09-missingobject",
+          "registryId": "owned-camera",
+          "cameraId": "owned-camera",
+          "agentId": "controlled-agent",
+          "siteId": "owned-site",
+          "plateText": "LP09MISSINGOBJECT871e9afa",
+          "ts": {
+            "$numberDouble": "1790899205000.0"
+          },
+          "recordingId": "lp10-expiry-92b27f4f-9214-4ba9-ab5b-b6ed871e9afa-missing-object-recording"
+        },
+        "schemaVersion": {
+          "$numberInt": "1"
+        },
+        "status": "pending"
+      },
+      "currentDocumentSHA256": "772964e37b44e2160e5b32268ba7324527f2ec43dbb9e5c82acddee663d0e072"
+    },
+    {
+      "collection": "lpr_outbox_events",
+      "id": "6ac50086d0314ed39fa38047",
+      "currentDocument": {
+        "_id": {
+          "$oid": "6ac50086d0314ed39fa38047"
+        },
+        "tenantId": "f06-8c48a3cf",
+        "idempotencyKey": "lpr:analytics-summary:v1:f06-8c48a3cf:c8c5b836-0d52-4110-9039-45e4dc51c996",
+        "aggregateId": "bca28f58cad787d6cb21a52843ee69a9c1340fdda24903ab15eb34b5fb1f36d4",
+        "aggregateType": "lpr.recognition",
+        "attemptCount": {
+          "$numberInt": "0"
+        },
+        "eventId": "5029c5a3-e4ed-4e0d-a2ea-af9aebd18245",
+        "eventType": "lpr.analytics-summary-fact.v1",
+        "maxAttempts": {
+          "$numberInt": "5"
+        },
+        "metadata": {
+          "contract": "lpr.analytics-summary-fact.v1",
+          "consumer": "analytics-service",
+          "source": "lpr-service"
+        },
+        "nextAttemptAt": {
+          "$date": {
+            "$numberLong": "1791295622686"
+          }
+        },
+        "occurredAt": {
+          "$date": {
+            "$numberLong": "1791295622686"
+          }
+        },
+        "payload": {
+          "factId": "bc9cf49a1b9314b49d45ac4737501b6ff7dfc55b79c8b74cf7b4dda64b848d52",
+          "factType": "lpr.analytics-summary-fact.v1",
+          "schemaVersion": {
+            "$numberInt": "1"
+          },
+          "tenantId": "f06-8c48a3cf",
+          "sourceService": "lpr-service",
+          "consumerService": "analytics-service",
+          "occurredAt": "2026-10-06T14:07:02.686Z",
+          "causationEventId": "c8c5b836-0d52-4110-9039-45e4dc51c996",
+          "idempotencyKey": "lpr:analytics-summary:v1:f06-8c48a3cf:c8c5b836-0d52-4110-9039-45e4dc51c996",
+          "aggregate": {
+            "type": "lpr.recognition",
+            "id": "bca28f58cad787d6cb21a52843ee69a9c1340fdda24903ab15eb34b5fb1f36d4"
+          },
+          "summary": {
+            "command": "lpr.recognitions.ingest",
+            "materialized": true,
+            "sourceEventIdHash": "14218793",
+            "lnprUpserted": {
+              "$numberInt": "1"
+            },
+            "visitSessionUpserted": {
+              "$numberInt": "1"
+            },
+            "cameraId": "owned-camera",
+            "siteId": "owned-site"
+          }
+        },
+        "schemaVersion": {
+          "$numberInt": "1"
+        },
+        "status": "pending"
+      },
+      "currentDocumentSHA256": "121ed396dede52c13a1a498ba3a2c41769e256a32215b90c71c0fb6ffb4dcfee"
+    }
+  ],
+  "projection": {
+    "collection": "lpr_read_model_projections",
+    "id": "6ac3acedd0314ed39fa37da8",
+    "currentDocument": {
+      "_id": {
+        "$oid": "6ac3acedd0314ed39fa37da8"
+      },
+      "projectionKey": "lpr.visit-summary",
+      "tenantId": "f06-8c48a3cf",
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1791208685071"
+        }
+      },
+      "payload": {
+        "tenantId": "f06-8c48a3cf",
+        "totalVisits": {
+          "$numberInt": "3"
+        },
+        "uniqueVehicles": {
+          "$numberInt": "3"
+        },
+        "monitoredHits": {
+          "$numberInt": "0"
+        },
+        "restrictedHits": {
+          "$numberInt": "0"
+        },
+        "averageDwellMinutes": {
+          "$numberInt": "0"
+        }
+      },
+      "rebuiltAt": {
+        "$date": {
+          "$numberLong": "1791295623822"
+        }
+      },
+      "sourceCursor": "f06-8c48a3cf|agent=*|camera=*|allowed=owned-camera,controlled-local-camera|from=1790863620000|to=1791036420000",
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1791295623822"
+        }
+      }
+    },
+    "currentDocumentSHA256": "003a4b14a9f3a9c74ac7304ded41eaa768d6ca46d44bf3d76694f4b30c480ede",
+    "beforeDocument": {
+      "_id": {
+        "$oid": "6ac3acedd0314ed39fa37da8"
+      },
+      "projectionKey": "lpr.visit-summary",
+      "tenantId": "f06-8c48a3cf",
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1791208685071"
+        }
+      },
+      "payload": {
+        "tenantId": "f06-8c48a3cf",
+        "totalVisits": {
+          "$numberInt": "4"
+        },
+        "uniqueVehicles": {
+          "$numberInt": "4"
+        },
+        "monitoredHits": {
+          "$numberInt": "0"
+        },
+        "restrictedHits": {
+          "$numberInt": "0"
+        },
+        "averageDwellMinutes": {
+          "$numberInt": "0"
+        }
+      },
+      "rebuiltAt": {
+        "$date": {
+          "$numberLong": "1791272871658"
+        }
+      },
+      "sourceCursor": "f06-8c48a3cf|agent=*|camera=*|allowed=owned-camera,controlled-local-camera,analytics-golden-26ad8a14-camera-disabled,analytics-golden-26ad8a14-video-disabled,analytics-golden-26ad8a14-camera-one,analytics-golden-26ad8a14-video-one,analytics-golden-26ad8a14-camera-two,analytics-golden-26ad8a14-video-two|from=1790840820000|to=1791013620000",
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1791272871658"
+        }
+      }
+    },
+    "beforeDocumentSHA256": "d2b76146139c2804879b99b54688cfbb34c9aa1aa314e53ada5d0c375c632716",
+    "fidelity": {
+      "typedBeforeCapturedBeforeFixtureEffects": true,
+      "fullCanonicalEJSONAndBaselineNormalizationExact": true,
+      "nativeCapturePromoteValuesFalse": true,
+      "nativeBeforeTypesPreserved": true
+    }
+  },
+  "wholeCloneBeforeSHA256": "91e513e820c46a8fc90a7a9e3fb8bb1ecc35c0cb0f188a5fc9d349ddccb3f052",
+  "virtualExpectedAfterSHA256": "d63c17bb0c5c47992fdb997ffc2875c06f40cca2fe63355351903eb83677e101",
+  "wholeSourceNativeSHA256": "48ac71a6f447ca85d824c383f44fcc203f83fc667ef7328af55c99fe90c4bb18",
+  "wholeSource": {
+    "agents": {
+      "count": 1,
+      "sha256": "6f965302d55a3ac60d1aa77244892ece597cd598a1b9f12497bfc08ec18a8ded"
+    },
+    "alert_incidents": {
+      "count": 1,
+      "sha256": "15495cde3f917496acb8d4e9335b428d92a3db1c47a7df07bef8a2fa81e0c79c"
+    },
+    "alert_types": {
+      "count": 1,
+      "sha256": "f1bf1db0a4ffae18c696d65b152ca20e71d088f3109563b04e05a76671400173"
+    },
+    "alerts": {
+      "count": 1,
+      "sha256": "fe4eb5cc351e01e0ad5d70b6608c60447f8d18f3e2c7432e52b3ab2a85b19cbf"
+    },
+    "alerts_daily": {
+      "count": 1,
+      "sha256": "ccd580a7bc9e2643645121cc70697d5ef2d61d2447cf65cb8b3f18b7f89870be"
+    },
+    "alerts_incident_journal": {
+      "count": 1,
+      "sha256": "66784a550b9db6eded990fbef5446fdf8ae10234f256ac612b5704f3124aa113"
+    },
+    "alerts_incident_journal_cursors": {
+      "count": 1,
+      "sha256": "6fced94333198508ae45044e57cf78497ed42c31e6b6b0e1159263757182416c"
+    },
+    "cameras": {
+      "count": 1,
+      "sha256": "2e8038e6313e7b596a731a28b24b5605dc2abc1463d1598ef1f85050352278da"
+    },
+    "f06_live": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "f06_occupancy": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "f06_perimeter_events": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "f06_perimeters": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "f06_report_agents": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "f06_report_cameras": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "f06physicalreportobjects": {
+      "count": 1,
+      "sha256": "b46724d5c30fd2352c5060535dbe5e87b6e0f04e7f366a064fe7d8c0271f81c8"
+    },
+    "iam_destroyed_principals": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "iam_permissions": {
+      "count": 6,
+      "sha256": "a0a2f1cd32595a7bba72ceb02c779e2e1c42960973170dca10d9c4455f0670dc"
+    },
+    "iam_principal_bindings": {
+      "count": 2,
+      "sha256": "19bc5fc314a9eaabad762ce55f8650722a754daf4c2ff19001553dedee06f907"
+    },
+    "iam_role_permissions": {
+      "count": 6,
+      "sha256": "cc85730292582db265c94be5f16e1dc4c894a571bfdbdeeb1c233553151e1006"
+    },
+    "iam_roles": {
+      "count": 1,
+      "sha256": "698b97b0e25bcca8cbdfd24b1438803e098f19e325ea51b31aa197c8833bb77a"
+    },
+    "recordings": {
+      "count": 1,
+      "sha256": "032382fd7a18620ce0c3a2ffee2b5cee1fb849a52b0967f2f74c15c1d3c44a75"
+    },
+    "report_scheduled_ticks": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "report_settings": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "reportRuns": {
+      "count": 2,
+      "sha256": "ec9accbfae834188366c301c3281f069a963a59534049d0a242cdc3710a71573"
+    },
+    "sites": {
+      "count": 1,
+      "sha256": "da2ad6523d2c7440d5cf4fe0d6654e54208846d449a00916ba9b89a11deab95c"
+    },
+    "zones": {
+      "count": 1,
+      "sha256": "6577d8ffe39ab4d3fe6f3bc45983f6d0ecdabd74dffcb7f37f4341cc77ce5e4e"
+    }
+  },
+  "preserve": {
+    "nativeBindingOutbox": [
+      {
+        "collection": "iam_live_reader_security_outbox",
+        "id": "6ac50086bb0cca5d46dd74c3",
+        "eventId": "608e9d3b-dbbd-4815-95d0-afaf01c1851c",
+        "type": "iam.live-reader.principal-authorization-invalidated.v1",
+        "reason": "binding_created",
+        "authorizationChange": "expansion",
+        "sha256": "279b9575be0927f6478d179dbaee0ccfe865396238e22d5cd2cb52355fb7995d",
+        "occurredAt": "2026-10-06T14:07:02.027Z",
+        "onlyOwnedCamera": true
+      },
+      {
+        "collection": "iam_live_reader_security_outbox",
+        "id": "6ac5008bbb0cca5d46dd76fa",
+        "eventId": "852a2969-d350-4757-8d3c-3af33bd4d15e",
+        "type": "iam.live-reader.principal-authorization-invalidated.v1",
+        "reason": "binding_deleted",
+        "authorizationChange": "reduction",
+        "sha256": "6031c30287fe292a445e60ed3a323f0ea64691c48307181ecd9e0bca890039b3",
+        "occurredAt": "2026-10-06T14:07:07.261Z",
+        "onlyOwnedCamera": true
+      }
+    ],
+    "nativeSessionRevocationOutbox": [
+      {
+        "id": "6ac50088bb0cca5d46dd7679",
+        "sha256": "64dcd8900efd610b42a54ba788caec0ae574c84b03411c2f51b574c91573f283",
+        "type": "iam.live-reader.session-revoked.v1",
+        "reason": "lp09_isolated_admin_credential_lifecycle"
+      }
+    ],
+    "nativePolicyAudit": [
+      {
+        "id": "4193",
+        "action": "iam.role.upsert",
+        "entryHash": "12f128891e2b28c7d14ef1a304b6ea49c019154ef156c478e352284c6ea21ee3",
+        "sha256": "c5a63e1278fd29225fc2f112f7898f808a8348ea2a67dfeea0d10c9e1f0c10a2",
+        "actorSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+        "tenantId": "f06-8c48a3cf",
+        "createdAt": "2026-10-06T14:07:01.992Z"
+      },
+      {
+        "id": "4194",
+        "action": "iam.binding.upsert",
+        "entryHash": "8def0cc4528423ac09f9b4c07d0a866c897695c4059f925b7fd1089a6c39f86e",
+        "sha256": "e03b87aece1eeae7cdb899d2484a46bb805eced086b588bea4ced8ca6088f176",
+        "actorSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+        "tenantId": "f06-8c48a3cf",
+        "createdAt": "2026-10-06T14:07:02.075Z"
+      },
+      {
+        "id": "4227",
+        "action": "iam.binding.delete",
+        "entryHash": "40e865c6befc28212a849818b23ad802ee5c599d3869cac9167cee0390dec81a",
+        "sha256": "a742d65fb22ed2be3713540f2a44c162277e45ebb0888bbc79ced562eb46d8c9",
+        "actorSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+        "tenantId": "f06-8c48a3cf",
+        "createdAt": "2026-10-06T14:07:07.272Z"
+      },
+      {
+        "id": "4228",
+        "action": "iam.role.delete",
+        "entryHash": "de6e394719a2bba898c564c9dc4229f77d70db6c966918ee3c1ccfe6b4bf78ef",
+        "sha256": "8a288075518f44d77054b6817e2e1068d2067b9d5f356b12eb77484e84167111",
+        "actorSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+        "tenantId": "f06-8c48a3cf",
+        "createdAt": "2026-10-06T14:07:07.309Z"
+      }
+    ],
+    "legalAcceptances": [],
+    "legalUpdatedAtTransitions": [
+      {
+        "id": "6ac2fbd2dc7de3b2ec05de42",
+        "changedFields": [
+          "updatedAt"
+        ],
+        "beforeSHA256": "9f9da49fc0c299616960d3c858bad7760ac50361f6c68774ba1bdec405d0904c",
+        "afterSHA256": "82e96d48094f8d20d0ae1686ce238691872f683dcae6babfdffb2cc79d17c121"
+      },
+      {
+        "id": "6ac2fbd2dc7de3b2ec05de43",
+        "changedFields": [
+          "updatedAt"
+        ],
+        "beforeSHA256": "9c8b00f90eac76d474b75054271283e4300ada862b759e472242ed70fa4fa0fa",
+        "afterSHA256": "2f1b4696afc1d84911493ed9aff1dc21217a9750744b5004d4ab8e410aea65f8"
+      },
+      {
+        "id": "6ac2fbd2dc7de3b2ec05de44",
+        "changedFields": [
+          "updatedAt"
+        ],
+        "beforeSHA256": "a93efefee5f87036f45fae1a4a9a6c6ce44c8e966f8fdf2b425ac0cc30fc94cd",
+        "afterSHA256": "991923317a220346b377533e3fb4acff888a60186a585c5bbdee2b7ff46bb906"
+      }
+    ],
+    "allOriginalIAMTypedBeforeExact": true,
+    "allOtherRowsAndFields": true
+  },
+  "nativeDurableAuditQualification": {
+    "completed": true,
+    "sourceQualifiedNativeAppends": true,
+    "qualifiedBeforeGenericLPGuard": true,
+    "outbox": [
+      {
+        "collection": "iam_live_reader_security_outbox",
+        "id": "6ac50086bb0cca5d46dd74c3",
+        "eventId": "608e9d3b-dbbd-4815-95d0-afaf01c1851c",
+        "type": "iam.live-reader.principal-authorization-invalidated.v1",
+        "reason": "binding_created",
+        "authorizationChange": "expansion",
+        "sha256": "279b9575be0927f6478d179dbaee0ccfe865396238e22d5cd2cb52355fb7995d",
+        "occurredAt": "2026-10-06T14:07:02.027Z",
+        "onlyOwnedCamera": true
+      },
+      {
+        "collection": "iam_live_reader_security_outbox",
+        "id": "6ac5008bbb0cca5d46dd76fa",
+        "eventId": "852a2969-d350-4757-8d3c-3af33bd4d15e",
+        "type": "iam.live-reader.principal-authorization-invalidated.v1",
+        "reason": "binding_deleted",
+        "authorizationChange": "reduction",
+        "sha256": "6031c30287fe292a445e60ed3a323f0ea64691c48307181ecd9e0bca890039b3",
+        "occurredAt": "2026-10-06T14:07:07.261Z",
+        "onlyOwnedCamera": true
+      }
+    ],
+    "policyAudit": [
+      {
+        "id": "4193",
+        "action": "iam.role.upsert",
+        "entryHash": "12f128891e2b28c7d14ef1a304b6ea49c019154ef156c478e352284c6ea21ee3",
+        "sha256": "c5a63e1278fd29225fc2f112f7898f808a8348ea2a67dfeea0d10c9e1f0c10a2",
+        "actorSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+        "tenantId": "f06-8c48a3cf",
+        "createdAt": "2026-10-06T14:07:01.992Z"
+      },
+      {
+        "id": "4194",
+        "action": "iam.binding.upsert",
+        "entryHash": "8def0cc4528423ac09f9b4c07d0a866c897695c4059f925b7fd1089a6c39f86e",
+        "sha256": "e03b87aece1eeae7cdb899d2484a46bb805eced086b588bea4ced8ca6088f176",
+        "actorSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+        "tenantId": "f06-8c48a3cf",
+        "createdAt": "2026-10-06T14:07:02.075Z"
+      },
+      {
+        "id": "4227",
+        "action": "iam.binding.delete",
+        "entryHash": "40e865c6befc28212a849818b23ad802ee5c599d3869cac9167cee0390dec81a",
+        "sha256": "a742d65fb22ed2be3713540f2a44c162277e45ebb0888bbc79ced562eb46d8c9",
+        "actorSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+        "tenantId": "f06-8c48a3cf",
+        "createdAt": "2026-10-06T14:07:07.272Z"
+      },
+      {
+        "id": "4228",
+        "action": "iam.role.delete",
+        "entryHash": "de6e394719a2bba898c564c9dc4229f77d70db6c966918ee3c1ccfe6b4bf78ef",
+        "sha256": "8a288075518f44d77054b6817e2e1068d2067b9d5f356b12eb77484e84167111",
+        "actorSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+        "tenantId": "f06-8c48a3cf",
+        "createdAt": "2026-10-06T14:07:07.309Z"
+      }
+    ],
+    "retainedNativeAuditNotRollback": true,
+    "historicalPGWholeEqualityClaimed": false,
+    "fullAuditChainContinuityClaimed": false,
+    "nativeHashContextUsesOriginalOperationOrder": true
+  },
+  "privateTypedIAMBeforeVerified": true,
+  "privateOutboxBeforeFidelity": {
+    "originalCapturePromotedNumericTypes": true,
+    "canonicalWholeLogicalBeforeEqualityExact": true,
+    "historicalWireNumericSubtypeEqualityClaimed": false,
+    "currentNativeWireRowsCapturedAndPreservedByAtomicWholeHash": true
+  },
+  "currentCheckpointUnchangedRequired": true,
+  "originalFailurePreserved": true,
+  "physicalClosedDoesNotManufactureOriginalResourcesClosed": true,
+  "historicalPGWholeEqualityClaimed": false,
+  "historicalRealmRolesUnproven": true,
+  "mutations": 0,
+  "owners": 0,
+  "authFlows": 0,
+  "familyAccepted": false,
+  "databaseConnectionClosed": true
+}

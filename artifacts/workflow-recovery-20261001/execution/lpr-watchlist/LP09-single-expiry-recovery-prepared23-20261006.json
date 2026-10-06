@@ -1,0 +1,110 @@
+{
+  "kind": "LP23-approved-minimum-single-expiry-source-only-prepared",
+  "rootReviewRequired": true,
+  "readyForRuntime": false,
+  "helpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery23-20261006.cjs",
+      "sha256": "66a0333f07acc8a0671118c41e800dd0965e05822b6099f07918093fb279b578"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery-admission-20261006.cjs",
+      "sha256": "14dbbc0d09cae6f1bb617e1a4dfce49f9eea7f132f4195dd0696f0aef845bfbb"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery-bind23-20261006.cjs",
+      "sha256": "26a12cd1205533f7fa4b866ea78cea3130cf1195786ff83e9b0aea00f33ff314"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery-control23-20261006.cjs",
+      "sha256": "ecf768da759f3cb498c8de544723fe84cc61940ceec934a7cbc1a504fbd88977"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-required-read23-20261006.cjs",
+      "sha256": "f91b838ef0b3290f681be24d2c8696bb842e3df4b694c95bd090c88e394ea1ad"
+    }
+  ],
+  "entrySourceDelta": {
+    "nativeOneMissingReadOnly": true,
+    "original21Preserved": true,
+    "original22cPreserved": true,
+    "before": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery22c-20261006.cjs",
+      "sha256": "01c6e47d7b0cd8ae715e0a0507ef59badfd917c9f249f36557dafff6a449e85e"
+    },
+    "after": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery23-20261006.cjs",
+      "sha256": "66a0333f07acc8a0671118c41e800dd0965e05822b6099f07918093fb279b578"
+    },
+    "replacements": [
+      {
+        "before": "function exactReload({calls,httpResponses,recordingId,tenantId,visitId}){assert.equal(calls.length,1,'LP09_expiry_exactly_one_native_Recording_owner_reload');const call=calls[0];assert.equal(call.id,recordingId);assert.equal(call.tenantId,tenantId);assert.equal(call.includeAvailability,true);assert.equal(call.completed,true);assert.equal(httpResponses.length,1,'LP09_expiry_exactly_one_browser_visit_metadata_reload');assert.equal(httpResponses[0].id,visitId);assert.equal(httpResponses[0].state,'available');assert.equal(httpResponses[0].ref,recordingId);return{nativeOwnerReloads:1,browserVisitReloads:1};}",
+        "after": "function exactReload({calls,httpResponses,recordingId,tenantId,visitId,cameraId,allowedCameraIds}){assert(Array.isArray(allowedCameraIds)&&allowedCameraIds.includes(cameraId));const expected=[...allowedCameraIds].sort();assert.equal(new Set(expected).size,expected.length);assert.equal(calls.filter(call=>call.includeAvailability===true).length,1,'LP09_expiry_exactly_one_native_Recording_availability_reload');for(const call of calls){assert.equal(call.id,recordingId);assert.equal(call.tenantId,tenantId);assert.equal(typeof call.includeAvailability,'boolean');assert.equal(call.completed,true);assert(Array.isArray(call.cameras));assert.deepEqual([...call.cameras].sort(),expected,'each actual native metadata authorization camera scope');assert.equal(call.resultIdentity.id,recordingId);assert.equal(call.resultIdentity.tenantId,tenantId);assert.equal(call.resultIdentity.cameraId,cameraId);}assert.equal(httpResponses.length,1,'LP09_expiry_exactly_one_browser_visit_metadata_reload');assert.equal(httpResponses[0].id,visitId);assert.equal(httpResponses[0].state,'available');assert.equal(httpResponses[0].ref,recordingId);return{nativeOwnerReloads:1,browserVisitReloads:1};}",
+        "count": 1
+      },
+      {
+        "before": "const owner=state.chain.recordingReader,original=owner.getMediaMetadata,calls=[];assert.equal(typeof original,'function');owner.getMediaMetadata=async function(id,tenantId,cameras,includeAvailability){const call={id,tenantId,includeAvailability,completed:false};calls.push(call);const value=await original.apply(this,arguments);call.completed=true;return value;};",
+        "after": "const nativeCameraRows=await connection.db.collection('cameras').find({tenantId:human.realm}).toArray();assert(nativeCameraRows.length<=128);const allowedRecordingCameras=[...await state.iam.resolveAllowedCameraIdsForPermission({tenantId:human.realm,principalType:'user',principalIds:[human.sub],permissionId:'recording.files.read',cameras:nativeCameraRows.map(row=>({cameraId:row.id,siteId:row.siteId,zoneId:row.zoneId})),sourceIp:'127.0.0.1'})].sort();assert(allowedRecordingCameras.includes(fixture.cameraId));proof.nativeRecordingCameraScope={actualNativeIAMResolution:true,permissionId:'recording.files.read',tenantId:human.realm,subjectSHA256:sha(human.sub),allowedCameraIds:allowedRecordingCameras};const owner=state.chain.recordingReader,original=owner.getMediaMetadata,calls=[];proof.actualOwnerMetadataReloadCalls=calls;assert.equal(typeof original,'function');onState();owner.getMediaMetadata=async function(id,tenantId,cameras,includeAvailability){const call={id,tenantId,cameras:Array.isArray(cameras)?[...cameras]:null,includeAvailability,completed:false};calls.push(call);onState();try{const value=await original.apply(this,arguments);call.resultIdentity={id:value.id,tenantId:value.tenantId,cameraId:value.cameraId};call.completed=true;onState();return value;}catch(error){call.nativeFailure={name:error.name};onState();throw error;}};",
+        "count": 1
+      },
+      {
+        "before": "recordingId:fixture.recordingId,tenantId:fixture.tenantId,visitId:row.id});await decodedSameClip",
+        "after": "recordingId:fixture.recordingId,tenantId:fixture.tenantId,visitId:row.id,cameraId:fixture.cameraId,allowedCameraIds:allowedRecordingCameras});await decodedSameClip",
+        "count": 1
+      },
+      {
+        "before": "assert.equal(calls.length,1,'LP09_no_duplicate_metadata_reload_during_private_clip_decode');",
+        "after": "proof.ownerReload=exactReload({calls,httpResponses:await Promise.all(httpResponses.map(async r=>{const v=await r.json();return{id:v.id,state:v.recording.state,ref:v.recording.ref};})),recordingId:fixture.recordingId,tenantId:fixture.tenantId,visitId:row.id,cameraId:fixture.cameraId,allowedCameraIds:allowedRecordingCameras});proof.privateClipAuthorizationReads=calls.filter(call=>call.includeAvailability===false).length;assert(proof.privateClipAuthorizationReads>=1,'actual clip must retain native metadata authorization');",
+        "count": 1
+      },
+      {
+        "before": "require('./LP09-single-expiry-required-read22c-20261006.cjs')",
+        "after": "require('./LP09-single-expiry-required-read23-20261006.cjs')",
+        "count": 2
+      }
+    ],
+    "allOtherEntryBytesPreserved": true
+  },
+  "requiredReadSourceDelta": {
+    "before": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-required-read22c-20261006.cjs",
+      "sha256": "0ef6088e6f23d524b25a8fc8aeaa9a7c03cfd9676d3de8c8a797495c95a0951e"
+    },
+    "after": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-required-read23-20261006.cjs",
+      "sha256": "f91b838ef0b3290f681be24d2c8696bb842e3df4b694c95bd090c88e394ea1ad"
+    },
+    "replacement": {
+      "before": "assert.equal(row.writeSource,'policy-audit-service');",
+      "after": "assert.equal(row.writeSource,'iam-service');"
+    }
+  },
+  "requiredReadControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP23-existing-single-expiry-source-control-actual-20261006.json",
+    "sha256": "72040d9d8a00a331cb79c6cc0ecd5171d20ad205595c7fde7924a187a00153b4"
+  },
+  "sourceChecked": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP23-minimum-native-observation-source-checked-20261006.json",
+    "sha256": "d4586d558ea52e75115a519abceb58b98b2f4393c107eb30a215fe7f091eb94b"
+  },
+  "priorLP22cClosedCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP22c-root-closed-custody-20261006.json",
+    "sha256": "b3464e7b7fe50950da9cb4b9c870d4acbe5de10ed4f317217ac4b261ccfa99c7"
+  },
+  "latestClosedCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-closed-failed08-custody-current-checkpoint-20261006.json",
+    "sha256": "b0d1c98b51191a012a761349c89475eead9ad1d00935d9fe2c068d3e4eaaa332"
+  },
+  "actualNativeAuditProof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP22c-exact-fixture-projection-recovery-packet-20261006.json",
+    "sha256": "dd6d12b9611b3e8c2a2e52b0ee0d9d96992b69a8b87ad26c992ee40a705a4fa7"
+  },
+  "original279PinsUnchangedRequired": true,
+  "newHelperPins": 5,
+  "totalPlannedPins": 284,
+  "currentCheckpointSHA256": "b7409961726d5d6d8ed559e1ad8f514ae4e9f6d3fbd319302ef6e0cb2aea7eca",
+  "owners": 0,
+  "auth": 0,
+  "runtime": 0,
+  "familyAccepted": false
+}

@@ -1,0 +1,55 @@
+{
+  "kind": "LP24b-root-closed-pre-business-ACK-refusal-DRAFT",
+  "at": "2026-10-06T15:05:10.4587978Z",
+  "authorizedBy": "root",
+  "rootReviewed": false,
+  "rootReviewRequired": true,
+  "resourcesClosed": true,
+  "ownerDataClosureQualified": true,
+  "rootReportedLaunch": {
+    "session": 4713,
+    "nativeExit": 1,
+    "error": "business_supervision_ACK_timeout"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-24b-20261006.monitor.json",
+    "sha256": "0036a1890690f1334222210d8d0cac2c46f8a7086edaf8a24da2b7e0cff85621",
+    "closed": true,
+    "nativeExit": null,
+    "abortReason": "monitor_error",
+    "identityEstablished": false,
+    "ownedCount": 0,
+    "error": "Resolve-Path missing incorrectly renamed 24b freeze"
+  },
+  "request": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-24b-20261006.request.json",
+    "sha256": "ef36abae1656cb6f3911896d79d2d80d95c14fcc90f45d23358b6daba6f2071d"
+  },
+  "stateAbsent": true,
+  "ackAbsent": true,
+  "businessSupervisionDidNotAdmit": true,
+  "noDatabaseQueryByQualifier": true,
+  "noWholeStoreEqualityInvented": true,
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "4e02e8fa1ce04ad53b37b82bf7f14707e36883618d1b908f8796cd787bbe17fb",
+    "bytes": 26294,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 3,
+    "samePrivateFileUpdated": true
+  },
+  "remainingOwnedPids": [],
+  "physicalClosure": {
+    "freshNativeCIM": true,
+    "noExactLeafNodeProcesses": true,
+    "monitorPid30508Absent": true,
+    "remainingPorts": [],
+    "containerRunning": false
+  },
+  "original24bFailurePreserved": true,
+  "familyAccepted": false
+}

@@ -1,0 +1,490 @@
+{
+  "kind": "LP09-actual-composite-clause-map-strict-badge-DRAFT",
+  "at": "2026-10-06T15:15:52.315Z",
+  "rootReviewRequired": true,
+  "familyAccepted": false,
+  "scenario": "Evidence None/Processing/Available/Expired/Denied/Missing → owner refresh → play",
+  "requiredOracle": "Actual metadata/openability badge; exact clip/time/tenant; expiry refresh once through owner with no unrelated fallback media.",
+  "allRequiredClausesDemonstrated": false,
+  "clauses": [
+    {
+      "name": "None",
+      "demonstrated": true,
+      "source": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.state.json",
+        "sha256": "0211c8900d4af951b3dd0ab73e6bc03e77e50402079691752c409b27c1fb2e8d"
+      },
+      "pointer": "lp09.states[0]",
+      "actual": {
+        "name": "None",
+        "passed": true,
+        "actualNoReference": true
+      }
+    },
+    {
+      "name": "Processing",
+      "demonstrated": true,
+      "source": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.state.json",
+        "sha256": "0211c8900d4af951b3dd0ab73e6bc03e77e50402079691752c409b27c1fb2e8d"
+      },
+      "pointer": "lp09.states[1]",
+      "actual": {
+        "name": "Processing",
+        "passed": true,
+        "actualTransportFailure": true,
+        "productResponseMocks": 0
+      }
+    },
+    {
+      "name": "Available",
+      "demonstrated": true,
+      "source": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.state.json",
+        "sha256": "0211c8900d4af951b3dd0ab73e6bc03e77e50402079691752c409b27c1fb2e8d"
+      },
+      "pointer": "lp09.states[2]",
+      "actual": {
+        "name": "Available",
+        "passed": true,
+        "actualProxyBytesAndBrowserDecoded": true
+      }
+    },
+    {
+      "name": "Denied",
+      "demonstrated": true,
+      "source": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-cold-2026-10-06T11-05-11.483Z.json",
+        "sha256": "b2abd822c3c3a18a191eacff6ed2cd861a9374508a77e8525e11914aa7b4e63c"
+      },
+      "pointer": "lp09.states[0]",
+      "actual": {
+        "name": "Denied",
+        "passed": true,
+        "removedExactGrant": "recording.files.read",
+        "proxyStatus": 403
+      },
+      "independentCold": true,
+      "rootClosedCustody": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP19-root-closed-custody-20261006.json",
+        "sha256": "e5d470c65f1e7d0fe9aee93af7ce8d1062343c975518a7c7fe7308d71e95c8c7"
+      }
+    },
+    {
+      "name": "Missing",
+      "demonstrated": true,
+      "source": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-cold-2026-10-06T11-05-11.483Z.json",
+        "sha256": "b2abd822c3c3a18a191eacff6ed2cd861a9374508a77e8525e11914aa7b4e63c"
+      },
+      "pointer": "lp09.states[1]",
+      "actual": {
+        "name": "Missing",
+        "passed": true,
+        "actualNativeOwner404": true
+      },
+      "independentCold": true,
+      "rootClosedCustody": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP19-root-closed-custody-20261006.json",
+        "sha256": "e5d470c65f1e7d0fe9aee93af7ce8d1062343c975518a7c7fe7308d71e95c8c7"
+      }
+    },
+    {
+      "name": "Missing backing object",
+      "demonstrated": true,
+      "source": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-cold-2026-10-06T11-05-11.483Z.json",
+        "sha256": "b2abd822c3c3a18a191eacff6ed2cd861a9374508a77e8525e11914aa7b4e63c"
+      },
+      "pointer": "lp09.states[2]",
+      "actual": {
+        "name": "Missing backing object",
+        "passed": true,
+        "proxyStatus": 404,
+        "actualUiOpenability": true
+      },
+      "independentCold": true,
+      "rootClosedCustody": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP19-root-closed-custody-20261006.json",
+        "sha256": "e5d470c65f1e7d0fe9aee93af7ce8d1062343c975518a7c7fe7308d71e95c8c7"
+      }
+    },
+    {
+      "name": "Expired consumer credential → genuine same-human recovery → one owner refresh → play",
+      "demonstrated": true,
+      "source": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-24c-20261006.state.json",
+        "sha256": "6bf5e2f3866963a18c71c9645e1355e4df768a6330d7a93b60153048f06524dd"
+      },
+      "pointer": "singleExpiryRecovery",
+      "actual": {
+        "completed": true,
+        "preExpiry": {
+          "status": 200,
+          "bytes": 4392489,
+          "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f"
+        },
+        "expiredConsumer": {
+          "status": 401,
+          "bytes": 175,
+          "nativeRevocationInverseRegistered": true,
+          "sameHuman": true
+        },
+        "genuineRecovery": {
+          "sameHuman": true,
+          "actualJwksVerified": true,
+          "actualNativeCallback": true,
+          "codeFlows": 1,
+          "newNativeSession": true,
+          "nativeCallbackCookiesOnly": true,
+          "privateSessionValuesLogged": false
+        },
+        "refreshClicks": 1,
+        "ownerReload": {
+          "nativeOwnerReloads": 1,
+          "browserVisitReloads": 1
+        },
+        "nativeRecordingCameraScope": {
+          "actualNativeIAMResolution": true,
+          "nativeControllerTopologyAliasResolution": true,
+          "permissionId": "recording.files.read",
+          "tenantId": "f06-8c48a3cf",
+          "subjectSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+          "request": {
+            "command": "iam.allowed_cameras.resolve",
+            "tenantId": "f06-8c48a3cf",
+            "principalType": "user",
+            "principalIdSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+            "permissionId": "recording.files.read",
+            "sourceIp": "127.0.0.1",
+            "suppliedCameras": false
+          },
+          "response": {
+            "data": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ]
+          },
+          "allowedCameraIds": [
+            "analytics-golden-26ad8a14-camera-disabled",
+            "analytics-golden-26ad8a14-camera-one",
+            "analytics-golden-26ad8a14-camera-two",
+            "analytics-golden-26ad8a14-video-disabled",
+            "analytics-golden-26ad8a14-video-one",
+            "analytics-golden-26ad8a14-video-two",
+            "controlled-local-camera",
+            "owned-camera"
+          ]
+        },
+        "actualOwnerMetadataReloadCalls": [
+          {
+            "id": "owned-recording",
+            "tenantId": "f06-8c48a3cf",
+            "cameras": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ],
+            "includeAvailability": true,
+            "completed": true,
+            "resultIdentity": {
+              "id": "owned-recording",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "owned-camera"
+            }
+          },
+          {
+            "id": "owned-recording",
+            "tenantId": "f06-8c48a3cf",
+            "cameras": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ],
+            "includeAvailability": false,
+            "completed": true,
+            "resultIdentity": {
+              "id": "owned-recording",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "owned-camera"
+            }
+          },
+          {
+            "id": "owned-recording",
+            "tenantId": "f06-8c48a3cf",
+            "cameras": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ],
+            "includeAvailability": false,
+            "completed": true,
+            "resultIdentity": {
+              "id": "owned-recording",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "owned-camera"
+            }
+          },
+          {
+            "id": "owned-recording",
+            "tenantId": "f06-8c48a3cf",
+            "cameras": [
+              "owned-camera",
+              "controlled-local-camera",
+              "analytics-golden-26ad8a14-camera-disabled",
+              "analytics-golden-26ad8a14-video-disabled",
+              "analytics-golden-26ad8a14-camera-one",
+              "analytics-golden-26ad8a14-video-one",
+              "analytics-golden-26ad8a14-camera-two",
+              "analytics-golden-26ad8a14-video-two"
+            ],
+            "includeAvailability": false,
+            "completed": true,
+            "resultIdentity": {
+              "id": "owned-recording",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "owned-camera"
+            }
+          }
+        ],
+        "privateClipAuthorizationReads": 3,
+        "decoded": [
+          {
+            "clipSha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+            "exactOwnerPath": "/web-api/media/recordings/owned-recording/clip",
+            "recordingId": "owned-recording",
+            "tenantId": "f06-8c48a3cf",
+            "cameraId": "owned-camera",
+            "recordingFrom": 1790899200000,
+            "recordingTo": 1790899216470,
+            "visitAt": 1790899205000,
+            "currentTime": 5.07326,
+            "playedActualMedia": true,
+            "width": 1280,
+            "height": 720,
+            "readyState": 4,
+            "pixelBytes": 3686400,
+            "clipOffsetMatchesVisit": true
+          }
+        ],
+        "originalRecordingRawExact": true
+      },
+      "rootClosedCustodyDraft": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP24c-root-closed-custody-DRAFT-20261006.json",
+        "sha256": "1e15b3dbfd13e7e5433b5bfe91296494d83f25574d10ad6a847213b5a852fc3e"
+      },
+      "rootClosedCustody": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP24c-root-closed-custody-20261006.json",
+        "sha256": "7f061799a7316eb5bb77136da990513eafab10ed663e10bc60525e2b117f0688"
+      },
+      "matrixLiteralExpiredBadgeDemonstrated": false
+    }
+  ],
+  "exactClipTimeTenant": {
+    "source": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-24c-20261006.state.json",
+      "sha256": "6bf5e2f3866963a18c71c9645e1355e4df768a6330d7a93b60153048f06524dd"
+    },
+    "bytes": 4392489,
+    "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "decoded": {
+      "clipSha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "exactOwnerPath": "/web-api/media/recordings/owned-recording/clip",
+      "recordingId": "owned-recording",
+      "tenantId": "f06-8c48a3cf",
+      "cameraId": "owned-camera",
+      "recordingFrom": 1790899200000,
+      "recordingTo": 1790899216470,
+      "visitAt": 1790899205000,
+      "currentTime": 5.07326,
+      "playedActualMedia": true,
+      "width": 1280,
+      "height": 720,
+      "readyState": 4,
+      "pixelBytes": 3686400,
+      "clipOffsetMatchesVisit": true
+    },
+    "retainedNativeAvailableDecodeSource": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.state.json",
+      "sha256": "0211c8900d4af951b3dd0ab73e6bc03e77e50402079691752c409b27c1fb2e8d"
+    },
+    "retainedNativeAvailableDecode": {
+      "clipSha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "exactOwnerPath": "/web-api/media/recordings/owned-recording/clip",
+      "recordingId": "owned-recording",
+      "tenantId": "f06-8c48a3cf",
+      "cameraId": "owned-camera",
+      "recordingFrom": 1790899200000,
+      "recordingTo": 1790899216470,
+      "visitAt": 1790899205000,
+      "currentTime": 5.053848,
+      "playedActualMedia": true,
+      "width": 1280,
+      "height": 720,
+      "readyState": 4,
+      "pixelBytes": 3686400,
+      "clipOffsetMatchesVisit": true
+    },
+    "sameImmutableOwnerAsset": true
+  },
+  "oneRefreshNoFallback": {
+    "source": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-24c-20261006.state.json",
+      "sha256": "6bf5e2f3866963a18c71c9645e1355e4df768a6330d7a93b60153048f06524dd"
+    },
+    "refreshClicks": 1,
+    "nativeAvailabilityRefreshes": 1,
+    "browserVisitReloads": 1,
+    "additionalNativeAuthorizationReads": 3,
+    "everyAdditionalReadExactRecordingTenantCameraSetAndSuccessful": true,
+    "privateOwnerPath": "/web-api/media/recordings/owned-recording/clip",
+    "exactAssetHashAndFiveSecondOffsetObserved": true,
+    "noUnrelatedMediaFallback": true,
+    "metadataAuthorizationNotCachedOrSkipped": true
+  },
+  "sourceCompatibility": {
+    "rootClosedLP19": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP19-root-closed-custody-20261006.json",
+      "sha256": "e5d470c65f1e7d0fe9aee93af7ce8d1062343c975518a7c7fe7308d71e95c8c7"
+    },
+    "retainedMain14": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-14-20261006.state.json",
+      "sha256": "5ba576bcc805dc115a0d186d39c052578863ed21f64b14d5eb0dee42470b5d68"
+    },
+    "retainedMain10": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.state.json",
+      "sha256": "0211c8900d4af951b3dd0ab73e6bc03e77e50402079691752c409b27c1fb2e8d"
+    },
+    "currentFreeze": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-24-20261006-freeze.json",
+      "sha256": "cb7cde7479b39228c30bda220231ffe13190221f11ea79eed9dcd72700a589f4"
+    },
+    "all279OriginalPinsUnchanged": true,
+    "current284PinsAssertedInActualMain": true,
+    "onlyNewCallerHelpersAdded": true,
+    "noProductSourceDeltaForExpiryOracle": true,
+    "independentColdSource": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-cold-2026-10-06T11-05-11.483Z.json",
+      "sha256": "b2abd822c3c3a18a191eacff6ed2cd861a9374508a77e8525e11914aa7b4e63c"
+    },
+    "originalFailedReceiptsPreserved": true
+  },
+  "cleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP24c-root-closed-custody-20261006.json",
+    "sha256": "7f061799a7316eb5bb77136da990513eafab10ed663e10bc60525e2b117f0688"
+  },
+  "limits": {
+    "currentSuffixIndependentCold": false,
+    "retainedIndependentColdOnly": [
+      "Denied",
+      "Missing",
+      "Missing backing object"
+    ],
+    "phoneNative": false,
+    "LP10Accepted": false,
+    "otherFamiliesAccepted": false,
+    "historicalPGRedisWholeEqualityUnproven": true,
+    "originalMain10And14WholeCompletedFalsePreserved": true
+  },
+  "qualification": "Native consumer-credential expiry contract and cleanup passed; strict literal expired-media visual clause remains unproven pending root contract qualification. No whole-family acceptance asserted.",
+  "supersedes": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-actual-composite-clause-map-DRAFT-20261006.json",
+    "sha256": "39842124f2ae5d415bd0a53eee0e5aaaafee4537cd41dfa75f00449824f51b0f"
+  },
+  "consumerCredentialExpiryContractDemonstrated": true,
+  "literalExpiredMediaBadgeDemonstrated": false,
+  "missingOrUnqualifiedClauses": [
+    {
+      "name": "Expired metadata/openability badge",
+      "requiredByStrictMatrixReading": true,
+      "actualConsumerRevocation401Observed": true,
+      "actualSameHumanNativeRecoveryAndOneRefreshObserved": true,
+      "literalNativeRecordingStateExpiredObserved": false,
+      "literalVisibleLinkExpiredObserved": false,
+      "postRecoveryEvidenceAvailableBadgeObserved": true,
+      "selectedHistoricalReceiptsChecked": [
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.state.json",
+          "sha256": "0211c8900d4af951b3dd0ab73e6bc03e77e50402079691752c409b27c1fb2e8d"
+        },
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-14-20261006.state.json",
+          "sha256": "5ba576bcc805dc115a0d186d39c052578863ed21f64b14d5eb0dee42470b5d68"
+        },
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-cold-2026-10-06T11-05-11.483Z.json",
+          "sha256": "b2abd822c3c3a18a191eacff6ed2cd861a9374508a77e8525e11914aa7b4e63c"
+        }
+      ],
+      "currentReceipt": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-24c-20261006.state.json",
+        "sha256": "6bf5e2f3866963a18c71c9645e1355e4df768a6330d7a93b60153048f06524dd"
+      },
+      "noUnobservedVisualTransitionPromoted": true
+    }
+  ],
+  "contractDistinction": {
+    "nativeCurrentRecordingOwnerStates": [
+      "available",
+      "restricted",
+      "missing",
+      "processing"
+    ],
+    "nativeRecordingMediaDoesNotProduceExpiredState": true,
+    "nativeSource": {
+      "path": "services/lpr/src/domains/lpr-read.service.ts",
+      "sha256": "5fba91a56bb84ff81ec1d2994b6da5c2f7287ecbe5c3b055babfaf49c3370ec7",
+      "recordingMediaLine": 948,
+      "resolveOwnerReferenceReturnTypeLine": 1063
+    },
+    "frontendRetainsLiteralExpiredState": {
+      "path": "apps/web/lib/lnpr.ts",
+      "sha256": "5f42872788f2ce3249c0dd1c84165bf807d5fa826e94b958d3681cfc8205d0f0",
+      "line": 125
+    },
+    "frontendLabelBranch": {
+      "path": "apps/web/app/[locale]/lnpr/page.tsx",
+      "sha256": "ce8ac9504f867e62c4bfb47b2c20542158a49d127156cb4f1e0e7b8d939878f4",
+      "line": 611
+    },
+    "englishExpiredLabel": {
+      "path": "apps/web/i18n/messages/lnpr.ts",
+      "sha256": "bb9805720c916615b732489fd2b3149a7a42c2cd1111739fe414bc91a55de43e",
+      "line": 65,
+      "text": "Link expired"
+    },
+    "historicalExpiredAssertionMeaning": "Actual consumer credential revoked by native IAM; media not relabeled missing",
+    "historicalSource": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail19-media-20261006.cjs",
+      "sha256": "8cefa45030cf3c86d6781096a3423cbb939e407d3d27e834badacf1f9bf144a4",
+      "line": 47
+    },
+    "currentSuffixAvailableBadgeAssertion": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery24-20261006.cjs",
+      "sha256": "5881b28d8023bc661e6d478c3f440ad334e95f793c7a7593c45af84681b53450",
+      "line": 13
+    },
+    "noFabricatedOwnerExpiredStateOrUIFixture": true
+  }
+}

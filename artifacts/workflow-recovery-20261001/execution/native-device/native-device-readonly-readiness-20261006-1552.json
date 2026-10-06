@@ -1,0 +1,59 @@
+{
+  "kind": "native-device-readonly-readiness",
+  "at": "2026-10-06T16:01:41.799Z",
+  "device": {
+    "serial": "RZ8RB02EZ6B",
+    "authorized": true,
+    "model": "SM-E225F"
+  },
+  "package": {
+    "name": "ai.veyviz.mobile.v1",
+    "installed": true,
+    "versionMetadata": [
+      "versionCode=1 minSdk=24 targetSdk=36",
+      "versionName=0.1.0",
+      "lastUpdateTime=2026-08-20 22:11:17"
+    ],
+    "pid": null,
+    "pidCommandExit": 1
+  },
+  "foreground": {
+    "nativeAppForeground": false,
+    "activityLines": [
+      "topResumedActivity=ActivityRecord{a64a19e u0 com.sec.android.app.launcher/.activities.LauncherActivity} t3706}",
+      "ResumedActivity: ActivityRecord{a64a19e u0 com.sec.android.app.launcher/.activities.LauncherActivity} t3706}"
+    ]
+  },
+  "metro": {
+    "reverse8081": true,
+    "status": "packager-status:running",
+    "healthy": true,
+    "attachedDebuggerClients": 0
+  },
+  "currentNativeRuntime": {
+    "loadedBundleObserved": false,
+    "apiTargetObserved": false,
+    "authErrorObserved": false,
+    "reason": "Installed native package has no running PID; launcher foreground and Metro debugger inventory empty. No launch or sign-in authorized for this readback."
+  },
+  "historicalOnly": {
+    "receipt": "artifacts/workflow-recovery-20261001/execution/native-device/V05-native-device-receipt-20261006.json",
+    "publicApiBase": "https://staging.veyviz.com",
+    "authUi": "That password did not match.",
+    "httpStatus401FromHistoricalLoadedController": true,
+    "claimedCurrent": false
+  },
+  "actions": {
+    "deviceReadsOnly": true,
+    "appLaunches": 0,
+    "signins": 0,
+    "credentialResets": 0,
+    "keyguardDismissals": 0,
+    "reverseChanges": 0,
+    "fixtures": 0,
+    "deployment": 0,
+    "ChromeUsed": false
+  },
+  "familyAccepted": false,
+  "readyForAuthenticatedNativeWorkflows": false
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "P02-ready14-binder22-source-refusal-control",
+  "passed": true,
+  "sourceOnly": true,
+  "currentCheckpointReads": 0,
+  "sourcePins": 346,
+  "original316StrictPinsExact": true,
+  "exactTwoOverlays": true,
+  "unqualifiedFreezeRefused": true,
+  "wrongReaderHashRefused": true,
+  "defaultDraftCannotLaunch": true,
+  "freshSessionCustodyRequired": true,
+  "ownersStarted": 0,
+  "authFlows": 0,
+  "databaseWrites": 0,
+  "runtimeLaunched": false,
+  "familyAccepted": false
+}

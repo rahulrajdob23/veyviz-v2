@@ -1,0 +1,45 @@
+{
+  "kind": "LP23-minimum-native-observation-source-checked",
+  "rootReviewRequired": true,
+  "prepared": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP23-minimum-native-metadata-observation-prepared-20261006.json",
+    "sha256": "426ede45de69e1b9365700fa0914968851d55f72fed5e8faebbb972bd262df00"
+  },
+  "main": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery23-20261006.cjs",
+    "sha256": "66a0333f07acc8a0671118c41e800dd0965e05822b6099f07918093fb279b578"
+  },
+  "grantHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-required-read23-20261006.cjs",
+    "sha256": "f91b838ef0b3290f681be24d2c8696bb842e3df4b694c95bd090c88e394ea1ad"
+  },
+  "control": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery-control23-20261006.cjs",
+    "sha256": "ecf768da759f3cb498c8de544723fe84cc61940ceec934a7cbc1a504fbd88977"
+  },
+  "actualControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP23-existing-single-expiry-source-control-actual-20261006.json",
+    "sha256": "72040d9d8a00a331cb79c6cc0ecd5171d20ad205595c7fde7924a187a00153b4"
+  },
+  "actualAuditProof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP22c-exact-fixture-projection-recovery-packet-20261006.json",
+    "sha256": "dd6d12b9611b3e8c2a2e52b0ee0d9d96992b69a8b87ad26c992ee40a705a4fa7"
+  },
+  "actualRecovery": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP22c-exact-fixture-projection-recovery-actual-1791296290233.json",
+    "sha256": "6be8df4af6f682cca85d226354d1cc85948a05618ed4ba2f354deff324a8bc1b"
+  },
+  "rootClosedDraft": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP22c-root-closed-custody-DRAFT-20261006.json",
+    "sha256": "c06e8bb882bb7d5c06402aa5cd7c8ff0f61ad268edff9c1b032fa7d9a04e5eae"
+  },
+  "sourceOnly": true,
+  "finalRootClosedCustodyAndCheckpointBindingDeferred": true,
+  "noBindingOrFreezeWritten": true,
+  "noBusinessRuntimeLaunched": true,
+  "original22cFlagsStillUnobserved": true,
+  "owners": 0,
+  "auth": 0,
+  "databaseWrites": 0,
+  "familyAccepted": false
+}

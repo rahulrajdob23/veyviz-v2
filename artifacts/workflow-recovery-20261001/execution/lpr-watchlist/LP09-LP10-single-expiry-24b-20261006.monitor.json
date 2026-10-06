@@ -1,0 +1,47 @@
+﻿{
+    "mode":  "business",
+    "nativeExit":  null,
+    "signal":  null,
+    "abortReason":  "monitor_error",
+    "error":  "Resolve-Path : Cannot find path \u0027E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlis\r\nt\\LP09-LP10-single-expiry-24b-20261006-freeze.json\u0027 because it does not exist.\r\nAt E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP19-owned-browser-RSS-monit\r\nor-20261006.ps1:22 char:11\r\n+  $Freeze=(Resolve-Path -LiteralPath $Freeze).Path;if($FreezeSHA256 -c ...\r\n+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : ObjectNotFound: (E:\\vw\\veyviz-mo...006-freeze.json:String) [Resolve-Path], ItemNotFoundE \r\n   xception\r\n    + FullyQualifiedErrorId : PathNotFound,Microsoft.PowerShell.Commands.ResolvePathCommand\r\n \r\n",
+    "identityEstablished":  false,
+    "rootIdentity":  null,
+    "owned":  [
+
+              ],
+    "samples":  [
+
+                ],
+    "killedOwned":  [
+
+                    ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "closed":  true,
+    "peakNodeRssMiB":  0,
+    "peakAggregateNodeRssMiB":  0,
+    "peakBrowserRssMiB":  0,
+    "peakAggregateBrowserRssMiB":  0,
+    "freeze":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-single-expiry-24b-20261006-freeze.json",
+    "freezeSHA":  "cb7cde7479b39228c30bda220231ffe13190221f11ea79eed9dcd72700a589f4",
+    "wrapperSHA":  "9d6a6025af3a9fa0acefcd1fef51009e4ee6c15644b42e12820f9b751ffd83ab",
+    "monitorSHA":  "a8cd9cc876bdb9bb40029b5652e99c0799caed295356ccd010cf855c4d03c0da",
+    "request":  null,
+    "runnerSummary":  null,
+    "monitorStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-single-expiry-24b-20261006.monitor.stdout.log",
+    "monitorStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-single-expiry-24b-20261006.monitor.stderr.log",
+    "bounds":  {
+                   "hostConsecutiveSamples":  2,
+                   "aggregateNodeRssMaximumMiB":  1536,
+                   "eachNodeRssMaximumMiB":  850,
+                   "sampleSeconds":  2,
+                   "maximumSeconds":  600,
+                   "hostAbortMiB":  512,
+                   "heapMiB":  512,
+                   "coldHeapMiB":  128,
+                   "vmMinimumMiB":  1536,
+                   "hostMinimumMiB":  1536
+               },
+    "passed":  false
+}

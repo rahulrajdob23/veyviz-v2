@@ -1,0 +1,68 @@
+{
+  "kind": "C01-C02-exact-owned-cleanup09-before",
+  "at": "2026-10-06T15:36:14.354Z",
+  "packet": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-actual09-readonly-mutation-boundary-20261006.json",
+    "sha256": "5b1fdef08c988ad00e1fffa49928efbb80c7e02b0a0276c5b1bdc578b5981110"
+  },
+  "originalMongo": [
+    {
+      "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+      "wholeSHA": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd"
+    },
+    {
+      "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+      "wholeSHA": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09"
+    },
+    {
+      "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+      "wholeSHA": "3f52c0e8052e0903eb02d8e1b6391d192839a4e49d2e4ea3bee5b8093be0f36f"
+    }
+  ],
+  "nativeLP24": {
+    "collections": 58,
+    "protectedRows": 647,
+    "exactRetainedLP24Appends": 3,
+    "exactNativeLP24Transitions": 3
+  },
+  "ownedMongo": {
+    "database": "workflow_d21_46765f7b7de04b96a913c7d1cfa48d26",
+    "wholeSHA": "4bfd5e8ebcc66f5a474dfa9e430e5980f21e9d363cb14f36fbb1365f7c98e795",
+    "retainedFoundationRows": 3
+  },
+  "ownPG": "workflow_ah_identity_b49baf3e7b004718a47d8d3df803cac8",
+  "ownPGWholeSHA": "b65ef6440f1bb0ab8ade6c7a16a904a969b5d316779f0f11682216d6e0ec9bce",
+  "originalPG": {
+    "database": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+    "currentSHA": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+    "priorC08SHA": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+    "unchanged": true
+  },
+  "containers": [
+    {
+      "id": "9afb506aa44fc871485aa6b747cf82b0d39390ca2ba26550292ccade3dad8ab1",
+      "name": "/veyviz-c01-884174ab",
+      "running": true,
+      "anonymousVolumes": [
+        "1e60e0fb77535501aeb5a1d55ce33d9fa252bcc4c0af88ae975d111dec73243f",
+        "d9f8ca640694dbd5716960043ce64807c9de853b5c4964aa17334e77a48e9092",
+        "7d32e3fb243bd639cad11b3ac86f63818dcbd55d33acfd95439aad242db04b54"
+      ]
+    },
+    {
+      "id": "0e271bba1a4112803306c933ec6e4ad97f6745648586b987c376a34c259c9d7a",
+      "name": "/workflow-d21-47eb1cdc93b24da090ee2b8e46f7161c",
+      "running": true,
+      "anonymousVolumes": [
+        "c511e2356f52c0a88abf8c570349c9dcb23a11cc9f7c763db39d13793ff3d02f"
+      ]
+    }
+  ],
+  "temp": "C:\\Users\\rahul\\AppData\\Local\\Temp\\veyviz-c01-mqtt-9owcvF",
+  "checkpoint": {
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766
+  },
+  "rootReviewed": false,
+  "mutations": 0
+}

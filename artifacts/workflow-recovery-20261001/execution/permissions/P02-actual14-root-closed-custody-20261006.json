@@ -1,0 +1,151 @@
+{
+  "kind": "P02-actual14-root-closed-pre-supervision-refusal",
+  "at": "2026-10-06T15:58:44.399Z",
+  "rootReviewed": true,
+  "authorizedBy": "root",
+  "completed": false,
+  "familyAccepted": false,
+  "originalFailuresPreserved": true,
+  "resourcesClosed": true,
+  "ownerDataClosureQualified": true,
+  "remainingOwnedPids": [],
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready14-20261006.json",
+    "sha256": "fbb8ec801debf9bf18c1722d9dd495e702950cf8c6f99ff427cb9858d4d5f878"
+  },
+  "parent": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-14-main.parent.json",
+    "sha256": "d48161d6f0bc6209689dd801d6f4cb7de93296d5d51d50f7194ba083983532b0"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-14-main.monitor.json",
+    "sha256": "f4280652b52a2469f66defb5a949398b2a9dd98324d6f5bc8f7b50eb93e916ec"
+  },
+  "monitorStdout": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-14-main.monitor.stdout.log",
+    "sha256": "9aa0efab745a531737bff0ddfb85e7ad465355cc0d47dda9c621e183212e780a"
+  },
+  "monitorStderr": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-14-main.monitor.stderr.log",
+    "sha256": "a3c1d48d504ae2385d91b969a345da12049c81b9bef2ba1c75f33ecde2bf37e3"
+  },
+  "entryMemory": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-14-main.entry-memory-1791301925838.json",
+    "sha256": "1b9ecbcd4ece276380e5068770d96b55c6542371ff1d9eded4ac4878f91ec0da"
+  },
+  "priorLPClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP24c-root-closed-custody-20261006.json",
+    "sha256": "7f061799a7316eb5bb77136da990513eafab10ed663e10bc60525e2b117f0688"
+  },
+  "latestCClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-closed-failed09-custody-20261006.json",
+    "sha256": "1f68f2156524aad7bd5cda00664b8daee80bd54dbf7116db156d281dc6966cf1"
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766
+  },
+  "physical": {
+    "at": "2026-10-06T15:57:51.9429418Z",
+    "knownProcesses": [],
+    "exactPrefixNodes": [],
+    "listeners": [],
+    "queriedPids": [
+      20880,
+      33864,
+      28384
+    ],
+    "queriedNodePrefix": "P02-native-14-main",
+    "queriedPorts": [
+      3001,
+      3443,
+      54275,
+      55415,
+      55431
+    ],
+    "containerId": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+    "containerRunning": false,
+    "method": "Fresh native Get-CimInstance/Get-Process/Get-NetTCPConnection and exact docker inspect; native encrypted bytes SHA256 only"
+  },
+  "nativeMainExit": 1,
+  "nativeMonitorExit": 1,
+  "originalMonitorResult": {
+    "passed": false,
+    "abortReason": "monitor_error",
+    "nativeExit": null,
+    "request": null,
+    "identityEstablished": false,
+    "closed": true
+  },
+  "businessArtifactAbsence": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-14-main.request.json",
+      "exists": false
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-14-main.ack.json",
+      "exists": false
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-14-main.state.json",
+      "exists": false
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-14-main.runner.stdout.log",
+      "exists": false
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-14-main.runner.stderr.log",
+      "exists": false
+    }
+  ],
+  "privateInverseFileCreated": false,
+  "privateHumanSessionCustodyCreated": false,
+  "sourceBoundary": {
+    "main": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "sha256": "8a9ec23e84f6111f2ce939f3a86c2aec6623d368bb024637f3e2acf1881df971"
+    },
+    "line": 10,
+    "supervision": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-supervision04-20261006.cjs",
+      "sha256": "71a8fdc3e9719808b8e833fe7239f070741141cf18dfb62f114e0e3d0a705ecf"
+    },
+    "parent": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-private-launch22-20261006.cjs",
+      "sha256": "d4edf42c98efde2f6db175ebf56afdf415859847a516eb13d459be485a970ecf"
+    },
+    "guardBeforeSupervisionStateAndOwnerStart": true,
+    "parentLeaseEnvironmentValidatedBeforeMainSpawn": true,
+    "assertionOperand": "Main post-entry freemem >=1800 is source-evidenced candidate; exact operand/main free metric not saved",
+    "explicitPTYRequestReached": false
+  },
+  "effects": {
+    "ownersStarted": 0,
+    "authFlows": 0,
+    "requests": 0,
+    "grants": 0,
+    "dataWrites": 0
+  },
+  "memoryEvidence": {
+    "entryChildRssMiB": 162.92578125,
+    "entryChildFreshFreeMiB": 1797.48828125,
+    "parentFreshAfterEntryMiB": 1923.91015625,
+    "rootNextLaunchFloorMiB": 2300,
+    "nativeMainGuardMiB": 1800,
+    "monitorRssMiB": 141,
+    "monitorRssSource": "root actual observation; not independently measured in this draft"
+  },
+  "limitations": [
+    "Actual main AssertionError was reported in root PTY12270; exact failed operand and main startup freemem not captured. Pre-supervision refusal is established by native request/state/stream absence and source execution order.",
+    "No datastore query or full-store hash comparison performed: no business owner/auth/write point was reached. Original C09/LP24c closed-store custody remains historical authority.",
+    "Monitor passed:false/nativeExit:null and PTY timeout preserved; no successful monitor result or acceptance claimed."
+  ],
+  "rootVerifiedReferenceCount": 12,
+  "rootReviewedAt": "2026-10-06T15:59:34.853Z",
+  "originalDraft": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual14-root-closed-custody-DRAFT-20261006.json",
+    "sha256": "4219eb2b08e0b6d2f5e180029e3ccd51c83e56e49e08929dfd6bdff0aabe7b62"
+  }
+}

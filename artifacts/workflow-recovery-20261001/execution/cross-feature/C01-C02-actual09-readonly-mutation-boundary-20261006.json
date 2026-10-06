@@ -1,0 +1,109 @@
+{
+  "kind": "C01-C02-actual09-readonly-mutation-boundary",
+  "at": "2026-10-06T15:30:36.492Z",
+  "rootReviewed": false,
+  "mutations": 0,
+  "auth": 0,
+  "mainFinallyCompleted": false,
+  "inMemoryInverseNotDurablySaved": true,
+  "priorCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP24c-root-closed-custody-20261006.json",
+    "sha256": "7f061799a7316eb5bb77136da990513eafab10ed663e10bc60525e2b117f0688"
+  },
+  "ownedEntry": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-entry-1791299723201.json",
+    "sha256": "8ac6a731793796526d945e2b5f97c5c1b365ec256861a47df43aeebd7a6931c1"
+  },
+  "originalMongoCurrent": [
+    {
+      "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+      "wholeSHA": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd"
+    },
+    {
+      "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+      "wholeSHA": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09"
+    },
+    {
+      "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+      "wholeSHA": "3f52c0e8052e0903eb02d8e1b6391d192839a4e49d2e4ea3bee5b8093be0f36f"
+    }
+  ],
+  "ownedMongoCurrent": {
+    "database": "workflow_d21_46765f7b7de04b96a913c7d1cfa48d26",
+    "wholeSHA": "4bfd5e8ebcc66f5a474dfa9e430e5980f21e9d363cb14f36fbb1365f7c98e795",
+    "collections": [
+      {
+        "name": "cameras",
+        "count": 1,
+        "rows": [
+          {
+            "fullCurrentEJSON": "{\"_id\":{\"$oid\":\"6ac510a3ffecd9270750e1b8\"},\"id\":\"camera-neither\",\"tenantId\":\"applying-01e1801c\",\"agentId\":\"fixture-floor\",\"cameraId\":\"local-camera\",\"siteId\":\"site-neither\",\"name\":\"Owned Drawing D21 camera\",\"labels\":[],\"permitted\":true,\"rtspUrl\":\"rtsp://127.0.0.1/owned-d21-synthetic\",\"lnprEnabled\":false,\"gateControlEnabled\":false,\"lprFlowRole\":\"bidirectional\",\"enabledAiRuleIntents\":[\"queue_zone\"]}"
+          }
+        ]
+      },
+      {
+        "name": "agents",
+        "count": 1,
+        "rows": [
+          {
+            "fullCurrentEJSON": "{\"_id\":{\"$oid\":\"6ac510a3ffecd9270750e1b4\"},\"id\":\"fixture-floor\",\"tenantId\":\"applying-01e1801c\",\"name\":\"Owned Drawing floor\",\"siteId\":\"site-neither\",\"lastSeen\":{\"$numberLong\":\"1791299700607\"}}"
+          }
+        ]
+      },
+      {
+        "name": "sites",
+        "count": 1,
+        "rows": [
+          {
+            "fullCurrentEJSON": "{\"_id\":{\"$oid\":\"6ac510a3ffecd9270750e1b1\"},\"id\":\"site-neither\",\"tenantId\":\"applying-01e1801c\",\"name\":\"Owned Drawing site\"}"
+          }
+        ]
+      }
+    ]
+  },
+  "ownedPGCurrent": [
+    {
+      "database": "workflow_ah_identity_b49baf3e7b004718a47d8d3df803cac8",
+      "bridge": [
+        {
+          "tenant_id": "applying-01e1801c",
+          "client_id": "c01-bridge-884174ab",
+          "display_name": "C01 isolated Hub bridge"
+        }
+      ],
+      "clients": [
+        {
+          "tenant_id": "applying-01e1801c",
+          "client_id": "c01-bridge-884174ab",
+          "purposes": [
+            "topology_sync"
+          ],
+          "association": null
+        },
+        {
+          "tenant_id": "applying-01e1801c",
+          "client_id": "worker-applying",
+          "purposes": [
+            "topology_sync",
+            "calibration_readiness",
+            "ai_rule_measurements_ingest",
+            "recordings_ingest"
+          ],
+          "association": null
+        }
+      ],
+      "wholeSHA": "b65ef6440f1bb0ab8ade6c7a16a904a969b5d316779f0f11682216d6e0ec9bce"
+    }
+  ],
+  "originalPG": {
+    "database": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+    "currentSHA": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+    "priorC08SHA": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+    "unchanged": true
+  },
+  "checkpoint": {
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766
+  },
+  "recoveryExecuted": false
+}

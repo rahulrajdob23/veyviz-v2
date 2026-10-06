@@ -1,0 +1,1 @@
+{"name":"AssertionError","message":"each actual native metadata authorization camera scope\n+ actual - expected\n\n  [\n    'analytics-golden-26ad8a14-camera-disabled',\n    'analytics-golden-26ad8a14-camera-one',\n    'analytics-golden-26ad8a14-camera-two',\n+   'analytics-golden-26ad8a14-vi"}

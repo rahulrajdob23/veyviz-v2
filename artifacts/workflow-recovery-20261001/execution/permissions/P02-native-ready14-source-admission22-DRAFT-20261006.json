@@ -1,0 +1,80 @@
+{
+  "kind": "P02-actual13-next14-source-admission22",
+  "sourcePrepared": true,
+  "finalFreezeReady": false,
+  "freezeWritten": false,
+  "base": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready13-20261006.json",
+    "sha256": "b0d7baeb404683634c2b5ba69db24c23fae95416b9d1c848ef98461ca63367b6"
+  },
+  "rootActual13Closure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual13-root-closed-custody22-20261006.json",
+    "sha256": "a1c57de67ae48cd8ee1feda289adec136f80eeb95b126365d2c42cd8e91b95df"
+  },
+  "exactRecovery": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual13-scoped-recovery22-actual-1791292175507.json",
+    "sha256": "ebbeadd924c286f58a2f6c1a689acd1a03da19470af0d0517459fd7790edea4a"
+  },
+  "binaryControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-browser-binary21-control-actual-20261006.json",
+    "sha256": "45fd9c909e19c4b309031ac43d51648ae9daa54ee16b8162693bd276231e34b1"
+  },
+  "genuineSessionControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-genuine-session21-source-control-actual-20261006.json",
+    "sha256": "14754a95d03b8750822b090d8fa0a810ea4c5c4ce5154a21493c69499b79cdef"
+  },
+  "preparedSchemaControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-prepared-schema22-control-actual-20261006.json",
+    "sha256": "84ffeb6f54dc70f6be77fd0b173f0eb9e56cffbb8c2bf3336b48200365e23af8"
+  },
+  "pins": 346,
+  "original318PinsPreserved": true,
+  "originalStrictUnchangedPins": 316,
+  "explicitOverlays": [
+    {
+      "source": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+        "sha256": "f1613cb173c1882b032417f46553ea8a61401af67dac0c716f09ed932f660e77"
+      },
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-before-binary21-20261006.cjs",
+        "sha256": "e4c1a44d0f39ea2a01b54e96d87eefc3f74fe132252859e21dce493329a3e0b7"
+      }
+    },
+    {
+      "source": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-scoped-controls-20261006.cjs",
+        "sha256": "aa192bd55aacc69314a310dccb37cf1d1b5c8c2a4fdedeb381264acb59455cbe"
+      },
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-scoped-controls-before-session21-20261006.cjs",
+        "sha256": "3defc05cf3324f46def127d90270605efb06095f65e6e48ce80c301d374b89c7"
+      }
+    }
+  ],
+  "currentCipherRead": false,
+  "currentCheckpointBindingPending": true,
+  "source": {
+    "kind": "P02-native-observer-source-entry09",
+    "completed": true,
+    "selectedSources": 15,
+    "sourceSeams": 43,
+    "web10ExactReviewedPins": 6,
+    "originalCompositionLeaseConsumedVerified": true,
+    "ownersStarted": 0,
+    "nativeImports": 0,
+    "requests": 0,
+    "authFlows": 0,
+    "grants": 0,
+    "dataWrites": 0,
+    "actualInterceptionExecuted": false,
+    "familyAccepted": false
+  },
+  "ownersStarted": 0,
+  "authFlows": 0,
+  "requests": 0,
+  "databaseWrites": 0,
+  "DPAPIInvoked": false,
+  "runtimeLaunched": false,
+  "familyAccepted": false
+}

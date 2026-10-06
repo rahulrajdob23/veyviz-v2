@@ -1,0 +1,63 @@
+{
+  "kind": "C01-C02-reviewed-boundary-cause-delta10-preparation",
+  "at": "2026-10-06T15:46:51.383Z",
+  "rootReviewed": false,
+  "actual09Preserved": true,
+  "changes": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-main4-20261006.cjs",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-actual09-helper-preimages-20261006/C01-C02-full-main4-20261006.cjs",
+        "sha256": "5490517ba3f2a3947f47a9a13037a3a07be8baf0229ba1e9b075b522c96ab4bb"
+      },
+      "afterSHA": "727dff20494f5b075d0bcd610611913e52e37f7136aee38885a6988d489374fb"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-graph-20261006.cjs",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-actual09-helper-preimages-20261006/C01-C02-full-graph-20261006.cjs",
+        "sha256": "ce5c1bedbf67856069ae349ab8729f2651dfd65dd0259b76e1c67e4058db8602"
+      },
+      "afterSHA": "2e42a939453677ceef53faa4c3c18a37b5b751112122eb4fa9a8a4eaa347bf28"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-mqtt-20261006.cjs",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-actual09-helper-preimages-20261006/C01-C02-full-mqtt-20261006.cjs",
+        "sha256": "e589f9149528c19fda1948fdf3db10d7b42bf78723ae8c0fedb806a019c45dc0"
+      },
+      "afterSHA": "a9445b7e3e630381bbbb00e01429a16349273ca548049adf9ffc5e01d9d2e95f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-mqtt-fixture-contract-control09-20261006.cjs",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-actual09-helper-preimages-20261006/C01-C02-mqtt-fixture-contract-control09-20261006.cjs",
+        "sha256": "3b9d757fe9c9f057d56e17d1e4bc81133381db6be7d753fdc1b4b2d347164b87"
+      },
+      "afterSHA": "19f7c09b545df9feb5357fe2ad34da41e5d822cf1d7432a9e7fca71e9aef8edd"
+    }
+  ],
+  "nativeSubscriptionPins": {
+    "services/mqtt-bridge/src/mqtt-subscription.ts": "56e8f71915806863a73364b65ed0ecc9d2f92a2c2f5058b82ed86874e786b725",
+    "services/mqtt-bridge/dist/mqtt-subscription.js": "61325a1d17a03d17b7cefd4e647ef0462d88d972e8620bcb9c3f04738d183acf"
+  },
+  "control": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-mqtt-boundary-control-actual10-20261006.json",
+    "sha256": "c48ff22626f653cd705c95e24e11d5d90a8607843195281b4c2fbcee0db88e22",
+    "nativeExit": 0
+  },
+  "runtimeProof": false,
+  "familyAccepted": false,
+  "requiredBeforeFullRetry": "Root isolated native VerneMQ v5 publisher/subscriber handshake with exact SUBACK QoS1 plus cleanup qualification; missing C09 SUBACK cause unproven.",
+  "noGuardChanges": true,
+  "postControlAddition": "Native full BSON foundation rows are captured immediately after native seed, before clone/MQTT/later producer effects; no runtime execution claimed.",
+  "isolatedEntry": {
+    "helper": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-mqtt-20261006.cjs",
+    "entryOnly": "--handshake-entry-only",
+    "execute": "--isolated-handshake",
+    "fullGraph": false,
+    "minimumHostMiB": 2248,
+    "rootFreshClosedCustodyRequired": true,
+    "nativeBrokerFailureDiagnosticsBeforeCleanup": true
+  }
+}

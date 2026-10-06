@@ -1,0 +1,322 @@
+{
+  "kind": "LP22-root-closed-LP21-custody",
+  "at": "2026-10-06T13:28:58.900Z",
+  "rootReviewed": true,
+  "rootReviewRequired": false,
+  "authorizedBy": "root",
+  "resourcesClosed": true,
+  "ownerDataClosureQualified": true,
+  "originalFailuresPreserved": true,
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-21-20261006.state.json",
+    "sha256": "e2d39a0e1cef1fe9718863b13e424983e6906af40f904248ef6258dcbcbabdc0"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-21-20261006.monitor.json",
+    "sha256": "fbf7fa16698872ee5706b9b4c774237b1976a15451a779246b9d6e8527e52253"
+  },
+  "baseline": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-raw-before-1791292952424.json",
+    "sha256": "a0934857c0b782aeea2dfc7b313d2dd1a6266a12b6b1455676e7f513227e3869"
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "73ba694f02d022d7a666a992238ff43a149d1c4b9cc8f2bea95ccd9b198888ed",
+    "bytes": 26294,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 3,
+    "samePrivateFileUpdated": true
+  },
+  "remainingOwnedPids": [],
+  "physical": {
+    "remainingPids": [],
+    "remainingPorts": [],
+    "pidsChecked": [
+      23036,
+      32676,
+      15376,
+      11320,
+      26012,
+      6500,
+      15452,
+      13356,
+      8488,
+      26968,
+      12364,
+      14076,
+      4224,
+      3576,
+      12728,
+      36824
+    ],
+    "portsChecked": [
+      3001,
+      3443,
+      54275,
+      55415
+    ],
+    "freshNativeCIM": true
+  },
+  "container": {
+    "id": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+    "running": false
+  },
+  "databaseReadback": {
+    "collections": 58,
+    "beforeSHA256": "6d73ba6bd15322577ee93254ea3e31265ae3ea0ae60be61eb6a30ba58a0c5a23",
+    "currentSHA256": "25633f9f2cca23f61f72c3049ea4014b83e895365fe08be8f8243845c78c5867",
+    "allOriginalRowsPreserved": true,
+    "originalIAMRawExact": true,
+    "onlyThreeDeclaredLegalTimestampTransitions": [
+      {
+        "collection": "legal_documents",
+        "id": "6ac2fbd2dc7de3b2ec05de42",
+        "onlyFields": [
+          "updatedAt"
+        ],
+        "beforeSHA256": "a84032c26b1ea871adff2e2371e5c8bedae0a9c3db882fc4451949ecd54388c2",
+        "afterSHA256": "9f9da49fc0c299616960d3c858bad7760ac50361f6c68774ba1bdec405d0904c",
+        "nativeReadWitness": true
+      },
+      {
+        "collection": "legal_documents",
+        "id": "6ac2fbd2dc7de3b2ec05de43",
+        "onlyFields": [
+          "updatedAt"
+        ],
+        "beforeSHA256": "50f23a7236bb3584ef9db128e04f3d99af0bd64514d2d20beff62475daa15f81",
+        "afterSHA256": "9c8b00f90eac76d474b75054271283e4300ada862b759e472242ed70fa4fa0fa",
+        "nativeReadWitness": true
+      },
+      {
+        "collection": "legal_documents",
+        "id": "6ac2fbd2dc7de3b2ec05de44",
+        "onlyFields": [
+          "updatedAt"
+        ],
+        "beforeSHA256": "8f209f84b477a6f71fd19e744a075b50cc0e701bf37fe9d001c2c97b1b7df936",
+        "afterSHA256": "a93efefee5f87036f45fae1a4a9a6c6ce44c8e966f8fdf2b425ac0cc30fc94cd",
+        "nativeReadWitness": true
+      }
+    ],
+    "addedRows": 0,
+    "sourceWholeExact": true,
+    "sourceSHA256": "fdaa6e1330ef16c4f1646bb14f26685f5b7dbc9b1898a5a5f13127a44c37697b"
+  },
+  "originalSourceDatabaseRawExact": true,
+  "allOriginalCloneRowsPreserved": true,
+  "cleanupErrors": [],
+  "actualPreProducerScopeFailure": true,
+  "noProducersOrExpiryRevocationStarted": true,
+  "actualGenuineCodeFlows": 3,
+  "readOnlyEligibility": {
+    "requiredReads": [
+      "analytics.lnpr.read",
+      "recording.files.read"
+    ],
+    "retainedHumans": [
+      {
+        "human": "operator",
+        "realm": "f06-8c48a3cf",
+        "subjectSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+        "bindingCount": 2,
+        "roleIds": [
+          "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+          "b7527d75-b34a-4d17-9a57-4760abf80da3"
+        ],
+        "allBindingRoleMappingUpperBound": [
+          "alerts.alerts.read",
+          "analytics.infrastructure.read",
+          "camera.registry.read",
+          "recording.files.read",
+          "report.summary.read",
+          "topology.sites.read",
+          "watchlist.matches.read",
+          "watchlist.people.read",
+          "watchlist.people.write"
+        ],
+        "missingRequired": [
+          "analytics.lnpr.read"
+        ],
+        "eligibleForBothRequiredReads": false,
+        "nativeExecutedScopeChecks": [
+          {
+            "human": "operator",
+            "context": null,
+            "returnedKeys": [
+              "report.summary.read",
+              "watchlist.matches.read",
+              "watchlist.people.read",
+              "watchlist.people.write"
+            ]
+          },
+          {
+            "human": "operator",
+            "context": {
+              "siteId": "owned-site"
+            },
+            "returnedKeys": [
+              "alerts.alerts.read",
+              "analytics.infrastructure.read",
+              "camera.registry.read",
+              "recording.files.read",
+              "topology.sites.read",
+              "report.summary.read",
+              "watchlist.matches.read",
+              "watchlist.people.read",
+              "watchlist.people.write"
+            ]
+          }
+        ],
+        "bindingSnapshotSHA256": "9727eeeb4b469338c866fc139d2b47854c8f527366ac48e76c87d627287764e2",
+        "mappingSnapshotSHA256": "bd5dd640c7d0c0b367ced6b138ae6516e45630bc0d9c56e3fe2703b6dd8009a4"
+      },
+      {
+        "human": "viewer",
+        "realm": "f06-8c48a3cf",
+        "subjectSHA256": "752eece7c430e1468ec9025d70996d0c9ca68224d2fcee238a2c6af36e7909e6",
+        "bindingCount": 2,
+        "roleIds": [
+          "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+          "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808"
+        ],
+        "allBindingRoleMappingUpperBound": [
+          "alerts.alerts.read",
+          "analytics.infrastructure.read",
+          "camera.registry.read",
+          "recording.files.read",
+          "report.summary.read",
+          "topology.sites.read",
+          "watchlist.matches.read",
+          "watchlist.people.read"
+        ],
+        "missingRequired": [
+          "analytics.lnpr.read"
+        ],
+        "eligibleForBothRequiredReads": false,
+        "nativeExecutedScopeChecks": [
+          {
+            "human": "viewer",
+            "context": null,
+            "returnedKeys": [
+              "report.summary.read",
+              "watchlist.matches.read",
+              "watchlist.people.read"
+            ]
+          },
+          {
+            "human": "viewer",
+            "context": {
+              "siteId": "owned-site"
+            },
+            "returnedKeys": [
+              "report.summary.read",
+              "watchlist.matches.read",
+              "watchlist.people.read",
+              "alerts.alerts.read",
+              "analytics.infrastructure.read",
+              "camera.registry.read",
+              "recording.files.read",
+              "topology.sites.read"
+            ]
+          }
+        ],
+        "bindingSnapshotSHA256": "d749a4ea67c869596c5c554bd4d37acb8a90191413027be2ff9fee711798cbee",
+        "mappingSnapshotSHA256": "e93b2371bea55ff452473458c7efebddba7dce5d9059d4ed04ceec2ff73fb68f"
+      },
+      {
+        "human": "foreign",
+        "realm": "w06-foreign-26ad8a14",
+        "subjectSHA256": "7500ce105f516085018d00e469311a9336820c6bce1f6831e1ee5190ba69a47c",
+        "bindingCount": 2,
+        "roleIds": [
+          "b710a44e-a903-4d51-9950-8f75a78e538a",
+          "bcf793e9-abb8-426b-a75e-7f0f88643084"
+        ],
+        "allBindingRoleMappingUpperBound": [
+          "alerts.alerts.read",
+          "analytics.infrastructure.read",
+          "camera.registry.read",
+          "recording.files.read",
+          "report.summary.read",
+          "topology.sites.read",
+          "watchlist.matches.read",
+          "watchlist.people.read"
+        ],
+        "missingRequired": [
+          "analytics.lnpr.read"
+        ],
+        "eligibleForBothRequiredReads": false,
+        "nativeExecutedScopeChecks": [
+          {
+            "human": "foreign",
+            "context": null,
+            "returnedKeys": [
+              "report.summary.read",
+              "watchlist.matches.read",
+              "watchlist.people.read"
+            ]
+          },
+          {
+            "human": "foreign",
+            "context": {
+              "siteId": "W06-foreign-site-26ad8a14"
+            },
+            "returnedKeys": [
+              "alerts.alerts.read",
+              "analytics.infrastructure.read",
+              "camera.registry.read",
+              "recording.files.read",
+              "topology.sites.read",
+              "report.summary.read",
+              "watchlist.matches.read",
+              "watchlist.people.read"
+            ]
+          }
+        ],
+        "bindingSnapshotSHA256": "dbcf60b78b154c8a8440443a1425943962059760ac191e47241e11968872a75d",
+        "mappingSnapshotSHA256": "7b729ece9b4c7060438433f24f358ba1c30954b92f171055e84268ae0987ced0"
+      }
+    ],
+    "eligibleHumans": [],
+    "allMappingsUpperBoundNotMockedResolver": true,
+    "nativeExecutedScopesCorroborate": true,
+    "catalog": [
+      {
+        "key": "recording.files.read",
+        "tenantId": null,
+        "rowSHA256": "44373805746591df2cc7fe7293369d98d04fbe22d2d7f6e0f5e2cfcbc9914d90"
+      },
+      {
+        "key": "analytics.lnpr.read",
+        "tenantId": null,
+        "rowSHA256": "b797d028e8483ebb0035fa8c9b71d496b0b5334c8f8297efbcca6d7adcfe1419"
+      }
+    ],
+    "camera": {
+      "tenantId": "f06-8c48a3cf",
+      "id": "owned-camera",
+      "siteId": "owned-site",
+      "rowSHA256": "2b48c3b91f99164f4b349ac54bf380cfd61b745dd4d6dff3d48d45b9006fd70a"
+    },
+    "newGrantExecuted": false
+  },
+  "historicalPGRedis16RawEqualityUnproven": true,
+  "historicalRealmRolesUnproven": true,
+  "owners": 0,
+  "authFlows": 0,
+  "databaseWrites": 0,
+  "familyAccepted": false,
+  "rootReview": {
+    "at": "2026-10-06T13:31:20.830Z",
+    "originalDraft": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP21-root-closed-readonly-eligibility-DRAFT-20261006.json",
+      "sha256": "b40e63f6a642ab01e915e22ce366fdcfe6c2c9fa59410057402ae047b6692c43"
+    },
+    "scope": "Preserved failed preproducer execution; exact IAM/source and declared native legal timestamp transitions, historical limitations retained"
+  }
+}

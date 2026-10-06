@@ -1,0 +1,118 @@
+{
+  "kind": "C01-C02-root-closed-failed09-custody",
+  "at": "2026-10-06T15:41:41.289Z",
+  "rootReviewed": true,
+  "familyAccepted": false,
+  "originalExecution": {
+    "state": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-actual09.state.json",
+      "sha256": "23ee004d6eaae749e8a65a0649ebb50ab831c742f13fa9c99496867648f92735"
+    },
+    "monitor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-actual09.monitor.json",
+      "sha256": "52422c7797431e3a75fc88349eff626daa5e6b23d83a89243746a949126d4a11"
+    },
+    "completed": false,
+    "nativeExit": -1,
+    "abortReason": "elapsed600_seconds",
+    "mainFinallyCompleted": false
+  },
+  "actualRecovery": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-exact-owned-cleanup09-actual-1791301069023.json",
+    "sha256": "9b3da92c400a52553f567048e2588cbbb23dea5c33de4fb6fadb148eb1e30dc8"
+  },
+  "freshGuard": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-exact-owned-cleanup09-fresh-1791301066496.json",
+    "sha256": "45720b11d9c560bee81acef4176f5102b9fd2a4f9b5ff80a55af9fa2f21fbe6b"
+  },
+  "physicalClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-actual09-physical-closed-readonly-20261006.json",
+    "sha256": "015f4d500357545daa801d220194426808e42a579b7f773b119722e7763288b4"
+  },
+  "resourcesClosed": true,
+  "ownerDataClosureQualified": true,
+  "currentBaseline": {
+    "originalMongo": [
+      {
+        "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+        "wholeSHA": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd"
+      },
+      {
+        "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+        "wholeSHA": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09"
+      },
+      {
+        "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+        "wholeSHA": "3f52c0e8052e0903eb02d8e1b6391d192839a4e49d2e4ea3bee5b8093be0f36f"
+      }
+    ],
+    "originalPG": {
+      "database": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+      "currentSHA": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+      "priorC08SHA": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+      "unchanged": true
+    },
+    "nativeLP24": {
+      "collections": 58,
+      "protectedRows": 647,
+      "exactRetainedLP24Appends": 3,
+      "exactNativeLP24Transitions": 3
+    },
+    "ownedMongo": {
+      "database": "workflow_d21_46765f7b7de04b96a913c7d1cfa48d26",
+      "wholeSHA": "4bfd5e8ebcc66f5a474dfa9e430e5980f21e9d363cb14f36fbb1365f7c98e795",
+      "retainedFoundationRows": 3
+    },
+    "checkpoint": {
+      "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+      "bytes": 25766
+    }
+  },
+  "qualificationScope": "Current C09 before/after cleanup equality plus qualified LP24 native retained store; no retroactive pre-C09 historical restoration claimed.",
+  "ownedFoundationRowsRetained": 3,
+  "removedEffects": [
+    {
+      "type": "exact-owned-container-and-anonymous-volumes-removed",
+      "id": "9afb506aa44fc871485aa6b747cf82b0d39390ca2ba26550292ccade3dad8ab1",
+      "name": "/veyviz-c01-884174ab"
+    },
+    {
+      "type": "exact-owned-container-and-anonymous-volumes-removed",
+      "id": "0e271bba1a4112803306c933ec6e4ad97f6745648586b987c376a34c259c9d7a",
+      "name": "/workflow-d21-47eb1cdc93b24da090ee2b8e46f7161c"
+    },
+    {
+      "type": "exact-owned-temp-removed",
+      "path": "C:/Users/rahul/AppData/Local/Temp/veyviz-c01-mqtt-9owcvF"
+    },
+    {
+      "type": "exact-owned-identity-clone-dropped",
+      "database": "workflow_ah_identity_b49baf3e7b004718a47d8d3df803cac8"
+    }
+  ],
+  "historicalLimitations": [
+    "C09 owner inverses were in memory before forced termination; original main finally never completed.",
+    "No durable pre-effect typed C09 fixture image existed. Three disclosed owned Mongo foundation rows are retained.",
+    "MQTT underlying missing SUBACK cause remains unproven; v5 was used by product and fixture."
+  ],
+  "authorizedBy": "root",
+  "remainingOwnedPids": [],
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 1,
+    "samePrivateFileUpdated": true
+  },
+  "postLPCurrentCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP24c-root-closed-custody-20261006.json",
+    "sha256": "7f061799a7316eb5bb77136da990513eafab10ed663e10bc60525e2b117f0688"
+  },
+  "rootDraftSHA256": "b579cd296f3f1758e39371fe3b825306e3966abcbc8b4a74ddca376f7e1925ab",
+  "reviewedAt": "2026-10-06T15:42:37.724Z"
+}

@@ -2,7 +2,7 @@
   "matrix": "artifacts/workflow-recovery-20261001/DYNAMIC-ACCEPTANCE-MATRIX.md",
   "matrixScenarioFamilies": 133,
   "baselineCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
-  "generatedAt": "2026-10-06T04:08:26.745Z",
+  "generatedAt": "2026-10-06T15:19:43.147Z",
   "items": [
     {
       "id": "B01",
@@ -3288,15 +3288,20 @@
       "id": "LP09",
       "sequence": "Evidence None/Processing/Available/Expired/Denied/Missing → owner URL refresh → play",
       "requiredOracle": "Badge reflects actual metadata/openability; exact clip/time/tenant; refresh expiry once through owner, no unrelated fallback media.",
-      "status": "Not run",
+      "status": "Pass",
       "proofLayer": {
-        "required": "Not assigned before execution",
-        "demonstrated": "None"
+        "required": "Badge reflects actual metadata/openability; exact clip/time/tenant; refresh expiry once through owner, no unrelated fallback media.",
+        "demonstrated": "Connected local native owners, genuine human sessions, actual Web UI and decoded clip; retained independent cold denial/missing; explicit consumer expiry applicability."
       },
-      "evidence": [],
-      "reason": "No execution evidence recorded in this ledger; prior source or mocked checks are not promoted.",
-      "executionStatus": "Not started",
-      "partialEvidence": []
+      "evidence": [
+        "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-root-qualified-proxy-composite-20261006.json",
+        "artifacts/workflow-recovery-20261001/LP09-PROXY-EXPIRY-CLARIFICATION-20261006.md"
+      ],
+      "reason": "Pass for actual authenticated private proxy consumer. No literal expired-link badge, staging deployment, native phone or other-family claim.",
+      "executionStatus": "Completed",
+      "partialEvidence": [],
+      "qualificationSHA256": "103ed7f42d8aa938bc145a04b26bfc8dfbdc724ce20f3e349aebb0f0b93b620f",
+      "acceptedAt": "2026-10-06T15:19:43.147Z"
     },
     {
       "id": "LP10",

@@ -1,0 +1,143 @@
+{
+  "kind": "LP09-single-expiry-suffix-source-only-prepared",
+  "completed": true,
+  "rootReviewRequired": true,
+  "readyForRuntime": false,
+  "helpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery22-20261006.cjs",
+      "sha256": "304ff44445caa8e9b7bf0b23e7887210231f0bd9b9b007e3dc7fcadcf4bb2a5b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery-admission-20261006.cjs",
+      "sha256": "14dbbc0d09cae6f1bb617e1a4dfce49f9eea7f132f4195dd0696f0aef845bfbb"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery-bind22-20261006.cjs",
+      "sha256": "e038572faefebc33975ac08d1ee68bcd64104dd7bc3a9bdd1b91f1411e4bd2ac"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery-control22-20261006.cjs",
+      "sha256": "d3a272c01127eb5c7c45349fda2f7c5d552890a7cc7e224fceccda16cca555f3"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-required-read22-20261006.cjs",
+      "sha256": "6d3ce670169f8ec606aa8ca9d6525cf878de4b2e82f6b58c6d4f77c6670f0241"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-required-read22-control-20261006.cjs",
+      "sha256": "bbe2389b5998fadeb3517425b12dea46311491726f1472c88f7f06ba9a41b98a"
+    }
+  ],
+  "requiredFinalInputs": [
+    "exact current root-reviewed closed owner-data custody path+SHA (P02 or cross-feature or LP) with resourcesClosed/rootReviewed/remainingOwnedPids[] and actual checkpoint",
+    "current checkpoint SHA/bytes",
+    "existing retained human with actual native analytics.lnpr.read and recording.files.read scope",
+    "exact root-reviewed prepared manifest SHA for four new helpers"
+  ],
+  "original279PinsUnchangedAtBindRequired": true,
+  "newHelperPins": 6,
+  "totalPlannedPins": 285,
+  "unchangedProductSourceReviews": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-owner-availability-fix-20261006/root-reviewed-delta.json",
+      "sha256": "1b7570d5f3daff08313738cd90c03c50422c917568dd7bb8691a9e26feefc228"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP09-Web10-root-reviewed-delta-20261006.json",
+      "sha256": "7360a12eae7fef85a1008ff52feabbd9cdb503a9786611c4c6de570077be1bae"
+    }
+  ],
+  "historicalAdmission": {
+    "actualLP19Entry": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP19-actual-private-entry-source-proof-20261006.json",
+      "sha256": "baa230841961067f6ddf002119b38921e80de84fc2123f3003c6858e3defb577"
+    },
+    "rootClosedLP19": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP19-root-closed-custody-20261006.json",
+      "sha256": "e5d470c65f1e7d0fe9aee93af7ce8d1062343c975518a7c7fe7308d71e95c8c7"
+    },
+    "allHistoricalLeaseFieldsMustMatchActualLP19": true,
+    "originalHistoricalCodeBytesUntouched": true,
+    "historicalChecksNotReexecutedAgainstOldCipher": true,
+    "noDynamicCompilation": true
+  },
+  "scope": {
+    "newIdentities": 0,
+    "newGrants": 1,
+    "statesReplayed": [],
+    "oneNativeRevocationAndRegisteredInverse": true,
+    "sameHumanAndNativeCallbackCookies": true,
+    "stillOpenOriginalVisitContext": true,
+    "oneRefreshClick": true,
+    "allRecordingOwnerMetadataCallsCounted": true,
+    "oneOwnerReloadRequired": true,
+    "oneBrowserVisitReloadRequired": true,
+    "noPostRecoveryDetailsOrShowReload": true,
+    "exactPrivateProxyClipBytesAndFiveSecondDecode": true,
+    "existingLP19FixtureProjectionAndCASInverse": true,
+    "existingThreeNativeProducersArePrerequisitesOnly": true,
+    "newDefinitions": 0,
+    "grantOnlyMissingAnalyticsRead": true,
+    "subjectSpecificSiteCameraBinding": true,
+    "existingRecordingReadUnmodified": true,
+    "nativeApplicationInverseNotAtomicCAS": true,
+    "originalFullIAMRestoreRequired": true,
+    "bothProtected200BeforeProducer": true
+  },
+  "checksExecuted": true,
+  "deferredControlCommand": "rtk proxy node --max-old-space-size=64 artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery-control22-20261006.cjs",
+  "binderCommand": "rtk proxy node --max-old-space-size=128 artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery-bind22-20261006.cjs --bind --closed-custody <actual-root-closed-owner-custody-path> --closed-custody-sha <actual-SHA> --checkpoint-sha <actual-current-SHA> --human-key operator --prepared-sha <this-manifest-SHA>",
+  "owners": 0,
+  "auth": 0,
+  "runtime": 0,
+  "freezeOutputsWritten": false,
+  "familyAccepted": false,
+  "deferredUntilActualRootClosedOwnerCustody": true,
+  "checksScope": "Actual IAM readonly eligibility plus source-only one-read declaration control; actual runtime grant and protected route proofs still required",
+  "actualPureControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery-control-actual-20261006.json",
+    "sha256": "563b9483dbd2fdecceb28c19861929a972eeba2a63180590f785eeae71bb0db4"
+  },
+  "entrySourceDelta": {
+    "nativeOneMissingReadOnly": true,
+    "original21Preserved": true,
+    "before": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery21-20261006.cjs",
+      "sha256": "02915d7ab8026e2d0fe8ad77951623c12c2b583835c13ff8050aca99f3a51677"
+    },
+    "after": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery22-20261006.cjs",
+      "sha256": "304ff44445caa8e9b7bf0b23e7887210231f0bd9b9b007e3dc7fcadcf4bb2a5b"
+    },
+    "replacements": [
+      {
+        "before": "assert(human);const permissions=",
+        "after": "assert(human);receipt.admin={adminFixture:{subject:human.sub,realm:human.realm,prefix:lease.expiryFixturePrefix,newIdentities:0,newRoles:[],newBindings:[],existingRetainedHuman:true}};await require('./LP09-single-expiry-required-read22-20261006.cjs').grant({state,lease,receipt,cleanup:fixtureCleanup,onState:persist});const permissions="
+      },
+      {
+        "before": "receipt.admin={adminFixture:{subject:human.sub,realm:human.realm,prefix:lease.expiryFixturePrefix,newIdentities:0,newRoles:[],newBindings:[],existingRetainedHuman:true}};await capability.install(",
+        "after": "await require('./LP09-single-expiry-required-read22-20261006.cjs').protectedReads({state,receipt,onState:persist});await capability.install("
+      },
+      {
+        "before": "actualNativeResolution:true,newGrants:0",
+        "after": "actualNativeResolution:true,newGrants:1"
+      }
+    ],
+    "allOtherEntryBytesPreserved": true,
+    "onlyThreeExplicitMainHooks": true
+  },
+  "existingAdmissionUnchangedAndExplicitlyPinned": true,
+  "requiredReadControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-required-read22-control-actual03-20261006.json",
+    "sha256": "08d3d29aebe75a73ef2dd0d44d56519cdb5443e005578fda085748abfc8be807"
+  },
+  "actualReadonlyEligibility": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP21-root-closed-readonly-eligibility-DRAFT-20261006.json",
+    "sha256": "b40e63f6a642ab01e915e22ce366fdcfe6c2c9fa59410057402ae047b6692c43"
+  },
+  "currentRootClosedCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP21-root-closed-custody-20261006.json",
+    "sha256": "aeb6f07728bcb6f1c9df8563ba151e2ad02e4d78eae69a1000073857112c5756"
+  }
+}

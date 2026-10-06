@@ -1,0 +1,232 @@
+{
+  "kind": "LP22c-root-closed-custody-DRAFT",
+  "at": "2026-10-06T14:20:17.782Z",
+  "authorizedBy": "root",
+  "rootReviewed": false,
+  "rootReviewRequired": true,
+  "resourcesClosed": true,
+  "ownerDataClosureQualified": true,
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-22c-20261006.state.json",
+    "sha256": "617521ffb4cb566fda14b5fbdba6989a475f654d9f5dd667b86b7ecec3caddc7"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-22c-20261006.monitor.json",
+    "sha256": "08d967649479fe0cadfeb45181092b7f5e8a2e51dde5271e227e283be31eb5f8"
+  },
+  "recovery": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP22c-exact-fixture-projection-recovery-actual-1791296290233.json",
+    "sha256": "6be8df4af6f682cca85d226354d1cc85948a05618ed4ba2f354deff324a8bc1b"
+  },
+  "recoveryPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP22c-exact-fixture-projection-recovery-packet-20261006.json",
+    "sha256": "dd6d12b9611b3e8c2a2e52b0ee0d9d96992b69a8b87ad26c992ee40a705a4fa7"
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "b7409961726d5d6d8ed559e1ad8f514ae4e9f6d3fbd319302ef6e0cb2aea7eca",
+    "bytes": 26294,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 3,
+    "samePrivateFileUpdated": true
+  },
+  "remainingOwnedPids": [],
+  "physicalClosure": {
+    "pidsChecked": [
+      30916,
+      5024,
+      21948,
+      36160,
+      10096,
+      3564,
+      4088,
+      26648,
+      19832,
+      28272,
+      21356,
+      5160,
+      7804,
+      32068,
+      8836,
+      14012,
+      30416,
+      4124,
+      34824
+    ],
+    "portsChecked": [
+      3001,
+      3443,
+      54275,
+      55415
+    ],
+    "remainingPids": [],
+    "remainingPorts": [],
+    "containerId": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+    "containerRunning": false,
+    "freshNativeCIM": true,
+    "containerStoppedByExecutedRecovery": true
+  },
+  "originalFailuresPreserved": true,
+  "originalStateCompleted": false,
+  "originalStateResourcesClosed": false,
+  "originalCleanupErrors": [
+    {
+      "name": "AssertionError",
+      "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'iam-service'\n- 'policy-audit-service'\n"
+    },
+    {
+      "name": "AssertionError",
+      "message": "LP18_fixture_dependents_must_close_before_inverse"
+    },
+    {
+      "name": "AssertionError",
+      "message": "LP_unapproved_clone_append:lnpr_events"
+    }
+  ],
+  "actualAtomicFixtureInverse": {
+    "deleted": 12,
+    "projectionRestored": 1,
+    "allThirteenFullCurrentDocumentCAS": true,
+    "wholeCloneAfterSHA256": "d63c17bb0c5c47992fdb997ffc2875c06f40cca2fe63355351903eb83677e101",
+    "wholeSourceBeforeAfterExact": true,
+    "projectionTypedNativeBeforePreserved": true
+  },
+  "ownedNativeDurableTransitions": {
+    "nativeBindingOutbox": [
+      {
+        "collection": "iam_live_reader_security_outbox",
+        "id": "6ac50086bb0cca5d46dd74c3",
+        "eventId": "608e9d3b-dbbd-4815-95d0-afaf01c1851c",
+        "type": "iam.live-reader.principal-authorization-invalidated.v1",
+        "reason": "binding_created",
+        "authorizationChange": "expansion",
+        "sha256": "279b9575be0927f6478d179dbaee0ccfe865396238e22d5cd2cb52355fb7995d",
+        "occurredAt": "2026-10-06T14:07:02.027Z",
+        "onlyOwnedCamera": true
+      },
+      {
+        "collection": "iam_live_reader_security_outbox",
+        "id": "6ac5008bbb0cca5d46dd76fa",
+        "eventId": "852a2969-d350-4757-8d3c-3af33bd4d15e",
+        "type": "iam.live-reader.principal-authorization-invalidated.v1",
+        "reason": "binding_deleted",
+        "authorizationChange": "reduction",
+        "sha256": "6031c30287fe292a445e60ed3a323f0ea64691c48307181ecd9e0bca890039b3",
+        "occurredAt": "2026-10-06T14:07:07.261Z",
+        "onlyOwnedCamera": true
+      }
+    ],
+    "nativeSessionRevocationOutbox": [
+      {
+        "id": "6ac50088bb0cca5d46dd7679",
+        "sha256": "64dcd8900efd610b42a54ba788caec0ae574c84b03411c2f51b574c91573f283",
+        "type": "iam.live-reader.session-revoked.v1",
+        "reason": "lp09_isolated_admin_credential_lifecycle"
+      }
+    ],
+    "nativePolicyAudit": [
+      {
+        "id": "4193",
+        "action": "iam.role.upsert",
+        "entryHash": "12f128891e2b28c7d14ef1a304b6ea49c019154ef156c478e352284c6ea21ee3",
+        "sha256": "c5a63e1278fd29225fc2f112f7898f808a8348ea2a67dfeea0d10c9e1f0c10a2",
+        "actorSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+        "tenantId": "f06-8c48a3cf",
+        "createdAt": "2026-10-06T14:07:01.992Z"
+      },
+      {
+        "id": "4194",
+        "action": "iam.binding.upsert",
+        "entryHash": "8def0cc4528423ac09f9b4c07d0a866c897695c4059f925b7fd1089a6c39f86e",
+        "sha256": "e03b87aece1eeae7cdb899d2484a46bb805eced086b588bea4ced8ca6088f176",
+        "actorSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+        "tenantId": "f06-8c48a3cf",
+        "createdAt": "2026-10-06T14:07:02.075Z"
+      },
+      {
+        "id": "4227",
+        "action": "iam.binding.delete",
+        "entryHash": "40e865c6befc28212a849818b23ad802ee5c599d3869cac9167cee0390dec81a",
+        "sha256": "a742d65fb22ed2be3713540f2a44c162277e45ebb0888bbc79ced562eb46d8c9",
+        "actorSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+        "tenantId": "f06-8c48a3cf",
+        "createdAt": "2026-10-06T14:07:07.272Z"
+      },
+      {
+        "id": "4228",
+        "action": "iam.role.delete",
+        "entryHash": "de6e394719a2bba898c564c9dc4229f77d70db6c966918ee3c1ccfe6b4bf78ef",
+        "sha256": "8a288075518f44d77054b6817e2e1068d2067b9d5f356b12eb77484e84167111",
+        "actorSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+        "tenantId": "f06-8c48a3cf",
+        "createdAt": "2026-10-06T14:07:07.309Z"
+      }
+    ],
+    "legalAcceptances": [],
+    "legalUpdatedAtTransitions": [
+      {
+        "id": "6ac2fbd2dc7de3b2ec05de42",
+        "changedFields": [
+          "updatedAt"
+        ],
+        "beforeSHA256": "9f9da49fc0c299616960d3c858bad7760ac50361f6c68774ba1bdec405d0904c",
+        "afterSHA256": "82e96d48094f8d20d0ae1686ce238691872f683dcae6babfdffb2cc79d17c121"
+      },
+      {
+        "id": "6ac2fbd2dc7de3b2ec05de43",
+        "changedFields": [
+          "updatedAt"
+        ],
+        "beforeSHA256": "9c8b00f90eac76d474b75054271283e4300ada862b759e472242ed70fa4fa0fa",
+        "afterSHA256": "2f1b4696afc1d84911493ed9aff1dc21217a9750744b5004d4ab8e410aea65f8"
+      },
+      {
+        "id": "6ac2fbd2dc7de3b2ec05de44",
+        "changedFields": [
+          "updatedAt"
+        ],
+        "beforeSHA256": "a93efefee5f87036f45fae1a4a9a6c6ce44c8e966f8fdf2b425ac0cc30fc94cd",
+        "afterSHA256": "991923317a220346b377533e3fb4acff888a60186a585c5bbdee2b7ff46bb906"
+      }
+    ],
+    "allOriginalIAMTypedBeforeExact": true,
+    "allOtherRowsAndFields": true
+  },
+  "allOriginalIAMTypedBeforeExact": true,
+  "checkpointUnchangedAfterRecovery": true,
+  "actualExpiryProofCompleted": false,
+  "actualExpired401": true,
+  "actualSameHumanNativeRecovery": {
+    "sameHuman": true,
+    "actualJwksVerified": true,
+    "actualNativeCallback": true,
+    "codeFlows": 1,
+    "newNativeSession": true,
+    "nativeCallbackCookiesOnly": true,
+    "privateSessionValuesLogged": false
+  },
+  "actualRecoveredDecode": [
+    {
+      "clipSha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "exactOwnerPath": "/web-api/media/recordings/owned-recording/clip",
+      "currentTime": 5.074781,
+      "width": 1280,
+      "height": 720,
+      "playedActualMedia": true,
+      "clipOffsetMatchesVisit": true
+    }
+  ],
+  "duplicateMetadataOracleFailed": true,
+  "oldMetadataCallFlagsNotCaptured": true,
+  "historicalPGRedis16RawEqualityUnproven": true,
+  "historicalRealmRolesUnproven": true,
+  "noInventedHistoricalEquality": true,
+  "owners": 0,
+  "authFlows": 0,
+  "databaseWrites": 0,
+  "familyAccepted": false
+}

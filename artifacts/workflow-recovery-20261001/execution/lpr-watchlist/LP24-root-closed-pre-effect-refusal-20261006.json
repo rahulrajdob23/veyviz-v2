@@ -1,0 +1,79 @@
+{
+  "kind": "LP24-root-closed-pre-effect-refusal",
+  "at": "2026-10-06T14:59:31.6559935Z",
+  "authorizedBy": "root",
+  "rootReviewed": true,
+  "rootReviewRequired": false,
+  "resourcesClosed": true,
+  "ownerDataClosureQualified": true,
+  "scope": "Root parent private-launch RAM refusal before native business child spawn; no native whole-store query claim.",
+  "rootReportedLaunch": {
+    "session": 36706,
+    "nativeExit": 1,
+    "error": "AssertionError LP_native_main_cold_1800MiB_required",
+    "prelaunchFreeMiB": 1467,
+    "unchangedRequiredFreeMiB": 1800
+  },
+  "source": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery24-20261006.cjs",
+    "sha256": "5881b28d8023bc661e6d478c3f440ad334e95f793c7a7593c45af84681b53450",
+    "guardBeforeCredentialEnvReadAndChildSpawn": true
+  },
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-24-20261006-source-only-ready.json",
+    "sha256": "a17593df47342fc87fc45ead0e7db8da0d238876275ea0691ee90abbc0a1e1c2"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-24-20261006.monitor.json",
+    "sha256": "5e069ef9c72e3d8d151d8536bcf4dd186fafe6c91e36595a1a7b97c4a783e853",
+    "closed": true,
+    "identityEstablished": false,
+    "nativeExit": null,
+    "abortReason": "monitor_error",
+    "error": "PTY_request_timeout",
+    "ownedCount": 0,
+    "originalPassed": false
+  },
+  "noBusinessChildCustody": {
+    "stateExists": false,
+    "requestExists": false,
+    "ackExists": false,
+    "guardPrecedesBusinessSupervisionAndAuth": true,
+    "nativeDatabaseQueriesExecutedByThisQualifier": 0,
+    "noWholeStoreEqualityInvented": true
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "4e02e8fa1ce04ad53b37b82bf7f14707e36883618d1b908f8796cd787bbe17fb",
+    "bytes": 26294,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 3,
+    "samePrivateFileUpdated": true
+  },
+  "remainingOwnedPids": [],
+  "physicalClosure": {
+    "monitorPid": 13788,
+    "monitorPidAbsent": true,
+    "freshNativeCIMNoExactLeafNodeProcesses": true,
+    "remainingPids": [],
+    "portsChecked": [
+      3001,
+      3443,
+      54275,
+      55415
+    ],
+    "remainingPorts": [],
+    "containerId": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+    "containerRunning": false
+  },
+  "originalMonitorAndGuardFailurePreserved": true,
+  "currentCheckpointUnchanged": true,
+  "familyAccepted": false,
+  "retryRequiresFreshHostFreeMiB": 1800,
+  "newImmutableAttemptSuffixRequired": true,
+  "reviewedAt": "2026-10-06T15:01:01.844Z"
+}

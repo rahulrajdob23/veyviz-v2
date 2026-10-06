@@ -1,0 +1,28 @@
+{
+  "kind": "C01-C02-actual-installed-fixture-DTO-pre-owner-control09",
+  "at": "2026-10-06T14:39:37.467Z",
+  "passed": true,
+  "actualInstalledSchemas": [
+    "AiWakeRoute",
+    "AiConnectorAssociation",
+    "AiWakeNotice",
+    "AiConfigurationAppliedRequest"
+  ],
+  "originalPayloadRejected": true,
+  "routeRoundTrip": true,
+  "wrongVersionAndWrongAgentRejected": true,
+  "owners": 0,
+  "auth": 0,
+  "network": 0,
+  "familyAccepted": false,
+  "effectAPIsRefused": true,
+  "capturedActual08": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-actual08.state.json",
+    "sha256": "1c9d97d35a01782e80ed3d81007fded530314e486f9ff54bdf61647870ae0d7e"
+  },
+  "compiledContracts": {
+    "path": "libs/contracts/dist/index.js",
+    "sha256": "8c858b5ced9d129efb64d18ae6c0bff9d08a20e2a6aba977367ca0b79329a4fb"
+  },
+  "checksScope": "Strict route/association/notice/applied DTOs and actual consumer validation; source-only preparation, no runtime acceptance"
+}

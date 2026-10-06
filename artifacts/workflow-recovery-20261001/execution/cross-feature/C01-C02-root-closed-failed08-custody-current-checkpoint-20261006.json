@@ -1,0 +1,125 @@
+{
+  "kind": "C01-C02-root-closed-failed08-custody",
+  "at": "2026-10-06T14:32:05.501Z",
+  "rootReviewed": true,
+  "authorizedBy": "root",
+  "completed": false,
+  "familyAccepted": false,
+  "originalFailuresPreserved": true,
+  "failedBeforeAuthentication": true,
+  "authFlows": 0,
+  "resourcesClosed": true,
+  "actualCleanupStepsPassed": 17,
+  "cleanupErrors": [],
+  "remainingOwnedPids": [],
+  "physical": {
+    "remainingPids": [],
+    "listeners": []
+  },
+  "sourcePins": {
+    "count": 1272,
+    "consumed08Exact": true
+  },
+  "actualRefs": {
+    "state": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-actual08.state.json",
+      "sha256": "1c9d97d35a01782e80ed3d81007fded530314e486f9ff54bdf61647870ae0d7e"
+    },
+    "monitor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-actual08.monitor.json",
+      "sha256": "8594aa6d661cd3369cd62e6f6963f79df0092d331493fc30f207a56a4b6e65da"
+    },
+    "descriptor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-descriptor-actual08-20261006.json",
+      "sha256": "3cc7f8d45f738eb9c7c1e7f037c5321a9d6d421dafe7af04983ec935e4cc97b5"
+    }
+  },
+  "mongoOriginals": [
+    {
+      "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+      "sha256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd",
+      "freshExact": true
+    },
+    {
+      "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+      "sha256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+      "freshExact": true
+    },
+    {
+      "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+      "sha256": "b875463e49c6ae7bd7a95d9ef0b92e9a8220c62498ce32fa8e5825d56372b1d5",
+      "freshExact": true
+    }
+  ],
+  "ownedNamespaces": [
+    {
+      "database": "workflow_d21_7c776786f0e84f0cac2f20970bfde360",
+      "sha256": "85c78352e94a08466f5b17cb0c1381d17116c928563af54e2969b4a65dbd5cc2",
+      "freshExact": true,
+      "collections": [
+        {
+          "collection": "agents",
+          "rows": 1
+        },
+        {
+          "collection": "sites",
+          "rows": 1
+        },
+        {
+          "collection": "cameras",
+          "rows": 1
+        }
+      ],
+      "retainedOwnedFixtureNamespace": true
+    },
+    {
+      "database": "workflow_d21_7c776786f0e84f0cac2f20970bfde360_telemetry",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "freshExact": true,
+      "collections": [],
+      "retainedOwnedFixtureNamespace": true
+    }
+  ],
+  "postgres": {
+    "originalDatabase": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+    "originalSHA256": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+    "freshExact": true,
+    "ownedIdentityCloneAbsent": true,
+    "registeredCertificatesExact": true,
+    "purposesInversePassed": true,
+    "bridgeRevokePassed": true
+  },
+  "redis": {
+    "name": "workflow-d21-da7a0007b203455a94bfc32184e1ef5d",
+    "stoppedFresh": true,
+    "sharedRedisNotUsed": true
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "b7409961726d5d6d8ed559e1ad8f514ae4e9f6d3fbd319302ef6e0cb2aea7eca",
+    "bytes": 26294,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 3,
+    "samePrivateFileUpdated": true
+  },
+  "ownerDataClosureQualified": true,
+  "ownedFixtureRetentionDisclosure": "Native synthetic scope remains only in new dedicated Drawing Mongo namespace; exact cleanup hash/counts captured, not original shared owner data.",
+  "rootReviewedAt": "2026-10-06T14:33:16.144Z",
+  "reviewedDraft": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-closed-failed08-custody-DRAFT-20261006.json",
+    "sha256": "60712099f9020e383f178d1a25b5d12ce0e755c7831dc45f1d909915d4208156"
+  },
+  "checkpointCustodySource": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP22c-root-closed-custody-20261006.json",
+    "sha256": "b3464e7b7fe50950da9cb4b9c870d4acbe5de10ed4f317217ac4b261ccfa99c7",
+    "scope": "existing prior encrypted checkpoint metadata; C08 authentication remains zero"
+  },
+  "priorRootClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-closed-failed08-custody-20261006.json",
+    "sha256": "e7fec6c9233f47269672c20e38767a3b36b50a5a75e170f1b5bae6b438c0292b"
+  }
+}

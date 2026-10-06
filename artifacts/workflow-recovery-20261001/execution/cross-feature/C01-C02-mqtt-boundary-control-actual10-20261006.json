@@ -1,0 +1,36 @@
+{
+  "kind": "C01-C02-MQTT-boundary-source-control",
+  "at": "2026-10-06T15:46:36.858Z",
+  "nativeExit": 0,
+  "actualInstalledSchemas": [
+    "AiWakeRoute",
+    "AiConnectorAssociation",
+    "AiWakeNotice",
+    "AiConfigurationAppliedRequest"
+  ],
+  "originalPayloadRejected": true,
+  "routeRoundTrip": true,
+  "wrongVersionAndWrongAgentRejected": true,
+  "owners": 0,
+  "auth": 0,
+  "network": 0,
+  "familyAccepted": false,
+  "compiledContracts": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\index.js",
+    "sha256": "8c858b5ced9d129efb64d18ae6c0bff9d08a20e2a6aba977367ca0b79329a4fb"
+  },
+  "subscriptionControl": {
+    "nativeBridgeOptionsReused": true,
+    "exactQoS1Required": true,
+    "callbackDeadlineAndSavedFailure": true,
+    "preEffectFlushControl": true,
+    "owners": 0,
+    "network": 0,
+    "auth": 0,
+    "runtimeProof": false
+  },
+  "nativeSubscriptionPins": {
+    "services/mqtt-bridge/src/mqtt-subscription.ts": "56e8f71915806863a73364b65ed0ecc9d2f92a2c2f5058b82ed86874e786b725",
+    "services/mqtt-bridge/dist/mqtt-subscription.js": "61325a1d17a03d17b7cefd4e647ef0462d88d972e8620bcb9c3f04738d183acf"
+  }
+}

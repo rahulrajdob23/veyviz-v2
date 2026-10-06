@@ -1,0 +1,21 @@
+{
+  "kind": "LP22-one-missing-read-source-control",
+  "passed": true,
+  "source": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-required-read22-20261006.cjs",
+    "sha256": "ec9975b4d5ef1e17e46ee9d87f07c3fd3ae6b587f5723ddbe16c1f0dfc997fb9"
+  },
+  "sixUnauthorizedDeclarationChangesRefused": true,
+  "onlyOneMissingRead": true,
+  "onlyExistingOperatorSiteCamera": true,
+  "typedBeforeSealAndInverseRegisteredBeforeNativeGrant": true,
+  "nativeBindingThenRoleInverseWithExactPostimageChecks": true,
+  "originalFullIAMProofRequired": true,
+  "bothActualProtected200RequiredBeforeProducer": true,
+  "applicationInverseNotAtomicCAS": true,
+  "sourceOnly": true,
+  "DPAPIInvoked": false,
+  "owners": 0,
+  "auth": 0,
+  "databaseWrites": 0
+}

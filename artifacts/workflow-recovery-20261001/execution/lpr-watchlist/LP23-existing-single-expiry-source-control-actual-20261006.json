@@ -1,0 +1,36 @@
+{
+  "kind": "LP23-existing-single-expiry-source-control",
+  "executed": true,
+  "passed": true,
+  "main": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery23-20261006.cjs",
+    "sha256": "66a0333f07acc8a0671118c41e800dd0965e05822b6099f07918093fb279b578"
+  },
+  "control": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery-control23-20261006.cjs",
+    "sha256": "ecf768da759f3cb498c8de544723fe84cc61940ceec934a7cbc1a504fbd88977"
+  },
+  "grantHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-required-read23-20261006.cjs",
+    "sha256": "f91b838ef0b3290f681be24d2c8696bb842e3df4b694c95bd090c88e394ea1ad"
+  },
+  "exactlyOneAvailabilityRefresh": true,
+  "exactlyOneBrowserVisitRefresh": true,
+  "variableNativeClipAuthorizationCountsAccepted": [
+    1,
+    3,
+    11
+  ],
+  "eightForeignIncompleteOrUnknownMetadataCasesRefused": true,
+  "allActualCallArgsAndOutcomesPersistedBeforeAssertionsRequired": true,
+  "genuineNativeIAMRecordingCameraScopeRequired": true,
+  "grantInverseOnlyCorrectNativeWriteSourceChanged": true,
+  "exactOldByteAndFiveSecondDecodeBodyPreserved": true,
+  "original22cFlagsUnobserved": true,
+  "sourceOnly": true,
+  "owners": 0,
+  "auth": 0,
+  "databaseWrites": 0,
+  "runtime": 0,
+  "familyAccepted": false
+}

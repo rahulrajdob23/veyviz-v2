@@ -1,0 +1,75 @@
+{
+  "kind": "LP09-single-expiry-source-only-bound-ready",
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-22c-20261006-runtime-descriptor.json",
+    "sha256": "cb461e6184df3ab28de0d829d71c34275a8114a0eef3a1123245d65f58064bf4"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-22c-20261006-freeze.json",
+    "sha256": "b45f385217216f9ba8af899186a77a72398eae2a18599ce3c02ebcc7ba5814c5"
+  },
+  "readiness": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-22c-20261006-readiness.json",
+    "sha256": "9aecc5c9fa72d601c326984a9c2347c59fb9a984b56fd144919816714ceb05e2"
+  },
+  "PTYCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-22c-20261006-root-PTY-command.ps1",
+    "sha256": "5fe42044e59fe4c641036bcf2beb89ede26f1214724ea85496f4d0b38cebc482"
+  },
+  "monitorCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-22c-20261006-root-monitor-command.ps1",
+    "sha256": "819cdb54fdacff878037faceefcec3639b9cdc6edf2b21618ac7923d54ac7f92"
+  },
+  "entryCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-22c-20261006-root-entry-command.ps1",
+    "sha256": "b85be9158b5b2ebce6cfe929bbfd931070b612ce1e12b88a2c09585447f46d60"
+  },
+  "all279PriorPinsUnchanged": true,
+  "totalPins": 285,
+  "currentRootClosedCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP21-root-closed-custody-20261006.json",
+    "sha256": "aeb6f07728bcb6f1c9df8563ba151e2ad02e4d78eae69a1000073857112c5756"
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "73ba694f02d022d7a666a992238ff43a149d1c4b9cc8f2bea95ccd9b198888ed",
+    "bytes": 26294,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 3,
+    "samePrivateFileUpdated": true
+  },
+  "helpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery22c-20261006.cjs",
+      "sha256": "01c6e47d7b0cd8ae715e0a0507ef59badfd917c9f249f36557dafff6a449e85e"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery-admission-20261006.cjs",
+      "sha256": "14dbbc0d09cae6f1bb617e1a4dfce49f9eea7f132f4195dd0696f0aef845bfbb"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery-bind22c-20261006.cjs",
+      "sha256": "ca75969f85ea12491e58888dd3e8d428fb8a676899d6b91f35ae253232e04515"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-recovery-control22c-20261006.cjs",
+      "sha256": "802fb084e62753913696cd9951c3abfe8f33c2240bbb9a0515ef0e6d99208479"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-required-read22c-20261006.cjs",
+      "sha256": "0ef6088e6f23d524b25a8fc8aeaa9a7c03cfd9676d3de8c8a797495c95a0951e"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-single-expiry-required-read22c-control-20261006.cjs",
+      "sha256": "ea019a70fbb8a4ecaf6590d373bdedf6541e6653108037fa2db1446f1fa651b4"
+    }
+  ],
+  "owners": 0,
+  "auth": 0,
+  "runtimeExecuted": false,
+  "familyAccepted": false
+}
