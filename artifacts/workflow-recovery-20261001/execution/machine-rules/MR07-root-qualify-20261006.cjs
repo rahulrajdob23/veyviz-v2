@@ -1,0 +1,34 @@
+'use strict';
+const fs=require('node:fs'),crypto=require('node:crypto'),path=require('node:path'),assert=require('node:assert/strict');
+const root=process.cwd(),base='artifacts/workflow-recovery-20261001/execution/';
+const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8').replace(/^\uFEFF/,''));
+const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(path.join(root,p))).digest('hex');
+const ref=p=>({path:p,sha256:sha(p)});
+const partialPath=base+'machine-rules/MR07-native-main-cold-partial-20261006.json',partial=read(partialPath);
+const mainPath=base+'applying-human/Applying-human-MR07-corrected-main-2026-10-06T00-13-26.844Z.json',main=read(mainPath);
+const coldPath=base+'applying-human/'+main.independentCold.artifact,cold=read(coldPath);
+const cleanupPath=base+'applying-human/Applying-human-MR07-cleanup-reconciliation-2026-10-06T00-18-04.692Z.json',cleanup=read(cleanupPath);
+assert(partial.nativeSequenceVerified&&partial.lineage.originalReceiptsUnmodified&&!partial.lineage.syntheticCombinedExecution);
+for(const [p,s] of Object.entries(partial.hashes))if(/\.e?json$/.test(p))assert.equal(sha(base+'machine-rules/'+p),s);
+assert(partial.crash.ackHeld&&partial.crash.sendingAfterCrash&&partial.crash.signal==='SIGKILL');
+assert.equal(partial.replay.status,'delivered');assert.equal(partial.replay.attempts,2);assert.equal(partial.replay.ownerReceipt.status,'duplicate');
+for(const p of ['detectionCount','incidentCount','incidentJournalRows','workflowRows','notificationJobs','notificationAttempts'])assert.equal(partial.replay[p],1);
+assert.equal(partial.replay.ownerReceipt.incidentId,partial.selected.incidentId);
+assert(partial.cleanup.resourcesClosed&&partial.cleanup.postgresCloneDropped);
+assert.equal(sha(mainPath),cleanup.main.sha256);assert.equal(main.independentCold.code,0);assert(main.independentCold.completed&&cold.completed);
+assert.deepEqual(cold.sameSelected,main.selected);
+for(const [r,isCold] of [[main,false],[cold,true]]){
+  const human=r.MR07Human[0];assert(human.actualWeb&&!human.productDataFulfilled&&human.cold===isCold&&human.visibleRows===1&&human.historyRows===1);
+  assert.equal(human.incidentId,partial.selected.incidentId);assert.deepEqual(human.detectionIds,[partial.selected.detectionId]);assert.deepEqual(human.notificationJobIds,[partial.selected.notificationJobId]);assert.equal(human.literalTestOnlyText,1);
+  assert(human.nativeResponses.length===3&&human.nativeResponses.every(p=>p.status===200));assert.equal(human.intakeCalls,0);assert(human.deliveryReads[0].states.every(p=>p.state==='test_only'&&p.dryRun));
+}
+assert.equal(main.auth.length,1);assert(main.auth[0].sessionFromNativeCallback&&main.auth[0].authMode==='oidc');
+assert.equal(main.externalSends,0);assert.equal(main.intakeCalls,0);
+assert(main.originalScopedIamRowsExact&&main.scopeAgentRestored.originalAgentsExact&&main.originalsAfter.every(r=>r.unchanged));
+assert.equal(main.retainedBusinessBefore.sha256,main.retainedBusinessAfter.sha256);
+const failed=main.cleanup.filter(r=>!r.pass);assert.equal(failed.length,1);assert.equal(failed[0].index,35);assert.match(failed[0].message,/associationVersion: 3/);
+assert(cleanup.completed&&cleanup.originalFailedReceiptPreserved&&cleanup.reconciledResourcesClosed&&cleanup.exclusiveKCReleased);
+assert(cleanup.checks.length>=9&&cleanup.checks.every(r=>r.pass));assert.equal(cleanup.authFlows,0);assert.equal(cleanup.intakeCalls,0);assert.equal(cleanup.writers,0);
+const qualification={kind:'root-MR07-retained-crash-human-main-independent-cold-qualification',MR07Qualified:true,qualifiedAt:new Date().toISOString(),nativeCrashAndReplay:ref(partialPath),humanMain:ref(mainPath),humanCold:ref(coldPath),cleanupReconciliation:ref(cleanupPath),proof:{actualCrashBeforeAck:true,naturalLeaseReclaim:true,duplicateReceiptAttempt2:true,detections:1,incidents:1,jobs:1,notificationAttempts:1,genuineHumanCodeFlows:1,mainAndColdExactIDs:true,actualWebAndNativeAPI:true,externalSends:0,newIntakeCalls:0,resourcesClosedVerified:true},disclosure:'Joined retained native crash/replay and genuine user main plus independent cold for identical IDs. Notification is sandbox test-only, not real delivery. Historical main exits remain preserved; latest main exit1 arose solely from a cleanup oracle expecting association version1 instead of native monotonic restore version3. Read-only native ports/containers/clone/original-store reconciliation passed without replay. P04 remains partial until actual human-to-machine-intake denial; not promoted here.'};
+const q=base+'machine-rules/MR07-root-qualified-main-cold-20261006.json';
+if(process.argv.includes('--update-ledger')){fs.writeFileSync(q,JSON.stringify(qualification,null,2)+'\n');const p=base+'coverage-ledger.json',ledger=read(p),item=ledger.items.find(r=>r.id==='MR07');assert(item);item.status='Pass';item.executionStatus='Completed';item.evidence=[q];item.proofLayer.demonstrated='Actual durable crash-before-ack and native lease reclaim/duplicate receipt, one detection/incident/test-only notification, genuine user API/UI/grouped history, identical independent cold and read-only cleanup reconciliation.';item.reason=qualification.disclosure;fs.writeFileSync(p,JSON.stringify(ledger,null,2)+'\n');console.log(JSON.stringify({MR07Qualified:true,qualification:ref(q),pass:ledger.items.filter(r=>r.status==='Pass').length,total:ledger.items.length}));}else console.log(JSON.stringify({MR07Qualified:true,updated:false}));

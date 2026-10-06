@@ -1,5 +1,5 @@
 import { LprReadService } from './lpr-read.service';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 
 describe('LprReadService', () => {
   function createFindModel(items: unknown[] = []) {
@@ -494,7 +494,7 @@ describe('LprReadService', () => {
       const recordingsClient = {
         send: jest
           .fn()
-          .mockReturnValue(of({ tenantId: 'tenant-a', cameraId: 'cam-1', id: 'recording-1' })),
+          .mockReturnValue(of({ tenantId: 'tenant-a', cameraId: 'cam-1', id: 'recording-1', availability: 'available' })),
       };
       const service = createService({ visits, alertsClient, recordingsClient });
 
@@ -515,6 +515,59 @@ describe('LprReadService', () => {
         ref: 'recording-1',
       });
     } finally {
+      if (previousToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+      else process.env.INTERNAL_SERVICE_TOKEN = previousToken;
+    }
+  });
+
+  it('resolves the same visit and recording reference through owner availability without leaking storage', async () => {
+    const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
+    process.env.INTERNAL_SERVICE_TOKEN = 'internal-test-token';
+    jest.useFakeTimers();
+    try {
+      const visits = createFindModel() as ReturnType<typeof createFindModel> & { findOne: jest.Mock };
+      visits.findOne = jest.fn(() => ({ lean: jest.fn().mockResolvedValue({ tenantId: 'tenant-a',
+        id: 'visit-owner-proof', cameraId: 'cam-1', entryAt: 1_800_000_000_000, recordingId: 'recording-1' }) }));
+      const payload = { tenantId: 'tenant-a', id: 'visit-owner-proof', allowedCameraIds: ['cam-1'], allowedRecordingCameraIds: ['cam-1'] };
+      const ownerRow = { tenantId: 'tenant-a', cameraId: 'cam-1', id: 'recording-1' };
+      const recordingsClient = { send: jest.fn() };
+      const service = createService({ visits, recordingsClient });
+      for (const [availability, state] of [['available', 'available'], ['missing', 'missing'], ['unknown', 'processing']]) {
+        recordingsClient.send.mockReset().mockImplementation(({ cmd }) => of(cmd === 'recordings.get'
+          ? { data: ownerRow } : { ...ownerRow, availability, bucket: 'private-bucket', objectKey: 'tenants/tenant-a/private.mp4' }));
+        const result = await service.getLprVisitSession(payload);
+        expect(result).toMatchObject({ id: payload.id, relationRefs: { recordingRef: 'recording-1' },
+          recording: { state, owner: 'recordings' } });
+        if (state !== 'missing') expect(result.recording).toHaveProperty('ref', 'recording-1');
+        expect(recordingsClient.send.mock.calls).toEqual([
+          [{ cmd: 'recordings.get' }, { tenantId: 'tenant-a', id: 'recording-1', allowedCameraIds: ['cam-1'], internalToken: 'internal-test-token' }],
+          [{ cmd: 'recordings.media_metadata' }, { tenantId: 'tenant-a', id: 'recording-1', allowedCameraIds: ['cam-1'], internalToken: 'internal-test-token', includeAvailability: true }],
+        ]);
+        expect(JSON.stringify(result)).not.toMatch(/private-bucket|private\.mp4|objectKey|bucket/);
+      }
+      recordingsClient.send.mockReset().mockImplementation(({ cmd }) => cmd === 'recordings.get' ? of({ data: ownerRow }) : NEVER);
+      const pending = service.getLprVisitSession(payload);
+      await jest.advanceTimersByTimeAsync(1_500);
+      await expect(pending).resolves.toMatchObject({ id: payload.id,
+        recording: { state: 'processing', ref: 'recording-1', reason: 'owner_temporarily_unavailable' } });
+      recordingsClient.send.mockReset();
+      await expect(service.getLprVisitSession({ ...payload, allowedRecordingCameraIds: [] })).resolves.toMatchObject({
+        recording: { state: 'restricted', owner: 'recordings' } });
+      expect(recordingsClient.send).not.toHaveBeenCalled();
+      for (const statusCode of [403, 404]) {
+        recordingsClient.send.mockReset().mockReturnValue(throwError(() => ({ statusCode })));
+        await expect(service.getLprVisitSession(payload)).resolves.toMatchObject({
+          recording: { state: statusCode === 403 ? 'restricted' : 'missing' } });
+        expect(recordingsClient.send).toHaveBeenCalledTimes(1);
+        expect(recordingsClient.send.mock.calls[0][0]).toEqual({ cmd: 'recordings.get' });
+      }
+      for (const mismatch of [{ tenantId: 'tenant-b' }, { cameraId: 'cam-2' }, { id: 'recording-2' }]) {
+        recordingsClient.send.mockReset().mockImplementation(({ cmd }) => of(cmd === 'recordings.get'
+          ? { data: ownerRow } : { ...ownerRow, ...mismatch, availability: 'available' }));
+        await expect(service.getLprVisitSession(payload)).resolves.toMatchObject({ recording: { state: 'restricted' } });
+      }
+    } finally {
+      jest.useRealTimers();
       if (previousToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
       else process.env.INTERNAL_SERVICE_TOKEN = previousToken;
     }

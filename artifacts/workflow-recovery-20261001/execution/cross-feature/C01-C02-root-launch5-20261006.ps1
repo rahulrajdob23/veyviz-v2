@@ -1,0 +1,29 @@
+param([string]$DescriptorSHA256,[switch]$PreparationCheck)
+$ErrorActionPreference='Stop'
+$taskRoot='E:\vw\veyviz-mobile-app-v2'
+$taskDescriptor=Join-Path $PSScriptRoot 'C01-C02-root-descriptor-actual05-20261006.json'
+$taskMonitor=Join-Path $PSScriptRoot 'C01-C02-root-owned-monitor5-20261006.ps1'
+$taskWrapper=Join-Path $PSScriptRoot 'C01-C02-root-wrapper5-20261006.cjs'
+if($PreparationCheck){$taskErrors=$null;$taskTokens=$null;[void][Management.Automation.Language.Parser]::ParseFile($PSCommandPath,[ref]$taskTokens,[ref]$taskErrors);if($taskErrors.Count){throw 'C_launcher_parser_error'};@{preparationOnly=$true;parserErrors=0;runtimeLaunches=0} | ConvertTo-Json -Compress;exit 0}
+if($DescriptorSHA256 -cnotmatch '^[a-f0-9]{64}$' -or (Get-FileHash -LiteralPath $taskDescriptor -Algorithm SHA256).Hash.ToLowerInvariant() -cne $DescriptorSHA256){throw 'C_explicit_root_descriptor_SHA_required'}
+$taskLease=Get-Content -LiteralPath $taskDescriptor -Raw | ConvertFrom-Json
+$taskPrefix=[IO.Path]::GetFullPath($taskLease.runtimeDescriptor.prefix)
+if([IO.Path]::GetDirectoryName($taskPrefix) -cne $PSScriptRoot -or $taskLease.kind -cne 'C01-C02-root-owned-runtime-descriptor' -or $env:C01_C02_RUNTIME_LEASE -cne 'exclusive'){throw 'C_root_serialized_lease_required'}
+foreach($taskSuffix in @('.request.json','.ack.json','.state.json','.runner.stdout.log','.runner.stderr.log','.monitor.json','.monitor.stdout.log','.monitor.stderr.log')){if(Test-Path -LiteralPath ($taskPrefix+$taskSuffix)){throw ('C_unused_singleton_prefix_required:'+ $taskSuffix)}}
+$taskFree=[math]::Floor((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1024);if($taskFree -lt 1800){throw ('C_fresh_host_before_pin_refusal actualMiB='+$taskFree+' requiredMiB=1800 owners=0')}
+foreach($taskPin in $taskLease.sourcePins.PSObject.Properties){if((Get-FileHash -LiteralPath (Join-Path $taskRoot $taskPin.Name) -Algorithm SHA256).Hash.ToLowerInvariant() -cne $taskPin.Value){throw ('C_pin_mismatch_before_launch:'+ $taskPin.Name)}}
+# Preserve strict1800; additionally admit448MiB startup headroom for monitor/bootstrap race.
+$taskPostPinFree=[math]::Floor((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1024)
+if($taskPostPinFree -lt 2248){throw ('C_postpin_startup_headroom_refusal actualMiB='+$taskPostPinFree+' strictMiB=1800 reserveMiB=448 admitMiB=2248 owners=0')}
+Start-Sleep -Milliseconds 500
+$taskBeforeMonitorFree=[math]::Floor((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1024)
+if($taskBeforeMonitorFree -lt 2248){throw ('C_before_monitor_startup_headroom_refusal actualMiB='+$taskBeforeMonitorFree+' strictMiB=1800 reserveMiB=448 admitMiB=2248 owners=0')}
+Push-Location -LiteralPath $taskRoot
+try{
+ $taskArguments=@('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',('"'+$taskMonitor+'"'),'-Freeze',('"'+$taskDescriptor+'"'),'-FreezeSHA256',$DescriptorSHA256,'-Prefix',('"'+$taskPrefix+'"'),'-Mode','business')
+ $taskSupervisor=Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList $taskArguments -PassThru
+ & node --max-old-space-size=512 $taskWrapper --execute --freeze $taskDescriptor --freeze-sha $DescriptorSHA256 --prefix $taskPrefix
+ $taskNativeExit=$LASTEXITCODE
+ if(!$taskSupervisor.WaitForExit(15000)){throw 'C_monitor_not_closed_after_native'}
+ if($taskNativeExit -ne 0 -or $taskSupervisor.ExitCode -ne 0){throw ('C_native_or_monitor_failure:'+ $taskNativeExit+':'+$taskSupervisor.ExitCode)}
+}finally{Pop-Location}

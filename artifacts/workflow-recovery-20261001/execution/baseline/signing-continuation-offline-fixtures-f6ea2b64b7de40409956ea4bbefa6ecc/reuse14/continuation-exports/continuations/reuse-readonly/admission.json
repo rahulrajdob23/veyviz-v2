@@ -1,0 +1,831 @@
+{
+    "schema":  1,
+    "runId":  "offline-reviewed-run",
+    "project":  "veyviz-staging",
+    "region":  "asia-south1",
+    "sourceUri":  "https://github.com/example/repo.git",
+    "originalSourceCommit":  "original-commit",
+    "originalConfigDigest":  "sha256:original",
+    "executorCommit":  "executor-commit",
+    "executorConfigDigest":  "sha256:current",
+    "original":  {
+                     "run":  {
+                                 "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-run.json",
+                                 "sha256":  "544360ba03e9312e7538e6cbb9645c1bbeed4a5b5aa81ce1d4a7c2c61177c707"
+                             },
+                     "manifest":  {
+                                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-manifest.json",
+                                      "sha256":  "4d1b0061f16a96b3cdfb22c79b4bae08518199e4729cd501779e32470b628222"
+                                  },
+                     "submissionDirectory":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-exports"
+                 },
+    "validator":  {
+                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\validator.ps1",
+                      "sha256":  "7a2416972aa4f4c0b2831d88ad137c9358bbf1994ab58f83d6834c364a08284a"
+                  },
+    "currentSigningConfig":  {
+                                 "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\config.yaml",
+                                 "sha256":  "d22e4c002a5632db7b48787c4b0cc2d4ece5b5f1b6ce32674efb5d5d68391586"
+                             },
+    "currentSecurityPolicy":  {
+                                  "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\policy.json",
+                                  "sha256":  "bcaaa1e5e146c7cf3463c24196300ec4f22adbdf78a39aebf311b84767e69c21"
+                              },
+    "serviceAccount":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+    "kmsKey":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+    "evidenceBucket":  "offline-evidence",
+    "acceptedSigningConfigDigests":  [
+                                         "sha256:original",
+                                         "sha256:current"
+                                     ],
+    "jobs":  [
+                 {
+                     "key":  "image-0",
+                     "id":  "mock-reuse14-0",
+                     "record":  {
+                                    "key":  "image-0",
+                                    "imageRef":  "registry/image-0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                    "classification":  "first-party",
+                                    "originBuildId":  "origin-0",
+                                    "sourceRevision":  "image-source",
+                                    "releaseConfigDigest":  "",
+                                    "mirroredSource":  "NONE"
+                                },
+                     "substitutions":  {
+                                           "_IMAGE_REF":  "registry/image-0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                           "_KMS_KEY_REF":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                                           "_SOURCE_URI":  "https://github.com/example/repo.git",
+                                           "_SOURCE_REVISION":  "image-source",
+                                           "_ORIGIN_BUILD_ID":  "origin-0",
+                                           "_IMAGE_CLASSIFICATION":  "first-party",
+                                           "_MIRRORED_SOURCE":  "NONE",
+                                           "_RELEASE_SERVICE_ACCOUNT":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+                                           "_RELEASE_CONFIG_DIGEST":  "sha256:original",
+                                           "_EVIDENCE_BUCKET":  "offline-evidence",
+                                           "_EVIDENCE_PREFIX":  "release-evidence/offline-reviewed-run/image-0"
+                                       },
+                     "signingConfigDigest":  "sha256:original",
+                     "originalSubmitted":  {
+                                               "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-exports\\image-0.submitted.json",
+                                               "sha256":  "f38deec17f3d14b2314e5e7b339a1e7cd6950942c11fe842358b42f4d862af7c"
+                                           }
+                 },
+                 {
+                     "key":  "image-1",
+                     "id":  "mock-reuse14-1",
+                     "record":  {
+                                    "key":  "image-1",
+                                    "imageRef":  "registry/image-1@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                    "classification":  "first-party",
+                                    "originBuildId":  "origin-1",
+                                    "sourceRevision":  "image-source",
+                                    "releaseConfigDigest":  "",
+                                    "mirroredSource":  "NONE"
+                                },
+                     "substitutions":  {
+                                           "_IMAGE_REF":  "registry/image-1@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                           "_KMS_KEY_REF":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                                           "_SOURCE_URI":  "https://github.com/example/repo.git",
+                                           "_SOURCE_REVISION":  "image-source",
+                                           "_ORIGIN_BUILD_ID":  "origin-1",
+                                           "_IMAGE_CLASSIFICATION":  "first-party",
+                                           "_MIRRORED_SOURCE":  "NONE",
+                                           "_RELEASE_SERVICE_ACCOUNT":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+                                           "_RELEASE_CONFIG_DIGEST":  "sha256:original",
+                                           "_EVIDENCE_BUCKET":  "offline-evidence",
+                                           "_EVIDENCE_PREFIX":  "release-evidence/offline-reviewed-run/image-1"
+                                       },
+                     "signingConfigDigest":  "sha256:original",
+                     "originalSubmitted":  {
+                                               "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-exports\\image-1.submitted.json",
+                                               "sha256":  "c05fee14ad896618340e4d616bc34a15caa80bb069d38ae73b911b5facfbdd34"
+                                           }
+                 },
+                 {
+                     "key":  "image-2",
+                     "id":  "mock-reuse14-2",
+                     "record":  {
+                                    "key":  "image-2",
+                                    "imageRef":  "registry/image-2@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                    "classification":  "first-party",
+                                    "originBuildId":  "origin-2",
+                                    "sourceRevision":  "image-source",
+                                    "releaseConfigDigest":  "",
+                                    "mirroredSource":  "NONE"
+                                },
+                     "substitutions":  {
+                                           "_IMAGE_REF":  "registry/image-2@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                           "_KMS_KEY_REF":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                                           "_SOURCE_URI":  "https://github.com/example/repo.git",
+                                           "_SOURCE_REVISION":  "image-source",
+                                           "_ORIGIN_BUILD_ID":  "origin-2",
+                                           "_IMAGE_CLASSIFICATION":  "first-party",
+                                           "_MIRRORED_SOURCE":  "NONE",
+                                           "_RELEASE_SERVICE_ACCOUNT":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+                                           "_RELEASE_CONFIG_DIGEST":  "sha256:original",
+                                           "_EVIDENCE_BUCKET":  "offline-evidence",
+                                           "_EVIDENCE_PREFIX":  "release-evidence/offline-reviewed-run/image-2"
+                                       },
+                     "signingConfigDigest":  "sha256:original",
+                     "originalSubmitted":  {
+                                               "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-exports\\image-2.submitted.json",
+                                               "sha256":  "1fb62166be92bef2256fdb405715b5714ddccef3f645f144a8f5cb5cec86e606"
+                                           }
+                 },
+                 {
+                     "key":  "image-3",
+                     "id":  "mock-reuse14-3",
+                     "record":  {
+                                    "key":  "image-3",
+                                    "imageRef":  "registry/image-3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                    "classification":  "first-party",
+                                    "originBuildId":  "origin-3",
+                                    "sourceRevision":  "image-source",
+                                    "releaseConfigDigest":  "",
+                                    "mirroredSource":  "NONE"
+                                },
+                     "substitutions":  {
+                                           "_IMAGE_REF":  "registry/image-3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                           "_KMS_KEY_REF":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                                           "_SOURCE_URI":  "https://github.com/example/repo.git",
+                                           "_SOURCE_REVISION":  "image-source",
+                                           "_ORIGIN_BUILD_ID":  "origin-3",
+                                           "_IMAGE_CLASSIFICATION":  "first-party",
+                                           "_MIRRORED_SOURCE":  "NONE",
+                                           "_RELEASE_SERVICE_ACCOUNT":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+                                           "_RELEASE_CONFIG_DIGEST":  "sha256:original",
+                                           "_EVIDENCE_BUCKET":  "offline-evidence",
+                                           "_EVIDENCE_PREFIX":  "release-evidence/offline-reviewed-run/image-3"
+                                       },
+                     "signingConfigDigest":  "sha256:original",
+                     "originalSubmitted":  {
+                                               "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-exports\\image-3.submitted.json",
+                                               "sha256":  "9f65d3083310d2be3d5611e5b6138c7e56dfdd1aa63bab7538629c3a753c5e52"
+                                           }
+                 },
+                 {
+                     "key":  "image-4",
+                     "id":  "mock-reuse14-4",
+                     "record":  {
+                                    "key":  "image-4",
+                                    "imageRef":  "registry/image-4@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                    "classification":  "first-party",
+                                    "originBuildId":  "origin-4",
+                                    "sourceRevision":  "image-source",
+                                    "releaseConfigDigest":  "",
+                                    "mirroredSource":  "NONE"
+                                },
+                     "substitutions":  {
+                                           "_IMAGE_REF":  "registry/image-4@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                           "_KMS_KEY_REF":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                                           "_SOURCE_URI":  "https://github.com/example/repo.git",
+                                           "_SOURCE_REVISION":  "image-source",
+                                           "_ORIGIN_BUILD_ID":  "origin-4",
+                                           "_IMAGE_CLASSIFICATION":  "first-party",
+                                           "_MIRRORED_SOURCE":  "NONE",
+                                           "_RELEASE_SERVICE_ACCOUNT":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+                                           "_RELEASE_CONFIG_DIGEST":  "sha256:original",
+                                           "_EVIDENCE_BUCKET":  "offline-evidence",
+                                           "_EVIDENCE_PREFIX":  "release-evidence/offline-reviewed-run/image-4"
+                                       },
+                     "signingConfigDigest":  "sha256:original",
+                     "originalSubmitted":  {
+                                               "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-exports\\image-4.submitted.json",
+                                               "sha256":  "baab1748ed9bc73b6e673c93a12e27960d24470da7a545953a7d99c20d61f42a"
+                                           }
+                 },
+                 {
+                     "key":  "image-5",
+                     "id":  "mock-reuse14-5",
+                     "record":  {
+                                    "key":  "image-5",
+                                    "imageRef":  "registry/image-5@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                    "classification":  "first-party",
+                                    "originBuildId":  "origin-5",
+                                    "sourceRevision":  "image-source",
+                                    "releaseConfigDigest":  "",
+                                    "mirroredSource":  "NONE"
+                                },
+                     "substitutions":  {
+                                           "_IMAGE_REF":  "registry/image-5@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                           "_KMS_KEY_REF":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                                           "_SOURCE_URI":  "https://github.com/example/repo.git",
+                                           "_SOURCE_REVISION":  "image-source",
+                                           "_ORIGIN_BUILD_ID":  "origin-5",
+                                           "_IMAGE_CLASSIFICATION":  "first-party",
+                                           "_MIRRORED_SOURCE":  "NONE",
+                                           "_RELEASE_SERVICE_ACCOUNT":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+                                           "_RELEASE_CONFIG_DIGEST":  "sha256:original",
+                                           "_EVIDENCE_BUCKET":  "offline-evidence",
+                                           "_EVIDENCE_PREFIX":  "release-evidence/offline-reviewed-run/image-5"
+                                       },
+                     "signingConfigDigest":  "sha256:original",
+                     "originalSubmitted":  {
+                                               "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-exports\\image-5.submitted.json",
+                                               "sha256":  "2d1cdbcfb8321968f18f9b33e9d60858d4f7c5468b302effebc5a84084f981a5"
+                                           }
+                 },
+                 {
+                     "key":  "image-6",
+                     "id":  "mock-reuse14-6",
+                     "record":  {
+                                    "key":  "image-6",
+                                    "imageRef":  "registry/image-6@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                    "classification":  "first-party",
+                                    "originBuildId":  "origin-6",
+                                    "sourceRevision":  "image-source",
+                                    "releaseConfigDigest":  "",
+                                    "mirroredSource":  "NONE"
+                                },
+                     "substitutions":  {
+                                           "_IMAGE_REF":  "registry/image-6@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                           "_KMS_KEY_REF":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                                           "_SOURCE_URI":  "https://github.com/example/repo.git",
+                                           "_SOURCE_REVISION":  "image-source",
+                                           "_ORIGIN_BUILD_ID":  "origin-6",
+                                           "_IMAGE_CLASSIFICATION":  "first-party",
+                                           "_MIRRORED_SOURCE":  "NONE",
+                                           "_RELEASE_SERVICE_ACCOUNT":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+                                           "_RELEASE_CONFIG_DIGEST":  "sha256:original",
+                                           "_EVIDENCE_BUCKET":  "offline-evidence",
+                                           "_EVIDENCE_PREFIX":  "release-evidence/offline-reviewed-run/image-6"
+                                       },
+                     "signingConfigDigest":  "sha256:original",
+                     "originalSubmitted":  {
+                                               "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-exports\\image-6.submitted.json",
+                                               "sha256":  "5e2c383af4a83def41c46a0d3ff587780105567a57c76d4fdcf749ec52ddd3d5"
+                                           }
+                 },
+                 {
+                     "key":  "image-7",
+                     "id":  "mock-reuse14-7",
+                     "record":  {
+                                    "key":  "image-7",
+                                    "imageRef":  "registry/image-7@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                    "classification":  "first-party",
+                                    "originBuildId":  "origin-7",
+                                    "sourceRevision":  "image-source",
+                                    "releaseConfigDigest":  "",
+                                    "mirroredSource":  "NONE"
+                                },
+                     "substitutions":  {
+                                           "_IMAGE_REF":  "registry/image-7@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                           "_KMS_KEY_REF":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                                           "_SOURCE_URI":  "https://github.com/example/repo.git",
+                                           "_SOURCE_REVISION":  "image-source",
+                                           "_ORIGIN_BUILD_ID":  "origin-7",
+                                           "_IMAGE_CLASSIFICATION":  "first-party",
+                                           "_MIRRORED_SOURCE":  "NONE",
+                                           "_RELEASE_SERVICE_ACCOUNT":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+                                           "_RELEASE_CONFIG_DIGEST":  "sha256:original",
+                                           "_EVIDENCE_BUCKET":  "offline-evidence",
+                                           "_EVIDENCE_PREFIX":  "release-evidence/offline-reviewed-run/image-7"
+                                       },
+                     "signingConfigDigest":  "sha256:original",
+                     "originalSubmitted":  {
+                                               "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-exports\\image-7.submitted.json",
+                                               "sha256":  "6f37fc65a1889f14f8060f525730f4237e62c1b2fa51c35a486403bfe9e377bc"
+                                           }
+                 },
+                 {
+                     "key":  "image-8",
+                     "id":  "mock-reuse14-8",
+                     "record":  {
+                                    "key":  "image-8",
+                                    "imageRef":  "registry/image-8@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                    "classification":  "first-party",
+                                    "originBuildId":  "origin-8",
+                                    "sourceRevision":  "image-source",
+                                    "releaseConfigDigest":  "",
+                                    "mirroredSource":  "NONE"
+                                },
+                     "substitutions":  {
+                                           "_IMAGE_REF":  "registry/image-8@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                           "_KMS_KEY_REF":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                                           "_SOURCE_URI":  "https://github.com/example/repo.git",
+                                           "_SOURCE_REVISION":  "image-source",
+                                           "_ORIGIN_BUILD_ID":  "origin-8",
+                                           "_IMAGE_CLASSIFICATION":  "first-party",
+                                           "_MIRRORED_SOURCE":  "NONE",
+                                           "_RELEASE_SERVICE_ACCOUNT":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+                                           "_RELEASE_CONFIG_DIGEST":  "sha256:original",
+                                           "_EVIDENCE_BUCKET":  "offline-evidence",
+                                           "_EVIDENCE_PREFIX":  "release-evidence/offline-reviewed-run/image-8"
+                                       },
+                     "signingConfigDigest":  "sha256:original",
+                     "originalSubmitted":  {
+                                               "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-exports\\image-8.submitted.json",
+                                               "sha256":  "1022e75a8385f65af12f3b03f1d6c289fe02af7014b353edbb152176e930694e"
+                                           }
+                 },
+                 {
+                     "key":  "image-9",
+                     "id":  "mock-reuse14-9",
+                     "record":  {
+                                    "key":  "image-9",
+                                    "imageRef":  "registry/image-9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                    "classification":  "first-party",
+                                    "originBuildId":  "origin-9",
+                                    "sourceRevision":  "image-source",
+                                    "releaseConfigDigest":  "",
+                                    "mirroredSource":  "NONE"
+                                },
+                     "substitutions":  {
+                                           "_IMAGE_REF":  "registry/image-9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                           "_KMS_KEY_REF":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                                           "_SOURCE_URI":  "https://github.com/example/repo.git",
+                                           "_SOURCE_REVISION":  "image-source",
+                                           "_ORIGIN_BUILD_ID":  "origin-9",
+                                           "_IMAGE_CLASSIFICATION":  "first-party",
+                                           "_MIRRORED_SOURCE":  "NONE",
+                                           "_RELEASE_SERVICE_ACCOUNT":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+                                           "_RELEASE_CONFIG_DIGEST":  "sha256:original",
+                                           "_EVIDENCE_BUCKET":  "offline-evidence",
+                                           "_EVIDENCE_PREFIX":  "release-evidence/offline-reviewed-run/image-9"
+                                       },
+                     "signingConfigDigest":  "sha256:original",
+                     "originalSubmitted":  {
+                                               "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-exports\\image-9.submitted.json",
+                                               "sha256":  "c9e565b393bf461b6c23e3b5f8bf50497b4dc037d671caf762fccfd546d2a3b6"
+                                           }
+                 },
+                 {
+                     "key":  "image-10",
+                     "id":  "mock-reuse14-10",
+                     "record":  {
+                                    "key":  "image-10",
+                                    "imageRef":  "registry/image-10@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                    "classification":  "first-party",
+                                    "originBuildId":  "origin-10",
+                                    "sourceRevision":  "image-source",
+                                    "releaseConfigDigest":  "",
+                                    "mirroredSource":  "NONE"
+                                },
+                     "substitutions":  {
+                                           "_IMAGE_REF":  "registry/image-10@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                           "_KMS_KEY_REF":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                                           "_SOURCE_URI":  "https://github.com/example/repo.git",
+                                           "_SOURCE_REVISION":  "image-source",
+                                           "_ORIGIN_BUILD_ID":  "origin-10",
+                                           "_IMAGE_CLASSIFICATION":  "first-party",
+                                           "_MIRRORED_SOURCE":  "NONE",
+                                           "_RELEASE_SERVICE_ACCOUNT":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+                                           "_RELEASE_CONFIG_DIGEST":  "sha256:original",
+                                           "_EVIDENCE_BUCKET":  "offline-evidence",
+                                           "_EVIDENCE_PREFIX":  "release-evidence/offline-reviewed-run/image-10"
+                                       },
+                     "signingConfigDigest":  "sha256:original",
+                     "originalSubmitted":  {
+                                               "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-exports\\image-10.submitted.json",
+                                               "sha256":  "03c721c0f7e6a7c93550c8c3533c23a08057c3d538eeddb3710669a4fa47aefb"
+                                           }
+                 },
+                 {
+                     "key":  "image-11",
+                     "id":  "mock-reuse14-11",
+                     "record":  {
+                                    "key":  "image-11",
+                                    "imageRef":  "registry/image-11@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                    "classification":  "first-party",
+                                    "originBuildId":  "origin-11",
+                                    "sourceRevision":  "image-source",
+                                    "releaseConfigDigest":  "",
+                                    "mirroredSource":  "NONE"
+                                },
+                     "substitutions":  {
+                                           "_IMAGE_REF":  "registry/image-11@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                           "_KMS_KEY_REF":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                                           "_SOURCE_URI":  "https://github.com/example/repo.git",
+                                           "_SOURCE_REVISION":  "image-source",
+                                           "_ORIGIN_BUILD_ID":  "origin-11",
+                                           "_IMAGE_CLASSIFICATION":  "first-party",
+                                           "_MIRRORED_SOURCE":  "NONE",
+                                           "_RELEASE_SERVICE_ACCOUNT":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+                                           "_RELEASE_CONFIG_DIGEST":  "sha256:original",
+                                           "_EVIDENCE_BUCKET":  "offline-evidence",
+                                           "_EVIDENCE_PREFIX":  "release-evidence/offline-reviewed-run/image-11"
+                                       },
+                     "signingConfigDigest":  "sha256:original",
+                     "originalSubmitted":  {
+                                               "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-exports\\image-11.submitted.json",
+                                               "sha256":  "48ae93c231e4e6f3e060c5f5bf9ee112e049f73fc66222d0f327581ee93ea82f"
+                                           }
+                 },
+                 {
+                     "key":  "image-12",
+                     "id":  "mock-reuse14-12",
+                     "record":  {
+                                    "key":  "image-12",
+                                    "imageRef":  "registry/image-12@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                    "classification":  "first-party",
+                                    "originBuildId":  "origin-12",
+                                    "sourceRevision":  "image-source",
+                                    "releaseConfigDigest":  "",
+                                    "mirroredSource":  "NONE"
+                                },
+                     "substitutions":  {
+                                           "_IMAGE_REF":  "registry/image-12@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                           "_KMS_KEY_REF":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                                           "_SOURCE_URI":  "https://github.com/example/repo.git",
+                                           "_SOURCE_REVISION":  "image-source",
+                                           "_ORIGIN_BUILD_ID":  "origin-12",
+                                           "_IMAGE_CLASSIFICATION":  "first-party",
+                                           "_MIRRORED_SOURCE":  "NONE",
+                                           "_RELEASE_SERVICE_ACCOUNT":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+                                           "_RELEASE_CONFIG_DIGEST":  "sha256:original",
+                                           "_EVIDENCE_BUCKET":  "offline-evidence",
+                                           "_EVIDENCE_PREFIX":  "release-evidence/offline-reviewed-run/image-12"
+                                       },
+                     "signingConfigDigest":  "sha256:original",
+                     "originalSubmitted":  {
+                                               "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-exports\\image-12.submitted.json",
+                                               "sha256":  "9491efca35081f0a7f3369b80f525a9e3e18ff8caecccdf66abc8920bc17e322"
+                                           }
+                 },
+                 {
+                     "key":  "image-13",
+                     "id":  "mock-reuse14-13",
+                     "record":  {
+                                    "key":  "image-13",
+                                    "imageRef":  "registry/image-13@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                    "classification":  "first-party",
+                                    "originBuildId":  "origin-13",
+                                    "sourceRevision":  "image-source",
+                                    "releaseConfigDigest":  "",
+                                    "mirroredSource":  "NONE"
+                                },
+                     "substitutions":  {
+                                           "_IMAGE_REF":  "registry/image-13@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                           "_KMS_KEY_REF":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                                           "_SOURCE_URI":  "https://github.com/example/repo.git",
+                                           "_SOURCE_REVISION":  "image-source",
+                                           "_ORIGIN_BUILD_ID":  "origin-13",
+                                           "_IMAGE_CLASSIFICATION":  "first-party",
+                                           "_MIRRORED_SOURCE":  "NONE",
+                                           "_RELEASE_SERVICE_ACCOUNT":  "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+                                           "_RELEASE_CONFIG_DIGEST":  "sha256:original",
+                                           "_EVIDENCE_BUCKET":  "offline-evidence",
+                                           "_EVIDENCE_PREFIX":  "release-evidence/offline-reviewed-run/image-13"
+                                       },
+                     "signingConfigDigest":  "sha256:original",
+                     "originalSubmitted":  {
+                                               "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-f6ea2b64b7de40409956ea4bbefa6ecc\\reuse14\\original-exports\\image-13.submitted.json",
+                                               "sha256":  "d01a21745186b8b200470e2bfd95db732b01f460b8c813fdbea893986bc2e8bf"
+                                           }
+                 }
+             ],
+    "effectiveRecords":  [
+                             {
+                                 "key":  "image-0",
+                                 "imageRef":  "registry/image-0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-0",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-1",
+                                 "imageRef":  "registry/image-1@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-1",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-2",
+                                 "imageRef":  "registry/image-2@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-2",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-3",
+                                 "imageRef":  "registry/image-3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-3",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-4",
+                                 "imageRef":  "registry/image-4@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-4",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-5",
+                                 "imageRef":  "registry/image-5@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-5",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-6",
+                                 "imageRef":  "registry/image-6@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-6",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-7",
+                                 "imageRef":  "registry/image-7@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-7",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-8",
+                                 "imageRef":  "registry/image-8@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-8",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-9",
+                                 "imageRef":  "registry/image-9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-9",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-10",
+                                 "imageRef":  "registry/image-10@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-10",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-11",
+                                 "imageRef":  "registry/image-11@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-11",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-12",
+                                 "imageRef":  "registry/image-12@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-12",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-13",
+                                 "imageRef":  "registry/image-13@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-13",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-14",
+                                 "imageRef":  "registry/image-14@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-14",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-15",
+                                 "imageRef":  "registry/image-15@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-15",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-16",
+                                 "imageRef":  "registry/image-16@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-16",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-17",
+                                 "imageRef":  "registry/image-17@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-17",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-18",
+                                 "imageRef":  "registry/image-18@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-18",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-19",
+                                 "imageRef":  "registry/image-19@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-19",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-20",
+                                 "imageRef":  "registry/image-20@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-20",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-21",
+                                 "imageRef":  "registry/image-21@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-21",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-22",
+                                 "imageRef":  "registry/image-22@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-22",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-23",
+                                 "imageRef":  "registry/image-23@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-23",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-24",
+                                 "imageRef":  "registry/image-24@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-24",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-25",
+                                 "imageRef":  "registry/image-25@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-25",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-26",
+                                 "imageRef":  "registry/image-26@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-26",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-27",
+                                 "imageRef":  "registry/image-27@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-27",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-28",
+                                 "imageRef":  "registry/image-28@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-28",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-29",
+                                 "imageRef":  "registry/image-29@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-29",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-30",
+                                 "imageRef":  "registry/image-30@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-30",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-31",
+                                 "imageRef":  "registry/image-31@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-31",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-32",
+                                 "imageRef":  "registry/image-32@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-32",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-33",
+                                 "imageRef":  "registry/image-33@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-33",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-34",
+                                 "imageRef":  "registry/image-34@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-34",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-35",
+                                 "imageRef":  "registry/image-35@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-35",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-36",
+                                 "imageRef":  "registry/image-36@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-36",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             },
+                             {
+                                 "key":  "image-37",
+                                 "imageRef":  "registry/image-37@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                                 "classification":  "first-party",
+                                 "originBuildId":  "origin-37",
+                                 "sourceRevision":  "image-source",
+                                 "releaseConfigDigest":  "",
+                                 "mirroredSource":  "NONE"
+                             }
+                         ],
+    "replacements":  [
+
+                     ],
+    "newEligibleKeys":  [
+
+                        ],
+    "retryBuildIds":  [
+
+                      ],
+    "mockValidatorRefuses":  false
+}

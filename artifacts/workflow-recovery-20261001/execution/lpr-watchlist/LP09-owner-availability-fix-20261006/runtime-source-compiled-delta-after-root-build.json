@@ -1,0 +1,64 @@
+﻿{
+    "capturedAt":  "2026-10-06T07:03:09.1710453Z",
+    "beforePins":  "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-owner-availability-fix-20261006/preimages-pins.json",
+    "changes":  [
+                    {
+                        "kind":  "source",
+                        "path":  "services/recordings/src/services/recordings.service.ts",
+                        "beforeSHA256":  "0fd9f3f41b748728b701d872d69f65de700debb541e1782582a6e0d6b411e42e",
+                        "afterSHA256":  "57a370537972d8e42ce06dda889e29e83eef6d034d151116e69be841c148cda8",
+                        "beforeBytes":  35175,
+                        "afterBytes":  35735,
+                        "rawBeforeRetained":  true
+                    },
+                    {
+                        "kind":  "source",
+                        "path":  "services/recordings/src/domains/recordings/recordings.service.ts",
+                        "beforeSHA256":  "ac52b4c86dd7bf87ef3f7df67e2ed35d55beb02eecd077467f73bd989272935c",
+                        "afterSHA256":  "3edbfa6a13da3d5e8866b24f2f3b05dc787ab9461b7bcdf121f730eb0f5eb71c",
+                        "beforeBytes":  8951,
+                        "afterBytes":  9028,
+                        "rawBeforeRetained":  true
+                    },
+                    {
+                        "kind":  "source",
+                        "path":  "services/lpr/src/domains/lpr-read.service.ts",
+                        "beforeSHA256":  "3063a8bb1da0bdd21201a6c88b3a60d02aa5ab8f6ab3a159319131787af9f56a",
+                        "afterSHA256":  "5fba91a56bb84ff81ec1d2994b6da5c2f7287ecbe5c3b055babfaf49c3370ec7",
+                        "beforeBytes":  49557,
+                        "afterBytes":  50076,
+                        "rawBeforeRetained":  true
+                    },
+                    {
+                        "kind":  "compiled",
+                        "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\domains\\recordings\\recordings.service.js",
+                        "beforeSHA256":  "ba3cf0171506a44731e71972c7c37a06159f432952a4c390814f479afd98c9ba",
+                        "afterSHA256":  "11d8b17f4e2937d4ec7d199ae38350566e2e106928dc3f6a176907963d2b7d1a",
+                        "beforeBytes":  8357,
+                        "afterBytes":  8395,
+                        "rawBeforeRetained":  false
+                    },
+                    {
+                        "kind":  "compiled",
+                        "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\dist\\services\\recordings.service.js",
+                        "beforeSHA256":  "12e5dda3313074e716299b964b5afc77dbef1406e1944ee83e4ca42e987bb8d1",
+                        "afterSHA256":  "175be8b9ce32c746586fe0ee14fd783a27654a3d8b2ac5c1422e27bd85280f28",
+                        "beforeBytes":  33304,
+                        "afterBytes":  33927,
+                        "rawBeforeRetained":  false
+                    },
+                    {
+                        "kind":  "compiled",
+                        "path":  "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\domains\\lpr-read.service.js",
+                        "beforeSHA256":  "1f8733b5ef28924b2a2b54cace6bc06c85b13e17e46176af0ce1c75265aa5b50",
+                        "afterSHA256":  "0c1a51f802b7bd5cc8147bb15adae7f0d0dc6f0547b86b42d09e894403087e59",
+                        "beforeBytes":  53218,
+                        "afterBytes":  53793,
+                        "rawBeforeRetained":  false
+                    }
+                ],
+    "unchangedDist":  49,
+    "distPinsChecked":  52,
+    "compiledPreimageEvidence":  "Hashes and byte lengths only; no raw compiled before bytes retained.",
+    "workerBuiltOrRanRuntime":  false
+}

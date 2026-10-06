@@ -1,0 +1,281 @@
+{
+  "schemaVersion": 1,
+  "target": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+  "fullRebuild": true,
+  "reason": "no baseline digests are available",
+  "build": [
+    "alerts-service",
+    "analytics-service",
+    "api-gateway",
+    "cloud-processor",
+    "device-identity-service",
+    "forensics-service",
+    "integration-dispatcher",
+    "iam-service",
+    "keycloak",
+    "lpr-service",
+    "legal-service",
+    "policy-audit-service",
+    "live-transcoder",
+    "mqtt-bridge",
+    "operations-ledger-service",
+    "mobile-experience-service",
+    "recordings-service",
+    "redis-publisher-bridge",
+    "redis-publisher-lifecycle-service",
+    "reports-service",
+    "runtime-config-controller",
+    "signaling",
+    "tenancy-service",
+    "topology-service",
+    "vernemq",
+    "watchlist-service",
+    "web"
+  ],
+  "reuse": [],
+  "decisions": [
+    {
+      "key": "alerts-service",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "analytics-service",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "api-gateway",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "cloud-processor",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "device-identity-service",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "forensics-service",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "integration-dispatcher",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "iam-service",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "keycloak",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "lpr-service",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "legal-service",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "policy-audit-service",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "live-transcoder",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "mqtt-bridge",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "operations-ledger-service",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "mobile-experience-service",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "recordings-service",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "redis-publisher-bridge",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "redis-publisher-lifecycle-service",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "reports-service",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "runtime-config-controller",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "signaling",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "tenancy-service",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "topology-service",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "vernemq",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "watchlist-service",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    },
+    {
+      "key": "web",
+      "decision": "built",
+      "reason": "no baseline digests are available",
+      "inputPaths": [],
+      "sourceCommit": "03e2877468a2015ea61bcacadd7b1ac7bea6276d",
+      "baselineRevision": "",
+      "digest": ""
+    }
+  ]
+}

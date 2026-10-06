@@ -1,0 +1,116 @@
+{
+  "kind": "LP05-approved-exact-LP04-owned-Redis-session-CAS-recovery",
+  "completed": true,
+  "rootApprovedExactLocalCleanup": true,
+  "diagnostic": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP05-Redis-readonly-diagnostic-1791264383303.json",
+    "sha256": "f743ad1976d1cb380376680873fde3f1453606dce8a31262353b2407c4555890"
+  },
+  "onlyDeletedKeySHA256": "87bf29b751f68dc2b094380283f9dfefe4c4e72617e86c7d1d958cb45566a909",
+  "onlyDeletedPrincipalHash": "f8e31f9a1ea50bb15dd060bb093080b6743fa7fc65dc76cf113c9537aa1184f6",
+  "database": 15,
+  "negativeChecks": {
+    "wrongValueRejected": true,
+    "otherKeyRejected": true,
+    "originalPrincipalRejected": true,
+    "pureOnly": true,
+    "checksBeforeMutation": 3
+  },
+  "atomicValueCAS": {
+    "scriptSHA256": "423b4f60423444f0292a5320d6ba5b9cd4ec77e1184922866a8be7243dda2ed8",
+    "deletedKeys": 1,
+    "exactSnapshotEquality": true,
+    "noOtherKeysInLua": true
+  },
+  "independentPostread": {
+    "keys": 9,
+    "originalNativeSessions": [
+      {
+        "keySHA256": "0097be28abb131d149e57bcf8ec1033b32f4af6724deb31d32c735a69fa02bde",
+        "human": "viewer",
+        "valueRawExact": true,
+        "nativeAdmissionPredicatePass": true,
+        "privateDumpSHACompared": true
+      },
+      {
+        "keySHA256": "2bffd0abd2d1283ca672c63c02a93830e6146a9f707dc4a1a4220aaa5b653b9f",
+        "human": "foreign",
+        "valueRawExact": true,
+        "nativeAdmissionPredicatePass": true,
+        "privateDumpSHACompared": true
+      },
+      {
+        "keySHA256": "237303822d74dd8abeb4d875fbf4cc170c8b7eafc38d9d2efc2e142a392d231c",
+        "human": "operator",
+        "valueRawExact": true,
+        "nativeAdmissionPredicatePass": true,
+        "privateDumpSHACompared": true
+      }
+    ],
+    "watchlist": [
+      {
+        "keySHA256": "67d71c348d514bb6fb02c503799925f11716109487f20c6018432570628d7d96",
+        "type": "stream",
+        "valueRawExact": true,
+        "nativeApprovedWatchlistNamespace": true
+      },
+      {
+        "keySHA256": "21c4dd859c97e7614cd9b7a6acde30492daa38fc1916fd53b63a06ec39c44e9b",
+        "type": "set",
+        "valueRawExact": true,
+        "nativeApprovedWatchlistNamespace": true
+      },
+      {
+        "keySHA256": "a3a121f33181216a1f2a247655e9cbcca723b455c3fb4b53a7cbdacee0726729",
+        "type": "list",
+        "valueRawExact": true,
+        "nativeApprovedWatchlistNamespace": true
+      },
+      {
+        "keySHA256": "962ed7b8389b3b579f8b6353bc6cd6888f8a681a3a5b5f6e89116a82afbef35b",
+        "type": "string",
+        "valueRawExact": true,
+        "nativeApprovedWatchlistNamespace": true
+      },
+      {
+        "keySHA256": "aca28fc233b624d1ea1b997ae1852e2f49457ed7c9e23454dd641419420dbe6d",
+        "type": "list",
+        "valueRawExact": true,
+        "nativeApprovedWatchlistNamespace": true
+      },
+      {
+        "keySHA256": "c1440aee88dd94a480860a6217b313399a4641876000b027bf917d38fec0b34c",
+        "type": "zset",
+        "valueRawExact": true,
+        "nativeApprovedWatchlistNamespace": true
+      }
+    ],
+    "preservedOriginalHumanValueSHAComparedPrivately": true,
+    "preservedWatchlistValueSHAComparedPrivately": true,
+    "allOriginalValueBytesRawExact": true,
+    "refreshLocks": 0,
+    "unknownKeys": 0,
+    "admissionMismatches": 0,
+    "independentConnection": true
+  },
+  "currentCheckpoint": {
+    "sha256": "fa10a450fdeb3e51e9dd793ce18d69e118d115077a1f51b726b64fc277688a4b",
+    "bytes": 25798,
+    "unchanged": true
+  },
+  "originalFailedLP04AndLP05ArtifactsUnmodified": true,
+  "redisWrites": 1,
+  "deletedSessions": 1,
+  "unknownDeletes": 0,
+  "originalHumanDeletes": 0,
+  "auth": 0,
+  "humanCodeFlows": 0,
+  "resetCalls": 0,
+  "fixtureWrites": 0,
+  "owners": 0,
+  "listeners": 0,
+  "grants": 0,
+  "rawRedisKeysSaved": false,
+  "sessionOrTokenOrCookieOrSIDValuesSaved": false,
+  "familyAccepted": false
+}

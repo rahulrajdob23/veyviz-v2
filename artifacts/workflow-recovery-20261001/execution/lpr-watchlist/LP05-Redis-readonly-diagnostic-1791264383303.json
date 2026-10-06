@@ -1,0 +1,225 @@
+{
+  "kind": "LP05-readonly-RedisDB15-native-session-admission-diagnostic",
+  "completed": true,
+  "observedAt": "2026-10-06T05:26:23.298Z",
+  "inputs": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-05-20261006-runtime-descriptor.json",
+      "sha256": "20c9c138407f7f82995863bc95cb7c110a05cf5b4e1d2a84eb5fc5051b12b214"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-05-20261006.state.json",
+      "sha256": "7907f8f4d3ce3e14f05b8a62e79dffb39dfca3af7cbe8327d79bbc27a4d01d7b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-04-20261006.state.json",
+      "sha256": "4c55ba803f8fb60f860ee8af2407b7aca601cdcb640c43547dca272e431761ec"
+    }
+  ],
+  "checkpoint": {
+    "sha256": "fa10a450fdeb3e51e9dd793ce18d69e118d115077a1f51b726b64fc277688a4b",
+    "bytes": 25798,
+    "unchanged": true,
+    "metadataDecryptedOnlyInPrivateMemory": true
+  },
+  "nativeAdmissionSource": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-checkpoint-http-20261005.cjs",
+    "sha256": "3eb46d5ae2e6dc51e3ea0e8d85b2c49292582bad80aebe39fff61fbdae337578",
+    "predicate": "oidc + access claims subject/issuer + stored tenant must match one of exactly three approved humans"
+  },
+  "nativeRefreshContract": {
+    "source": "apps/web/lib/auth/session-store.ts",
+    "defaultLockTTLms": 10000,
+    "deleteAuthSessionDeletesSessionKeyOnly": true
+  },
+  "originalHumans": [
+    {
+      "human": "operator",
+      "subjectHash": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+      "realmIsLP04": true
+    },
+    {
+      "human": "viewer",
+      "subjectHash": "752eece7c430e1468ec9025d70996d0c9ca68224d2fcee238a2c6af36e7909e6",
+      "realmIsLP04": true
+    },
+    {
+      "human": "foreign",
+      "subjectHash": "7500ce105f516085018d00e469311a9336820c6bce1f6831e1ee5190ba69a47c",
+      "realmIsLP04": false
+    }
+  ],
+  "lp04IsolatedHuman": {
+    "subjectHash": "f8e31f9a1ea50bb15dd060bb093080b6743fa7fc65dc76cf113c9537aa1184f6",
+    "realmPredicate": true,
+    "nativeCallbackVerifiedByRetainedState": true,
+    "keycloakExactUserPreviouslyObservedAbsent": true
+  },
+  "database": 15,
+  "counts": {
+    "keys": 10,
+    "authSessions": 4,
+    "refreshLocks": 0,
+    "admissionMismatches": 1,
+    "exactLP04CleanupCandidates": 1,
+    "unattributedPreserved": 0,
+    "preservedOriginalKeys": 3
+  },
+  "rows": [
+    {
+      "keySHA256": "87bf29b751f68dc2b094380283f9dfefe4c4e72617e86c7d1d958cb45566a909",
+      "type": "string",
+      "kind": "auth-session",
+      "nativeNamespace": true,
+      "parentSessionKeySHA256": "87bf29b751f68dc2b094380283f9dfefe4c4e72617e86c7d1d958cb45566a909",
+      "parentSessionPresent": true,
+      "parentSessionParseable": true,
+      "authModeOidc": true,
+      "subjectHash": "f8e31f9a1ea50bb15dd060bb093080b6743fa7fc65dc76cf113c9537aa1184f6",
+      "realmMatchesOriginal": true,
+      "realmMatchesLP04": true,
+      "issuerMatchesLP04": true,
+      "matchesOriginalThreeNativePredicate": false,
+      "matchesLP04IsolatedNativePredicate": true,
+      "sealedOriginalBinding": false,
+      "sealedOriginalHuman": null,
+      "nativeAdmissionWouldAccept": false,
+      "ttlMs": 656175,
+      "classification": "exact-LP04-owned-session-cleanup-candidate"
+    },
+    {
+      "keySHA256": "0097be28abb131d149e57bcf8ec1033b32f4af6724deb31d32c735a69fa02bde",
+      "type": "string",
+      "kind": "auth-session",
+      "nativeNamespace": true,
+      "parentSessionKeySHA256": "0097be28abb131d149e57bcf8ec1033b32f4af6724deb31d32c735a69fa02bde",
+      "parentSessionPresent": true,
+      "parentSessionParseable": true,
+      "authModeOidc": true,
+      "subjectHash": "752eece7c430e1468ec9025d70996d0c9ca68224d2fcee238a2c6af36e7909e6",
+      "realmMatchesOriginal": true,
+      "realmMatchesLP04": true,
+      "issuerMatchesLP04": true,
+      "matchesOriginalThreeNativePredicate": true,
+      "matchesLP04IsolatedNativePredicate": false,
+      "sealedOriginalBinding": false,
+      "sealedOriginalHuman": null,
+      "nativeAdmissionWouldAccept": true,
+      "ttlMs": 652648,
+      "classification": "preserve-original-human-session-or-lock"
+    },
+    {
+      "keySHA256": "2bffd0abd2d1283ca672c63c02a93830e6146a9f707dc4a1a4220aaa5b653b9f",
+      "type": "string",
+      "kind": "auth-session",
+      "nativeNamespace": true,
+      "parentSessionKeySHA256": "2bffd0abd2d1283ca672c63c02a93830e6146a9f707dc4a1a4220aaa5b653b9f",
+      "parentSessionPresent": true,
+      "parentSessionParseable": true,
+      "authModeOidc": true,
+      "subjectHash": "7500ce105f516085018d00e469311a9336820c6bce1f6831e1ee5190ba69a47c",
+      "realmMatchesOriginal": true,
+      "realmMatchesLP04": false,
+      "issuerMatchesLP04": false,
+      "matchesOriginalThreeNativePredicate": true,
+      "matchesLP04IsolatedNativePredicate": false,
+      "sealedOriginalBinding": false,
+      "sealedOriginalHuman": null,
+      "nativeAdmissionWouldAccept": true,
+      "ttlMs": 654045,
+      "classification": "preserve-original-human-session-or-lock"
+    },
+    {
+      "keySHA256": "237303822d74dd8abeb4d875fbf4cc170c8b7eafc38d9d2efc2e142a392d231c",
+      "type": "string",
+      "kind": "auth-session",
+      "nativeNamespace": true,
+      "parentSessionKeySHA256": "237303822d74dd8abeb4d875fbf4cc170c8b7eafc38d9d2efc2e142a392d231c",
+      "parentSessionPresent": true,
+      "parentSessionParseable": true,
+      "authModeOidc": true,
+      "subjectHash": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+      "realmMatchesOriginal": true,
+      "realmMatchesLP04": true,
+      "issuerMatchesLP04": true,
+      "matchesOriginalThreeNativePredicate": true,
+      "matchesLP04IsolatedNativePredicate": false,
+      "sealedOriginalBinding": false,
+      "sealedOriginalHuman": null,
+      "nativeAdmissionWouldAccept": true,
+      "ttlMs": 650744,
+      "classification": "preserve-original-human-session-or-lock"
+    },
+    {
+      "keySHA256": "67d71c348d514bb6fb02c503799925f11716109487f20c6018432570628d7d96",
+      "type": "stream",
+      "kind": "approved-watchlist-key",
+      "nativeNamespace": true,
+      "classification": "preserve-approved-watchlist-key"
+    },
+    {
+      "keySHA256": "21c4dd859c97e7614cd9b7a6acde30492daa38fc1916fd53b63a06ec39c44e9b",
+      "type": "set",
+      "kind": "approved-watchlist-key",
+      "nativeNamespace": true,
+      "classification": "preserve-approved-watchlist-key"
+    },
+    {
+      "keySHA256": "a3a121f33181216a1f2a247655e9cbcca723b455c3fb4b53a7cbdacee0726729",
+      "type": "list",
+      "kind": "approved-watchlist-key",
+      "nativeNamespace": true,
+      "classification": "preserve-approved-watchlist-key"
+    },
+    {
+      "keySHA256": "962ed7b8389b3b579f8b6353bc6cd6888f8a681a3a5b5f6e89116a82afbef35b",
+      "type": "string",
+      "kind": "approved-watchlist-key",
+      "nativeNamespace": true,
+      "classification": "preserve-approved-watchlist-key"
+    },
+    {
+      "keySHA256": "aca28fc233b624d1ea1b997ae1852e2f49457ed7c9e23454dd641419420dbe6d",
+      "type": "list",
+      "kind": "approved-watchlist-key",
+      "nativeNamespace": true,
+      "classification": "preserve-approved-watchlist-key"
+    },
+    {
+      "keySHA256": "c1440aee88dd94a480860a6217b313399a4641876000b027bf917d38fec0b34c",
+      "type": "zset",
+      "kind": "approved-watchlist-key",
+      "nativeNamespace": true,
+      "classification": "preserve-approved-watchlist-key"
+    }
+  ],
+  "preciseMismatchKeyHashes": [
+    "87bf29b751f68dc2b094380283f9dfefe4c4e72617e86c7d1d958cb45566a909"
+  ],
+  "rootReviewedCleanupPlan": {
+    "requiresRootReview": true,
+    "keyHashes": [
+      "87bf29b751f68dc2b094380283f9dfefe4c4e72617e86c7d1d958cb45566a909"
+    ],
+    "redisDB15Only": true,
+    "preserveAllOriginalHumanKeys": true,
+    "preserveUnknownKeys": true,
+    "rederiveKeysFromReadonlyScanBySHAOnly": true,
+    "beforeDeleteRequireSameNativeLP04SubjectRealmIssuer": true,
+    "excludeEverySealedOriginalSessionHandle": true,
+    "registeredLP04HumanOnly": true,
+    "atomicCAS": "For candidate session, GET native JSON privately and revalidate ownership; Lua DEL only if current session value equals the privately reread value. A matching refresh key may be deleted only in the same session-value CAS. Never delete a lock with no attributable parent session.",
+    "cleanupIfExpiredNaturally": "No write; verify candidate key absent and re-run read-only admission diagnostic."
+  },
+  "noMutation": true,
+  "databaseWrites": 0,
+  "auth": 0,
+  "humanCodeFlows": 0,
+  "owners": 0,
+  "listeners": 0,
+  "grants": 0,
+  "sessionValuesSaved": false,
+  "rawRedisKeysSaved": false,
+  "tokenOrCookieOrSIDValuesSaved": false,
+  "familyAccepted": false
+}

@@ -1,0 +1,24 @@
+{
+  "kind": "zero-code-flow-native-refresh-probe-preparation",
+  "runtimeExecuted": false,
+  "sourceChanged": false,
+  "existingHelpersChanged": false,
+  "permissionCycleRequired": false,
+  "flowCap": 9,
+  "flowsConsumed": 9,
+  "probe": "remaining-readiness-native-refresh-probe.cjs",
+  "actualDependenciesBeforeExecute": [
+    "Same retained Keycloak container/client/realm at127.0.0.1:55415/keycloak; no realm/client bootstrap",
+    "Actual compiled Web at127.0.0.1:54275 using checkpoint NextAuth secret, existing web-client secret and authRedisDB15",
+    "Native Gateway at127.0.0.1:3443 with actual OidcGuard/JWT verifier/revocation resolver and LegalController",
+    "Native Legal command owner and IAM revocation/authorization read owner on the same retained clone; existing keys only"
+  ],
+  "compositionBoundary": "Existing W06-setup-http.start generates WS/NextAuth keys and expects empty Redis; retained-resume-IAM.prepare generates an internal key. Neither may be invoked unchanged. Existing checkpoint-http preserves observed NextAuth configuration but starts a broader controller graph. Supply the retained minimal actual owner graph through a finite composition before this probe; no42permission grant cycle is needed by GETlegal/me.",
+  "executionCommand": "rtk proxy node --max-old-space-size=128 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\remaining-readiness-native-refresh-probe.cjs --execute",
+  "requiredProcessEnvironment": {
+    "ROOT_NATIVE_REFRESH_LEASE": "ready only after C04 seal and explicit root runtime grant",
+    "ROOT_NATIVE_REFRESH_BUILD_ID": "exact current or future root-approved compiled Web BUILD_ID"
+  },
+  "assertions": "Privately require current native idle/absolute lifecycle plus existing refreshToken and observed handle; GETlegal/me through real BFF first; verify changed actual RS256 JWT/issuer/audience/subject/Kid/newexpiry via realKeycloak JWKS afterward. No static expired-bearer rejection before BFF refresh.",
+  "qualification": "Native refresh probe only; no fullA02/B03 acceptance, no manual TTL write or additional authorization-code flow"
+}

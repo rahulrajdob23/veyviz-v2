@@ -1,0 +1,20 @@
+
+> @veyviz/api-gateway@0.0.1 prebuild E:\vw\veyviz-mobile-app-v2\services\api-gateway
+> pnpm --filter @veyviz/contracts build && pnpm --filter @veyviz/internal-rpc build && pnpm --filter @veyviz/shared build
+
+
+> @veyviz/contracts@0.0.1 build E:\vw\veyviz-mobile-app-v2\libs\contracts
+> tsc -p tsconfig.build.json
+
+
+> @veyviz/internal-rpc@0.0.1 build E:\vw\veyviz-mobile-app-v2\libs\internal-rpc
+> tsc -p tsconfig.build.json
+
+
+> @veyviz/shared@0.0.1 build E:\vw\veyviz-mobile-app-v2\libs\shared
+> tsc -p tsconfig.build.json
+
+
+> @veyviz/api-gateway@0.0.1 build E:\vw\veyviz-mobile-app-v2\services\api-gateway
+> nest build
+

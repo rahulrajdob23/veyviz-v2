@@ -1,0 +1,75 @@
+{
+  "kind": "A09-owned-helper-structural-dependency-preparation",
+  "completed": true,
+  "mechanicallyReady": false,
+  "admitted": false,
+  "owners": 0,
+  "auth": 0,
+  "grants": 0,
+  "reportRuns": 0,
+  "writes": 0,
+  "sourceChanges": 0,
+  "builds": 0,
+  "helpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-main-20261006.cjs",
+      "sha256": "9d9ee872c536a72fa642702baac4213b61b2ad172ffd4fbd63b12e06a4f2afbf"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-browser-20261006.cjs",
+      "sha256": "0733e953e575f5d953399723031503c68a97529da9376e772b1c5a46acc27024"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-tail-20261006.cjs",
+      "sha256": "1fcad13accf474d1731eaecfd4d792fd771f8e1b08fd8e8e9470e6e8d558f5ea"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-oracle-20261006.cjs",
+      "sha256": "cfbcd8a901465497d697a3acaaf25afb26a20eeefbf549b0d98b8d2ecec0ca4f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-private-launch-20261006.cjs",
+      "sha256": "40aa251dbffda1c044ec4cb6735a2b89bf6a788f1322d74c1ae423f2d38e8fbf"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-policy-read-extension-20261006.cjs",
+      "sha256": "08aaaab5a4acc4bd6ac24cc9d44e99ccb8a07202213dad5b210e3cea625d02a4"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-native-report-route-20261006.cjs",
+      "sha256": "838ed2d77248c29ee8a62bf30680c3f5c07cd324fe92e0f87c4f5bc97a2df11f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-store-guard-20261006.cjs",
+      "sha256": "327407cd020c84ce72c5ca9fdcfe3f6eb7ea3016bf6741aa86f8c0fbd7a5793c"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-entry-check-20261006.cjs",
+      "sha256": "9a7d5106c4f4ecf9c51e1718465e01de5004cba07e49c5eb174d0b30687e6423"
+    }
+  ],
+  "dependencyEntry": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-dependency-entry-1791244296311.json",
+    "sha256": "f07372cf58526e2ef3106dda2773ec94460cb40864bbe31c75c3725aa544baf7"
+  },
+  "pending": [
+    "actual latest LP cleanup/current protected checkpoint",
+    "reviewed exact IAM source/native and Gateway build delta",
+    "root exact A09 two catalogue definitions/one role/one binding/one report effect admission"
+  ],
+  "remainingLiteralGap": "Actual original LPR DOM must observe standalone current four-policy inventory figure; absence is partial proof only, no family acceptance",
+  "newEffectsPrepared": {
+    "catalogueDefinitions": 2,
+    "role": 1,
+    "binding": 1,
+    "reports": 1,
+    "policyReadKeys": [
+      "lpr.policies.read",
+      "lpr.purposes.read"
+    ],
+    "reseed": 0,
+    "measurementWrites": 0,
+    "realSends": 0
+  },
+  "nativeUIProof": "complete native rows/IDs linked through actual inspector and displayed localized timestamps; half-open millis partition against independent raw oracle"
+}

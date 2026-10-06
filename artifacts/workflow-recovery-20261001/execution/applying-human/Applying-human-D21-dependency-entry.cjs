@@ -1,0 +1,17 @@
+'use strict';
+// Delta admission: retain actual scope/constructor proofs; resolve every Signaling prepare import before effects.
+const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), c = require('./Applying-human-common.cjs');
+async function admit({ drawingFixture }) {
+  const priorFile = path.join(__dirname, 'Applying-human-D21-scope-delta-entry-2026-10-06T00-22-56.693Z.json'), priorBytes = fs.readFileSync(priorFile), prior = JSON.parse(priorBytes), priorSHA = 'b3b6cc519c27419a472d5bd9bef0e2870e1ffdf9a0ca44d0d4cfa07225178f0e'; assert.equal(c.sha(priorBytes), priorSHA); assert.equal(prior.completed, true);
+  const receipt = { kind: 'D21-installed-native-Signaling-dependency-entry', at: new Date().toISOString(), completed: false, checks: prior.checks.map(row => ({ ...row, historicalEvidenceRetained: true })), failures: [], retainedScopeEntry: { artifact: path.relative(c.root, priorFile), sha256: priorSHA, constructorAndProviderSweepRepeated: false }, listeners: 0, ownerWrites: 0, authenticationFlows: 0 };
+  try {
+    const scope = prior.checks.find(row => row.name === 'native-D21-scope-fixture-delta').evidence; assert.match(drawingFixture.database, /^workflow_d21_[a-f0-9]{32}$/); assert.notEqual(drawingFixture.database, c.selected.database); assert.equal(drawingFixture.agent.id, scope.agentId); assert.equal(drawingFixture.site.id, scope.siteId); assert.equal(drawingFixture.camera.id, scope.registryId); assert.equal(drawingFixture.camera.agentId, drawingFixture.agent.id); assert.equal(drawingFixture.camera.siteId, drawingFixture.site.id); assert.equal(drawingFixture.agent.siteId, drawingFixture.site.id); assert.deepEqual(drawingFixture.geometryIds, scope.geometryIds); assert.deepEqual(drawingFixture.ruleIds, scope.ruleIds);
+    const dependencies = require('./Applying-human-D21-signaling-installed.cjs').dependencies(); receipt.checks.push({ name: 'every-Signaling-prepare-require-resolved-and-loaded-before-owners', pass: true, evidence: dependencies }); receipt.currentFixturePlan = { database: drawingFixture.database, siteId: scope.siteId, agentId: scope.agentId, registryId: scope.registryId, currentNativeSchemaValidationRequiredAtSeedBeforeCodeflow: true };
+    const failureFile = path.join(__dirname, 'Applying-human-D21-corrected-main-2026-10-06T00-22-56.017Z.json'), failureBytes = fs.readFileSync(failureFile), failure = JSON.parse(failureBytes); assert.equal(c.sha(failureBytes), 'af13da83312428b8dc97434db2374a4e8e7e3a6317686d4086732f3fa17f76cb');
+    for (const [name, pins] of Object.entries(failure.d21Signaling.pins)) { for (const [key, directory, extension] of [['source', 'src', '.ts'], ['compiled', 'dist', '.js']]) assert.equal(c.sha(fs.readFileSync(path.join(c.root, 'services/signaling', directory, name + extension))), pins[key], 'retained native Signaling pin ' + name + ':' + key); }
+    receipt.signalingSourceAndCompiledPinsUnchanged = true; receipt.completed = true;
+  } catch (error) { receipt.failures.push(c.publicError(error)); }
+  const file = c.save('D21-installed-dependency-entry', receipt); return { file, receipt, sha256: c.sha(fs.readFileSync(file)) };
+}
+if (require.main === module) admit({ drawingFixture: require('./Applying-human-D21-fixture.cjs').plan() }).then(result => { console.log(JSON.stringify({ artifact: path.relative(c.root, result.file), sha256: result.sha256, completed: result.receipt.completed, failures: result.receipt.failures })); process.exitCode = result.receipt.completed ? 0 : 1; });
+module.exports = { admit };

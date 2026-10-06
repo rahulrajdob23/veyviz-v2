@@ -1,0 +1,1508 @@
+[
+  {
+    "insertId": "1cvbrs2d4uje",
+    "logName": "projects/veyviz-staging/logs/cloudaudit.googleapis.com%2Factivity",
+    "operation": {
+      "first": true,
+      "id": "operations/build/veyviz-staging/ZjJjNTNmNTktMTk2OS00YWEzLTk2ZGMtNmFjM2U5MWQ2MGFj",
+      "producer": "cloudbuild.googleapis.com"
+    },
+    "protoPayload": {
+      "@type": "type.googleapis.com/google.cloud.audit.AuditLog",
+      "authenticationInfo": {
+        "oauthInfo": {
+          "oauthClientId": "114022473317635385985"
+        },
+        "principalEmail": "staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+        "principalSubject": "serviceAccount:staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+        "serviceAccountKeyName": "//iam.googleapis.com/projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com/keys/202d12952463f0325f63aa30595dba6a4d7d24e5"
+      },
+      "authorizationInfo": [
+        {
+          "granted": true,
+          "permission": "cloudbuild.builds.create",
+          "permissionType": "ADMIN_WRITE",
+          "resource": "projects/veyviz-staging",
+          "resourceAttributes": {
+            "name": "projects//locations/asia-south1/builds",
+            "service": "cloudbuild.googleapis.com",
+            "type": "cloudbuild.googleapis.com/Build"
+          }
+        }
+      ],
+      "methodName": "google.devtools.cloudbuild.v1.CloudBuild.CreateBuild",
+      "request": {
+        "@type": "type.googleapis.com/google.devtools.cloudbuild.v1.CreateBuildRequest",
+        "build": {
+          "images": [
+            "${_REGISTRY}/tailscale-operator:${_TAG}",
+            "${_REGISTRY}/tailscale-proxy:${_TAG}"
+          ],
+          "substitutions": {
+            "_REGISTRY": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz",
+            "_RELEASE_CONFIG_DIGEST": "sha256:1c44ea90f2cb479a92457c1897dbf2055d0a639beb220c9bc2ef1de1410145b4",
+            "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+            "_SOURCE_REVISION": "17e46f626cc6fe1300b855ea3a6bfd39c5b34272",
+            "_TAG": "customer-native-tailscale-derived-20261006-review03"
+          }
+        },
+        "parent": "projects/veyviz-staging/locations/asia-south1"
+      },
+      "requestMetadata": {
+        "callerIp": "2405:201:f002:90a5:ecf5:179c:4b37:ba08",
+        "callerSuppliedUserAgent": "google-cloud-sdk gcloud/579.0.0 agent-name/codex_cli command/gcloud.builds.submit invocation-id/434c00f0b04d4d2e867b14c5505edd63 environment/None environment-version/None client-os/WINDOWS client-os-ver/10.0.26200 client-pltf-arch/x86_64 interactive/False from-script/False python/3.14.6 term/dumb  (Windows NT 10.0.26200),gzip(gfe),gzip(gfe)",
+        "destinationAttributes": {},
+        "requestAttributes": {
+          "auth": {},
+          "time": "2026-10-06T06:43:08.221774Z"
+        }
+      },
+      "resourceLocation": {
+        "currentLocations": [
+          "asia-south1"
+        ]
+      },
+      "resourceName": "projects/veyviz-staging/builds",
+      "serviceName": "cloudbuild.googleapis.com",
+      "status": {}
+    },
+    "receiveTimestamp": "2026-10-06T06:43:08.711528598Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "NOTICE",
+    "timestamp": "2026-10-06T06:43:06.556713Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-0",
+    "labels": {
+      "build_step": "MAIN"
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:09.839770299Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "starting build \"f2c53f59-1969-4aa3-96dc-6ac3e91d60ac\"\n",
+    "timestamp": "2026-10-06T06:43:07.420469973Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-1",
+    "labels": {
+      "build_step": "MAIN"
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:09.839770299Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "FETCHSOURCE",
+    "timestamp": "2026-10-06T06:43:07.420515923Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-2",
+    "labels": {
+      "build_step": "gsutil:STDERR"
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:15.874650704Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "From https://github.com/accumenbridge/veyviz-mobile-app-v2",
+    "timestamp": "2026-10-06T06:43:13.763583688Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-3",
+    "labels": {
+      "build_step": "gsutil:STDERR"
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:15.874650704Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": " * branch            17e46f626cc6fe1300b855ea3a6bfd39c5b34272 -> FETCH_HEAD",
+    "timestamp": "2026-10-06T06:43:13.763607170Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-4",
+    "labels": {
+      "build_step": "gsutil:STDOUT"
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:16.898600545Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "HEAD is now at 17e46f6 Fix exact APK constraints for derived Tailscale images",
+    "timestamp": "2026-10-06T06:43:14.500108263Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-5",
+    "labels": {
+      "build_step": "gsutil:STDOUT"
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:16.898600545Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "GitCommit:",
+    "timestamp": "2026-10-06T06:43:14.502076502Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-6",
+    "labels": {
+      "build_step": "gsutil:STDOUT"
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:16.898600545Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "17e46f626cc6fe1300b855ea3a6bfd39c5b34272",
+    "timestamp": "2026-10-06T06:43:14.503621421Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-7",
+    "labels": {
+      "build_step": "MAIN"
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:16.898600545Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "BUILD",
+    "timestamp": "2026-10-06T06:43:15.086169512Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-8",
+    "labels": {
+      "build_step": "MAIN"
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:17.895896571Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Starting Step #0 - \"verify-release-provenance\"",
+    "timestamp": "2026-10-06T06:43:15.666459707Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-9",
+    "labels": {
+      "build_step": "Step #0 - \"verify-release-provenance\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:17.895896571Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #0 - \"verify-release-provenance\": Pulling image: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+    "timestamp": "2026-10-06T06:43:15.667479199Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-10",
+    "labels": {
+      "build_step": "Step #0 - \"verify-release-provenance\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:18.918020945Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #0 - \"verify-release-provenance\": gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee: Pulling from cloud-builders/docker",
+    "timestamp": "2026-10-06T06:43:17.238373364Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-11",
+    "labels": {
+      "build_step": "Step #0 - \"verify-release-provenance\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:18.918020945Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #0 - \"verify-release-provenance\": d2aa1518a716: Already exists",
+    "timestamp": "2026-10-06T06:43:17.238389506Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-12",
+    "labels": {
+      "build_step": "Step #0 - \"verify-release-provenance\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:18.918020945Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #0 - \"verify-release-provenance\": 76ff73118202: Already exists",
+    "timestamp": "2026-10-06T06:43:17.244427656Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-13",
+    "labels": {
+      "build_step": "Step #0 - \"verify-release-provenance\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:18.918020945Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #0 - \"verify-release-provenance\": 3c2cba919283: Already exists",
+    "timestamp": "2026-10-06T06:43:17.251463836Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-14",
+    "labels": {
+      "build_step": "Step #0 - \"verify-release-provenance\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:18.918020945Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #0 - \"verify-release-provenance\": b0d7cb6d8156: Pulling fs layer",
+    "timestamp": "2026-10-06T06:43:17.257682897Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-15",
+    "labels": {
+      "build_step": "Step #0 - \"verify-release-provenance\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:18.918020945Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #0 - \"verify-release-provenance\": 046ef2b5dfa9: Pulling fs layer",
+    "timestamp": "2026-10-06T06:43:17.257697573Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-16",
+    "labels": {
+      "build_step": "Step #0 - \"verify-release-provenance\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:29.053208589Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #0 - \"verify-release-provenance\": b0d7cb6d8156: Verifying Checksum",
+    "timestamp": "2026-10-06T06:43:26.686476925Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-17",
+    "labels": {
+      "build_step": "Step #0 - \"verify-release-provenance\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:29.053208589Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #0 - \"verify-release-provenance\": b0d7cb6d8156: Download complete",
+    "timestamp": "2026-10-06T06:43:26.687260212Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-18",
+    "labels": {
+      "build_step": "Step #0 - \"verify-release-provenance\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:33.084138442Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #0 - \"verify-release-provenance\": 046ef2b5dfa9: Verifying Checksum",
+    "timestamp": "2026-10-06T06:43:31.097949368Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-19",
+    "labels": {
+      "build_step": "Step #0 - \"verify-release-provenance\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:33.084138442Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #0 - \"verify-release-provenance\": 046ef2b5dfa9: Download complete",
+    "timestamp": "2026-10-06T06:43:31.097963618Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-20",
+    "labels": {
+      "build_step": "Step #0 - \"verify-release-provenance\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:34.081642384Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #0 - \"verify-release-provenance\": b0d7cb6d8156: Pull complete",
+    "timestamp": "2026-10-06T06:43:31.492683407Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-21",
+    "labels": {
+      "build_step": "Step #0 - \"verify-release-provenance\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:41.084610415Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #0 - \"verify-release-provenance\": 046ef2b5dfa9: Pull complete",
+    "timestamp": "2026-10-06T06:43:39.141824870Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-22",
+    "labels": {
+      "build_step": "Step #0 - \"verify-release-provenance\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:41.084610415Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #0 - \"verify-release-provenance\": Digest: sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+    "timestamp": "2026-10-06T06:43:39.187682522Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-23",
+    "labels": {
+      "build_step": "Step #0 - \"verify-release-provenance\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:41.084610415Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #0 - \"verify-release-provenance\": Status: Downloaded newer image for gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+    "timestamp": "2026-10-06T06:43:39.200866972Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-24",
+    "labels": {
+      "build_step": "Step #0 - \"verify-release-provenance\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:41.084610415Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #0 - \"verify-release-provenance\": gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+    "timestamp": "2026-10-06T06:43:39.215074350Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-25",
+    "labels": {
+      "build_step": "MAIN"
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:43.075558878Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Finished Step #0 - \"verify-release-provenance\"",
+    "timestamp": "2026-10-06T06:43:41.289695010Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-26",
+    "labels": {
+      "build_step": "MAIN"
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:43.075558878Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Starting Step #1 - \"tailscale-operator\"",
+    "timestamp": "2026-10-06T06:43:41.290185270Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-27",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:43.075558878Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": Already have image (with digest): gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+    "timestamp": "2026-10-06T06:43:41.291731664Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-28",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:45.077474759Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": Sending build context to Docker daemon   26.7MB\r\r",
+    "timestamp": "2026-10-06T06:43:42.890144992Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-29",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:45.077474759Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": Step 1/2 : FROM docker.io/tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87",
+    "timestamp": "2026-10-06T06:43:42.903385254Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-30",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:45.077474759Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": docker.io/tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87: Pulling from tailscale/k8s-operator",
+    "timestamp": "2026-10-06T06:43:43.324784544Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-31",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:45.077474759Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": f7ee36c9aa34: Pulling fs layer",
+    "timestamp": "2026-10-06T06:43:43.324811046Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-32",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:45.077474759Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": 76d1607e9017: Pulling fs layer",
+    "timestamp": "2026-10-06T06:43:43.324960617Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-33",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:45.077474759Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": 2dce3479c713: Pulling fs layer",
+    "timestamp": "2026-10-06T06:43:43.324968981Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-34",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:45.077474759Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": 314f3d6c49bd: Pulling fs layer",
+    "timestamp": "2026-10-06T06:43:43.324969584Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-35",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:45.077474759Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": 6567854b58e7: Pulling fs layer",
+    "timestamp": "2026-10-06T06:43:43.324970242Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-36",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:46.059805354Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": 314f3d6c49bd: Download complete",
+    "timestamp": "2026-10-06T06:43:43.859200953Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-37",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:46.059805354Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": 2dce3479c713: Verifying Checksum",
+    "timestamp": "2026-10-06T06:43:43.860083325Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-38",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:46.059805354Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": 2dce3479c713: Download complete",
+    "timestamp": "2026-10-06T06:43:43.860131926Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-39",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:47.014124215Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": 76d1607e9017: Verifying Checksum",
+    "timestamp": "2026-10-06T06:43:44.569302745Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-40",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:47.014124215Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": f7ee36c9aa34: Download complete",
+    "timestamp": "2026-10-06T06:43:44.569317980Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-41",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:47.014124215Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": 76d1607e9017: Download complete",
+    "timestamp": "2026-10-06T06:43:44.570500316Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-42",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:47.014124215Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": f7ee36c9aa34: Pull complete",
+    "timestamp": "2026-10-06T06:43:44.938544619Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-43",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:47.014124215Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": 76d1607e9017: Pull complete",
+    "timestamp": "2026-10-06T06:43:45.298731590Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-44",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:47.014124215Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": 6567854b58e7: Verifying Checksum",
+    "timestamp": "2026-10-06T06:43:45.354210532Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-45",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:47.014124215Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": 6567854b58e7: Download complete",
+    "timestamp": "2026-10-06T06:43:45.354323653Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-46",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:47.014124215Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": 2dce3479c713: Pull complete",
+    "timestamp": "2026-10-06T06:43:45.402530797Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-47",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:47.961070530Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": 314f3d6c49bd: Pull complete",
+    "timestamp": "2026-10-06T06:43:45.491861328Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-48",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:48.929892348Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": 6567854b58e7: Pull complete",
+    "timestamp": "2026-10-06T06:43:46.721467877Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-49",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:48.929892348Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": Digest: sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87",
+    "timestamp": "2026-10-06T06:43:46.737111047Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-50",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:48.929892348Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": Status: Downloaded newer image for tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87",
+    "timestamp": "2026-10-06T06:43:46.743570810Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-51",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:48.929892348Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\":  ---> f2c013f446a9",
+    "timestamp": "2026-10-06T06:43:46.747408771Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-52",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:48.929892348Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": Step 2/2 : RUN set -eu;     apk info -v | grep -Ev '^lib(crypto|ssl)3-' | sort > /tmp/packages.before;     sha256sum /usr/local/bin/* > /tmp/binaries.before;     apk add --upgrade --no-cache libcrypto3=3.5.9-r0 libssl3=3.5.9-r0;     apk info -v | grep -Ev '^lib(crypto|ssl)3-' | sort > /tmp/packages.after;     cmp /tmp/packages.before /tmp/packages.after;     sha256sum -c /tmp/binaries.before;     test \"$(apk info -v libcrypto3)\" = 'libcrypto3-3.5.9-r0';     test \"$(apk info -v libssl3)\" = 'libssl3-3.5.9-r0';     rm /tmp/packages.before /tmp/packages.after /tmp/binaries.before",
+    "timestamp": "2026-10-06T06:43:46.747425741Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-53",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:48.929892348Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\":  ---> Running in 9dcf7fdeb8cc",
+    "timestamp": "2026-10-06T06:43:47.300692751Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-54",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:49.887577889Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": \u001b[91mWARNING: \u001b[0m\u001b[91mopening from cache https://dl-cdn.alpinelinux.org/alpine/v3.22/main: No such file or directory\u001b[0m\u001b[91m",
+    "timestamp": "2026-10-06T06:43:47.726465619Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-55",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:49.887577889Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": \u001b[0m\u001b[91mWARNING: \u001b[0m\u001b[91mopening from cache https://dl-cdn.alpinelinux.org/alpine/v3.22/community: No such file or directory",
+    "timestamp": "2026-10-06T06:43:47.726841425Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-56",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:49.887577889Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": \u001b[0mfetch https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86_64/APKINDEX.tar.gz",
+    "timestamp": "2026-10-06T06:43:48.386762630Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-57",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:50.842439317Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": fetch https://dl-cdn.alpinelinux.org/alpine/v3.22/community/x86_64/APKINDEX.tar.gz",
+    "timestamp": "2026-10-06T06:43:48.623043345Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-58",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:50.842439317Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": (1/2) Upgrading libcrypto3 (3.5.7-r0 -> 3.5.9-r0)",
+    "timestamp": "2026-10-06T06:43:49.135440421Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-59",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:50.842439317Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": (2/2) Upgrading libssl3 (3.5.7-r0 -> 3.5.9-r0)",
+    "timestamp": "2026-10-06T06:43:49.214297376Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-60",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:50.842439317Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": Executing ca-certificates-20260611-r0.trigger",
+    "timestamp": "2026-10-06T06:43:49.247987491Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-61",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:50.842439317Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": OK: 12 MiB in 36 packages",
+    "timestamp": "2026-10-06T06:43:49.284505098Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-62",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:51.812922866Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": \u001b[91mWARNING: opening from cache https://dl-cdn.alpinelinux.org/alpine/v3.22/main: No such file or directory",
+    "timestamp": "2026-10-06T06:43:49.434052292Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-63",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:51.812922866Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": WARNING: opening from cache https://dl-cdn.alpinelinux.org/alpine/v3.22/community: No such file or directory",
+    "timestamp": "2026-10-06T06:43:49.434065390Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-64",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:51.812922866Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": \u001b[0m/usr/local/bin/operator: OK",
+    "timestamp": "2026-10-06T06:43:50.067739258Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-65",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:51.812922866Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": \u001b[91mWARNING: opening from cache https://dl-cdn.alpinelinux.org/alpine/v3.22/main: No such file or directory",
+    "timestamp": "2026-10-06T06:43:50.075487552Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-66",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:51.812922866Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": WARNING: opening from cache https://dl-cdn.alpinelinux.org/alpine/v3.22/community: No such file or directory",
+    "timestamp": "2026-10-06T06:43:50.075501768Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-67",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:51.812922866Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": The command '/bin/sh -c set -eu;     apk info -v | grep -Ev '^lib(crypto|ssl)3-' | sort > /tmp/packages.before;     sha256sum /usr/local/bin/* > /tmp/binaries.before;     apk add --upgrade --no-cache libcrypto3=3.5.9-r0 libssl3=3.5.9-r0;     apk info -v | grep -Ev '^lib(crypto|ssl)3-' | sort > /tmp/packages.after;     cmp /tmp/packages.before /tmp/packages.after;     sha256sum -c /tmp/binaries.before;     test \"$(apk info -v libcrypto3)\" = 'libcrypto3-3.5.9-r0';     test \"$(apk info -v libssl3)\" = 'libssl3-3.5.9-r0';     rm /tmp/packages.before /tmp/packages.after /tmp/binaries.before' returned a non-zero code: 1",
+    "timestamp": "2026-10-06T06:43:50.335479336Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-68",
+    "labels": {
+      "build_step": "MAIN"
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:52.037090475Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Finished Step #1 - \"tailscale-operator\"",
+    "timestamp": "2026-10-06T06:43:50.561460492Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-69",
+    "labels": {
+      "build_step": "MAIN"
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:52.037090475Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "ERROR",
+    "timestamp": "2026-10-06T06:43:50.561812697Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-70",
+    "labels": {
+      "build_step": "MAIN"
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:52.037090475Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "ERROR: build step 1 \"gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee\" failed: step exited with non-zero status: 1",
+    "timestamp": "2026-10-06T06:43:50.561835735Z"
+  },
+  {
+    "insertId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac-71",
+    "labels": {
+      "build_step": "Step #1 - \"tailscale-operator\""
+    },
+    "logName": "projects/veyviz-staging/logs/cloudbuild",
+    "receiveTimestamp": "2026-10-06T06:43:52.037090475Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "INFO",
+    "textPayload": "Step #1 - \"tailscale-operator\": \u001b[0m",
+    "timestamp": "2026-10-06T06:43:50.665898424Z"
+  },
+  {
+    "insertId": "50ivzhczhw",
+    "logName": "projects/veyviz-staging/logs/cloudaudit.googleapis.com%2Factivity",
+    "operation": {
+      "id": "operations/build/veyviz-staging/ZjJjNTNmNTktMTk2OS00YWEzLTk2ZGMtNmFjM2U5MWQ2MGFj",
+      "last": true,
+      "producer": "cloudbuild.googleapis.com"
+    },
+    "protoPayload": {
+      "@type": "type.googleapis.com/google.cloud.audit.AuditLog",
+      "authenticationInfo": {
+        "oauthInfo": {
+          "oauthClientId": "114022473317635385985"
+        },
+        "principalEmail": "staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+        "principalSubject": "serviceAccount:staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+        "serviceAccountKeyName": "//iam.googleapis.com/projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com/keys/202d12952463f0325f63aa30595dba6a4d7d24e5"
+      },
+      "authorizationInfo": [
+        {
+          "granted": true,
+          "permission": "cloudbuild.builds.create",
+          "permissionType": "ADMIN_WRITE",
+          "resource": "projects/veyviz-staging",
+          "resourceAttributes": {
+            "name": "projects//locations/asia-south1/builds",
+            "service": "cloudbuild.googleapis.com",
+            "type": "cloudbuild.googleapis.com/Build"
+          }
+        }
+      ],
+      "methodName": "google.devtools.cloudbuild.v1.CloudBuild.CreateBuild",
+      "requestMetadata": {
+        "destinationAttributes": {},
+        "requestAttributes": {}
+      },
+      "resourceLocation": {
+        "currentLocations": [
+          "asia-south1"
+        ]
+      },
+      "resourceName": "projects/veyviz-staging/builds",
+      "serviceName": "cloudbuild.googleapis.com",
+      "status": {
+        "code": 9
+      }
+    },
+    "receiveTimestamp": "2026-10-06T06:44:02.513486602Z",
+    "resource": {
+      "labels": {
+        "build_id": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+        "build_trigger_id": "",
+        "project_id": "veyviz-staging"
+      },
+      "type": "build"
+    },
+    "severity": "ERROR",
+    "timestamp": "2026-10-06T06:44:02.197137Z"
+  }
+]

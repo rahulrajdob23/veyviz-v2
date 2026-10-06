@@ -1,0 +1,190 @@
+{
+  "kind": "LP09-LP10-post-A09-qualified-exact-helper-delta",
+  "rootReviewRequired": true,
+  "originalReady3": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-caller-ready3-20261006.json",
+    "sha256": "21275b838fd1f3ff323be3190d891948e3ca77ac0de953a8b76ca5cdb46078f0"
+  },
+  "originalHelpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-ui-20261006.cjs",
+      "sha256": "e0afbc3d44709b1973def9c74fc4f954943472a94ab703be6074e3e0accf6ff3"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-workflow-20261006.cjs",
+      "sha256": "839d38883602d5caa03bf3a106c543b9f01042965ed2443188576d6c379dfc1b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-media-20261006.cjs",
+      "sha256": "fecf54faa01cc68c3106c031c67881500cffeaf8e4b564dfab92fca0d86a2c55"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-graph-20261006.cjs",
+      "sha256": "8254140e2caa26c8537d7f716bc49e6182c52d088ddd37a460d38621a304589a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-main-20261006.cjs",
+      "sha256": "8af2981b0a5b9b6c0796b5b5a5d1f6b3ced155162a6d1e1b81b8e31227f9f94b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-private-launch-20261006.cjs",
+      "sha256": "1988d0502aefbc4cf352171fa8a408ac7c1304c3a3ff55e19ae48a3321130927"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-source-admission-20261006.cjs",
+      "sha256": "687e56131934637a470914c781f6044912c8bfb8c4ecef5d95173c0d2c2b5087"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-store-guard-20261006.cjs",
+      "sha256": "5e0788e52146668445b91d3ff2342d261ad3c15777bc2b53aaf96e6b7cd7fac5"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-checkpoint-20261006.cjs",
+      "sha256": "43659120c384045b0d143b5424fe5e523973243ecb94f893290de3d61a135f9a"
+    }
+  ],
+  "changes": [
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-source-admission-20261006.cjs",
+        "sha256": "687e56131934637a470914c781f6044912c8bfb8c4ecef5d95173c0d2c2b5087"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-source-admission-20261006.cjs",
+        "sha256": "28f7e726805c7b12b90b0d9e0e48a75f976e0c6e135982e3536339aeb2fc0be4"
+      },
+      "replacements": [
+        {
+          "before": "LP09-LP10-native-remaining-graph-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-graph-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "function install(lease){",
+          "after": "function admitA09(lease){\n const actual=checked(lease.postA09Actual),closed=checked(lease.postA09Reconciliation),qualified=checked(lease.postA09Qualification),consumed=checked(lease.postA09ConsumedRunPacket);assert.equal(consumed.sessionResume.expiredNativeFallback.actualCumulative,actual.authAccounting.actualCumulative);\n assert(actual.completed&&actual.phaseComplete&&!actual.resourcesClosed,'LP_preserve_original_A09_failed_cleanup_oracle');assert.equal(actual.cleanup.filter(row=>!row.closed).length,1);assert.equal(actual.cleanup.find(row=>!row.closed).error.message,'native_legal_read_observed_sessions_required');assert.equal(actual.analyticsCold.exitCode,0);\n assert(closed.completed&&closed.all58CollectionsCompared&&closed.physicalOwnerResourcesNowClosed&&closed.originalMongoWholeUnchanged&&closed.allOtherCloneRowsPreserved&&closed.allFourIAMOriginalRowsRawExact&&closed.cameraOriginalRawExact&&closed.allSixIncidentRowsOriginalRawExact&&closed.canonicalReportOriginalRawExact&&closed.old75daRawExact&&closed.currentCheckpointUnchanged);assert.deepEqual(closed.sourceReceipt,lease.postA09Actual);assert.deepEqual(closed.currentCheckpoint,actual.privateSessionCheckpoint);\n assert.equal(qualified.rootReviewed,true);assert.equal(qualified.a09Qualified,true);assert.deepEqual(qualified.sourceReceipt,lease.postA09Actual);assert.deepEqual(qualified.cleanupReconciliation,lease.postA09Reconciliation);assert.deepEqual(qualified.currentCheckpoint,actual.privateSessionCheckpoint);return actual;\n}\nfunction install(lease){",
+          "count": 1
+        },
+        {
+          "before": "const actual=checked(lease.postA09Actual);assert(actual.completed&&actual.phaseComplete&&actual.resourcesClosed,'LP_requires_closed_completed_A09_first');",
+          "after": "const actual=admitA09(lease);",
+          "count": 1
+        },
+        {
+          "before": "module.exports={install,entry,observeBrowser,checked};",
+          "after": "module.exports={install,entry,observeBrowser,checked,admitA09};",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-graph-20261006.cjs",
+        "sha256": "8254140e2caa26c8537d7f716bc49e6182c52d088ddd37a460d38621a304589a"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-graph-20261006.cjs",
+        "sha256": "9995cfc901891fa5eb0c7fa39ba1b7379b9047c026cff9a61d61fb2e4c855e61"
+      },
+      "replacements": [
+        {
+          "before": "LP09-LP10-native-remaining-source-admission-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-source-admission-20261006.cjs",
+          "count": 2
+        },
+        {
+          "before": "LP09-LP10-native-remaining-checkpoint-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-checkpoint-20261006.cjs",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-main-20261006.cjs",
+        "sha256": "8af2981b0a5b9b6c0796b5b5a5d1f6b3ced155162a6d1e1b81b8e31227f9f94b"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-main-20261006.cjs",
+        "sha256": "b92edc5c5f7c145824848b9d1f0cb8cc3d0ff003648c8aafc37316d40ac60e49"
+      },
+      "replacements": [
+        {
+          "before": "LP09-LP10-native-remaining-source-admission-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-source-admission-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-remaining-graph-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-graph-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-remaining-checkpoint-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-checkpoint-20261006.cjs",
+          "count": 2
+        },
+        {
+          "before": "receipt.auth.find(value=>value.human===row.human.key)||state.input.coldSessions[row.human.key].callbackProof",
+          "after": "receipt.auth.find(value=>value.human===row.human.key&&value.codeFlows===1)||state.input.coldSessions[row.human.key].callbackProof",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-private-launch-20261006.cjs",
+        "sha256": "1988d0502aefbc4cf352171fa8a408ac7c1304c3a3ff55e19ae48a3321130927"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-private-launch-20261006.cjs",
+        "sha256": "01014b426cd5ae8dd647ea19e45a04d87925209fa4825941e97dbb1f7a6376a1"
+      },
+      "replacements": [
+        {
+          "before": "LP09-LP10-native-remaining-source-admission-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-source-admission-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-remaining-graph-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-graph-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-remaining-main-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-main-20261006.cjs",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-checkpoint-20261006.cjs",
+        "sha256": "43659120c384045b0d143b5424fe5e523973243ecb94f893290de3d61a135f9a"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-checkpoint-20261006.cjs",
+        "sha256": "fa224032093f1a902d0dcd9d04c26918cb6c06b4c9b1f23d6e55648d593e220a"
+      },
+      "replacements": [
+        {
+          "before": "receipt.auth.find(row=>row.human===human.key)??saved.callbackProof",
+          "after": "receipt.auth.find(row=>row.human===human.key&&row.codeFlows===1)??saved.callbackProof",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "originalHelpersUnchanged": true,
+  "originalA09ReceiptNeverModified": true,
+  "exactExecutedA09ReconciliationRequired": true,
+  "rootA09QualificationRequired": true,
+  "heldNativeCallbackProofPreservedOnZeroFlowReuse": true,
+  "missingObjectCaptureBeforeAssertionRetained": true,
+  "owners": 0,
+  "auth": 0,
+  "grants": 0,
+  "checkpointWrites": 0,
+  "productSourceChanges": 0,
+  "runtimeExecuted": false
+}

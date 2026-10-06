@@ -1062,7 +1062,7 @@ export class LprReadService {
 
   private async resolveOwnerReference(
     client: Pick<ClientProxy, 'send'>,
-    command: 'alerts.detail' | 'recordings.get',
+    command: 'alerts.detail' | 'recordings.get' | 'recordings.media_metadata',
     payload: Record<string, unknown>,
     tenantId: string,
     cameraId: string,
@@ -1079,6 +1079,15 @@ export class LprReadService {
         (nonEmptyString(row.cameraId) && nonEmptyString(row.cameraId) !== cameraId)
       ) {
         return 'restricted';
+      }
+      if (command === 'recordings.get') {
+        return this.resolveOwnerReference(client, 'recordings.media_metadata',
+          { ...payload, includeAvailability: true }, tenantId, cameraId);
+      }
+      if (command === 'recordings.media_metadata') {
+        if (row.id !== payload.id || row.cameraId !== cameraId) return 'restricted';
+        if (row.availability === 'missing') return 'missing';
+        return row.availability === 'available' ? 'available' : 'processing';
       }
       return 'available';
     } catch (error) {

@@ -335,7 +335,7 @@ export class RecordingsService {
     };
   }
 
-  async getMediaMetadata(id: string, tenantId?: string, allowedCameraIds?: string[]) {
+  async getMediaMetadata(id: string, tenantId?: string, allowedCameraIds?: string[], includeAvailability = false) {
     const { normalizedTenantId, record } = await this.loadScopedRecording(
       id,
       tenantId,
@@ -360,6 +360,14 @@ export class RecordingsService {
     if (!objectKey) {
       throw new BadRequestException(`Recording ${record.id ?? id} does not have media object key`);
     }
+    let availability: 'available' | 'missing' | 'unknown' = 'unknown';
+    if (includeAvailability) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        availability = await Promise.race([this.storage.inspectObjectAvailability(bucket, objectKey),
+          new Promise<'unknown'>((resolve) => { timer = setTimeout(() => resolve('unknown'), 500); })]);
+      } catch { availability = 'unknown'; } finally { if (timer) clearTimeout(timer); }
+    }
     const canonicalId = record.id ?? (record._id ? record._id.toString() : id);
     return {
       id: canonicalId,
@@ -369,6 +377,7 @@ export class RecordingsService {
       objectKey,
       contentType: 'video/mp4',
       fileName: this.fileNameFromObjectKey(objectKey, `${canonicalId}.mp4`),
+      ...(includeAvailability ? { availability } : {}),
     };
   }
 

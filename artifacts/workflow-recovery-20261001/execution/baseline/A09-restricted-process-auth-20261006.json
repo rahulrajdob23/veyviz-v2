@@ -1,0 +1,20 @@
+{
+  "kind": "A09-restricted-original-process-auth-and-sanitized-review-derivative",
+  "at": "2026-10-06T01:55:32.019Z",
+  "publicPath": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-actual-2026-10-06T01-50-55.294Z.json",
+  "originalSha256": "e0c2b68bd431511a55e05b20285b439bd871439b710ff6325bdc9169c4c0af81",
+  "restrictedOriginal": "C:\\secure\\veyviz-private-evidence-20261006\\e0c2b68bd431511a55e05b20285b439bd871439b710ff6325bdc9169c4c0af81-Analytics-A09-retained-actual-2026-10-06T01-50-55.294Z.json",
+  "privateCopyOwnerOnly": true,
+  "publicSanitizedSha256": "64e01d3cf23daa4f739c5109e2e9dc2934d0efe0c8db134bef854b3e10df9dd1",
+  "redactedFieldPaths": [
+    "receipt.a09NativeSummaryObservations[0].payload.internalToken",
+    "receipt.a09NativeSummaryObservations[1].payload.internalToken",
+    "receipt.a09NativeSummaryObservations[2].payload.internalToken",
+    "receipt.a09NativeSummaryObservations[3].payload.internalToken",
+    "receipt.a09NativeSummaryObservations[4].payload.internalToken",
+    "receipt.a09NativeSummaryObservations[5].payload.internalToken"
+  ],
+  "operatorEnvironmentSecretMatch": false,
+  "externalPublication": false,
+  "originalEvidencePreserved": true
+}

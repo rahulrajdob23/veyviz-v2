@@ -1,0 +1,179 @@
+{
+  "kind": "P02-actual-native-Forensics-boundary-diagnostic",
+  "mode": "observation-only",
+  "nativeOwnersUnchanged": true,
+  "productResponsesFulfilled": 0,
+  "extraRequests": 0,
+  "extraAuthFlows": 0,
+  "extraGrants": 0,
+  "extraBackendWrites": 0,
+  "familyAccepted": false,
+  "stages": [
+    "native-domain.startSearch",
+    "native-facade.hydrateStart",
+    "native-dependency.send",
+    "native-processor.assertSourceAllowed",
+    "native-processor.buildCallbackUrl",
+    "native-store.createSearchId",
+    "native-outbox.persistSearchAndDispatches",
+    "native-store.updateSearch",
+    "native-gateway.startSearch"
+  ],
+  "events": [
+    {
+      "stage": "native-gateway.startSearch",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-domain.startSearch",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-facade.hydrateStart",
+      "outcome": "entered"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "iam.allowed_cameras.resolve"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "iam.allowed_cameras.resolve"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "watchlist.get"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "watchlist.get"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "iam.allowed_cameras.resolve"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "iam.allowed_cameras.resolve"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "recordings.get"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "recordings.signed_url"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "entered",
+      "command": "cameras.registry"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "recordings.signed_url"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "recordings.get"
+    },
+    {
+      "stage": "native-dependency.send",
+      "outcome": "returned",
+      "command": "cameras.registry"
+    },
+    {
+      "stage": "native-facade.hydrateStart",
+      "outcome": "error",
+      "error": {
+        "code": null,
+        "name": "ZodError",
+        "status": null,
+        "statusCode": null,
+        "schemaIssues": [
+          {
+            "path": [
+              "people",
+              0,
+              "faceUrl"
+            ],
+            "code": "custom"
+          }
+        ],
+        "messageSHA256": "34cf01b6f992ea5d8aba2ed1a551d3b70d0a281e324c1dbce53254b0d66f0010",
+        "sourceFrames": [
+          "node_modules/zod/v3/types.cjs:45:31",
+          "node_modules/zod/v3/types.cjs:120:22",
+          "services/forensics/dist/domains/forensics/forensics-request.facade.js:44:57",
+          "services/forensics/dist/domains/forensics/forensics-owner.facade.js:76:77"
+        ],
+        "rejectionKeys": [
+          "issues",
+          "addIssue",
+          "addIssues",
+          "name"
+        ]
+      }
+    },
+    {
+      "stage": "native-domain.startSearch",
+      "outcome": "error",
+      "error": {
+        "code": null,
+        "name": "ZodError",
+        "status": null,
+        "statusCode": null,
+        "schemaIssues": [
+          {
+            "path": [
+              "people",
+              0,
+              "faceUrl"
+            ],
+            "code": "custom"
+          }
+        ],
+        "messageSHA256": "34cf01b6f992ea5d8aba2ed1a551d3b70d0a281e324c1dbce53254b0d66f0010",
+        "sourceFrames": [
+          "node_modules/zod/v3/types.cjs:45:31",
+          "node_modules/zod/v3/types.cjs:120:22",
+          "services/forensics/dist/domains/forensics/forensics-request.facade.js:44:57",
+          "services/forensics/dist/domains/forensics/forensics-owner.facade.js:76:77"
+        ],
+        "rejectionKeys": [
+          "issues",
+          "addIssue",
+          "addIssues",
+          "name"
+        ]
+      }
+    },
+    {
+      "stage": "native-gateway.startSearch",
+      "outcome": "error",
+      "error": {
+        "code": null,
+        "name": "non-Error rejection",
+        "status": null,
+        "statusCode": null,
+        "messageSHA256": "f74d744451ed13502cccccac6c65505d59099b6621cc4debe58575e9442d66e6",
+        "sourceFrames": [],
+        "rejectionKeys": [
+          "status",
+          "message"
+        ]
+      }
+    }
+  ],
+  "detached": true
+}

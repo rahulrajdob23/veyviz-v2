@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto'),root=path.resolve(__dirname,'../../../..'),sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
+function check(lease){
+ require('./LP09-LP10-latest-checkpoint-native-graph-20261006.cjs').leaseGate(lease);
+ require('./LP09-LP10-latest-checkpoint-source-admission-20261006.cjs').install(lease);
+ const descriptor=JSON.parse(fs.readFileSync(path.resolve(root,lease.runPacket)));process.env.ANALYTICS_RUN_PACKET=path.resolve(root,lease.runPacket);process.env.W06_RUNTIME_GATE='ready';
+ const freeze=JSON.parse(fs.readFileSync(path.resolve(root,descriptor.freeze.path)));require('./W06-runtime-common.cjs').admit(freeze,{reportsRequired:true});
+ const authorization={directHumanApproval:true,packetSha256:descriptor.analyticsPacket.sha256};require('../analytics/Analytics-golden-connected-execute-20261005.cjs').admit(authorization);
+ const privateOwner=require('../analytics/Analytics-A02-ca3e0df5d-session-resume-labels-private-20261005.cjs'),envelope=privateOwner.load(authorization,lease.currentCheckpoint),failedBytes=fs.readFileSync(path.resolve(root,descriptor.checkpointTail.failedMain.path));assert.equal(sha(failedBytes),descriptor.checkpointTail.failedMain.sha256);
+ const failed=JSON.parse(failedBytes),originalBytes=fs.readFileSync(path.resolve(root,failed.sourceMain.path));assert.equal(sha(originalBytes),failed.sourceMain.sha256);const original=JSON.parse(originalBytes);assert(original.recovery?.clientConfigurationPins,'actual_sealed_human_client_binding_required');
+ const heldBytes=fs.readFileSync(path.resolve(root,descriptor.retainedFixture.path));assert.equal(sha(heldBytes),descriptor.retainedFixture.sha256);const held=JSON.parse(heldBytes),recovery=require('./W06-recover-human-auth.cjs'),subjects=recovery.humans.map(old=>({...old,sub:envelope.input.humans.find(row=>row.key===old.key).sub})),binding={planId:require('./W06-runtime-common.cjs').packet().planId,clone:require('./W06-runtime-common.cjs').packet().clone.targetDb,containerId:held.recreatedContainerInspect.id,subjects:subjects.map(({key,realm,username,sub})=>({key,realm,username,sub})),clientConfigurationPins:original.recovery.clientConfigurationPins};
+ const credentialBytes=fs.readFileSync(descriptor.sealedCredentialCheckpoint.file);assert.equal(sha(credentialBytes),descriptor.sealedCredentialCheckpoint.sha256);const auth=recovery.readHumanSealed(descriptor.sealedCredentialCheckpoint.file,binding).auth;assert.equal(auth.baseUrl,envelope.input.keycloakBase);assert.equal(auth.webUrl,envelope.input.http.webUrl);for(const human of auth.humans){assert(human.password?.length);delete human.password;}delete envelope.signingCustody.keys;
+ return{completed:true,composedLeaseAndSourceAdmission:true,protectedEnvelopeAndSealedCredentialBinding:true,historicalRecoveryClientPinsPresent:true,retainedContainerBinding:true,ownerStarts:0,auth:0,grants:0,fixtureWrites:0,checkpointWrites:0,builds:0};
+}
+module.exports={check};
+if(require.main===module){if(process.argv.includes('--check')){const at=process.argv.indexOf('--lease');assert(at>=0);console.log(JSON.stringify(check(JSON.parse(fs.readFileSync(path.resolve(root,process.argv[at+1]))))));}else console.log(JSON.stringify({selfCheck:true,ownerStarts:0,auth:0}));}

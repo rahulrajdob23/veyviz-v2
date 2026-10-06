@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "commit": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a",
+  "parent": "17e46f626cc6fe1300b855ea3a6bfd39c5b34272",
+  "rootAuthorization": "Parent task approved exact local commit of minimal installed inventory assertion repair after native f2c53f59 failure",
+  "failureBuildId": "f2c53f59-1969-4aa3-96dc-6ac3e91d60ac",
+  "officialSource": "https://raw.githubusercontent.com/alpinelinux/apk-tools/v2.14.10/src/app_info.c",
+  "sourceExplanation": "Named info arguments print description/webpage/size; no arguments print installed package version lines (info_main lines415-432, verbose_print_pkg lines37-51)",
+  "changed": [
+    {
+      "path": "docker/tailscale-operator/Dockerfile",
+      "sha256": "deb401ead5ec2bef75072c3fe906540d759795099fb73cbc0568b9767a7b5a5d"
+    },
+    {
+      "path": "docker/tailscale-proxy/Dockerfile",
+      "sha256": "af3a06d0ef58ac5b2d9fa0a3ea505d09366ab2948309632a39a8698549d5bac8"
+    }
+  ],
+  "focusedCheck": "Native Git Bash grep -Fx: exact two installed versions accept; old version, prefixed, suffixed, regex-lookalike and absent lines reject (12cases)",
+  "checksPassed": true,
+  "clean": true,
+  "pushExecuted": false,
+  "cloudCallsExecuted": false,
+  "originalFailedReceiptsPreserved": true
+}

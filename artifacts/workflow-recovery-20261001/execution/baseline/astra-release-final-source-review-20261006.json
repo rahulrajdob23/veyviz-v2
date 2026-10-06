@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "kind": "focused-source-integration-review",
+  "date": "2026-10-06",
+  "packet02SHA256": "8adac6e80f249386f765d60e7283f5f0ca96a654aadcc91688859e44caefd907",
+  "sourceFilesMatched": 16,
+  "sourceFilesExpected": 16,
+  "decision": "approve-narrow-16-file-source-commit",
+  "blockingDefectsFound": [],
+  "conclusions": [
+    "Canonical Builds branch selects exactly two derived images and exits before first-party planning or mirror fan-out.",
+    "Baseline gate regenerates original 38 records; merge preserves other nine external entries.",
+    "Derived origin validation binds native build identity, admitted source, exact configuration steps, approved base and two output digests.",
+    "Dockerfiles preserve application binaries and reject unrelated package changes; build steps compare inherited runtime configuration.",
+    "Derived images receive no vulnerability exceptions; existing first-party and mirrored-support filter semantics remain intact.",
+    "Historical proofs retain original signing configuration and object bindings, with explicit compatibility and current-policy/database-age checks."
+  ],
+  "jev": {
+    "reference": "gen-dec-1791267750-GvGF8TBz3OEONasKuyxL",
+    "model": "typesafe/jev-1.13-20260917",
+    "question": "Which semantic change follows from the exact old/new exception filters for first-party, mirrored-support and derived-support?",
+    "choice": "preserved",
+    "meaning": "Legacy first-party/mirrored-support selection remains identical; derived-support selects no exception.",
+    "probabilities": {
+      "unknown": 0.01,
+      "derived_inherits": 0.03,
+      "changed": 0.13,
+      "preserved": 0.83
+    },
+    "confidence": 0.78,
+    "verification": "Direct source inspection supports the classification-filter result; Jev is not completion evidence."
+  },
+  "scope": "Source integration only; no test-completion claim from this review.",
+  "runtimePending": [
+    "Compatibility packet remains rootReviewed:false pending explicit reviewed admission.",
+    "Actual derived Cloud Build and two replacement digests.",
+    "Fresh derived SBOM/scans/signatures/attestations.",
+    "Authenticated execution reuse of historical proofs, with current policy and database age checked at reuse.",
+    "Actual operator/proxy runtime compatibility and Runtime regenerated record equality.",
+    "Separately authorized staging rollout and required runtime/auth checks."
+  ],
+  "historicalEligibilityExpiresAt": "2026-10-09T08:11:47.000Z",
+  "nextSequence": [
+    "Commit exact reviewed files; create reviewed hash-pinned baseline and compatibility admissions without overwriting originals.",
+    "Publish admitted commit under existing authorization, then canonical Builds exactly tailscale-operator,tailscale-proxy with fresh artifact prefix.",
+    "Use authenticated actual results for effective 38-record continuation; fresh derived evidence, authenticate/admit old14, execute outstanding signing only.",
+    "Verify actual compatibility and regenerated Runtime records; rollout/checks only within separate authorization."
+  ],
+  "full27ImageRebuildRequired": false,
+  "additionalBroadPreparationReviewRequired": false,
+  "reviewActions": {
+    "sourceRead": true,
+    "packetHashComparison": true,
+    "targetedJev": true,
+    "testsRun": false,
+    "cloudCalls": false,
+    "docker": false,
+    "push": false,
+    "deploy": false
+  }
+}

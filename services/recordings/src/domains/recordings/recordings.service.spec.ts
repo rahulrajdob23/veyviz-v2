@@ -27,6 +27,20 @@ describe('RecordingsDomainService', () => {
     delete process.env.INTERNAL_SERVICE_TOKEN;
   });
 
+  it('opts into availability only for an authenticated strict true metadata flag', async () => {
+    const recordings = { getMediaMetadata: jest.fn().mockResolvedValue({ id: 'rec-1' }) };
+    const service = new RecordingsDomainService(recordings as never);
+    const payload = { internalToken, tenantId: 'tenant-a', id: 'rec-1', allowedCameraIds: ['cam-1'] };
+    await service.mediaMetadata(payload);
+    expect(recordings.getMediaMetadata).toHaveBeenLastCalledWith('rec-1', 'tenant-a', ['cam-1'], false);
+    await service.mediaMetadata({ ...payload, includeAvailability: 'true' as never });
+    expect(recordings.getMediaMetadata).toHaveBeenLastCalledWith('rec-1', 'tenant-a', ['cam-1'], false);
+    await service.mediaMetadata({ ...payload, includeAvailability: true });
+    expect(recordings.getMediaMetadata).toHaveBeenLastCalledWith('rec-1', 'tenant-a', ['cam-1'], true);
+    await expect(service.mediaMetadata({ ...payload, internalToken: 'wrong', includeAvailability: true })).rejects.toThrow();
+    expect(recordings.getMediaMetadata).toHaveBeenCalledTimes(3);
+  });
+
   it('serializes unavailable thumbnails as structured RPC not found errors', async () => {
     const recordings = {
       getThumbnailMetadata: jest

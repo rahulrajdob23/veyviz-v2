@@ -1,0 +1,12 @@
+{
+  "kind": "memory-heavy-Archex-server-paused-for-native-acceptance",
+  "pid": 20668,
+  "parentPid": 31176,
+  "beforeMiB": 1471.0,
+  "indexFilesChanged": 0,
+  "configurationChanged": 0,
+  "fallback": "Exact known source paths with scoped rg; restart configured server only when needed, no index rebuild",
+  "userAuthority": "Explicit user instruction to close necessary processes to complete acceptance",
+  "at": "2026-10-05T14:11:47.1165652Z",
+  "freeMiB": 2039.0
+}

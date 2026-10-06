@@ -1,6 +1,6 @@
 {
   "planId": "26ad8a14-46c4-43b1-aafe-b17999870e63",
-  "humanAuthorization": false,
+  "humanAuthorization": true,
   "tenantSubsetAuthorization": true,
   "scopeProposalSha256": "7c199b563b1f424e9f3ecc913db79230f6020ae9ab380ca784a8b2df1edd8766",
   "approvalQualificationSha256": "aee1308cfe655a3c1db205a50573204cb7f9b7df0fce780557271fb6e7085f57",
@@ -1521,11 +1521,11 @@
     "apps/web/i18n/messages/analytics.ts": "68d793a61f055ad1a50f277113b9e79aaad83a181e9df388eb2f9d9dcb13988d",
     "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-web-canonical-build-20261005.log": "75b16b090767fda5560bcbe06ddbaf9ac1e87b4ae7d3dbd464ac4adc35bc9160",
     "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-approval-packet-20261005.json": "4c0038cb87bc05576e35ea58d3155f6693a9909eaff5f0d9b12f11daf8f2754a",
-    "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-approved-execution-custody-20261005.json": "5b28cb02159dc45b29b9fdca5f0ac4d57fdc2c295af29217ab226e2042b0f97f",
+    "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-approved-execution-custody-20261005.json": "e332dc4bcd3fb6785e646a5bb248211a86d67232949a2f4b0f74c86058893a7b",
     "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-direct-human-approval-20261005.json": "b38021fd099dd07859cd6aaf76305d59d20b202a25bb4882b95fd90cbde4cfd2",
     "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-resume-iam-20261005.cjs": "0482282a7f92f8e57e43ed1300a9a8cf5fc082af8544744e5300ab5f160bfc0a",
     "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-resume-composition-20261005.cjs": "9eb68fdbd4ba00de09a31780eafd183a59abd749f5f50c4f92c077d0b8ccfc6f",
-    "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-resume-runner-20261005.cjs": "d0c66c69a776cc6399855dff985ab0d00d76c04e3aba1b8be62fab338c97ac39",
+    "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-resume-runner-20261005.cjs": "d8f62af22369926ea460893b9ff269975cd9e2b4b17c533a0edfbfe610513397",
     "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-20261005.json": "8f0554e241cb44f26fdd179b2d732b9d15794dbc7630b2d17fae3a0489d6bf19",
     "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-05T11-38-21.936Z.json": "2465a935b9a950332ea2760ca1c74361e360aa2c78d484954b57828418ff2fd3",
     "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-resume-native-owners-20261005.cjs": "0f81bcd48f5fe3f0daebb68558937ca4d3ca55b6f9fe206130bda3cfe458b5a2",
@@ -1542,12 +1542,15 @@
     "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-after-positive-preauth-20261005.json": "837db931c7dcdae1435655db95d058f47cd4f440bfdd5239b094444079efa3d2",
     "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-native-query-preauth-20261005.json": "ef2a32bb4bfd6fe222f845cc80833d52713eb6de785255c977bab34126d586d8",
     "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A02-native-query-preauth-20261005-native-LPR.monitor.json": "80579e0ed967863f7c622dbc8489822db2bd66827f156f55cc186e27f0edf896",
-    "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-private-session-guard-test-20261005.json": "e49ce2b5bb698232ced19f23a2b732e668b1e3a19a611145b82517305eeed4dd"
+    "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-private-session-guard-test-20261005.json": "e49ce2b5bb698232ced19f23a2b732e668b1e3a19a611145b82517305eeed4dd",
+    "artifacts/workflow-recovery-20261001/execution/analytics/A02-direct-additional-approval-20261005.json": "8038697dc33d973101dc716e3f87f073ae475603b43e68e17bba6a861651e54f",
+    "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-current-inventory-preflight-20261005.cjs": "80fb01c2d427fc9a544e66e9531c90f79eef28192c37f8aac8abc9a154855851",
+    "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-current-profile-preauth-repair-custody-20261005.json": "7d836a20865e39273211f75a14380936b9a1c2c9f18abaaefe23d9f87baec3e9"
   },
   "reportsFinalFreeze": true,
   "resourceProof": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resource-admission-2026-10-04T15-59-03.834Z.json",
   "rootRuntimeGrant": {
-    "authorized": false,
+    "authorized": true,
     "requiresFreshRoot1536HostAndVmGate": true
   },
   "setupOnly": false,
@@ -1563,7 +1566,7 @@
   "recreationHumanApproval": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-human-approval.json",
   "helperQualification": "Shared native auth validation and private genuine-state cold handoff; main browser contexts retained through full main and cold. Source checks only; no runtime claim.",
   "resumeQualification": "Exact native recorded recreated container/three subjects; existing six after-binding hashes; no creation/upserts; native Alerts defaults initialization on same clone",
-  "runtimeHeld": true,
+  "runtimeHeld": false,
   "reportsBuildCustody": {
     "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-reports-2026-10-04T15-05-02.714Z.json",
     "sha256": "dfd0fbfc4d2b3a6a24286b7428f448a8ce04620804f999ea6eb1f43341e03ff5"
@@ -5690,11 +5693,12 @@
   },
   "codeLoginBudget": {
     "case": "A02 three additional flows pending approval",
-    "authorized": 0,
+    "authorized": 3,
     "requested": 3,
     "consumed": 3,
     "borrowW06Budget": false,
-    "coldAdditionalLogins": 0
+    "coldAdditionalLogins": 0,
+    "additionalConsumed": 0
   },
   "fixtureCacheCorrection": {
     "helper": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-http.cjs",
@@ -6103,7 +6107,7 @@
   },
   "executionCustody": {
     "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-approved-execution-custody-20261005.json",
-    "sha256": "5b28cb02159dc45b29b9fdca5f0ac4d57fdc2c295af29217ab226e2042b0f97f"
+    "sha256": "e332dc4bcd3fb6785e646a5bb248211a86d67232949a2f4b0f74c86058893a7b"
   },
   "previousAttempt": {
     "descriptorSHA": "8f780c36969c10de24c4a8ec1aa0b9017f2b2f43448e68cff4c40c7a9b39c84f",
@@ -6111,5 +6115,10 @@
     "nativeExit": 1,
     "signinCount": 0,
     "resourcesClosed": true
+  },
+  "additionalApproval": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/A02-direct-additional-approval-20261005.json",
+    "sha256": "8038697dc33d973101dc716e3f87f073ae475603b43e68e17bba6a861651e54f",
+    "reviewSHA256": "36810a27e53c16b0653dc54283bf200fe3c8e67e2cc441e3e899767c315794d5"
   }
 }

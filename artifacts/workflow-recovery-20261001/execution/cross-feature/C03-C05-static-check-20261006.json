@@ -1,0 +1,20 @@
+{
+  "kind": "C03-C05-builtin-only-whole-chain-static-check",
+  "sourceFreezeSHA": "200312d5bc8ee9275cda221798880484e4aefe00ba65bbbd085ee505726bf37b",
+  "pins": 1408,
+  "newHelpersParsed": 20,
+  "descriptors": {
+    "C03": "e5213d9cf42a2da594d297f5a13fc9adce632e31889ab73a179da173194e639c",
+    "C05": "854ab200a0523d0fa7b20dbded34132586c1627fa9c96d08a7974283f57ebeec"
+  },
+  "negativeChecks": 34,
+  "strictC03MediaFirstFaultRetained": true,
+  "reportNativeHttpsAndCoverageBound": true,
+  "preOwnerActualGatewayAdmission": true,
+  "nativeImports": 0,
+  "ownerWrites": 0,
+  "authFlows": 0,
+  "runtimeLaunches": 0,
+  "runtimeProof": false,
+  "familyAccepted": false
+}

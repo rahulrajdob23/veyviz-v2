@@ -1,0 +1,77 @@
+{
+  "kind": "P02-actual07-job-start-source-and-receipt-diagnosis",
+  "completed": true,
+  "familyAccepted": false,
+  "workflowPassed": false,
+  "actual": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-actual-1791265374759.json",
+    "sha256": "60743a735f37b62a28dd38567072e7e459415e6afc30a47ac6280db7f3926e07",
+    "failedStep": "job-start",
+    "method": "POST",
+    "route": "forensics/searches",
+    "status": 500,
+    "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-Forensics-job-start-1791265371312.json",
+    "responseSHA256": "60ff56eceefd4fb479f4713f61618850720f6ca8f6cf649b47fe6bf4042f8bb4",
+    "responseBytes": 139,
+    "responseBody": {
+      "type": "https://httpstatuses.com/500",
+      "title": "Error",
+      "status": 500,
+      "detail": "Internal server error.",
+      "instance": "/api/forensics/searches"
+    },
+    "requestBodySHA256": "0f5acc0cdbb8cc0f2253a4be763eb0de4409a0c69c4319c4198e25627b85f1d3",
+    "nativeOwnerRawReadback": false,
+    "nativeAssignedSearchIds": [],
+    "inverseRegistered": true,
+    "inverseCompleted": true,
+    "resourcesClosed": true,
+    "allOriginalRowsRawExact": true,
+    "allCurrentReportsRawExact": true,
+    "originalSourceRawExact": true,
+    "retainedCheckpointUnchanged": true,
+    "retainedNativeSessionsRawExact": true,
+    "checkpointSHA256": "277dcdb2b4bc2f2e2f7054544e460969b41b8ba9852b5f833ad3259a6a4be197"
+  },
+  "request": {
+    "personIds": ["cfb74f1d-63ee-4629-9349-0883f6f0a8ab"],
+    "source": {"type": "recording", "recordingId": "owned-recording", "cameraId": "owned-camera", "siteId": "owned-site"}
+  },
+  "genuinePositiveAuthority": {
+    "subject": "3f8fbd0d-223e-41b7-8b0f-1828b8bf6c89",
+    "tenantId": "f06-8c48a3cf",
+    "globalOwnBinding": "p02-native-final-20261006-binding-0",
+    "nativeCallback": true,
+    "actualJwksVerified": true,
+    "nativeExecuteScopeIncludesOwnedCamera": true,
+    "nativeRecordingReadScopeIncludesOwnedCamera": true,
+    "actualOwnerAuthorizationDuringFailedPostObserved": false
+  },
+  "boundedSourceFindings": [
+    {"path": "services/api-gateway/src/api/forensics/forensics.controller.ts", "line": 35, "finding": "POST requires forensics.searches.execute and native ForensicsSearchRequestSchema; the submitted shape agrees with that schema. Frozen native entry validated schemas; no new schema evaluation ran during diagnosis."},
+    {"path": "services/api-gateway/src/api/forensics/forensics.service.ts", "line": 58, "finding": "Actual Gateway signs purpose-bound requestedBy claims and forwards body.request over native TCP. The saved generic HTTP body does not retain this call's error or prove which inner stage ran."},
+    {"path": "services/forensics/src/domains/forensics/forensics.service.ts", "line": 296, "finding": "Native start verifies JWT, hydrates Watchlist/Recording/IAM metadata, validates source, then commits search/outbox. Current processor dispatch bypasses optional AI-inbox configuration/authority slots; missing slots are not sufficient to explain this failure."},
+    {"path": "services/forensics/src/domains/forensics/forensics-owner.facade.ts", "line": 59, "finding": "Hydration independently resolves execute and recording-read scopes, reads actual Watchlist person, Recording metadata/signed URL and camera registry. Registry failure is caught; actual hydration/error evidence is missing."},
+    {"path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-bindings-20261006.cjs", "line": 5, "finding": "Actual native processor constructor admission completed with source host storage.googleapis.com, exact HTTPS processor/callback allowlist, enabled processor target. No processor request or dispatch worker ran."},
+    {"path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-http-composition-20261006.cjs", "line": 34, "finding": "Gateway logger:false prevents its sanitized filter diagnostic from reaching saved stdout; parent confirms no native exception line exists."},
+    {"path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-native-reports-https.cjs", "line": 6, "finding": "Separate HTTPS bridge serves reportSiteSummary using existing provider and native TLS/internal guard; it does not intercept POST searches or replace its response."}
+  ],
+  "conclusion": {
+    "exactCauseLocallyDetermined": false,
+    "classification": "real native HTTP 500; underlying Gateway/JWT/hydration/dependency/schema/store error not retained",
+    "grantFixtureEnvironmentOrProductCauseProven": false,
+    "speculativeProductPatchRecommended": false,
+    "nextMinimum": "Root-review and attach source-only diagnostic observer to actual constructed graph before first POST in a NEW explicitly frozen continuation. Preserve original07 failure and exact native responses/rethrows. Capture failing stage, native stack/schema paths or owner rejection status; then classify/repair only that boundary."
+  },
+  "preparedDiagnostic": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-boundary-diagnostic08-20261006.cjs",
+    "sha256": "cfab4ab79a34b3dbe72fdcfe89d25f9f88440bb34fd92c7bd7f9ec7fa453653b",
+    "syntaxExitCode": 0,
+    "actualAttachmentExecuted": false,
+    "instrumentationDoesNotReplaceResultsOrPrincipals": true,
+    "boundedEvents": 96,
+    "extraProductRequests": 0,
+    "rawExceptionProseTokensOrPayloadsSaved": false
+  },
+  "diagnosisExecution": {"nativeImports": 0, "owners": 0, "auth": 0, "grants": 0, "backendWrites": 0, "replays": 0, "productEdits": 0, "ledgerEdits": 0}
+}

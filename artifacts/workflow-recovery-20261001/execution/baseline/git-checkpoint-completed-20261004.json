@@ -1,0 +1,15 @@
+{
+  "capturedAt": "2026-10-04T14:15:17.517Z",
+  "mainCommit": "c658e307c783570ce3171026dc72d33a3fa8cf8a",
+  "nativeReviewCommit": "67885b8f3d33d7762a4c85ec07b0dfe820c724f9",
+  "accepted": 93,
+  "total": 133,
+  "productSourceBytesPreserved": true,
+  "sourceChanges": [],
+  "credentialFindingsExcluded": 4,
+  "privateRuntimeAndDependenciesExcluded": true,
+  "push": false,
+  "deploy": false,
+  "externalMessages": false,
+  "formattingHooksTemporarilyDisabledToPreserveExactBytes": true
+}

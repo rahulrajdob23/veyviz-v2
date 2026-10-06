@@ -1,0 +1,105 @@
+{
+  "kind": "root-exact-derived-support-source-commit",
+  "completed": true,
+  "rootReviewed": true,
+  "sourcePacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/tailscale-derived-source-build-packet02-20261006.json",
+    "sha256": "8adac6e80f249386f765d60e7283f5f0ca96a654aadcc91688859e44caefd907"
+  },
+  "architectureReview": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/astra-release-final-source-review-20261006.json",
+    "sha256": "b5251862b8cb9c21dc15aaeeb654ef1e436bdbf1d98b93ee664fc641ccb96433"
+  },
+  "before": "cdb8f65c322f873c1ed7702c75275354466de82a",
+  "commit": "48491b3c6b1c7c9dbbf281096729d4cbc3eb7a8b",
+  "files": [
+    "cloudbuild.tailscale-derived.yaml",
+    "docker/tailscale-operator/Dockerfile",
+    "docker/tailscale-proxy/Dockerfile",
+    "cloudbuild.sign-image.yaml",
+    "tools/deploy/compute-image-build-set.mjs",
+    "tools/deploy/image-input-manifest.json",
+    "tools/deploy/generate-helm-image-values.mjs",
+    "tools/deploy/generate-image-signing-manifest.mjs",
+    "tools/deploy/generate-tailscale-image-values.mjs",
+    "tools/deploy/merge-derived-support-evidence.mjs",
+    "tools/deploy/derived-support-route.test.mjs",
+    "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+    "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+    "tools/deploy/signing-validator-native-20261006.cjs",
+    "tools/deploy/signing-validator-authenticated-20261006.ps1",
+    "tools/deploy/validate-supply-chain-signing-config.test.mjs"
+  ],
+  "sourcePins": [
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\cloudbuild.tailscale-derived.yaml",
+      "sha256": "63e4995ccb0c1fff1602bd7d5df87afb52d7f46d805f8bd6dbbe896536d42bf2"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\docker\\tailscale-operator\\Dockerfile",
+      "sha256": "85fe682d014189deb5f7bc3b7b29e9ba42860e275e18f2ff26cade766ff3ce06"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\docker\\tailscale-proxy\\Dockerfile",
+      "sha256": "a2a3122e36dfc87e6bf6fe618f5214cfde9f62cba97fe2690a8be821d1c3cdd9"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+      "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\compute-image-build-set.mjs",
+      "sha256": "dbcdff48a90b03e0c257bfbab3431574163629e977544caa35c201e12f1dc83b"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\image-input-manifest.json",
+      "sha256": "978caf5532743543aef45b9bf5d27e62d8ef82e14c6e19790b412e447598dec5"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\generate-helm-image-values.mjs",
+      "sha256": "8ef875a7e39b49eac031976fcff386bdbddd9a2d4c0ec4295e74839cb5c91596"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\generate-image-signing-manifest.mjs",
+      "sha256": "8788318dc3cb231b9d7d4e66057e401e795333509025ac3a523dc6ce6ef42b57"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\generate-tailscale-image-values.mjs",
+      "sha256": "d619c005f5eedd8a64c6539d0025b624eb7dfc1c1d28288bcbcde99939a53230"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\merge-derived-support-evidence.mjs",
+      "sha256": "466156d1e0ccea82c4b616e6f1c339324a0c857b14b4c6768e9556c7e6b8fd6d"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\derived-support-route.test.mjs",
+      "sha256": "f45e1dc9d1ae65c6d1317a81716b4ecb0b0c0359cceebcb0eb8e1c6d4609febc"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "5c0eefd99b97688a2fba47c9ee2f15718f03d74f23b7325acb6bfd1f6b6615e1"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "sha256": "34bb78bd68cab877f94ace725b50e9b18b9c74811c80ae7c1ae7bdfe683eff76"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.cjs",
+      "sha256": "c8addd8e3ab4dde42cd8458740bd22b29fded580365ef184eb2d9348ca18cc36"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+      "sha256": "2e6203bccec071d3144771efd75e3d7181e763d74fd11f0c527709b98c85b361"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\validate-supply-chain-signing-config.test.mjs",
+      "sha256": "4e18558e1f66d66818a109cc2148526c2c03917e08a9959b1c1803c3f300e4f8"
+    }
+  ],
+  "worktreeClean": true,
+  "localOnly": true,
+  "pushes": 0,
+  "cloudJobs": 0,
+  "deployments": 0,
+  "runtimeFamiliesAccepted": 0
+}

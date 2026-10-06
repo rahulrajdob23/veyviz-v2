@@ -1,0 +1,214 @@
+{
+  "kind": "P02-retained-native-fixture-read",
+  "at": "2026-10-06T02:01:00.977Z",
+  "tenantId": "f06-8c48a3cf",
+  "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+  "fixture": {
+    "registryId": "analytics-golden-26ad8a14-camera-one",
+    "ruleId": "analytics-golden-26ad8a14-golden-count",
+    "visitId": "analytics-golden-26ad8a14-visit-one",
+    "visitCameraId": "analytics-golden-26ad8a14-camera-one",
+    "recordingCameraId": "owned-camera",
+    "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a03",
+    "recordingId": "owned-recording",
+    "reportId": "RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906",
+    "alertId": "analytics-golden-26ad8a14-custom-event-one",
+    "protectedCameraIds": [
+      "analytics-golden-26ad8a14-camera-one",
+      "analytics-golden-26ad8a14-video-one",
+      "owned-camera",
+      "controlled-local-camera"
+    ],
+    "clipSHA256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "pdfSHA256": "db819e8a9d3cc9185302403fdfc1a12ea6b6e4189b2140f0a453f1e2b8a20768",
+    "idempotencyKey": "p02-native-20261006",
+    "criteria": {
+      "calibrationVersion": 2,
+      "geometryId": "golden-count",
+      "ruleId": "analytics-golden-26ad8a14-golden-count",
+      "criteriaRevisionId": "p02-native-count-20261006",
+      "criteriaHash": "sha256:ef81aa707514e1bfd5c00a708c3c132a684534c90dd8c747f8c5191f1c758e2c",
+      "intent": "count_zone",
+      "active": true,
+      "enabled": true,
+      "severity": "medium",
+      "schedule": {
+        "mode": "always_active",
+        "timezone": "UTC"
+      },
+      "objectClass": "person",
+      "countBehavior": "count_latest",
+      "cameraId": "analytics-golden-26ad8a14-video-one"
+    },
+    "searchRequest": {
+      "personIds": [
+        "cfb74f1d-63ee-4629-9349-0883f6f0a8ab"
+      ],
+      "source": {
+        "type": "recording",
+        "recordingId": "owned-recording",
+        "cameraId": "owned-camera",
+        "siteId": "owned-site"
+      }
+    },
+    "reportRunRequest": {
+      "site": "owned-site",
+      "windowMs": 300000,
+      "email": false,
+      "idempotencyKey": "p02-native-run-20261006"
+    },
+    "reportUploadRequest": {
+      "site": "owned-site",
+      "email": false,
+      "filename": "p02-retained-original.pdf",
+      "pdfBase64": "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VC1XMDYtYzEzZTcyZjctMzRlOS00ZDc1LWFjNWUtN2ZkNGFkMjZlOTA2KQplbmRvYmoKMTggMCBvYmoKKFZleXZpeiBFZGdlIEFuYWx5dGljcyBFbmdpbmUpCmVuZG9iagoxOSAwIG9iagooUmVwb3J0IFJQVC1XMDYtYzEzZTcyZjctMzRlOS00ZDc1LWFjNWUtN2ZkNGFkMjZlOTA2KQplbmRvYmoKMTMgMCBvYmoKPDwKL1Byb2R1Y2VyIDE0IDAgUgovQ3JlYXRvciAxNSAwIFIKL0NyZWF0aW9uRGF0ZSAxNiAwIFIKL1RpdGxlIDE3IDAgUgovQXV0aG9yIDE4IDAgUgovU3ViamVjdCAxOSAwIFIKPj4KZW5kb2JqCjkgMCBvYmoKPDwKL1R5cGUgL0ZvbnQKL0Jhc2VGb250IC9IZWx2ZXRpY2EKL1N1YnR5cGUgL1R5cGUxCi9FbmNvZGluZyAvV2luQW5zaUVuY29kaW5nCj4+CmVuZG9iago4IDAgb2JqCjw8Ci9UeXBlIC9Gb250Ci9CYXNlRm9udCAvSGVsdmV0aWNhLUJvbGQKL1N1YnR5cGUgL1R5cGUxCi9FbmNvZGluZyAvV2luQW5zaUVuY29kaW5nCj4+CmVuZG9iago0IDAgb2JqCjw8Cj4+CmVuZG9iagozIDAgb2JqCjw8Ci9UeXBlIC9DYXRhbG9nCi9QYWdlcyAxIDAgUgovTmFtZXMgMiAwIFIKPj4KZW5kb2JqCjEgMCBvYmoKPDwKL1R5cGUgL1BhZ2VzCi9Db3VudCAyCi9LaWRzIFs3IDAgUiAxMiAwIFJdCj4+CmVuZG9iagoyIDAgb2JqCjw8Ci9EZXN0cyA8PAogIC9OYW1lcyBbCl0KPj4KPj4KZW5kb2JqCnhyZWYKMCAyMAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDQxNzEgMDAwMDAgbiAKMDAwMDAwNDIzNSAwMDAwMCBuIAowMDAwMDA0MTA5IDAwMDAwIG4gCjAwMDAwMDQwODggMDAwMDAgbiAKMDAwMDAwMDIyNCAwMDAwMCBuIAowMDAwMDAwMTI1IDAwMDAwIG4gCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMzk4NiAwMDAwMCBuIAowMDAwMDAzODg5IDAwMDAwIG4gCjAwMDAwMDI0NzIgMDAwMDAgbiAKMDAwMDAwMjM3MiAwMDAwMCBuIAowMDAwMDAyMjU5IDAwMDAwIG4gCjAwMDAwMDM3NjggMDAwMDAgbiAKMDAwMDAwMzQ3MyAwMDAwMCBuIAowMDAwMDAzNDk4IDAwMDAwIG4gCjAwMDAwMDM1MjMgMDAwMDAgbiAKMDAwMDAwMzU1OSAwMDAwMCBuIAowMDAwMDAzNjUxIDAwMDAwIG4gCjAwMDAwMDM2OTggMDAwMDAgbiAKdHJhaWxlcgo8PAovU2l6ZSAyMAovUm9vdCAzIDAgUgovSW5mbyAxMyAwIFIKL0lEIFs8NGUzZjRjMDQ1MDgyZTQ1NGFiMjI3ZmJjYjljZTkxMmU+IDw0ZTNmNGMwNDUwODJlNDU0YWIyMjdmYmNiOWNlOTEyZT5dCj4+CnN0YXJ0eHJlZgo0MjgyCiUlRU9GCg=="
+    }
+  },
+  "originalPdf": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-retained-original-upload-source-20261006.pdf",
+    "bytes": 4837,
+    "sha256": "db819e8a9d3cc9185302403fdfc1a12ea6b6e4189b2140f0a453f1e2b8a20768"
+  },
+  "nativeRows": {
+    "person": {
+      "id": "cfb74f1d-63ee-4629-9349-0883f6f0a8ab",
+      "attachments": 1,
+      "rawSHA256": "bdcec76c47f67b107504e141fd36899e21dc943ebb37514791e7dc6f27045b2d"
+    },
+    "recording": {
+      "id": "owned-recording",
+      "cameraId": "owned-camera",
+      "rawSHA256": "d4c1107225e392ac740ae1a26a51bd1a843eb8439d5a3345b8a89458eb91360f"
+    },
+    "camera": {
+      "id": "analytics-golden-26ad8a14-camera-one",
+      "cameraId": "analytics-golden-26ad8a14-video-one",
+      "siteId": "owned-site",
+      "enabledAiRuleIntents": [
+        "count_zone",
+        "queue_zone",
+        "dwell_zone",
+        "restricted_zone"
+      ],
+      "rawSHA256": "5f759b1b7b179c288ecfc3fcacd747af8166e3498e721bf750be1a853925d50e"
+    },
+    "calibration": {
+      "id": "6ac38c2ad0314ed39fa37a43",
+      "calibrationVersion": 2,
+      "geometryId": "golden-count",
+      "ruleId": "analytics-golden-26ad8a14-golden-count",
+      "rawSHA256": "ccd87d428e806503711a08cb075628757699b64e60bafb3314ba7a3829601f7c"
+    },
+    "existingCriteriaRows": 0
+  },
+  "missingCatalogKeys": [
+    "topology.ai_rule_criteria.read",
+    "topology.ai_rule_criteria.write",
+    "lpr.visits.annotate",
+    "lpr.authorities.notify",
+    "forensics.searches.execute",
+    "recording.files.delete",
+    "report.jobs.execute",
+    "report.uploads.write"
+  ],
+  "validation": {
+    "kind": "P02-native-contract-preeffects-entry",
+    "controller": "actual AiRuleCriteriaController",
+    "topologyConstructorSlot": 12,
+    "writeSchemas": [
+      {
+        "id": "visit-decision",
+        "class": "LprController",
+        "handler": "recordVisitDecision",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "visitor-log",
+        "class": "LprController",
+        "handler": "appendVisitorLog",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "authority-flag",
+        "class": "LprController",
+        "handler": "flagToAuthorities",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "job-cancel",
+        "class": "ForensicsController",
+        "handler": "cancelSearch",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "job-retry",
+        "class": "ForensicsController",
+        "handler": "retrySearch",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "job-start",
+        "class": "ForensicsController",
+        "handler": "startSearch",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "report-refresh",
+        "class": "ReportsController",
+        "handler": "artifactRefresh",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "report-run",
+        "class": "ReportsController",
+        "handler": "runNow",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "report-upload",
+        "class": "ReportsController",
+        "handler": "upload",
+        "nativePipe": "ZodValidationPipe",
+        "valid": true
+      },
+      {
+        "id": "rule-activate",
+        "class": "AiRuleCriteriaService",
+        "handler": "parseCriteria",
+        "valid": true
+      },
+      {
+        "id": "report-delivery-retry",
+        "handler": "retryDeliveries",
+        "noConsumedBody": true,
+        "valid": true
+      },
+      {
+        "id": "recording-delete",
+        "handler": "delete",
+        "nativeParams": true,
+        "valid": true
+      }
+    ],
+    "ownersStarted": 0,
+    "codeFlows": 0,
+    "grants": 0,
+    "dataWrites": 0,
+    "completed": true,
+    "familyAccepted": false
+  },
+  "ownersStarted": 0,
+  "requests": 0,
+  "codeFlows": 0,
+  "grants": 0,
+  "dataWrites": 0,
+  "familyAccepted": false
+}
