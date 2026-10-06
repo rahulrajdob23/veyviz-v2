@@ -92,5 +92,7 @@
   "cleanInstall": true,
   "whatsappProvider": "meta",
   "attachImage": true,
-  "enableSecretManagerRotation": true
+  "enableSecretManagerRotation": true,
+  "enableReportsPrivateMediaSigning": true,
+  "enableForensicsMachineInbox": true
 }

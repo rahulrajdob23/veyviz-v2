@@ -652,6 +652,78 @@ test('the committed veyviz-staging profile is in sync with its input', async () 
   assert.deepEqual(result.problems, []);
 });
 
+test('native owner opt-ins are strict booleans and false preserves inherited output', async () => {
+  const baseline = await renderEnvironmentProfile(environmentInput);
+  const disabled = await renderEnvironmentProfile({
+    ...environmentInput,
+    enableReportsPrivateMediaSigning: false,
+    enableForensicsMachineInbox: false,
+  });
+  assert.deepEqual(disabled.files, baseline.files);
+  for (const key of ['enableReportsPrivateMediaSigning', 'enableForensicsMachineInbox']) {
+    for (const value of [null, 'true', 1, [], {}])
+      assert.throws(
+        () => normalizeEnvironmentInput({ ...environmentInput, [key]: value }),
+        new RegExp(`${key} must be a boolean`, 'u'),
+      );
+  }
+});
+
+test('native owner opt-ins change only the six reviewed authority and inbox fields', async () => {
+  const baseline = await renderEnvironmentProfile(environmentInput);
+  const tfvarsPath = baseline.config.outputs.tfvars,
+    helmPath = baseline.config.outputs.helm;
+  const baseTfvars = JSON.parse(baseline.files[tfvarsPath]),
+    baseHelm = yaml.load(baseline.files[helmPath]);
+  const prefix = baseline.config.secretPrefix;
+  for (const [reports, forensics] of [
+    [true, false],
+    [false, true],
+    [true, true],
+  ]) {
+    const rendered = await renderEnvironmentProfile({
+      ...environmentInput,
+      enableReportsPrivateMediaSigning: reports,
+      enableForensicsMachineInbox: forensics,
+    });
+    const expectedTfvars = structuredClone(baseTfvars),
+      expectedHelm = structuredClone(baseHelm);
+    if (reports)
+      expectedTfvars.workload_private_media_signing_service_accounts.splice(
+        expectedTfvars.workload_private_media_signing_service_accounts.indexOf(
+          'recordings-service',
+        ) + 1,
+        0,
+        'reports-service',
+      );
+    if (forensics) {
+      const secret = `${prefix}-device-identity-forensics-validation-jwt-secret`;
+      expectedTfvars.secret_names.splice(
+        expectedTfvars.secret_names.indexOf(`${prefix}-device-identity-internal-service-token`) + 1,
+        0,
+        secret,
+      );
+      expectedTfvars.secret_access_bindings[secret] = [
+        'device-identity-service',
+        'forensics-service',
+      ];
+      expectedTfvars.secret_access_bindings[`${prefix}-iam-internal-service-token`].splice(
+        1,
+        0,
+        'forensics-dependency-facade',
+      );
+      expectedHelm.runtimePlaceholders['forensics-service-tls-enabled'] = 'true';
+      expectedHelm.runtimePlaceholders['forensics-ai-inbox-enabled'] = 'true';
+    }
+    assert.deepEqual(JSON.parse(rendered.files[tfvarsPath]), expectedTfvars);
+    assert.deepEqual(yaml.load(rendered.files[helmPath]), expectedHelm);
+    assert.equal(
+      rendered.files[baseline.config.outputs.backend],
+      baseline.files[baseline.config.outputs.backend],
+    );
+  }
+});
+
 test('validation rejects bootstrap semantics even when an artifact hash is recomputed', async () => {
   await temporary(async (directory) => {
     const profile = await renderGreenfieldTargetProfile({

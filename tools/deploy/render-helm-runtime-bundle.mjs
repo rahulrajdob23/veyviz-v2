@@ -718,6 +718,24 @@ function isUnusedExternalSecret(document, usedKubernetesSecrets) {
 }
 
 function rewriteRuntimeDocument(document) {
+  if (document.kind === 'ConfigMap') {
+    const name = document.metadata?.name;
+    if (['api-gateway-alerts-config', 'api-gateway-core-config'].includes(name)) {
+      document.data.DASHBOARD_STATS_STREAM_ENABLED = '<dashboard-stats-stream-enabled>';
+    } else if (name === 'topology-service-config') {
+      document.data.ALERTS_SERVICE_HOST = 'alerts-service';
+      document.data.ALERTS_SERVICE_PORT = '7001';
+    }
+    if (
+      ['api-gateway-alerts-config', 'api-gateway-core-config', 'topology-service-config'].includes(
+        name,
+      )
+    ) {
+      document.data = Object.fromEntries(
+        Object.entries(document.data).sort(([a], [b]) => a.localeCompare(b)),
+      );
+    }
+  }
   rewriteTurnRelayRange(document);
   rewriteImages(document);
   rewriteWorkloadIdentity(document);

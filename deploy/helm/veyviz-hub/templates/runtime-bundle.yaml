@@ -1110,19 +1110,19 @@ data:
   DEVICE_IDENTITY_DB_NAME: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "device-identity-postgres-database") | quote }}
   DEVICE_IDENTITY_DB_SSLMODE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "device-identity-postgres-ssl-mode") | quote }}
   DEVICE_IDENTITY_DB_USER: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "device-identity-postgres-user") | quote }}
+  DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE: /run/secrets/veyviz/DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET
   DEVICE_IDENTITY_HOST: 0.0.0.0
   DEVICE_IDENTITY_PORT: '7012'
   DEVICE_IDENTITY_SERVICE_PORT: '7012'
-  DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE: /run/secrets/veyviz/DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET
-  FORENSICS_SERVICE_HOST: forensics-service
-  FORENSICS_SERVICE_PORT: '7001'
-  FORENSICS_SERVICE_TLS_ENABLED: '{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-service-tls-enabled") }}'
   DEVICE_MTLS_BEHAVIOR_CHANGED: 'false'
   FORENSICS_ALLOWED_PROCESSOR_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-approved-processor-base-urls") | quote }}
   FORENSICS_CALLBACK_ROUTE_REF: /ingest-api/api/forensics/callbacks/search-results
   FORENSICS_PROCESSOR_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-base-url") | quote }}
   FORENSICS_PROCESSOR_CALLBACK_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-callback-base-url") | quote }}
   FORENSICS_PROCESSOR_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-enabled") | quote }}
+  FORENSICS_SERVICE_HOST: forensics-service
+  FORENSICS_SERVICE_PORT: '7001'
+  FORENSICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-service-tls-enabled") | quote }}
   IAM_SERVICE_HOST: iam-service
   IAM_SERVICE_PORT: '7013'
   IAM_SERVICE_TLS_ENABLED: 'true'
@@ -1165,6 +1165,8 @@ metadata:
 apiVersion: v1
 data:
   CONFIG_PROFILE: forensics
+  DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE: /run/secrets/veyviz/DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET
+  FORENSICS_AI_INBOX_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-ai-inbox-enabled") | quote }}
   FORENSICS_ALLOW_INTERNAL_HTTP_PROCESSOR_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-allow-internal-http-processor-urls") | quote }}
   FORENSICS_ALLOWED_PROCESSOR_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-approved-processor-base-urls") | quote }}
   FORENSICS_ALLOWED_SOURCE_HOSTS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-approved-source-hosts") | quote }}
@@ -1213,8 +1215,6 @@ data:
   FORENSICS_SERVICE_JWT_SUBJECT: api-gateway
   FORENSICS_SERVICE_JWT_TTL_SEC: '120'
   FORENSICS_SERVICE_PORT: '7001'
-  DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE: /run/secrets/veyviz/DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET
-  FORENSICS_AI_INBOX_ENABLED: '{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-ai-inbox-enabled") }}'
   FORENSICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-service-tls-enabled") | quote }}
   FORENSICS_TASK_AUTHORITY: cloud-sql-postgresql
   FORENSICS_TASK_TIMEOUT_MS: '900000'
@@ -1910,6 +1910,8 @@ metadata:
 ---
 apiVersion: v1
 data:
+  ALERTS_SERVICE_HOST: alerts-service
+  ALERTS_SERVICE_PORT: '7001'
   CAMERA_COUNT_STREAM_RUNTIME_AS_ONLINE: 'false'
   CAMERA_HEALTH_TTL_MS: '60000'
   CAMERA_ONLINE_THRESHOLD_MS: '60000'
@@ -1952,8 +1954,6 @@ data:
   SECRET_MOUNT_PATH: /run/secrets/veyviz
   SECRETS_DELIVERY_MODE: csi-file-mount
   TENANT_WORKSPACE_CATALOG_JSON: {{ include "veyviz-hub.tenantWorkspaceCatalogJson" . | quote }}
-  ALERTS_SERVICE_HOST: alerts-service
-  ALERTS_SERVICE_PORT: '7001'
   TOPOLOGY_HOST: 0.0.0.0
   TOPOLOGY_MONGO_DB: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-mongodb-database") | quote }}
   TOPOLOGY_PORT: '7001'
