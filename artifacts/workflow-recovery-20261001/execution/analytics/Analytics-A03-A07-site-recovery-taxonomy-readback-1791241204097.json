@@ -1,0 +1,616 @@
+{
+  "kind": "A03-native-taxonomy-stats-input-readback",
+  "completed": true,
+  "sourceReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A03-A07-site-recovery-actual-2026-10-05T22-52-49.401Z.json",
+    "sha256": "1dd6eb2073b672d74137e8d32c8d74a694132ee51b658ad0f3da87150fb05912"
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "495f19f6472a2a75d6e829d71ce80cab5809d5d5bc2990b8c49156e306041234",
+    "bytes": 23558,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 3,
+    "samePrivateFileUpdated": true
+  },
+  "freshFreeMiB": 1948,
+  "originalReachedProof": [
+    {
+      "family": "A03",
+      "human": "operator",
+      "cold": false,
+      "completed": false,
+      "http": [
+        {
+          "route": "cameras/registry",
+          "status": 200
+        },
+        {
+          "route": "agents",
+          "status": 200
+        },
+        {
+          "route": "sites",
+          "status": 200
+        },
+        {
+          "route": "analytics/camera-analytics/analytics-golden-26ad8a14-camera-one",
+          "status": 200
+        },
+        {
+          "route": "analytics/camera-analytics/analytics-golden-26ad8a14-camera-two",
+          "status": 200
+        },
+        {
+          "route": "analytics/directory",
+          "agentId": "analytics-golden-26ad8a14-floor-one",
+          "status": 200,
+          "actualBrowserFetch": true,
+          "sectionCounts": {
+            "stores": 0,
+            "passages": 2,
+            "perimeters": 5
+          }
+        },
+        {
+          "route": "analytics/perimeters?agentId=analytics-golden-26ad8a14-floor-one",
+          "status": 200
+        },
+        {
+          "route": "analytics/directory",
+          "agentId": "analytics-golden-26ad8a14-floor-two",
+          "status": 200,
+          "actualBrowserFetch": true,
+          "sectionCounts": {
+            "stores": 0,
+            "passages": 0,
+            "perimeters": 2
+          }
+        },
+        {
+          "route": "analytics/perimeters?agentId=analytics-golden-26ad8a14-floor-two",
+          "status": 200
+        },
+        {
+          "route": "analytics/operator-facts?siteId=owned-site",
+          "status": 200
+        },
+        {
+          "route": "alerts/taxonomy",
+          "status": 200
+        },
+        {
+          "route": "alerts/stats?siteId=owned-site&from=2026-10-05T11%3A37%3A17.178Z&to=2026-10-05T11%3A38%3A17.178Z&view=detections",
+          "status": 200
+        }
+      ],
+      "checks": [
+        {
+          "scope": "camera",
+          "id": "analytics-golden-26ad8a14-camera-one",
+          "currentMetricSources": 4,
+          "native200": true,
+          "actualCardsAndTimestamps": true
+        },
+        {
+          "scope": "camera-pane-close",
+          "cameraId": "analytics-golden-26ad8a14-camera-one",
+          "closedAriaHidden": true,
+          "closedInert": true,
+          "offViewport": true,
+          "openerFocusRestored": true,
+          "tabOutsidePane": true
+        },
+        {
+          "scope": "camera",
+          "id": "analytics-golden-26ad8a14-camera-two",
+          "currentMetricSources": 1,
+          "native200": true,
+          "actualCardsAndTimestamps": true
+        },
+        {
+          "scope": "camera-pane-close",
+          "cameraId": "analytics-golden-26ad8a14-camera-two",
+          "closedAriaHidden": true,
+          "closedInert": true,
+          "offViewport": true,
+          "openerFocusRestored": true,
+          "tabOutsidePane": true
+        },
+        {
+          "scope": "floor",
+          "id": "analytics-golden-26ad8a14-floor-one",
+          "currentMetricSources": 4,
+          "duplicates": 0,
+          "actualFilteredBrowser200": true,
+          "actualCameraMembership": true
+        },
+        {
+          "scope": "floor",
+          "id": "analytics-golden-26ad8a14-floor-two",
+          "currentMetricSources": 1,
+          "duplicates": 0,
+          "actualFilteredBrowser200": true,
+          "actualCameraMembership": true
+        },
+        {
+          "scope": "site",
+          "ids": [
+            "analytics-golden-26ad8a14-no-observation",
+            "golden-count",
+            "golden-count-two"
+          ],
+          "siteHeadcountInvented": false,
+          "old11Disabled99Excluded": true
+        }
+      ],
+      "familyAccepted": false,
+      "siteBootstrap": {
+        "sourceContract": "URL siteId does not mutate global filter store; use actual enabled SitePicker",
+        "nativeAllSites": [
+          {
+            "id": "owned-site",
+            "name": "Controlled F06 context site"
+          }
+        ],
+        "network": [
+          {
+            "path": "/api/auth/session",
+            "status": 200,
+            "resourceType": "fetch",
+            "responseKeys": [
+              "user",
+              "expires",
+              "roles",
+              "tenant",
+              "isPlatformOperator",
+              "authMode",
+              "accessTokenExpires",
+              "accessTokenIssuedAt",
+              "sessionHandle",
+              "idToken",
+              "locale"
+            ],
+            "bodySha256": "eba056d36245d79faa796b70689b6eb73cecbbdb00038ce0371bb9215b9dc268",
+            "session": {
+              "authMode": "oidc",
+              "tenant": "f06-8c48a3cf",
+              "hasError": false,
+              "roles": [
+                "viewer",
+                "default-roles-f06-8c48a3cf",
+                "offline_access",
+                "uma_authorization"
+              ]
+            }
+          },
+          {
+            "path": "/web-api/iam/me",
+            "status": 200,
+            "resourceType": "fetch",
+            "responseKeys": [
+              "principalType",
+              "principalIds",
+              "roles",
+              "permissions",
+              "scopedPermissions",
+              "runtimeCapabilities"
+            ],
+            "bodySha256": "921c068322db1aa53ba29943bce204ec39af8a5373a5e81c85198870f2d91362",
+            "requiredReads": {
+              "camera.registry.read": true,
+              "topology.agents.read": true,
+              "analytics.directory.read": true
+            }
+          },
+          {
+            "path": "/web-api/legal/me",
+            "status": 200,
+            "resourceType": "fetch",
+            "responseKeys": [
+              "productAccessAllowed",
+              "acceptedDocuments",
+              "missingDocuments",
+              "currentRequiredDocuments"
+            ],
+            "bodySha256": "7ddd28bd6e292e106c8022390ccebbb7d007a4c66cb0556baecf2e3ffa11096f",
+            "legal": {
+              "productAccessAllowed": true
+            }
+          },
+          {
+            "path": "/web-api/agents",
+            "status": 200,
+            "resourceType": "fetch",
+            "responseKeys": [
+              "data",
+              "meta"
+            ],
+            "bodySha256": "93396b7c58d929cd6c67e624dbb346f2bd3741c8a9fef8bf808ac09f4f6cad27",
+            "rowCount": 3,
+            "rows": [
+              {
+                "id": "analytics-golden-26ad8a14-floor-two",
+                "name": "analytics-golden-26ad8a14-floor-two",
+                "siteId": "owned-site"
+              },
+              {
+                "id": "analytics-golden-26ad8a14-floor-one",
+                "name": "analytics-golden-26ad8a14-floor-one",
+                "siteId": "owned-site"
+              },
+              {
+                "id": "controlled-agent",
+                "name": "Controlled F06 floor",
+                "siteId": "owned-site"
+              }
+            ]
+          },
+          {
+            "path": "/web-api/sites",
+            "status": 200,
+            "resourceType": "fetch",
+            "responseKeys": [
+              "data"
+            ],
+            "bodySha256": "5ddfa201298756eb7d5edf2bad9cbe687e0fab7a3e7fb1a649e12e065de72d54",
+            "rowCount": 1,
+            "rows": [
+              {
+                "id": "owned-site",
+                "name": "Controlled F06 context site"
+              }
+            ]
+          },
+          {
+            "path": "/web-api/cameras/registry",
+            "status": 200,
+            "resourceType": "fetch",
+            "responseKeys": [
+              "tenantId",
+              "items"
+            ],
+            "bodySha256": "eb9025333260d9cf026f6c42f10c66bce48485ed8fe5d6277ebd28148a184871",
+            "rowCount": 4,
+            "rows": [
+              {
+                "id": "owned-camera",
+                "name": "Controlled F06 context camera",
+                "site": "owned-site",
+                "agentId": "controlled-agent",
+                "permitted": true
+              },
+              {
+                "id": "analytics-golden-26ad8a14-camera-disabled",
+                "name": "analytics-golden-26ad8a14-camera-disabled",
+                "site": "owned-site",
+                "agentId": "analytics-golden-26ad8a14-floor-two",
+                "permitted": false
+              },
+              {
+                "id": "analytics-golden-26ad8a14-camera-one",
+                "name": "analytics-golden-26ad8a14-camera-one",
+                "site": "owned-site",
+                "agentId": "analytics-golden-26ad8a14-floor-one",
+                "permitted": true
+              },
+              {
+                "id": "analytics-golden-26ad8a14-camera-two",
+                "name": "analytics-golden-26ad8a14-camera-two",
+                "site": "owned-site",
+                "agentId": "analytics-golden-26ad8a14-floor-two",
+                "permitted": true
+              }
+            ]
+          },
+          {
+            "path": "/web-api/cameras/registry",
+            "status": 200,
+            "resourceType": "fetch",
+            "responseKeys": [
+              "tenantId",
+              "items"
+            ],
+            "bodySha256": "eb9025333260d9cf026f6c42f10c66bce48485ed8fe5d6277ebd28148a184871",
+            "rowCount": 4,
+            "rows": [
+              {
+                "id": "owned-camera",
+                "name": "Controlled F06 context camera",
+                "site": "owned-site",
+                "agentId": "controlled-agent",
+                "permitted": true
+              },
+              {
+                "id": "analytics-golden-26ad8a14-camera-disabled",
+                "name": "analytics-golden-26ad8a14-camera-disabled",
+                "site": "owned-site",
+                "agentId": "analytics-golden-26ad8a14-floor-two",
+                "permitted": false
+              },
+              {
+                "id": "analytics-golden-26ad8a14-camera-one",
+                "name": "analytics-golden-26ad8a14-camera-one",
+                "site": "owned-site",
+                "agentId": "analytics-golden-26ad8a14-floor-one",
+                "permitted": true
+              },
+              {
+                "id": "analytics-golden-26ad8a14-camera-two",
+                "name": "analytics-golden-26ad8a14-camera-two",
+                "site": "owned-site",
+                "agentId": "analytics-golden-26ad8a14-floor-two",
+                "permitted": true
+              }
+            ]
+          }
+        ],
+        "completed": true
+      }
+    }
+  ],
+  "codeFlows": 0,
+  "ownerListeners": 0,
+  "nativeTcpRequests": 0,
+  "writes": 0,
+  "nativeReadback": {
+    "fixedPeriod": {
+      "from": 1791200237178,
+      "to": 1791200297178
+    },
+    "rawAlerts": [
+      {
+        "id": "analytics-golden-26ad8a14-custom-event-one",
+        "type": "analytics-golden-26ad8a14-custom",
+        "severity": "medium",
+        "ts": 1791200257178,
+        "incidentId": "d8961d1f-ec65-4fe0-9ce2-ee6fbf9266cc"
+      },
+      {
+        "id": "analytics-golden-26ad8a14-custom-event-two",
+        "type": "analytics-golden-26ad8a14-custom",
+        "severity": "medium",
+        "ts": 1791200267178,
+        "incidentId": "d8961d1f-ec65-4fe0-9ce2-ee6fbf9266cc"
+      }
+    ],
+    "isoParsedNaN": true,
+    "wrongISO": {
+      "tenantId": "f06-8c48a3cf",
+      "total": 0,
+      "byFloor": [],
+      "byCategory": [],
+      "byFloorCategory": [],
+      "byZoneCategory": [],
+      "byType": [],
+      "byStatus": [],
+      "bySeverity": [],
+      "from": 1791225000000,
+      "to": 1791241203897,
+      "severity": [
+        "critical",
+        "high"
+      ],
+      "generatedAt": "2026-10-05T23:00:03.897Z",
+      "completeness": "complete"
+    },
+    "wrongNumericDefaultSeverity": {
+      "tenantId": "f06-8c48a3cf",
+      "total": 1,
+      "byFloor": [
+        {
+          "floorId": "analytics-golden-26ad8a14-floor-one",
+          "floorName": "analytics-golden-26ad8a14-floor-one",
+          "count": 1
+        }
+      ],
+      "byCategory": [
+        {
+          "category": "suspicious",
+          "count": 1
+        }
+      ],
+      "byFloorCategory": [
+        {
+          "floorId": "analytics-golden-26ad8a14-floor-one",
+          "floorName": "analytics-golden-26ad8a14-floor-one",
+          "category": "suspicious",
+          "count": 1
+        }
+      ],
+      "byZoneCategory": [
+        {
+          "zoneId": "unknown",
+          "zoneName": "unknown",
+          "category": "suspicious",
+          "count": 1
+        }
+      ],
+      "byType": [
+        {
+          "type": "lpr_visit_escalated",
+          "count": 1
+        }
+      ],
+      "byStatus": [
+        {
+          "status": "new",
+          "count": 1
+        }
+      ],
+      "bySeverity": [
+        {
+          "severity": "high",
+          "count": 1
+        }
+      ],
+      "from": 1791200237178,
+      "to": 1791200297178,
+      "severity": [
+        "critical",
+        "high"
+      ],
+      "generatedAt": "2026-10-05T23:00:03.914Z",
+      "completeness": "complete"
+    },
+    "correctExplicitMedium": {
+      "tenantId": "f06-8c48a3cf",
+      "total": 2,
+      "byFloor": [
+        {
+          "floorId": "analytics-golden-26ad8a14-floor-one",
+          "floorName": "analytics-golden-26ad8a14-floor-one",
+          "count": 2
+        }
+      ],
+      "byCategory": [
+        {
+          "category": "operational",
+          "count": 2
+        }
+      ],
+      "byFloorCategory": [
+        {
+          "floorId": "analytics-golden-26ad8a14-floor-one",
+          "floorName": "analytics-golden-26ad8a14-floor-one",
+          "category": "operational",
+          "count": 2
+        }
+      ],
+      "byZoneCategory": [
+        {
+          "zoneId": "unknown",
+          "zoneName": "unknown",
+          "category": "operational",
+          "count": 2
+        }
+      ],
+      "byType": [
+        {
+          "type": "analytics-golden-26ad8a14-custom",
+          "count": 2
+        }
+      ],
+      "byStatus": [
+        {
+          "status": "new",
+          "count": 2
+        }
+      ],
+      "bySeverity": [
+        {
+          "severity": "medium",
+          "count": 2
+        }
+      ],
+      "from": 1791200237178,
+      "to": 1791200297178,
+      "severity": [
+        "medium"
+      ],
+      "generatedAt": "2026-10-05T23:00:03.916Z",
+      "completeness": "complete"
+    },
+    "correctGroupedIncident": {
+      "tenantId": "f06-8c48a3cf",
+      "from": 1791200237178,
+      "to": 1791200297178,
+      "generatedAt": "2026-10-05T23:00:03.922Z",
+      "metric": "grouped_incidents",
+      "timeBasis": "detection_event_time",
+      "completeness": "complete",
+      "total": 1,
+      "detectionTotal": 2,
+      "newTotal": 1,
+      "ongoingTotal": 0,
+      "openTotal": 0,
+      "byFloor": [
+        {
+          "count": 1,
+          "id": "analytics-golden-26ad8a14-floor-one",
+          "name": "analytics-golden-26ad8a14-floor-one"
+        }
+      ],
+      "byZone": [
+        {
+          "count": 1,
+          "id": "unknown",
+          "name": null
+        }
+      ],
+      "byFloorCategory": [
+        {
+          "count": 1,
+          "floorId": "analytics-golden-26ad8a14-floor-one",
+          "floorName": "analytics-golden-26ad8a14-floor-one",
+          "category": "operational"
+        }
+      ],
+      "byZoneCategory": [
+        {
+          "count": 1,
+          "zoneId": "unknown",
+          "zoneName": null,
+          "category": "operational"
+        }
+      ],
+      "byCamera": [
+        {
+          "count": 1,
+          "id": "analytics-golden-26ad8a14-camera-one",
+          "name": "analytics-golden-26ad8a14-camera-one"
+        }
+      ],
+      "byRule": [
+        {
+          "count": 1,
+          "id": "analytics-golden-26ad8a14-custom",
+          "name": null
+        }
+      ],
+      "byCategory": [
+        {
+          "count": 1,
+          "category": "operational"
+        }
+      ],
+      "byType": [
+        {
+          "count": 1,
+          "type": "analytics-golden-26ad8a14-custom"
+        }
+      ],
+      "items": [
+        {
+          "cameraId": "analytics-golden-26ad8a14-camera-one",
+          "detectionCountInRange": 2,
+          "latestDetectionAt": 1791200267178,
+          "id": "d8961d1f-ec65-4fe0-9ce2-ee6fbf9266cc",
+          "ts": 1791200267178,
+          "firstSeenAt": 1791200257178,
+          "lastSeenAt": 1791200267178,
+          "cameraName": "analytics-golden-26ad8a14-camera-one",
+          "floorId": "analytics-golden-26ad8a14-floor-one",
+          "floorName": "analytics-golden-26ad8a14-floor-one",
+          "ruleId": "analytics-golden-26ad8a14-custom",
+          "ruleName": null,
+          "severity": "medium",
+          "summary": "Analytics Golden 26ad8a14 Custom",
+          "category": "operational",
+          "type": "analytics-golden-26ad8a14-custom",
+          "status": "closed"
+        }
+      ]
+    },
+    "nativeEvents789Absent": true
+  },
+  "fullGuards": {
+    "ownedCloneRawExact": true,
+    "originalMongoWholeRawExact": true
+  },
+  "resourcesClosed": true
+}

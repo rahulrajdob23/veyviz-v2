@@ -1,0 +1,157 @@
+{
+  "family": "MR01",
+  "at": "2026-10-05T19:28:48.408Z",
+  "machineIntakeClauseObserved": true,
+  "familyAccepted": false,
+  "canonicalIncidentOracleMatched": false,
+  "exactBlocker": "Retained O1 fixture rules have clearDurationSeconds0. Canonical queue9 below10 closes the queue episode; both queue12 reopens it. Four new distinct detections, three new incidents observed; the broader O1 expects two.",
+  "receipts": {
+    "variantMain": {
+      "file": "MR01-existing-client-main-2026-10-05T19-18-14.900Z-19bf186f-221d-4154-aa46-0464d35af16e.json",
+      "sha256": "bc55f0360e9185b08a72b54941f271d9a91f3224ceeecd65e7a063daa19e52c1"
+    },
+    "variantCold": {
+      "file": "MR01-independent-cold-readback-20261006.json",
+      "sha256": "2153b085697d9450b021e6c2708c25ba456c529d081103c89ab5fea71f0b761f"
+    },
+    "canonicalMain": {
+      "file": "MR01-canonical-addon-main-2026-10-05T19-24-47.835Z-2148bf54-9072-40d1-84ec-b4a8b5c394da.json",
+      "sha256": "f130952f105ccfcd71adf24ee9151b0f3db65a0f071fb452d8873c8a10ef2a92"
+    },
+    "canonicalCold": {
+      "file": "MR01-canonical-independent-cold-readback02-20261006.json",
+      "sha256": "2cf5cc1b5b873f07f859003f98af89f1c20b9e4eccf513c9d7d57f78a28c96fe"
+    }
+  },
+  "clauseEvidence": {
+    "canonicalReadings": [
+      [
+        9,
+        14
+      ],
+      [
+        12,
+        14
+      ],
+      [
+        9,
+        18
+      ],
+      [
+        12,
+        18
+      ]
+    ],
+    "canonicalHttpStatuses": [
+      201,
+      201,
+      201,
+      201
+    ],
+    "canonicalDetections": [
+      0,
+      1,
+      1,
+      2
+    ],
+    "canonicalNativeColdDetections": [
+      0,
+      1,
+      1,
+      2
+    ],
+    "distinctCanonicalDetectionIds": [
+      "rule-episode:04b59ce9ef09170f97f838ade6271498667be3cb1b579bae05587e2e665e01b7",
+      "rule-episode:ef21eb04534eea237f83b7834bf565a057ad858794680731cfab283fd8532d11",
+      "rule-episode:684c78882a0adc341303e5c532aa3abe059a3e8af41e9a339f28a43798474ed2",
+      "rule-episode:659ba6347bc41b83f028b78729649484c67ed62e444e66f84c35003ae3432eed"
+    ],
+    "nativeJournalAfterRevision": 4,
+    "nativeJournalThroughRevision": 8,
+    "canonicalIncidentCount": 3,
+    "canonicalIncidentExpected": 2,
+    "canonicalTypesAndSeveritiesExact": true,
+    "variantsSeparated": true
+  },
+  "restoration": {
+    "protectedIdentityTablesExact": true,
+    "topologyAssociationVersionExact": true,
+    "registrySemanticsExact": true,
+    "certificatesExact": true,
+    "credentialExact": true,
+    "bindingRemoved": true,
+    "roleRemoved": true,
+    "auditRetained": true
+  },
+  "negativeEvidence": [
+    {
+      "gate": "camera grant removed",
+      "status": 403,
+      "ownersBeforeSHA": "40e79a15a98c1a692004b5f4a9f295ecc6db5a37c3c1bb9db8833d79ac348bed",
+      "ownersAfterSHA": "40e79a15a98c1a692004b5f4a9f295ecc6db5a37c3c1bb9db8833d79ac348bed"
+    },
+    {
+      "gate": "measurement purpose removed",
+      "status": 403,
+      "ownersBeforeSHA": "40e79a15a98c1a692004b5f4a9f295ecc6db5a37c3c1bb9db8833d79ac348bed",
+      "ownersAfterSHA": "40e79a15a98c1a692004b5f4a9f295ecc6db5a37c3c1bb9db8833d79ac348bed"
+    }
+  ],
+  "protectedState": {
+    "originalBusinessBeforeSHA": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+    "originalBusinessAfterSHA": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+    "coldWholeMongoBeforeSHA": "9ba0b31c6166827789a045e3afd27573e156a29346a64b6d461e53f5273d0bdb",
+    "coldWholeMongoAfterSHA": "9ba0b31c6166827789a045e3afd27573e156a29346a64b6d461e53f5273d0bdb",
+    "protectedIdentityExact": true,
+    "certificateAndCipherExact": true,
+    "auditRetained": true
+  },
+  "mutationTargets": {
+    "identityDatabase": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+    "businessMongo": "workflow_mr01_authority_clone_83a142579968472e9a2bebdfd2b79ad1",
+    "originalIAM": false,
+    "Redis": false,
+    "Keycloak": false,
+    "newMachineIdentity": false,
+    "newMachineCertificate": false,
+    "deployment": false,
+    "externalMessages": false
+  },
+  "sourcePairs": 289,
+  "helperPins": {
+    "MR01-existing-client-native.cjs": "67692af392eaab6f2e7e0cc6bab96ab46d0386e934341e9b848710babedddc76",
+    "MR01-canonical-addon.cjs": "9f65cdeda684f3f81508ee31dde1942e648380c4d8ff0159f3623753b9ae8fce",
+    "MR01-independent-cold-readback.cjs": "3a64b6aee411321ec433cf5feb7463f8252b9bfaafc1336c224ea75fe4f588f5",
+    "MR01-canonical-independent-cold-readback.cjs": "121db01e0bb4b932314f38861bdabf16a1c4d1fd7e49ce387a1e3da37b63d3da",
+    "MR01-stale-timestamp-custody.json": "e18429660c0f5f98bdaae06055ab6d8233132053ccbe35fd8fb88e59ed00b7f0"
+  },
+  "closedPorts": [
+    59209,
+    59210,
+    59211,
+    59215,
+    59212,
+    59216,
+    55745,
+    55746,
+    64178,
+    64179,
+    64180,
+    64184,
+    64181,
+    64185,
+    62870,
+    62871
+  ],
+  "allProcessesAndOwnedResourcesClosed": true,
+  "runtimeLeaseReleased": true,
+  "sourceContract": {
+    "file": "services/analytics/src/services/measurement-v2.service.ts",
+    "lines": [
+      173,
+      174,
+      175
+    ]
+  },
+  "failedPrefixesRetained": true
+}

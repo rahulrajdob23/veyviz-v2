@@ -224,11 +224,16 @@ describe('RealtimeWsService', () => {
           JSON.stringify({
             kind,
             tenantId: 'tenant-a',
-            payload: { kind, cameraId, private: 'camera-a' },
+            payload: { cameraId, private: 'camera-a' },
           }),
         );
       }
       expect(allowed.send).toHaveBeenCalledTimes(2);
+      expect(JSON.parse(allowed.send.mock.calls[0][0])).toEqual({
+        kind,
+        cameraId: 'registry-camera-a',
+        private: 'camera-a',
+      });
       for (const client of [
         denied,
         empty,

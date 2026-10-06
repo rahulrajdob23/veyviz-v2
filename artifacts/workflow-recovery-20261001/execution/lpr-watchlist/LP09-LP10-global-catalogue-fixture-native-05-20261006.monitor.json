@@ -1,0 +1,383 @@
+﻿{
+    "mode":  "business",
+    "nativeExit":  1,
+    "signal":  null,
+    "abortReason":  null,
+    "error":  null,
+    "identityEstablished":  true,
+    "rootIdentity":  {
+                         "creationDate":  "2026-10-05T23:45:55.4589100Z",
+                         "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-global-catalogue-main-20261006.cjs --execute --lease E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-global-catalogue-runtime-descriptor-fixture-20261006.json --supervised-wrapper-custody E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs --freeze-sha 8dbdd6830fb3706f29cb1a5dd4c20f8fd7dfaa2c01e01fe3dbc97008fea7e62c --prefix E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-global-catalogue-fixture-native-05-20261006",
+                         "pid":  7008,
+                         "name":  "node.exe",
+                         "parentPid":  17224
+                     },
+    "owned":  [
+                  {
+                      "creationDate":  "2026-10-05T23:46:09.9771350Z",
+                      "argv":  "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+                      "pid":  31352,
+                      "name":  "conhost.exe",
+                      "parentPid":  8420
+                  },
+                  {
+                      "creationDate":  "2026-10-05T23:46:16.2946430Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=renderer --headless=old --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --enable-automation --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --disable-gpu-compositing --video-capture-use-gpu-memory-buffer --lang=en-GB --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=9 --time-ticks-at-unix-epoch=-1790914013397967 --launch-time-ticks=329962891027 --field-trial-handle=1476,i,12052773409265428691,14338367620476183546,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708994745248135 --enable-logging=handle --log-file=2708 --mojo-platform-channel-handle=2820 /prefetch:1",
+                      "pid":  20136,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  33520
+                  },
+                  {
+                      "creationDate":  "2026-10-05T23:45:55.4589100Z",
+                      "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-global-catalogue-main-20261006.cjs --execute --lease E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-global-catalogue-runtime-descriptor-fixture-20261006.json --supervised-wrapper-custody E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs --freeze-sha 8dbdd6830fb3706f29cb1a5dd4c20f8fd7dfaa2c01e01fe3dbc97008fea7e62c --prefix E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-global-catalogue-fixture-native-05-20261006",
+                      "pid":  7008,
+                      "name":  "node.exe",
+                      "parentPid":  17224
+                  },
+                  {
+                      "creationDate":  "2026-10-05T23:46:12.7382210Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=renderer --headless=old --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --enable-automation --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --disable-gpu-compositing --video-capture-use-gpu-memory-buffer --lang=en-GB --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --time-ticks-at-unix-epoch=-1790914013397967 --launch-time-ticks=329959332077 --field-trial-handle=1476,i,12052773409265428691,14338367620476183546,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708990997080739 --enable-logging=handle --log-file=2660 --mojo-platform-channel-handle=2664 /prefetch:1",
+                      "pid":  35612,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  33520
+                  },
+                  {
+                      "creationDate":  "2026-10-05T23:46:11.9272320Z",
+                      "argv":  "C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --enable-automation --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=C:\\Users\\rahul\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-sDec24 --remote-debugging-pipe --no-startup-window",
+                      "pid":  33520,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  7008
+                  },
+                  {
+                      "creationDate":  "2026-10-05T23:46:18.0333000Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=renderer --headless=old --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --enable-automation --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --disable-gpu-compositing --video-capture-use-gpu-memory-buffer --lang=en-GB --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=10 --time-ticks-at-unix-epoch=-1790914013397967 --launch-time-ticks=329964628311 --field-trial-handle=1476,i,12052773409265428691,14338367620476183546,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708995682289984 --enable-logging=handle --log-file=2864 --mojo-platform-channel-handle=2860 /prefetch:1",
+                      "pid":  27268,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  33520
+                  },
+                  {
+                      "creationDate":  "2026-10-05T23:46:09.9603270Z",
+                      "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=384 --require E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\local-upstreams.cjs E:\\vw\\veyviz-mobile-app-v2\\node_modules\\next\\dist\\bin\\next start -p 54275 -H 127.0.0.1",
+                      "pid":  8420,
+                      "name":  "node.exe",
+                      "parentPid":  7008
+                  },
+                  {
+                      "creationDate":  "2026-10-05T23:46:15.8860040Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=renderer --headless=old --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --enable-automation --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --disable-gpu-compositing --video-capture-use-gpu-memory-buffer --lang=en-GB --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=7 --time-ticks-at-unix-epoch=-1790914013397967 --launch-time-ticks=329962482612 --field-trial-handle=1476,i,12052773409265428691,14338367620476183546,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708992871164437 --enable-logging=handle --log-file=2768 --mojo-platform-channel-handle=2220 /prefetch:1",
+                      "pid":  2132,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  33520
+                  },
+                  {
+                      "creationDate":  "2026-10-05T23:46:12.2129310Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=gpu-process --no-sandbox --disable-breakpad --headless --use-angle=swiftshader-webgl --enable-unsafe-swiftshader --gpu-preferences=SAAAAAAAAADgAAAEAAAAAAAAAAAAAGAAAQAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAQAAAAAAAAABAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --use-gl=angle --field-trial-handle=1476,i,12052773409265428691,14338367620476183546,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708988185955192 --enable-logging=handle --log-file=1428 --mojo-platform-channel-handle=1472 /prefetch:2",
+                      "pid":  820,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  33520
+                  },
+                  {
+                      "creationDate":  "2026-10-05T23:46:21.3937410Z",
+                      "argv":  "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+                      "pid":  21124,
+                      "name":  "conhost.exe",
+                      "parentPid":  36800
+                  },
+                  {
+                      "creationDate":  "2026-10-05T23:46:21.3830410Z",
+                      "argv":  "docker stop --time 10 workflow-w06-keycloak-26ad8a14",
+                      "pid":  36800,
+                      "name":  "docker.exe",
+                      "parentPid":  7008
+                  },
+                  {
+                      "creationDate":  "2026-10-05T23:46:12.2364040Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-GB --service-sandbox-type=none --no-sandbox --use-angle=swiftshader-webgl --use-gl=angle --mute-audio --headless=old --field-trial-handle=1476,i,12052773409265428691,14338367620476183546,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708989122997041 --enable-logging=handle --log-file=2284 --mojo-platform-channel-handle=2076 /prefetch:11",
+                      "pid":  24324,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  33520
+                  }
+              ],
+    "samples":  [
+                    {
+                        "at":  "2026-10-05T23:45:57.1805328Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  70.67,
+                                          "pid":  7008,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              7008
+                                          ],
+                        "elapsedSeconds":  0.72,
+                        "hostFreeMiB":  2559,
+                        "aggregateNodeMiB":  70.67
+                    },
+                    {
+                        "at":  "2026-10-05T23:45:59.7664204Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  72.3,
+                                          "pid":  7008,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              7008
+                                          ],
+                        "elapsedSeconds":  3.32,
+                        "hostFreeMiB":  2471,
+                        "aggregateNodeMiB":  72.3
+                    },
+                    {
+                        "at":  "2026-10-05T23:46:02.3126156Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  69.12,
+                                          "pid":  7008,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              7008
+                                          ],
+                        "elapsedSeconds":  5.87,
+                        "hostFreeMiB":  2279,
+                        "aggregateNodeMiB":  69.12
+                    },
+                    {
+                        "at":  "2026-10-05T23:46:04.8340805Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  69.15,
+                                          "pid":  7008,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              7008
+                                          ],
+                        "elapsedSeconds":  8.39,
+                        "hostFreeMiB":  2059,
+                        "aggregateNodeMiB":  69.15
+                    },
+                    {
+                        "at":  "2026-10-05T23:46:07.3903886Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  117.54,
+                                          "pid":  7008,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              7008
+                                          ],
+                        "elapsedSeconds":  10.95,
+                        "hostFreeMiB":  1872,
+                        "aggregateNodeMiB":  117.54
+                    },
+                    {
+                        "at":  "2026-10-05T23:46:10.0387702Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  237.8,
+                                          "pid":  7008,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              7008
+                                          ],
+                        "elapsedSeconds":  13.6,
+                        "hostFreeMiB":  1751,
+                        "aggregateNodeMiB":  237.8
+                    },
+                    {
+                        "at":  "2026-10-05T23:46:12.7562547Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  310.15,
+                                          "pid":  7008,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  216.29,
+                                          "pid":  8420,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              7008,
+                                              8420,
+                                              31352,
+                                              33520
+                                          ],
+                        "elapsedSeconds":  16.31,
+                        "hostFreeMiB":  1431,
+                        "aggregateNodeMiB":  526.43999999999994
+                    },
+                    {
+                        "at":  "2026-10-05T23:46:15.4001270Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  310.52,
+                                          "pid":  7008,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  218.58,
+                                          "pid":  8420,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              7008,
+                                              8420,
+                                              31352,
+                                              33520,
+                                              820,
+                                              24324,
+                                              35612
+                                          ],
+                        "elapsedSeconds":  18.96,
+                        "hostFreeMiB":  1318,
+                        "aggregateNodeMiB":  529.1
+                    },
+                    {
+                        "at":  "2026-10-05T23:46:18.0764606Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  320.75,
+                                          "pid":  7008,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  221.29,
+                                          "pid":  8420,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              7008,
+                                              8420,
+                                              31352,
+                                              33520,
+                                              820,
+                                              24324,
+                                              35612,
+                                              2132,
+                                              20136
+                                          ],
+                        "elapsedSeconds":  21.63,
+                        "hostFreeMiB":  812,
+                        "aggregateNodeMiB":  542.04
+                    },
+                    {
+                        "at":  "2026-10-05T23:46:20.7584711Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  327.3,
+                                          "pid":  7008,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  170.3,
+                                          "pid":  8420,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              7008,
+                                              8420,
+                                              31352,
+                                              33520,
+                                              820,
+                                              24324,
+                                              35612,
+                                              2132,
+                                              20136,
+                                              27268
+                                          ],
+                        "elapsedSeconds":  24.32,
+                        "hostFreeMiB":  1248,
+                        "aggregateNodeMiB":  497.6
+                    },
+                    {
+                        "at":  "2026-10-05T23:46:23.4528523Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  232.68,
+                                          "pid":  7008,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              7008,
+                                              36800,
+                                              21124
+                                          ],
+                        "elapsedSeconds":  27.01,
+                        "hostFreeMiB":  2135,
+                        "aggregateNodeMiB":  232.68
+                    }
+                ],
+    "killedOwned":  [
+
+                    ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "closed":  true,
+    "peakNodeRssMiB":  327,
+    "peakAggregateNodeRssMiB":  542,
+    "freeze":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-global-catalogue-freeze-fixture-20261006.json",
+    "freezeSHA":  "8dbdd6830fb3706f29cb1a5dd4c20f8fd7dfaa2c01e01fe3dbc97008fea7e62c",
+    "wrapperSHA":  "9d6a6025af3a9fa0acefcd1fef51009e4ee6c15644b42e12820f9b751ffd83ab",
+    "monitorSHA":  "e4657014727f09c8b88cf28e656f4035b36a0dc0a9d4b17e42c424fb63c47eba",
+    "request":  {
+                    "mode":  "business",
+                    "pid":  7008,
+                    "parentPid":  17224,
+                    "nonce":  "b843dbf2-7ee9-4538-b86a-5e0c927b7f01",
+                    "freezePath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-global-catalogue-freeze-fixture-20261006.json",
+                    "freezeSHA":  "8dbdd6830fb3706f29cb1a5dd4c20f8fd7dfaa2c01e01fe3dbc97008fea7e62c",
+                    "wrapperSHA":  "9d6a6025af3a9fa0acefcd1fef51009e4ee6c15644b42e12820f9b751ffd83ab",
+                    "stdinTTY":  true,
+                    "stdoutTTY":  false,
+                    "stderrTTY":  false,
+                    "startedAt":  "2026-10-05T23:45:55.550Z",
+                    "streams":  {
+                                    "runnerStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-global-catalogue-fixture-native-05-20261006.runner.stdout.log",
+                                    "runnerStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-global-catalogue-fixture-native-05-20261006.runner.stderr.log"
+                                }
+                },
+    "runnerSummary":  {
+                          "type":  "w06_business_final",
+                          "completed":  false,
+                          "phaseComplete":  false,
+                          "resourcesClosed":  true,
+                          "artifact":  "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-main-2026-10-05T23-46-23.130Z.json",
+                          "coldExit":  null,
+                          "finalGuardError":  null,
+                          "familyAccepted":  false,
+                          "fullW06Accepted":  false
+                      },
+    "monitorStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-global-catalogue-fixture-native-05-20261006.monitor.stdout.log",
+    "monitorStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-global-catalogue-fixture-native-05-20261006.monitor.stderr.log",
+    "bounds":  {
+                   "hostConsecutiveSamples":  2,
+                   "aggregateNodeRssMaximumMiB":  1536,
+                   "eachNodeRssMaximumMiB":  850,
+                   "sampleSeconds":  2,
+                   "maximumSeconds":  600,
+                   "hostAbortMiB":  512,
+                   "heapMiB":  512,
+                   "coldHeapMiB":  128,
+                   "vmMinimumMiB":  1536,
+                   "hostMinimumMiB":  1536
+               },
+    "passed":  false
+}

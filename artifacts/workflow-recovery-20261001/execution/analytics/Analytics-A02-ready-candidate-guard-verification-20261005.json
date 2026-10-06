@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "sourcePins": 2018,
+  "exactOriginalApprovalDeltas": 5,
+  "realPendingAuthorizationRejected": true,
+  "syntheticApprovedDescriptorUsedForPureGuardCheckOnly": true,
+  "actualHumanApproval": false,
+  "databaseConnections": 0,
+  "ownerStarts": 0,
+  "flows": 0,
+  "permissionEffects": 0
+}

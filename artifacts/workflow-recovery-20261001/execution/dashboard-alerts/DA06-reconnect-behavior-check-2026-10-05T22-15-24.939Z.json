@@ -1,0 +1,63 @@
+{
+  "kind": "read-only-retained-actual-reconnect-behavior-and-native-relay-regression",
+  "at": "2026-10-05T22:15:24.940Z",
+  "input": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\dashboard-alerts\\DA06-native-main-2026-10-05T21-52-37.986Z.json",
+    "sha256": "5c7a0c98050e10bd7dc8ffc78ce8a49fab6fd8f9cb56fc0214f8e17fa2cc4f3b"
+  },
+  "runtimeEffects": 0,
+  "auth": 0,
+  "intake": 0,
+  "checks": [
+    {
+      "name": "actual_retained_reconnect_is_authenticated_and_cleaned",
+      "passed": true,
+      "detail": {
+        "actualReceipt": true,
+        "selectedId": "3e0e88fe-020d-43b4-95d6-721f416dc0ec"
+      }
+    },
+    {
+      "name": "reconnected_native_list_shows_current_persisted_detection_count",
+      "passed": false,
+      "error": {
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "message": "current_native_list_count_must_match_owner_three"
+      }
+    },
+    {
+      "name": "selected_native_history_catches_up_to_owner_after_reconnect",
+      "passed": false,
+      "error": {
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "message": "current_selected_history_must_match_native_owner"
+      }
+    },
+    {
+      "name": "native_relay_preserves_envelope_discriminator_for_real_producer_payload",
+      "passed": false,
+      "error": {
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "message": "browser_stream_requires_kind_alert"
+      }
+    }
+  ],
+  "nativeRelayProbe": {
+    "unitOnly": true,
+    "syntheticInMemorySocket": true,
+    "noRedisOrNetwork": true,
+    "notHumanOrRuntimeProof": true
+  },
+  "sourcePins": {
+    "services/api-gateway/src/ws/realtime-ws.service.ts": "d59b00a326645e0a665eeb4c0a1a40eca306e6bc6b990534b10c819255d90240",
+    "apps/web/store/alertsStream.ts": "2aadaab8e54fc537b1d60399898ed73711186040f75b559ceb02746a818d918c",
+    "apps/web/hooks/use-mock-data.ts": "5332ac55acf7085dcf35400642a902bfe6880b042c2fc974f554a8d008e3d3af",
+    "apps/web/app/[locale]/alerts/page.tsx": "4b1fda0ea99c813d453224b5938dde915e1021f91db98c30dd7ee522261ace22",
+    "apps/web/components/alerts/incident-event-history.tsx": "4bad28b07e8fe7209d2e4ddf82c01f3b4376f307dee8da6e0ce9af4c14b753f8",
+    "apps/web/components/dashboard/hub-dashboard.tsx": "27d3d6d8dc3eceda0513c43f48fe7bae5f73727a2b6d7e1086bfa9825b8c4397"
+  },
+  "passed": false
+}

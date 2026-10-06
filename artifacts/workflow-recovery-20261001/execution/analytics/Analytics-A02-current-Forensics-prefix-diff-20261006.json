@@ -1,0 +1,1574 @@
+{
+  "at": "2026-10-05T20:21:05.863Z",
+  "originalSHA256": "31f57ce76e5d06d45fa8ba61f1c748ba74cbd4d2167d8554fee79377c9807c6d",
+  "currentSHA256": "0368c2421ed0fc4760b1722b89aa43230e07200f37dce9958a75bf15aa427b01",
+  "rows": {
+    "forensics_searches": [
+      {
+        "search_id": "26ad8a14-46c4-43b1-aafe-b17999870a01",
+        "tenant_id": "f06-8c48a3cf",
+        "status": "done",
+        "request_id": null,
+        "source_json": {
+          "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+          "type": "recording",
+          "siteId": "owned-site",
+          "cameraId": "owned-camera",
+          "recordingId": "owned-recording",
+          "recordingInterval": {
+            "to": "2026-10-02T00:00:16.470Z",
+            "from": "2026-10-02T00:00:00.000Z",
+            "basis": "recordings_owner"
+          }
+        },
+        "requested_by_json": null,
+        "errors_json": [],
+        "created_at": "2026-10-05T11:37:57.178Z",
+        "updated_at": "2026-10-05T18:49:26.520Z",
+        "completed_at": "2026-10-05T18:49:26.520Z",
+        "created_row_at": "2026-10-05T18:49:26.443Z",
+        "updated_row_at": "2026-10-05T20:10:46.701Z",
+        "predecessor_search_id": null
+      },
+      {
+        "search_id": "26ad8a14-46c4-43b1-aafe-b17999870a02",
+        "tenant_id": "f06-8c48a3cf",
+        "status": "done",
+        "request_id": null,
+        "source_json": {
+          "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+          "type": "recording",
+          "siteId": "owned-site",
+          "cameraId": "owned-camera",
+          "recordingId": "owned-recording",
+          "recordingInterval": {
+            "to": "2026-10-02T00:00:16.470Z",
+            "from": "2026-10-02T00:00:00.000Z",
+            "basis": "recordings_owner"
+          }
+        },
+        "requested_by_json": null,
+        "errors_json": [],
+        "created_at": "2026-10-05T11:37:57.178Z",
+        "updated_at": "2026-10-05T18:49:26.667Z",
+        "completed_at": "2026-10-05T18:49:26.667Z",
+        "created_row_at": "2026-10-05T18:49:26.628Z",
+        "updated_row_at": "2026-10-05T20:10:46.840Z",
+        "predecessor_search_id": null
+      },
+      {
+        "search_id": "26ad8a14-46c4-43b1-aafe-b17999870a03",
+        "tenant_id": "f06-8c48a3cf",
+        "status": "error",
+        "request_id": null,
+        "source_json": {
+          "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+          "type": "recording",
+          "siteId": "owned-site",
+          "cameraId": "owned-camera",
+          "recordingId": "owned-recording",
+          "recordingInterval": {
+            "to": "2026-10-02T00:00:16.470Z",
+            "from": "2026-10-02T00:00:00.000Z",
+            "basis": "recordings_owner"
+          }
+        },
+        "requested_by_json": null,
+        "errors_json": [
+          {
+            "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+            "message": "Controlled local failure",
+            "personId": "analytics-golden-26ad8a14-forensics-person",
+            "errorDetail": {
+              "source": "callback",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+              "eventId": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+              "message": "Controlled local failure",
+              "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a03"
+            }
+          }
+        ],
+        "created_at": "2026-10-05T11:37:57.178Z",
+        "updated_at": "2026-10-05T18:49:26.749Z",
+        "completed_at": "2026-10-05T18:49:26.749Z",
+        "created_row_at": "2026-10-05T18:49:26.714Z",
+        "updated_row_at": "2026-10-05T20:10:46.937Z",
+        "predecessor_search_id": null
+      }
+    ],
+    "forensics_search_tasks": [
+      {
+        "task_id": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+        "search_id": "26ad8a14-46c4-43b1-aafe-b17999870a01",
+        "tenant_id": "f06-8c48a3cf",
+        "person_id": "analytics-golden-26ad8a14-forensics-person",
+        "status": "done",
+        "processor_job_id": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b01",
+        "submitted_at": "2026-10-05T11:37:57.178Z",
+        "updated_at": "2026-10-05T18:49:26.520Z",
+        "completed_at": "2026-10-05T18:49:26.520Z",
+        "task_json": {
+          "status": "done",
+          "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+          "results": [
+            {
+              "id": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+              "siteId": "owned-site",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+              "cameraId": "owned-camera",
+              "faceRefs": [],
+              "frameUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+              "personId": "analytics-golden-26ad8a14-forensics-person",
+              "capturedAt": "2026-10-02T00:00:05.000Z",
+              "confidence": 0.9,
+              "personName": "Controlled Analytics person",
+              "readStatus": "done",
+              "evidenceRefs": [
+                {
+                  "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+                  "kind": "frame",
+                  "label": "Controlled Analytics person frame",
+                  "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                  "personId": "analytics-golden-26ad8a14-forensics-person",
+                  "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                  "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                  "capturedAt": "2026-10-02T00:00:05.000Z",
+                  "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:frame"
+                },
+                {
+                  "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                  "kind": "recording",
+                  "label": "Controlled Analytics person recording",
+                  "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                  "personId": "analytics-golden-26ad8a14-forensics-person",
+                  "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                  "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                  "capturedAt": "2026-10-02T00:00:05.000Z",
+                  "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:recording"
+                },
+                {
+                  "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                  "kind": "sourceSnapshot",
+                  "label": "source snapshot",
+                  "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                  "personId": "analytics-golden-26ad8a14-forensics-person",
+                  "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                  "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                  "capturedAt": "2026-10-05T18:49:26.497Z",
+                  "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:source-snapshot",
+                  "snapshotUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4"
+                },
+                {
+                  "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+                  "kind": "frame",
+                  "label": "Controlled Analytics person frame",
+                  "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                  "personId": "analytics-golden-26ad8a14-forensics-person",
+                  "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                  "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                  "capturedAt": "2026-10-02T00:00:05.000Z",
+                  "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result:frame"
+                },
+                {
+                  "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                  "kind": "recording",
+                  "label": "Controlled Analytics person recording",
+                  "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                  "personId": "analytics-golden-26ad8a14-forensics-person",
+                  "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                  "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                  "capturedAt": "2026-10-02T00:00:05.000Z",
+                  "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result:recording"
+                }
+              ],
+              "recordingUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+              "sourceSnapshot": {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                "siteId": "owned-site",
+                "cameraId": "owned-camera",
+                "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                "capturedAt": "2026-10-05T18:49:26.497Z",
+                "sourceType": "recording",
+                "recordingId": "owned-recording"
+              },
+              "callbackEventId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605"
+            }
+          ],
+          "summary": {
+            "doneCount": 1,
+            "taskCount": 1,
+            "errorCount": 0,
+            "queuedCount": 0,
+            "resultCount": 1,
+            "faceRefCount": 0,
+            "runningCount": 0,
+            "callbackCount": 1,
+            "evidenceCount": 5,
+            "partialTaskCount": 0,
+            "hasPartialFailure": false,
+            "hasPartialSuccess": false
+          },
+          "faceRefs": [],
+          "personId": "analytics-golden-26ad8a14-forensics-person",
+          "updatedAt": "2026-10-05T18:49:26.520Z",
+          "acceptedAt": "2026-10-05T11:37:57.178Z",
+          "personName": "Controlled Analytics person",
+          "readStatus": "done",
+          "completedAt": "2026-10-05T18:49:26.520Z",
+          "submittedAt": "2026-10-05T11:37:57.178Z",
+          "evidenceRefs": [
+            {
+              "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+              "kind": "frame",
+              "label": "Controlled Analytics person frame",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+              "personId": "analytics-golden-26ad8a14-forensics-person",
+              "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+              "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+              "capturedAt": "2026-10-02T00:00:05.000Z",
+              "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:frame"
+            },
+            {
+              "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+              "kind": "recording",
+              "label": "Controlled Analytics person recording",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+              "personId": "analytics-golden-26ad8a14-forensics-person",
+              "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+              "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+              "capturedAt": "2026-10-02T00:00:05.000Z",
+              "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:recording"
+            },
+            {
+              "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+              "kind": "sourceSnapshot",
+              "label": "source snapshot",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+              "personId": "analytics-golden-26ad8a14-forensics-person",
+              "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+              "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+              "capturedAt": "2026-10-05T18:49:26.497Z",
+              "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:source-snapshot",
+              "snapshotUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4"
+            },
+            {
+              "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+              "kind": "frame",
+              "label": "Controlled Analytics person frame",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+              "personId": "analytics-golden-26ad8a14-forensics-person",
+              "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+              "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+              "capturedAt": "2026-10-02T00:00:05.000Z",
+              "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result:frame"
+            },
+            {
+              "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+              "kind": "recording",
+              "label": "Controlled Analytics person recording",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+              "personId": "analytics-golden-26ad8a14-forensics-person",
+              "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+              "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+              "capturedAt": "2026-10-02T00:00:05.000Z",
+              "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result:recording"
+            }
+          ],
+          "publicStatus": {
+            "status": "done",
+            "taskCount": 1,
+            "resultCount": 1,
+            "faceRefCount": 0,
+            "callbackCount": 1,
+            "evidenceCount": 5,
+            "truthfulStatus": "done",
+            "hasPartialFailure": false,
+            "hasPartialSuccess": false
+          },
+          "internalStatus": "completed",
+          "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b01",
+          "sourceSnapshot": {
+            "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+            "siteId": "owned-site",
+            "cameraId": "owned-camera",
+            "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+            "capturedAt": "2026-10-05T18:49:26.497Z",
+            "sourceType": "recording",
+            "recordingId": "owned-recording"
+          },
+          "callbackHistory": {
+            "items": [
+              {
+                "status": "done",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                "eventId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                "outcome": "accepted",
+                "dedupeKey": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                "receivedAt": "2026-10-05T18:49:26.497Z",
+                "processedAt": "2026-10-05T18:49:26.512Z",
+                "resultCount": 1,
+                "faceRefCount": 0,
+                "evidenceCount": 3,
+                "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b01",
+                "sourceSnapshot": {
+                  "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                  "siteId": "owned-site",
+                  "cameraId": "owned-camera",
+                  "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                  "capturedAt": "2026-10-05T18:49:26.497Z",
+                  "sourceType": "recording",
+                  "recordingId": "owned-recording"
+                },
+                "rawPayloadSnapshot": {
+                  "job_id": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b01",
+                  "status": "done",
+                  "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                  "results": [
+                    {
+                      "id": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                      "siteId": "owned-site",
+                      "cameraId": "owned-camera",
+                      "frameUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+                      "personId": "analytics-golden-26ad8a14-forensics-person",
+                      "capturedAt": "2026-10-02T00:00:05.000Z",
+                      "confidence": 0.9,
+                      "recordingId": "owned-recording",
+                      "recordingUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4"
+                    }
+                  ],
+                  "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a01"
+                }
+              }
+            ],
+            "total": 1,
+            "latestStatus": "done",
+            "latestEventId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+            "latestReceivedAt": "2026-10-05T18:49:26.497Z",
+            "hasPartialFailure": false,
+            "hasPartialSuccess": false
+          }
+        },
+        "created_at": "2026-10-05T18:49:26.443Z",
+        "updated_row_at": "2026-10-05T20:10:46.701Z"
+      },
+      {
+        "task_id": "26ad8a14-46c4-43b1-aafe-b17999870b02",
+        "search_id": "26ad8a14-46c4-43b1-aafe-b17999870a02",
+        "tenant_id": "f06-8c48a3cf",
+        "person_id": "analytics-golden-26ad8a14-forensics-person",
+        "status": "done",
+        "processor_job_id": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b02",
+        "submitted_at": "2026-10-05T11:37:57.178Z",
+        "updated_at": "2026-10-05T18:49:26.667Z",
+        "completed_at": "2026-10-05T18:49:26.667Z",
+        "task_json": {
+          "status": "done",
+          "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b02",
+          "results": [],
+          "summary": {
+            "doneCount": 1,
+            "taskCount": 1,
+            "errorCount": 0,
+            "queuedCount": 0,
+            "resultCount": 0,
+            "faceRefCount": 0,
+            "runningCount": 0,
+            "callbackCount": 1,
+            "evidenceCount": 0,
+            "partialTaskCount": 0,
+            "hasPartialFailure": false,
+            "hasPartialSuccess": false
+          },
+          "faceRefs": [],
+          "personId": "analytics-golden-26ad8a14-forensics-person",
+          "updatedAt": "2026-10-05T18:49:26.667Z",
+          "acceptedAt": "2026-10-05T11:37:57.178Z",
+          "personName": "Controlled Analytics person",
+          "readStatus": "done",
+          "completedAt": "2026-10-05T18:49:26.667Z",
+          "submittedAt": "2026-10-05T11:37:57.178Z",
+          "evidenceRefs": [],
+          "publicStatus": {
+            "status": "done",
+            "taskCount": 1,
+            "resultCount": 0,
+            "faceRefCount": 0,
+            "callbackCount": 1,
+            "evidenceCount": 0,
+            "truthfulStatus": "done",
+            "hasPartialFailure": false,
+            "hasPartialSuccess": false
+          },
+          "internalStatus": "completed",
+          "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b02",
+          "callbackHistory": {
+            "items": [
+              {
+                "status": "done",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b02",
+                "eventId": "5f54fb2f3f636dd43d47fa084459346eacc0fe861db4e6dcb0dffdc5c30748f5",
+                "outcome": "accepted",
+                "dedupeKey": "5f54fb2f3f636dd43d47fa084459346eacc0fe861db4e6dcb0dffdc5c30748f5",
+                "receivedAt": "2026-10-05T18:49:26.648Z",
+                "processedAt": "2026-10-05T18:49:26.659Z",
+                "resultCount": 0,
+                "faceRefCount": 0,
+                "evidenceCount": 0,
+                "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b02",
+                "sourceSnapshot": {
+                  "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                  "siteId": "owned-site",
+                  "cameraId": "owned-camera",
+                  "sourceId": "5f54fb2f3f636dd43d47fa084459346eacc0fe861db4e6dcb0dffdc5c30748f5",
+                  "capturedAt": "2026-10-05T18:49:26.648Z",
+                  "sourceType": "recording",
+                  "recordingId": "owned-recording"
+                },
+                "rawPayloadSnapshot": {
+                  "job_id": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b02",
+                  "status": "done",
+                  "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b02",
+                  "results": [],
+                  "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a02"
+                }
+              }
+            ],
+            "total": 1,
+            "latestStatus": "done",
+            "latestEventId": "5f54fb2f3f636dd43d47fa084459346eacc0fe861db4e6dcb0dffdc5c30748f5",
+            "latestReceivedAt": "2026-10-05T18:49:26.648Z",
+            "hasPartialFailure": false,
+            "hasPartialSuccess": false
+          }
+        },
+        "created_at": "2026-10-05T18:49:26.628Z",
+        "updated_row_at": "2026-10-05T20:10:46.840Z"
+      },
+      {
+        "task_id": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+        "search_id": "26ad8a14-46c4-43b1-aafe-b17999870a03",
+        "tenant_id": "f06-8c48a3cf",
+        "person_id": "analytics-golden-26ad8a14-forensics-person",
+        "status": "error",
+        "processor_job_id": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b03",
+        "submitted_at": "2026-10-05T11:37:57.178Z",
+        "updated_at": "2026-10-05T18:49:26.749Z",
+        "completed_at": "2026-10-05T18:49:26.749Z",
+        "task_json": {
+          "error": "Controlled local failure",
+          "status": "error",
+          "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+          "results": [],
+          "summary": {
+            "doneCount": 0,
+            "taskCount": 1,
+            "errorCount": 1,
+            "queuedCount": 0,
+            "resultCount": 0,
+            "faceRefCount": 0,
+            "runningCount": 0,
+            "callbackCount": 1,
+            "evidenceCount": 0,
+            "partialTaskCount": 0,
+            "hasPartialFailure": false,
+            "hasPartialSuccess": false
+          },
+          "faceRefs": [],
+          "personId": "analytics-golden-26ad8a14-forensics-person",
+          "updatedAt": "2026-10-05T18:49:26.749Z",
+          "acceptedAt": "2026-10-05T11:37:57.178Z",
+          "personName": "Controlled Analytics person",
+          "readStatus": "error",
+          "completedAt": "2026-10-05T18:49:26.749Z",
+          "errorDetail": {
+            "source": "callback",
+            "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+            "eventId": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+            "message": "Controlled local failure",
+            "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a03"
+          },
+          "submittedAt": "2026-10-05T11:37:57.178Z",
+          "evidenceRefs": [],
+          "publicStatus": {
+            "status": "error",
+            "taskCount": 1,
+            "resultCount": 0,
+            "faceRefCount": 0,
+            "callbackCount": 1,
+            "evidenceCount": 0,
+            "truthfulStatus": "error",
+            "hasPartialFailure": false,
+            "hasPartialSuccess": false
+          },
+          "internalStatus": "failed",
+          "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b03",
+          "callbackHistory": {
+            "items": [
+              {
+                "status": "error",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+                "eventId": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+                "outcome": "accepted",
+                "dedupeKey": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+                "taskError": {
+                  "source": "callback",
+                  "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+                  "eventId": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+                  "message": "Controlled local failure",
+                  "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a03"
+                },
+                "receivedAt": "2026-10-05T18:49:26.733Z",
+                "processedAt": "2026-10-05T18:49:26.743Z",
+                "resultCount": 0,
+                "errorMessage": "Controlled local failure",
+                "faceRefCount": 0,
+                "evidenceCount": 0,
+                "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b03",
+                "sourceSnapshot": {
+                  "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                  "siteId": "owned-site",
+                  "cameraId": "owned-camera",
+                  "sourceId": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+                  "capturedAt": "2026-10-05T18:49:26.733Z",
+                  "sourceType": "recording",
+                  "recordingId": "owned-recording"
+                },
+                "rawPayloadSnapshot": {
+                  "error": "Controlled local failure",
+                  "job_id": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b03",
+                  "status": "error",
+                  "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+                  "results": [],
+                  "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a03"
+                }
+              }
+            ],
+            "total": 1,
+            "latestStatus": "error",
+            "latestEventId": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+            "latestReceivedAt": "2026-10-05T18:49:26.733Z",
+            "hasPartialFailure": true,
+            "hasPartialSuccess": false
+          }
+        },
+        "created_at": "2026-10-05T18:49:26.714Z",
+        "updated_row_at": "2026-10-05T20:10:46.937Z"
+      }
+    ],
+    "forensics_results": [
+      {
+        "result_row_id": "3a8e0a13-140c-46d8-814a-d09b586b6cfd",
+        "search_id": "26ad8a14-46c4-43b1-aafe-b17999870a01",
+        "task_id": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+        "tenant_id": "f06-8c48a3cf",
+        "person_id": "analytics-golden-26ad8a14-forensics-person",
+        "sort_index": 0,
+        "result_id": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+        "captured_at_text": "2026-10-02T00:00:05.000Z",
+        "camera_id": "owned-camera",
+        "callback_event_id": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+        "result_payload_json": {
+          "id": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+          "siteId": "owned-site",
+          "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+          "cameraId": "owned-camera",
+          "faceRefs": [],
+          "frameUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+          "personId": "analytics-golden-26ad8a14-forensics-person",
+          "capturedAt": "2026-10-02T00:00:05.000Z",
+          "confidence": 0.9,
+          "personName": "Controlled Analytics person",
+          "readStatus": "done",
+          "evidenceRefs": [
+            {
+              "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+              "kind": "frame",
+              "label": "Controlled Analytics person frame",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+              "personId": "analytics-golden-26ad8a14-forensics-person",
+              "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+              "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+              "capturedAt": "2026-10-02T00:00:05.000Z",
+              "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:frame"
+            },
+            {
+              "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+              "kind": "recording",
+              "label": "Controlled Analytics person recording",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+              "personId": "analytics-golden-26ad8a14-forensics-person",
+              "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+              "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+              "capturedAt": "2026-10-02T00:00:05.000Z",
+              "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:recording"
+            },
+            {
+              "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+              "kind": "sourceSnapshot",
+              "label": "source snapshot",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+              "personId": "analytics-golden-26ad8a14-forensics-person",
+              "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+              "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+              "capturedAt": "2026-10-05T18:49:26.497Z",
+              "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:source-snapshot",
+              "snapshotUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4"
+            },
+            {
+              "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+              "kind": "frame",
+              "label": "Controlled Analytics person frame",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+              "personId": "analytics-golden-26ad8a14-forensics-person",
+              "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+              "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+              "capturedAt": "2026-10-02T00:00:05.000Z",
+              "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result:frame"
+            },
+            {
+              "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+              "kind": "recording",
+              "label": "Controlled Analytics person recording",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+              "personId": "analytics-golden-26ad8a14-forensics-person",
+              "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+              "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+              "capturedAt": "2026-10-02T00:00:05.000Z",
+              "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result:recording"
+            }
+          ],
+          "recordingUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+          "sourceSnapshot": {
+            "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+            "siteId": "owned-site",
+            "cameraId": "owned-camera",
+            "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+            "capturedAt": "2026-10-05T18:49:26.497Z",
+            "sourceType": "recording",
+            "recordingId": "owned-recording"
+          },
+          "callbackEventId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605"
+        },
+        "created_at": "2026-10-05T20:10:46.701Z",
+        "updated_at": "2026-10-05T20:10:46.701Z"
+      }
+    ]
+  },
+  "diffs": [
+    {
+      "table": "forensics_searches",
+      "row": 0,
+      "key": "updated_row_at",
+      "before": "2026-10-05T18:49:26.512Z",
+      "after": "2026-10-05T20:10:46.701Z"
+    },
+    {
+      "table": "forensics_searches",
+      "row": 1,
+      "key": "updated_row_at",
+      "before": "2026-10-05T18:49:26.659Z",
+      "after": "2026-10-05T20:10:46.840Z"
+    },
+    {
+      "table": "forensics_searches",
+      "row": 2,
+      "key": "updated_row_at",
+      "before": "2026-10-05T18:49:26.743Z",
+      "after": "2026-10-05T20:10:46.937Z"
+    },
+    {
+      "table": "forensics_search_tasks",
+      "row": 0,
+      "key": "task_json",
+      "before": {
+        "status": "done",
+        "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+        "results": [
+          {
+            "id": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+            "siteId": "owned-site",
+            "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+            "cameraId": "owned-camera",
+            "faceRefs": [],
+            "frameUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+            "personId": "analytics-golden-26ad8a14-forensics-person",
+            "capturedAt": "2026-10-02T00:00:05.000Z",
+            "confidence": 0.9,
+            "personName": "Controlled Analytics person",
+            "readStatus": "done",
+            "evidenceRefs": [
+              {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+                "kind": "frame",
+                "label": "Controlled Analytics person frame",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                "personId": "analytics-golden-26ad8a14-forensics-person",
+                "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                "capturedAt": "2026-10-02T00:00:05.000Z",
+                "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:frame"
+              },
+              {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                "kind": "recording",
+                "label": "Controlled Analytics person recording",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                "personId": "analytics-golden-26ad8a14-forensics-person",
+                "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                "capturedAt": "2026-10-02T00:00:05.000Z",
+                "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:recording"
+              },
+              {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                "kind": "sourceSnapshot",
+                "label": "source snapshot",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                "personId": "analytics-golden-26ad8a14-forensics-person",
+                "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                "capturedAt": "2026-10-05T18:49:26.497Z",
+                "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:source-snapshot",
+                "snapshotUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4"
+              },
+              {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+                "kind": "frame",
+                "label": "Controlled Analytics person frame",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                "personId": "analytics-golden-26ad8a14-forensics-person",
+                "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                "capturedAt": "2026-10-02T00:00:05.000Z",
+                "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result:frame"
+              },
+              {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                "kind": "recording",
+                "label": "Controlled Analytics person recording",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                "personId": "analytics-golden-26ad8a14-forensics-person",
+                "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                "capturedAt": "2026-10-02T00:00:05.000Z",
+                "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result:recording"
+              }
+            ],
+            "recordingUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+            "sourceSnapshot": {
+              "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+              "siteId": "owned-site",
+              "cameraId": "owned-camera",
+              "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+              "capturedAt": "2026-10-05T18:49:26.497Z",
+              "sourceType": "recording",
+              "recordingId": "owned-recording"
+            },
+            "callbackEventId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605"
+          }
+        ],
+        "summary": {
+          "doneCount": 1,
+          "taskCount": 1,
+          "errorCount": 0,
+          "queuedCount": 0,
+          "resultCount": 1,
+          "faceRefCount": 0,
+          "runningCount": 0,
+          "callbackCount": 1,
+          "evidenceCount": 5,
+          "partialTaskCount": 0,
+          "hasPartialFailure": false,
+          "hasPartialSuccess": false
+        },
+        "faceRefs": [],
+        "personId": "analytics-golden-26ad8a14-forensics-person",
+        "updatedAt": "2026-10-05T18:49:26.520Z",
+        "acceptedAt": "2026-10-05T11:37:57.178Z",
+        "personName": "Controlled Analytics person",
+        "readStatus": "done",
+        "completedAt": "2026-10-05T18:49:26.520Z",
+        "submittedAt": "2026-10-05T11:37:57.178Z",
+        "evidenceRefs": [
+          {
+            "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+            "kind": "frame",
+            "label": "Controlled Analytics person frame",
+            "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+            "personId": "analytics-golden-26ad8a14-forensics-person",
+            "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+            "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+            "capturedAt": "2026-10-02T00:00:05.000Z",
+            "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:frame"
+          },
+          {
+            "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+            "kind": "recording",
+            "label": "Controlled Analytics person recording",
+            "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+            "personId": "analytics-golden-26ad8a14-forensics-person",
+            "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+            "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+            "capturedAt": "2026-10-02T00:00:05.000Z",
+            "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:recording"
+          },
+          {
+            "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+            "kind": "sourceSnapshot",
+            "label": "source snapshot",
+            "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+            "personId": "analytics-golden-26ad8a14-forensics-person",
+            "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+            "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+            "capturedAt": "2026-10-05T18:49:26.497Z",
+            "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:source-snapshot",
+            "snapshotUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4"
+          },
+          {
+            "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+            "kind": "frame",
+            "label": "Controlled Analytics person frame",
+            "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+            "personId": "analytics-golden-26ad8a14-forensics-person",
+            "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+            "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+            "capturedAt": "2026-10-02T00:00:05.000Z",
+            "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result:frame"
+          },
+          {
+            "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+            "kind": "recording",
+            "label": "Controlled Analytics person recording",
+            "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+            "personId": "analytics-golden-26ad8a14-forensics-person",
+            "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+            "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+            "capturedAt": "2026-10-02T00:00:05.000Z",
+            "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result:recording"
+          }
+        ],
+        "publicStatus": {
+          "status": "done",
+          "taskCount": 1,
+          "resultCount": 1,
+          "faceRefCount": 0,
+          "callbackCount": 1,
+          "evidenceCount": 5,
+          "truthfulStatus": "done",
+          "hasPartialFailure": false,
+          "hasPartialSuccess": false
+        },
+        "internalStatus": "completed",
+        "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b01",
+        "sourceSnapshot": {
+          "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+          "siteId": "owned-site",
+          "cameraId": "owned-camera",
+          "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+          "capturedAt": "2026-10-05T18:49:26.497Z",
+          "sourceType": "recording",
+          "recordingId": "owned-recording"
+        },
+        "callbackHistory": {
+          "items": [
+            {
+              "status": "done",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+              "eventId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+              "outcome": "accepted",
+              "dedupeKey": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+              "receivedAt": "2026-10-05T18:49:26.497Z",
+              "processedAt": "2026-10-05T18:49:26.520Z",
+              "resultCount": 1,
+              "faceRefCount": 0,
+              "evidenceCount": 3,
+              "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b01",
+              "sourceSnapshot": {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                "siteId": "owned-site",
+                "cameraId": "owned-camera",
+                "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                "capturedAt": "2026-10-05T18:49:26.497Z",
+                "sourceType": "recording",
+                "recordingId": "owned-recording"
+              },
+              "rawPayloadSnapshot": {
+                "job_id": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b01",
+                "status": "done",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                "results": [
+                  {
+                    "id": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                    "siteId": "owned-site",
+                    "cameraId": "owned-camera",
+                    "frameUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+                    "personId": "analytics-golden-26ad8a14-forensics-person",
+                    "capturedAt": "2026-10-02T00:00:05.000Z",
+                    "confidence": 0.9,
+                    "recordingId": "owned-recording",
+                    "recordingUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4"
+                  }
+                ],
+                "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a01"
+              }
+            }
+          ],
+          "total": 1,
+          "latestStatus": "done",
+          "latestEventId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+          "latestReceivedAt": "2026-10-05T18:49:26.497Z",
+          "hasPartialFailure": false,
+          "hasPartialSuccess": false
+        }
+      },
+      "after": {
+        "status": "done",
+        "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+        "results": [
+          {
+            "id": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+            "siteId": "owned-site",
+            "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+            "cameraId": "owned-camera",
+            "faceRefs": [],
+            "frameUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+            "personId": "analytics-golden-26ad8a14-forensics-person",
+            "capturedAt": "2026-10-02T00:00:05.000Z",
+            "confidence": 0.9,
+            "personName": "Controlled Analytics person",
+            "readStatus": "done",
+            "evidenceRefs": [
+              {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+                "kind": "frame",
+                "label": "Controlled Analytics person frame",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                "personId": "analytics-golden-26ad8a14-forensics-person",
+                "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                "capturedAt": "2026-10-02T00:00:05.000Z",
+                "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:frame"
+              },
+              {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                "kind": "recording",
+                "label": "Controlled Analytics person recording",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                "personId": "analytics-golden-26ad8a14-forensics-person",
+                "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                "capturedAt": "2026-10-02T00:00:05.000Z",
+                "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:recording"
+              },
+              {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                "kind": "sourceSnapshot",
+                "label": "source snapshot",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                "personId": "analytics-golden-26ad8a14-forensics-person",
+                "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                "capturedAt": "2026-10-05T18:49:26.497Z",
+                "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:source-snapshot",
+                "snapshotUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4"
+              },
+              {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+                "kind": "frame",
+                "label": "Controlled Analytics person frame",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                "personId": "analytics-golden-26ad8a14-forensics-person",
+                "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                "capturedAt": "2026-10-02T00:00:05.000Z",
+                "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result:frame"
+              },
+              {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                "kind": "recording",
+                "label": "Controlled Analytics person recording",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                "personId": "analytics-golden-26ad8a14-forensics-person",
+                "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                "capturedAt": "2026-10-02T00:00:05.000Z",
+                "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result:recording"
+              }
+            ],
+            "recordingUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+            "sourceSnapshot": {
+              "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+              "siteId": "owned-site",
+              "cameraId": "owned-camera",
+              "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+              "capturedAt": "2026-10-05T18:49:26.497Z",
+              "sourceType": "recording",
+              "recordingId": "owned-recording"
+            },
+            "callbackEventId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605"
+          }
+        ],
+        "summary": {
+          "doneCount": 1,
+          "taskCount": 1,
+          "errorCount": 0,
+          "queuedCount": 0,
+          "resultCount": 1,
+          "faceRefCount": 0,
+          "runningCount": 0,
+          "callbackCount": 1,
+          "evidenceCount": 5,
+          "partialTaskCount": 0,
+          "hasPartialFailure": false,
+          "hasPartialSuccess": false
+        },
+        "faceRefs": [],
+        "personId": "analytics-golden-26ad8a14-forensics-person",
+        "updatedAt": "2026-10-05T18:49:26.520Z",
+        "acceptedAt": "2026-10-05T11:37:57.178Z",
+        "personName": "Controlled Analytics person",
+        "readStatus": "done",
+        "completedAt": "2026-10-05T18:49:26.520Z",
+        "submittedAt": "2026-10-05T11:37:57.178Z",
+        "evidenceRefs": [
+          {
+            "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+            "kind": "frame",
+            "label": "Controlled Analytics person frame",
+            "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+            "personId": "analytics-golden-26ad8a14-forensics-person",
+            "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+            "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+            "capturedAt": "2026-10-02T00:00:05.000Z",
+            "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:frame"
+          },
+          {
+            "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+            "kind": "recording",
+            "label": "Controlled Analytics person recording",
+            "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+            "personId": "analytics-golden-26ad8a14-forensics-person",
+            "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+            "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+            "capturedAt": "2026-10-02T00:00:05.000Z",
+            "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:recording"
+          },
+          {
+            "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+            "kind": "sourceSnapshot",
+            "label": "source snapshot",
+            "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+            "personId": "analytics-golden-26ad8a14-forensics-person",
+            "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+            "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+            "capturedAt": "2026-10-05T18:49:26.497Z",
+            "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:source-snapshot",
+            "snapshotUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4"
+          },
+          {
+            "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+            "kind": "frame",
+            "label": "Controlled Analytics person frame",
+            "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+            "personId": "analytics-golden-26ad8a14-forensics-person",
+            "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+            "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+            "capturedAt": "2026-10-02T00:00:05.000Z",
+            "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result:frame"
+          },
+          {
+            "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+            "kind": "recording",
+            "label": "Controlled Analytics person recording",
+            "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+            "personId": "analytics-golden-26ad8a14-forensics-person",
+            "resultId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+            "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+            "capturedAt": "2026-10-02T00:00:05.000Z",
+            "evidenceId": "26ad8a14-46c4-43b1-aafe-b17999870b01:result:recording"
+          }
+        ],
+        "publicStatus": {
+          "status": "done",
+          "taskCount": 1,
+          "resultCount": 1,
+          "faceRefCount": 0,
+          "callbackCount": 1,
+          "evidenceCount": 5,
+          "truthfulStatus": "done",
+          "hasPartialFailure": false,
+          "hasPartialSuccess": false
+        },
+        "internalStatus": "completed",
+        "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b01",
+        "sourceSnapshot": {
+          "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+          "siteId": "owned-site",
+          "cameraId": "owned-camera",
+          "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+          "capturedAt": "2026-10-05T18:49:26.497Z",
+          "sourceType": "recording",
+          "recordingId": "owned-recording"
+        },
+        "callbackHistory": {
+          "items": [
+            {
+              "status": "done",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+              "eventId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+              "outcome": "accepted",
+              "dedupeKey": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+              "receivedAt": "2026-10-05T18:49:26.497Z",
+              "processedAt": "2026-10-05T18:49:26.512Z",
+              "resultCount": 1,
+              "faceRefCount": 0,
+              "evidenceCount": 3,
+              "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b01",
+              "sourceSnapshot": {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                "siteId": "owned-site",
+                "cameraId": "owned-camera",
+                "sourceId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+                "capturedAt": "2026-10-05T18:49:26.497Z",
+                "sourceType": "recording",
+                "recordingId": "owned-recording"
+              },
+              "rawPayloadSnapshot": {
+                "job_id": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b01",
+                "status": "done",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+                "results": [
+                  {
+                    "id": "26ad8a14-46c4-43b1-aafe-b17999870b01:result",
+                    "siteId": "owned-site",
+                    "cameraId": "owned-camera",
+                    "frameUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/forensics/frame.jpg",
+                    "personId": "analytics-golden-26ad8a14-forensics-person",
+                    "capturedAt": "2026-10-02T00:00:05.000Z",
+                    "confidence": 0.9,
+                    "recordingId": "owned-recording",
+                    "recordingUrl": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4"
+                  }
+                ],
+                "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a01"
+              }
+            }
+          ],
+          "total": 1,
+          "latestStatus": "done",
+          "latestEventId": "a1ca6c15c118a8bcd489dd7a81b8888f59bb72217d10de930dce082b0ead6605",
+          "latestReceivedAt": "2026-10-05T18:49:26.497Z",
+          "hasPartialFailure": false,
+          "hasPartialSuccess": false
+        }
+      }
+    },
+    {
+      "table": "forensics_search_tasks",
+      "row": 0,
+      "key": "updated_row_at",
+      "before": "2026-10-05T18:49:26.512Z",
+      "after": "2026-10-05T20:10:46.701Z"
+    },
+    {
+      "table": "forensics_search_tasks",
+      "row": 1,
+      "key": "task_json",
+      "before": {
+        "status": "done",
+        "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b02",
+        "results": [],
+        "summary": {
+          "doneCount": 1,
+          "taskCount": 1,
+          "errorCount": 0,
+          "queuedCount": 0,
+          "resultCount": 0,
+          "faceRefCount": 0,
+          "runningCount": 0,
+          "callbackCount": 1,
+          "evidenceCount": 0,
+          "partialTaskCount": 0,
+          "hasPartialFailure": false,
+          "hasPartialSuccess": false
+        },
+        "faceRefs": [],
+        "personId": "analytics-golden-26ad8a14-forensics-person",
+        "updatedAt": "2026-10-05T18:49:26.667Z",
+        "acceptedAt": "2026-10-05T11:37:57.178Z",
+        "personName": "Controlled Analytics person",
+        "readStatus": "done",
+        "completedAt": "2026-10-05T18:49:26.667Z",
+        "submittedAt": "2026-10-05T11:37:57.178Z",
+        "evidenceRefs": [],
+        "publicStatus": {
+          "status": "done",
+          "taskCount": 1,
+          "resultCount": 0,
+          "faceRefCount": 0,
+          "callbackCount": 1,
+          "evidenceCount": 0,
+          "truthfulStatus": "done",
+          "hasPartialFailure": false,
+          "hasPartialSuccess": false
+        },
+        "internalStatus": "completed",
+        "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b02",
+        "callbackHistory": {
+          "items": [
+            {
+              "status": "done",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b02",
+              "eventId": "5f54fb2f3f636dd43d47fa084459346eacc0fe861db4e6dcb0dffdc5c30748f5",
+              "outcome": "accepted",
+              "dedupeKey": "5f54fb2f3f636dd43d47fa084459346eacc0fe861db4e6dcb0dffdc5c30748f5",
+              "receivedAt": "2026-10-05T18:49:26.648Z",
+              "processedAt": "2026-10-05T18:49:26.667Z",
+              "resultCount": 0,
+              "faceRefCount": 0,
+              "evidenceCount": 0,
+              "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b02",
+              "sourceSnapshot": {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                "siteId": "owned-site",
+                "cameraId": "owned-camera",
+                "sourceId": "5f54fb2f3f636dd43d47fa084459346eacc0fe861db4e6dcb0dffdc5c30748f5",
+                "capturedAt": "2026-10-05T18:49:26.648Z",
+                "sourceType": "recording",
+                "recordingId": "owned-recording"
+              },
+              "rawPayloadSnapshot": {
+                "job_id": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b02",
+                "status": "done",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b02",
+                "results": [],
+                "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a02"
+              }
+            }
+          ],
+          "total": 1,
+          "latestStatus": "done",
+          "latestEventId": "5f54fb2f3f636dd43d47fa084459346eacc0fe861db4e6dcb0dffdc5c30748f5",
+          "latestReceivedAt": "2026-10-05T18:49:26.648Z",
+          "hasPartialFailure": false,
+          "hasPartialSuccess": false
+        }
+      },
+      "after": {
+        "status": "done",
+        "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b02",
+        "results": [],
+        "summary": {
+          "doneCount": 1,
+          "taskCount": 1,
+          "errorCount": 0,
+          "queuedCount": 0,
+          "resultCount": 0,
+          "faceRefCount": 0,
+          "runningCount": 0,
+          "callbackCount": 1,
+          "evidenceCount": 0,
+          "partialTaskCount": 0,
+          "hasPartialFailure": false,
+          "hasPartialSuccess": false
+        },
+        "faceRefs": [],
+        "personId": "analytics-golden-26ad8a14-forensics-person",
+        "updatedAt": "2026-10-05T18:49:26.667Z",
+        "acceptedAt": "2026-10-05T11:37:57.178Z",
+        "personName": "Controlled Analytics person",
+        "readStatus": "done",
+        "completedAt": "2026-10-05T18:49:26.667Z",
+        "submittedAt": "2026-10-05T11:37:57.178Z",
+        "evidenceRefs": [],
+        "publicStatus": {
+          "status": "done",
+          "taskCount": 1,
+          "resultCount": 0,
+          "faceRefCount": 0,
+          "callbackCount": 1,
+          "evidenceCount": 0,
+          "truthfulStatus": "done",
+          "hasPartialFailure": false,
+          "hasPartialSuccess": false
+        },
+        "internalStatus": "completed",
+        "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b02",
+        "callbackHistory": {
+          "items": [
+            {
+              "status": "done",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b02",
+              "eventId": "5f54fb2f3f636dd43d47fa084459346eacc0fe861db4e6dcb0dffdc5c30748f5",
+              "outcome": "accepted",
+              "dedupeKey": "5f54fb2f3f636dd43d47fa084459346eacc0fe861db4e6dcb0dffdc5c30748f5",
+              "receivedAt": "2026-10-05T18:49:26.648Z",
+              "processedAt": "2026-10-05T18:49:26.659Z",
+              "resultCount": 0,
+              "faceRefCount": 0,
+              "evidenceCount": 0,
+              "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b02",
+              "sourceSnapshot": {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                "siteId": "owned-site",
+                "cameraId": "owned-camera",
+                "sourceId": "5f54fb2f3f636dd43d47fa084459346eacc0fe861db4e6dcb0dffdc5c30748f5",
+                "capturedAt": "2026-10-05T18:49:26.648Z",
+                "sourceType": "recording",
+                "recordingId": "owned-recording"
+              },
+              "rawPayloadSnapshot": {
+                "job_id": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b02",
+                "status": "done",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b02",
+                "results": [],
+                "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a02"
+              }
+            }
+          ],
+          "total": 1,
+          "latestStatus": "done",
+          "latestEventId": "5f54fb2f3f636dd43d47fa084459346eacc0fe861db4e6dcb0dffdc5c30748f5",
+          "latestReceivedAt": "2026-10-05T18:49:26.648Z",
+          "hasPartialFailure": false,
+          "hasPartialSuccess": false
+        }
+      }
+    },
+    {
+      "table": "forensics_search_tasks",
+      "row": 1,
+      "key": "updated_row_at",
+      "before": "2026-10-05T18:49:26.659Z",
+      "after": "2026-10-05T20:10:46.840Z"
+    },
+    {
+      "table": "forensics_search_tasks",
+      "row": 2,
+      "key": "task_json",
+      "before": {
+        "error": "Controlled local failure",
+        "status": "error",
+        "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+        "results": [],
+        "summary": {
+          "doneCount": 0,
+          "taskCount": 1,
+          "errorCount": 1,
+          "queuedCount": 0,
+          "resultCount": 0,
+          "faceRefCount": 0,
+          "runningCount": 0,
+          "callbackCount": 1,
+          "evidenceCount": 0,
+          "partialTaskCount": 0,
+          "hasPartialFailure": false,
+          "hasPartialSuccess": false
+        },
+        "faceRefs": [],
+        "personId": "analytics-golden-26ad8a14-forensics-person",
+        "updatedAt": "2026-10-05T18:49:26.749Z",
+        "acceptedAt": "2026-10-05T11:37:57.178Z",
+        "personName": "Controlled Analytics person",
+        "readStatus": "error",
+        "completedAt": "2026-10-05T18:49:26.749Z",
+        "errorDetail": {
+          "source": "callback",
+          "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+          "eventId": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+          "message": "Controlled local failure",
+          "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a03"
+        },
+        "submittedAt": "2026-10-05T11:37:57.178Z",
+        "evidenceRefs": [],
+        "publicStatus": {
+          "status": "error",
+          "taskCount": 1,
+          "resultCount": 0,
+          "faceRefCount": 0,
+          "callbackCount": 1,
+          "evidenceCount": 0,
+          "truthfulStatus": "error",
+          "hasPartialFailure": false,
+          "hasPartialSuccess": false
+        },
+        "internalStatus": "failed",
+        "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b03",
+        "callbackHistory": {
+          "items": [
+            {
+              "status": "error",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+              "eventId": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+              "outcome": "accepted",
+              "dedupeKey": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+              "taskError": {
+                "source": "callback",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+                "eventId": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+                "message": "Controlled local failure",
+                "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a03"
+              },
+              "receivedAt": "2026-10-05T18:49:26.733Z",
+              "processedAt": "2026-10-05T18:49:26.749Z",
+              "resultCount": 0,
+              "errorMessage": "Controlled local failure",
+              "faceRefCount": 0,
+              "evidenceCount": 0,
+              "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b03",
+              "sourceSnapshot": {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                "siteId": "owned-site",
+                "cameraId": "owned-camera",
+                "sourceId": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+                "capturedAt": "2026-10-05T18:49:26.733Z",
+                "sourceType": "recording",
+                "recordingId": "owned-recording"
+              },
+              "rawPayloadSnapshot": {
+                "error": "Controlled local failure",
+                "job_id": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b03",
+                "status": "error",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+                "results": [],
+                "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a03"
+              }
+            }
+          ],
+          "total": 1,
+          "latestStatus": "error",
+          "latestEventId": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+          "latestReceivedAt": "2026-10-05T18:49:26.733Z",
+          "hasPartialFailure": true,
+          "hasPartialSuccess": false
+        }
+      },
+      "after": {
+        "error": "Controlled local failure",
+        "status": "error",
+        "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+        "results": [],
+        "summary": {
+          "doneCount": 0,
+          "taskCount": 1,
+          "errorCount": 1,
+          "queuedCount": 0,
+          "resultCount": 0,
+          "faceRefCount": 0,
+          "runningCount": 0,
+          "callbackCount": 1,
+          "evidenceCount": 0,
+          "partialTaskCount": 0,
+          "hasPartialFailure": false,
+          "hasPartialSuccess": false
+        },
+        "faceRefs": [],
+        "personId": "analytics-golden-26ad8a14-forensics-person",
+        "updatedAt": "2026-10-05T18:49:26.749Z",
+        "acceptedAt": "2026-10-05T11:37:57.178Z",
+        "personName": "Controlled Analytics person",
+        "readStatus": "error",
+        "completedAt": "2026-10-05T18:49:26.749Z",
+        "errorDetail": {
+          "source": "callback",
+          "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+          "eventId": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+          "message": "Controlled local failure",
+          "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a03"
+        },
+        "submittedAt": "2026-10-05T11:37:57.178Z",
+        "evidenceRefs": [],
+        "publicStatus": {
+          "status": "error",
+          "taskCount": 1,
+          "resultCount": 0,
+          "faceRefCount": 0,
+          "callbackCount": 1,
+          "evidenceCount": 0,
+          "truthfulStatus": "error",
+          "hasPartialFailure": false,
+          "hasPartialSuccess": false
+        },
+        "internalStatus": "failed",
+        "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b03",
+        "callbackHistory": {
+          "items": [
+            {
+              "status": "error",
+              "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+              "eventId": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+              "outcome": "accepted",
+              "dedupeKey": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+              "taskError": {
+                "source": "callback",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+                "eventId": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+                "message": "Controlled local failure",
+                "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a03"
+              },
+              "receivedAt": "2026-10-05T18:49:26.733Z",
+              "processedAt": "2026-10-05T18:49:26.743Z",
+              "resultCount": 0,
+              "errorMessage": "Controlled local failure",
+              "faceRefCount": 0,
+              "evidenceCount": 0,
+              "processorJobId": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b03",
+              "sourceSnapshot": {
+                "url": "https://storage.googleapis.com/f06-8c48a3cf/tenants/f06-8c48a3cf/recordings/owned-recording/clip.mp4",
+                "siteId": "owned-site",
+                "cameraId": "owned-camera",
+                "sourceId": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+                "capturedAt": "2026-10-05T18:49:26.733Z",
+                "sourceType": "recording",
+                "recordingId": "owned-recording"
+              },
+              "rawPayloadSnapshot": {
+                "error": "Controlled local failure",
+                "job_id": "analytics-golden-26ad8a14-worker-26ad8a14-46c4-43b1-aafe-b17999870b03",
+                "status": "error",
+                "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+                "results": [],
+                "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a03"
+              }
+            }
+          ],
+          "total": 1,
+          "latestStatus": "error",
+          "latestEventId": "4fad662f3d04b0cc37c72478339e0f522cb691545d11bc25ad4f63cda91415bb",
+          "latestReceivedAt": "2026-10-05T18:49:26.733Z",
+          "hasPartialFailure": true,
+          "hasPartialSuccess": false
+        }
+      }
+    },
+    {
+      "table": "forensics_search_tasks",
+      "row": 2,
+      "key": "updated_row_at",
+      "before": "2026-10-05T18:49:26.743Z",
+      "after": "2026-10-05T20:10:46.937Z"
+    },
+    {
+      "table": "forensics_results",
+      "row": 0,
+      "key": "result_row_id",
+      "before": "26733e12-15b3-4397-88ba-96c279b33243",
+      "after": "3a8e0a13-140c-46d8-814a-d09b586b6cfd"
+    },
+    {
+      "table": "forensics_results",
+      "row": 0,
+      "key": "created_at",
+      "before": "2026-10-05T18:49:26.512Z",
+      "after": "2026-10-05T20:10:46.701Z"
+    },
+    {
+      "table": "forensics_results",
+      "row": 0,
+      "key": "updated_at",
+      "before": "2026-10-05T18:49:26.512Z",
+      "after": "2026-10-05T20:10:46.701Z"
+    }
+  ],
+  "writes": 0
+}

@@ -1,0 +1,26 @@
+{
+  "explicitUnitOnly": true,
+  "baseline": false,
+  "results": [
+    {
+      "name": "authorized missed-event refetch on native socket reconnect",
+      "pass": true
+    },
+    {
+      "name": "expanded native history refresh preserves selection DOM across count and reconnect",
+      "pass": true
+    },
+    {
+      "name": "real producer frames deduplicate by stable incident identity",
+      "pass": true
+    },
+    {
+      "name": "both grouped sheet callers follow stable incident while exact event selection stays exact",
+      "pass": true
+    }
+  ],
+  "pass": true,
+  "nativeNetwork": false,
+  "auth": false,
+  "intake": false
+}

@@ -1,0 +1,49 @@
+{
+  "status": "helper_prepared_runtime_not_admitted",
+  "acceptedFamily": false,
+  "helper": "R18-existing-browser-tail.cjs",
+  "ownership": "Reports artifacts only; product source frozen and unchanged",
+  "retainedPrefix": "enterprise-pdf-visual-final-8f4cdc06.json: all fourteen pages retained, no regeneration",
+  "mainCommand": "$env:R18_BROWSER_ADMISSION='granted'; rtk proxy node artifacts/workflow-recovery-20261001/execution/reports/R18-existing-browser-tail.cjs '<admitted-local-browser-manifest.json>' main",
+  "coldCommand": "rtk proxy node artifacts/workflow-recovery-20261001/execution/reports/R18-existing-browser-tail.cjs '<same-manifest-with-exact-mainReceipt.json>' cold",
+  "manifestRequired": {
+    "admission": "existing-human-browser-readonly-R18",
+    "cdpUrl": "Exact current loopback CDP endpoint for an already admitted human browser",
+    "buildId": "Actual current compiled Web BUILD_ID verified by coordinator against runtime",
+    "reports": "Two already rendered native frozen reports, en/ar, each exact url/locale/reportRunId/existingIdempotencyKey/expectedText (scope, freshness, warnings) and actualLongName if available",
+    "mainReceipt": "Cold only: exact successful main receipt path"
+  },
+  "effects": [
+    "Attach existing browser; create and close owned Chrome-settings tab",
+    "Temporarily use native Chrome 100%/200% zoom; record DPR/width ratio and restore original setting",
+    "Main inspects already-rendered reports at phone390x844; restores original viewport",
+    "Cold creates and closes owned pages using identical retained idempotency keys; no generation key invented",
+    "Only GET/HEAD/OPTIONS loopback requests; other requests blocked; no controls activated",
+    "No identities, grants, sign-ins, security effects, runtime launch, builds or PDF generation"
+  ],
+  "requiredCoordinatorAdmission": [
+    "Separate resource lease after A02; no addition to A02 admitted scope",
+    "Existing human browser CDP session and exact live report/key/native snapshot ownership",
+    "Verify native frozen rows before/after cold GET retry; fail if absent so no hidden preview creation",
+    "Actual source/runtime BUILD_ID pairing"
+  ],
+  "screenReaderInventory": {
+    "NarratorInstalled": true,
+    "NarratorOrNVDARunning": false,
+    "UIAutomationClientLoadable": true,
+    "inventoryCommand": "rtk proxy pwsh -NoProfile -Command 'Get-Process -Name Narrator,nvda -ErrorAction SilentlyContinue; Test-Path C:/Windows/System32/Narrator.exe; Add-Type -AssemblyName UIAutomationClient'",
+    "observed": "No running screen reader; UIAutomationClient loads. No actual screen-reader operation or speech capture demonstrated. Native CUA APIs disabled. DOM/AX snapshot is not spoken output.",
+    "required": "Actual screen-reader task observation and speech capture for the same admitted reports; installed Narrator alone does not satisfy oracle"
+  },
+  "remainingFamilyGaps": [
+    "Actual screen-reader task and speech observation",
+    "Retained actual long-name data if current frozen reports lack it",
+    "Authenticated download/send scope, readability and actual effects only when explicitly required and approved",
+    "Root review of screenshots/focus indicators and complete native custody plus independent cold proof"
+  ],
+  "otherTails": {
+    "R10": "Late-event prefix passed: do not replay. Bounded native snapshot-gap recovery remains. No actual next source-contract producer exists; do not invent a v3 bump or corrupt source cursor.",
+    "R11": "Per-metric divergence table plus actual legacy/owner switch and rollback remains; PDF diagnostic is insufficient.",
+    "R17": "Sufficient seasonal owner golden history, time-ordered held-out evaluation against declared accepted error baseline, stored training/error/horizon/interval/quality and actual display remains. Insufficient/unavailable prefix retained."
+  }
+}

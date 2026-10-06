@@ -1,0 +1,113 @@
+{
+  "kind": "A07-remaining-composition-prepared",
+  "prepared": true,
+  "runtimeExecuted": false,
+  "finalPinsHeld": true,
+  "reason": "Root owns pending Gateway source/build lease; no stale pins admitted.",
+  "helpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-workflow-20261006.cjs",
+      "sha256": "da2e95142ae75264968e282c47d446bddb0870e41aeddf3e3bff867835dde4ab"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-main-20261006.cjs",
+      "sha256": "f625eb11f3b420c72de42fcaf6fba6af5ebb7140b8cbc71307015ee0d0bc913a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-browser-20261006.cjs",
+      "sha256": "ae7a41763fc239b5f595bf57e54f03205cff03cd7a098283d2e27db7b5ebf7ae"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-admission-20261006.cjs",
+      "sha256": "69dc3fa897f8ad561ecd05e3694a1092aa21a53330e5af84ade7d729771d0109"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-private-launch-20261006.cjs",
+      "sha256": "7749d59ca560b77e494be34413af5b0530359795b9e462a7c510178618d6f200"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-prepare-20261006.cjs",
+      "sha256": "22a9b84ba3493b18658156a718b34fe82d941a9994c94dfe261514a323c8ae71"
+    }
+  ],
+  "retainedActual": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/A03-focused-cold-actual-2026-10-05T23-39-22.940Z.json",
+    "sha256": "df55d2527e5d7938b927d829640a07acbfafdc8998dd47aaefbaf96f2515a3be"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "8227eb5fa4e9e4f3478a9e5d8632b0c0158aa997d29a2728a6ad7547e3e2eccc",
+    "bytes": 23142,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true,
+    "sourceActual": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A03-focused-cold-actual-2026-10-05T23-39-22.940Z.json",
+      "sha256": "df55d2527e5d7938b927d829640a07acbfafdc8998dd47aaefbaf96f2515a3be"
+    }
+  },
+  "remainingMeasurements": [
+    {
+      "sourceEventSuffix": 8,
+      "value": 27
+    },
+    {
+      "sourceEventSuffix": 9,
+      "value": 0
+    }
+  ],
+  "effects": {
+    "readApply": 42,
+    "readRestore": 42,
+    "businessFixtureSeeds": 0,
+    "measurements": 2,
+    "A02Replay": false,
+    "A03Replay": false,
+    "observation7Replay": false,
+    "ForensicsPublicGETs": 0,
+    "reports": 0,
+    "newSigners": 0,
+    "externalMessages": 0,
+    "expectedCodeFlows": 0,
+    "onlyAfterActualNativeExpiryFallbackMax": 3,
+    "rootRuntimeLeaseRequired": true
+  },
+  "entryProbe": {
+    "mode": "--sealed-entry-only",
+    "actualDPAPIAndNativeBinding": true,
+    "actualRedisLifecycle": true,
+    "retainedNativeMongoReadOnly": true,
+    "actualCompiledProviderAndClientCloseMethods": true,
+    "ownersStarted": 0,
+    "grantsApplied": 0,
+    "authenticationFlows": 0,
+    "pendingRootSourceLease": true
+  },
+  "environment": {
+    "ROOT_A02_CANDIDATE_LEASE": "ready",
+    "ROOT_A07_RETAINED_TAIL_LEASE": "ready",
+    "W06_RUNTIME_GATE": "ready"
+  },
+  "nextFreshPrefix": "A07-retained-tail-main-01",
+  "checks": {
+    "syntax": 6,
+    "noUndef": 6,
+    "nativeProviderActual": true,
+    "constructors": 0,
+    "connections": 0,
+    "owners": 0,
+    "grants": 0,
+    "measurements": 0
+  },
+  "checksReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-prepared-checks-20261006.json",
+    "sha256": "33f669f34dfe81f6f68774b38c2e2792caddab72ae39a56081682b1c86da730e"
+  },
+  "commandAfterFinalSourceAdmission": "rtk proxy node --max-old-space-size=512 E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-private-launch-20261006.cjs --execute E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-freeze-20261006.json E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-retained-fixture-report-resume-20261005.json <verified-final-freeze-SHA> E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/A07-retained-tail-main-01 --supervised-wrapper-custody E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-wrapper.cjs",
+  "executionHeld": true,
+  "zeroEffectEntryLease": "ROOT_A07_SEALED_ENTRY_LEASE=ready; same command with --sealed-entry-only, before runtime lease"
+}

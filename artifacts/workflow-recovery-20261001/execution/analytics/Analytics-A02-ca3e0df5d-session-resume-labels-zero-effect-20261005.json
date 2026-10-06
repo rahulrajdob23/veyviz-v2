@@ -1,0 +1,111 @@
+{
+  "kind": "A02-corrected-labels-full-zero-effect-admission",
+  "at": "2026-10-05T19:30:47.097Z",
+  "passed": true,
+  "ownersStarted": 0,
+  "codeFlows": 0,
+  "keysGenerated": 0,
+  "writes": 0,
+  "checks": [
+    {
+      "name": "six_syntax_and_no_undef",
+      "passed": true,
+      "count": 6
+    },
+    {
+      "name": "actual_product_floor_label_regression",
+      "passed": true,
+      "oldRawIdSelectorFails": true,
+      "currentProductDisplayLabelCases": 2,
+      "runtimeAcceptance": false
+    },
+    {
+      "name": "common_current_freeze",
+      "passed": true,
+      "sha256": "ac33f3db44c9c02179c72a1eaef9508784dbbd4651528c48e87ff23525305599"
+    },
+    {
+      "name": "effects_original_pins_current_custody",
+      "passed": true,
+      "originalSourcePins": 252
+    },
+    {
+      "name": "standing_authorization_current_native_source",
+      "passed": true,
+      "standingAuthorized": true,
+      "additionalCodeFlows": 0,
+      "applyReads": 42,
+      "restoreReads": 42
+    },
+    {
+      "name": "observed_DPAPI_envelope_two_retained_signers",
+      "passed": true,
+      "keysPresent": 2,
+      "callbackBindings": 3,
+      "schema": "a02-observed-native-callbacks-current-user-v1",
+      "cipherSha256": "c274b10f7a6a5d6e7bf775e13ab860361d971091d80e03e3f57c0832644f452c"
+    },
+    {
+      "name": "strict_native_business_prefix",
+      "passed": true,
+      "collections": 5,
+      "recognitions": 2,
+      "visits": 2,
+      "decisions": 7,
+      "customAlerts": 2,
+      "testOnlyJobs": 2,
+      "policies": 4,
+      "writes": 0,
+      "inventorySHA256": "8771caf75356f1141c65b7e070ec033651a20a2e4bf28f08e57d0643b00c3a26",
+      "forensics": {
+        "sha256": "31f57ce76e5d06d45fa8ba61f1c748ba74cbd4d2167d8554fee79377c9807c6d",
+        "searches": 3,
+        "tasks": 3,
+        "results": 1,
+        "writes": 0
+      }
+    },
+    {
+      "name": "actual_native_session_admission",
+      "passed": true,
+      "valid": true,
+      "sessions": [
+        {
+          "human": "operator",
+          "idleRemainingMs": 1114193,
+          "absoluteRemainingMs": 26336655,
+          "accessExpired": false,
+          "nativeRefreshSupported": true,
+          "codeFlows": 0
+        },
+        {
+          "human": "viewer",
+          "idleRemainingMs": 1116707,
+          "absoluteRemainingMs": 26338625,
+          "accessExpired": false,
+          "nativeRefreshSupported": true,
+          "codeFlows": 0
+        },
+        {
+          "human": "foreign",
+          "idleRemainingMs": 1117144,
+          "absoluteRemainingMs": 26339629,
+          "accessExpired": false,
+          "nativeRefreshSupported": true,
+          "codeFlows": 0
+        }
+      ],
+      "newCodeFlows": 0
+    },
+    {
+      "name": "main_then_independent_cold",
+      "passed": true,
+      "allSelectorsAudited": "English copy/test IDs/roles + native agent labels; actual UI still pending",
+      "mainPagesParkBeforeLatestCompleteCookieHandoff": true,
+      "coldDoesNotReadBeforeInput": true,
+      "businessWrites": 0,
+      "reportOpen": true
+    }
+  ],
+  "clientsClosed": true
+}
