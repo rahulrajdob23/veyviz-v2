@@ -3159,6 +3159,81 @@ ${source.slice(outputStart, outputEnd)}
   }
 });
 
+test('selective signing retries defer incomplete records, cap effects and exhaust each expired admission once', () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'veyviz-selective-signing-'));
+  const runId = 'selective-test';
+  const records = Array.from({ length: 38 }, (_, i) => ({ key: `image-${i}`, imageRef: `registry/image-${i}@sha256:${'a'.repeat(64)}`, classification: 'first-party', originBuildId: `origin-${i}`, sourceRevision: 'b'.repeat(40), mirroredSource: 'NONE' }));
+  const manifest = path.join(directory, 'manifest.json');
+  writeFileSync(manifest, JSON.stringify({ records }));
+  const jobs = records.map((record, i) => ({ key: record.key, id: `native-${i}`, record, signingConfigDigest: 'sha256:config', substitutions: { _IMAGE_REF: record.imageRef, _KMS_KEY_REF: 'kms', _SOURCE_URI: 'source', _SOURCE_REVISION: record.sourceRevision, _ORIGIN_BUILD_ID: record.originBuildId, _IMAGE_CLASSIFICATION: record.classification, _MIRRORED_SOURCE: record.mirroredSource, _RELEASE_SERVICE_ACCOUNT: 'account', _RELEASE_CONFIG_DIGEST: 'sha256:config', _EVIDENCE_BUCKET: 'bucket', _EVIDENCE_PREFIX: `release-evidence/${runId}/continuations/prior/${record.key}` } }));
+  const continuation = { runId, original: { manifest: { path: manifest } }, originalSourceCommit: 'c'.repeat(40), effectiveRecords: records, jobs, acceptedSigningConfigDigests: ['sha256:config'], executorConfigDigest: 'sha256:config', kmsKey: 'kms', sourceUri: 'source', serviceAccount: 'account', evidenceBucket: 'bucket', newEligibleKeys: ['image-0', 'image-1'], retryBuildIds: ['native-0', 'native-1'], deferredKeys: records.slice(2).map(r => r.key), submissionBudget: 2 };
+  const fixture = path.join(directory, 'fixture.json');
+  const script = path.join(directory, 'control.ps1');
+  try {
+    writeFileSync(fixture, JSON.stringify(continuation));
+    writeFileSync(script, `$ErrorActionPreference='Stop'
+$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors)
+if(@($errors).Count){throw 'controller parse error'}
+foreach($name in @('Get-SigningContinuationHash','Write-SigningContinuationImmutable','Assert-SigningContinuationBatch','Get-SigningContinuationRetiredSubmission','Assert-SigningContinuationJob','Invoke-SigningContinuation','Assert-SigningContinuationRuntimeImages')){
+$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);if($fn.Count -ne 1){throw 'function missing'};Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}
+. '${path.resolve('tools/deploy/operator-assertion-rotation.ps1').replaceAll("'", "''")}'
+$RunId='${runId}';$project='veyviz-staging';$region='asia-south1';$gcloudCommand='gcloud';$signingCloudBuildConfigPath='signing.yaml';$SigningContinuationPath='sealed-test';$SigningContinuationSha256='sealed-sha';$SigningRetainedProofIndexPath=$null;$SigningRetainedProofIndexSha256=$null
+function Read-SigningContinuation { param($Path,$Sha256) Assert-SigningContinuationBatch $script:c;foreach($j in $script:c.jobs){Assert-SigningContinuationJob $script:c $j};return $script:c }
+function Invoke-SigningContinuationReadback { param($Continuation,$Job,$AttemptDirectory) return @{key=$Job.key;buildId=$Job.id;status=$(if($script:states.ContainsKey($Job.id)){$script:states[$Job.id]}else{'QUEUED'})} }
+function Invoke-NativeCapture { param($Stage,$FilePath,$Arguments,$OutputPath) if($Arguments[0] -cne 'builds' -or $Arguments[1] -cne 'submit'){throw 'unexpected native effect'};$script:submits++;@{id="new-$script:submits"}|ConvertTo-Json|Set-Content -LiteralPath $OutputPath }
+function Invoke-NativeCommand { $script:runtimeEffects++ }
+$results=@()
+foreach($case in @('deferred','exactDuplicate','overflow','partition','pending','ambiguous','exhausted','duplicateBindings','provenance','origin','budgetType','default')){
+$script:c=Get-Content -LiteralPath '${fixture.replaceAll("'", "''")}' -Raw|ConvertFrom-Json;$script:states=@{};foreach($j in $script:c.jobs){$script:states[$j.id]='SUCCESS'};$script:states['native-0']='EXPIRED';$script:states['native-1']='EXPIRED';$script:states['native-2']='FAILURE';$script:states['native-3']='EXPIRED';$script:submits=0;$script:runtimeEffects=0;$SigningAttemptId="attempt-$case";$signingEvidenceDir=Join-Path '${directory.replaceAll("'", "''")}' $case
+if($case -eq 'overflow'){$script:c.submissionBudget=1}
+if($case -eq 'partition'){$script:c.deferredKeys=@($script:c.deferredKeys|Where-Object {$_ -cne 'image-37'})}
+if($case -eq 'pending'){$script:states['native-0']='WORKING'}
+if($case -eq 'provenance'){$script:c.jobs[0].substitutions._SOURCE_REVISION='${'d'.repeat(40)}'}
+if($case -eq 'origin'){$script:c.jobs[0].substitutions._ORIGIN_BUILD_ID='different-origin'}
+if($case -eq 'budgetType'){$script:c.submissionBudget='2'}
+if($case -eq 'default'){$script:c.PSObject.Properties.Remove('deferredKeys');$script:c.PSObject.Properties.Remove('submissionBudget')}
+if($case -in @('ambiguous','exhausted','exactDuplicate','duplicateBindings')){
+$oldDir=Join-Path $signingEvidenceDir 'continuations/prior';New-Item -ItemType Directory -Path $oldDir -Force|Out-Null
+$past=$script:c.jobs[0]|ConvertTo-Json -Depth 20|ConvertFrom-Json;$past.id='';Write-SigningContinuationImmutable (Join-Path $oldDir 'image-0.planned.json') $past
+if($case -eq 'exhausted'){Write-SigningContinuationImmutable (Join-Path $oldDir 'image-0.native-submit.json') @{id='spent-retry'};$script:states['spent-retry']='EXPIRED'}
+if($case -in @('exactDuplicate','duplicateBindings')){if($case -eq 'duplicateBindings'){$past.substitutions._EVIDENCE_PREFIX='release-evidence/${runId}/continuations/different/image-0';$past|ConvertTo-Json -Depth 20|Set-Content -LiteralPath (Join-Path $oldDir 'image-0.planned.json')};Write-SigningContinuationImmutable (Join-Path $oldDir 'image-0.native-submit.json') @{id='native-0'}}
+}
+$failure=$null;try{Invoke-SigningContinuation -ReadOnly:($case -eq 'default')|Out-Null}catch{$failure=$_.Exception.Message}
+$resultPath=Join-Path $signingEvidenceDir "continuations/$SigningAttemptId/result.json";$proof=$null;$runtimeRefused=$null
+if(Test-Path -LiteralPath $resultPath){$proof=Get-Content -LiteralPath $resultPath -Raw|ConvertFrom-Json;try{Assert-SigningContinuationRuntimeImages $script:c $proof;$runtimeRefused=$false}catch{$runtimeRefused=$true}}
+$results+=@{case=$case;submits=$script:submits;failure=$failure;proofs=@($proof.proofs).Count;pending=@($proof.pending);completed=$proof.completed;runtimeRefused=$runtimeRefused;runtimeEffects=$script:runtimeEffects}
+}
+$results|ConvertTo-Json -Depth 5 -Compress
+`);
+    const result = spawnSync('powershell', ['-NoProfile', '-File', script], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    const rows = JSON.parse(result.stdout);
+    const valid = rows.find(r => r.case === 'deferred');
+    assert.equal(valid.submits, 2);
+    assert.equal(valid.proofs, 34);
+    assert.deepEqual(valid.pending.sort(), ['image-0', 'image-1', 'image-2', 'image-3']);
+    assert.equal(valid.completed, false);
+    assert.equal(valid.runtimeRefused, true);
+    assert.match(valid.failure, /incomplete; Runtime remains refused/);
+    for (const row of rows.filter(r => !['deferred', 'exactDuplicate', 'default'].includes(r.case))) {
+      assert.equal(row.submits, 0, row.case);
+      assert(row.failure, row.case);
+    }
+    assert.match(rows.find(r => r.case === 'ambiguous').failure, /outcome is ambiguous/);
+    assert.match(rows.find(r => r.case === 'exhausted').failure, /another attempt is exhausted or pending/);
+    assert.match(rows.find(r => r.case === 'duplicateBindings').failure, /inconsistent prior submission bindings/);
+    assert.equal(rows.find(r => r.case === 'exactDuplicate').submits, 2);
+    assert.match(rows.find(r => r.case === 'provenance').failure, /substitution mismatch: _SOURCE_REVISION/);
+    assert.match(rows.find(r => r.case === 'origin').failure, /substitution mismatch: _ORIGIN_BUILD_ID/);
+    const normal = rows.find(r => r.case === 'default');
+    assert.equal(normal.submits, 0);
+    assert.equal(normal.proofs, 34);
+    assert.equal(normal.completed, false);
+    assert.equal(normal.runtimeRefused, true);
+    assert(rows.every(r => r.runtimeEffects === 0));
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
 test('actual build substitution follows the admitted Keycloak Dockerfile and rejects ambiguous bases', () => {
   const start = source.indexOf(
     "      if (-not $imageBuildSet -or @($imageBuildSet.build) -contains 'keycloak') {",

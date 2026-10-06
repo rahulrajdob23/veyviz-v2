@@ -2165,6 +2165,7 @@ function Read-SigningContinuation {
     if ($effective[0].imageRef -notmatch '@sha256:[a-f0-9]{64}$' -or -not $effective[0].originBuildId) { throw 'Signing requires immutable image and actual origin.' }
   }
   if (@($c.jobs | ForEach-Object { $_.id } | Sort-Object -Unique).Count -ne @($c.jobs).Count) { throw 'Duplicate signing Cloud Build id.' }
+  $null = Assert-SigningContinuationBatch $c
   # Inventory includes submissions beyond the first historical failed readback.
   foreach ($file in @(Get-ChildItem -LiteralPath $c.original.submissionDirectory -Filter '*.submitted.json' -File)) {
     $submitted = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
@@ -2183,6 +2184,28 @@ function Read-SigningContinuation {
   $admitted = & $c.validator.path -Mode Admission -Continuation $c
   if ($admitted -ne $true) { throw 'Signing authenticated validator admission refused.' }
   return $c
+}
+function Assert-SigningContinuationBatch {
+  param($Continuation)
+  $deferred = $Continuation.PSObject.Properties['deferredKeys']
+  $budget = $Continuation.PSObject.Properties['submissionBudget']
+  if (-not $deferred -and -not $budget) { return }
+  if (-not $deferred -or -not $budget -or $deferred.Value -isnot [array] -or
+      ($budget.Value -isnot [int] -and $budget.Value -isnot [long]) -or $budget.Value -lt 0 -or $budget.Value -gt 2) { throw 'Signing selective batch requires explicit deferred keys and a submission budget of at most two.' }
+  $eligible = @($Continuation.newEligibleKeys | ForEach-Object { $_ })
+  $keys = @($eligible) + @($deferred.Value)
+  $retryIds = @($Continuation.retryBuildIds | ForEach-Object { $_ })
+  if (@($Continuation.effectiveRecords).Count -ne 38 -or $keys.Count -ne 38 -or
+      @($keys | Where-Object { $_ -isnot [string] -or $_ -cnotin $Continuation.effectiveRecords.key }).Count -or
+      @($keys | Sort-Object -Unique).Count -ne 38 -or $eligible.Count -gt $budget.Value -or
+      $retryIds.Count -ne $eligible.Count -or @($retryIds | Sort-Object -Unique).Count -ne $retryIds.Count) { throw 'Signing selective batch must partition all38 effective keys and bind one prior ID per admitted retry within budget.' }
+  foreach ($key in $eligible) {
+    $record = @($Continuation.effectiveRecords | Where-Object key -CEQ $key)
+    $prior = @($Continuation.jobs | Where-Object { $_.key -ceq $key -and $_.id -cin $retryIds })
+    if ($record.Count -ne 1 -or $prior.Count -ne 1 -or
+        ($record[0] | ConvertTo-Json -Compress -Depth 20) -cne ($prior[0].record | ConvertTo-Json -Compress -Depth 20)) { throw 'Signing selective retry must preserve the exact prior image/source/origin record.' }
+    Assert-SigningContinuationJob $Continuation $prior[0]
+  }
 }
 function Get-SigningContinuationRetiredSubmission {
   param($Continuation, $Job)
@@ -2300,7 +2323,12 @@ function Invoke-SigningContinuation {
     if (-not $submitted.id) { throw 'Signing prior submit outcome is ambiguous; authenticate its native ID before retry.' }
     $job.id = [string]$submitted.id
     Assert-SigningContinuationJob $c $job
-    if (@($jobs | Where-Object { $_.id -ceq $job.id }).Count -eq 0) { $jobs += $job }
+    $known = @($jobs | Where-Object { $_.id -ceq $job.id })
+    if ($known.Count -gt 1 -or ($known.Count -eq 1 -and ($known[0].key -cne $job.key -or
+        ($known[0].record | ConvertTo-Json -Compress -Depth 20) -cne ($job.record | ConvertTo-Json -Compress -Depth 20) -or
+        ($known[0].substitutions | ConvertTo-Json -Compress -Depth 20) -cne ($job.substitutions | ConvertTo-Json -Compress -Depth 20) -or
+        $known[0].signingConfigDigest -cne $job.signingConfigDigest))) { throw 'Signing discovered native ID has inconsistent prior submission bindings.' }
+    if ($known.Count -eq 0) { $jobs += $job }
   }
   $readbacks = @(); $errors = @()
   if (-not $ReadOnly -and $c.executorConfigDigest -notin $c.acceptedSigningConfigDigests) { throw 'Signing current executor config digest is not admitted for new jobs.' }
@@ -2341,16 +2369,23 @@ function Invoke-SigningContinuation {
   Write-SigningContinuationImmutable (Join-Path $attemptDirectory 'prior-readbacks.json') ([pscustomobject]@{results=$readbacks; errors=$errors})
   if ($errors.Count) { throw 'Signing prior submitted proofs refused; all submitted IDs were attempted before any new job.' }
   $proofs = @(); $pending = @(); $toSubmit = @()
+  $selectiveBatch = $null -ne $c.PSObject.Properties['deferredKeys']
   foreach ($record in @($c.effectiveRecords)) {
     $same = @($jobs | Where-Object { ($_.record | ConvertTo-Json -Compress -Depth 20) -ceq ($record | ConvertTo-Json -Compress -Depth 20) })
     $sameIds = @($same | ForEach-Object { $_.id })
     $successful = @($readbacks | Where-Object { $_.status -eq 'SUCCESS' -and $_.buildId -in $sameIds })
     if ($successful.Count) { $proofs += $successful[-1]; continue }
+    if ($selectiveBatch -and $record.key -cin $c.deferredKeys) { $pending += $record.key; continue }
+    if ($selectiveBatch -and -not $ReadOnly) {
+      $prior = @($readbacks | Where-Object { $_.buildId -cin $sameIds })
+      if ($same.Count -ne 1 -or $same[0].id -cnotin $c.retryBuildIds -or $prior.Count -ne 1 -or $prior[0].status -cne 'EXPIRED') { throw 'Signing selective retry requires exactly one authenticated EXPIRED prior submission; another attempt is exhausted or pending.' }
+    }
     if (@($readbacks | Where-Object { $_.buildId -in $sameIds -and $_.status -in @('PENDING','QUEUED','WORKING') }).Count) { $pending += $record.key; continue }
     if ($ReadOnly) { $pending += $record.key; continue }
     if ($record.key -notin $c.newEligibleKeys -or @($same | Where-Object { $_.id -notin $c.retryBuildIds }).Count) { throw "Signing record $($record.key) is not admitted for a new attempt." }
     $toSubmit += $record
   }
+  if ($selectiveBatch -and $toSubmit.Count -gt $c.submissionBudget) { throw 'Signing selective submission budget exceeded.' }
   # Resolve eligibility for the entire remaining set before the first paid signing job.
   foreach ($record in $toSubmit) {
     $recordRevision = Resolve-RecordSourceRevision -RunSourceRevision $c.originalSourceCommit -Record $record
