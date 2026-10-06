@@ -2261,7 +2261,18 @@ function Assert-SigningContinuationResume {
   $c = Read-SigningContinuation $SigningContinuationPath $SigningContinuationSha256
   if ((Get-SigningContinuationHash $runManifestPath) -cne $c.original.run.sha256 -or
       $Existing.source.commit -cne $c.originalSourceCommit -or $Existing.config.digest -cne $c.originalConfigDigest -or
-      $CurrentSource.commit -cne $c.executorCommit -or $CurrentConfig.digest -cne $c.executorConfigDigest -or -not $CurrentSource.clean) { throw 'Signing continuation sourceRunId admission mismatch.' }
+      $CurrentSource.commit -cne $c.executorCommit -or $CurrentConfig.digest -cne $c.executorConfigDigest -or -not $CurrentSource.clean) {
+    $bindings = [ordered]@{
+      runHash = ((Get-SigningContinuationHash $runManifestPath) -ceq $c.original.run.sha256)
+      originalSource = ($Existing.source.commit -ceq $c.originalSourceCommit)
+      originalConfig = ($Existing.config.digest -ceq $c.originalConfigDigest)
+      executorSource = ($CurrentSource.commit -ceq $c.executorCommit)
+      executorConfig = ($CurrentConfig.digest -ceq $c.executorConfigDigest)
+      clean = [bool]$CurrentSource.clean
+    }
+    throw ('Signing continuation sourceRunId admission mismatch. bindings={0}; actualCommit={1}; actualConfig={2}; expectedCommit={3}; expectedConfig={4}' -f
+      ($bindings | ConvertTo-Json -Compress), $CurrentSource.commit, $CurrentConfig.digest, $c.executorCommit, $c.executorConfigDigest)
+  }
   $pushed = Get-SourceProvenance -RequirePushed
   if ($pushed.commit -cne $CurrentSource.commit) { throw 'Signing continuation executor is not the admitted pushed commit.' }
 }
