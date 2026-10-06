@@ -1,0 +1,233 @@
+{
+  "kind": "LP-native-business-descriptor-contract-restoration",
+  "originalHelpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-ui-20261006.cjs",
+      "sha256": "e0afbc3d44709b1973def9c74fc4f954943472a94ab703be6074e3e0accf6ff3"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-workflow-20261006.cjs",
+      "sha256": "839d38883602d5caa03bf3a106c543b9f01042965ed2443188576d6c379dfc1b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-media-20261006.cjs",
+      "sha256": "fecf54faa01cc68c3106c031c67881500cffeaf8e4b564dfab92fca0d86a2c55"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-graph-20261006.cjs",
+      "sha256": "8254140e2caa26c8537d7f716bc49e6182c52d088ddd37a460d38621a304589a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-main-20261006.cjs",
+      "sha256": "8af2981b0a5b9b6c0796b5b5a5d1f6b3ced155162a6d1e1b81b8e31227f9f94b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-private-launch-20261006.cjs",
+      "sha256": "1988d0502aefbc4cf352171fa8a408ac7c1304c3a3ff55e19ae48a3321130927"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-source-admission-20261006.cjs",
+      "sha256": "687e56131934637a470914c781f6044912c8bfb8c4ecef5d95173c0d2c2b5087"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-store-guard-20261006.cjs",
+      "sha256": "5e0788e52146668445b91d3ff2342d261ad3c15777bc2b53aaf96e6b7cd7fac5"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-checkpoint-20261006.cjs",
+      "sha256": "43659120c384045b0d143b5424fe5e523973243ecb94f893290de3d61a135f9a"
+    }
+  ],
+  "changes": [
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-source-admission-20261006.cjs",
+        "sha256": "28f7e726805c7b12b90b0d9e0e48a75f976e0c6e135982e3536339aeb2fc0be4"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-contract02-source-admission-20261006.cjs",
+        "sha256": "d37f0ab92f79e19e68ac9fe356e87f9c3b8380fc17ffbbc44cc47f7d17ecca65"
+      },
+      "replacements": [
+        {
+          "before": "LP09-LP10-native-postA09-graph-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-contract02-graph-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "function install(lease){",
+          "after": "function install(lease){\n require('./LP09-LP10-native-postA09-contract02-descriptor-contract-20261006.cjs').contract(lease);",
+          "count": 1
+        },
+        {
+          "before": "assert.deepEqual(actual.privateSessionCheckpoint,lease.currentCheckpoint,'LP_must_bind_latest_A09_cipher');",
+          "after": "require('./LP09-LP10-native-postA09-contract02-descriptor-contract-20261006.cjs').closedCheckpoint(lease);",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-graph-20261006.cjs",
+        "sha256": "9995cfc901891fa5eb0c7fa39ba1b7379b9047c026cff9a61d61fb2e4c855e61"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-contract02-graph-20261006.cjs",
+        "sha256": "3cd00fddf30068bf7d0134a932a600bf9da32dca897ac95d2beea912b68d69d9"
+      },
+      "replacements": [
+        {
+          "before": "LP09-LP10-native-postA09-source-admission-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-contract02-source-admission-20261006.cjs",
+          "count": 2
+        },
+        {
+          "before": "LP09-LP10-native-postA09-checkpoint-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-contract02-checkpoint-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "function leaseGate(lease){",
+          "after": "function leaseGate(lease){require('./LP09-LP10-native-postA09-contract02-descriptor-contract-20261006.cjs').contract(lease);",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-main-20261006.cjs",
+        "sha256": "b92edc5c5f7c145824848b9d1f0cb8cc3d0ff003648c8aafc37316d40ac60e49"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-contract02-main-20261006.cjs",
+        "sha256": "6cc28a288ac53845eb8d300aee7dc66528d478a0bf0110f0777866f5cbbfb03b"
+      },
+      "replacements": [
+        {
+          "before": "LP09-LP10-native-postA09-source-admission-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-contract02-source-admission-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-graph-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-contract02-graph-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-checkpoint-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-contract02-checkpoint-20261006.cjs",
+          "count": 2
+        },
+        {
+          "before": "'use strict';",
+          "after": "'use strict';\nrequire('./LP09-LP10-native-postA09-contract02-descriptor-contract-20261006.cjs').bootstrap();",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-private-launch-20261006.cjs",
+        "sha256": "01014b426cd5ae8dd647ea19e45a04d87925209fa4825941e97dbb1f7a6376a1"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-contract02-private-launch-20261006.cjs",
+        "sha256": "75030aa4f2d3087776e9f4a79823288f0a3e70742da285074bd204c65a4f958a"
+      },
+      "replacements": [
+        {
+          "before": "LP09-LP10-native-postA09-source-admission-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-contract02-source-admission-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-graph-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-contract02-graph-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "LP09-LP10-native-postA09-main-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-contract02-main-20261006.cjs",
+          "count": 1
+        },
+        {
+          "before": "'use strict';",
+          "after": "'use strict';\nrequire('./LP09-LP10-native-postA09-contract02-descriptor-contract-20261006.cjs').bootstrap();",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-checkpoint-20261006.cjs",
+        "sha256": "fa224032093f1a902d0dcd9d04c26918cb6c06b4c9b1f23d6e55648d593e220a"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-contract02-checkpoint-20261006.cjs",
+        "sha256": "fa224032093f1a902d0dcd9d04c26918cb6c06b4c9b1f23d6e55648d593e220a"
+      },
+      "replacements": []
+    }
+  ],
+  "additionalHelpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-contract02-descriptor-contract-20261006.cjs",
+      "sha256": "03d3143d128efbccdeb00ffbcc720cdf5945fbcb78d927994b70645a9a9b4e66"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-camera-capability-fixture-20261006.cjs",
+      "sha256": "77f1590fe60c0bb0ae3e0d9c5a234782c34c1d4f640ce2819d64d7d81db67cdb"
+    }
+  ],
+  "originalBusinessDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-focus-gap-diagnostic-runtime-descriptor-20261006.json",
+    "sha256": "6163e65703a22968a3401dba480e402d7316cd2b6fcee82f93fc607ccca2e9d1"
+  },
+  "postLPClosed": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-main-2026-10-06T04-16-44.870Z.json",
+    "sha256": "32bd72b370f90b0e774d6bcd20ca12e35da20065ed493b2156d1ac1c71404a2f"
+  },
+  "inheritedBusinessFields": [
+    "temporaryCameraCapability",
+    "fixtureCatalogue",
+    "drawing",
+    "rootLeaseAuthorization",
+    "remainingLPContinuation",
+    "knownFocusGapDiagnostic"
+  ],
+  "allConsumedLeaseFields": [
+    "a02Qualification",
+    "authorized",
+    "authorizedBy",
+    "currentCheckpoint",
+    "drawing",
+    "fixtureCatalogue",
+    "forensicsRepair",
+    "kind",
+    "latestA02Receipt",
+    "latestA02ReceiptSHA256",
+    "maxNewCodeFlows",
+    "postA09Actual",
+    "postA09ConsumedRunPacket",
+    "postA09Qualification",
+    "postA09Reconciliation",
+    "prefix",
+    "readiness",
+    "reviewedReadNavigation",
+    "reviewedScopedAnnotation",
+    "reviewedVisitPost",
+    "runPacket",
+    "runPacketSHA256",
+    "temporaryCameraCapability",
+    "used"
+  ],
+  "original01Unchanged": true,
+  "originalA09QualificationUnchanged": true,
+  "broadRefreeze": false,
+  "productChanges": 0,
+  "runtimeExecuted": false,
+  "restoredApprovedFixtureHelperPin": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-camera-capability-fixture-20261006.cjs",
+    "sha256": "77f1590fe60c0bb0ae3e0d9c5a234782c34c1d4f640ce2819d64d7d81db67cdb"
+  }
+}

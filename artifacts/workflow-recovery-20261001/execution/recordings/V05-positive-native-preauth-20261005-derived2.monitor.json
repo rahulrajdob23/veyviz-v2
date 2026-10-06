@@ -1,0 +1,180 @@
+﻿{
+    "mode":  "business",
+    "nativeExit":  1,
+    "signal":  null,
+    "abortReason":  null,
+    "error":  null,
+    "identityEstablished":  true,
+    "rootIdentity":  {
+                         "creationDate":  "2026-10-05T13:07:42.3688150Z",
+                         "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-standalone-consumer.cjs --preauth 9e9f7211cfec4c842a259d3a9c8363206f00b8cc976efecd3bc2086026d39013 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-positive-native-preauth-20261005-derived2",
+                         "pid":  3736,
+                         "name":  "node.exe",
+                         "parentPid":  30996
+                     },
+    "owned":  [
+                  {
+                      "creationDate":  "2026-10-05T13:07:42.3688150Z",
+                      "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-standalone-consumer.cjs --preauth 9e9f7211cfec4c842a259d3a9c8363206f00b8cc976efecd3bc2086026d39013 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-positive-native-preauth-20261005-derived2",
+                      "pid":  3736,
+                      "name":  "node.exe",
+                      "parentPid":  30996
+                  },
+                  {
+                      "creationDate":  "2026-10-05T13:07:46.4885270Z",
+                      "argv":  "ffmpeg -hide_banner -loglevel error -ss 5 -i E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\fixtures\\synthetic-people-vehicles.mp4 -frames:v 1 -f image2pipe -vcodec png pipe:1",
+                      "pid":  22336,
+                      "name":  "ffmpeg.exe",
+                      "parentPid":  3736
+                  }
+              ],
+    "samples":  [
+                    {
+                        "at":  "2026-10-05T13:07:44.3607542Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  73.07,
+                                          "pid":  3736,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              3736
+                                          ],
+                        "elapsedSeconds":  0.6,
+                        "hostFreeMiB":  2202,
+                        "aggregateNodeMiB":  73.07
+                    },
+                    {
+                        "at":  "2026-10-05T13:07:46.9531421Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  145.77,
+                                          "pid":  3736,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              3736,
+                                              22336
+                                          ],
+                        "elapsedSeconds":  3.21,
+                        "hostFreeMiB":  1978,
+                        "aggregateNodeMiB":  145.77
+                    },
+                    {
+                        "at":  "2026-10-05T13:07:49.4941057Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  166.41,
+                                          "pid":  3736,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              3736
+                                          ],
+                        "elapsedSeconds":  5.75,
+                        "hostFreeMiB":  1945,
+                        "aggregateNodeMiB":  166.41
+                    },
+                    {
+                        "at":  "2026-10-05T13:07:52.0625291Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  166.41,
+                                          "pid":  3736,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              3736
+                                          ],
+                        "elapsedSeconds":  8.32,
+                        "hostFreeMiB":  1919,
+                        "aggregateNodeMiB":  166.41
+                    },
+                    {
+                        "at":  "2026-10-05T13:07:54.6379643Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  166.41,
+                                          "pid":  3736,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              3736
+                                          ],
+                        "elapsedSeconds":  10.9,
+                        "hostFreeMiB":  1575,
+                        "aggregateNodeMiB":  166.41
+                    },
+                    {
+                        "at":  "2026-10-05T13:07:57.1784315Z",
+                        "nodes":  [
+
+                                  ],
+                        "liveOwnedPids":  [
+                                              null
+                                          ],
+                        "elapsedSeconds":  13.44,
+                        "hostFreeMiB":  1750,
+                        "aggregateNodeMiB":  0
+                    }
+                ],
+    "killedOwned":  [
+
+                    ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "closed":  true,
+    "peakNodeRssMiB":  166,
+    "peakAggregateNodeRssMiB":  166,
+    "freeze":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-standalone-current-scope.json",
+    "freezeSHA":  "9e9f7211cfec4c842a259d3a9c8363206f00b8cc976efecd3bc2086026d39013",
+    "wrapperSHA":  "c6ca85db92dd4c4195ddcba60463b90c2bf40bd70effc276c0e539e3f04cdc89",
+    "monitorSHA":  "d6a20684758fd62556d87c3ca44c0600274fbff9bfe987804b2f31238805b45e",
+    "request":  {
+                    "mode":  "business",
+                    "pid":  3736,
+                    "parentPid":  30996,
+                    "nonce":  "31a57b42-ab99-407b-ae5c-091b3189da0a",
+                    "freezePath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-standalone-current-scope.json",
+                    "freezeSHA":  "9e9f7211cfec4c842a259d3a9c8363206f00b8cc976efecd3bc2086026d39013",
+                    "wrapperSHA":  "c6ca85db92dd4c4195ddcba60463b90c2bf40bd70effc276c0e539e3f04cdc89",
+                    "stdinTTY":  true,
+                    "streams":  {
+                                    "runnerStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-positive-native-preauth-20261005-derived2.runner.stdout.log",
+                                    "runnerStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-positive-native-preauth-20261005-derived2.runner.stderr.log"
+                                }
+                },
+    "runnerSummary":  {
+                          "type":  "v05_native_preauth_final",
+                          "artifact":  "artifacts/workflow-recovery-20261001/execution/recordings/V05-positive-preauth-06024165-cc5b-4fff-9e52-405effee343f.json",
+                          "completed":  false,
+                          "nativeExit":  1,
+                          "newIamGrants":  0,
+                          "newSecurityIdentities":  0,
+                          "signingKeys":  0,
+                          "resourcesClosed":  true,
+                          "codeFlows":  0,
+                          "familyAccepted":  false
+                      },
+    "monitorStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-positive-native-preauth-20261005-derived2.monitor.stdout.log",
+    "monitorStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-positive-native-preauth-20261005-derived2.monitor.stderr.log",
+    "bounds":  {
+                   "hostConsecutiveSamples":  2,
+                   "aggregateNodeRssMaximumMiB":  1536,
+                   "eachNodeRssMaximumMiB":  850,
+                   "sampleSeconds":  2,
+                   "maximumSeconds":  600,
+                   "hostAbortMiB":  512,
+                   "heapMiB":  512,
+                   "coldHeapMiB":  128,
+                   "vmMinimumMiB":  null,
+                   "hostMinimumMiB":  1536
+               },
+    "passed":  false
+}

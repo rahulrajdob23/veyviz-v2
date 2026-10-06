@@ -1,0 +1,95 @@
+[Nest] 11524  - 06/10/2026, 3:08:45 am   ERROR [I18nService] No resolvers provided! nestjs-i18n won't work properly, please follow the quick-start guide: https://nestjs-i18n.com/quick-start
+[Nest] 11524  - 06/10/2026, 3:08:49 am     LOG [NestFactory] Starting Nest application... +4551ms
+[Nest] 11524  - 06/10/2026, 3:08:49 am     LOG [CamerasService] cameras service forwarding enabled
+[Nest] 11524  - 06/10/2026, 3:08:49 am     LOG [InstanceLoader] I18nModule dependencies initialized +9ms
+[Nest] 11524  - 06/10/2026, 3:08:49 am     LOG [InstanceLoader] DA06NativeGatewayModule dependencies initialized +1ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RoutesResolver] IamController {/api/iam}: +602ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/me, GET} route +2ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/roles, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/roles, POST} route +1ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/roles/:roleId, PUT} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/roles/seed-built-in, POST} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/roles/:roleId, DELETE} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/roles/migrate-legacy-permissions, POST} route +1ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/permissions, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/permissions, POST} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/permissions/:permissionId, DELETE} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/bindings, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/principals/users, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/principals/users/:userId/sessions, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/principals/users/:userId/session-history, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/account/sessions, GET} route +1ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/account/session-history, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/account/sessions/logout, POST} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/principals/users/:userId/sessions/logout, POST} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/principals/users/:userId/disable, POST} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/principals/users/:userId, DELETE} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/sessions/logout-all, POST} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/bindings, POST} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/bindings/:bindingId, DELETE} route +1ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/revocations, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/revocations, POST} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/iam/audit, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RoutesResolver] LegalController {/api/legal}: +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/legal/public/current, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/legal/current, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/legal/me, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/legal/accept, POST} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/legal/admin/acceptances, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RoutesResolver] AlertsController {/api/alerts}: +1ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/alerts/provider-delivery-callbacks/v1, POST} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/alerts, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/alerts/taxonomy, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/alerts/notification-routing, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/alerts/notification-routing, PUT} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/alerts/stats, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/alerts/incidents/:incidentId, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/alerts/:alertId/deliveries, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/alerts, POST} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RoutesResolver] SitesController {/api/sites}: +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/sites, GET} route +1ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/sites/:id/operator-facts, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/sites/:id/operator-facts, PUT} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/sites, POST} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/sites/:id, PUT} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/sites/:id, DELETE} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RoutesResolver] CamerasController {/api/cameras}: +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/cameras, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/cameras/registry, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/cameras/:id/ai-hd-clients, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/cameras/register, POST} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/cameras/:id, DELETE} route +1ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/cameras/:id/stream-policy/history, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/cameras/:id/stream-policy, PATCH} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RoutesResolver] AgentsController {/api}: +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/agents, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/agents/:id, DELETE} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/agents/register, POST} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/health/agents, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RoutesResolver] ZonesController {/api/zones}: +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/zones, GET} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/zones, POST} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/zones/:id, PUT} route +1ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/zones/:id, DELETE} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RoutesResolver] WsTicketController {/api/ws}: +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [RouterExplorer] Mapped {/api/ws/ticket, POST} route +0ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [NestApplication] Nest application successfully started +25ms
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG API running at http://127.0.0.1:3001
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG Swagger docs disabled (API_DOCS_ENABLED=false)
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [api-gateway] startup: route groups: core,alerts; instance: default
+[Nest] 11524  - 06/10/2026, 3:08:50 am     LOG [api-gateway] listening on http://localhost:3001  |  WS alerts: /ws/alerts
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:54445
+   - Network:      http://127.0.0.1:54445
+
+ ✓ Starting...
+ ✓ Ready in 5.3s
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+(node:7428) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"ts":"2026-10-05T21:38:59.705Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"96ee7715-e064-4c2b-af12-4ef88e580d33","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":6.575}
+{"ts":"2026-10-05T21:38:59.706Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"96ee7715-e064-4c2b-af12-4ef88e580d33","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":6.601}
+{"ts":"2026-10-05T21:38:59.710Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":3.4}

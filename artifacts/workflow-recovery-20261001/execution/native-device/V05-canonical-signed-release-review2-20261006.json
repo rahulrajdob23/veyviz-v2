@@ -1,0 +1,320 @@
+{
+  "kind": "FIRST_REVIEW_ONLY_CANONICAL_SIGNED_RELEASE_PACKET_NOT_SUBMITTED",
+  "capturedAt": "2026-10-06T03:30:25.524Z",
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "submissionReady": false,
+  "head": "3fea6d382333c88bef3b7509826231444a3d21e0",
+  "candidatePublication": "Local committed security candidate; remote published native policy branch remains44d8dfb. No push performed.",
+  "candidateFiles": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/cloudbuild.sign-image.yaml",
+      "sha256": "4089251ae25816a8ab51de11e16df4b9edd32d7576aeb312c0faf4b656990ad7",
+      "bytes": 14978
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/docker/keycloak/Dockerfile",
+      "sha256": "d121cd1ca11ff748c6a02902ca7a2b20b26365ff3e5001a8626aa76300302b93",
+      "bytes": 242
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/tools/deploy/validate-supply-chain-signing-config.test.mjs",
+      "sha256": "f9760a6a9bd1ddb72dd02a9ffbeb8e55156c393f21acb4d08d5ecdafbf0ae5ae",
+      "bytes": 8823
+    }
+  ],
+  "existingSigning": {
+    "manifest": {
+      "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/customer-native-44d8dfb14df7-20261004-prep01/image-signing-manifest.json",
+      "sha256": "97c9936044d9ab5676a61fefb209059a294d48dd793e312d400e919732fd966b",
+      "bytes": 16778
+    },
+    "manifestRecords": 38,
+    "submitted": 15,
+    "localFinalSuccess": 13,
+    "lateSubmittedKubectlSuccess": 1,
+    "totalVerifiedSuccess": 14,
+    "failedKeycloak": 1,
+    "notSubmitted": 23,
+    "qualification": "Kubectl belongs to the fourteen successes; adding it again would incorrectly count fifteen successes.",
+    "existingSuccessBuilds": [
+      {
+        "image": "alerts-service",
+        "buildId": "76676996-4642-47e7-99cb-af54ef009eb5",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+      },
+      {
+        "image": "analytics-service",
+        "buildId": "4e5bdc3a-e96d-46a4-b509-3c3de0cb7671",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:9c0b4929b07a367675656e3f8e07a73186c4182e5b0888137f5bb09e9274a55c",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+      },
+      {
+        "image": "api-gateway",
+        "buildId": "a630d0e2-939b-418f-a449-49142d9d6e67",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+      },
+      {
+        "image": "clamav",
+        "buildId": "dda05a4e-0c0e-4361-abf0-12f4846c68da",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav@sha256:745104894cac4d72b6e60d20f1c3e49eb30ca18a4b2d01fd386d6e7f82bb6ac3",
+        "sourceRevision": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae",
+        "originBuildId": "aed318b4-ce6c-4a02-88ca-d034cae52e53"
+      },
+      {
+        "image": "cloud-processor",
+        "buildId": "85cc30ea-3fe3-4328-b0f0-d1e82ec2142c",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor@sha256:4e9102922ef9ad8a1e7fbf8705a0249161d8737574604e8ea15a6570b607d402",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+      },
+      {
+        "image": "cloud-sdk",
+        "buildId": "b0889391-c4ad-45f0-bdce-bbc229f17da6",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sdk@sha256:fcdcd857e3a785ffe1488152a573b2d5c710385f9851af1ff0a419ae1ff4c4da",
+        "sourceRevision": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae",
+        "originBuildId": "aed318b4-ce6c-4a02-88ca-d034cae52e53"
+      },
+      {
+        "image": "cloud-sql-proxy",
+        "buildId": "df7c115b-4bdd-4d59-a433-8e3294b805a6",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy@sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+        "sourceRevision": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae",
+        "originBuildId": "aed318b4-ce6c-4a02-88ca-d034cae52e53"
+      },
+      {
+        "image": "coturn",
+        "buildId": "3a3fc0f0-c956-4ee8-9794-bfa981ecc09d",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d",
+        "sourceRevision": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae",
+        "originBuildId": "aed318b4-ce6c-4a02-88ca-d034cae52e53"
+      },
+      {
+        "image": "device-identity-service",
+        "buildId": "09823090-ec6d-4f80-a2d3-9ef47e160928",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:974575df1399620ff258e9628ef3fbef1ed0b8fc39dcf2d64f5d43c86f7b3091",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+      },
+      {
+        "image": "forensics-service",
+        "buildId": "afa9c5ed-eca7-4783-a488-d60f1624f682",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service@sha256:64c1e48137ff99089fbeda23738a0f4c0ee6df2d77fcb204e47cd29c54476292",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+      },
+      {
+        "image": "haproxy",
+        "buildId": "b0d7eb2b-4447-404c-b997-b71f9c363fca",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+        "sourceRevision": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae",
+        "originBuildId": "aed318b4-ce6c-4a02-88ca-d034cae52e53"
+      },
+      {
+        "image": "iam-service",
+        "buildId": "45b72ce8-2b79-4dc6-b3b1-969b1fd3e786",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:49ea5c12e7c68fe5fe590d0b7bf6b114512913949f275aa8bd372c4d325fa93d",
+        "sourceRevision": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae",
+        "originBuildId": "6ab834f8-9b1e-45d3-93fa-9cc9c7aab2e8"
+      },
+      {
+        "image": "integration-dispatcher",
+        "buildId": "b91402f1-335c-41bc-8ac6-6ac09a669251",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher@sha256:11c5a4e130bd187a8fa282dcbbfc926834651db37ace5fdf272c59dcafbf249b",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+      }
+    ],
+    "kubectl": {
+      "id": "aaa4af94-e671-4461-b44c-3155af32b30d",
+      "readbackCommand": [
+        "gcloud",
+        "builds",
+        "describe",
+        "aaa4af94-e671-4461-b44c-3155af32b30d",
+        "--project=veyviz-staging",
+        "--region=asia-south1",
+        "--format=json"
+      ],
+      "savedSuccessEvidence": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/native-device/customer-native-keycloak-signing-failure-20261005.json",
+        "sha256": "275d7b8b1a9937021899f5eeabf843a361fe6eafc99657c9be129337f56b964b",
+        "bytes": 2706
+      }
+    }
+  },
+  "provenBlockers": [
+    {
+      "source": "cloudbuild.images.yaml:17,239",
+      "actualBase": "quay.io/keycloak/keycloak@sha256:3d911baa186f352563854039b95f21a7e2c01c76b527fdc64f24a0885b927bdf",
+      "candidateDockerfileBase": "quay.io/keycloak/keycloak@sha256:37dbaf6f0722c9ec246335f36e1ef8b2e6cb960f7c27e0d8c615121a3d475a85",
+      "remedy": "Reviewed digest-validated Keycloak base override in canonical substitution/config snapshot; Dockerfile default alone is ineffective."
+    },
+    {
+      "source": "tools/deploy/compute-image-build-set.mjs:50,280",
+      "actualPlan": {
+        "fullRebuild": true,
+        "buildCount": 27,
+        "reason": "global build input changed: docker/keycloak/Dockerfile"
+      },
+      "remedy": "Canonical planner needs narrowly reviewed dependency attribution for this Dockerfile or an explicit validated single-image continuation. Do not hand-edit a computed all-image plan or bypass ExpectedBuildImages."
+    },
+    {
+      "source": "cloudbuild.external-images.yaml:158,174",
+      "missing": "Two patched Tailscale immutable upstream linux/amd64 digests and actual package/scan proof. Retained evidence establishes only an Alpine package fix, not replacement Tailscale images.",
+      "remedy": "Select verified vendor digests, then deletion-only support config with exactly two mirror steps/images and provenance verification; do not run existing eleven-support-image config."
+    },
+    {
+      "source": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1:1990,2098,2446",
+      "missing": "Canonical partial signing/build continuation: currently regenerates manifest, submits all records and writes summary only after every batch.",
+      "remedy": "Append-only new run/attempt artifacts, CAS-read existing manifest hash, read back kubectl, reuse verified fourteen successes under equivalent current image-specific policy, retain failed47fb record. Submit missing23 and one replacementKeycloak signing job; replacedTailscale records are among the23."
+    }
+  ],
+  "safeUploadBoundary": {
+    "sourceMethod": "Canonical UseGitArchiveSource mechanism, commit bytes only; never submit a workspace directory.",
+    "reviewedSubsetInputs": [
+      "docker/keycloak/Dockerfile",
+      "keycloak/themes/veyviz/login/login.ftl",
+      "keycloak/themes/veyviz/login/messages/messages.properties",
+      "keycloak/themes/veyviz/login/messages/messages_en.properties",
+      "keycloak/themes/veyviz/login/register.ftl",
+      "keycloak/themes/veyviz/login/resources/css/login-v20260326a.css",
+      "keycloak/themes/veyviz/login/resources/css/login-v20260406a.css",
+      "keycloak/themes/veyviz/login/resources/css/login-v20260414b.css",
+      "keycloak/themes/veyviz/login/resources/css/login-v20260506a.css",
+      "keycloak/themes/veyviz/login/resources/img/favicon.ico",
+      "keycloak/themes/veyviz/login/resources/img/foreground.png",
+      "keycloak/themes/veyviz/login/resources/img/logo3.png",
+      "keycloak/themes/veyviz/login/resources/img/veyviz-favicon-20260506f.ico",
+      "keycloak/themes/veyviz/login/resources/img/veyviz-logo-horizontal-dark-640w.png",
+      "keycloak/themes/veyviz/login/resources/img/veyviz-logo-horizontal-light-640w.png",
+      "keycloak/themes/veyviz/login/resources/img/veyviz-wordmark-white.png",
+      "keycloak/themes/veyviz/login/theme.properties"
+    ],
+    "minimumArchiveCommand": [
+      "git",
+      "-C",
+      "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2",
+      "archive",
+      "--format=tar.gz",
+      "-o",
+      "<NEW-evidence-path>/keycloak-source.tar.gz",
+      "<approved-published-source-SHA>",
+      "docker/keycloak/Dockerfile",
+      "keycloak/themes"
+    ],
+    "qualification": "Subset archive requires explicit canonical continuation support/review. Current script archives the complete committed tree. Git archives exclude untracked files but do not apply .gcloudignore to committed members. Inspect tar member list/hashes before any upload.",
+    "noSecrets": [
+      "No .env.local files",
+      "No C:/secure data",
+      "No dependency-workspace",
+      "No node_modules or local artifact trees"
+    ],
+    "submissionBoundary": "No cloud source upload until root reviews final config, commit/tree/archive hash/member list, build set, immutable base override and command."
+  },
+  "conditionalCanonicalCommands": {
+    "qualifiedOnly": false,
+    "reason": "Missing reviewed source/config digest, validated narrow configs and two patched support digests; these are templates, not runnable approved commands.",
+    "keycloakBuild": [
+      "gcloud",
+      "builds",
+      "submit",
+      "<approved-commit-source-tar.gz>",
+      "--project=veyviz-staging",
+      "--region=asia-south1",
+      "--service-account=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+      "--gcs-source-staging-dir=gs://veyviz-staging-cloudbuild-release-source/source",
+      "--config=<reviewed-deletion-only-keycloak-config.yaml>",
+      "--substitutions=_REGISTRY=asia-south1-docker.pkg.dev/veyviz-staging/veyviz,_TAG=<new-immutable-source-tag>,_KEYCLOAK_BASE_IMAGE=quay.io/keycloak/keycloak@sha256:37dbaf6f0722c9ec246335f36e1ef8b2e6cb960f7c27e0d8c615121a3d475a85,_RELEASE_SERVICE_ACCOUNT=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com,_SOURCE_REVISION=<approved-published-source-SHA>,_RELEASE_CONFIG_DIGEST=<new-reviewed-config-digest>",
+      "--async",
+      "--format=json",
+      "--quiet"
+    ],
+    "supportMirror": [
+      "gcloud",
+      "builds",
+      "submit",
+      "--no-source",
+      "--project=veyviz-staging",
+      "--region=asia-south1",
+      "--service-account=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+      "--config=<reviewed-two-Tailscale-only-config.yaml>",
+      "--substitutions=_REGISTRY=asia-south1-docker.pkg.dev/veyviz-staging/veyviz,_MIRROR_TAG=<new-source-tag>,_RELEASE_SERVICE_ACCOUNT=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com,_SOURCE_REVISION=<approved-published-source-SHA>,_RELEASE_CONFIG_DIGEST=<new-reviewed-config-digest>",
+      "--async",
+      "--format=json",
+      "--quiet"
+    ],
+    "freshSbomGrypeAndSigning": [
+      "gcloud",
+      "builds",
+      "submit",
+      "--no-source",
+      "--project=veyviz-staging",
+      "--region=asia-south1",
+      "--service-account=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+      "--config=C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/cloudbuild.sign-image.yaml",
+      "--substitutions=_IMAGE_REF=<verified-new-derived-or-mirrored-image@sha256>,_KMS_KEY_REF=gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing,_SOURCE_URI=https://github.com/accumenbridge/veyviz-mobile-app-v2.git,_SOURCE_REVISION=<record-origin-source-SHA>,_ORIGIN_BUILD_ID=<actual-origin-build-ID>,_IMAGE_CLASSIFICATION=<first-party-or-mirrored-support>,_MIRRORED_SOURCE=<NONE-or-exact-upstream@sha256>,_RELEASE_SERVICE_ACCOUNT=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com,_RELEASE_CONFIG_DIGEST=<new-reviewed-config-digest>,_EVIDENCE_BUCKET=veyviz-staging-release-evidence,_EVIDENCE_PREFIX=release-evidence/<new-run>/<image>/<attempt>",
+      "--async",
+      "--format=json",
+      "--quiet"
+    ]
+  },
+  "expectedCloudEffectsAfterReview": {
+    "builds": "One derived Keycloak image build and one two-image support mirror build; no unchanged first-party rebuild.",
+    "signing": "Fresh SBOM/current-DB Grype only-fixed=true/fail-on-critical, KMS signatures, verification/provenance attestations and three immutable evidence objects per newly signed record. Existing successful artifacts/signatures reused only after exact provenance/object/policy-equivalence validation.",
+    "noRollout": true,
+    "noCloudInfrastructureChanges": true,
+    "noSecretChanges": true,
+    "noMessages": true
+  },
+  "retryRollback": {
+    "retry": "Record build IDs immediately; terminal describe/readback before any retry. Write unique attempts/object prefixes and fresh overlays/manifests; merge only verified successful immutable records. Never overwrite or regenerate the original frozen38-image signing manifest or success receipts.",
+    "abort": "No deployed service changes to roll back in this preparation/build/signing scope. Failed replacement stays excluded; prior live digests and old manifest remain authoritative. Do not delete pushed image digests or signatures."
+  },
+  "validation": {
+    "retainedCandidateTests": [
+      {
+        "command": "node --max-old-space-size=128 --test tools/deploy/validate-supply-chain-signing-config.test.mjs tools/deploy/generate-image-signing-manifest.test.mjs",
+        "passed": 18,
+        "execChunk": "d925ae"
+      },
+      {
+        "command": "node --max-old-space-size=128 --test --test-name-pattern='runtime enumerates|runtime can reuse signed images|reviewed build image set' tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+        "passed": 3,
+        "execChunk": "cd9b16"
+      }
+    ],
+    "newRequiredTests": [
+      "Digest-only base override enters source/config provenance; unset override keeps existing base; invalid digest refuses before submit.",
+      "Keycloak-only dependency change selects exactlyKeycloak; shared build helpers/unknown paths remain failclosedfull-rebuild, which expected-image guard refuses.",
+      "Two-support deletion-only config preserves exact retained steps and outputs exactlytwo images with verified upstream digests.",
+      "Existing14 success plus kubectl readback counts14; missing23 only; replacedKeycloak newattempt; mismatched image/source/config/KMS/evidence/policy refuses; secondresumezerojobs; oldmanifesthash unchanged."
+    ],
+    "runtimeGaps": [
+      "Actual26.7.5 WebPKCE/nativeclient/directgrant/refresh/logout compatibility",
+      "Actual patchedTailscale replacement digests/packageinventory/freshscan",
+      "Fresh derived Keycloak SBOM/Grype/signing"
+    ],
+    "freshVendorInventory": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/native-device/V05-keycloak-candidate-fresh-registry-20261006.json",
+      "sha256": "a2b737263147e1c250c5fa1d350d42baca9a02f107c9a9c3e98da8346ce45216",
+      "bytes": 3135
+    }
+  },
+  "guardrails": {
+    "sourceEdits": 0,
+    "cloudSubmissions": 0,
+    "sourceUploads": 0,
+    "imagePulls": 0,
+    "newRuntime": 0,
+    "deployments": 0,
+    "grants": 0,
+    "pushes": 0,
+    "originalManifestBeforeSHA": "97c9936044d9ab5676a61fefb209059a294d48dd793e312d400e919732fd966b"
+  }
+}

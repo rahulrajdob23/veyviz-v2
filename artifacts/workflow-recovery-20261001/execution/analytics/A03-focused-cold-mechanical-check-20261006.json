@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "kind": "A03-only-independent-cold-mechanical-check",
+  "at": "2026-10-05T23:23:25.372Z",
+  "helperSyntax": 6,
+  "noUndef": 6,
+  "freezePins": 146,
+  "descriptorHashAligned": true,
+  "commandParserAligned": true,
+  "heldRuntimeLeaseRejected": true,
+  "currentPrivateCheckpointHash": true,
+  "retainedActualSHA": "5f63b7356448db782e8aaf73eae6c3f50abd833fc24ae249f36cc1aef5e3995d",
+  "retainedMain": {
+    "operator": 9,
+    "viewer": 9,
+    "foreign": 403
+  },
+  "state": {
+    "currentVersions": [
+      2,
+      1
+    ],
+    "event7": {
+      "value": 7,
+      "observedAt": 1791241573261
+    }
+  },
+  "sourceChanges": 0,
+  "builds": 0,
+  "ownerStarts": 0,
+  "databaseQueries": 0,
+  "authenticationFlows": 0,
+  "fixtures": 0,
+  "A03Accepted": false,
+  "optionalDiagnosticDefaultDisabled": true,
+  "readySHA": "f45db71004a1fcfe2a1089dee38eaa588cc94b8b755dc01c2bac80adee27e412",
+  "freezeSHA": "c6353c1a388c78a343c40cfd574765267c9fdb1bc07b542a2ccbd0f566035e83",
+  "descriptorSHA": "f5b59f5efce2cd62d55c8da17a6802bb40ae4614bb17e8347de0af6be840747f"
+}

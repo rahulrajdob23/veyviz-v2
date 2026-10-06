@@ -1,0 +1,82 @@
+﻿{
+    "mode":  "business",
+    "nativeExit":  -1,
+    "signal":  null,
+    "abortReason":  "fresh1800_host_refusal",
+    "error":  "fresh1800_host_refusal\r\nAt E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lp\r\nr-watchlist\\C04-owned-monitor.ps1:34 char:61\r\n+ ... kHost -lt 1800){$taskAbort=\u0027fresh1800_host_refusal\u0027;throw $taskAbort}\r\n+                                                         ~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : OperationStopped: (fresh1800_host_refusal:String \r\n   ) [], RuntimeException\r\n    + FullyQualifiedErrorId : fresh1800_host_refusal\r\n \r\n",
+    "identityEstablished":  false,
+    "rootIdentity":  {
+                         "creationDate":  "2026-10-05T16:18:05.9725250Z",
+                         "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-runner.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-sandbox-replacement-tail-freeze-20261005.json 5a535e8fd88204f345974db3682851322e2723f96e7c1eb7f0c6129bd6f985f8 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-sandbox-replacement-tail-20261005",
+                         "pid":  20744,
+                         "name":  "node.exe",
+                         "parentPid":  32256
+                     },
+    "owned":  [
+                  {
+                      "creationDate":  "2026-10-05T16:18:05.9725250Z",
+                      "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-runner.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-sandbox-replacement-tail-freeze-20261005.json 5a535e8fd88204f345974db3682851322e2723f96e7c1eb7f0c6129bd6f985f8 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-sandbox-replacement-tail-20261005",
+                      "pid":  20744,
+                      "name":  "node.exe",
+                      "parentPid":  32256
+                  }
+              ],
+    "samples":  [
+
+                ],
+    "killedOwned":  [
+                        {
+                            "creationDate":  "2026-10-05T16:18:05.9725250Z",
+                            "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-runner.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-sandbox-replacement-tail-freeze-20261005.json 5a535e8fd88204f345974db3682851322e2723f96e7c1eb7f0c6129bd6f985f8 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-sandbox-replacement-tail-20261005",
+                            "pid":  20744,
+                            "name":  "node.exe",
+                            "parentPid":  32256
+                        }
+                    ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "closed":  true,
+    "peakNodeRssMiB":  0,
+    "peakAggregateNodeRssMiB":  0,
+    "freeze":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-sandbox-replacement-tail-freeze-20261005.json",
+    "freezeSHA":  "5a535e8fd88204f345974db3682851322e2723f96e7c1eb7f0c6129bd6f985f8",
+    "wrapperSHA":  "ac789079456d8901b94bc1bcf730ab30e1844e3c9dbd68f8716c0d4de37bf827",
+    "monitorSHA":  "6d88849d4313a72f1026ef65d0c5d7ba2baa03481d76ae45cc0fc618bb08c65c",
+    "request":  {
+                    "mode":  "business",
+                    "pid":  20744,
+                    "parentPid":  32256,
+                    "nonce":  "1fdaeb34-403b-4d8a-b652-461ad481c154",
+                    "freezePath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-sandbox-replacement-tail-freeze-20261005.json",
+                    "freezeSHA":  "5a535e8fd88204f345974db3682851322e2723f96e7c1eb7f0c6129bd6f985f8",
+                    "wrapperSHA":  "ac789079456d8901b94bc1bcf730ab30e1844e3c9dbd68f8716c0d4de37bf827",
+                    "stdinTTY":  true,
+                    "streams":  {
+                                    "runnerStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-sandbox-replacement-tail-20261005.runner.stdout.log",
+                                    "runnerStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-sandbox-replacement-tail-20261005.runner.stderr.log"
+                                }
+                },
+    "runnerSummary":  {
+                          "type":  "c04_supervision_requested",
+                          "pid":  20744,
+                          "parentPid":  32256,
+                          "ownersStarted":  0,
+                          "humanCodeFlows":  0
+                      },
+    "monitorStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-sandbox-replacement-tail-20261005.monitor.stdout.log",
+    "monitorStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-sandbox-replacement-tail-20261005.monitor.stderr.log",
+    "bounds":  {
+                   "hostConsecutiveSamples":  2,
+                   "aggregateNodeRssMaximumMiB":  1536,
+                   "eachNodeRssMaximumMiB":  850,
+                   "sampleSeconds":  2,
+                   "maximumSeconds":  600,
+                   "hostAbortMiB":  512,
+                   "heapMiB":  512,
+                   "coldHeapMiB":  512,
+                   "vmMinimumMiB":  null,
+                   "hostMinimumMiB":  1800
+               },
+    "passed":  false
+}

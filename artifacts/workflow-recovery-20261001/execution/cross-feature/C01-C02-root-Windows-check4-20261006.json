@@ -1,0 +1,33 @@
+﻿{
+    "kind":  "C01-C02-Windows-launcher-offline-check",
+    "descriptorSHA256":  "ebf483b9a4641e3d0571a7f347582f647d5983378beb82092c9a7f01d1210163",
+    "argumentCount":  14,
+    "exactWindowsPaths":  true,
+    "singletonPrefixExact":  true,
+    "startupWaitSeconds":  180,
+    "containerReservationMiB":  448,
+    "parserErrors":  0,
+    "runtimeLaunches":  0,
+    "graphImports":  0,
+    "authFlows":  0,
+    "ownerWrites":  0,
+    "monitorBoundsUnweakened":  true,
+    "pureBootstrapBeforeImports":  true,
+    "nativeArgumentList":  [
+                               "-NoProfile",
+                               "-NonInteractive",
+                               "-ExecutionPolicy",
+                               "Bypass",
+                               "-File",
+                               "\"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C01-C02-root-owned-monitor3-20261006.ps1\"",
+                               "-Freeze",
+                               "\"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C01-C02-root-descriptor4-20261006.json\"",
+                               "-FreezeSHA256",
+                               "ebf483b9a4641e3d0571a7f347582f647d5983378beb82092c9a7f01d1210163",
+                               "-Prefix",
+                               "\"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C01-C02-root-actual03\"",
+                               "-Mode",
+                               "business"
+                           ],
+    "familyAccepted":  false
+}

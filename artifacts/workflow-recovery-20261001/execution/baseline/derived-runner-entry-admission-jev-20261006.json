@@ -1,0 +1,13 @@
+{
+  "kind": "focused-derived-runner-entry-admission-decision",
+  "model": "typesafe/jev-1.13-20260917",
+  "id": "gen-dec-1791242878-VPdY0NUw6FEVX1unlgQ4",
+  "observed": "A03 focused cold passed six syntax/no-undefined checks, then failed actual retained parent recovery binding before owners/auth/grants; zero checkpoint updates.",
+  "uncertainty": "Next derived runners might not have this defect. Entry admission cannot prove runtime acceptance.",
+  "selection": "bounded_entry_admission",
+  "probabilities": {"none": 0.01, "bounded_entry_admission": 0.98, "broad_review": 0, "syntax_only": 0.01},
+  "confidence": 0.97,
+  "usage": {"input_tokens": 561, "output_tokens": 57, "cost": 0.000023562},
+  "action": "Execute actual retained-input/provenance/dependency admission to immediately before owners/auth/writes; then run the same admitted command. Do not restart broad evidence reviews.",
+  "acceptanceProved": false
+}

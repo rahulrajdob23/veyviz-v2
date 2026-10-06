@@ -1,0 +1,217 @@
+{
+  "family": "MR01",
+  "at": "2026-10-05T19:43:59.105Z",
+  "executionCompleted": true,
+  "rootQualificationPending": true,
+  "canonicalO1Matched": true,
+  "receipts": {
+    "main": {
+      "file": "MR01-native-revision-addon-main-2026-10-05T19-40-32.274Z-d6a4d157-3171-46bd-bf5e-c68956c87456.json",
+      "sha": "373c23530b47d30c54082f1141fe8626e2f525e241473653297051101648cf3c"
+    },
+    "cold": {
+      "file": "MR01-native-revision-independent-cold-readback-20261006.json",
+      "sha": "fa6921bc82074ced399693bc4e083fc604cfcad1aa380ee3954eca7c71b1311d"
+    },
+    "admission": {
+      "file": "MR01-native-revision-zero-effect-admission-20261006.json",
+      "sha": "21982f2f5bd23f06997fc8ebc71f72d88f52254a5ff2350b146da74d9d84c3d2"
+    },
+    "failedCanonical": {
+      "file": "MR01-canonical-addon-main-2026-10-05T19-24-47.835Z-2148bf54-9072-40d1-84ec-b4a8b5c394da.json",
+      "sha": "f130952f105ccfcd71adf24ee9151b0f3db65a0f071fb452d8873c8a10ef2a92"
+    },
+    "priorHandoff": {
+      "file": "MR01-final-handoff-20261006.json",
+      "sha": "8611666e618ca2857c7d72567fe3fb14e6f4cbd14daadfcb3bc6a1798c1053a3"
+    }
+  },
+  "helperPins": {
+    "main": "f69dbf3e212016e8cc1019fd5446b017b685701a0099a5b131b1fd6d709d2542",
+    "cold": "bc25a8a0647e018839d2ca20b5e1bf9fdc7763fac23750f59478914aa91a3ee6"
+  },
+  "sourcePairs": 289,
+  "configRevision": {
+    "syntheticImmutableInput": true,
+    "actualNativeController": true,
+    "protocol": "analytics.measurement-config.project",
+    "nativeRuleHashBuilder": "DrawingRevisionsService.prototype.contentHash",
+    "oldSeq": 2,
+    "newSeq": 3,
+    "accepted": {
+      "data": {
+        "status": "accepted",
+        "registryId": "camera-neither",
+        "calibrationVersion": 1,
+        "projectionSeq": 3
+      }
+    },
+    "duplicate": {
+      "data": {
+        "status": "duplicate",
+        "registryId": "camera-neither",
+        "calibrationVersion": 1,
+        "projectionSeq": 3,
+        "currentProjectionSeq": 3
+      }
+    },
+    "payloadHash": "95c34af0e0bd4807efa5d7bebbf0f9db2d0be0649b567985d2558726c5036ad7",
+    "queueClearSeconds": 15,
+    "queueBelowThresholdGapMs": 10126,
+    "naturalClearElapsedMs": 16106,
+    "drawingPublicationClaim": false
+  },
+  "oracle": {
+    "readings": [
+      [
+        9,
+        14
+      ],
+      [
+        12,
+        14
+      ],
+      [
+        9,
+        18
+      ],
+      [
+        12,
+        18
+      ]
+    ],
+    "httpStatuses": [
+      201,
+      201,
+      201,
+      201
+    ],
+    "detections": [
+      0,
+      1,
+      1,
+      2
+    ],
+    "distinctDetections": 4,
+    "newIncidents": 2,
+    "detectionIds": [
+      "rule-episode:f9a66e26b9c675369cbb4eb45ea4edb8c0d1c59a66f3b3baf5e4484ad7b54218",
+      "rule-episode:b3b9432fa0a1bcad49aeac7674a236a35222d3ca73ec83c236b40c6e72184531",
+      "rule-episode:6982bc3b80defd5a06a3daa71a0fc78ee9edd9d2d97b9b6d43427b85631f3d46",
+      "rule-episode:39b309de2849ab3b8bf06032df8726009d591ca79e8c16e66d81de8f54ba4d72"
+    ],
+    "incidentIds": [
+      "124eebdd-bea0-44e2-a717-fe6f6df7c88f",
+      "c7c4187f-703b-4574-86b5-86315dc3db6b"
+    ],
+    "setupDetections": 2,
+    "setupIncidents": 2
+  },
+  "cold": {
+    "freshProcess": true,
+    "sameMainIds": true,
+    "ingressRequests": 0,
+    "mutations": 0,
+    "checks": 10,
+    "nativeRawCount": 4,
+    "canonicalJournalCount": 4,
+    "totalJournalCount": 14,
+    "prior8DetectionsAndSetup2Preserved": true,
+    "configHashesExact": true,
+    "businessBeforeSHA": "18fde9d33bf94b73cdfecec3d677eec422f39e4c0e2bd2ef8a499f2a48afae06",
+    "businessAfterSHA": "18fde9d33bf94b73cdfecec3d677eec422f39e4c0e2bd2ef8a499f2a48afae06"
+  },
+  "denials": [
+    {
+      "gate": "camera grant removed",
+      "status": 403,
+      "ownersBeforeSHA": "e5958e30260b7a3aef8b2efea22fdc222830c4eee32620c6b8840bb7f2934f9d",
+      "ownersAfterSHA": "e5958e30260b7a3aef8b2efea22fdc222830c4eee32620c6b8840bb7f2934f9d"
+    },
+    {
+      "gate": "measurement purpose removed",
+      "status": 403,
+      "ownersBeforeSHA": "e5958e30260b7a3aef8b2efea22fdc222830c4eee32620c6b8840bb7f2934f9d",
+      "ownersAfterSHA": "e5958e30260b7a3aef8b2efea22fdc222830c4eee32620c6b8840bb7f2934f9d"
+    }
+  ],
+  "restoration": {
+    "protectedIdentityTablesExact": true,
+    "topologyAssociationVersionExact": true,
+    "registrySemanticsExact": true,
+    "certificatesExact": true,
+    "credentialExact": true,
+    "bindingRemoved": true,
+    "roleRemoved": true,
+    "auditRetained": true
+  },
+  "protectedState": {
+    "certificate": "65717bb61ee64462fd161614bd5d56aab856a353714d88b410117174e0d7c101",
+    "credentialSHA": "cec3d8207dd467d8aefc08862465b16869c538dafc904e0425f7ab1a02459799",
+    "originalBeforeSHA": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+    "originalAfterSHA": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+    "protectedIdentityExact": true,
+    "auditRetained": true
+  },
+  "mutationTargets": {
+    "identityPG": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+    "businessMongo": "workflow_mr01_authority_clone_83a142579968472e9a2bebdfd2b79ad1",
+    "originalIAM": false,
+    "redis": false,
+    "keycloak": false,
+    "sharedPorts": false
+  },
+  "closedPorts": [
+    {
+      "port": 50496,
+      "closed": true,
+      "code": "ECONNREFUSED"
+    },
+    {
+      "port": 50497,
+      "closed": true,
+      "code": "ECONNREFUSED"
+    },
+    {
+      "port": 50498,
+      "closed": true,
+      "code": "ECONNREFUSED"
+    },
+    {
+      "port": 50502,
+      "closed": true,
+      "code": "ECONNREFUSED"
+    },
+    {
+      "port": 50499,
+      "closed": true,
+      "code": "ECONNREFUSED"
+    },
+    {
+      "port": 50503,
+      "closed": true,
+      "code": "ECONNREFUSED"
+    },
+    {
+      "port": 50493,
+      "closed": true,
+      "code": "ECONNREFUSED"
+    },
+    {
+      "port": 56936,
+      "closed": true,
+      "code": "ECONNREFUSED"
+    },
+    {
+      "port": 56938,
+      "closed": true,
+      "code": "ECONNREFUSED"
+    }
+  ],
+  "runtimeLeaseReleased": true,
+  "limits": [
+    "Boundary variant and failed zero-clear canonical receipts preserved. Only new config revision O1 proof qualifies for root review.",
+    "Synthetic immutable configuration input exercised actual native hash builder, strict controller validation, CAS, episode withdrawal, persisted projection and machine intake; no Drawing publication claim.",
+    "No machine issuance, human session, staging rollout or real message."
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "kind": "A02-retained-signing-key-custody-presence-only",
+  "checkedAt": "2026-10-05T17:24:21.707Z",
+  "retained": [
+    {
+      "path": "C:/secure/veyviz-A02-candidate-session-20261005.dpapi",
+      "sha256": "fb8de016fc2ab5e45dc396cf4a6e93aa1f1133079cc9e053083adb6dd526856e",
+      "found": [],
+      "topKeys": [
+        "schema",
+        "approvedPacketSHA",
+        "subjects",
+        "bindings",
+        "input"
+      ]
+    },
+    {
+      "path": "C:/secure/veyviz-A02-genuine-session-20261005.dpapi",
+      "sha256": "458d55f8a60869e704caea6e3031269ad189bc5c68268a8f1d161c6b4ce80e54",
+      "found": [],
+      "topKeys": [
+        "schema",
+        "approvedPacketSHA",
+        "subjects",
+        "bindings",
+        "input"
+      ]
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-additional-approved-2026-10-05T01-19-16.618Z.human-candidates.dpapi.after-foreign.dpapi",
+      "sha256": "112ab78ee4fb57e3807f12343e9669b096bb9e7ac316933590d7c319030e5b23",
+      "found": [],
+      "topKeys": [
+        "schema",
+        "binding",
+        "auth",
+        "resetJournal",
+        "complete"
+      ]
+    }
+  ],
+  "requiredKeys": [
+    "FORENSICS_SERVICE_JWT_SECRET",
+    "FORENSICS_DEPENDENCY_JWT_SECRET"
+  ],
+  "custodyAvailable": false,
+  "owners": 0,
+  "networkCalls": 0,
+  "codeFlows": 0,
+  "keysGenerated": 0,
+  "valuesEmitted": 0,
+  "blocker": "Original two process-only Forensics signer values absent from retained encrypted session/input keynames; current inherited and VM environment absent per root observation."
+}

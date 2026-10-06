@@ -16,7 +16,10 @@
     "live": {
       "badge": "Live",
       "newSinceRefresh": "{count} new since this page loaded",
-      "countShort": "{count} live"
+      "countShort": "{count} live",
+      "stale": "Waiting to synchronize alerts",
+      "synchronized": "Alerts synchronized",
+      "lastUpdated": "Last updated {time}"
     },
     "stats": {
       "matchingLabel": "Alerts found",

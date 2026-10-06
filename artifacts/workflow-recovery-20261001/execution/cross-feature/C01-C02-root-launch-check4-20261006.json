@@ -1,0 +1,15 @@
+{
+  "kind": "C01-C02-root-launch-offline-check",
+  "descriptorSHA256": "ebf483b9a4641e3d0571a7f347582f647d5983378beb82092c9a7f01d1210163",
+  "pins": 1245,
+  "negativeChecks": 13,
+  "parserChecks": "JavaScript VM; PowerShell separately",
+  "runtimeLaunches": 0,
+  "graphImports": 0,
+  "authFlows": 0,
+  "ownerWrites": 0,
+  "oracleUnchanged": true,
+  "mediaFirstFaultUnchanged": true,
+  "containerReservationMiB": 448,
+  "familyAccepted": false
+}

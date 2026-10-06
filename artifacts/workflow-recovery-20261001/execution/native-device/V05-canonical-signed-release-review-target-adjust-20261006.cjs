@@ -1,0 +1,3 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const file=path.join(__dirname,'V05-canonical-signed-release-review-20261006.cjs');let text=fs.readFileSync(file,'utf8');assert.equal(text.split('gs://veyviz-staging-release-source/source').length,2);text=text.replace('gs://veyviz-staging-release-source/source','gs://veyviz-staging-cloudbuild-release-source/source');assert.equal(text.split("'V05-canonical-signed-release-review-20261006.json'").length,2);text=text.replace("'V05-canonical-signed-release-review-20261006.json'","'V05-canonical-signed-release-review2-20261006.json'");fs.writeFileSync(file,text);console.log(JSON.stringify({evidenceHelperOnly:true,sourceEdits:0,cloudSubmissions:0}));

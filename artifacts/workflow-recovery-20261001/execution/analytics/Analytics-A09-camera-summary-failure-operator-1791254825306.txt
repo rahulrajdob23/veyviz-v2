@@ -1,0 +1,114 @@
+Alert Notifications
+Watchlist
+Analytics
+LPR
+Recordings
+Site Topology
+System Settings
+Sign out
+Dashboard
+All sites
+English
+C
+
+Waiting to synchronize alerts · Last updated 08:16:51
+
+ALERTS FOUND
+
+6
+
+Matching your filters and time range
+
+CRITICAL
+
+0
+
+On this page, needing action now
+
+HIGH
+
+5
+
+On this page, worth looking into
+
+CAMERAS INVOLVED
+
+2
+
+Different cameras on this page
+
+Alerts
+
+What your cameras have flagged, updated as new events come in.
+
+Operational
+Suspicious
+All
+Alerts per page
+50 per page
+Showing 1-6
+6 found
+Export CSV
+Export JSON
+High
+SUSPICIOUS
+Watchlist match
+Controlled F06 context camera - 05:30:05
+Time
+Camera / Type
+Severity
+Category
+TAGS
+Snapshot
+Summary
+05/10/2026, 21:57:49
+Controlled F06 context camera
+Watchlist match · Controlled Agent
+HIGH
+SUSPICIOUS
+Watchlist
+Watchlist Match
+1 detections · 21:57–21:57
+05/10/2026, 21:00:52
+Controlled F06 context camera
+Watchlist match · Controlled Agent
+HIGH
+SUSPICIOUS
+Watchlist
+Watchlist Match
+1 detections · 21:00–21:00
+05/10/2026, 17:07:47
+Analytics Golden 26ad8a14 Camera One
+analytics-golden-26ad8a14-custom · Analytics Golden 26ad8a14 Floor One
+MEDIUM
+OPERATIONAL
+-
+Analytics Golden 26ad8a14 Custom
+2 detections · 17:07–17:07
+05/10/2026, 17:07:36
+Analytics Golden 26ad8a14 Camera One
+lpr visit escalated · Analytics Golden 26ad8a14 Floor One
+HIGH
+SUSPICIOUS
+LPR escalated
+LPR visit escalated for operator response
+1 detections · 17:07–17:07
+02/10/2026, 05:30:05
+Controlled F06 context camera
+Watchlist match · Controlled Agent
+HIGH
+SUSPICIOUS
+Watchlist
+Watchlist Match
+1 detections · 05:30–05:30
+02/10/2026, 05:30:05
+Controlled F06 context camera
+Watchlist match · Controlled Agent
+HIGH
+SUSPICIOUS
+Watchlist
+Watchlist Match
+1 detections · 05:30–05:30
+Showing 1-6 of 6 alerts, 50 per page · Page 1 of 1
+Back
+Next

@@ -1,0 +1,40 @@
+{
+  "kind": "D21-retained-v2-native-Drawing-independent-cold",
+  "at": "2026-10-06T01:22:15.262Z",
+  "completed": false,
+  "authenticationFlows": 0,
+  "fixtureWrites": 0,
+  "familyAccepted": false,
+  "cleanup": [
+    {
+      "name": "context",
+      "pass": true
+    },
+    {
+      "name": "browser",
+      "pass": true
+    },
+    {
+      "name": "read-only-native-Mongo",
+      "pass": true
+    }
+  ],
+  "worker": {
+    "appliedCursor": "12",
+    "activeSHA": "7f59722eacc923040e1e2352d18ba5f329002ea1ddeec1a09c9701ccbfd8062b",
+    "localStateReadOnly": true
+  },
+  "nativeRefreshRequests": [
+    {
+      "human": "applying-admin",
+      "route": "legal/me",
+      "status": 200,
+      "codeFlows": 0
+    }
+  ],
+  "error": {
+    "name": "Error",
+    "message": "reused_genuine_session_validation_failed",
+    "stack": "Error: reused_genuine_session_validation_failed\n    at Object.resumeGenuineSession (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\applying-human\\Applying-human-auth.cjs:24:517)\n    at async run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\applying-human\\Applying-human-D21-retained-v2-cold.cjs:8:194)"
+  }
+}

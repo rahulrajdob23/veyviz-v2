@@ -1,0 +1,83 @@
+{
+  "kind": "LP09-LP10-actual-global-catalogue-required-key-gap",
+  "completed": false,
+  "query": {
+    "key": {
+      "$in": [
+        "alerts.alerts.read",
+        "analytics.lnpr.read",
+        "lpr.policies.read",
+        "lpr.policies.write",
+        "lpr.purposes.read",
+        "lpr.visits.annotate",
+        "recording.files.read",
+        "topology.agents.read",
+        "topology.cameras.read",
+        "topology.sites.read",
+        "topology.zones.read"
+      ]
+    }
+  },
+  "required": [
+    "alerts.alerts.read",
+    "analytics.lnpr.read",
+    "lpr.policies.read",
+    "lpr.policies.write",
+    "lpr.purposes.read",
+    "lpr.visits.annotate",
+    "recording.files.read",
+    "topology.agents.read",
+    "topology.cameras.read",
+    "topology.sites.read",
+    "topology.zones.read"
+  ],
+  "present": [
+    {
+      "key": "alerts.alerts.read",
+      "hasTenantId": false
+    },
+    {
+      "key": "analytics.lnpr.read",
+      "hasTenantId": false
+    },
+    {
+      "key": "recording.files.read",
+      "hasTenantId": false
+    },
+    {
+      "key": "topology.agents.read",
+      "hasTenantId": false
+    },
+    {
+      "key": "topology.sites.read",
+      "hasTenantId": false
+    },
+    {
+      "key": "topology.zones.read",
+      "hasTenantId": false
+    }
+  ],
+  "missing": [
+    "lpr.policies.read",
+    "lpr.policies.write",
+    "lpr.purposes.read",
+    "lpr.visits.annotate",
+    "topology.cameras.read"
+  ],
+  "rawRowsSHA256": "9d22ac2d7d3e7b3b8aa093c02948fe2bfc31cfeaa89c5c683f2274305ccbe959",
+  "composedProtectedEntryPassed": true,
+  "entryStoppedBeforeOwnersAndNativeReservedProbe": true,
+  "customerOnlyRequiredSet": true,
+  "nativeGlobalSource": "services/iam/src/models/iam-permission.model.ts",
+  "previousActualCleanupState": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-native-03-20261006.state.json",
+    "sha256": "4d068150448a05e54e23cbee317a01ec10b8b39fabd42675ec235c34a2923595"
+  },
+  "owners": 0,
+  "auth": 0,
+  "grants": 0,
+  "writes": 0,
+  "catalogueChanges": 0,
+  "sourceChanges": 0,
+  "builds": 0
+}

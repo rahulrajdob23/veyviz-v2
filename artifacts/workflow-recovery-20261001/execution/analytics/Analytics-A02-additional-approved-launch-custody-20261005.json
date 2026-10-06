@@ -1,0 +1,32 @@
+{
+  "reviewPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-additional-flow-approval-packet-20261005.json",
+    "sha256": "36810a27e53c16b0653dc54283bf200fe3c8e67e2cc441e3e899767c315794d5"
+  },
+  "directApproval": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/A02-direct-additional-approval-20261005.json",
+    "sha256": "8038697dc33d973101dc716e3f87f073ae475603b43e68e17bba6a861651e54f",
+    "reviewSHA256": "36810a27e53c16b0653dc54283bf200fe3c8e67e2cc441e3e899767c315794d5"
+  },
+  "descriptorBefore": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-additional-flow-run-packet-20261005.json",
+    "sha256": "a0cca7e8b880c68ccfe31a5f25404f28816238c2f35d4c71afab64a1dbb53679"
+  },
+  "descriptorAfter": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-additional-flow-run-packet-20261005.json",
+    "sha256": "f4c152e8f4a9ab5a0a91e8bfb7adff6fac8e808ef1f347de8b435bdff079bcdc"
+  },
+  "freezeBefore": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-additional-flow-freeze-20261005.json",
+    "sha256": "207b37a55488d592249b3ba0700cd898274d52d3a1bab3b02b426d23588ef89e"
+  },
+  "freezeAfter": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-additional-flow-freeze-20261005.json",
+    "sha256": "74f483a067f976e833f95bd38e88dc7b8a430b6be2a177d615513148db44b27c"
+  },
+  "scopeChanges": 0,
+  "helperChanges": 0,
+  "sourceRepins": 0,
+  "authorizationFieldChangesOnly": true,
+  "lease": "Parent /root granted sole heavy runtime after V05 closure"
+}

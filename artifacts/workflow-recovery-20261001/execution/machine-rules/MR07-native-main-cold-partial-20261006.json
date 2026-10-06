@@ -1,0 +1,105 @@
+{
+  "kind": "MR07-native-crash-replay-partial-evidence",
+  "nativeSequenceVerified": true,
+  "familyAccepted": false,
+  "humanUiHeld": true,
+  "lineage": {
+    "main": {
+      "receipt": "MR07-owned-native-main-2026-10-05T21-49-47.957Z-e4f9f28d-34ef-4ec0-9744-80d74d54cc58.json",
+      "completed": false,
+      "observedExit": 1,
+      "stage": "MR07-native-crash-before-ack",
+      "assertionTailReplacedByIndependentRead": true
+    },
+    "readback": "MR07-retained-readback-1791237425809.json",
+    "independentCold": "MR07-cold-1791237425721.json",
+    "originalReceiptsUnmodified": true,
+    "syntheticCombinedExecution": false
+  },
+  "hashes": {
+    "MR07-owned-native-main-2026-10-05T21-49-47.957Z-e4f9f28d-34ef-4ec0-9744-80d74d54cc58.json": "7d5eeb514292bb5afd5a984d1d34daeb1e04acd7cb0280dd974c16743db7b37f",
+    "MR07-owned-native-main-2026-10-05T21-49-47.957Z-e4f9f28d-34ef-4ec0-9744-80d74d54cc58-clone-at-exit.ejson": "ec6148c88429cbe26a2239ac1c3480b90637de9a37a96a9a8d81a176b3e4cb8d",
+    "MR07-retained-readback-1791237425809.json": "673793150fb9fc47fc096ca2818889aa01d1ddba96bba9a89619e1a001a90579",
+    "MR07-cold-1791237425721.json": "678955056a4ef613df98b6b22cee8faeb379ceeb174281dd06768e7c45217716",
+    "MR07-human-identity-20261006.cjs": "54ca95005cad9b742b9d7a88137145a8bcb94a557ace779772712759e499b34f"
+  },
+  "selected": {
+    "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+    "tenantId": "applying-01e1801c",
+    "alertsPort": 51462,
+    "registryId": "camera-neither",
+    "detectionId": "rule-episode:235c271e82bb429a1644f154f9bbb2e858e3e39446aa868a5ddc315f0ff70b0d",
+    "incidentId": "9178007f-67c5-4af6-a311-6ba8b35f404e",
+    "eventId": "MR07-00dd399d-ebee-41fd-9397-99cb9b7e4069",
+    "notificationJobId": "6ac41b86bc523d6bde011c26",
+    "intentId": "6ac41b85bc523d6bde011bf5"
+  },
+  "crash": {
+    "childPid": 27612,
+    "code": null,
+    "signal": "SIGKILL",
+    "outputSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ackHeld": true,
+    "ackBytes": 336,
+    "detectionId": "rule-episode:235c271e82bb429a1644f154f9bbb2e858e3e39446aa868a5ddc315f0ff70b0d",
+    "incidentId": "9178007f-67c5-4af6-a311-6ba8b35f404e",
+    "nativeSendingLeaseExpiresAt": 1791237028236,
+    "sendingAfterCrash": true,
+    "attemptsBeforeCrash": 1,
+    "intentUnchanged": true,
+    "notificationJobId": "6ac41b86bc523d6bde011c26",
+    "notificationSourceId": "rule-episode:235c271e82bb429a1644f154f9bbb2e858e3e39446aa868a5ddc315f0ff70b0d",
+    "notificationAttempts": 1
+  },
+  "reclaimStartedAt": 1791237028388,
+  "replay": {
+    "outboxId": "6ac41b85bc523d6bde011bf5",
+    "attempts": 2,
+    "status": "delivered",
+    "ownerReceipt": {
+      "status": "duplicate",
+      "tenantId": "applying-01e1801c",
+      "ruleId": "queue-rule",
+      "episodeId": "ep-f4ef1ba3ff9c3e69fb304193bb2127e3d36c4fb0",
+      "operation": "open",
+      "incidentId": "9178007f-67c5-4af6-a311-6ba8b35f404e",
+      "sourceEventId": "MR07-00dd399d-ebee-41fd-9397-99cb9b7e4069"
+    },
+    "detectionCount": 1,
+    "incidentCount": 1,
+    "incidentJournalRows": 1,
+    "workflowRows": 1,
+    "notificationJobs": 1,
+    "notificationAttempts": 1,
+    "notificationEffect": "native AiSensy simulated test_mode; zero external sends"
+  },
+  "cleanup": {
+    "originalMongoSHA256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+    "ownedMongoSHA256": "ec6148c88429cbe26a2239ac1c3480b90637de9a37a96a9a8d81a176b3e4cb8d",
+    "originalPostgresSHA256": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+    "postgresCloneDropped": true,
+    "resourcesClosed": true,
+    "ownedMongoRetained": true,
+    "machineCredentialExact": true,
+    "nativeAuthorityRestored": {
+      "protectedIdentityTablesExact": true,
+      "topologyAssociationVersionExact": true,
+      "registrySemanticsExact": true,
+      "certificatesExact": true,
+      "credentialExact": true,
+      "bindingRemoved": true,
+      "roleRemoved": true,
+      "auditRetained": true
+    }
+  },
+  "resources": {
+    "admittedFreeMiB": 2926,
+    "nativeApiOwnerMiB": 118,
+    "independentColdMiB": 91
+  },
+  "excludedSecondPrefix": {
+    "receipt": "MR07-owned-native-main-2026-10-05T21-53-30.948Z-f8b1d4df-219a-4cc2-a739-171b8d77a806.json",
+    "usedForQualification": false
+  },
+  "next": "Genuine applying-01e1801c human OIDC callback, same IDs through real Web/Gateway/Alerts/delivery owners; human lease pending"
+}

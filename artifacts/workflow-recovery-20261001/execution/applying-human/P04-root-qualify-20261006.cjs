@@ -1,0 +1,25 @@
+'use strict';
+const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const base='artifacts/workflow-recovery-20261001/execution/',dir=base+'applying-human/';
+const read=p=>JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''));
+const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+const ref=p=>({path:p,sha256:sha(p)});
+const machinePath=dir+'Applying-human-MR07-corrected-main-2026-10-06T00-13-26.844Z.json',machine=read(machinePath);
+const cleanupPath=dir+'Applying-human-MR07-cleanup-reconciliation-2026-10-06T00-18-04.692Z.json',cleanup=read(cleanupPath);
+const humanPath=dir+'Applying-human-D21-observable-main-2026-10-06T00-37-07.255Z.json',human=read(humanPath);
+const p=machine.p04,h=human.P04HumanMachineIntakeSupplement;
+assert(p.completed&&p.actualRegisteredRoutes&&!p.analyticsOwnerStarted&&p.measurementIntakeCalls===0);
+for(const [name,status,route] of [['registered-machine-native-snapshot',200,'/api/topology/snapshot'],['machine-cannot-act-as-human',401,'/api/topology/cameras/camera-neither/calibration/publish'],['revoked-machine-association-same-native-endpoint',403,'/api/topology/snapshot']]){
+  const r=p.checks.find(r=>r.name===name);assert(r);assert.equal(r.status,status);assert.equal(r.route,route);assert(r.authorizedTlsPeer&&r.retainedOwnersUnchanged);
+}
+assert.deepEqual(p.nativeAssociationRemoval.requestedPurposes,[]);assert.equal(p.nativeAssociationRemoval.topologySyncAssociation.enabled,false);assert.equal(p.nativeAssociationRemoval.topologySyncAssociation.associationVersion,2);
+assert.equal(p.cacheExpiry.defaultTTLms,30000);assert.equal(p.cacheExpiry.cacheOverride,false);assert(p.cacheExpiry.observedWaitms>=30000);
+assert.deepEqual(p.retainedOwnersBefore,p.retainedOwnersAfter);assert.equal(p.wholeOwnedBefore,p.wholeOwnedAfter);
+assert.equal(cleanup.main.sha256,sha(machinePath));assert(cleanup.completed&&cleanup.reconciledResourcesClosed&&cleanup.exclusiveKCReleased&&cleanup.checks.every(r=>r.pass));assert.equal(cleanup.authFlows,0);assert.equal(cleanup.writers,0);
+assert(h.completed&&h.genuineHumanFromNativeCallback&&h.positiveSameSessionNativeFixtureReads200&&h.unchanged);
+assert.equal(h.literalRoute,'/api/topology/measurement-frames/v2');assert.equal(h.nativeMethod,'POST');assert.equal(h.nativeStatus,403);assert.equal(h.nativeResponse.detail,'internal service token or service client ingress required');
+assert.deepEqual(h.ownersBefore,h.ownersAfter);assert.equal(h.acceptedFrame,false);assert.equal(h.nativeMeasurementCallsAccepted,0);assert.equal(h.analyticsMeasurementOwnerStarted,false);assert.equal(h.machineCertificateUsedAsHuman,false);assert.equal(h.humanSessionUsedAsMachine,false);
+assert.equal(human.auth.length,1);assert(human.auth[0].sessionFromNativeCallback&&human.auth[0].authMode==='oidc'&&human.auth[0].signedRole==='admin');assert(human.resourcesClosed&&human.exclusiveKCReleased&&human.cleanup.every(r=>r.pass));assert(human.originalsAfter.every(r=>r.unchanged));assert.equal(human.externalSends,0);
+const qualification={kind:'root-P04-actual-human-machine-boundary-qualification',P04Qualified:true,qualifiedAt:new Date().toISOString(),machineAndRevocation:ref(machinePath),cleanupReconciliation:ref(cleanupPath),genuineHumanIntake:ref(humanPath),proof:{registeredMachineNativeSnapshot200:true,machineHumanAction401:true,nativeAssociationRevokedSameCertificate403:true,naturalCacheExpiryMs:p.cacheExpiry.observedWaitms,genuineAdminLiteralMeasurementIntake403:true,positiveSameSessionFixtureReads200:true,acceptedMeasurements:0,protectedOwnersUnchanged:true,resourcesClosedVerified:true},disclosure:'Actual isolated native Gateway with registered TLS peer and genuine OIDC human session. Human intake denied by native ingress guard before handler; machine denied human action; native association removal takes effect after unmodified cache TTL. Controlled loopback certificates, not staging verification. Historical MR07 cleanup oracle failure is retained and independently reconciled; later D21 publication fixture failure is retained and does not invalidate the earlier negative intake check. No successful P04 transition replayed.'};
+const output=dir+'P04-root-qualified-boundaries-20261006.json';
+if(process.argv.includes('--update-ledger')){fs.writeFileSync(output,JSON.stringify(qualification,null,2)+'\n');const file=base+'coverage-ledger.json',ledger=read(file),item=ledger.items.find(r=>r.id==='P04');assert(item);item.status='Pass';item.executionStatus='Completed';item.evidence=[output];item.proofLayer.demonstrated='Actual registered-machine positive snapshot, machine-to-human401, genuine OIDC admin-to-measurement-intake403, native revocation and natural cache expiry403; unchanged protected owners and independently verified cleanup.';item.reason=qualification.disclosure;fs.writeFileSync(file,JSON.stringify(ledger,null,2)+'\n');console.log(JSON.stringify({P04Qualified:true,qualification:ref(output),pass:ledger.items.filter(r=>r.status==='Pass').length,total:ledger.items.length}));}else console.log(JSON.stringify({P04Qualified:true,updated:false}));

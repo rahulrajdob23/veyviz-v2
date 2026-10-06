@@ -1,0 +1,29 @@
+# V05 — PREPARED_NOT_EXECUTABLE_COMPOSITION
+
+[Concrete tail](V05-after-W06-cold-tail.cjs) is prepared only. Syntax passed; this is not runtime readiness, a receipt or acceptance. No V05 auth, owner, process, Redis, Mongo, signing or revocation effect occurred. No W06 file, 1409-pin freeze, product source/build, ledger or current task was edited. Current W06 cap is 19/19 spent; the pending separate cap22 request covers three W06 flows and excludes V05 effects.
+
+The tail reuses exact W06 `sessions`, `auth`, `iam.rpc`, `owners.recordingReader`, `owners.media` and `http` values **only after complete main and cold0 and before cleanup**. Its operation is fixed: native recording owner + installed Google SDK signing with the retained clip and reused DA05 loopback signature/natural-clock verifier; expiry403 → owner reissue200 with identical bytes. Then operator actual decoded clip → supported temporary Web absolute policy at genuine-createdAt + about60s → natural session-owner expiry → new protected Range401; a second child with one-second policy checks the same expired operator before open. The separate still-valid viewer proves native SID revocation rejects new exact/re-requested Web/mobile ranges. Buffered frames do not prove authorization. No synthetic cookie, changed session stamp, Redis EX edit, new token, user, grant or password is used.
+
+Native anchors:
+
+- `apps/web/lib/auth/session-store.ts`: process-wide `AUTH_ABSOLUTE_SESSION_MAX_SECONDS`; `readAuthSession` checks genuine createdAt/lastSeenAt and calls `deleteAuthSession` for expiry. No per-session TTL override. The supported policy is changed only in the two owned temporary Web children; existing Web configuration stays unchanged.
+- `services/iam/src/domain/session-revocations.service.ts:51,176`: existing-SID transactional hashed revocation upsert plus one `iam_live_reader_security_outbox` event and configured pubsub acceleration. No permission-binding deletion.
+- `services/recordings/src/services/recordings.service.ts:275,331`: actual native scoped owner returns `signedUrl`/`signedUrlExp`. W06's current File-SDK `getSignedUrl` is unsigned and has no expiry, so the V05-only prepared signing override uses installed Google SDK, restores that single in-memory SDK method and closes its cryptographic leaf.
+- `W06-continuation-main.cjs:20,24–29`: coldStates deleted, resources closed, then only `quit`; no existing V05 private action/live handle handoff. The bridge absence is established; no further bridge search or generic scaffold is proposed.
+- `W06-chain-http.cjs:19–31`: current Gateway assembly omits native `MobileMediaController`/`MobileAvailabilityGuard`. The tail fails the mobile206 prerequisite before session deletion/revocation. Native Mobile playback remains unclaimed; route HTTP proves only the proxy contract.
+
+Required future integration is minimal but currently absent: a W06-owner-controlled explicit after-cold/pre-cleanup call with those exact live objects, genuine callback proofs, and the native mobile controller/availability guard registered against existing MediaService/OidcGuard. This requires separate authorization and custody review; **do not modify or stall current W061409 closure**. If that integration is unavailable after W06 closes, a separately approved two-auth V05 run is needed; no existing closed contexts or exhausted cap is reusable by assumption.
+
+Exact additional approval scope, not granted: same isolated tenant `f06-8c48a3cf`, existing operator and viewer (`viewer sub=7af2337f-318c-4f24-ac9e-cc6d898e2b6d`), same `owned-recording`; capture only key/SID hashes from genuine live state for the approval packet. Two sequential temporary Web children, one ephemeral RSA/loopback signing leaf, native deletion of **only operator** `auth:session:v1:<actual-existing-handle>`, ordinary native touch/refresh of selected existing sessions (including temporary native refresh-lock keys), and one existing viewer SID `iam.revocations.create` with dependent durable event, configured pubsub and native rejection-audit appends. No fresh session key/cookie or sign-in is part of the prepared tail. Pubsub is a hint; the native check remains authoritative. Original six bindings, other session keys, users/grants, frozen business/recording/media/report facts and original source graph must remain exact. The runner checks all clone collections and original graph, permitting only one revocation and one new security event; existing row prefixes stay exact. It also checks Redis key/value custody allowing only operator deletion and viewer native lifecycle writes. Dependent audit prefix verification and independent V05 cold are still needed before acceptance.
+
+Remaining scope is explicit: actual backend issuer authorization reduction is not inferred from human SID revocation because the internal owner trusts its caller's allowedCameraIds; native mobile token-expiry/cold observations are not yet executed; a true permission-binding reduction is unapproved under the frozen six-bindings constraint. The human signing endpoints remain disabled410, and actual human consumers retain private proxies. Prepared output records `familyAccepted:false` even if its limited tail passes.
+
+Future concrete call only after separate approved integration (not a currently executable command):
+
+```javascript
+await require('../recordings/V05-after-W06-cold-tail.cjs').runAfterW06Cold({
+  receipt, fixture, auth, iam, owners, http, sessions, approval
+});
+```
+
+`V05_RUNTIME_GATE=ready` and exact approval fields (directHumanApproval, exactPolicyTail, revokeHuman=viewer, preserveSixBindings, operatorSessionKeySha, viewerSessionKeySha, viewerSidSha) are required. The current CLI merely reports preparation; it starts nothing. Hash capture of current product modules is held for root's byte-preservation/custody checkpoint. Preparation checks and bounds do not authorize execution.

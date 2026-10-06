@@ -9,6 +9,7 @@ import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useWatchlist } from '@/hooks/use-mock-data';
 import {
+  FORENSICS_NAV_ACCESS,
   FORENSICS_SEARCH_ACCESS,
   WATCHLIST_MANAGEMENT_ACCESS,
   WATCHLIST_READ_ACCESS,
@@ -30,6 +31,8 @@ export default function ForensicsPage() {
     hasAccess(access, WATCHLIST_MANAGEMENT_ACCESS);
   const canExecuteSearch =
     menuConfig.forensicsFeatures.search && hasAccess(access, FORENSICS_SEARCH_ACCESS);
+  const canReadSearch =
+    menuConfig.forensicsFeatures.search && hasAccess(access, FORENSICS_NAV_ACCESS);
   const tenantFeaturesEnabled =
     menuConfig.forensicsFeatures.search || menuConfig.forensicsFeatures.watchlistManagement;
   const redirectRoute = useMemo(
@@ -42,13 +45,13 @@ export default function ForensicsPage() {
     if (accessLoading) {
       return;
     }
-    const hasFeatureAccess = watchlistReadable || canManageWatchlist || canExecuteSearch;
+    const hasFeatureAccess = watchlistReadable || canManageWatchlist || canReadSearch;
     if ((!tenantFeaturesEnabled || !hasFeatureAccess) && redirectRoute) {
       router.replace(redirectRoute);
     }
   }, [
     accessLoading,
-    canExecuteSearch,
+    canReadSearch,
     canManageWatchlist,
     redirectRoute,
     router,
@@ -68,7 +71,7 @@ export default function ForensicsPage() {
     );
   }
 
-  if (!watchlistReadable && !redirectRoute) {
+  if (!watchlistReadable && !canReadSearch && !redirectRoute) {
     return (
       <MenuRouteGate menuId="forensics">
         <AccessDeniedState title={t('accessDenied.title')} message={t('accessDenied.message')} />

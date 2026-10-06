@@ -1,0 +1,367 @@
+{
+  "family": "C04",
+  "kind": "actual_approved_A02_IAM_semantic_rollback_identity_delta",
+  "dbName": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+  "readOnly": true,
+  "ownersStarted": 0,
+  "businessWrites": 0,
+  "beforeFile": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-retained-current-inventory-after-positive-preauth-20261005.json",
+  "beforeSHA256": "837db931c7dcdae1435655db95d058f47cd4f440bfdd5239b094444079efa3d2",
+  "restoreFile": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-checkpoint-tail-2026-10-05T14-28-28.526Z.json",
+  "restoreSHA256": "cf2c89d01ecc31869a766e9c080b828d3089c5ef0d7c268ebf5da10ed7e6fecd",
+  "A02semanticRestored": true,
+  "roles": [
+    {
+      "id": "6ac21f9fdc7de3b2ec05de19",
+      "tenantId": "f06-8c48a3cf",
+      "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+      "beforeSHA256": "f94f4f8449fc843654a05e9553d950ff6b0511c7dca0830c5df06d16a844f15f",
+      "afterSHA256": "845aa973819bce2c06a2570bf3772f5f44ee67de3660d726c105cad70245d8f7",
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:43.897Z",
+      "afterUpdatedAt": "2026-10-05T14:28:26.837Z",
+      "reconstructedFullOriginalSHA256": "f94f4f8449fc843654a05e9553d950ff6b0511c7dca0830c5df06d16a844f15f",
+      "allNonAuthorizedFieldsExact": true,
+      "transitionEntrySHA256": "5dd204ee575f3609427d12b1d1c85c22205fe5847a2478653f5534f54e78f4c9"
+    },
+    {
+      "id": "6ac21fa0dc7de3b2ec05de1d",
+      "tenantId": "f06-8c48a3cf",
+      "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+      "beforeSHA256": "c5e56f47df3ecf3a2987693480fcedb2d306332d05c440604d07458272882091",
+      "afterSHA256": "ed08bf242e7a7702d20f68d1d8f72b4b46a2a86725888c47ecfaa08104e7192e",
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:43.838Z",
+      "afterUpdatedAt": "2026-10-05T14:28:26.804Z",
+      "reconstructedFullOriginalSHA256": "c5e56f47df3ecf3a2987693480fcedb2d306332d05c440604d07458272882091",
+      "allNonAuthorizedFieldsExact": true,
+      "transitionEntrySHA256": "c62c421c05c3b60dad5ae07db7a27d56fc5df0e3e51929e13d31b9902efbd5db"
+    },
+    {
+      "id": "6ac21fa0dc7de3b2ec05de21",
+      "tenantId": "w06-foreign-26ad8a14",
+      "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+      "beforeSHA256": "45caf13d63e401614d488553a6d2f8e57b6a7f8db500211b749cfd50f338b8fd",
+      "afterSHA256": "aa24a33c390063e936628a69c5a66af55af24acf4b194691be350db19604cb4e",
+      "differingFields": [
+        "updatedAt"
+      ],
+      "beforeUpdatedAt": "2026-10-05T12:20:43.756Z",
+      "afterUpdatedAt": "2026-10-05T14:28:26.767Z",
+      "reconstructedFullOriginalSHA256": "45caf13d63e401614d488553a6d2f8e57b6a7f8db500211b749cfd50f338b8fd",
+      "allNonAuthorizedFieldsExact": true,
+      "transitionEntrySHA256": "1c72e7cba1172158182ec95dad351c9f3e0f1574d7b14ec25fb5ec02cd997d5e"
+    }
+  ],
+  "memberships": [
+    {
+      "originalId": "6ac3961bcdb35d0dfb291fe6",
+      "currentRegeneratedId": "6ac3b40acff67eed6d7973cf",
+      "tenantId": "w06-foreign-26ad8a14",
+      "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+      "permissionId": "alerts.alerts.read",
+      "originalSHA256": "e6933b59afab96557ed997da9681e2cecc136621cf68f6e8c3862212fd0b2236",
+      "currentSHA256": "8776e18c2fb0d833bb35376e77bfa91b4d691bbc7c03dcd1f28c3f1d3e1547d3",
+      "oneToOneSameMembership": true,
+      "differingFields": [
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "originalDeletionEntrySHA256": "4ffca4c61e3ffb6084b2196f039701ed398e7da659b2af576172f5a1ecb7342d",
+      "currentInsertionEntrySHA256": "1c72e7cba1172158182ec95dad351c9f3e0f1574d7b14ec25fb5ec02cd997d5e",
+      "allNonAuthorizedFieldsExact": true
+    },
+    {
+      "originalId": "6ac3961bcdb35d0dfb291fe7",
+      "currentRegeneratedId": "6ac3b40acff67eed6d7973d0",
+      "tenantId": "w06-foreign-26ad8a14",
+      "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+      "permissionId": "analytics.infrastructure.read",
+      "originalSHA256": "baf31d2b003ffddeade231292a8897cb73dfc0f4ed6f4d8093ec072db031d737",
+      "currentSHA256": "2d2770ab3347ef4c83a0d68c074e3025035a8c57ade1b24334c6b56c041efa7f",
+      "oneToOneSameMembership": true,
+      "differingFields": [
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "originalDeletionEntrySHA256": "4ffca4c61e3ffb6084b2196f039701ed398e7da659b2af576172f5a1ecb7342d",
+      "currentInsertionEntrySHA256": "1c72e7cba1172158182ec95dad351c9f3e0f1574d7b14ec25fb5ec02cd997d5e",
+      "allNonAuthorizedFieldsExact": true
+    },
+    {
+      "originalId": "6ac3961bcdb35d0dfb291fe8",
+      "currentRegeneratedId": "6ac3b40acff67eed6d7973d1",
+      "tenantId": "w06-foreign-26ad8a14",
+      "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+      "permissionId": "camera.registry.read",
+      "originalSHA256": "76a51c56b2dcc40425fc7517a77173a36a5d6f5f06373e1e54204b931e9412fd",
+      "currentSHA256": "09075838fb737fce3ff19bcbd30f2ffa515de57654faea40bac53fb22da9c71e",
+      "oneToOneSameMembership": true,
+      "differingFields": [
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "originalDeletionEntrySHA256": "4ffca4c61e3ffb6084b2196f039701ed398e7da659b2af576172f5a1ecb7342d",
+      "currentInsertionEntrySHA256": "1c72e7cba1172158182ec95dad351c9f3e0f1574d7b14ec25fb5ec02cd997d5e",
+      "allNonAuthorizedFieldsExact": true
+    },
+    {
+      "originalId": "6ac3961bcdb35d0dfb291fe9",
+      "currentRegeneratedId": "6ac3b40acff67eed6d7973d2",
+      "tenantId": "w06-foreign-26ad8a14",
+      "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+      "permissionId": "recording.files.read",
+      "originalSHA256": "b88dadbb363d2fe06c6d4c13c463c4f2df18ea37f8c0cdf37f0f6b2e547a9ab2",
+      "currentSHA256": "0523a95d972acb4a6e38fea9c834dc97f02c793833aada9b452f7fc07413d0f7",
+      "oneToOneSameMembership": true,
+      "differingFields": [
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "originalDeletionEntrySHA256": "4ffca4c61e3ffb6084b2196f039701ed398e7da659b2af576172f5a1ecb7342d",
+      "currentInsertionEntrySHA256": "1c72e7cba1172158182ec95dad351c9f3e0f1574d7b14ec25fb5ec02cd997d5e",
+      "allNonAuthorizedFieldsExact": true
+    },
+    {
+      "originalId": "6ac3961bcdb35d0dfb291fea",
+      "currentRegeneratedId": "6ac3b40acff67eed6d7973d3",
+      "tenantId": "w06-foreign-26ad8a14",
+      "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+      "permissionId": "topology.sites.read",
+      "originalSHA256": "32b4218eafeaf1da6b985a6a77fdc320bd94f2c45ba96272d277736637c88112",
+      "currentSHA256": "1ff4fa10746359ab1b37e7a32722ecd0e7d52a1115cdd146cf8b599870459985",
+      "oneToOneSameMembership": true,
+      "differingFields": [
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "originalDeletionEntrySHA256": "4ffca4c61e3ffb6084b2196f039701ed398e7da659b2af576172f5a1ecb7342d",
+      "currentInsertionEntrySHA256": "1c72e7cba1172158182ec95dad351c9f3e0f1574d7b14ec25fb5ec02cd997d5e",
+      "allNonAuthorizedFieldsExact": true
+    },
+    {
+      "originalId": "6ac3961bcdb35d0dfb291ff5",
+      "currentRegeneratedId": "6ac3b40acff67eed6d7973de",
+      "tenantId": "f06-8c48a3cf",
+      "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+      "permissionId": "alerts.alerts.read",
+      "originalSHA256": "a0670e58f51df3d289a3ec58534da3a9150bf7c92768aa7b2f7b25024d3fd88b",
+      "currentSHA256": "e9a4d314b06d5d563a27c53d74e29560d614524b39b6e84a5d6e3e349caac4d2",
+      "oneToOneSameMembership": true,
+      "differingFields": [
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "originalDeletionEntrySHA256": "8454a89d5ced7c2dcf8be1152e0b1ac0b5068f1805ac8a86fa3e479c861759eb",
+      "currentInsertionEntrySHA256": "c62c421c05c3b60dad5ae07db7a27d56fc5df0e3e51929e13d31b9902efbd5db",
+      "allNonAuthorizedFieldsExact": true
+    },
+    {
+      "originalId": "6ac3961bcdb35d0dfb291ff6",
+      "currentRegeneratedId": "6ac3b40acff67eed6d7973df",
+      "tenantId": "f06-8c48a3cf",
+      "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+      "permissionId": "analytics.infrastructure.read",
+      "originalSHA256": "3c85ea62df4c717fcc3e71eaa4225ba2e0ceddc2d25323502accf2596dc9fd80",
+      "currentSHA256": "9e97986d45fe3ee8621cb3dd6c14b9e46a4e69d4fc52fc9f10bb4e86a4a83ad7",
+      "oneToOneSameMembership": true,
+      "differingFields": [
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "originalDeletionEntrySHA256": "8454a89d5ced7c2dcf8be1152e0b1ac0b5068f1805ac8a86fa3e479c861759eb",
+      "currentInsertionEntrySHA256": "c62c421c05c3b60dad5ae07db7a27d56fc5df0e3e51929e13d31b9902efbd5db",
+      "allNonAuthorizedFieldsExact": true
+    },
+    {
+      "originalId": "6ac3961bcdb35d0dfb291ff7",
+      "currentRegeneratedId": "6ac3b40acff67eed6d7973e0",
+      "tenantId": "f06-8c48a3cf",
+      "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+      "permissionId": "camera.registry.read",
+      "originalSHA256": "07ed54b2b5e52ef6e588d889fd1902c9ce1305c2692cf97903e2a8a0f7cf3a24",
+      "currentSHA256": "9b6278890dad28b78ad59ca8b38e2432454cda8e9a5e88fe78398f4c0ab86755",
+      "oneToOneSameMembership": true,
+      "differingFields": [
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "originalDeletionEntrySHA256": "8454a89d5ced7c2dcf8be1152e0b1ac0b5068f1805ac8a86fa3e479c861759eb",
+      "currentInsertionEntrySHA256": "c62c421c05c3b60dad5ae07db7a27d56fc5df0e3e51929e13d31b9902efbd5db",
+      "allNonAuthorizedFieldsExact": true
+    },
+    {
+      "originalId": "6ac3961bcdb35d0dfb291ff8",
+      "currentRegeneratedId": "6ac3b40acff67eed6d7973e1",
+      "tenantId": "f06-8c48a3cf",
+      "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+      "permissionId": "recording.files.read",
+      "originalSHA256": "cbe2ba8914376d83a357020ee504a2e10ca97dae5b136395fa6b8555417cc755",
+      "currentSHA256": "b3739531b787e48d62a51a3fbf1c2057116f0990479635fce5743a6c3baf1bf4",
+      "oneToOneSameMembership": true,
+      "differingFields": [
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "originalDeletionEntrySHA256": "8454a89d5ced7c2dcf8be1152e0b1ac0b5068f1805ac8a86fa3e479c861759eb",
+      "currentInsertionEntrySHA256": "c62c421c05c3b60dad5ae07db7a27d56fc5df0e3e51929e13d31b9902efbd5db",
+      "allNonAuthorizedFieldsExact": true
+    },
+    {
+      "originalId": "6ac3961bcdb35d0dfb291ff9",
+      "currentRegeneratedId": "6ac3b40acff67eed6d7973e2",
+      "tenantId": "f06-8c48a3cf",
+      "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+      "permissionId": "topology.sites.read",
+      "originalSHA256": "25aa8d4b44beeafc407727d1af1a483e13a1f7a49a03a91c20989017fe5a7f43",
+      "currentSHA256": "e0deaec9fca63160ca78f39171debe3b323f858566ad036df86452817cf77e31",
+      "oneToOneSameMembership": true,
+      "differingFields": [
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "originalDeletionEntrySHA256": "8454a89d5ced7c2dcf8be1152e0b1ac0b5068f1805ac8a86fa3e479c861759eb",
+      "currentInsertionEntrySHA256": "c62c421c05c3b60dad5ae07db7a27d56fc5df0e3e51929e13d31b9902efbd5db",
+      "allNonAuthorizedFieldsExact": true
+    },
+    {
+      "originalId": "6ac3961bcdb35d0dfb292004",
+      "currentRegeneratedId": "6ac3b40acff67eed6d7973ed",
+      "tenantId": "f06-8c48a3cf",
+      "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+      "permissionId": "alerts.alerts.read",
+      "originalSHA256": "980bf40ea132ec3c4a8910e53e7251d8399c9686860916dd5c8156b1b2599cc7",
+      "currentSHA256": "258ddaec09091ebd51d28ac56c3d98eccbec14642ae1f3ac05433539dce49aec",
+      "oneToOneSameMembership": true,
+      "differingFields": [
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "originalDeletionEntrySHA256": "9f14bd5d670b1af073182c1205fbc61491262bd87f5f59dbfa70aa761dc7b9fb",
+      "currentInsertionEntrySHA256": "5dd204ee575f3609427d12b1d1c85c22205fe5847a2478653f5534f54e78f4c9",
+      "allNonAuthorizedFieldsExact": true
+    },
+    {
+      "originalId": "6ac3961bcdb35d0dfb292005",
+      "currentRegeneratedId": "6ac3b40acff67eed6d7973ee",
+      "tenantId": "f06-8c48a3cf",
+      "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+      "permissionId": "analytics.infrastructure.read",
+      "originalSHA256": "5857e5b79202cd606f9d504c7778f5210e65e6ce11f2d3bd9463fa6e8d68e182",
+      "currentSHA256": "ff9c783e4aef4ed6c7a750672e8245ef670d246ec5f236c2f0b01cd8c6f637d3",
+      "oneToOneSameMembership": true,
+      "differingFields": [
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "originalDeletionEntrySHA256": "9f14bd5d670b1af073182c1205fbc61491262bd87f5f59dbfa70aa761dc7b9fb",
+      "currentInsertionEntrySHA256": "5dd204ee575f3609427d12b1d1c85c22205fe5847a2478653f5534f54e78f4c9",
+      "allNonAuthorizedFieldsExact": true
+    },
+    {
+      "originalId": "6ac3961bcdb35d0dfb292006",
+      "currentRegeneratedId": "6ac3b40acff67eed6d7973ef",
+      "tenantId": "f06-8c48a3cf",
+      "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+      "permissionId": "camera.registry.read",
+      "originalSHA256": "c3c162216be5a6faf9e5b66f6f92bfd7f1fd9880230f9a8a09e92213f1e79f56",
+      "currentSHA256": "8dcb9fa7caf3c7951929388b10a866c27827b27f8e91a6fd4ab8778d62dd1716",
+      "oneToOneSameMembership": true,
+      "differingFields": [
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "originalDeletionEntrySHA256": "9f14bd5d670b1af073182c1205fbc61491262bd87f5f59dbfa70aa761dc7b9fb",
+      "currentInsertionEntrySHA256": "5dd204ee575f3609427d12b1d1c85c22205fe5847a2478653f5534f54e78f4c9",
+      "allNonAuthorizedFieldsExact": true
+    },
+    {
+      "originalId": "6ac3961bcdb35d0dfb292007",
+      "currentRegeneratedId": "6ac3b40acff67eed6d7973f0",
+      "tenantId": "f06-8c48a3cf",
+      "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+      "permissionId": "recording.files.read",
+      "originalSHA256": "2d10f39c45e9c2e1bde999c2a85346a31f77ada5e3eb82ecc0d1d1cd51c9574a",
+      "currentSHA256": "6c91afb5db85dd81c6bf942bf8c0836de6a50e5ce518fbb5fd31828e02242505",
+      "oneToOneSameMembership": true,
+      "differingFields": [
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "originalDeletionEntrySHA256": "9f14bd5d670b1af073182c1205fbc61491262bd87f5f59dbfa70aa761dc7b9fb",
+      "currentInsertionEntrySHA256": "5dd204ee575f3609427d12b1d1c85c22205fe5847a2478653f5534f54e78f4c9",
+      "allNonAuthorizedFieldsExact": true
+    },
+    {
+      "originalId": "6ac3961bcdb35d0dfb292008",
+      "currentRegeneratedId": "6ac3b40acff67eed6d7973f1",
+      "tenantId": "f06-8c48a3cf",
+      "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+      "permissionId": "topology.sites.read",
+      "originalSHA256": "6ca890367f9aa28cbe1e5860efd187bd6cbf1e656770510e6319bd2512e326ec",
+      "currentSHA256": "aeb1a3ca936b2d8fe6c1c561aa2484096f5eeb9e820c21be334ca4819a0e25b9",
+      "oneToOneSameMembership": true,
+      "differingFields": [
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "originalDeletionEntrySHA256": "9f14bd5d670b1af073182c1205fbc61491262bd87f5f59dbfa70aa761dc7b9fb",
+      "currentInsertionEntrySHA256": "5dd204ee575f3609427d12b1d1c85c22205fe5847a2478653f5534f54e78f4c9",
+      "allNonAuthorizedFieldsExact": true
+    }
+  ],
+  "bindings": [
+    {
+      "id": "6ac21fa0dc7de3b2ec05de1a",
+      "SHA256": "eaa2562e632daa502051120f8d84c3b06d6f1372cb0bc6eeccba74cb77018ad5",
+      "rawUnchanged": true
+    },
+    {
+      "id": "6ac21fa0dc7de3b2ec05de1c",
+      "SHA256": "581b09207d06c510df7ad704e415b17c6439ccb412f0f95ab33f72461c28e7c5",
+      "rawUnchanged": true
+    },
+    {
+      "id": "6ac21fa0dc7de3b2ec05de1e",
+      "SHA256": "609b986158d6a12ba712782327e633741490eb2367ba9337ef46266a9b1172de",
+      "rawUnchanged": true
+    },
+    {
+      "id": "6ac21fa0dc7de3b2ec05de20",
+      "SHA256": "790bcd802bcb782f427e9429d27d8d9bf6c3173d29205509cb6736e204bf12d3",
+      "rawUnchanged": true
+    },
+    {
+      "id": "6ac21fa0dc7de3b2ec05de22",
+      "SHA256": "fa325a5c0fd3cace62f5b027024f248c93e89a3bbdc31dbba51365e84e6a5abc",
+      "rawUnchanged": true
+    },
+    {
+      "id": "6ac21fa0dc7de3b2ec05de24",
+      "SHA256": "9148dcdd3e714560fa688fb7d636435e4598f3f5aa5ca0a22eb54a5c2e41eb1a",
+      "rawUnchanged": true
+    }
+  ],
+  "passed": true,
+  "applyOpsEntriesExamined": 40,
+  "closed": true
+}
