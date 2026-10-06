@@ -96,3 +96,29 @@ it.each(['site-O1', 'site-o1', 'foreign-site'])(
     });
   },
 );
+
+it('keeps missing and out-of-scope Alert detail identical without owner camera metadata', async () => {
+  const cameraId = 'private-owner-camera-not-in-request';
+  const id = 'guessed-alert';
+  const row = { id, tenantId: 'tenant-a', cameraId, payload: {} };
+  const findOne = jest.fn(() => ({ lean: () => ({ exec: async (): Promise<typeof row | null> => row }) }));
+  const service = Object.create(AppService.prototype) as AppService;
+  (service as any).alertModel = { findOne };
+  (service as any).resolveListMediaPath = jest.fn(() => undefined);
+
+  const denied = [];
+  for (const scope of [[], ['other-site-camera']]) {
+    const error = await service.getAlertDetail(id, 'tenant-a', scope).catch((value) => value);
+    expect(error.getStatus()).toBe(404);
+    expect(error.message).toBe('Alert not found');
+    expect(JSON.stringify(error.getResponse())).not.toContain(cameraId);
+    expect(JSON.stringify(error.getResponse())).not.toContain(id);
+    denied.push(error.getResponse());
+  }
+  await expect(service.getAlertDetail(id, 'tenant-a', [cameraId])).resolves.toMatchObject({ id, cameraId });
+  findOne.mockImplementation(() => ({ lean: () => ({ exec: async () => null }) }));
+  const missing = await service.getAlertDetail(id, 'tenant-a', []).catch((value) => value);
+  expect(missing.getStatus()).toBe(404);
+  expect(denied).toEqual([missing.getResponse(), missing.getResponse()]);
+  expect(findOne).toHaveBeenCalledWith({ id, tenantId: 'tenant-a' });
+});

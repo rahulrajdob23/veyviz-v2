@@ -1,0 +1,57 @@
+{
+  "kind": "P02-existing-continuity15-privacy27-focused-source-control",
+  "source": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-actual10-continuity15-20261006.cjs",
+    "sha256": "36ce9066767f76cc26034da74e98046e3b0a93dee46a34ce87298c657b9e4051"
+  },
+  "original": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-actual10-continuity15-before-privacy27-20261006.cjs",
+    "sha256": "cc837bebfe4741c37a498a098876c6c8f1cdfa04ff6e2f6d7600ab332e76dd9d"
+  },
+  "consumedReady": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready17-20261006.json",
+    "sha256": "70e49cb1bd0f99bc835b2335cd46bd81e8a2c0c68581379d8922def8f2c41c8e"
+  },
+  "cases": [
+    {
+      "name": "actual historical native custody plus exactly two reviewed privacy pins admitted",
+      "passed": true
+    },
+    {
+      "name": "missing explicit overlay refused",
+      "passed": true
+    },
+    {
+      "name": "different source digest refused",
+      "passed": true
+    },
+    {
+      "name": "different compiled digest refused",
+      "passed": true
+    },
+    {
+      "name": "third product delta refused",
+      "passed": true
+    },
+    {
+      "name": "mismatched build log binding refused",
+      "passed": true
+    },
+    {
+      "name": "wrong focused proof refused",
+      "passed": true
+    },
+    {
+      "name": "original exact-pin branch unchanged",
+      "passed": true
+    }
+  ],
+  "nativeExitCode": 0,
+  "total": 8,
+  "allKnownProductAnchorsValidated": true,
+  "authFlows": 0,
+  "fixtureWrites": 0,
+  "ownersStarted": 0,
+  "browserStaticPageRuntimeUnproven": true,
+  "familyAccepted": false
+}

@@ -1,0 +1,57 @@
+{
+  "kind": "P02-actual15-exact-denial-field-diagnosis",
+  "at": "2026-10-06T16:40:05.805Z",
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-15-main.state.json",
+    "sha256": "519f67c153694b74e209fa5d19dc7330a46df1484d52c7a8bc5ca7dcffa981da"
+  },
+  "route": "topology/cameras/analytics-golden-26ad8a14-camera-one/ai-rule-criteria",
+  "status": 403,
+  "actualBytes": 196,
+  "actualSHA256": "ce8528f8260bda81dd3aba82b6287a9d1bde04220282fd584d85c1905f473308",
+  "reconstructedByteExact": true,
+  "body": {
+    "type": "https://httpstatuses.com/403",
+    "title": "Forbidden",
+    "status": 403,
+    "detail": "insufficient permission",
+    "instance": "/api/topology/cameras/analytics-golden-26ad8a14-camera-one/ai-rule-criteria"
+  },
+  "matchedSensitiveFields": [
+    {
+      "kind": "person.name",
+      "length": 35,
+      "sha256": "00b910de6ed39249443a02d09cd3550721fc2a4865e535f48bd1f4425d224c3e",
+      "matches": [],
+      "exactBodyMatch": false
+    },
+    {
+      "kind": "visit.plateText",
+      "length": 8,
+      "sha256": "7d22fd9f9a0121de0d0d14fd23c029c796367fd53cf3dd79c38354e2b9c1517a",
+      "matches": [],
+      "exactBodyMatch": false
+    },
+    {
+      "kind": "camera.name",
+      "length": 36,
+      "sha256": "5be641ec7b8bb8f7f0f33ac1cf58e40939f9513f18528f40c30348fb3e28d0c8",
+      "matches": [
+        "instance"
+      ],
+      "exactBodyMatch": true
+    },
+    {
+      "kind": "report.artifact.filename",
+      "length": 62,
+      "sha256": "55ada46403de8dee74d5de2f63fc5e548cc29a9305509fdc264398fd1a6eef09",
+      "matches": [],
+      "exactBodyMatch": false
+    }
+  ],
+  "reads": 4,
+  "writes": 0,
+  "ownersStarted": 0,
+  "authFlows": 0,
+  "familyAccepted": false
+}

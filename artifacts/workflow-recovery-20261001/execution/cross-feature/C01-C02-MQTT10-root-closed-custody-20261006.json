@@ -1,0 +1,55 @@
+{
+  "kind": "C01-C02-isolated-MQTT10-root-qualified-closed-failure",
+  "rootReviewed": true,
+  "authorizedBy": "root",
+  "at": "2026-10-06T16:53:29.248Z",
+  "completed": false,
+  "familyAccepted": false,
+  "resourcesClosed": true,
+  "ownerDataClosureQualified": true,
+  "scope": "Isolated native PostgreSQL identity clone/mTLS broker only; no Mongo business writes or human authentication",
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-MQTT-handshake-10.state.json",
+    "sha256": "8a05c861f43dc39e4fef4a5f63baff99bfe0b546aa4fefee39bc8b5f3aa95ce6"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-MQTT-handshake-10.root-monitor.json",
+    "sha256": "717bc98635097a89381798c954a996aec7e8c79d351a87c4d4a4873c1945e27a"
+  },
+  "previousBusinessClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual15-root-closed-custody-20261006.json",
+    "sha256": "2a8556d5c4e7d0b79fb0205a3a96540bedf817bd87f151eff51a264cfc7fa95d"
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766
+  },
+  "physical": {
+    "ownedPidsRemaining": [],
+    "ownedListenersRemaining": [],
+    "brokerContainerAbsent": true,
+    "tempDirectoryAbsent": true,
+    "qualification": "Fresh native host process/listener/Docker read plus filesystem assertion, root actual command output"
+  },
+  "nativeCleanup": {
+    "steps": 12,
+    "allPassed": true,
+    "originalIdentitySHA": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+    "originalIdentityExact": true,
+    "cloneDropped": true,
+    "registeredCertificatesExact": true,
+    "requestedPurposesRestored": true,
+    "newBridgeRevoked": true
+  },
+  "actualFailure": {
+    "message": "deadline:C01-native-MQTT-SUBACK",
+    "subscriberConnack": true,
+    "publisherConnack": true,
+    "subscribeSent": true,
+    "subackReceived": false,
+    "boundedDeadlineMs": 20000,
+    "causeNotYetProven": true
+  },
+  "remainingOwnedPids": []
+}

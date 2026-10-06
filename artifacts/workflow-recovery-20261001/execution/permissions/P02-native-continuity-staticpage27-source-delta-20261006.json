@@ -1,0 +1,86 @@
+{
+  "kind": "P02-actual17-two-existing-helper-source-delta27",
+  "rootReviewed": false,
+  "consumedReady": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready17-20261006.json",
+    "sha256": "70e49cb1bd0f99bc835b2335cd46bd81e8a2c0c68581379d8922def8f2c41c8e"
+  },
+  "originalActual17State": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-17-main.state.json",
+    "sha256": "bae4819940a8ccf0528a698cd7501bc3a9a10a91f556ff27d2c27febfb234b40"
+  },
+  "closedCustodyDraft": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual17-root-closed-custody-DRAFT-20261006.json",
+    "sha256": "5329af0470690d21ae574f8bbe833052814fe610d83464d2a3ce1289a0d966a9"
+  },
+  "changes": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-actual10-continuity15-20261006.cjs",
+      "beforeSha256": "cc837bebfe4741c37a498a098876c6c8f1cdfa04ff6e2f6d7600ab332e76dd9d",
+      "afterSha256": "36ce9066767f76cc26034da74e98046e3b0a93dee46a34ce87298c657b9e4051",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-actual10-continuity15-before-privacy27-20261006.cjs",
+        "sha256": "cc837bebfe4741c37a498a098876c6c8f1cdfa04ff6e2f6d7600ab332e76dd9d"
+      }
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-scoped-controls-20261006.cjs",
+      "beforeSha256": "aa192bd55aacc69314a310dccb37cf1d1b5c8c2a4fdedeb381264acb59455cbe",
+      "afterSha256": "7d075ecda28efa3188e5e8ee92c7a4ba66976b61ed0f7adc317e60c6288b9de0",
+      "preimage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-scoped-controls-before-staticpage27-20261006.cjs",
+        "sha256": "aa192bd55aacc69314a310dccb37cf1d1b5c8c2a4fdedeb381264acb59455cbe"
+      }
+    }
+  ],
+  "continuity": {
+    "actual10HistoricalProofUnchanged": true,
+    "onlyExactAlertsSourceAndCompiledOldToNewAdmission": true,
+    "allOtherActual10ProductPinsStrict": true,
+    "unchangedProductBytesNotClaimed": true,
+    "focusedControl": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-continuity15-privacy27-control-actual-20261006.json",
+      "sha256": "a37e4809b898a65acc464f1d9d4b65d895f989d7802a8612237576d8c9eaa887"
+    },
+    "focusedCases": 8,
+    "knownOldAlertsHashExecutionClosure": {
+      "literalReferencesAreHistoricalCustodyAndConsumedReadiness": true,
+      "activeDynamicWholeProductComparison": "P02-native-actual10-continuity15 productCompatibility",
+      "noOtherKnownActiveLegacyEqualityGuardFound": true
+    }
+  },
+  "staticBrowserMemory": {
+    "asset": {
+      "path": "apps/web/public/offline.html",
+      "sha256": "7e9ff9744e47f91ce09e187a2558f646a32daf460a4ceb9cf5fc4c77d6ea6826"
+    },
+    "middleware": {
+      "path": "apps/web/middleware.ts",
+      "sha256": "893c0756cb2ed09b28dd25902a3cff069fb95a9958a8c8492a38335d92e8ac74"
+    },
+    "middlewarePublicPathLine": 45,
+    "middlewareMatcherExcludesOfflineLine": 418,
+    "existingStaticPage": true,
+    "currentHTTPReadbackNotClaimed": true,
+    "actualNextMainMustObserve200AndExactAssetSHA": true,
+    "sameThreeContextsPagesAndCookies": true,
+    "afterThreeGenuineCallbacksAndPrivateSeal": true,
+    "beforePositiveWrites": true,
+    "afterNavigationNativeJWTPrincipalSIDAndHandleMustEqual": true,
+    "additionalAuthFlows": 0,
+    "additionalContexts": 0,
+    "browserHTTPFetchTransportUnchanged": true,
+    "existingDeniedHumanVerifyHumanRetained": true,
+    "runtimeRAMBenefitUnproven": true
+  },
+  "guardsUnchanged": {
+    "nativeMainMinimumFreeMiB": 1800,
+    "rootPrelaunchFreeMiB": 2300,
+    "hostAbortMiB": 512,
+    "aggregateNodeRssMiB": 1536
+  },
+  "fixtureWrites": 0,
+  "authFlows": 0,
+  "runtimeLaunched": false,
+  "familyAccepted": false
+}

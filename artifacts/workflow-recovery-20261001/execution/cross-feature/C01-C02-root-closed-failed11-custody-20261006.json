@@ -1,0 +1,171 @@
+{
+  "kind": "C01-C02-root-closed-failed11-custody",
+  "rootReviewed": true,
+  "authorizedBy": "root",
+  "at": "2026-10-06T18:15:17.346Z",
+  "completed": false,
+  "familyAccepted": false,
+  "resourcesClosed": true,
+  "ownerDataClosureQualified": true,
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-actual11.state.json",
+    "sha256": "b0573a9e8d9bfcfa62888ecf65463bfddfdf3d13be5248b647992f7db9a22958"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-actual11.monitor.json",
+    "sha256": "a1278edfb0d679539549982a160a0a7266a332345913731a1a289689878b46cf"
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766
+  },
+  "actualFailure": {
+    "stage": "fresh-C-native-owner-composition",
+    "name": "TypeError",
+    "message": "Cannot read properties of null (reading 'perimeterPolygons')"
+  },
+  "exactCause": {
+    "helperPath": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-actual11-empty-camera-preimages-20261006/C01-C02-full-graph-20261006.cjs",
+    "line": 25,
+    "actualNativeReply": {
+      "data": {
+        "draft": null,
+        "published": null,
+        "canonicalRuntimeCapabilities": {
+          "schemaVersion": 2,
+          "tenantId": "applying-01e1801c",
+          "evaluatorVersion": "scalar-v2-1",
+          "available": true,
+          "supportedPredicates": [
+            "queue_depth",
+            "occupancy_count"
+          ],
+          "supportedMeasurementKinds": [
+            "queue_depth",
+            "occupancy"
+          ]
+        }
+      }
+    },
+    "classification": "stale pre-frame helper assertion assumes a draft exists; native absence contract returns null",
+    "nativeContract": {
+      "path": "services/topology/src/services/camera-calibrations.service.ts",
+      "sha256": "d66ad7178bc13f633cba8d640514d12ee3023721ca0d3931baa52ae88fb7fa1d"
+    },
+    "repair": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-empty-camera-native-contract-control12-20261006.json",
+      "sha256": "155853d27c4ddb41ef7ce1d8c5c8304be1615ea23cce12412f96ed31425dec24"
+    }
+  },
+  "actualNativeInverseEvidence": {
+    "registeredCount": 45,
+    "passedCount": 45,
+    "allPassed": true,
+    "threeOriginalMongoWholeBefore": [
+      {
+        "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+        "sha256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd"
+      },
+      {
+        "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+        "sha256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09"
+      },
+      {
+        "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+        "sha256": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182"
+      }
+    ],
+    "threeOriginalMongoWholeAfter": [
+      {
+        "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+        "sha256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd",
+        "unchanged": true
+      },
+      {
+        "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+        "sha256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+        "unchanged": true
+      },
+      {
+        "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+        "sha256": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182",
+        "unchanged": true
+      }
+    ],
+    "originalPG": {
+      "database": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+      "sha256": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+      "unchanged": true
+    },
+    "ownedPG": {
+      "database": "workflow_ah_identity_1b58143ca4bf49f38dc078b420ce4262",
+      "dropped": true
+    },
+    "registeredCertificatesExact": true,
+    "workerPurposesRestored": true,
+    "bridgeCertificateRevoked": true,
+    "ownedRedis": {
+      "container": "workflow-d21-8c4eef3420b747ffa8cb2d6adb10b5dc",
+      "port": 50094,
+      "sessionDatabase": 15,
+      "ownNamespace": true,
+      "stopped": true,
+      "registeredInverse": "remove exact owned container and anonymous volumes",
+      "id": "03ce5d58b848fea10d50419880fd32f9905861584f2a33bd61b12793bb3d6edb"
+    },
+    "ownedMQTT": {
+      "name": "veyviz-c01-2752efd1",
+      "id": "c8b0d587d897e0f6d8cca2f0604f571d2a19d561293ebf98109a913fe915bb13",
+      "port": 50133,
+      "closed": true
+    },
+    "ownedMongo": {
+      "database": "workflow_d21_e750fb988eda4f278b76d52acb5bb14b",
+      "beforeNativeEJSON": "{}",
+      "foundationNativeEJSON": "{\n  \"agents\": [\n    {\n      \"_id\": {\n        \"$oid\": \"6ac53914cf1459b644d5ec74\"\n      },\n      \"id\": \"fixture-floor\",\n      \"tenantId\": \"applying-01e1801c\",\n      \"name\": \"Owned Drawing floor\",\n      \"siteId\": \"site-neither\",\n      \"lastSeen\": {\n        \"$numberDouble\": \"1791310050448.0\"\n      }\n    }\n  ],\n  \"cameras\": [\n    {\n      \"_id\": {\n        \"$oid\": \"6ac53914cf1459b644d5ec79\"\n      },\n      \"id\": \"camera-neither\",\n      \"tenantId\": \"applying-01e1801c\",\n      \"agentId\": \"fixture-floor\",\n      \"cameraId\": \"local-camera\",\n      \"siteId\": \"site-neither\",\n      \"name\": \"Owned Drawing D21 camera\",\n      \"labels\": [],\n      \"permitted\": true,\n      \"rtspUrl\": \"rtsp://127.0.0.1/owned-d21-synthetic\",\n      \"lnprEnabled\": false,\n      \"gateControlEnabled\": false,\n      \"lprFlowRole\": \"bidirectional\",\n      \"enabledAiRuleIntents\": [\n        \"queue_zone\"\n      ]\n    }\n  ],\n  \"sites\": [\n    {\n      \"_id\": {\n        \"$oid\": \"6ac53914cf1459b644d5ec72\"\n      },\n      \"id\": \"site-neither\",\n      \"tenantId\": \"applying-01e1801c\",\n      \"name\": \"Owned Drawing site\"\n    }\n  ]\n}",
+      "afterWhole": "051d39b2e63d6e6511d25dadae128002ed523bb0f52180c09c08c75895985c1c",
+      "telemetryAfterWhole": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "disposition": "new owned namespace retained; native three-row foundation captured; full afterWhole is actual native current hash, no historical restoration claim"
+    },
+    "authFlows": 0,
+    "measurementIntakeCalls": 0,
+    "externalSends": 0
+  },
+  "physical": {
+    "savedMonitorClosed": true,
+    "savedMonitorRemainingOwnedPids": [],
+    "freshRootPhysicalQualificationRequired": false,
+    "expectedOwnedPorts": [
+      50094,
+      50099,
+      50120,
+      50133,
+      50164,
+      50170,
+      50173,
+      50174,
+      50175,
+      50176
+    ],
+    "knownRootPid": 20288,
+    "freshRootPhysical": {
+      "at": "2026-10-06T18:20:23.6948543Z",
+      "listeners": [],
+      "processes": [],
+      "containers": []
+    }
+  },
+  "originalFailuresPreserved": true,
+  "historicalPreC09RestorationClaimed": false,
+  "scope": "Saved actual native inverses/store equality and current checkpoint verified read-only; root must attach fresh physical qualification and promote.",
+  "rootQualification": {
+    "at": "2026-10-06T18:20:23.803Z",
+    "referencesVerified": 5,
+    "failedRunPreserved": true,
+    "familyAccepted": false,
+    "qualifiedNative45InverseAndFreshPhysicalClosure": true,
+    "userAuthorization": "standing isolated local workflow authorization"
+  },
+  "remainingOwnedPids": []
+}

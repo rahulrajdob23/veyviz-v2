@@ -7,7 +7,7 @@ async function run({graph,session,receipt,guard,save}){
  const read=async()=> (await topology.calibrations.getForCamera(tenantId,fixture.camera.id)).data;
  receipt.c01={chronology:[],syntheticFrame:true,productResponsesMocked:false,fullChainComplete:false};
  const stage=name=>{receipt.stage=name;receipt.c01.chronology.push({stage:name,at:new Date().toISOString()});save();guard.assert();};
- const initial=await read();assert.equal(initial.published,null);assert.equal(initial.draft.perimeterPolygons.length,0);
+ const initial=await read();assert.equal(initial.published,null);assert.equal(initial.draft,null);
  stage('C01-types-created-on-empty-camera-through-genuine-session');
  const recipientResponse=await session.context.request.put(new URL('/web-api/alerts/notification-routing',graph.http.webUrl).href,{data:{recipients:[{id:'c01-sandbox',label:'C01 synthetic sandbox',channel:'whatsapp',contact:'+919000000001'}]}});assert.equal(recipientResponse.status(),200);receipt.c01.sandboxRecipient={nativeSettingsStatus:200,synthetic:true,scope:'fresh owned single-site tenant',realSendsAuthorized:false};
  const types=[];

@@ -1,0 +1,81 @@
+{
+  "kind": "C01-C02-pre-SUBSCRIBE-native-read-witness-delta11",
+  "at": "2026-10-06T17:01:05.948Z",
+  "rootReviewed": false,
+  "predecessor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-MQTT-boundary-delta10-20261006.json",
+    "sha256": "16f0e9514987627792ad97b7fb0cac92ded3f96684d1091cc3f91f01055ca292"
+  },
+  "changes": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-mqtt-20261006.cjs",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-actual10-helper-preimages-20261006/C01-C02-full-mqtt-20261006.cjs",
+        "sha256": "a9445b7e3e630381bbbb00e01429a16349273ca548049adf9ffc5e01d9d2e95f"
+      },
+      "afterSHA": "ac06c662fe6a4fe9a582036d10e51cc29cfc108f9bc0f24fa88c2943497dfdb5"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-mqtt-fixture-contract-control09-20261006.cjs",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-actual10-helper-preimages-20261006/C01-C02-mqtt-fixture-contract-control09-20261006.cjs",
+        "sha256": "19f7c09b545df9feb5357fe2ad34da41e5d822cf1d7432a9e7fca71e9aef8edd"
+      },
+      "afterSHA": "b89e14d798ab22da47e1c26b95676b778dd0d56d70d7451387eb6265e591aa65"
+    }
+  ],
+  "nativeSubscriptionPins": {
+    "services/mqtt-bridge/src/mqtt-subscription.ts": "56e8f71915806863a73364b65ed0ecc9d2f92a2c2f5058b82ed86874e786b725",
+    "services/mqtt-bridge/dist/mqtt-subscription.js": "61325a1d17a03d17b7cefd4e647ef0462d88d972e8620bcb9c3f04738d183acf"
+  },
+  "actual10": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-MQTT-handshake-10.state.json",
+    "sha256": "8a05c861f43dc39e4fef4a5f63baff99bfe0b546aa4fefee39bc8b5f3aa95ce6",
+    "immutable": true,
+    "diagnosis": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-MQTT-handshake-10-bounded-diagnosis-20261006.json",
+      "sha256": "39180adbd8094bdba2bfa39197e84707c20b3644bb0549fcadad77e7b89d2ad9"
+    }
+  },
+  "control": {
+    "command": "node --max-old-space-size=128 artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-mqtt-fixture-contract-control09-20261006.cjs --witness-only",
+    "nativeExit": 0,
+    "pureControl": true,
+    "owners": 0,
+    "auth": 0,
+    "network": 0,
+    "actualBrokerClaims": false,
+    "assertions": [
+      "unfiltered session users separate from topic/QoS rows",
+      "native config show app=vmq_acl --key=file",
+      "fixed mounted ACL path and exact hash",
+      "five commands each 5s/64KiB bound",
+      "4096-character stored text bound",
+      "mismatch/oversize/error redaction",
+      "each witness durably saved"
+    ]
+  },
+  "entry": {
+    "helper": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-mqtt-20261006.cjs",
+    "entryOnly": "--handshake-entry-only",
+    "execute": "--isolated-handshake",
+    "deltaPathArgument": "--source-delta-path",
+    "freshOutputPrefix": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-MQTT-handshake-11",
+    "requiredBeforeRuntime": [
+      "Root-reviewed latest closed P02actual16 ownerData custody path+SHA",
+      "Actual current encrypted checkpoint SHA+bytes",
+      "Existing root exclusive lease/admission; native 2248MiB guard unchanged"
+    ],
+    "requiredPrivateEnvironment": [
+      "INTERNAL_SERVICE_TOKEN"
+    ],
+    "requiredNonsecretEnvironment": [
+      "C01_C02_RUNTIME_LEASE=exclusive",
+      "C01_C02_ROOT_SUPERVISED=admitted"
+    ],
+    "noPrematureCheckpointBinding": true
+  },
+  "noBrokerConfigProtocolPermissionProductChange": true,
+  "runtimeProof": false,
+  "familyAccepted": false
+}

@@ -1,0 +1,69 @@
+{
+  "kind": "C01-C02-native-preconditions-source-delta12",
+  "at": "2026-10-06T17:24:13.622Z",
+  "rootReviewed": false,
+  "predecessor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-MQTT-boundary-delta10-20261006.json",
+    "sha256": "16f0e9514987627792ad97b7fb0cac92ded3f96684d1091cc3f91f01055ca292"
+  },
+  "precedingWitnessDelta": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-MQTT-read-witness-delta11-20261006.json",
+    "sha256": "75530fd00f1c8ca16b42806731653df046e18100b8a84113d5aae14ab5c01595"
+  },
+  "changes": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-mqtt-20261006.cjs",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-actual11-helper-preimages-20261006/C01-C02-full-mqtt-20261006.cjs",
+        "sha256": "ac06c662fe6a4fe9a582036d10e51cc29cfc108f9bc0f24fa88c2943497dfdb5"
+      },
+      "afterSHA": "c2bc5392d4d895a4f70da3296b789f03bdc697d7e38745b4e749706421e49e6b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-mqtt-fixture-contract-control09-20261006.cjs",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-actual11-helper-preimages-20261006/C01-C02-mqtt-fixture-contract-control09-20261006.cjs",
+        "sha256": "b89e14d798ab22da47e1c26b95676b778dd0d56d70d7451387eb6265e591aa65"
+      },
+      "afterSHA": "e34d2830c1cf3041f2332c751dc8022064f0d51971f9cd7d922ec273f8697d08"
+    }
+  ],
+  "nativeSubscriptionPins": {
+    "services/mqtt-bridge/src/mqtt-subscription.ts": "56e8f71915806863a73364b65ed0ecc9d2f92a2c2f5058b82ed86874e786b725",
+    "services/mqtt-bridge/dist/mqtt-subscription.js": "61325a1d17a03d17b7cefd4e647ef0462d88d972e8620bcb9c3f04738d183acf"
+  },
+  "actual11": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-MQTT-handshake-11.state.json",
+    "sha256": "95fbaca3aac43e127f87e2b56fe6d0fde6dc481034f01586a761b6649081f938",
+    "completed": true,
+    "resourcesClosed": true,
+    "originalFailure10Preserved": true,
+    "rootClosedCustodyPending": true
+  },
+  "control": {
+    "command": "node --max-old-space-size=128 artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-mqtt-fixture-contract-control09-20261006.cjs --observed-witness-only",
+    "nativeExit": 0,
+    "actual11WitnessAccepted": true,
+    "deliberateRejectedMutations": 7,
+    "owners": 0,
+    "auth": 0,
+    "network": 0
+  },
+  "preconditions": [
+    "All five existing native read witnesses successful, untruncated, bounded",
+    "Native vmq_acl:auth_on_subscribe_m5/4 hook",
+    "Exact native effective /fixture/vmq.acl path and generated ACL byte hash",
+    "Exactly two online MQTT5 sessions with expected registered subscriber and publisher certificate CNs",
+    "Existing actual exact-topic QoS1 wire SUBACK remains mandatory"
+  ],
+  "causeQualification": "Actual11 pass does not establish failed10 cause or a startup-delay fix. No fixed sleeps/config/protocol/ACL permission changes.",
+  "fullCRequirements": {
+    "latestRootClosedCustody": true,
+    "currentCipher": "Root binds exact current checkpoint only after qualified previous closure",
+    "privacySource": "30f895741e3c536a418b3dd35883ae7b735dace6403153c3cf42b2931adbc0d6",
+    "privacyCompiled": "791758ebdcf7cc150ffcf06416a730b056efd200fc720b7429efeae1905accb4",
+    "compileProof": "659997c2bd7a3ea296cf1bf125e4fa8289a2905ee413cd020d162f889651461f"
+  },
+  "runtimeProof": false,
+  "familyAccepted": false
+}

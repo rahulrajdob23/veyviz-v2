@@ -1,0 +1,147 @@
+{
+  "kind": "N09-native-provider-source-readiness",
+  "preparedAt": "2026-10-06T16:47:47.182Z",
+  "sourceOnly": true,
+  "sendAuthorized": false,
+  "executionReady": false,
+  "familyAccepted": false,
+  "target": "https://staging.veyviz.com",
+  "tenantId": "gated-community",
+  "recipients": [
+    {
+      "channel": "email",
+      "masked": "o***@gmail.com",
+      "maximumDistinctMessages": 1
+    },
+    {
+      "channel": "whatsapp",
+      "masked": "+91******6977",
+      "maximumDistinctMessages": 1
+    }
+  ],
+  "rootObservedProviderMetadata": {
+    "provenance": "Parent report of read-only live metadata; not independently re-read by this packet",
+    "whatsappProvider": "meta",
+    "emailEnabled": true,
+    "mountedProviderSecretsPresent": true,
+    "pod": "alerts-service-5cf5b86748-p7sm4"
+  },
+  "sourcePins": {
+    "services/api-gateway/src/api/alerts/alerts.controller.ts": "a15b213f73849e1f7014eccb9dd6f09b46711b4535a850bb349e4490b55d6038",
+    "services/api-gateway/src/api/alerts/alerts.service.ts": "7a230beb7f0b84aad8cece76f9bcc9c5f489e66ebf89c98a96affce22378a177",
+    "services/alerts/src/domains/alerts/alerts.service.ts": "d15d028a27b42012740dcfc2c1c8b914a4b1ae188d881a52088e7d215e9e809e",
+    "services/alerts/src/app.service.ts": "0a4011e64cfd0489f698e49f1358db3a60b131c7a9e4aafbf1602c7760483e67",
+    "services/alerts/src/notification.service.ts": "130fda99bfd742c331ad1c633bd8852a407b836ce49471999479908341577330",
+    "services/alerts/src/services/delivery-outbox.service.ts": "887b251fd2d30ed0531d1441bc159a2ef0e1a4f5eb3e25c28a31f874becf7511",
+    "services/alerts/src/services/notification-routing.service.ts": "d933869411b7fb2d27bfbaf933d2780bfc33300ede78e4f8fdee102cb75dc6fc",
+    "services/alerts/src/services/meta-delivery-callback.ts": "7da3d96ca1e7d171c9363fc19a4e3d3c8a6cbffebdd2a46ec98f264b8184d0f5",
+    "services/alerts/src/services/provider-delivery-callback-v1.ts": "b6560f2686a6e7ea2202a2c20a1c55eb02e3cff6db5b4faa65d59f180a63b669",
+    "services/alerts/src/i18n/en/alert.ts": "33dfe91212a187e80c0876dfbdaa413662f048515bf0fb1082becbbac63c0516",
+    "libs/shared/src/domain/alert.ts": "9a976bb838be5cb7c2d56bfe0e4b4189ffebc219db565c4e4b89a998a350dec6"
+  },
+  "historicalOwnedScopeCandidate": {
+    "path": "artifacts/workflow-recovery-20261001/execution/owners/staging-machine-recording.json",
+    "sha256": "314c14053383643053cd9c3a50e0de193d04920f40d99a7f426a01a687e8a050",
+    "recordedCompleted": true,
+    "tenantId": "gated-community",
+    "siteId": "workflow-owner-20261002-fde507d6-site",
+    "cameraId": "workflow-owner-20261002-fde507d6-camera",
+    "qualification": "Existing isolated staged recording fixture, not a real customer camera; fresh readback and alert-compatible topology/policy/JPEG proof pending. No new fixture creation."
+  },
+  "nativePath": {
+    "create": {
+      "method": "POST",
+      "path": "/api/alerts",
+      "permission": "alerts.alerts.write",
+      "ownerCommand": "alerts.create",
+      "tenant": "authenticated human tenant",
+      "schema": "@veyviz/shared/dist/domain/alert.AlertSchema"
+    },
+    "recipientAuthority": "Persisted AlertType.notifications (or watchlist policy); create DTO notifications are not the effective routing authority.",
+    "addressBook": "Labels only; GET notification-routing may import/upsert missing address book, so exclude from read-only discovery unless existence is established.",
+    "delivery": "Persisted alert id → per tenant/source/channel/recipient durable outbox idempotency → asynchronous native provider adapter → providerMessageId → native delivery records.",
+    "deliveryRead": {
+      "method": "GET",
+      "gateway": "/api/alerts/:alertId/deliveries",
+      "web": "/web-api/alerts/:alertId/deliveries",
+      "permission": "alerts.alerts.read",
+      "ui": "Alert detail delivery cards"
+    }
+  },
+  "previewContract": {
+    "concretePreviewReady": false,
+    "reason": "Fresh authorized camera/site/type/severity/time/JPEG and effective exact recipient policy must be read back before formatting and approval.",
+    "email": {
+      "subject": "[{severityLabel}] {type} at {cameraName}",
+      "bodyFields": [
+        "Alert: {type}",
+        "Severity: {severityLabel}",
+        "Category: {category} (if present)",
+        "Camera: {cameraName}",
+        "Zone: {zoneName} (if present)",
+        "Floor: {floorName} (if present)",
+        "Date & Time: {formattedTimestamp}",
+        "Info: N09 notification delivery test; no action required.",
+        "Snapshot attached. (only when actual attachment available)"
+      ],
+      "formatter": "NotificationService.createAlertViewModel/buildEmailText/buildEmailHtml; en locale, configured ALERTS_TIMEZONE or Asia/Kolkata"
+    },
+    "whatsapp": {
+      "provider": "meta",
+      "template": "veyviz_critical_alert_v2",
+      "language": "en",
+      "bodyParameterOrder": [
+        "eventType (type camel/underscore/hyphen normalization)",
+        "cameraName",
+        "location (zone/floor/payload location/site fallback)",
+        "siteName",
+        "formattedTimestamp"
+      ],
+      "header": "Real JPEG fetched without redirect, magic FF D8 FF, <=5 MiB → media upload id",
+      "note": "Fixed provider template text is not defined in this repository. Exact rendered template wording and approved template status must be reviewed from the existing provider template before approval."
+    }
+  },
+  "callback": {
+    "meta": {
+      "path": "/api/alerts/meta-webhook",
+      "signature": "x-hub-signature-256: HMAC-SHA256 over genuine raw provider body using mounted META_APP_SECRET",
+      "requires": [
+        "META_WEBHOOK_ENABLED=true",
+        "phone scope exact",
+        "public callback registration/subscription"
+      ],
+      "states": [
+        "accepted",
+        "delivered",
+        "read",
+        "failed"
+      ],
+      "syntheticCallbackForbidden": true
+    },
+    "smtp": {
+      "acceptance": "SMTP messageId means submitted/accepted, not inbox delivery.",
+      "genericCallback": "Native signed /api/alerts/provider-delivery-callbacks/v1 requires configured key id+secret file and genuine supported callback publisher; SMTP callback support/configuration is not established.",
+      "humanReceiptRequired": true
+    }
+  },
+  "budgets": {
+    "distinctSourceAlerts": 1,
+    "distinctRecipientsPerChannel": 1,
+    "metaNormalRequests": "One JPEG upload plus one template messages POST; these are two provider API requests for one WhatsApp message.",
+    "automaticRetry": "Native outbox defaults maxAttempts=5. Public alert create does not expose a maxAttempts override. Strict one-attempt budget requires an existing reviewed supported control, not assumed from idempotency.",
+    "noManualResend": true,
+    "noProviderRequestsExecuted": true
+  },
+  "cleanup": {
+    "beforeEffects": "Register exact approved scope/inverse before any policy or alert write; capture native owner policy preimage and resulting alert/incident/daily/outbox refs. No policy, routing, provider or grant changes have been made.",
+    "afterEffects": "Do not delete unrelated records or provider evidence. External messages cannot be recalled. Existing alert route has no delete; exact supported test-record retention/close and restoration plan requires review before sending."
+  },
+  "remaining": [
+    "Root browser lease for genuine human web codeflow using existing prod-auth-bootstrap helper; private credential/cookie values stay process-only.",
+    "Fresh read-only scoped camera/site/agent/zone and enabled AlertType scope/schedule/severity/effective recipient arrays; confirm only the designated pair would receive.",
+    "Existing safe reachable JPEG/object owner, content type/size/no redirect/allowlisted origin without publishing private signed URLs.",
+    "Existing provider template approved wording and status, and genuine Meta callback registration/mounted secret configuration.",
+    "Concrete native-formatted message preview approval, explicit send authorization and strict attempt-budget resolution.",
+    "Actual provider refs, delivery UI truth, recipient confirmation; no acceptance from source preparation."
+  ]
+}

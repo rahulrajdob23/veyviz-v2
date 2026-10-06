@@ -1,0 +1,76 @@
+{
+  "kind": "actual-installed-native-current-signin-once",
+  "startedAt": "2026-10-06T16:11:04.095Z",
+  "package": "ai.veyviz.mobile.v1",
+  "tenant": "Gated Community",
+  "maximumLoginSubmissions": 1,
+  "loginSubmissions": 1,
+  "discoverySubmissions": 1,
+  "network": [],
+  "credentialsPersisted": false,
+  "accepted": false,
+  "fullNativeWorkflowAccepted": false,
+  "ChromeUsed": false,
+  "newIdentities": 0,
+  "grants": 0,
+  "resets": 0,
+  "deployment": 0,
+  "networkObservationAvailable": false,
+  "usernameDeliveredExact": true,
+  "securePasswordDeliveredCountExact": true,
+  "uiArtifact": "artifacts/workflow-recovery-20261001/execution/native-device/native-signin-current-once-ui-redacted-20261006.xml",
+  "visibleNativeText": [
+    "Back",
+    "GC",
+    "Gated Community",
+    "[PRIVATE-ACCOUNT]",
+    "Enter your password",
+    "Password",
+    "[REDACTED]",
+    "That password did not match.",
+    "Sign in",
+    "Switch account",
+    "Your password is sent securely and is never stored on this device.",
+    "!",
+    "Open debugger to view warnings."
+  ],
+  "currentPasswordMismatchMessage": true,
+  "nativePasswordPageRemains": true,
+  "authenticatedLandingObserved": false,
+  "outcome": "native-password-mismatch",
+  "completed": true,
+  "endedAt": "2026-10-06T16:11:40.463Z",
+  "currentPublicNativeConfig": {
+    "observedAt": "2026-10-06T16:13:01.219Z",
+    "status": 200,
+    "tenantId": "gated-community",
+    "issuer": "https://staging.veyviz.com/keycloak/realms/gated-community",
+    "clientId": "hub-mobile",
+    "redirectUri": "veyviz://auth/callback",
+    "qualification": "Current public native config GET; not a captured native login response."
+  },
+  "boundedNativeProviderCodeFlags": [],
+  "runtimeBinding": {
+    "path": "artifacts/workflow-recovery-20261001/execution/native-device/current-native-entry-runtime-binding-20261006.json",
+    "sha256": "8567bbc4a0ab37efa2be232946c4aba1e84c37488cfd6c9c94c07c30c697cfda",
+    "exactLoadedSourceBindings": true
+  },
+  "authResponseQualification": {
+    "nativeUiErrorCurrent": true,
+    "httpStatus": 401,
+    "httpStatusBasis": "Inferred from current native UI text and exact loaded useAuthController source exclusive status===401 mapping; packet not captured.",
+    "providerCauseProven": false,
+    "responseBodyCaptured": false,
+    "nativeClientRegistrationProven": false,
+    "noAdditionalSignInAttempts": true
+  },
+  "credentialValuesOrLengthsRetained": false,
+  "uiArtifactSHA": "ddfdde9bf1afe72db9e915e4087b509f284523b0293158e56aaca4331c91be46",
+  "actualBundleFingerprints": [
+    {
+      "sha256": "b04cc49ff1ffbc63a82f3f8c6c67533ff76c5262b58e5f4938ad1d32ffc2467c",
+      "password401Mapping": true,
+      "nativeLoginRoute": true
+    }
+  ]
+}

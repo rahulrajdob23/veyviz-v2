@@ -3922,7 +3922,7 @@ export class AppService {
       .lean()
       .exec();
     if (!alert) {
-      throw new NotFoundException(`Alert ${id} not found`);
+      throw new NotFoundException('Alert not found');
     }
     return alert as AlertEntity & { _id?: Types.ObjectId };
   }
@@ -3976,7 +3976,7 @@ export class AppService {
     );
     const normalizedCameraId = normalizeId(cameraId) ?? cameraId;
     if (!normalizedAllowedCameraIds.has(normalizedCameraId)) {
-      throw new NotFoundException(`Alert for camera "${cameraId}" not found`);
+      throw new NotFoundException('Alert not found');
     }
   }
 

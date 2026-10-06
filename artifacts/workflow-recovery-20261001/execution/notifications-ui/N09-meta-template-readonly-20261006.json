@@ -1,0 +1,11 @@
+{
+  "kind": "N09-actual-Meta-template-readonly",
+  "at": "2026-10-06T18:00:39.664Z",
+  "secretPayloadsEmitted": false,
+  "secretPayloadFiles": 0,
+  "providerSends": 0,
+  "requests": [],
+  "template": null,
+  "completed": false,
+  "error": "Bounded private provider read failed; private fields omitted"
+}

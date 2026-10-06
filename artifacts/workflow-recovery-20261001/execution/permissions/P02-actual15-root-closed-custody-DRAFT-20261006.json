@@ -1,0 +1,147 @@
+{
+  "kind": "P02-actual15-root-closed-native-privacy-oracle-refusal",
+  "at": "2026-10-06T16:42:55.872Z",
+  "rootReviewed": false,
+  "authorizedBy": null,
+  "completed": false,
+  "phaseComplete": false,
+  "familyAccepted": false,
+  "originalFailuresPreserved": true,
+  "resourcesClosed": true,
+  "ownerDataClosureQualified": true,
+  "remainingOwnedPids": [],
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-15-main.state.json",
+    "sha256": "519f67c153694b74e209fa5d19dc7330a46df1484d52c7a8bc5ca7dcffa981da"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-15-main.monitor.json",
+    "sha256": "e22de9f447170f925e5923eab88b5c0bd54e55c95fb2992a077ede9c474b432e"
+  },
+  "parent": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-15-main.parent.json",
+    "sha256": "704967d56f38ae7578978fb723014c006e45d24dcfd6cd2387e9e01719842ca8"
+  },
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready15-20261006.json",
+    "sha256": "8ede53eef7d045c39a98c4215b972f81180b77655df5ac5228fad47b3baca0d8"
+  },
+  "attached": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-attached-main-2026-10-06T16-31-56.337Z.json",
+    "sha256": "040b2cbafa1dbed84935ac91f8f52b9c88fb0151f70b63a623553c19385f8a40"
+  },
+  "denialDiagnosis": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual15-denial-response-diagnosis-20261006.json",
+    "sha256": "aa74c11105c4b910589bb9d98e388d49b8678bfa0b75f24467799f1d06719da0"
+  },
+  "physicalClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual15-fresh-physical-closure-20261006.json",
+    "sha256": "93f632aeee6b3381def534a2e4a86fdd9a6b860fd2b05b6ca158f436d56bd3af"
+  },
+  "physical": {
+    "remainingPids": [],
+    "remainingPorts": [],
+    "containerId": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+    "containerRunning": false
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766
+  },
+  "originalExit": 1,
+  "coldReached": false,
+  "coldPassed": false,
+  "nativeMonitorResultPreserved": {
+    "passed": false,
+    "closed": true,
+    "abortReason": null,
+    "nativeExit": 1,
+    "remainingOwnedPids": []
+  },
+  "cleanup": {
+    "steps": 85,
+    "passed": 85,
+    "failed": [],
+    "sourceAndOriginalCloneRawExact": true,
+    "currentReportsRawExact": true,
+    "retainedNativeSessionsRawExact": true,
+    "ownThreeNativeSessionsRemoved": true,
+    "ownIAMInvalidationsRemoved": 6,
+    "originalIAMRowsRawExact": true,
+    "missingCatalogDefinitionsRemoved": true,
+    "originalHumanSessionsChanged": false,
+    "forensics": {
+      "inverseCompleted": true,
+      "originalRawBeforeSHA256": "84f9cb0f841e27a035c910afe932831ed712e6d0ed0fe908354b4f001f2f71d9",
+      "registeredBeforeWrite": true,
+      "nativeAssignedSearchCount": 2,
+      "fullNativeTableHashEquality": "executed inverse source assertion, not a new query"
+    },
+    "positiveInverses": [
+      {
+        "label": "criteria",
+        "registeredBeforeWrite": true,
+        "completed": true,
+        "changes": 3
+      },
+      {
+        "label": "three-visit-writes",
+        "registeredBeforeWrite": true,
+        "completed": true,
+        "changes": 3
+      },
+      {
+        "label": "four-report-routes",
+        "registeredBeforeWrite": true,
+        "completed": true,
+        "changes": 3
+      },
+      {
+        "label": "same-recording-delete",
+        "registeredBeforeWrite": true,
+        "completed": true,
+        "changes": 1
+      }
+    ],
+    "staleIncidentsInverseCompleted": true,
+    "scopedThreeKCSubjectsDeleted": "all three registered native deleteUser cleanup closures returned success; exact source scope retained",
+    "ownedSiteRolesBindingsRemoved": "native registered inverses + original full IAM BSON equality"
+  },
+  "sessionCustody": {
+    "path": "C:\\secure\\veyviz-P02-native-15-main-human-sessions-graph-inverse-20261006.dpapi",
+    "sha256": "9ae5a9cf1ee3d5e9c343076178d60db242eaf6063203d63729e93052efa72106",
+    "bytes": 14390,
+    "currentUserDPAPI": true,
+    "actualNativeCallbacks": 3,
+    "registeredBeforeBusinessWrites": true,
+    "globalA02CheckpointOverwritten": false
+  },
+  "graphInverseCustody": {
+    "path": "C:\\secure\\veyviz-P02-native-15-main-graph-inverse-20261006.dpapi",
+    "sha256": "bf4369ec26051f1df92bc409704bd5990b49efb89e9e27c25699c8a2da83524b",
+    "bytes": 6709734,
+    "currentUserDPAPI": true,
+    "registeredBeforeNativeEffects": true,
+    "beforeRawSHA256": "1da648c3af17145356807c03ea6ded52da8ef5c5d94d7b1f63ea9fcbf07cd75e",
+    "originalAuthSHA256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "originalSourceSHA256": "fdaa6e1330ef16c4f1646bb14f26685f5b7dbc9b1898a5a5f13127a44c37697b"
+  },
+  "failure": {
+    "route": "topology/cameras/analytics-golden-26ad8a14-camera-one/ai-rule-criteria",
+    "status": 403,
+    "bytes": 196,
+    "sha256": "ce8528f8260bda81dd3aba82b6287a9d1bde04220282fd584d85c1905f473308",
+    "detail": "insufficient permission",
+    "instance": "/api/topology/cameras/analytics-golden-26ad8a14-camera-one/ai-rule-criteria",
+    "exactBodyRecoveredFromCapturedHash": true,
+    "cameraNameEqualsCallerSuppliedRegistryId": true,
+    "privateLabelMatchOnlyInInstance": true,
+    "unknownPrivateRecordMetadataObserved": false
+  },
+  "limitations": [
+    "Actual15 failed on first other-site negative response; denied write probes and independent cold were not reached, so no acceptance awarded.",
+    "Historical complete Keycloak users/roles equality is not claimed; registered scoped user/role inverses and current clone/source hashes passed.",
+    "Fresh physical closure and encrypted hash checks are actual; data equality uses executed native cleanup assertions rather than another whole-store reread."
+  ]
+}

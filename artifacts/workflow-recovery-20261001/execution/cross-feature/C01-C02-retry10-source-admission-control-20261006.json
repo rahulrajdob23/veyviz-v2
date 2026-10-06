@@ -1,0 +1,25 @@
+{
+  "kind": "C01-C02-retry10-source-admission-control",
+  "at": "2026-10-06T17:34:54.929Z",
+  "delta": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-admission-compatibility-retry10-delta-20261006.json",
+    "sha256": "c4a8a7312188e8164e1022c8d9c33e706028615348d543875cb15c363494e3b8"
+  },
+  "nativeExit": 0,
+  "exactProductMappings": 9,
+  "originalReviewedProductMappings": 7,
+  "additionalPrivacyMappings": 2,
+  "admissionHelpers": 9,
+  "originalDescriptorPins": 1263,
+  "originalFreezePins": 1235,
+  "unrelatedCurrentPinValuesPreserved": 1245,
+  "negativePreimageControls": true,
+  "main2OracleBodyUnchanged": true,
+  "main4BoundaryDeltaQualified": true,
+  "independentColdAdmissionShared": true,
+  "activeP02ready17Overlap": [],
+  "owners": 0,
+  "auth": 0,
+  "runtime": 0,
+  "familyAccepted": false
+}

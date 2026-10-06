@@ -1,0 +1,73 @@
+{
+  "kind": "native-only-deployed-chart-candidate-with-TF-overlay",
+  "candidatePrivatePath": "C:/secure/acceptance-native-chart-review-L49eFA",
+  "normal": {
+    "changes": [
+      {
+        "resource": "Secret/veyviz-staging/internal-http-pki",
+        "newResource": false,
+        "changedTopKeys": [
+          "data"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Deployment/veyviz-staging/iam-service",
+        "newResource": false,
+        "changedTopKeys": [
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment/veyviz-staging/api-gateway-alerts",
+        "newResource": false,
+        "changedTopKeys": [
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment/veyviz-staging/api-gateway-core",
+        "newResource": false,
+        "changedTopKeys": [
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment/veyviz-staging/tenancy-service",
+        "newResource": false,
+        "changedTopKeys": [
+          "spec"
+        ],
+        "podTemplateChanged": true
+      }
+    ],
+    "removed": [
+      "ServiceAccount/veyviz-staging/keycloak-bootstrap-sparemate",
+      "ConfigMap/veyviz-staging/keycloak-prod-bootstrap-script",
+      "SecretProviderClass/veyviz-staging/keycloak-bootstrap-sparemate-credentials"
+    ]
+  },
+  "hooks": {
+    "changes": [],
+    "removed": [
+      "ServiceAccount/veyviz-staging/veyviz-staging-veyviz-hub-clean-install",
+      "Role/veyviz-staging/veyviz-staging-veyviz-hub-clean-install",
+      "RoleBinding/veyviz-staging/veyviz-staging-veyviz-hub-clean-install",
+      "Job/veyviz-staging/veyviz-staging-veyviz-hub-clean-install",
+      "Job/veyviz-staging/keycloak-prod-bootstrap",
+      "Job/veyviz-staging/keycloak-prod-bootstrap-bhive-workspace",
+      "Job/veyviz-staging/keycloak-prod-bootstrap-pukalakkatt-builders",
+      "Job/veyviz-staging/keycloak-prod-bootstrap-sparemate"
+    ]
+  },
+  "limitations": [
+    "reconcile hook disabled pending verified actor",
+    "TURN deployed nonce preserved; current controller overwrites it",
+    "Tailscale not rendered here",
+    "offline PKI lookup absent"
+  ],
+  "secretsWrittenToRepository": false
+}

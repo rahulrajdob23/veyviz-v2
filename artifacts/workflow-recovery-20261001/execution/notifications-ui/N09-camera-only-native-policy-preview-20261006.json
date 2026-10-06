@@ -1,0 +1,115 @@
+{
+  "kind": "N09-camera-only-native-policy-and-message-preview",
+  "at": "2026-10-06T17:52:33.434Z",
+  "actor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-root-qualified-human-actor-20261006.json",
+    "sha256": "8ba8db345efe9450d9250ff4f2773ba1af659b25241e26e7ea9fbb85f07054b4"
+  },
+  "actorId": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+  "tenantId": "gated-community",
+  "actualInstalledSchemasParsed": true,
+  "actualInstalledFormatterExecuted": true,
+  "actualRecipientValuesResolved": false,
+  "policy": {
+    "key": "n09_delivery_test_fde507d6",
+    "label": "N09 delivery test; no action required",
+    "category": "operational",
+    "description": "One designated email and WhatsApp delivery for the existing isolated synthetic camera. Neutral generated JPEG; no incident or camera capture.",
+    "defaultSeverity": "medium",
+    "isDefault": false,
+    "scope": {
+      "cameraIds": [
+        "workflow-owner-20261002-fde507d6-camera"
+      ]
+    },
+    "enabled": true,
+    "notifications": {
+      "email": {
+        "inheritedEnvironment": "N09_EMAIL_RECIPIENT",
+        "count": 1
+      },
+      "whatsapp": {
+        "inheritedEnvironment": "N09_WHATSAPP_RECIPIENT",
+        "count": 1
+      },
+      "notifyOnSeverities": [
+        "medium"
+      ]
+    }
+  },
+  "alert": {
+    "id": "workflow-owner-20261002-fde507d6-n09-delivery-20261006",
+    "cameraId": "workflow-owner-20261002-fde507d6-camera",
+    "siteId": "workflow-owner-20261002-fde507d6-site",
+    "ts": 1791309152681,
+    "type": "n09_delivery_test_fde507d6",
+    "category": "operational",
+    "severity": "medium",
+    "payload": {
+      "snapshotUrl": {
+        "nativeField": "payload.snapshotUrl",
+        "encoding": "data:image/jpeg;base64",
+        "exactJPEG": {
+          "path": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-neutral-delivery-test-20261006.jpg",
+          "sha256": "d5b7410fdec77ffc1fb37b50822059a4a5f62076e73947cbcb9063c103443875"
+        }
+      },
+      "cameraName": "workflow-owner-20261002-fde507d6 synthetic camera",
+      "siteName": "workflow-owner-20261002-fde507d6 synthetic media site",
+      "message": "N09 notification delivery test; no action required. Neutral generated test image; no camera capture."
+    },
+    "status": "new"
+  },
+  "preview": {
+    "email": {
+      "subject": "[MEDIUM] n09_delivery_test_fde507d6 at workflow-owner-20261002-fde507d6 synthetic camera",
+      "text": "Alert: n09_delivery_test_fde507d6\nSeverity: MEDIUM\nCategory: operational\nCamera: workflow-owner-20261002-fde507d6 synthetic camera\nDate & Time: Tuesday, 6 October 2026 at 23:22\nInfo: N09 notification delivery test; no action required. Neutral generated test image; no camera capture.\nSnapshot attached.",
+      "attachmentExpectation": "Neutral JPEG, only after successful native private upload"
+    },
+    "whatsapp": {
+      "template": "veyviz_critical_alert_v2",
+      "language": "en",
+      "bodyParameters": [
+        "n09 delivery test fde507d6",
+        "workflow-owner-20261002-fde507d6 synthetic camera",
+        "workflow-owner-20261002-fde507d6 synthetic media site",
+        "workflow-owner-20261002-fde507d6 synthetic media site",
+        "Tuesday, 6 October 2026 at 23:22"
+      ],
+      "image": {
+        "path": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-neutral-delivery-test-20261006.jpg",
+        "sha256": "d5b7410fdec77ffc1fb37b50822059a4a5f62076e73947cbcb9063c103443875"
+      },
+      "actualTemplateWordsVerified": false
+    },
+    "previewTimestamp": "2026-10-06T17:52:32.681Z",
+    "sendReady": false
+  },
+  "owners": 0,
+  "auth": 0,
+  "browser": 0,
+  "providerRequests": 0,
+  "sendAuthorized": false,
+  "sendReady": false,
+  "familyAccepted": false,
+  "remaining": [
+    "Resolve exact designated contacts privately and revalidate before any policy write",
+    "Fresh key/alert absence and exact inverse/disposition before effects",
+    "Actual Meta approved template words/header/language and effective snapshot host/storage configuration",
+    "Concrete preview/send approval",
+    "Native per-delivery retry budget qualification; public create has no maxAttempts override",
+    "Actual provider refs/callback/UI and human receipt"
+  ],
+  "nativePins": {
+    "services/api-gateway/src/dto/alert-types.dto.ts": "e7674b91abfc1168854395c20405eae84b29de9d8293f404dd576daf1c4c22e1",
+    "services/api-gateway/dist/dto/alert-types.dto.js": "7162512d6b64ad18357a149eef257c4effeadcfa01b3f75905a09776e55cf5a4",
+    "services/api-gateway/src/dto/common.ts": "f7e0cda23f308a15f560d3ea4cbd4525f72b7c4f895177f0ca032b70084ad075",
+    "services/api-gateway/dist/dto/common.js": "f5e547b90ee6af0fdf465811f4dad8bbee7d2762851d8bb72bb9ec5d91d46f14",
+    "libs/shared/src/domain/alert.ts": "9a976bb838be5cb7c2d56bfe0e4b4189ffebc219db565c4e4b89a998a350dec6",
+    "libs/shared/dist/domain/alert.js": "3f226c6891608ff9f5da8da30d945fddb62bb0b20c906eafdf0c4fc0c434c2b1",
+    "libs/shared/src/domain/alert-type.ts": "1265781bf61d8eb0b7082211b2d225ece8d951ac1a9b8fa76bc2e74eef1be1f6",
+    "libs/shared/dist/domain/alert-type.js": "964bc5cb141990df2212b6570331714f0a190e33a78d62a7b4c93e901fe6d4c6",
+    "services/alerts/src/notification.service.ts": "130fda99bfd742c331ad1c633bd8852a407b836ce49471999479908341577330",
+    "services/alerts/dist/notification.service.js": "6bd86d5311353fa34cd5c5223d65663d0d91d2815b33d7236ea86f12dbd693ff"
+  }
+}

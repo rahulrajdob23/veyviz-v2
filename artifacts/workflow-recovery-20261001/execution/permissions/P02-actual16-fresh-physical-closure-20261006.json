@@ -1,0 +1,40 @@
+{
+    "kind":  "P02-actual16-fresh-physical-closure-readonly",
+    "at":  "2026-10-06T17:00:00.2446791Z",
+    "queriedOwnedPids":  [
+                             504,
+                             1788,
+                             3996,
+                             4792,
+                             4804,
+                             11544,
+                             12096,
+                             16212,
+                             18600,
+                             21588,
+                             22628,
+                             27400,
+                             31240
+                         ],
+    "remainingPids":  [
+
+                      ],
+    "exactPrefixNodes":  [
+
+                         ],
+    "queriedPorts":  [
+                         3001,
+                         3443,
+                         54275,
+                         55415,
+                         55431,
+                         50175
+                     ],
+    "remainingPorts":  [
+
+                       ],
+    "containerId":  "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+    "containerRunning":  false,
+    "databaseWrites":  0,
+    "runtimeLaunched":  false
+}

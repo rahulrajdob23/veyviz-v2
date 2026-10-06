@@ -1,0 +1,109 @@
+{
+  "kind": "actual-native-entry-runtime-binding-readonly",
+  "at": "2026-10-06T16:04:16.807Z",
+  "nativeExit": 0,
+  "readback": {
+    "target": "ai.veyviz.mobile.v1 (SM-E225F)",
+    "hermes": true,
+    "dev": true,
+    "registry": true,
+    "publicOrigins": [
+      "https://staging.veyviz.com"
+    ],
+    "startupWorkspace": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\native-device\\dependency-workspace\\apps\\mobile",
+    "workspaceBindings": [
+      {
+        "relative": "App.tsx",
+        "originalSha256": "bfd0362f7f39f938f207601b21c949120582f0f16df85a2e2b14a6c2502ee76a",
+        "servedWorkspaceSha256": "bfd0362f7f39f938f207601b21c949120582f0f16df85a2e2b14a6c2502ee76a",
+        "exactBytesMatch": true,
+        "loadedSourceReferencesFile": true
+      },
+      {
+        "relative": "src/redesign-v2/auth/AuthNavigator.tsx",
+        "originalSha256": "b206f42b927fb0526539b5e226455e94210435048da85ed6adc10423b1d7c4b7",
+        "servedWorkspaceSha256": "b206f42b927fb0526539b5e226455e94210435048da85ed6adc10423b1d7c4b7",
+        "exactBytesMatch": true,
+        "loadedSourceReferencesFile": true
+      },
+      {
+        "relative": "src/redesign-v2/auth/AccountDiscoveryScreen.tsx",
+        "originalSha256": "01b75de67382cc474041d6194e63f070b4c3cae0f777ef7ab5844299ccdee72d",
+        "servedWorkspaceSha256": "01b75de67382cc474041d6194e63f070b4c3cae0f777ef7ab5844299ccdee72d",
+        "exactBytesMatch": true,
+        "loadedSourceReferencesFile": true
+      },
+      {
+        "relative": "src/redesign-v2/auth/PasswordLoginScreen.tsx",
+        "originalSha256": "3e1f0502314a8ea6b7f1cd9b025d0a345b109b4024a002c809f3234db3f0bdfa",
+        "servedWorkspaceSha256": "3e1f0502314a8ea6b7f1cd9b025d0a345b109b4024a002c809f3234db3f0bdfa",
+        "exactBytesMatch": true,
+        "loadedSourceReferencesFile": true
+      },
+      {
+        "relative": "src/redesign-v2/auth/useAuthController.ts",
+        "originalSha256": "4301bc9cbd179df01b24b871120ca09d5932e20fd9dd6c28a96e1e61623d7745",
+        "servedWorkspaceSha256": "4301bc9cbd179df01b24b871120ca09d5932e20fd9dd6c28a96e1e61623d7745",
+        "exactBytesMatch": true,
+        "loadedSourceReferencesFile": true
+      },
+      {
+        "relative": "src/services/mobileApiClient.ts",
+        "originalSha256": "a616006cb1e782c4d444a61633ebcaf4cbc286f81d1cbc787942e163ee3aaa7f",
+        "servedWorkspaceSha256": "a616006cb1e782c4d444a61633ebcaf4cbc286f81d1cbc787942e163ee3aaa7f",
+        "exactBytesMatch": true,
+        "loadedSourceReferencesFile": true
+      },
+      {
+        "relative": "src/services/veyvizPorts.ts",
+        "originalSha256": "1362411d29ebaa9957553b9089c86bc27179a41245140a081f74fb99a69d8fbf",
+        "servedWorkspaceSha256": "1362411d29ebaa9957553b9089c86bc27179a41245140a081f74fb99a69d8fbf",
+        "exactBytesMatch": true,
+        "loadedSourceReferencesFile": true
+      }
+    ],
+    "sourceMapBinding": null,
+    "sourceMapUrls": [
+      "http://127.0.0.1:8081/index.map?platform=android&dev=true&lazy=true&minify=false&app=ai.veyviz.mobile.v1&modulesOnly=false&runModule=true&excludeSource=true&sourcePaths=url-server&transform.routerRoot=app&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable"
+    ],
+    "loadedScriptCount": 6,
+    "loadedScriptNames": [
+      {
+        "id": "2",
+        "name": "http://127.0.0.1:8081/index.bundle//&platform=android&dev=true&lazy=true&minify=false&app=ai.veyviz.mobile.v1&modulesOnly=false&runModule=true&excludeSource=true&sourcePaths=url-server&transform.routerRoot=app&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable"
+      },
+      {
+        "id": "3",
+        "name": ""
+      },
+      {
+        "id": "4",
+        "name": ""
+      },
+      {
+        "id": "5",
+        "name": ""
+      },
+      {
+        "id": "6",
+        "name": ""
+      },
+      {
+        "id": "7",
+        "name": ""
+      }
+    ],
+    "modules": [
+      {
+        "id": "2",
+        "name": "http://127.0.0.1:8081/index.bundle//&platform=android&dev=true&lazy=true&minify=false&app=ai.veyviz.mobile.v1&modulesOnly=false&runModule=true&excludeSource=true&sourcePaths=url-server&transform.routerRoot=app&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable",
+        "sha256": "b04cc49ff1ffbc63a82f3f8c6c67533ff76c5262b58e5f4938ad1d32ffc2467c",
+        "sourceMapUrlPresent": true,
+        "password401Mapping": true,
+        "nativeLoginRoute": true
+      }
+    ],
+    "credentialValuesEmitted": false
+  },
+  "scriptSHA": "39d0f9d300de76b941300037108729cad609abd36ecbc5f26b68c8802642dda6"
+}

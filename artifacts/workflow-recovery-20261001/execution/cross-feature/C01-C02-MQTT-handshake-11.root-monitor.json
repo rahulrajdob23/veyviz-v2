@@ -1,0 +1,14 @@
+{
+  "kind": "root-native-isolated-MQTT-supervision",
+  "startedAt": "2026-10-06T17:15:42.7075577Z",
+  "rootPid": 25888,
+  "childPid": 31348,
+  "maximumSeconds": 600,
+  "parentAdmissionMiB": 2724.0,
+  "timeout": false,
+  "nativeExit": 0,
+  "closed": true,
+  "familyAccepted": false,
+  "endedAt": "2026-10-06T17:16:08.9954858Z",
+  "elapsedSeconds": 26.29
+}

@@ -1,0 +1,47 @@
+{
+  "kind": "C01-C02-isolated-MQTT11-root-qualified-closed-success",
+  "at": "2026-10-06T17:28:22.971Z",
+  "rootReviewed": true,
+  "completed": true,
+  "familyAccepted": false,
+  "resourcesClosed": true,
+  "ownerDataClosureQualified": true,
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-MQTT-handshake-11.state.json",
+    "sha256": "95fbaca3aac43e127f87e2b56fe6d0fde6dc481034f01586a761b6649081f938"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-MQTT-handshake-11.root-monitor.json",
+    "sha256": "d63a19a29cd888bb84c796c8d19873b6c91552a3c6a7353c9da57d8c50e9fe81"
+  },
+  "scope": "Isolated native PostgreSQL registered-mTLS broker only; no Mongo business writes or human authentication",
+  "nativeCleanup": {
+    "steps": 12,
+    "allPassed": true,
+    "originalIdentitySHA": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+    "originalIdentityExact": true,
+    "cloneDropped": true,
+    "registeredCertificatesExact": true,
+    "requestedPurposesRestored": true,
+    "newBridgeRevoked": true
+  },
+  "physical": {
+    "ownedPidsRemaining": [],
+    "ownedListenersRemaining": [],
+    "brokerContainerAbsent": true,
+    "tempDirectoryAbsent": true
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766
+  },
+  "actualHandshake": {
+    "protocolVersion": 5,
+    "qos": 1,
+    "topic": "tenants/applying-01e1801c/agents/fixture-floor/ai-notices/worker-applying",
+    "elapsedMs": 711,
+    "matchingSubackReceived": true
+  },
+  "causeOfPriorFailureProven": false
+}

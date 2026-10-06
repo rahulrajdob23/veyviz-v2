@@ -1,0 +1,47 @@
+{
+  "kind": "C01-C02-root-qualified-closed-failure-before-owners",
+  "rootReviewed": true,
+  "authorizedBy": "root",
+  "at": "2026-10-06T17:58:33.793Z",
+  "completed": false,
+  "familyAccepted": false,
+  "resourcesClosed": true,
+  "ownerDataClosureQualified": true,
+  "remainingOwnedPids": [],
+  "freshNativeOwnedPidChecks": [
+    26156,
+    18504,
+    31996,
+    2404,
+    30500,
+    26268
+  ],
+  "ownedListenersRemaining": [],
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-actual10.state.json",
+    "sha256": "2f1ec3099efcb099b51c744b0a9b75f0c32161293735900de347155135c938f7"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-actual10.monitor.json",
+    "sha256": "71a4427a7a2121eb6fe475705b4b4154d362bc4c9c663291a0811365f47ca70a"
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766
+  },
+  "actualFailure": {
+    "stage": "full-native-Gateway-constructor-admission-before-owners",
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "DA06_resource_guard:resource_guard_sample_failed:Command failed: powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command Get-Process -Id 26156,18504 -ErrorAction SilentlyContinue | Select-Object Id,WorkingSet64 | ConvertTo-Js"
+  },
+  "nativeExit": 1,
+  "originalFailuresPreserved": true,
+  "ownersInitialized": 0,
+  "humanAuthFlows": 0,
+  "measurementIntakeCalls": 0,
+  "externalSends": 0,
+  "fullStoreReadbackClaimed": false,
+  "closureScope": "Constructor admission child closed before graph.prepare; native uninitialized/listener-free entry, zero owner/auth/intake effect scope and fresh physical closure. Original store image previously qualified by exact17 recovery."
+}

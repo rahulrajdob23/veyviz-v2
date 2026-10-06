@@ -1,0 +1,17 @@
+{
+  "kind": "root-native-isolated-MQTT-supervision",
+  "startedAt": "2026-10-06T16:49:56.9477282Z",
+  "rootPid": 35432,
+  "childPid": 15076,
+  "childStart": "2026-10-06T16:49:56.9731911Z",
+  "maximumSeconds": 600,
+  "parentAdmissionMiB": 2722.0,
+  "timeout": false,
+  "nativeExit": 1,
+  "closed": true,
+  "familyAccepted": false,
+  "lease": "exclusive",
+  "state": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-MQTT-handshake-10.state.json",
+  "endedAt": "2026-10-06T16:50:38.0163226Z",
+  "elapsedSeconds": 41.07
+}

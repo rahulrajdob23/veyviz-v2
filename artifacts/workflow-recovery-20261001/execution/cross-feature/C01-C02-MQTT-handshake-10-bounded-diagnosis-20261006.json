@@ -1,0 +1,77 @@
+{
+  "kind": "C01-C02-actual10-MQTT-bounded-diagnosis",
+  "at": "2026-10-06T16:56:32.976Z",
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-MQTT-handshake-10.state.json",
+    "sha256": "8a05c861f43dc39e4fef4a5f63baff99bfe0b546aa4fefee39bc8b5f3aa95ce6",
+    "completed": false,
+    "resourcesClosed": true,
+    "cleanupPassed": true,
+    "error": {
+      "name": "Error",
+      "message": "deadline:C01-native-MQTT-SUBACK"
+    }
+  },
+  "observation": {
+    "connackSuccessRoles": [
+      "publisher",
+      "subscriber"
+    ],
+    "subscribe": {
+      "role": "subscriber",
+      "event": "packetsend",
+      "cmd": "subscribe",
+      "at": "2026-10-06T16:50:09.381Z",
+      "messageId": 7471,
+      "subscriptions": [
+        {
+          "topic": "tenants/applying-01e1801c/agents/fixture-floor/ai-notices/worker-applying",
+          "qos": 1
+        }
+      ]
+    },
+    "subackObserved": false,
+    "nativeMetrics": "counter.mqtt_auth_sent = 0\ncounter.mqtt_subscribe_auth_error = 0\ncounter.mqtt_suback_sent = 0\ncounter.mqtt_auth_received = 0\ncounter.mqtt_subscribe_received = 1\ncounter.mqtt_unsuback_sent = 0\ncounter.mqtt_unsubscribe_error = 0\ncounter.mqtt_subscribe_error = 1\ncounter.mqtt_publish_auth_error = 0\ncounter.mqtt_unsubscribe_received = 0\ncounter.mqtt_connack_not_authorized_sent = 0",
+    "nativeSessionQueryEmpty": true,
+    "published": 0,
+    "received": 0
+  },
+  "sourceClassification": {
+    "module": "VerneMQ 1.13.0 vmq_mqtt5_fsm",
+    "predicate": "The MQTT5_SUBSCRIBE_ERROR branch increments this counter and emits no SUBACK for an unclassified hook error. ACL misses return next; an exhausted plugin chain is such an error.",
+    "exactUnderlyingCauseProven": false,
+    "remaining": "Missing/ineffective MQTT5 hook versus ACL miss cannot be distinguished without actual plugin inventory, effective ACL file and subscriber certificate username from this container.",
+    "exclusions": [
+      "Not mqtt.js duplicate subscribe suppression: actual wire SUBSCRIBE reached broker.",
+      "No certificate handshake rejection after successful CONNACK.",
+      "Duplicate disabled TCP listener log alone does not prove subscription cause.",
+      "No protocol downgrade, allow-all ACL, readiness delay or product change is justified."
+    ]
+  },
+  "sourceReferences": [
+    {
+      "url": "https://raw.githubusercontent.com/vernemq/vernemq/1.13.0/apps/vmq_server/src/vmq_mqtt5_fsm.erl",
+      "lines": "619-667,1372-1388"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/vernemq/vernemq/1.13.0/apps/vmq_acl/src/vmq_acl.erl",
+      "lines": "77-98"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/vernemq/vernemq/1.13.0/apps/vmq_plugin/src/vmq_plugin_helper.erl",
+      "lines": "30-47"
+    }
+  ],
+  "minimumNextWitness": {
+    "existingHelper": "C01-C02-full-mqtt-20261006.cjs",
+    "beforeSubscribe": [
+      "vmq-admin plugin show: native auth_on_subscribe_m5/4 hook present",
+      "vmq-admin config show effective vmq_acl.acl_file using supported CLI",
+      "Unfiltered native session username/client id without --topic",
+      "Mounted /fixture/vmq.acl exact byte hash equals generated two scoped ACL rules"
+    ],
+    "note": "Root review/admission required; no rerun or helper change executed by diagnosis."
+  },
+  "effectsExecuted": 0,
+  "familyAccepted": false
+}

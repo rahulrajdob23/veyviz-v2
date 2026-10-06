@@ -1,0 +1,86 @@
+{
+  "kind": "P02-actual16-confirmed-Alerts-owner-privacy-source-fix",
+  "at": "2026-10-06T17:10:30.399Z",
+  "rootReview": "Explicit parent root approval of two generic-message sites plus existing app-list spec",
+  "actualFailure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual16-denial-response-diagnosis-20261006.json",
+    "sha256": "d479d88b3895685cde38768aa32d8df4e3127506a4ce5b797ba49f26c5559683"
+  },
+  "rootClosedActual16": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual16-root-closed-custody-20261006.json",
+    "sha256": "7bacacee94cb7cd49f2b646f29f2ccef211feb645e83ba7cc70a11cfcd915bbd"
+  },
+  "source": {
+    "path": "services/alerts/src/app.service.ts",
+    "sha256": "30f895741e3c536a418b3dd35883ae7b735dace6403153c3cf42b2931adbc0d6"
+  },
+  "originalSource": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual16-alerts-app-service-before-privacy26.ts",
+    "sha256": "0a4011e64cfd0489f698e49f1358db3a60b131c7a9e4aafbf1602c7760483e67"
+  },
+  "spec": {
+    "path": "services/alerts/src/app.service.alert-list.spec.ts",
+    "sha256": "b36f45b364fedb17acd5bbc0e0da6e92e6f62e0fbd235c15f212b5dfa290a968"
+  },
+  "originalSpec": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual16-alerts-app-list-spec-before-privacy26.ts",
+    "sha256": "d75e60b4ff6958e5874af106310bdc6ac2541d1db9d752861c011c926c282d82"
+  },
+  "exactProductionDelta": {
+    "changedLines": 2,
+    "allOtherSourceBytesExact": true,
+    "oldPrivateCameraMessageRemoved": true,
+    "absentAlertAndForbiddenAlertSameMessage": "Alert not found",
+    "statusUnchanged": 404,
+    "permissionAndCameraNormalizationChecksUnchanged": true
+  },
+  "callers": [
+    "getIncidentDetail",
+    "getAlertDetail",
+    "acknowledgeAlert current-row scope",
+    "acknowledgeAlert raced-row scope",
+    "getAlertMedia"
+  ],
+  "focused": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-alerts-owner-privacy26-standard-focused-actual02-20261006.json",
+    "sha256": "f8b70d7d3b9166be5e5dc1cdbe21e6a4bc1f7ed0b7983bff3d13331a35e2cda6"
+  },
+  "focusedTotals": {
+    "suitesPassed": 1,
+    "suitesTotal": 1,
+    "testsPassed": 5,
+    "testsTotal": 5
+  },
+  "tests": {
+    "emptyScopeDenied": true,
+    "otherCameraScopeDenied": true,
+    "ownerCameraMetadataAbsent": true,
+    "missingAndForbiddenSameResponse": true,
+    "sameCameraAuthorizedRecordPreserved": true,
+    "tenantAndAlertSelectorPreserved": true,
+    "existingFourTestsPreserved": true
+  },
+  "oracleSourceUnchanged": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+    "sha256": "87e09275801b6ab4fde74fb036374f18d7f2a1b6dfab916d551ac24c78b2aab3"
+  },
+  "buildPreparation": {
+    "command": "pnpm --filter @veyviz/alerts build",
+    "workingDirectory": "E:/vw/veyviz-mobile-app-v2",
+    "existingRootNestCLI": true,
+    "sharedAndContractsDistPresent": true,
+    "dependencyInstallRequired": false,
+    "rootOnlyCompiler": true,
+    "executed": false
+  },
+  "runtimeLaunched": false,
+  "sourceCommitted": false,
+  "sourcePublished": false,
+  "CloudBuildSubmitted": false,
+  "deployed": false,
+  "familyAccepted": false,
+  "remaining": [
+    "Root canonical Alerts compilation and explicit source/dist overlay admission",
+    "Actual full P02 main plus independent cold; failed16 remains failed"
+  ]
+}

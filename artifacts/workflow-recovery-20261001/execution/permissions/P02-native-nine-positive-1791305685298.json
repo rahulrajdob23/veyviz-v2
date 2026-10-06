@@ -1,0 +1,162 @@
+{
+  "kind": "P02-nine-native-positive-routes",
+  "startedAt": 1791305685298,
+  "actor": "1e834725-c208-423c-a0cd-7345face55e7",
+  "tenantId": "f06-8c48a3cf",
+  "writes": [
+    {
+      "id": "rule-activate",
+      "method": "POST",
+      "route": "topology/cameras/analytics-golden-26ad8a14-camera-one/ai-rule-criteria",
+      "status": 201,
+      "expectedStatus": 201,
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-positive-rule-activate-1791305685616.json",
+      "responseSHA256": "e587094fe3e74781207e493ccaeefa62f2eeae63d7907cbe97c1140fa6ecb9ee",
+      "bodySHA256": "6c0e39327e2663587cf3b0a5a6084fe8e3b87dc1238cec03158397095bb60d4a",
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "ownerRawSHA256": "dbfb4d17a5d6a895436165f0ad9d69aa76afb70a8e18ad23abd3ff755046c5cb"
+    },
+    {
+      "id": "authority-flag",
+      "method": "POST",
+      "route": "lpr/visit-sessions/analytics-golden-26ad8a14-visit-one/authority-flag",
+      "status": 201,
+      "expectedStatus": 201,
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-positive-authority-flag-1791305685713.json",
+      "responseSHA256": "90a44e5b50211023703a19bef8941f0f26de1888b0a7aff0345c5868bd79b80e",
+      "bodySHA256": "c26567136e2229ff410de60ed2199f65487a8fd925517523e1175e19835dd181",
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "nativeNotificationOwner": {
+        "id": "lpr-authority:analytics-golden-26ad8a14-visit-one:1791305685686",
+        "tenantId": "f06-8c48a3cf",
+        "type": "lpr_authority_flagged",
+        "actualInputSHA256": "850bde3f24ae3d8356cc7051fc0ed3a6f7ae2cb45d1abcd256028a7fe0a012c7",
+        "acknowledged": true,
+        "realtimePublisherObserved": true,
+        "ackAlertId": "lpr-authority:analytics-golden-26ad8a14-visit-one:1791305685686",
+        "actualReturnSHA256": "32f640783e48b5f216a4e0f875b1e599fbcf3b1191c4748994e5ba1c43aac441"
+      },
+      "persistentAlertClaim": false,
+      "ownerRawSHA256": "db93f491c27227082a1a511fcf39ac0fdd9db7a41469858ab8a0802a7e04b767"
+    },
+    {
+      "id": "report-refresh",
+      "method": "POST",
+      "route": "reports/RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906/artifact/refresh",
+      "status": 201,
+      "expectedStatus": 201,
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-positive-report-refresh-1791305685761.json",
+      "responseSHA256": "99dd925db40f95aac66a1b4767f8ff4aaa52be5f0ef9d913d7fd68b8f3de8684",
+      "bodySHA256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "ownerRawSHA256": "0c3547c984b2cf60acb325e62f282e467d8bdc097eccfc5173abd266053df2b5"
+    },
+    {
+      "id": "report-run",
+      "method": "POST",
+      "route": "reports/run",
+      "status": 201,
+      "expectedStatus": 201,
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-positive-report-run-1791305686617.json",
+      "responseSHA256": "0916b32910066e907c084583197b7aedc8e8442a9ea289020393834f69c26744",
+      "bodySHA256": "c8debfdaa5f684a107f4557439ee9afaf311a6cad4be63ad7d39390b74ede5bb",
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "ownerRawSHA256": "73e0b94c78edd238306072d63524d7fa0e05110fb044bd261953bef9bc1646f1"
+    },
+    {
+      "id": "report-upload",
+      "method": "POST",
+      "route": "reports/upload",
+      "status": 201,
+      "expectedStatus": 201,
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-positive-report-upload-1791305686675.json",
+      "responseSHA256": "5db6c31797ff41e13efd0c0caa4be1d26fcc026369f271a762e2866fe61ff50c",
+      "bodySHA256": "007486af02f983e6c9715899288a4c35805dcf13962b030fdf4bd5b017d246e7",
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "ownerRawSHA256": "4d4088fff0ed34fedb01fd362d74f1ee426accb86f022c03787ee42c530cfd14"
+    },
+    {
+      "id": "report-delivery-retry",
+      "method": "POST",
+      "route": "reports/RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906/deliveries/retry",
+      "status": 201,
+      "expectedStatus": 201,
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-positive-report-delivery-retry-1791305686723.json",
+      "responseSHA256": "4f032edc64fd3bfc21f53a4476bf71ff953c12b291ee0d2104884c4090b96c40",
+      "bodySHA256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "ownerRawSHA256": "5003ca1505cb262aceefb889da530187f0a3984978550c450e9f3cdfff4943cb"
+    },
+    {
+      "id": "recording-delete",
+      "method": "DELETE",
+      "route": "recordings/owned-recording",
+      "status": 200,
+      "expectedStatus": 200,
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-positive-recording-delete-1791305686788.json",
+      "responseSHA256": "1b70b1c98c544d975c39049311ab1d24ed1d87aedc2874bdc946d39bd421b4b8",
+      "bodySHA256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "ownerRawSHA256": "e570b6f9f4fc9fb9464920fc76d1f546b3ef1a008aa350355fa730208698046f",
+      "sameIdOriginalMetadataRestoredBeforeReads": true
+    }
+  ],
+  "familyAccepted": false,
+  "generatedReportId": "RPT-f068c48a3c-IDEM-ca7792d8b1940db5ba72aca4",
+  "historicalExactRouteAnchors": [
+    {
+      "id": "visit-decision",
+      "method": "POST",
+      "route": "lpr/visit-sessions/analytics-golden-26ad8a14-visit-one/decision",
+      "status": 201,
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-10-main.state.json",
+      "sha256": "e426b1901ab4152f97ea355b7441eb99e00caea160d8061ec6b54b43c9413d93",
+      "pointer": [
+        "p02NinePositive",
+        "writes",
+        1
+      ],
+      "ownerRawReadback": true,
+      "inverseRegistered": true,
+      "historicalActualActor": "8b9ddbbe-12f8-4058-b809-362abb27fe47",
+      "rootQualifiedCleanup": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual10-root-closed-custody14-20261006.json",
+        "sha256": "c7481182f58ce99e366d9d2b831f4bd9c38a49effcddf79ef6559f929dbd43a0"
+      },
+      "sameProductSourceAndExactSurvivingVisit": true,
+      "currentPositiveHumanWriteClaim": false
+    },
+    {
+      "id": "visitor-log",
+      "method": "POST",
+      "route": "lpr/visit-sessions/analytics-golden-26ad8a14-visit-one/visitor-log",
+      "status": 201,
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-10-main.state.json",
+      "sha256": "e426b1901ab4152f97ea355b7441eb99e00caea160d8061ec6b54b43c9413d93",
+      "pointer": [
+        "p02NinePositive",
+        "writes",
+        2
+      ],
+      "ownerRawReadback": true,
+      "inverseRegistered": true,
+      "historicalActualActor": "8b9ddbbe-12f8-4058-b809-362abb27fe47",
+      "rootQualifiedCleanup": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual10-root-closed-custody14-20261006.json",
+        "sha256": "c7481182f58ce99e366d9d2b831f4bd9c38a49effcddf79ef6559f929dbd43a0"
+      },
+      "sameProductSourceAndExactSurvivingVisit": true,
+      "currentPositiveHumanWriteClaim": false
+    }
+  ],
+  "actualFreshWrites": 7,
+  "liveCriteriaAndNativeAuthorityNotificationRequired": true,
+  "completed": true
+}

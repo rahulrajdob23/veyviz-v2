@@ -1,0 +1,37 @@
+'use strict';
+// One confidential human-client diagnostic. Private inputs never enter argv or evidence.
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'../../../..'),clientId='hub-mobile-native-direct',tenantId='gated-community',issuer='https://staging.veyviz.com/keycloak/realms/'+tenantId,endpoint=issuer+'/protocol/openid-connect/token';
+const boundary=path.join(__dirname,'native-direct-client-diagnostic-source-boundary-20261006.json'),boundarySHA='e949ddace90df9cdbaba8ba21beabaf961abaec33a5300d3ab3aa39efb11ace4',receiptFile=path.join(__dirname,'native-direct-human-client-diagnostic-once-20261006.json'),sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
+function privateInputs(env,text){
+ const secret=env.MOBILE_OIDC_NATIVE_CLIENT_SECRET?.trim();assert(secret,'native_client_secret_input_required');
+ const rows=text.split(/\r?\n\s*\r?\n/).filter(block=>block.split(/\r?\n/).filter(line=>!/^\s*(username|password|email|secret|token):/i.test(line)).some(line=>/gated.?community/i.test(line)));assert.equal(rows.length,1,'one_approved_human_record_required');
+ const one=key=>{const values=[...rows[0].matchAll(new RegExp('^'+key+':\\s*(.+?)\\s*$','gmi'))];assert.equal(values.length,1,'one_private_field_required');return values[0][1];};return{secret,username:one('username').trim().toLowerCase(),password:one('password')};
+}
+function classification(error,description){
+ const enums=new Set(['invalid_client','unauthorized_client','invalid_grant','invalid_request','invalid_scope','temporarily_unavailable','access_denied']);const code=enums.has(error)?error:'unclassified';
+ let descriptionClass='unclassified';if(description==='Invalid user credentials')descriptionClass='user-credentials-rejected';else if(description==='Account disabled')descriptionClass='user-disabled';else if(description==='Account is not fully set up')descriptionClass='user-required-action';else if(description==='Client not allowed for direct access grants')descriptionClass='client-direct-grant-disabled';else if(description==='Invalid client or Invalid client credentials')descriptionClass='client-registration-or-client-credentials-rejected';
+ return{error:code,descriptionClass,missingClientRegistrationProven:false};
+}
+function claims(token){try{const value=JSON.parse(Buffer.from(String(token).split('.')[1],'base64url').toString('utf8'));return value&&typeof value==='object'?value:{};}catch{return{};}}
+async function execute(){
+ assert.equal(process.argv[2],'--execute','explicit_execute_required');assert(!fs.existsSync(receiptFile),'one_direct_diagnostic_only');
+ const bound=fs.readFileSync(boundary);assert.equal(sha(bound),boundarySHA,'source_boundary_exact');const source=JSON.parse(bound);assert.equal(source.expectedClientId,clientId);assert.equal(source.confidentialClient,true);for(const row of source.source)assert.equal(sha(fs.readFileSync(path.join(root,row.path))),row.sha256,'reviewed_native_source_exact');
+ assert(process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET?.trim(),'native_client_secret_input_required');const input=privateInputs(process.env,fs.readFileSync('C:/secure/staging-creds.txt','utf8'));delete process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET;
+ const proof={kind:'actual-confidential-human-native-client-diagnostic',startedAt:new Date().toISOString(),endpoint,clientId,tenantId,sourceBoundary:{path:path.relative(root,boundary).replaceAll('\\','/'),sha256:boundarySHA},maximumRequests:1,requests:0,clientSecretInput:'inherited environment only; value omitted',humanAuthentication:true,machineAuthentication:false,newIdentities:0,phoneSignInRetries:0,credentialsTokensOrResponseBodiesPersisted:false,missingClientRegistrationProven:false};
+ const save=()=>{const fd=fs.openSync(receiptFile,'w');try{fs.writeFileSync(fd,JSON.stringify(proof,null,2)+'\n');fs.fsyncSync(fd);}finally{fs.closeSync(fd);}};fs.writeFileSync(receiptFile,JSON.stringify(proof,null,2)+'\n',{flag:'wx'});
+ try{
+  const form=new URLSearchParams({grant_type:'password',client_id:clientId,client_secret:input.secret,username:input.username,password:input.password,scope:'openid profile email offline_access'});proof.requests=1;save();
+  const response=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:form,redirect:'manual',signal:AbortSignal.timeout(15000)});proof.status=response.status;proof.success=response.ok;
+  const reader=response.body?.getReader(),parts=[];let bytes=0;if(reader)for(;;){const row=await reader.read();if(row.done)break;bytes+=row.value.byteLength;if(bytes>65536){await reader.cancel();throw Error('bounded_provider_response_exceeded');}parts.push(Buffer.from(row.value));}let value;try{value=JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{value={};}
+  if(response.ok){const access=claims(value.access_token),id=claims(value.id_token),account=[access.preferred_username,id.preferred_username,access.email,id.email].filter(x=>typeof x==='string').map(x=>x.trim().toLowerCase());proof.subjectMatch={sameAccessAndIdTokenSubject:typeof access.sub==='string'&&access.sub.length>0&&access.sub===id.sub,approvedHumanClaimMatch:account.includes(input.username),expectedIssuerMatch:access.iss===issuer&&id.iss===issuer,expectedClientClaimMatch:access.azp===clientId||id.azp===clientId,claimsQualification:'Decoded claims from TLS provider response; no independent JWT signature verification or authenticated phone landing claimed.'};proof.tokensDiscarded=true;}
+  else{Object.assign(proof,classification(value.error,value.error_description));proof.providerUnavailableFromResponse=response.status===429||response.status>=500;}
+  proof.completed=true;
+ }catch{proof.completed=false;proof.failure='bounded_direct_diagnostic_transport_or_response_failure';}
+ finally{proof.endedAt=new Date().toISOString();save();console.log(JSON.stringify({artifact:path.relative(root,receiptFile).replaceAll('\\','/'),sha256:sha(fs.readFileSync(receiptFile)),requests:proof.requests,status:proof.status,success:proof.success,error:proof.error,descriptionClass:proof.descriptionClass,subjectMatch:proof.subjectMatch,completed:proof.completed,missingClientRegistrationProven:false,privateValuesEmitted:false}));if(!proof.completed)process.exitCode=1;}
+}
+function control(){
+ assert.throws(()=>privateInputs({},'ignored'),/native_client_secret_input_required/);assert.equal(classification('invalid_client','Invalid client or Invalid client credentials').descriptionClass,'client-registration-or-client-credentials-rejected');assert.equal(classification('invalid_grant','Invalid user credentials').descriptionClass,'user-credentials-rejected');assert.deepEqual(classification('secret-like-untrusted-value','untrusted-description'),{error:'unclassified',descriptionClass:'unclassified',missingClientRegistrationProven:false});assert.deepEqual(claims('malformed'),{});return{secretRequired:true,untrustedErrorTextDiscarded:true,clientAndUserClassificationsDistinct:true,networkRequests:0,credentialReads:0,runtimeProof:false};
+}
+if(require.main===module){if(process.argv[2]==='--contract-check')console.log(JSON.stringify(control()));else execute().catch(()=>{console.error(JSON.stringify({completed:false,requests:0,error:'direct_diagnostic_precondition_failed',privateValuesEmitted:false}));process.exitCode=1;});}
+module.exports={privateInputs,classification,control};

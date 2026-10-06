@@ -1,0 +1,44 @@
+{
+  "kind": "P02-actual16-exact-native-owner-disclosure",
+  "at": "2026-10-06T17:01:33.431Z",
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-16-main.state.json",
+    "sha256": "d9f4a6594f69ce828db1675301f43e49c438af00d8e709b20f0f5cab6f9a5cf6"
+  },
+  "actualResponse": {
+    "route": "alerts/analytics-golden-26ad8a14-custom-event-one/deliveries",
+    "status": 404,
+    "bytes": 230,
+    "sha256": "bf76b0ecb4e39d79185f3d4bab9a787ccf499933b48fb438279d89c0ee9d47a8",
+    "reconstructedBody": {
+      "type": "https://httpstatuses.com/404",
+      "title": "Not Found",
+      "status": 404,
+      "detail": "Alert for camera \"analytics-golden-26ad8a14-camera-one\" not found",
+      "instance": "/api/alerts/analytics-golden-26ad8a14-custom-event-one/deliveries"
+    },
+    "byteExact": true
+  },
+  "leakedField": "detail",
+  "category": "actual alert owner cameraId/camera.name",
+  "cameraNameAuthority": "retained exact native camera.name == registryId established in actual15 diagnosis",
+  "cameraLabelSHA256": "5be641ec7b8bb8f7f0f33ac1cf58e40939f9513f18528f40c30348fb3e28d0c8",
+  "callerSuppliedAlertId": "analytics-golden-26ad8a14-custom-event-one",
+  "cameraLabelInCallerRoute": false,
+  "source": {
+    "path": "services/alerts/src/app.service.ts",
+    "sha256": "0a4011e64cfd0489f698e49f1358db3a60b131c7a9e4aafbf1602c7760483e67",
+    "line": 3979,
+    "method": "ensureCameraAllowed"
+  },
+  "sourceChain": [
+    "Gateway AlertsController.deliveries",
+    "Gateway AlertsService.listDeliveries→detail",
+    "AlertsDomainService.detail",
+    "AppService.getAlertDetail→ensureCameraAllowed"
+  ],
+  "oracleUnchanged": true,
+  "DBWrites": 0,
+  "runtimeLaunched": false,
+  "familyAccepted": false
+}

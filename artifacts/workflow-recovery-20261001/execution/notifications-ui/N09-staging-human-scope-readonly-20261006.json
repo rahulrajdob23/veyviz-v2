@@ -1,0 +1,32 @@
+{
+  "kind": "N09-actual-staging-human-readonly-scope",
+  "startedAt": "2026-10-06T17:40:45.907Z",
+  "target": "https://staging.veyviz.com",
+  "tenantId": "gated-community",
+  "ownedScope": {
+    "siteId": "workflow-owner-20261002-fde507d6-site",
+    "cameraId": "workflow-owner-20261002-fde507d6-camera"
+  },
+  "historicalFixture": {
+    "path": "artifacts/workflow-recovery-20261001/execution/owners/staging-machine-recording.json",
+    "sha256": "314c14053383643053cd9c3a50e0de193d04920f40d99a7f426a01a687e8a050"
+  },
+  "completed": false,
+  "providerRequests": 0,
+  "policyWrites": 0,
+  "addressBookReads": 0,
+  "identityGrantOrPasswordChanges": 0,
+  "loginAttempts": 1,
+  "callbackObserved": true,
+  "reads": [],
+  "sourceBehavior": "B03-staging-auth-navigation-confirmed signin behavior: work email/Continue, real provider form, callback return; offline callback avoids an unscoped Alerts list.",
+  "plaintextFiles": 0,
+  "failure": {
+    "stage": "normal-work-email-login",
+    "name": "TimeoutError",
+    "message": "Bounded native staging scope read failed; private error text omitted"
+  },
+  "contextClosed": true,
+  "browserClosed": true,
+  "endedAt": "2026-10-06T17:41:37.965Z"
+}

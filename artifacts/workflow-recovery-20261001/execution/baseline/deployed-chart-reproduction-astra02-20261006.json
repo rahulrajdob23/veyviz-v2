@@ -1,0 +1,56 @@
+{
+  "kind": "exact-deployed-chart-reproduction",
+  "release": {
+    "name": "veyviz-staging",
+    "namespace": "veyviz-staging",
+    "revision": 139
+  },
+  "input": {
+    "path": "C:/secure/acceptance-helm-release-139-20261006.json",
+    "sha256": "cd5381f059f0bacd998dc1a2281fafdc8b48d2d1c4d11cf8a112064cc62e7181"
+  },
+  "chart": "C:/secure/acceptance-deployed-chart-v139-exact-20261006",
+  "normal": {
+    "changes": [
+      {
+        "resource": "Secret/veyviz-staging/internal-http-pki",
+        "newResource": false,
+        "changedTopKeys": [
+          "data"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service/veyviz-staging/runtime-config-controller",
+        "newResource": false,
+        "changedTopKeys": [
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service/veyviz-staging/runtime-config-controller",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      }
+    ],
+    "removed": []
+  },
+  "hooks": {
+    "changes": [],
+    "removed": []
+  },
+  "counts": {
+    "normal": 258,
+    "old": 258,
+    "hooks": 47
+  },
+  "secretsWritten": false
+}

@@ -1,0 +1,64 @@
+{
+  "kind": "actual-staging-native-equivalent-API-login-once",
+  "startedAt": "2026-10-06T16:18:12.860Z",
+  "origin": "https://staging.veyviz.com",
+  "route": "/api/mobile/v1/auth/login",
+  "method": "POST",
+  "tenantId": "gated-community",
+  "maximumAttempts": 1,
+  "requests": 1,
+  "credentialsOrTokensPersisted": false,
+  "phoneSignInRetries": 0,
+  "ChromeUsed": false,
+  "providerCauseProven": false,
+  "completed": true,
+  "endedAt": "2026-10-06T16:20:11.567Z",
+  "preRequestInspectorFailurePreserved": true,
+  "device": {
+    "existingNativeDeviceIdReused": true,
+    "deviceIdSHA256": "ef331a26eac440597056821a2175dbcc54068ec3ba634a9b4a458733b9bcfcd3",
+    "platform": "android",
+    "appVersion": "0.0.0",
+    "osVersion": "33",
+    "appVersionBasis": "source default0.0.0, runtime public setting absent; compile-time override not independently excluded"
+  },
+  "bodyShape": {
+    "keys": [
+      "tenantId",
+      "email",
+      "password",
+      "device"
+    ],
+    "deviceKeys": [
+      "deviceId",
+      "platform",
+      "appVersion",
+      "osVersion"
+    ],
+    "emailNormalization": "same native trim/lowercase",
+    "password": "approved private value; not retained"
+  },
+  "source": [
+    {
+      "path": "apps/mobile/src/services/veyvizPorts.ts",
+      "line": 679,
+      "sha256": "1362411d29ebaa9957553b9089c86bc27179a41245140a081f74fb99a69d8fbf"
+    },
+    {
+      "path": "apps/mobile/src/redesign-v2/auth/useAuthController.ts",
+      "line": 710,
+      "sha256": "4301bc9cbd179df01b24b871120ca09d5932e20fd9dd6c28a96e1e61623d7745"
+    },
+    {
+      "path": "apps/mobile/src/services/mobileDeviceIdentity.ts",
+      "line": 17,
+      "sha256": "29ad57a83e7015e89515fd3e504d7d56964b974929391bc31c147a291208b09f"
+    }
+  ],
+  "status": 401,
+  "success": false,
+  "nativeUIApiDivergence": false,
+  "requestId": "90a7a93e-be0b-4094-b555-7f00d26ecd5d",
+  "publicFailureFields": {},
+  "providerUnavailableFromResponse": false
+}

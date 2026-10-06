@@ -1,0 +1,40 @@
+{
+  "kind": "C11-native-resource-guard-exited-child-control",
+  "at": "2026-10-06T17:56:40.631Z",
+  "guard": {
+    "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-resource-guard.cjs",
+    "sha256": "c8afd6999f459a4c5de7084f3324de0c790a1a5c1bc8834dc0bb6e9c50b63422"
+  },
+  "before": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-actual10-resource-guard-preimages-20261006/DA06-resource-guard.cjs",
+    "sha256": "9443d3573c3f9dcf309b9c1d6088cfa9cb0e42dbd4e76d69b6948be4bf964c1a"
+  },
+  "actualFailedState": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-actual10.state.json",
+    "sha256": "2f1ec3099efcb099b51c744b0a9b75f0c32161293735900de347155135c938f7"
+  },
+  "child": {
+    "pid": 25996,
+    "nativeExit": 0,
+    "signal": null,
+    "absentBeforeSample": true
+  },
+  "oldLookup": {
+    "nativeExit": 1,
+    "signal": null
+  },
+  "newEnumeration": {
+    "nativeExit": 0,
+    "currentPid": 13212,
+    "currentRssMiB": 41.3359375,
+    "closedChildRows": 0,
+    "onlyAbsentReturnsEmpty": true
+  },
+  "allConfiguredBoundsExact": true,
+  "samplingErrorRemainsFailClosed": true,
+  "dockerVMSamplingAndPressurePredicatesExact": true,
+  "owners": 0,
+  "auth": 0,
+  "graphLaunches": 0,
+  "familyAccepted": false
+}

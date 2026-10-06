@@ -1,0 +1,633 @@
+{
+  "kind": "C01-C02-isolated-native-MQTT-handshake",
+  "at": "2026-10-06T16:49:57.226Z",
+  "admission": {
+    "closed": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-actual15-root-closed-custody-20261006.json",
+      "sha256": "2a8556d5c4e7d0b79fb0205a3a96540bedf817bd87f151eff51a264cfc7fa95d"
+    },
+    "sourceDelta": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C01-C02-MQTT-boundary-delta10-20261006.json",
+      "sha256": "16f0e9514987627792ad97b7fb0cac92ded3f96684d1091cc3f91f01055ca292"
+    },
+    "checkpoint": {
+      "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+      "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+      "bytes": 25766
+    },
+    "pins": {
+      "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-common.cjs": "4386f65cb7b15ce633fb408016bc801ac42b070f59a8ebba306e63b9a9804cda",
+      "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-D21-fixture.cjs": "6795a5c0590da63f775c5901ca7762591433ad0bb38ef04de954553a810be31a",
+      "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-machine.cjs": "a98df4d471b3d5832c4e936257a39bac8971dce75f3651dcbf22c35f178d7f44",
+      "libs/contracts/src/ai-wakeup-v1.ts": "22e05cd5c04059ba888f987e577ea571233c52f7fd437339da973eba711e3a86",
+      "libs/contracts/dist/ai-wakeup-v1.js": "b8a1c8b39d3a1df2a5baeccd450b262dce251f3528c4de9be841b558f8de676c",
+      "libs/contracts/dist/index.js": "8c858b5ced9d129efb64d18ae6c0bff9d08a20e2a6aba977367ca0b79329a4fb",
+      "libs/contracts/src/index.ts": "a13d120a30d59b09b4d0edd39a38d9d8a979e2994ac30f1a74fc316813c195d3",
+      "libs/contracts/dist/tenant-context.js": "2b12f07dd0debed9718cc218e7df4f16cb3668e60b361908ef78a1a79f78645c",
+      "libs/contracts/src/tenant-context.ts": "ba41f89da2e726880929727d0bf1dd728163b1e2a9718aca315e66427fa1aa4f",
+      "libs/contracts/dist/rpc-envelope.js": "76420339926c0b65ccb1eba8864478c0f0b4ee1fc7fa93bcb6970bdd40ec9ffe",
+      "libs/contracts/src/rpc-envelope.ts": "dbba8e204dda4464b4d975e4bf5fc6d692d28609490e459de8e070165390bb7c",
+      "libs/contracts/dist/contract-error.js": "f970379045499fdedbc90cd0ebfe0e88a1809926cae4a2aa38c0f1fab5bc5520",
+      "libs/contracts/src/contract-error.ts": "265012a43cf69a3acdc65414bd7302a47ab91c8653c273d7047dd12c93176f5f",
+      "libs/contracts/dist/api-gateway-commands.js": "30d2715b166321b91d3f24426e5adad412dba7a2c45e7d06e60c5f7f40a92c02",
+      "libs/contracts/src/api-gateway-commands.ts": "e6d5fe3ae987b86233d8d30ec94acb321025ffdcb49cada81959273826717ae3",
+      "libs/contracts/dist/ai-scope-v1.js": "4603c36c2e7ec97c6bac9b45b942f979743cbbee49dd3e3d182a4950ce6e41d0",
+      "libs/contracts/src/ai-scope-v1.ts": "88d88808f5d2036134296195cb5a9d9885a60b74a48d824926a36d13c02c5434",
+      "libs/contracts/dist/generated/internal-command-catalog.js": "673ca2ab005e81db2c951ba2fa5ba02be091b69784fa7f41e2656ada5d104bc6",
+      "libs/contracts/src/generated/internal-command-catalog.ts": "f6c81e2cca3f11919cb7f16e908c0e531743ce74841ea547b5d16accd9d29b0d",
+      "libs/contracts/dist/private-media.js": "4df0d8b56223bc54ad5f081aee49f69ebea0f50712fbb731c72516aa2c2fd672",
+      "libs/contracts/src/private-media.ts": "3e60d1240e15c46b3c589d511ce26a8d6aff89f059e5ed6e4cb8709fdda740ca",
+      "libs/contracts/dist/mobile-v1.js": "5dd4372b473ffcb25d17cd2ce08196f53a5fbf632afd3aaf8a9f47c741724e11",
+      "libs/contracts/src/mobile-v1.ts": "239c2a8ffe8103a06c638b13460835a85a39d0eb892956db235383fc8d86c172",
+      "libs/contracts/dist/device-identity-commands.js": "1c5964a04db20c59dfb55b5453f0f18dda0ec21c9529ebecea4a3625997efb95",
+      "libs/contracts/src/device-identity-commands.ts": "8e1a4112404b7e3be898854c2a75c761d5d8f66dd0d12795c6647b0da9ed62e8",
+      "libs/contracts/dist/iam-commands.js": "12591758888b0b062136cdb86896a6377b9b0f593fef6c582b179114246a2a6b",
+      "libs/contracts/src/iam-commands.ts": "6f98fb4b45ce6fd2df44f3e2fbc072d4dac0d2646a261563a456600507a5abf7",
+      "libs/contracts/dist/tenancy-commands.js": "7d4d554ba4f745a03c3230f869572630e052a366a52e7447fd006fb87d225568",
+      "libs/contracts/src/tenancy-commands.ts": "380935c4ed0e0f5db3be1b23a0aa5c07a14fab25c503bdc61718d4a90ff604c7",
+      "libs/contracts/dist/health/index.js": "4791dae8612747860845c8936f743353ae4daf37bc7f5663ed2136f284ccf38a",
+      "libs/contracts/src/health/index.ts": "31affa2eeced7423499eed53cb710ad4745cc6a3fd1677232448cc01d510fd85",
+      "libs/contracts/dist/health/health-contract.js": "15de4fa2cf1b295dc4328bee34431993e478299f48cd089b62cb6325eda187e3",
+      "libs/contracts/src/health/health-contract.ts": "86bb8f649b6a0461bea3769aabe31454ce1177992bd8fc05f04e640bac80f3c9",
+      "libs/contracts/dist/observability-boundary.js": "49d7f87882d3a4da90d01f9791c216cb75190af840a3286dc0886ec83a3293d8",
+      "libs/contracts/src/observability-boundary.ts": "7f64e9710b950f02b414c75871d2f02cc9ee94bf52d7c253311fb23cfc16e08b",
+      "libs/contracts/dist/operations-ledger-commands.js": "6e09881de3ffbba5344f543a1a17a8fbf36faa1ac3fa41fef2769e38b4f2e9a9",
+      "libs/contracts/src/operations-ledger-commands.ts": "543e360dc5d658d3af82850d7c29d96fd83db3290b1f6b1bf31ed37db908bbf6",
+      "libs/contracts/dist/live-readiness.js": "65d877342c5883d428eb02761b836016809b50565983b54fd944d45ef760c490",
+      "libs/contracts/src/live-readiness.ts": "9f17747038e5e1a2733a4c62ecb4fce989e965830585ad80cde61cae1a88a4a5",
+      "libs/contracts/dist/mobile-v1-p0.js": "0b1412afcd612c2dea2ed8e0d0477e80cfcbf534ba71683d2109bdcbc8c9f6da",
+      "libs/contracts/src/mobile-v1-p0.ts": "c04e5b44ce3fe48250ea3279581128fc096e8efdce70f08ddaaf86a9507fe897",
+      "libs/contracts/dist/media-endpoints-v3.js": "64d20c6469b59c0b47a0147b8cc39f0ff03436f125af2cc186cc2ffc228018a5",
+      "libs/contracts/src/media-endpoints-v3.ts": "ae4a8c864818ef54fcf6449d2533eb1ea914c3cb00ad633356f6d27df48e47ce",
+      "libs/contracts/dist/customer-stabilization-v1-3.js": "5025bba99910a509241fac8cc137c8415851f993b418184ed8a04b6f75b3abb6",
+      "libs/contracts/src/customer-stabilization-v1-3.ts": "d2db26e7eeb9f1c521d59966eae13a264e15b474728b2f15de76c5ed74489d33",
+      "libs/contracts/dist/billing-entitlements.js": "e7dff8712ca09dadcefdf3972ea16f09a46629095238c134dc62e1902d86a84c",
+      "libs/contracts/src/billing-entitlements.ts": "58b99cb44e5172bcdc54d4a24b969789a0794e0252771f457abafd90386a57d2",
+      "libs/contracts/dist/billing-commands.js": "5d3560cb5550c979d28147ceca19e4f89804a5062cac1c2c3a30e32c5224b4e3",
+      "libs/contracts/src/billing-commands.ts": "866615d15fa0caecf01b466f5fdb89343cf7f86b6a1feb04d1bc3dffe70a82e0",
+      "libs/contracts/dist/measurement-v2-commands.js": "153d8a907709135fa8bb5e9beaff10418959cf41256789b264814704cdfaf7aa",
+      "libs/contracts/src/measurement-v2-commands.ts": "1595a4bdd7bffb26ad80eb3e96ce00f7b71693b5970cbbdd94a356624a907c54",
+      "libs/contracts/dist/operator-facts.js": "7013b45c38f36adda86b64be333f64151629ba829b1849b3beac8d719529b80d",
+      "libs/contracts/src/operator-facts.ts": "f90d42642b856d0fbe056b3b19bb3774c560301a447641d474b30d7b086787cd",
+      "libs/contracts/dist/ai-assignment-resolution-v1.js": "883f2fb3420d0ffa745a89a79e85f657ee4d064ff1dff09f5c657924f76f93b0",
+      "libs/contracts/src/ai-assignment-resolution-v1.ts": "212ca1ec3c3b48fb60e24fd2a44063046cbffd2fe87131e016d4af25a0d9d20b",
+      "libs/contracts/dist/report-owner-summary.js": "223eb63d5e4c5d123633e3dc886b9121f103ec47617216c948b0d788304967a0",
+      "libs/contracts/src/report-owner-summary.ts": "e5dcb78bde6506f2654ec13e91a6f76cc512e7e6db2ac602c176b6856a226dad",
+      "libs/contracts/dist/report-artifact-access.js": "595d5ceff8fa2520d70d737d58f773cc08c926fbb19fe4dac42b60e88a7e0e89",
+      "libs/contracts/src/report-artifact-access.ts": "90a2deed3daea7b9391de26b6cdebcdaa3af71363105b2eeb6074a647b443472",
+      "services/device-identity/dist/persistence/device-identity-postgres.service.js": "ffc8e5e60825103d971c5706989761ad7997f95fcc4a350493993d5e3b96ee80",
+      "services/device-identity/src/persistence/device-identity-postgres.service.ts": "c53ace1a677a8a65cbf170b68d29dd7ea05865ee3dcf581959a0cc574281066a",
+      "services/device-identity/dist/contracts/device-identity-command-contracts.js": "c76ceb0ba73d24a53a92d05dc87061b65438bd8294d96622c8a9a5719cf2e321",
+      "services/device-identity/src/contracts/device-identity-command-contracts.ts": "f02db30d1e004a3bbf2aa4427b4412cca87fe4b8b51e7e4803fe555bae85cc32",
+      "services/device-identity/dist/persistence/device-identity.store.js": "c483cfc789d658c59c52103aaff3921498c3c6214e69a62dc4b204672786b843",
+      "services/device-identity/src/persistence/device-identity.store.ts": "4a7a17d6725dcef6a871d9a4dd673820a528599d1a838321f3e6a8726ac65f27",
+      "services/device-identity/dist/domain/service-client-ai-assignment.js": "c94d5ca61b6f9bd55f17fbcbe602d6050ba964182ed0bb859965048e936d3c11",
+      "services/device-identity/src/domain/service-client-ai-assignment.ts": "1e6db454a26f37d1e373f31576c5cb37c5ad8f886beac9a6b26f3f0c191e7cfc",
+      "services/device-identity/dist/domain/integration-subscriptions.service.js": "32f27eb317e1b2ae8c22c0d37daf29aeaa32a31058d36874ec845f5749ddf2ed",
+      "services/device-identity/src/domain/integration-subscriptions.service.ts": "9d0e396ea98df380381e55e4481c81cde5a754e498718f16eebc3d83591c85ba",
+      "services/device-identity/dist/persistence/integration-subscription.store.js": "89bee3b645f189e1c44d4f9ceeaa44aa7d6fc87317bc6502a842dd04911b01f4",
+      "services/device-identity/src/persistence/integration-subscription.store.ts": "e870933b4b91a473f1bed473f4391565abdb239596b13e3335a50d73f91a7436",
+      "services/device-identity/dist/domain/device-identity-authority.service.js": "60b210c8b8e2834807d251eced04616cf36c28acead69a8756ec140ec0b42d4f",
+      "services/device-identity/src/domain/device-identity-authority.service.ts": "cde156087eb51691523ad4b805e41c4b02ced6f6555e84b64ff62d160e0070f4",
+      "services/device-identity/dist/domain/certificate-authority.service.js": "acb5493940a22bca2daae2b34fceade05367fc588e5669001ccbc896c14b6ed2",
+      "services/device-identity/src/domain/certificate-authority.service.ts": "d086e5641e921ecfa697c5c2e2b74f806283b56fee5ca1b885ea3fabf034df8d",
+      "services/device-identity/dist/domain/topology-identity-dependencies.client.js": "552fe5d23ac7d16c161c1aafa8263d5702b680718e5687a1b90b9c6d6adc9653",
+      "services/device-identity/src/domain/topology-identity-dependencies.client.ts": "6cd0f2d26ff32d12653aad4e2179a44ec7b12ec890b0d26de909dc924372abf5",
+      "services/device-identity/dist/domain/internal-client-tls.js": "b3aadee06e4619ce9d330f7d5718aff8fc75ef0c230be0b9a2eff10274e77a39",
+      "services/device-identity/src/domain/internal-client-tls.ts": "e00e8f581ea86a2d4d743ef884f6eea3374b62dd7f34be18e7b45c2fc7ef15bc",
+      "services/device-identity/dist/domain/signaling-publisher-control.client.js": "72e0793bdee08ffc306fb1d524c3e3d3bacda166fae3a52862f1ca4bd1106e3f",
+      "services/device-identity/src/domain/signaling-publisher-control.client.ts": "365492b3127682b5b7adbc926dd93fe53834be9426546f0cd7ca28e253934ff0",
+      "services/device-identity/dist/domain/iam-device-runtime.client.js": "040b90040e95fafab2dbd18a1a88f3fb5a104fc685274a2e3ac9d154acdfb908",
+      "services/device-identity/src/domain/iam-device-runtime.client.ts": "88e64d8bbd9b298f1458e09a3289d6035f460de712d23a8cb0141a87a87485a9",
+      "services/device-identity/dist/domain/stream-ticket-jwks.js": "4a9b80b9932b5f3fb21e8c6ba17890ad8c81962b9dae2ec692d97e2685255946",
+      "services/device-identity/src/domain/stream-ticket-jwks.ts": "b93d143a8f35b1d7f4bbe18f0c2e34cd34d16ee4a094d62038bd4b674af97273",
+      "libs/contracts/dist/direct-feed-ticket.js": "a2ad16ea7ecb5bb8bb4c7c0898054b74b8d18204af525d58f0c3faf4d0c9f586",
+      "libs/contracts/src/direct-feed-ticket.ts": "6ce53fccfbdeb90d7d8a00d8c2bef9da750fe60bf8d3e6c8513d91d338219148",
+      "services/device-identity/dist/domain/service-client-lifecycle-owner.service.js": "38f2bb7a3ab3c6c7508014c440ba6149fa87292da3d719ba90c97c44cacac77d",
+      "services/device-identity/src/domain/service-client-lifecycle-owner.service.ts": "217ed4aa875453fe2042c8ec0470157f8a6386c2c9d2d9c847cef9a193b84dc7",
+      "services/device-identity/dist/domain/device-identity-tenant-purge.service.js": "6822457c7901af5a96b7940a0d71428166440d03a2dd1971e263ee6c1002ef68",
+      "services/device-identity/src/domain/device-identity-tenant-purge.service.ts": "3e8080088fb0d9838968f3a1b6a269fda30f0c19ff4e32e7d551fe69f03608ee",
+      "services/device-identity/dist/domain/device-identity.controller.js": "2f363d6036a658f21b3d8e18c3d0d7de0978976a578edf49484ca6eb09e5c2de",
+      "services/device-identity/src/domain/device-identity.controller.ts": "75c791b4f00ea7494297d999984d0f0eccbe45a333d312505c3171137a04fd17",
+      "services/device-identity/dist/auth/internal-auth.js": "f541b5dfc25e224565cdda63e6880ad6976b5b245ca8f6cbcc5da0ca13444152",
+      "services/device-identity/src/auth/internal-auth.ts": "c487c15d947d3ee389b7734b0f4ed261d2feb0c0f6426558dfb547450106db9d",
+      "services/device-identity/dist/http-rpc-exception.filter.js": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec",
+      "services/device-identity/src/http-rpc-exception.filter.ts": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+      "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-resource-guard.cjs": "9443d3573c3f9dcf309b9c1d6088cfa9cb0e42dbd4e76d69b6948be4bf964c1a",
+      "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-tcp-native.cjs": "43fbdb50c74d6088fd402722e62bbfadfd0ae5c70cad039ddc21cc948b4b09e6",
+      "artifacts/workflow-recovery-20261001/execution/ai-sync/AI06-AI07-local-pki.cjs": "b346a0d05f0a1407765820fd180376dbd4bfba8695c84aef588ffd4a3db12327",
+      "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs": "b163bfea009e7cf3ab4b2a2dba75ce7bb4b857efb71cb3e4c3ec490d619a2b53"
+    },
+    "prefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C01-C02-MQTT-handshake-10",
+    "minimumHostMiB": 2248,
+    "protocolVersion": 5,
+    "fullGraph": false,
+    "humanAuthentication": false
+  },
+  "completed": false,
+  "familyAccepted": false,
+  "auth": 0,
+  "MongoWrites": 0,
+  "fullGraph": false,
+  "cleanup": [
+    {
+      "index": 11,
+      "pass": true
+    },
+    {
+      "index": 10,
+      "pass": true
+    },
+    {
+      "index": 9,
+      "pass": true
+    },
+    {
+      "index": 8,
+      "pass": true
+    },
+    {
+      "index": 7,
+      "pass": true
+    },
+    {
+      "index": 6,
+      "pass": true
+    },
+    {
+      "index": 5,
+      "pass": true
+    },
+    {
+      "index": 4,
+      "pass": true
+    },
+    {
+      "index": 3,
+      "pass": true
+    },
+    {
+      "index": 2,
+      "pass": true
+    },
+    {
+      "index": 1,
+      "pass": true
+    },
+    {
+      "index": 0,
+      "pass": true
+    }
+  ],
+  "resourceGuard": {
+    "bounds": {
+      "hostMinimumMiB": 1536,
+      "vmMinimumMiB": 1536,
+      "maximumSeconds": 600,
+      "sampleSeconds": 2,
+      "samplerCommandTimeoutMs": 10000,
+      "hostAbortMiB": 512,
+      "hostConsecutiveSamples": 2,
+      "eachNodeRssMaximumMiB": 850,
+      "aggregateNodeRssMaximumMiB": 1536
+    },
+    "startedAt": "2026-10-06T16:49:57.232Z",
+    "samples": [
+      {
+        "at": "2026-10-06T16:49:57.985Z",
+        "elapsedSeconds": 0.753,
+        "hostFreeMiB": 2648.02734375,
+        "vmFreeMiB": 2977.73046875,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 57.515625
+          }
+        ],
+        "aggregateNodeRssMiB": 57.515625
+      },
+      {
+        "at": "2026-10-06T16:50:00.320Z",
+        "elapsedSeconds": 3.088,
+        "hostFreeMiB": 2577.21484375,
+        "vmFreeMiB": 2977.73046875,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 87.48828125
+          }
+        ],
+        "aggregateNodeRssMiB": 87.48828125
+      },
+      {
+        "at": "2026-10-06T16:50:02.918Z",
+        "elapsedSeconds": 5.686,
+        "hostFreeMiB": 2350.4140625,
+        "vmFreeMiB": 2977.73046875,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 101.75390625
+          }
+        ],
+        "aggregateNodeRssMiB": 101.75390625
+      },
+      {
+        "at": "2026-10-06T16:50:04.933Z",
+        "elapsedSeconds": 7.701,
+        "hostFreeMiB": 2319.22265625,
+        "vmFreeMiB": 2977.73046875,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 102.1015625
+          }
+        ],
+        "aggregateNodeRssMiB": 102.1015625
+      },
+      {
+        "at": "2026-10-06T16:50:06.979Z",
+        "elapsedSeconds": 9.747,
+        "hostFreeMiB": 2286.19921875,
+        "vmFreeMiB": 2977.73046875,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 102.28125
+          }
+        ],
+        "aggregateNodeRssMiB": 102.28125
+      },
+      {
+        "at": "2026-10-06T16:50:09.175Z",
+        "elapsedSeconds": 11.943,
+        "hostFreeMiB": 2358.51953125,
+        "vmFreeMiB": 2872.28125,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 83.7109375
+          }
+        ],
+        "aggregateNodeRssMiB": 83.7109375
+      },
+      {
+        "at": "2026-10-06T16:50:10.938Z",
+        "elapsedSeconds": 13.705,
+        "hostFreeMiB": 2335.05859375,
+        "vmFreeMiB": 2872.28125,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 84.4296875
+          }
+        ],
+        "aggregateNodeRssMiB": 84.4296875
+      },
+      {
+        "at": "2026-10-06T16:50:12.951Z",
+        "elapsedSeconds": 15.719,
+        "hostFreeMiB": 2321.7265625,
+        "vmFreeMiB": 2872.28125,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 84.46875
+          }
+        ],
+        "aggregateNodeRssMiB": 84.46875
+      },
+      {
+        "at": "2026-10-06T16:50:14.993Z",
+        "elapsedSeconds": 17.761,
+        "hostFreeMiB": 2312.92578125,
+        "vmFreeMiB": 2872.28125,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 84.5546875
+          }
+        ],
+        "aggregateNodeRssMiB": 84.5546875
+      },
+      {
+        "at": "2026-10-06T16:50:16.990Z",
+        "elapsedSeconds": 19.758,
+        "hostFreeMiB": 2341.90234375,
+        "vmFreeMiB": 2872.28125,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 84.6796875
+          }
+        ],
+        "aggregateNodeRssMiB": 84.6796875
+      },
+      {
+        "at": "2026-10-06T16:50:18.960Z",
+        "elapsedSeconds": 21.728,
+        "hostFreeMiB": 2325.890625,
+        "vmFreeMiB": 2872.28125,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 84.9140625
+          }
+        ],
+        "aggregateNodeRssMiB": 84.9140625
+      },
+      {
+        "at": "2026-10-06T16:50:21.262Z",
+        "elapsedSeconds": 24.03,
+        "hostFreeMiB": 2354.27734375,
+        "vmFreeMiB": 2881.78125,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 84.9140625
+          }
+        ],
+        "aggregateNodeRssMiB": 84.9140625
+      },
+      {
+        "at": "2026-10-06T16:50:22.962Z",
+        "elapsedSeconds": 25.73,
+        "hostFreeMiB": 2310.99609375,
+        "vmFreeMiB": 2881.78125,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 84.9140625
+          }
+        ],
+        "aggregateNodeRssMiB": 84.9140625
+      },
+      {
+        "at": "2026-10-06T16:50:24.950Z",
+        "elapsedSeconds": 27.718,
+        "hostFreeMiB": 2270.8671875,
+        "vmFreeMiB": 2881.78125,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 84.9140625
+          }
+        ],
+        "aggregateNodeRssMiB": 84.9140625
+      },
+      {
+        "at": "2026-10-06T16:50:27.037Z",
+        "elapsedSeconds": 29.805,
+        "hostFreeMiB": 2328.28125,
+        "vmFreeMiB": 2881.78125,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 84.9140625
+          }
+        ],
+        "aggregateNodeRssMiB": 84.9140625
+      },
+      {
+        "at": "2026-10-06T16:50:28.986Z",
+        "elapsedSeconds": 31.754,
+        "hostFreeMiB": 2345.03515625,
+        "vmFreeMiB": 2881.78125,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 84.8984375
+          }
+        ],
+        "aggregateNodeRssMiB": 84.8984375
+      },
+      {
+        "at": "2026-10-06T16:50:37.001Z",
+        "elapsedSeconds": 39.769,
+        "hostFreeMiB": 2281.12890625,
+        "vmFreeMiB": 2877.4765625,
+        "nodeRss": [
+          {
+            "pid": 15076,
+            "rssMiB": 85.15625
+          }
+        ],
+        "aggregateNodeRssMiB": 85.15625
+      }
+    ],
+    "finished": true,
+    "failure": null,
+    "finishedAt": "2026-10-06T16:50:37.989Z"
+  },
+  "stage": "native-mTLS-broker-handshake",
+  "machine": {
+    "originalIdentityDatabase": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+    "originalIdentitySHA": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+    "identityDatabase": "workflow_ah_identity_794792f9c8ac44cab81986973bcfd96b",
+    "identityCloneDropped": true,
+    "originalIdentityExact": true,
+    "newMachineIdentities": 0,
+    "newMachineCertificates": 0,
+    "newMachineSigners": 0,
+    "identityPort": 53698,
+    "clientId": "worker-applying",
+    "fingerprint": "65717bb61ee64462fd161614bd5d56aab856a353714d88b410117174e0d7c101",
+    "registeredWorkerChainVerified": true,
+    "initialAssociation": {
+      "tenantId": "applying-01e1801c",
+      "serviceClientId": "worker-applying",
+      "associationVersion": 1,
+      "enabled": true
+    },
+    "initialRequestedPurposes": [
+      "topology_sync",
+      "calibration_readiness"
+    ],
+    "certificatesSHA": "971da30b831b76a3cd77f0eab0ed8b1ecd2730cc36f01a4f68a46649dde0ace5",
+    "registeredCertificatesExact": true
+  },
+  "registeredInverseCount": 12,
+  "fixturePlan": {
+    "tenantId": "applying-01e1801c",
+    "connectorAgentId": "fixture-floor",
+    "noMongoSeed": true
+  },
+  "cMqttInverse": {
+    "identityDatabase": "workflow_ah_identity_794792f9c8ac44cab81986973bcfd96b",
+    "tenantId": "applying-01e1801c",
+    "existingClientId": "worker-applying",
+    "requestedPurposesBefore": [
+      "topology_sync",
+      "calibration_readiness"
+    ],
+    "bridgeClientId": "c01-bridge-6872f7e4",
+    "bridgeDisposition": "revoke exact created bridge; drop exact owned identity clone after closing dependencies",
+    "tempDirectory": "C:\\Users\\rahul\\AppData\\Local\\Temp\\veyviz-c01-mqtt-6872f7e4-8d33-4a5c-8465-e8000de7f90e"
+  },
+  "compositionPhase": "MQTT-container-create-complete",
+  "cMqtt": {
+    "name": "veyviz-c01-6872f7e4",
+    "image": "vernemq/vernemq@sha256:0810947d3c7cafd85b9a662e9dbdbaa6077d14cc9dc3da8d40c2d71466392307",
+    "loopbackPort": 53700,
+    "topic": "tenants/applying-01e1801c/agents/fixture-floor/ai-notices/worker-applying",
+    "association": {
+      "tenantId": "applying-01e1801c",
+      "connectorAgentId": "fixture-floor",
+      "serviceClientId": "worker-applying",
+      "associationVersion": 1,
+      "enabled": true
+    },
+    "bridgeClientId": "c01-bridge-6872f7e4",
+    "registeredSubscriberClientId": "worker-applying",
+    "published": [],
+    "received": [],
+    "errors": [
+      {
+        "name": "Error",
+        "code": "ECONNRESET",
+        "message": "Client network socket disconnected before secure TLS connection was established"
+      },
+      {
+        "name": "Error",
+        "code": "ECONNRESET",
+        "message": "Client network socket disconnected before secure TLS connection was established"
+      },
+      {
+        "name": "Error",
+        "code": "ECONNRESET",
+        "message": "Client network socket disconnected before secure TLS connection was established"
+      },
+      {
+        "name": "Error",
+        "code": "ECONNRESET",
+        "message": "Client network socket disconnected before secure TLS connection was established"
+      },
+      {
+        "name": "Error",
+        "code": "ECONNRESET",
+        "message": "Client network socket disconnected before secure TLS connection was established"
+      },
+      {
+        "name": "Error",
+        "code": "ECONNRESET",
+        "message": "Client network socket disconnected before secure TLS connection was established"
+      },
+      {
+        "name": "Error",
+        "code": "ECONNRESET",
+        "message": "Client network socket disconnected before secure TLS connection was established"
+      },
+      {
+        "name": "Error",
+        "code": "ECONNRESET",
+        "message": "Client network socket disconnected before secure TLS connection was established"
+      },
+      {
+        "name": "Error",
+        "code": "ECONNRESET",
+        "message": "Client network socket disconnected before secure TLS connection was established"
+      },
+      {
+        "name": "Error",
+        "code": "ECONNRESET",
+        "message": "Client network socket disconnected before secure TLS connection was established"
+      },
+      {
+        "name": "Error",
+        "code": "ECONNRESET",
+        "message": "Client network socket disconnected before secure TLS connection was established"
+      },
+      {
+        "name": "Error",
+        "code": "ECONNRESET",
+        "message": "Client network socket disconnected before secure TLS connection was established"
+      }
+    ],
+    "wire": [
+      {
+        "role": "publisher",
+        "event": "packetsend",
+        "cmd": "connect",
+        "at": "2026-10-06T16:50:03.939Z"
+      },
+      {
+        "role": "publisher",
+        "event": "packetsend",
+        "cmd": "connect",
+        "at": "2026-10-06T16:50:04.952Z"
+      },
+      {
+        "role": "publisher",
+        "event": "packetsend",
+        "cmd": "connect",
+        "at": "2026-10-06T16:50:05.969Z"
+      },
+      {
+        "role": "publisher",
+        "event": "packetsend",
+        "cmd": "connect",
+        "at": "2026-10-06T16:50:06.980Z"
+      },
+      {
+        "role": "publisher",
+        "event": "packetsend",
+        "cmd": "connect",
+        "at": "2026-10-06T16:50:07.995Z"
+      },
+      {
+        "role": "publisher",
+        "event": "packetsend",
+        "cmd": "connect",
+        "at": "2026-10-06T16:50:09.178Z"
+      },
+      {
+        "role": "publisher",
+        "event": "packetreceive",
+        "cmd": "connack",
+        "at": "2026-10-06T16:50:09.355Z",
+        "reasonCode": 0
+      },
+      {
+        "role": "subscriber",
+        "event": "packetreceive",
+        "cmd": "connack",
+        "at": "2026-10-06T16:50:09.378Z",
+        "reasonCode": 0
+      },
+      {
+        "role": "subscriber",
+        "event": "packetsend",
+        "cmd": "subscribe",
+        "at": "2026-10-06T16:50:09.381Z",
+        "messageId": 7471,
+        "subscriptions": [
+          {
+            "topic": "tenants/applying-01e1801c/agents/fixture-floor/ai-notices/worker-applying",
+            "qos": 1
+          }
+        ]
+      }
+    ],
+    "closed": true,
+    "container": "5ec22d232da15aca1d7ff9c3a4a1e3606b1cde05d54733f15d8ec3494d2e35e9",
+    "phase": "subscriber-SUBACK-failed",
+    "subscriptionError": {
+      "name": "Error",
+      "message": "deadline:C01-native-MQTT-SUBACK"
+    }
+  },
+  "error": {
+    "name": "Error",
+    "message": "deadline:C01-native-MQTT-SUBACK"
+  },
+  "nativeBrokerFailureDiagnostics": {
+    "sessions": "",
+    "metrics": "counter.mqtt_auth_sent = 0\ncounter.mqtt_subscribe_auth_error = 0\ncounter.mqtt_suback_sent = 0\ncounter.mqtt_auth_received = 0\ncounter.mqtt_subscribe_received = 1\ncounter.mqtt_unsuback_sent = 0\ncounter.mqtt_unsubscribe_error = 0\ncounter.mqtt_subscribe_error = 1\ncounter.mqtt_publish_auth_error = 0\ncounter.mqtt_unsubscribe_received = 0\ncounter.mqtt_connack_not_authorized_sent = 0",
+    "logs": "config is OK\n-config /vernemq/data/generated.configs/app.2026.10.06.16.50.05.config -args_file /vernemq/bin/../etc/vm.args -vm_args /vernemq/bin/../etc/vm.args\nExec:  /vernemq/bin/../erts-13.2.2.1/bin/erlexec -boot /vernemq/bin/../releases/1.13.0/vernemq               -config /vernemq/data/generated.configs/app.2026.10.06.16.50.05.config -args_file /vernemq/bin/../etc/vm.args -vm_args /vernemq/bin/../etc/vm.args              -pa /vernemq/bin/../lib/erlio-patches -- console -noshell -noinput\nRoot: /vernemq/bin/..\n16:50:07.898 [info] writing (updated) old actor <<166,68,224,77,22,8,228,64,89,100,220,168,193,89,77,47,194,96,198,244>> to disk\r\n16:50:07.917 [info] writing state {[{[{actor,<<166,68,224,77,22,8,228,64,89,100,220,168,193,89,77,47,194,96,198,244>>}],1}],{dict,1,16,16,8,80,48,{[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]},{{[],[],[],[],[],[['VerneMQ@172.17.0.5',{[{actor,<<166,68,224,77,22,8,228,64,89,100,220,168,193,89,77,47,194,96,198,244>>}],1}]],[],[],[],[],[],[],[],[],[],[]}}},{dict,0,16,16,8,80,48,{[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]},{{[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]}}}} to disk <<75,2,131,80,0,0,0,248,120,1,203,96,206,97,96,96,96,204,96,130,82,41,12,172,137,201,37,249,69,185,64,81,145,101,46,15,124,197,56,158,56,68,166,220,89,113,48,210,87,255,80,194,177,47,89,137,140,89,25,156,41,12,44,41,153,201,37,137,140,137,2,64,200,145,24,144,104,144,33,144,133,6,50,24,161,98,96,179,65,4,83,10,131,80,88,106,81,94,170,111,160,131,161,185,145,158,161,185,158,129,158,41,105,150,35,89,130,112,7,3,81,238,64,210,10,0,204,213,78,14>>\r\n16:50:07.952 [info] Opening LevelDB SWC database at \"./data/swc_meta/meta1\"\r\n16:50:07.997 [info] Opening LevelDB SWC database at \"./data/swc_meta/meta2\"\r\n16:50:08.012 [info] Opening LevelDB SWC database at \"./data/swc_meta/meta3\"\r\n16:50:08.026 [info] Opening LevelDB SWC database at \"./data/swc_meta/meta4\"\r\n16:50:08.044 [info] Opening LevelDB SWC database at \"./data/swc_meta/meta5\"\r\n16:50:08.067 [info] Opening LevelDB SWC database at \"./data/swc_meta/meta6\"\r\n16:50:08.103 [info] Opening LevelDB SWC database at \"./data/swc_meta/meta7\"\r\n16:50:08.119 [info] Opening LevelDB SWC database at \"./data/swc_meta/meta8\"\r\n16:50:08.139 [info] Opening LevelDB SWC database at \"./data/swc_meta/meta9\"\r\n16:50:08.159 [info] Opening LevelDB SWC database at \"./data/swc_meta/meta10\"\r\n16:50:08.243 [info] Try to start vmq_swc: ok\r\n16:50:08.345 [info] Opening LevelDB database at \"./data/msgstore/1\"\r\n16:50:08.363 [info] Opening LevelDB database at \"./data/msgstore/2\"\r\n16:50:08.378 [info] Opening LevelDB database at \"./data/msgstore/3\"\r\n16:50:08.391 [info] Opening LevelDB database at \"./data/msgstore/4\"\r\n16:50:08.404 [info] Opening LevelDB database at \"./data/msgstore/5\"\r\n16:50:08.415 [info] Opening LevelDB database at \"./data/msgstore/6\"\r\n16:50:08.427 [info] Opening LevelDB database at \"./data/msgstore/7\"\r\n16:50:08.439 [info] Opening LevelDB database at \"./data/msgstore/8\"\r\n16:50:08.458 [info] Opening LevelDB database at \"./data/msgstore/9\"\r\n16:50:08.479 [info] Opening LevelDB database at \"./data/msgstore/10\"\r\n16:50:08.499 [info] Opening LevelDB database at \"./data/msgstore/11\"\r\n16:50:08.519 [info] Opening LevelDB database at \"./data/msgstore/12\"\r\n16:50:08.573 [info] Try to start vmq_generic_msg_store: ok\r\n16:50:08.763 [info] loaded 0 subscriptions into vmq_reg_trie\r\n16:50:08.774 [info] cluster event handler 'vmq_cluster' registered\r\n16:50:08.816 [error] can't reconfigure mqtt listener({127,0,0,1}, 0) with Options [{max_connections,10000},{max_connection_lifetime,0},{nr_of_acceptors,10},{mountpoint,[]},{proxy_protocol,false},{allowed_protocol_versions,[3,4,5,131]},{allow_anonymous_override,false}] due to {already_started,<0.436.0>}\r\n"
+  },
+  "cBridgeCertificateRevoked": true,
+  "cMachinePurposesRestored": true,
+  "resourcesClosed": true,
+  "checkpointExact": true,
+  "endedAt": "2026-10-06T16:50:37.989Z"
+}

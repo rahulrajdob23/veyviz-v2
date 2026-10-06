@@ -1,0 +1,41 @@
+{
+  "kind": "P02-actual16-shared-Alerts-owner-privacy-focused-check",
+  "at": "2026-10-06T17:06:25.384Z",
+  "command": {
+    "executable": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "--max-old-space-size=512",
+      "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\jest\\bin\\jest.js",
+      "--config",
+      "services/alerts/package.json",
+      "--runInBand",
+      "--runTestsByPath",
+      "E:\\vw\\veyviz-mobile-app-v2\\services\\alerts\\src\\app.service.alert-list.spec.ts",
+      "--globals",
+      "{\"ts-jest\":{\"isolatedModules\":true,\"diagnostics\":false}}"
+    ]
+  },
+  "nativeExit": 1,
+  "signal": null,
+  "error": null,
+  "stdout": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-alerts-owner-privacy26-focused-actual-20261006.stdout.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stderr": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-alerts-owner-privacy26-focused-actual-20261006.stderr.log",
+    "sha256": "f6f85c9d62f51bbb40f257ce0d9228f9e39a5683b5d604a42ce1e06ef8a9ac3d"
+  },
+  "source": {
+    "path": "services/alerts/src/app.service.ts",
+    "sha256": "30f895741e3c536a418b3dd35883ae7b735dace6403153c3cf42b2931adbc0d6"
+  },
+  "spec": {
+    "path": "services/alerts/src/app.service.alert-list.spec.ts",
+    "sha256": "b36f45b364fedb17acd5bbc0e0da6e92e6f62e0fbd235c15f212b5dfa290a968"
+  },
+  "newRuntimeGraph": false,
+  "DBWrites": 0,
+  "authFlows": 0,
+  "familyAccepted": false
+}

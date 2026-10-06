@@ -1,0 +1,136 @@
+{
+  "kind": "P02-actual17-interrupted-root-closed-custody-DRAFT",
+  "rootReviewed": false,
+  "authorizedBy": "root",
+  "resourcesClosed": true,
+  "ownerDataClosureQualified": true,
+  "completed": false,
+  "phaseComplete": false,
+  "familyAccepted": false,
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-17-main.state.json",
+    "sha256": "bae4819940a8ccf0528a698cd7501bc3a9a10a91f556ff27d2c27febfb234b40"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-17-main.monitor.json",
+    "sha256": "b031ed06fa9766cd6b63c372e7b30c47bb59265375c871b3d072fb19da36caaa"
+  },
+  "parent": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-17-main.parent.json",
+    "sha256": "1ab284198fc8a98499faab4dcbc464674983f0e74688b6eb170d2e9ea3d6e6c4"
+  },
+  "consumedReady": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready17-20261006.json",
+    "sha256": "70e49cb1bd0f99bc835b2335cd46bd81e8a2c0c68581379d8922def8f2c41c8e"
+  },
+  "readOnlyDataQualification": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual17-partial-cleanup-readonly-1791308182542.json",
+    "sha256": "593c36d4922df896fa10fda209815dc860ed3edc9f55d652e7086f4daf4bc862"
+  },
+  "exactScopedRecovery": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual17-nine-row-scoped-recovery-actual-1791308337878.json",
+    "sha256": "7b53ac8a34c4670fd9c92f7653dfbef6f4a45482ca00a5f8c3465707cb64139b"
+  },
+  "scopedRecoveryPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual17-nine-row-scoped-recovery-DRAFT-20261006.json",
+    "sha256": "3a8fa5154f64a205aa014e88df2dc6f758e6dacfbe12cb9baed6ad7a181e75f8"
+  },
+  "freshPhysicalClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual17-fresh-physical-closure-20261006.json",
+    "sha256": "c7b444fd57382d9f563b224378e22f6e49b304a25eb50fc3636b10ab5b6c111f"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766
+  },
+  "privateGraphInverse": {
+    "path": "C:\\secure\\veyviz-P02-native-17-main-graph-inverse-20261006.dpapi",
+    "sha256": "91e5f554e522b81b6f073c8c418911a5d83f48218b5b348d7a68076a5344dd2a",
+    "bytes": 6709734,
+    "currentUserDPAPI": true,
+    "plaintextFiles": 0,
+    "bindingSHA256": "67801b23e01e15054d02235ce5a3f5a7049ff14aeee3443c253bba8d2c054366",
+    "beforeRawSHA256": "1da648c3af17145356807c03ea6ded52da8ef5c5d94d7b1f63ea9fcbf07cd75e",
+    "originalAuthSHA256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "originalSourceSHA256": "fdaa6e1330ef16c4f1646bb14f26685f5b7dbc9b1898a5a5f13127a44c37697b",
+    "packedSHA256": "72d94b83da8a70ba87e67f1820eafd46576f5ffd4e84121431b54f04e0a82ec5",
+    "payloadSHA256": "dbb7488a9323e5f16b62d648c7e5155ff00af3fdd7e353b076373739133c964f",
+    "registeredBeforeNativeEffects": true,
+    "freshProcessDPAPIRoundTripExact": true
+  },
+  "genuineHumanSessionCipher": {
+    "kind": "P02-three-actual-native-human-sessions-current-user21",
+    "path": "C:\\secure\\veyviz-P02-native-17-main-human-sessions-graph-inverse-20261006.dpapi",
+    "sha256": "d143fa7fce492a1276700cef27f828da8934c3ccd23cb100fbc212d20c76339f",
+    "bytes": 14406,
+    "currentUserDPAPI": true,
+    "plaintextFiles": 0,
+    "bindingSHA256": "fc230e1c2220027a1a9f8aab4752e78414006011ba22f7b60763d360e8aab122",
+    "beforeRawSHA256": "26c1a66b596f6fb4186bc9337aa6bdfb18f1434c6ba2028ed132edc51e532b21",
+    "originalAuthSHA256": "a7425a1a52968a46e96e36697ae972648df2927ecbea957410b7f58547916d05",
+    "originalSourceSHA256": "24dd9a0c8e60ea14eecc140f441c390390776a5ecffb66c884573d2ddb832f97",
+    "packedSHA256": "ea2ae0c7042836da64a43bab7f5adb0fd1b0bb4ec4085f9ba45fd0438493b564",
+    "payloadSHA256": "d8f150dbe10fba14ce7ef19261e4610ff653c5fcb68c62451270c06f0a45f903",
+    "registeredBeforeNativeEffects": true,
+    "freshProcessDPAPIRoundTripExact": true,
+    "actualNativeCallbacks": 3,
+    "allOriginalBrowserCookiesAndRedisValuesBound": true,
+    "sessionHandlesAndSecretsPrivate": true,
+    "globalA02CheckpointOverwritten": false,
+    "registeredBeforeBusinessWrites": true,
+    "acceptanceProof": false
+  },
+  "originalRuntime": {
+    "completed": false,
+    "mainError": {
+      "name": "AssertionError",
+      "message": "same actual product source for composed predecessor:services/alerts/src/app.service.ts",
+      "sourceFrames": [
+        "    at Object.anchors (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-actual10-continuity15-20261006.cjs:5:831)",
+        "    at run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-nine-remaining15-20261006.cjs:20:78)",
+        "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async Object.run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-composition-remaining15-20261006.cjs:17:50)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-main04-20261006.cjs:17:21)"
+      ]
+    },
+    "monitorAbortReason": "host_below512_twice",
+    "nativeExit": -1,
+    "cleanupObserved": 25,
+    "cleanupObservedAllClosed": true,
+    "originalWholeGraphCleanupUnfinished": true,
+    "originalMonitorPassed": false,
+    "coldReached": false,
+    "denialReadsReached": false,
+    "nineRemainingWritesReached": false
+  },
+  "executedDataClosure": {
+    "mongodb": {
+      "atomicDeletes": 6,
+      "atomicReplaces": 3,
+      "wholeTypedBeforeExact": true
+    },
+    "postgres": {
+      "wholeRecordedBeforeExact": true,
+      "writes": 0
+    },
+    "redis": {
+      "originalEmptyNamespaceExact": true,
+      "ownedAlreadyAbsent": 3,
+      "writes": 0,
+      "removalCauseUnproven": true
+    },
+    "keycloak": {
+      "exactNativeSubjectsAlreadyAbsent": 3,
+      "userWrites": 0,
+      "realmRoleWrites": 0,
+      "returnedStopped": true,
+      "historicalRealmRolePreimageUnproven": true
+    },
+    "sourceWholeExact": true,
+    "retainedCheckpointExact": true
+  },
+  "remainingOwnedPids": [],
+  "originalFailuresPreserved": true,
+  "at": "2026-10-06T17:45:31.114Z"
+}

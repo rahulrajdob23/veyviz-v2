@@ -1,0 +1,317 @@
+{
+  "kind": "actual-deployed-Helm-chart-source",
+  "name": "veyviz-staging",
+  "revision": 139,
+  "status": "deployed",
+  "namespace": "veyviz-staging",
+  "privateChartPath": "C:/secure/acceptance-deployed-chart-v139-exact-20261006",
+  "sourcePrivateReceipt": {
+    "path": "C:/secure/acceptance-helm-release-139-20261006.json",
+    "sha256": "cd5381f059f0bacd998dc1a2281fafdc8b48d2d1c4d11cf8a112064cc62e7181"
+  },
+  "files": [
+    {
+      "path": "templates/NOTES.txt",
+      "sha256": "db1807d91dacc81302f8849cf2094519f62fad6d036fa36b2e12d5f7e822ad3a"
+    },
+    {
+      "path": "templates/_helpers.tpl",
+      "sha256": "20475c4a5e04daa716230aa2ca330d9878d4833f178d74d783a7b46eab4e48da"
+    },
+    {
+      "path": "templates/analytics-exact-crossing-config.yaml",
+      "sha256": "53e74e4c6c1d078d67bd44dfa6e41e97cdf8f28118e10e844cc51346d6f43d25"
+    },
+    {
+      "path": "templates/api-gateway-backendconfig.yaml",
+      "sha256": "228178b923e5c395dd18ae1df550171c9ca9c6a0a7e621d1a9636cdd8ccec678"
+    },
+    {
+      "path": "templates/autoscaling-hpa.yaml",
+      "sha256": "df94c034688c7a3d36d35bef57d9995cb3962c54161551415ff5c1d226bba7be"
+    },
+    {
+      "path": "templates/autoscaling-vpa.yaml",
+      "sha256": "985f46479bf6c93b7ef7b564ef734f5410de19769f704f05bdd38a38a60586a9"
+    },
+    {
+      "path": "templates/clean-install-runtime-config.yaml",
+      "sha256": "8aff2481a3f5bee4ccedb13cf84eebaaa2b06275217e8f63e670288b32f11a78"
+    },
+    {
+      "path": "templates/day-one-topology-bootstrap.yaml",
+      "sha256": "d3e6211979832298ff68f5cdf14e48fd69014aa9cd6453df387f6a6f651b425b"
+    },
+    {
+      "path": "templates/device-identity-authority-migration.yaml",
+      "sha256": "9a2bab1d5c35b156090e95dae9a4a400fc3a3aa3f9f79b450ff9eefd43f7f77b"
+    },
+    {
+      "path": "templates/external-secret-store.yaml",
+      "sha256": "67446e9179a08f94b7b81910311744e4c41af9ef39f83d267c569f81f746ad12"
+    },
+    {
+      "path": "templates/extracted-owner-services.yaml",
+      "sha256": "e8bc01d87255b4c4900386ce6e780fa18922c536c4dd8c71478625cb70d04ee9"
+    },
+    {
+      "path": "templates/forensics-dependency-facade.yaml",
+      "sha256": "0ee85ccb24fb9ce89a32f60a51e059e28dffff24da4718f08b859870c8fed834"
+    },
+    {
+      "path": "templates/gke-csi-runtime-secret-materializer-provider-classes.yaml",
+      "sha256": "882cb9744924cf6f145a59af5e964f88896c16fb35e76c06a3656817c4836ea6"
+    },
+    {
+      "path": "templates/gke-csi-runtime-secret-materializer.yaml",
+      "sha256": "0e1444b952350c3d21ebdb69aa5115a2ea96ebd0b3cc4dda63bca08fa83632cf"
+    },
+    {
+      "path": "templates/gke-secret-sync-rbac.yaml",
+      "sha256": "b56ff00e99f7ef52e0b73e83681b2795937d501feb1403b420be8984b0982846"
+    },
+    {
+      "path": "templates/gke-secret-sync.yaml",
+      "sha256": "0afc1eaac949aa4f3766306921f253d0f9056011be71090c2f382a1cfd064091"
+    },
+    {
+      "path": "templates/internal-http-pki.yaml",
+      "sha256": "58be53d7d27f569f7f1aecf3a59e9d7b9ac052b748e4dd24369c3acf3083232a"
+    },
+    {
+      "path": "templates/keda-scaledobjects.yaml",
+      "sha256": "56a48aa2a02fbeb6d7495527b4f27b459da55617edec43a2d141852ef38f40ea"
+    },
+    {
+      "path": "templates/keycloak-admin-private-access-networkpolicy.yaml",
+      "sha256": "d3d15d1908908f14d4ab16aaa220be57b689d8db4bfa778888dc7aa174349a13"
+    },
+    {
+      "path": "templates/keycloak-admin-private-access.yaml",
+      "sha256": "75609bc567ce03dce96e8200be2e332ed78431a17a8ebec2fca28405082d1664"
+    },
+    {
+      "path": "templates/keycloak-prod-bootstrap.yaml",
+      "sha256": "149a341510f6055fe04b0c6b41dfd4b4c5c503ba250b2f8919e429f70d91b049"
+    },
+    {
+      "path": "templates/legal-service-compatibility.yaml",
+      "sha256": "2f178ec1785852eec6c7a8018a6e0c298a596dd7bbe4999bc5ee93bda5b91a5b"
+    },
+    {
+      "path": "templates/legal-service.yaml",
+      "sha256": "771501f1f53b248b81b12777e03bae993085797b6e776fbd090b123ad3e9975a"
+    },
+    {
+      "path": "templates/lpr-service.yaml",
+      "sha256": "5d080e85ae4b0de01520be6d672d8d5f94acde61975298fd4a212f85a25012ac"
+    },
+    {
+      "path": "templates/machine-ingress.yaml",
+      "sha256": "934a75c94fcba94ecb95f62745eacfa33a7a69a8b516b5bd9c0f10134dd7c293"
+    },
+    {
+      "path": "templates/media-proof-publisher.yaml",
+      "sha256": "c9f06c17bd96e65d73c68f9169c65fbf34fa81d992f567854f498e9df1b5bacd"
+    },
+    {
+      "path": "templates/mongodb-auth-proof.yaml",
+      "sha256": "d3aed2ad238840e049b949e8f67b4f6103a6ddd8ba674e0da842f40016c78ff0"
+    },
+    {
+      "path": "templates/mongodb-index-migrations.yaml",
+      "sha256": "80ab4a7e0f9b61860e4d4ed75850e1605a19136bb9b16ec392ff0d37a0155a04"
+    },
+    {
+      "path": "templates/mongodb-logical-backup.yaml",
+      "sha256": "ce49e7ed87ff4ca0935eb081cecb33766d6d17b0fc0cab293bdaed1437016c18"
+    },
+    {
+      "path": "templates/mongodb-network-policy.yaml",
+      "sha256": "04ba81ba93862beabba9735ef12bc3faa71d88a426ef1dca083f183a1b932d18"
+    },
+    {
+      "path": "templates/mongodb.yaml",
+      "sha256": "97cb779aa5cef0cea59bee38d133e57314cfa3646e606f54e1c2e4bdb61a138a"
+    },
+    {
+      "path": "templates/namespace.yaml",
+      "sha256": "8d87087f77fd73e03ac7d8a4721c61a707ac7a3ff437c2062b827dee94cb6890"
+    },
+    {
+      "path": "templates/operations-ledger-authority-migration-job.yaml",
+      "sha256": "605bee6a5443d6af7eb800d2c1a5f2a1b94c6a6eef72145dbc91165b696ac14c"
+    },
+    {
+      "path": "templates/operations-ledger-observability.yaml",
+      "sha256": "3c19564cd44fefc5f572d4845cb16dcc5d789e25299ba2f192ab84212e1763fb"
+    },
+    {
+      "path": "templates/operations-ledger-seed-job.yaml",
+      "sha256": "f3febb1500c781a165e3455e2ba6f166a21197881738be30b5887ee66c56d798"
+    },
+    {
+      "path": "templates/operator-realm-bootstrap-job.yaml",
+      "sha256": "288d2cd6b538119461e32939b9ccbb57e3487dc723f75f5ac5d80da810ed5bcc"
+    },
+    {
+      "path": "templates/platform-operator-realm-configmap.yaml",
+      "sha256": "0a034e5ecb1de760224b7a884050f944ad42c1f5627cbc92a51a8f7152ac73a1"
+    },
+    {
+      "path": "templates/policy-audit-service.yaml",
+      "sha256": "fbfd1d55b33d21631271a577be6d8a421a0fee3131a7dc41fc9946686a397f6b"
+    },
+    {
+      "path": "templates/public-app-ingress.yaml",
+      "sha256": "bfaf63ef3e37433c97cbece3c3e6e12d2dd4d23e13ff89218506b166c1b7e6d1"
+    },
+    {
+      "path": "templates/redis-core.yaml",
+      "sha256": "3bd18f155f532eb38c8d8cb4a5768c082afc7518461054cee3e3e99b482620b6"
+    },
+    {
+      "path": "templates/redis-publisher-bridge.yaml",
+      "sha256": "e769c8422ad4d3e0dc1325b06f6d2b4cceab2fae2e332b263cd95094417dd73e"
+    },
+    {
+      "path": "templates/redis-publisher-gateway.yaml",
+      "sha256": "fa120e3ce6a5b99ab9400eac6b5fb107c43f73fa3537ef50fdf109df5130aad7"
+    },
+    {
+      "path": "templates/runtime-bundle-cost-cell.yaml",
+      "sha256": "3f673b8e7adbab6944d7727a28006ab680e759651946cb9b255b36cd0894f5e9"
+    },
+    {
+      "path": "templates/runtime-bundle.yaml",
+      "sha256": "21fdf07077b71dd92a9730ab333b31476131308ff718cf130dcca774273740df"
+    },
+    {
+      "path": "templates/runtime-config-controller-service.yaml",
+      "sha256": "7962421a6f7404a74b511582666e018613580ba11d9eb098e2e6fd6dc349b795"
+    },
+    {
+      "path": "templates/runtime-config-generated-skeletons.yaml",
+      "sha256": "88842c3d2e91a8ab5b211c721e506220369926abb755c850a4ef4f98408748a9"
+    },
+    {
+      "path": "templates/runtime-config-request.yaml",
+      "sha256": "ce2c1fd4e144d22590793a8cdefb5b8f66489230918a50d1b56db05ac0f8e4b9"
+    },
+    {
+      "path": "templates/runtime-config-status.yaml",
+      "sha256": "ba58e102b88d339cee7741927d8cdaba89133c16301ad82ee02f42c7f7714dcb"
+    },
+    {
+      "path": "templates/service-pack-configmap.yaml",
+      "sha256": "c6695b6e24046322956bf6a64e1dfde9edb4d27b8f6eadbd6a37fda50aa128be"
+    },
+    {
+      "path": "templates/stream-ticket-verification-configmap.yaml",
+      "sha256": "3b04bd7fdb8115eab8359472f9eccbb8da42a7ceedffb5bc2758978ee8d2af63"
+    },
+    {
+      "path": "templates/tenant-client-reconcile-job.yaml",
+      "sha256": "367a34d8938a0721f0dbbcb089863cfc6d041398384a18ca068aa86383267732"
+    },
+    {
+      "path": "templates/tenant-configmap.yaml",
+      "sha256": "3bc26e07cacf86f960e50d93f39fa2f9526d56bb2b92d5fbde2cbc9bc09a1c10"
+    },
+    {
+      "path": "templates/terraform-edge-services.yaml",
+      "sha256": "41d37043c18049f92c76a3e711fe353833888054f8f6ce1a2221654e2be1b64c"
+    },
+    {
+      "path": "templates/topology-mongo-reset.yaml",
+      "sha256": "5b117cf336262540629b31aaadf569c678b9d405c3c6a82d5d8a058bf65fab54"
+    },
+    {
+      "path": "templates/uat-golden-data-job.yaml",
+      "sha256": "3d616defa3df99282f607d9e4d552b58f5f6ca27bca9665cd8c2f8911d3c9662"
+    },
+    {
+      "path": "templates/vernemq-extra-client-ca.yaml",
+      "sha256": "636b8a40681a7a06bda601f8b91ad99c1a35b5091c6b508d4030d29ba1efd056"
+    },
+    {
+      "path": "realtime-demo-p2-staging-trial.yaml",
+      "sha256": "0833aa20e823db039d737e883f262a1844ddf893989ee0df7adad1d4d8f38a04"
+    },
+    {
+      "path": "values-cost-cell.yaml",
+      "sha256": "27e0e75c7ac30e0d912fc836033ef169b0ed7f6369fb283d668500b40d398edc"
+    },
+    {
+      "path": "values-data-vm.yaml",
+      "sha256": "0939b2f1842dfeaf7b1aaba4d48f1fba3040adee56f7eec9cb3f8539d488c5a1"
+    },
+    {
+      "path": "values-idp-admin-iap.yaml",
+      "sha256": "20e6bc305df779f602be9445f772f92b0d84750250f64fe197b9c96be8590233"
+    },
+    {
+      "path": "values-premium-cell.yaml",
+      "sha256": "5381f2bb29e5376af2bc5174118d7f4b1aa0623fba95912f10aa20f704556391"
+    },
+    {
+      "path": "values-qa-preonboarding.yaml",
+      "sha256": "0b6ecab30865495fdd9f5f536dae915eec2da7d495994a7579c0561c564e070c"
+    },
+    {
+      "path": "values-shared.yaml",
+      "sha256": "5873d2aad1ba21f00ad89336627b1a6212f20b57d0ec5616e87cd1932396d03d"
+    },
+    {
+      "path": "values-uat-golden.yaml",
+      "sha256": "323dd7503ca8795f15fb972d8d538d6dd130ef6df9374b6109ddc7ae00d581b3"
+    },
+    {
+      "path": "values-uat-live-proof.yaml",
+      "sha256": "3dca52bfd3e976899c1a3f8d41bb3fb8578032d766810613bb84b6adf5605098"
+    },
+    {
+      "path": "vevyiz-tenants-premium-shared-cost.yaml",
+      "sha256": "0b76a9586b66eb911e235bce7e0d4502d25b22a3f9931ea1df5f7717a444750a"
+    },
+    {
+      "path": "vevyiz-tenants-redis-publisher-activation.yaml",
+      "sha256": "04a1b6d52bd7e01ec3ed6c12041c2e8dfceb41cb90cc3824c87924334cd6906a"
+    },
+    {
+      "path": "vevyiz-tenants-topology-reset-once.yaml",
+      "sha256": "eee0bfa32bd053ac2c5ad33168405d1862c4e4f7eff70193b87fd6e0eefddecb"
+    },
+    {
+      "path": "veyviz-product-camera-save-topology-digest.values.yaml",
+      "sha256": "1809f61fe6af5e8554d325ab8b325d2f44c528f5e3583e73b56a29647c75cadd"
+    },
+    {
+      "path": "veyviz-product-policy-audit-command-contract-digest.values.yaml",
+      "sha256": "921d927c16a1ff2b018d229d79abc61fffbf2904c058dbd906c591542293421e"
+    },
+    {
+      "path": "veyviz-product-policy-audit-gateway-digest.values.yaml",
+      "sha256": "2cabec40ac2a1bfbf5ad361462c6a51482292949ce90ccdee48f71d77d0e7f82"
+    },
+    {
+      "path": "veyviz-product-premium-shared-cost.yaml",
+      "sha256": "758e75b6c9e86f7fd54d227b68f4e2c5801de58bf11245ef5ebc3b0bc59f3bdc"
+    },
+    {
+      "path": "veyviz-staging-cam05-on-demand.yaml",
+      "sha256": "0136bd92f7c3542d1fc20177150f5fbdb175728b23bba8607785e5840a387845"
+    },
+    {
+      "path": "veyviz-staging-premium-shared-cost.yaml",
+      "sha256": "e98671ee9755ae065209d21a0ccd8813bc3401970ded416bf2464120836d2411"
+    },
+    {
+      "path": "veyviz-staging-stream-health.yaml",
+      "sha256": "8e37bb3f212ab16e60f7cca30d67a2719f270d4097a9a1bb24793c08d0de4396"
+    }
+  ],
+  "secretsPrinted": false,
+  "runtimeMutation": false,
+  "previousMaterializationFailure": "prefix assumption only; originalprivatepartial retained, no secret/public artifact emitted"
+}

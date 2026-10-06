@@ -1,0 +1,431 @@
+{
+  "kind": "N09-actual-staging-human-readonly-scope",
+  "startedAt": "2026-10-06T17:45:25.674Z",
+  "target": "https://staging.veyviz.com",
+  "tenantId": "gated-community",
+  "ownedScope": {
+    "siteId": "workflow-owner-20261002-fde507d6-site",
+    "cameraId": "workflow-owner-20261002-fde507d6-camera"
+  },
+  "historicalFixture": {
+    "path": "artifacts/workflow-recovery-20261001/execution/owners/staging-machine-recording.json",
+    "sha256": "314c14053383643053cd9c3a50e0de193d04920f40d99a7f426a01a687e8a050"
+  },
+  "completed": true,
+  "providerRequests": 0,
+  "policyWrites": 0,
+  "addressBookReads": 0,
+  "identityGrantOrPasswordChanges": 0,
+  "loginAttempts": 1,
+  "callbackObserved": true,
+  "publicResponses": [
+    {
+      "path": "/en/login",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/csrf",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/signin/keycloak",
+      "status": 302
+    },
+    {
+      "path": "/keycloak/realms/gated-community/protocol/openid-connect/auth",
+      "status": 200
+    },
+    {
+      "path": "/keycloak/realms/gated-community/login-actions/authenticate",
+      "status": 302
+    },
+    {
+      "path": "/api/auth/callback/keycloak",
+      "status": 302
+    },
+    {
+      "path": "/offline.html",
+      "status": 200
+    }
+  ],
+  "reads": [
+    {
+      "path": "/api/auth/session",
+      "status": 200,
+      "bytes": 1722
+    },
+    {
+      "path": "/web-api/iam/me",
+      "status": 200,
+      "bytes": 2843
+    },
+    {
+      "path": "/web-api/cameras",
+      "status": 200,
+      "bytes": 818
+    },
+    {
+      "path": "/web-api/sites",
+      "status": 200,
+      "bytes": 1294
+    },
+    {
+      "path": "/web-api/alert-types",
+      "status": 200,
+      "bytes": 6221
+    }
+  ],
+  "sourceBehavior": "B03-staging-auth-navigation-confirmed signin behavior: work email/Continue, real provider form, callback return; relative offline callback avoids an unscoped Alerts list; absolute original callback was normalized to root.",
+  "plaintextFiles": 0,
+  "stage": "GET /web-api/alert-types",
+  "privateSession": {
+    "path": "C:/secure/veyviz-N09-staging-human-readonly-20261006-02.dpapi",
+    "sha256": "3ca30bb891be023793b0dd813417d3ed100001c55328436ce49b091732ed7cb4",
+    "bytes": 22358,
+    "currentUserDPAPI": true,
+    "plaintextFiles": 0
+  },
+  "actor": {
+    "sessionSubject": null,
+    "authenticatedPrincipalIds": [
+      "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+      "quadb2026@gmail.com"
+    ],
+    "sessionSubjectMatchedIAM": false,
+    "tenantClaim": "gated-community"
+  },
+  "scopeReadback": {
+    "registeredCamera": true,
+    "site": true,
+    "cameraSiteExact": true,
+    "cameraName": "workflow-owner-20261002-fde507d6 synthetic camera",
+    "siteName": "workflow-owner-20261002-fde507d6 synthetic media site"
+  },
+  "policies": [
+    {
+      "id": "6ab6515b5634f32aad98de02",
+      "key": "ai_rule_dwell_threshold",
+      "category": "operational",
+      "defaultSeverity": "medium",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98de00",
+      "key": "ai_rule_queue_threshold",
+      "category": "operational",
+      "defaultSeverity": "medium",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98de0a",
+      "key": "cameras_offline",
+      "category": "operational",
+      "defaultSeverity": "high",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98ddfe",
+      "key": "crowd_threshold_exceeded",
+      "category": "operational",
+      "defaultSeverity": "medium",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98de14",
+      "key": "escalator",
+      "category": "operational",
+      "defaultSeverity": "medium",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98de16",
+      "key": "lnpr_detection",
+      "category": "operational",
+      "defaultSeverity": "medium",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98de18",
+      "key": "lpr_monitored_vehicle",
+      "category": "operational",
+      "defaultSeverity": "medium",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98de08",
+      "key": "tamper",
+      "category": "operational",
+      "defaultSeverity": "medium",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98ddfc",
+      "key": "unattended_baggage",
+      "category": "operational",
+      "defaultSeverity": "medium",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98de0c",
+      "key": "video_publishing_blocked",
+      "category": "operational",
+      "defaultSeverity": "critical",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6abf462a7ebe929fdf5d9835",
+      "key": "workflow-owner-20261002-fde507d6-alerts",
+      "category": "operational",
+      "defaultSeverity": "high",
+      "scope": {
+        "siteIds": [
+          "workflow-owner-20261002-fde507d6-site"
+        ],
+        "cameraIds": [
+          "workflow-owner-20261002-fde507d6-camera"
+        ]
+      },
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": false
+    },
+    {
+      "id": "6abf4b167ebe929fdf5da7dc",
+      "key": "workflow-owner-20261002-fde507d6-alerts-second",
+      "category": "operational",
+      "defaultSeverity": "high",
+      "scope": {
+        "siteIds": [
+          "workflow-owner-20261002-fde507d6-site"
+        ],
+        "cameraIds": [
+          "workflow-owner-20261002-fde507d6-camera"
+        ]
+      },
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": false
+    },
+    {
+      "id": "6ab6515b5634f32aad98de04",
+      "key": "ai_rule_restricted_presence",
+      "category": "suspicious",
+      "defaultSeverity": "high",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 1
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98ddfa",
+      "key": "fight",
+      "category": "suspicious",
+      "defaultSeverity": "high",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98de12",
+      "key": "fire",
+      "category": "suspicious",
+      "defaultSeverity": "critical",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98de10",
+      "key": "glass_break",
+      "category": "suspicious",
+      "defaultSeverity": "high",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98de0e",
+      "key": "intrusion",
+      "category": "suspicious",
+      "defaultSeverity": "high",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98de1c",
+      "key": "lpr_authority_flagged",
+      "category": "suspicious",
+      "defaultSeverity": "high",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98de1a",
+      "key": "lpr_restricted_vehicle",
+      "category": "suspicious",
+      "defaultSeverity": "high",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98de06",
+      "key": "perimeter",
+      "category": "suspicious",
+      "defaultSeverity": "high",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    },
+    {
+      "id": "6ab6515b5634f32aad98ddf8",
+      "key": "watchlist_match",
+      "category": "suspicious",
+      "defaultSeverity": "high",
+      "scope": {},
+      "schedule": null,
+      "recipientCounts": {
+        "email": 0,
+        "whatsapp": 0
+      },
+      "onlyDesignatedPair": false,
+      "severityEligible": true
+    }
+  ],
+  "exactRecipientPolicyAvailable": false,
+  "neutralJPEG": {
+    "verified": false,
+    "candidateReferencePresent": false,
+    "reason": "Only scoped metadata read; no safe neutral JPEG bytes/allowlisted fetch witness is established. URLs remain private."
+  },
+  "sendAuthorized": false,
+  "sendReady": false,
+  "familyAccepted": false,
+  "remaining": [
+    "Concrete fixed-template wording, safe JPEG and schedule/recipient policy review",
+    "Strict attempt budget and exact supported cleanup/retention disposition",
+    "Explicit preview/send approval; actual provider refs/callback/UI/human receipt"
+  ],
+  "contextClosed": true,
+  "browserClosed": true,
+  "endedAt": "2026-10-06T17:45:31.388Z"
+}

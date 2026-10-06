@@ -1,0 +1,12 @@
+{
+  "kind": "native-direct-human-client-diagnostic-pure-control",
+  "at": "2026-10-06T16:28:42.308Z",
+  "scriptSHA": "931b3a305981d6506273e541f835557daa1536b7b60fd7908b3fa0061455172c",
+  "nativeExit": 0,
+  "secretRequired": true,
+  "untrustedErrorTextDiscarded": true,
+  "clientAndUserClassificationsDistinct": true,
+  "networkRequests": 0,
+  "credentialReads": 0,
+  "runtimeProof": false
+}

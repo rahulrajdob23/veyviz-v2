@@ -1,0 +1,43 @@
+{
+  "kind": "native-direct-human-client-diagnostic-source-boundary",
+  "at": "2026-10-06T16:23:13.116Z",
+  "expectedClientId": "hub-mobile-native-direct",
+  "tenantId": "gated-community",
+  "grantType": "password",
+  "humanAuthenticationOnly": true,
+  "source": [
+    {
+      "path": "services/api-gateway/src/api/mobile/mobile-auth.service.ts",
+      "line": 302,
+      "sha256": "50ee5c51d0f49c950f19d8600ebd7f3f520fd421d1ee480f7aa05e759bd6fff3"
+    },
+    {
+      "path": "services/api-gateway/src/api/mobile/mobile-auth.service.ts",
+      "line": 790,
+      "sha256": "50ee5c51d0f49c950f19d8600ebd7f3f520fd421d1ee480f7aa05e759bd6fff3"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml",
+      "line": 1018,
+      "sha256": "35a063b9ecb5ab91fc75f270250ab7c8c4afb23a2ddda7c6507e9bfedef2b70e"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/keycloak-prod-bootstrap.yaml",
+      "line": 459,
+      "sha256": "149a341510f6055fe04b0c6b41dfd4b4c5c503ba250b2f8919e429f70d91b049"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/keycloak-prod-bootstrap.yaml",
+      "line": 869,
+      "sha256": "149a341510f6055fe04b0c6b41dfd4b4c5c503ba250b2f8919e429f70d91b049"
+    }
+  ],
+  "publicConfigClientHubMobileIsDifferent": true,
+  "confidentialClient": true,
+  "authenticator": "client-secret",
+  "configuredNativeClientSecretEnvironmentPresent": false,
+  "directDiagnosticRequests": 0,
+  "reason": "Correct confidential-client authentication is required to distinguish rejected user credentials from invalid/missing client authentication; a no-secret invalid_client probe cannot prove missing client registration.",
+  "secretValuesOrPathsEmitted": false,
+  "providerCauseProven": false
+}

@@ -1,0 +1,36 @@
+{
+  "kind": "P02-actual15-request-instance-privacy-control",
+  "at": "2026-10-06T16:45:26.959Z",
+  "source": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+    "sha256": "87e09275801b6ab4fde74fb036374f18d7f2a1b6dfab916d551ac24c78b2aab3"
+  },
+  "originalSource": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-before-instance25-20261006.cjs",
+    "sha256": "f1613cb173c1882b032417f46553ea8a61401af67dac0c716f09ed932f660e77"
+  },
+  "nativeExit": 0,
+  "result": {
+    "selfCheck": true,
+    "routeContracts": 22,
+    "negativeOracleChecks": 4,
+    "instancePrivacyChecks": 10,
+    "actualFailedResponseByteExact": true,
+    "verifiedCallerInstanceOnlyExcluded": true,
+    "allOtherFieldsAndHeadersChecked": true,
+    "requests": 0,
+    "nativeOwnersStarted": 0,
+    "authenticationFlows": 0,
+    "dataWrites": 0,
+    "acceptance": false
+  },
+  "allBytesOutsideOracleAndExistingSelfCheckExact": true,
+  "originalFailedResponseBytes": 196,
+  "originalFailedResponseSHA256": "ce8528f8260bda81dd3aba82b6287a9d1bde04220282fd584d85c1905f473308",
+  "productSourcesChanged": 0,
+  "runtimeLaunched": false,
+  "DBReads": 0,
+  "DBWrites": 0,
+  "authenticationFlows": 0,
+  "familyAccepted": false
+}

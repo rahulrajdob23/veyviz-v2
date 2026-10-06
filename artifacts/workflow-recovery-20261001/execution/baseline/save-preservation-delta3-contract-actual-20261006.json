@@ -1,0 +1,40 @@
+{
+  "kind": "preservation-delta3-effect-free-contract-actual",
+  "source": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/save-preservation-delta3-checkpoint-20261006.cjs",
+    "sha256": "53a09667f85237784d9303dd39bfa59318dfd1574e24452548d8c4d9fea3b011"
+  },
+  "command": "node --max-old-space-size=64 artifacts/workflow-recovery-20261001/execution/baseline/save-preservation-delta3-checkpoint-20261006.cjs --contract-check",
+  "exitCode": 0,
+  "signal": null,
+  "output": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/save-preservation-delta3-contract-actual-20261006.log",
+    "sha256": "ddb3dff9dc1e1b4befd039aa0fd5737090cdcf166dabdeb91d5bfb79d4aa8962"
+  },
+  "result": {
+    "contractOnly": true,
+    "rules": 4,
+    "heldPrivatePaths": 6,
+    "activePermissionsExcludedByDefault": true,
+    "closedPermissionsRequireExactRootCustody": true,
+    "namespaceAndRuntimeExclusions": true,
+    "priorCheckpoint": "9c3a1d8002054d97e54f7d5d103eb46119c57773",
+    "expectedReleaseSHA": "63631d78a443d0ef49cd56ebf4ac57ac1864edaf",
+    "cutoffSource": "exact-prior-receipt-filesystem-mtime",
+    "exactReviewedSources": [
+      "services/alerts/src/app.service.ts",
+      "services/alerts/src/app.service.alert-list.spec.ts"
+    ],
+    "closedSigningLogSameScannerEligibility": true,
+    "historicalHeldCheckedIndependentlyOfZeroNewFindings": true,
+    "heldTreeEntryRefusedControl": true,
+    "gitCommands": 0,
+    "contentScans": 0,
+    "owners": 0,
+    "authenticationFlows": 0
+  },
+  "GitCommands": 0,
+  "ownerQueries": 0,
+  "dataWrites": 0,
+  "checkpointSaved": false
+}

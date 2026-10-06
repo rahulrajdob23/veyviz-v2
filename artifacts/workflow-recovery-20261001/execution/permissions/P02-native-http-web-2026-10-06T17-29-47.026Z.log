@@ -1,0 +1,58 @@
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:54275
+   - Network:      http://127.0.0.1:54275
+
+ ✓ Starting...
+ ✓ Ready in 10.9s
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+(node:32380) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+{"event":"tenant_suspension_check_indeterminate","reason":"unreachable","served":true}
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+{"ts":"2026-10-06T17:30:38.376Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"e5eadfa6-3ea3-4c71-b2c9-5cfb036a71f9","method":"GET","routePath":"/web-api/iam/me","upstreamPath":"/api/iam/me","upstreamGroup":"topology","statusCode":200,"durationMs":42.804}
+{"ts":"2026-10-06T17:30:38.406Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"c0cc9893-be54-4fd1-b195-86a77cecae2e","method":"GET","routePath":"/web-api/legal/me","upstreamPath":"/api/legal/me","upstreamGroup":"topology","statusCode":200,"durationMs":67.723}
+{"ts":"2026-10-06T17:30:38.416Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"130a3708-8010-4340-bfba-27c291547741","method":"GET","routePath":"/web-api/legal/me","upstreamPath":"/api/legal/me","upstreamGroup":"topology","statusCode":200,"durationMs":29.365}
+{"ts":"2026-10-06T17:30:38.508Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"6ac874fc-f879-481c-a7cc-d505795362ed","method":"POST","routePath":"/web-api/legal/accept","upstreamPath":"/api/legal/accept","upstreamGroup":"topology","statusCode":201,"durationMs":74.379}
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+{"ts":"2026-10-06T17:30:39.531Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"6023d359-dc86-4f4c-a5f6-1adebf16023d","method":"GET","routePath":"/web-api/iam/me","upstreamPath":"/api/iam/me","upstreamGroup":"topology","statusCode":200,"durationMs":32.208}
+{"ts":"2026-10-06T17:30:39.536Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"2c782d14-3bdd-4dfa-8d1e-148b2270c9f4","method":"GET","routePath":"/web-api/legal/me","upstreamPath":"/api/legal/me","upstreamGroup":"topology","statusCode":200,"durationMs":34.313}
+{"ts":"2026-10-06T17:30:39.540Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"3bf175ea-a703-4c02-b84d-73f32cee3b04","method":"GET","routePath":"/web-api/legal/me","upstreamPath":"/api/legal/me","upstreamGroup":"topology","statusCode":200,"durationMs":33.136}
+{"ts":"2026-10-06T17:30:39.587Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"5a8c6690-e52c-48fd-986a-8a3d6b5a27d4","method":"POST","routePath":"/web-api/legal/accept","upstreamPath":"/api/legal/accept","upstreamGroup":"topology","statusCode":201,"durationMs":31.089}
+[auth] keycloak tenant=w06-foreign-26ad8a14 base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=w06-foreign-26ad8a14 base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=w06-foreign-26ad8a14 base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=w06-foreign-26ad8a14 base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=w06-foreign-26ad8a14 base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+{"ts":"2026-10-06T17:30:40.621Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"4f870eb1-1ef0-4d5c-b551-cf2f0a34d0ca","method":"GET","routePath":"/web-api/iam/me","upstreamPath":"/api/iam/me","upstreamGroup":"topology","statusCode":200,"durationMs":32.26}
+{"ts":"2026-10-06T17:30:40.622Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"38a8035a-5d32-4574-980c-544dd3ed1fa9","method":"GET","routePath":"/web-api/legal/me","upstreamPath":"/api/legal/me","upstreamGroup":"topology","statusCode":200,"durationMs":31.016}
+{"ts":"2026-10-06T17:30:40.624Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"ac328c50-50d1-418a-a73a-d4c65a660a00","method":"GET","routePath":"/web-api/legal/me","upstreamPath":"/api/legal/me","upstreamGroup":"topology","statusCode":200,"durationMs":28.738}
+{"ts":"2026-10-06T17:30:40.676Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"18cae539-f823-4675-849a-b3e6407a9d9a","method":"POST","routePath":"/web-api/legal/accept","upstreamPath":"/api/legal/accept","upstreamGroup":"topology","statusCode":201,"durationMs":41.94}
+{"ts":"2026-10-06T17:30:42.103Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"568815d8-7fc5-482e-bb93-f14799954e02","method":"POST","routePath":"/web-api/forensics/searches","upstreamPath":"/api/forensics/searches","upstreamGroup":"topology","statusCode":400,"durationMs":143.073}
+{"ts":"2026-10-06T17:30:42.797Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"4f6a1c79-4bbf-4579-96c0-cfe4ee536605","method":"POST","routePath":"/web-api/forensics/searches","upstreamPath":"/api/forensics/searches","upstreamGroup":"topology","statusCode":201,"durationMs":487.916}
+{"ts":"2026-10-06T17:30:43.067Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"df118642-170c-49e5-a3c4-12be0e23a1f1","method":"POST","routePath":"/web-api/forensics/searches/22f50051-b31e-49f9-90a1-31a99ab944f1/cancel","upstreamPath":"/api/forensics/searches/22f50051-b31e-49f9-90a1-31a99ab944f1/cancel","upstreamGroup":"topology","statusCode":201,"durationMs":206.874}
+{"ts":"2026-10-06T17:30:43.585Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"08b41cb2-fc0f-444c-8649-b459d1046745","method":"POST","routePath":"/web-api/forensics/searches/22f50051-b31e-49f9-90a1-31a99ab944f1/retry","upstreamPath":"/api/forensics/searches/22f50051-b31e-49f9-90a1-31a99ab944f1/retry","upstreamGroup":"topology","statusCode":201,"durationMs":446.985}
+[auth] keycloak tenant=w06-foreign-26ad8a14 base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=w06-foreign-26ad8a14 base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak

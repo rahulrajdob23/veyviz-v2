@@ -1,0 +1,59 @@
+{
+  "kind": "actual-native-entry-readiness",
+  "at": "2026-10-06T16:04:55.574Z",
+  "device": {
+    "serial": "RZ8RB02EZ6B",
+    "package": "ai.veyviz.mobile.v1",
+    "pid": 31640,
+    "foreground": true,
+    "activity": [
+      "topResumedActivity=ActivityRecord{e9c53e3 u0 ai.veyviz.mobile.v1/.MainActivity} t3856}",
+      "ResumedActivity: ActivityRecord{e9c53e3 u0 ai.veyviz.mobile.v1/.MainActivity} t3856}"
+    ]
+  },
+  "currentUI": {
+    "page": "native account discovery entry",
+    "heading": "Welcome back",
+    "input": "Email or username",
+    "action": "Continue",
+    "authErrorVisible": false,
+    "oauthClientIdRevealed": false,
+    "authenticatedBusinessScreenReached": false,
+    "redactedTree": {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/current-native-entry-20261006-ui-redacted.xml",
+      "sha256": "e27d4c074b69d25eca12e74270025856375dfbe094f662aff81851c43a4662b2"
+    },
+    "screenshot": null,
+    "sensitiveInputValuesRetained": false
+  },
+  "runtime": {
+    "hermes": true,
+    "dev": true,
+    "publicOriginsInActualLoadedBundle": [
+      "https://staging.veyviz.com"
+    ],
+    "actualLoadedBundle": "http://127.0.0.1:8081/index.bundle//&platform=android&dev=true&lazy=true&minify=false&app=ai.veyviz.mobile.v1&modulesOnly=false&runModule=true&excludeSource=true&sourcePaths=url-server&transform.routerRoot=app&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable",
+    "loadedSourceBindingsExact": true,
+    "bindingReceipt": {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/current-native-entry-runtime-binding-20261006.json",
+      "sha256": "8567bbc4a0ab37efa2be232946c4aba1e84c37488cfd6c9c94c07c30c697cfda"
+    },
+    "APIQualification": "Actual loaded bundle exposes only staging.veyviz.com as Veyviz public origin; no auth request or OAuth client selection was performed."
+  },
+  "actions": {
+    "nativeAppLaunches": 1,
+    "notificationShadeCollapsed": 1,
+    "keyguardObservedShowing": false,
+    "keyguardDismissals": 0,
+    "signins": 0,
+    "resets": 0,
+    "grants": 0,
+    "ChromeUsed": false,
+    "stagingChanges": 0,
+    "localOwnerGraphs": 0
+  },
+  "entryObserved": true,
+  "fullWorkflowAccepted": false,
+  "familyAccepted": false,
+  "remaining": "Safe login release and actual authenticated native workflows remain pending."
+}

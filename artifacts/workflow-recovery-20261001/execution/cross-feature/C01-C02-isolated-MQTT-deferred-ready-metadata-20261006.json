@@ -1,0 +1,110 @@
+{
+  "kind": "C01-C02-isolated-MQTT-deferred-ready-metadata",
+  "at": "2026-10-06T16:40:00.795Z",
+  "sourceOnly": true,
+  "runtimeLaunchReady": false,
+  "familyAccepted": false,
+  "helper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-mqtt-20261006.cjs",
+    "sha256": "a9445b7e3e630381bbbb00e01429a16349273ca548049adf9ffc5e01d9d2e95f"
+  },
+  "sourceDelta": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-MQTT-boundary-delta10-20261006.json",
+    "sha256": "16f0e9514987627792ad97b7fb0cac92ded3f96684d1091cc3f91f01055ca292"
+  },
+  "retainedEntryControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-MQTT-isolated-entry-control10-20261006.json",
+    "sha256": "006adf38295240855cf5e973b6926a47a7b55ccafd61e34e3391b011bd584646",
+    "owners": 0,
+    "writes": 0,
+    "auth": 0,
+    "scopedOriginalPins": 101,
+    "historicalControlCustodyOnly": true
+  },
+  "requiredCurrentInputs": {
+    "latestClosedCustody": "Root-qualified P02 actual15 custody once owner data/source/physical closure is accepted; current remains unbound.",
+    "currentCheckpoint": "Latest root-qualified SHA and byte count matching actual DPAPI file and latest custody; never substitute historical C09 checkpoint.",
+    "freshPrefix": "Fresh cross-feature/C01-C02-MQTT-handshake-10 prefix, state must not exist.",
+    "rootLease": "Explicit root release after P02 closes; no current lease inferred."
+  },
+  "command": {
+    "executable": "node",
+    "argv": [
+      "--max-old-space-size=128",
+      "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-mqtt-20261006.cjs",
+      "--isolated-handshake",
+      "--closed-custody",
+      "$latestClosedPath",
+      "--closed-custody-sha",
+      "$latestClosedSHA",
+      "--checkpoint-sha",
+      "$currentCipherSHA",
+      "--checkpoint-bytes",
+      "$currentCipherBytes",
+      "--source-delta-sha",
+      "16f0e9514987627792ad97b7fb0cac92ded3f96684d1091cc3f91f01055ca292",
+      "--prefix",
+      "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-MQTT-handshake-10"
+    ],
+    "entryOnly": "Use the same input arguments with --handshake-entry-only before owners; latest source and custody checks are real.",
+    "requiredEnvironmentNames": [
+      "C01_C02_RUNTIME_LEASE=exclusive",
+      "C01_C02_ROOT_SUPERVISED=admitted",
+      "INTERNAL_SERVICE_TOKEN (inherited private operator value)"
+    ],
+    "nativeCredentialPrerequisites": "Existing retained native worker credentials and registered CA are read by the unchanged source-pinned Applying-human-machine helper; no new user/machine identity provisioned outside its owned cloned registry."
+  },
+  "bounds": {
+    "postImportHostMinimumMiB": 2248,
+    "protocolVersion": 5,
+    "productSubscriptionOwner": "Compiled mqtt-subscription.js BRIDGE_SUBSCRIPTION_OPTIONS and bridgeSubscriptionResult",
+    "requiredSUBACK": "Exact requested topic granted QoS1 plus actual packetreceive suback.",
+    "subscribeDeadlineMs": 20000,
+    "publisherConnectDeadlineMs": 45000,
+    "subscriberConnectDeadlineMs": 20000,
+    "clientCloseDeadlineMs": 5000,
+    "eachInverseDeadlineMs": 30000,
+    "parentMaximumSeconds": 600,
+    "parentSupervisionRequired": true
+  },
+  "durableBeforeEffects": [
+    "Machine clone ID/original whole hash at registered inverse before CREATE DATABASE",
+    "Purposes preimage and exact bridge client inverse before native registry changes",
+    "Exact temp path before mkdir",
+    "Exact run label/container name/image/port before Docker run; returned container ID immediately after",
+    "Wire subscribe/suback diagnostics with synchronous fsync save; native sessions/metrics/logs bounded on failure before cleanup"
+  ],
+  "actualCleanupRequiredPointers": [
+    "$.cleanup[*].pass",
+    "$.resourcesClosed",
+    "$.machine.identityCloneDropped",
+    "$.machine.originalIdentityExact",
+    "$.machine.registeredCertificatesExact",
+    "$.cMachinePurposesRestored",
+    "$.cBridgeCertificateRevoked",
+    "$.cMqtt.closed",
+    "$.checkpointExact",
+    "$.resourceGuard.finished",
+    "Root monitor native exit/remaining-owned-PIDs and fresh physical no-owned-listeners proof"
+  ],
+  "historicalC09Recovery": {
+    "closedCustody": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-closed-failed09-custody-20261006.json",
+      "sha256": "1f68f2156524aad7bd5cda00664b8daee80bd54dbf7116db156d281dc6966cf1"
+    },
+    "actualRecovery": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-exact-owned-cleanup09-actual-1791301069023.json",
+      "sha256": "9b3da92c400a52553f567048e2588cbbb23dea5c33de4fb6fadb148eb1e30dc8"
+    },
+    "physical": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-actual09-physical-closed-readonly-20261006.json",
+      "sha256": "015f4d500357545daa801d220194426808e42a579b7f773b119722e7763288b4"
+    },
+    "originalInterruptedState": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-actual09.state.json",
+      "sha256": "23ee004d6eaae749e8a65a0649ebb50ab831c742f13fa9c99496867648f92735"
+    }
+  },
+  "remainingC09Cause": "Actual missing SUBACK unknown; both native peers were online and v5 matched product. Duplicate TCP127.0.0.1:0 listener startup error is retained but not proven causal. Original unbounded callback caused the600s hang; next actual isolated v5 packet/SUBACK diagnostics must settle the boundary before full C retry.",
+  "fullCBlockedUntil": "Actual isolated registered mTLS/QoS1 handshake passes and all owned native inverses and physical closure are qualified."
+}

@@ -1,0 +1,178 @@
+{
+  "kind": "P02-actual17-partial-cleanup-readonly",
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-17-main.state.json",
+    "sha256": "bae4819940a8ccf0528a698cd7501bc3a9a10a91f556ff27d2c27febfb234b40"
+  },
+  "lease": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready17-20261006.json",
+    "sha256": "70e49cb1bd0f99bc835b2335cd46bd81e8a2c0c68581379d8922def8f2c41c8e"
+  },
+  "originalInverse": {
+    "path": "C:\\secure\\veyviz-P02-native-17-main-graph-inverse-20261006.dpapi",
+    "sha256": "91e5f554e522b81b6f073c8c418911a5d83f48218b5b348d7a68076a5344dd2a",
+    "bytes": 6709734,
+    "currentUserDPAPI": true,
+    "plaintextFiles": 0,
+    "bindingSHA256": "67801b23e01e15054d02235ce5a3f5a7049ff14aeee3443c253bba8d2c054366",
+    "beforeRawSHA256": "1da648c3af17145356807c03ea6ded52da8ef5c5d94d7b1f63ea9fcbf07cd75e",
+    "originalAuthSHA256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "originalSourceSHA256": "fdaa6e1330ef16c4f1646bb14f26685f5b7dbc9b1898a5a5f13127a44c37697b",
+    "packedSHA256": "72d94b83da8a70ba87e67f1820eafd46576f5ffd4e84121431b54f04e0a82ec5",
+    "payloadSHA256": "dbb7488a9323e5f16b62d648c7e5155ff00af3fdd7e353b076373739133c964f",
+    "registeredBeforeNativeEffects": true,
+    "freshProcessDPAPIRoundTripExact": true
+  },
+  "genuineSessionCustody": {
+    "kind": "P02-three-actual-native-human-sessions-current-user21",
+    "path": "C:\\secure\\veyviz-P02-native-17-main-human-sessions-graph-inverse-20261006.dpapi",
+    "sha256": "d143fa7fce492a1276700cef27f828da8934c3ccd23cb100fbc212d20c76339f",
+    "bytes": 14406,
+    "currentUserDPAPI": true,
+    "plaintextFiles": 0,
+    "bindingSHA256": "fc230e1c2220027a1a9f8aab4752e78414006011ba22f7b60763d360e8aab122",
+    "beforeRawSHA256": "26c1a66b596f6fb4186bc9337aa6bdfb18f1434c6ba2028ed132edc51e532b21",
+    "originalAuthSHA256": "a7425a1a52968a46e96e36697ae972648df2927ecbea957410b7f58547916d05",
+    "originalSourceSHA256": "24dd9a0c8e60ea14eecc140f441c390390776a5ecffb66c884573d2ddb832f97",
+    "packedSHA256": "ea2ae0c7042836da64a43bab7f5adb0fd1b0bb4ec4085f9ba45fd0438493b564",
+    "payloadSHA256": "d8f150dbe10fba14ce7ef19261e4610ff653c5fcb68c62451270c06f0a45f903",
+    "registeredBeforeNativeEffects": true,
+    "freshProcessDPAPIRoundTripExact": true,
+    "actualNativeCallbacks": 3,
+    "allOriginalBrowserCookiesAndRedisValuesBound": true,
+    "sessionHandlesAndSecretsPrivate": true,
+    "globalA02CheckpointOverwritten": false,
+    "registeredBeforeBusinessWrites": true,
+    "acceptanceProof": false
+  },
+  "mongo": {
+    "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+    "beforeSHA256": "1da648c3af17145356807c03ea6ded52da8ef5c5d94d7b1f63ea9fcbf07cd75e",
+    "currentSHA256": "17c0c4733076ce0e96d6b6453d56ab9208159aca0110478774f29319e61ee43d",
+    "virtualAfterSHA256": "1da648c3af17145356807c03ea6ded52da8ef5c5d94d7b1f63ea9fcbf07cd75e",
+    "differences": [
+      {
+        "collection": "iam_live_reader_security_outbox",
+        "id": "6ac5303931613c44b5600716",
+        "beforeSHA256": null,
+        "afterSHA256": "9f9299c3d96441b4ad302e22a0f4557fe22da47fdc6da1ebf983806cbfe67647",
+        "sourceQualified": true,
+        "kind": "delete"
+      },
+      {
+        "collection": "iam_live_reader_security_outbox",
+        "id": "6ac5303e31613c44b5600785",
+        "beforeSHA256": null,
+        "afterSHA256": "fd514b1e3eb19c8ac2016306a897d09fd720b3b697a433961ef91b906eb39cfa",
+        "sourceQualified": true,
+        "kind": "delete"
+      },
+      {
+        "collection": "iam_live_reader_security_outbox",
+        "id": "6ac5303f31613c44b56007f2",
+        "beforeSHA256": null,
+        "afterSHA256": "ea0597a6d77cb9414fd169af975f86cc62c6f2a2b12aae3dd8a6f76664c9b65a",
+        "sourceQualified": true,
+        "kind": "delete"
+      },
+      {
+        "collection": "iam_live_reader_security_outbox",
+        "id": "6ac5304431613c44b5600876",
+        "beforeSHA256": null,
+        "afterSHA256": "9df6d565c9a05a2dda69cd031c2e45c40e01ab6251083a30ce3a1e7317235360",
+        "sourceQualified": true,
+        "kind": "delete"
+      },
+      {
+        "collection": "iam_live_reader_security_outbox",
+        "id": "6ac5304531613c44b5600880",
+        "beforeSHA256": null,
+        "afterSHA256": "fe04d22b55d025f78710f524130a82a1645f91f36bfdb62576c090d8ba48e2ca",
+        "sourceQualified": true,
+        "kind": "delete"
+      },
+      {
+        "collection": "iam_live_reader_security_outbox",
+        "id": "6ac5304531613c44b560088a",
+        "beforeSHA256": null,
+        "afterSHA256": "1ff77920a391462d5e586a7f24f0dd1f66c1c41765b4a0d4b386bd86fd3a5017",
+        "sourceQualified": true,
+        "kind": "delete"
+      },
+      {
+        "collection": "legal_documents",
+        "id": "6ac2fbd2dc7de3b2ec05de42",
+        "beforeSHA256": "0a8b133f02826704b94c149fa2220aac656711870f6dcda166ea23646dad4e79",
+        "afterSHA256": "40a286dbebf74d33025f2457336250acbdf1a0957c9abe407fa9f434cbdbb869",
+        "sourceQualified": true,
+        "kind": "replace"
+      },
+      {
+        "collection": "legal_documents",
+        "id": "6ac2fbd2dc7de3b2ec05de43",
+        "beforeSHA256": "4647cb21aea293135261861c363359320b1ce60763b80712c3d48bfa22447f36",
+        "afterSHA256": "b6ac200f56f4a608cb23fa69ae40a09ada1757acd5946fcc7aed33cfd62cd854",
+        "sourceQualified": true,
+        "kind": "replace"
+      },
+      {
+        "collection": "legal_documents",
+        "id": "6ac2fbd2dc7de3b2ec05de44",
+        "beforeSHA256": "76d8154697bb0132742fdba60ac91b5b0a75b6e6b5992a931e1c85b3b8777c0a",
+        "afterSHA256": "b353bf8eddbd6065d9b0428a5f676f64f663ac0537fe9977691831d2dfdf0323",
+        "sourceQualified": true,
+        "kind": "replace"
+      }
+    ],
+    "allDifferencesSourceQualified": true,
+    "retainedFixtureUsedOnlyForExistingPredicateArguments": true
+  },
+  "postgres": {
+    "database": "workflow_analytics_26ad8a1446c443b1aafeb17999870e63",
+    "currentSHA256": "84f9cb0f841e27a035c910afe932831ed712e6d0ed0fe908354b4f001f2f71d9",
+    "recordedBeforeSHA256": "84f9cb0f841e27a035c910afe932831ed712e6d0ed0fe908354b4f001f2f71d9",
+    "fullTablesExact": true,
+    "pendingWrites": 0
+  },
+  "redis": {
+    "originalAuthEmpty": true,
+    "expectedOwnedSessions": 3,
+    "currentOwnedSessions": 0,
+    "ownedAlreadyAbsent": 3,
+    "removalCauseUnproven": true,
+    "foreignOrChangedKeys": 0,
+    "rows": []
+  },
+  "keycloak": {
+    "createdSubjects": [
+      {
+        "key": "p02-native-final-20261006-positive",
+        "realm": "f06-8c48a3cf",
+        "sub": "3d2bfa1c-5a20-417e-9238-64af95b0fbda"
+      },
+      {
+        "key": "p02-native-final-20261006-other-site",
+        "realm": "f06-8c48a3cf",
+        "sub": "2e1fdbf4-020e-4b9e-8ea6-1c8051b5d68e"
+      },
+      {
+        "key": "p02-native-final-20261006-foreign",
+        "realm": "w06-foreign-26ad8a14",
+        "sub": "dcd161d6-e470-4971-ae61-763675b9930f"
+      }
+    ],
+    "actualPresenceNotYetRead": true,
+    "existingNativeDeletionCleanupMayHaveCompleted": true,
+    "historicalRealmRolesUnproven": true
+  },
+  "sourceOriginalSHA256": "fdaa6e1330ef16c4f1646bb14f26685f5b7dbc9b1898a5a5f13127a44c37697b",
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766
+  },
+  "authFlows": 0,
+  "dataWrites": 0,
+  "nativeOwnersStarted": 0,
+  "familyAccepted": false
+}

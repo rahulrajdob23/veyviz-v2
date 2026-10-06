@@ -1,0 +1,17 @@
+{
+  "kind": "actual-staging-native-equivalent-API-login-once",
+  "startedAt": "2026-10-06T16:18:12.860Z",
+  "origin": "https://staging.veyviz.com",
+  "route": "/api/mobile/v1/auth/login",
+  "method": "POST",
+  "tenantId": "gated-community",
+  "maximumAttempts": 1,
+  "requests": 0,
+  "credentialsOrTokensPersisted": false,
+  "phoneSignInRetries": 0,
+  "ChromeUsed": false,
+  "providerCauseProven": false,
+  "completed": false,
+  "error": "native-device-info-read-unavailable",
+  "endedAt": "2026-10-06T16:18:13.099Z"
+}

@@ -56,7 +56,10 @@ function denyOracle(row,spec,sensitive){
  assert(!row.headers.location&&!row.headers['content-range'],'P02_denial_metadata_leak');assert(/application\/problem\+json/i.test(row.headers['content-type']??''),'P02_problem_contract');
  const value=JSON.parse(row.bytes.toString());assert.equal(value.status,spec.expectedDenial);assert.equal(typeof value.type,'string');assert.equal(typeof value.title,'string');
  assert(Object.keys(value).every(key=>['type','title','status','detail','instance','traceId','code'].includes(key)),'P02_denial_contains_records_or_counts');
- for(const token of sensitive){assert(typeof token==='string'&&token.length>=4);assert(!row.bytes.includes(Buffer.from(token)),'P02_private_error_detail_leak');}
+ assert(typeof spec.route==='string'&&spec.route.length>0,'P02_denial_request_route_required');assert.equal(value.instance,'/api/'+spec.route,'P02_denial_instance_must_equal_requested_API_path');
+ // Only the verified caller-supplied request instance is exempt; private values anywhere else still fail.
+ const privateResponse=[...Object.entries(value).filter(([key])=>key!=='instance'),...Object.entries(row.headers)].map(([key,item])=>key+'\n'+(typeof item==='string'?item:JSON.stringify(item))).join('\n');
+ for(const token of sensitive){assert(typeof token==='string'&&token.length>=4);assert(!privateResponse.includes(token),'P02_private_error_detail_leak');}
  return{type:value.type,title:value.title,status:value.status,detail:value.detail??'',code:value.code??null};
 }
 function emptyOracle(row,spec){
@@ -112,12 +115,16 @@ async function coldReadback({connection,forensicsDb,expected,receipt}){
 function selfCheck(){
  assert.throws(()=>admit({}),/P02-retained-attached-continuation/);
  const p=cases({registryId:'camera',ruleId:'rule',visitId:'visit',visitCameraId:'visit-camera',recordingCameraId:'recording-camera',searchId:'search',recordingId:'recording',reportId:'report',alertId:'alert',idempotencyKey:'P02-denied'});assert.equal(p.reads.length,10);assert.equal(p.writes.length,12);assert.equal(p.reads.find(row=>row.id==='visit-list-count').route,'lpr/visit-sessions?cameraId=visit-camera');
- const row={status:404,headers:{'cache-control':'no-store','content-type':'application/problem+json'},bytes:Buffer.from(JSON.stringify({type:'https://httpstatuses.com/404',title:'Not Found',status:404,detail:'media not found'}))};denyOracle(row,{id:'media',expectedDenial:404},['PRIVATE-CUSTOMER-LABEL']);
+ const row={status:404,headers:{'cache-control':'no-store','content-type':'application/problem+json'},bytes:Buffer.from(JSON.stringify({type:'https://httpstatuses.com/404',title:'Not Found',status:404,detail:'media not found',instance:'/api/media/recordings/recording/clip'}))};denyOracle(row,{id:'media',route:'media/recordings/recording/clip',expectedDenial:404},['PRIVATE-CUSTOMER-LABEL']);
  assert.throws(()=>denyOracle({...row,bytes:Buffer.from(JSON.stringify({type:'x',title:'Not Found',status:404,data:[{id:'private'}]}))},{id:'media',expectedDenial:404},[]),/records_or_counts/);
  assert.throws(()=>denyOracle({...row,headers:{...row.headers,'cache-control':'public, max-age=60'}},{id:'media',expectedDenial:404},[]),/cache_policy/);
  assert.throws(()=>positiveOracle({...row,status:403},{id:'visits',kind:'record',recordId:'visit'}),/authorized_route/);
  assert.throws(()=>emptyOracle({status:200,bytes:Buffer.from(JSON.stringify({data:[],meta:{total:1}}))},{id:'visit-list-count',kind:'list'}),/private_list_total_leak/);
- console.log(JSON.stringify({selfCheck:true,routeContracts:22,negativeOracleChecks:4,requests:0,nativeOwnersStarted:0,authenticationFlows:0,dataWrites:0,acceptance:false}));
+ const actualBody={type:'https://httpstatuses.com/403',title:'Forbidden',status:403,detail:'insufficient permission',instance:'/api/topology/cameras/analytics-golden-26ad8a14-camera-one/ai-rule-criteria'},actual={status:403,headers:row.headers,bytes:Buffer.from(JSON.stringify(actualBody))},spec={id:'rules',route:'topology/cameras/analytics-golden-26ad8a14-camera-one/ai-rule-criteria',expectedDenial:403},knownInput='analytics-golden-26ad8a14-camera-one';assert.equal(actual.bytes.length,196);assert.equal(sha(actual.bytes),'ce8528f8260bda81dd3aba82b6287a9d1bde04220282fd584d85c1905f473308');denyOracle(actual,spec,[knownInput]);
+ for(const field of ['type','title','detail','code','traceId'])assert.throws(()=>denyOracle({...actual,bytes:Buffer.from(JSON.stringify({...actualBody,[field]:knownInput}))},spec,[knownInput]),/private_error_detail_leak/);
+ assert.throws(()=>denyOracle({...actual,headers:{...actual.headers,'x-private-label':knownInput}},spec,[knownInput]),/private_error_detail_leak/);
+ for(const instance of [undefined,actualBody.instance+'/unexpected','/api/other-private-record'])assert.throws(()=>denyOracle({...actual,bytes:Buffer.from(JSON.stringify({...actualBody,instance}))},spec,[knownInput]),/instance_must_equal_requested_API_path/);
+ console.log(JSON.stringify({selfCheck:true,routeContracts:22,negativeOracleChecks:4,instancePrivacyChecks:10,actualFailedResponseByteExact:true,verifiedCallerInstanceOnlyExcluded:true,allOtherFieldsAndHeadersChecked:true,requests:0,nativeOwnersStarted:0,authenticationFlows:0,dataWrites:0,acceptance:false}));
 }
 module.exports={admit,cases,snapshot,denyOracle,emptyOracle,positiveOracle,request,verifyHuman,runAttached,coldReadback,readSpec,auditSnapshot,auditOracle};
 if(require.main===module)selfCheck();

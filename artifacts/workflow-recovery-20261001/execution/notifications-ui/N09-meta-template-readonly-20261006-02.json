@@ -1,0 +1,16 @@
+{
+  "kind": "N09-Meta-template-readonly-diagnostic02",
+  "at": "2026-10-06T18:02:25.968Z",
+  "providerSends": 0,
+  "requests": [
+    {
+      "stage": "assigned-WABA-phone-binding",
+      "status": 400,
+      "contentType": "application/json; charset=UTF-8",
+      "bytes": 117,
+      "sha256": "197550e88b092a3d1d22fb52d5253f8582629a91063ddb438c80039608d90e87",
+      "errorCode": 200
+    }
+  ],
+  "completed": false
+}

@@ -1,0 +1,889 @@
+{
+  "kind": "saved-baseline-conditional-render-review",
+  "inputs": {
+    "values": {
+      "path": "C:/secure/acceptance-staging-values-20261006T160718776Z.json",
+      "sha256": "5a3a63328980393697ed9f87a95157b063d6571aebe43703e4e50a5949e833db"
+    },
+    "manifest": {
+      "path": "C:/secure/acceptance-staging-manifest-20261006T160718776Z.yaml",
+      "sha256": "6c74999e95e1548a7885e211d4d3f73de98fa051b5a370873712c02186cd2164"
+    },
+    "build": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\cloudbuild-first-party.json",
+      "sha256": "978cec43cd0414104d7aa712cb1fbdda0bee66cf7e4d635fc9da9471d688431b"
+    }
+  },
+  "selectedKeys": [
+    "iam-service",
+    "tenancy-service",
+    "api-gateway"
+  ],
+  "changes": [
+    {
+      "resource": "NetworkPolicy/veyviz-staging/iam-service-boundary",
+      "newResource": false
+    },
+    {
+      "resource": "NetworkPolicy/veyviz-staging/forensics-dependency-facade-boundary",
+      "newResource": false
+    },
+    {
+      "resource": "NetworkPolicy/veyviz-staging/forensics-ingress-boundary",
+      "newResource": false
+    },
+    {
+      "resource": "NetworkPolicy/veyviz-staging/taxonomy-topology-to-alerts",
+      "newResource": true
+    },
+    {
+      "resource": "Secret/veyviz-staging/internal-http-pki",
+      "newResource": false
+    },
+    {
+      "resource": "ConfigMap/veyviz-staging/api-gateway-alerts-config",
+      "newResource": false,
+      "changedDataKeys": [
+        "DASHBOARD_STATS_STREAM_ENABLED"
+      ]
+    },
+    {
+      "resource": "ConfigMap/veyviz-staging/api-gateway-core-config",
+      "newResource": false,
+      "changedDataKeys": [
+        "DASHBOARD_STATS_STREAM_ENABLED"
+      ]
+    },
+    {
+      "resource": "ConfigMap/veyviz-staging/device-identity-config",
+      "newResource": false,
+      "changedDataKeys": [
+        "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE",
+        "FORENSICS_SERVICE_HOST",
+        "FORENSICS_SERVICE_PORT",
+        "FORENSICS_SERVICE_TLS_ENABLED"
+      ]
+    },
+    {
+      "resource": "ConfigMap/veyviz-staging/forensics-service-config",
+      "newResource": false,
+      "changedDataKeys": [
+        "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE",
+        "FORENSICS_AI_INBOX_ENABLED"
+      ]
+    },
+    {
+      "resource": "ConfigMap/veyviz-staging/topology-service-config",
+      "newResource": false,
+      "changedDataKeys": [
+        "ALERTS_SERVICE_HOST",
+        "ALERTS_SERVICE_PORT"
+      ]
+    },
+    {
+      "resource": "Service/veyviz-staging/machine-ingress-public",
+      "newResource": false
+    },
+    {
+      "resource": "Service/veyviz-staging/runtime-config-controller",
+      "newResource": false
+    },
+    {
+      "resource": "Service/veyviz-staging/runtime-config-controller",
+      "newResource": true
+    },
+    {
+      "resource": "Deployment/veyviz-staging/iam-service",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "containers"
+      ],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/redis-publisher-lifecycle-service",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/forensics-dependency-facade",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "containers"
+      ],
+      "changedAnnotations": []
+    },
+    {
+      "resource": "Deployment/veyviz-staging/legal-service",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/lpr-service",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/policy-audit-service",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/redis-publisher-bridge",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/alerts-service",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/analytics-service",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/api-gateway-alerts",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "containers"
+      ],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/api-gateway-core",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "containers"
+      ],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/device-identity-service",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders",
+        "checksum.veyviz.com/configmap-device-identity-config",
+        "checksum.veyviz.com/secretproviderclass-device-identity-service-secret-62b51f187ba7"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/forensics-service",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders",
+        "checksum.veyviz.com/configmap-forensics-service-config",
+        "checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/integration-dispatcher",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/keycloak",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/live-transcoder",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/mediamtx",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/mobile-experience-service",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/mqtt-bridge",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/operations-ledger-service",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/recordings-service",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/reports-service",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/signaling",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/tenancy-service",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "containers"
+      ],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/topology-service",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/turn",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/watchlist-service",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "Deployment/veyviz-staging/web",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "StatefulSet/veyviz-staging/redis-core",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "StatefulSet/veyviz-staging/redis-publisher-gateway",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "StatefulSet/veyviz-staging/vernemq",
+      "newResource": false,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [],
+      "changedAnnotations": [
+        "checksum.veyviz.com/runtime-placeholders"
+      ]
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/forensics-dependency-facade-secrets-owner-v2",
+      "newResource": false
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/device-identity-service-secret-manager-owner-v2",
+      "newResource": false
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/forensics-service-secret-manager-placeholder",
+      "newResource": false
+    },
+    {
+      "resource": "NetworkPolicy/veyviz-staging/mongodb-index-migrations-ingress",
+      "newResource": true,
+      "hook": "pre-upgrade"
+    },
+    {
+      "resource": "ServiceAccount/veyviz-staging/device-identity-migration",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "ServiceAccount/veyviz-staging/secret-materializer-keycloak",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "ServiceAccount/veyviz-staging/secret-materializer-integrations",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "ServiceAccount/veyviz-staging/secret-materializer-web",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "ServiceAccount/veyviz-staging/secret-materializer-live-video",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "ServiceAccount/veyviz-staging/secret-materializer-tenancy-assertion",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "ServiceAccount/veyviz-staging/secret-materializer-forensics",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Role/veyviz-staging/veyviz-staging-veyviz-hub-mat-kc-rtsec",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Role/veyviz-staging/veyviz-staging-veyviz-hub-mat-int-rtsec",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Role/veyviz-staging/veyviz-staging-veyviz-hub-mat-web-rtsec",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Role/veyviz-staging/veyviz-staging-veyviz-hub-mat-live-rtsec",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Role/veyviz-staging/veyviz-staging-veyviz-hub-mat-ten-op-rtsec",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Role/veyviz-staging/veyviz-staging-veyviz-hub-mat-for-rtsec",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "RoleBinding/veyviz-staging/veyviz-staging-veyviz-hub-mat-kc-rtsec",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "RoleBinding/veyviz-staging/veyviz-staging-veyviz-hub-mat-int-rtsec",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "RoleBinding/veyviz-staging/veyviz-staging-veyviz-hub-mat-web-rtsec",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "RoleBinding/veyviz-staging/veyviz-staging-veyviz-hub-mat-live-rtsec",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "RoleBinding/veyviz-staging/veyviz-staging-veyviz-hub-mat-ten-op-rtsec",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "RoleBinding/veyviz-staging/veyviz-staging-veyviz-hub-mat-for-rtsec",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/device-identity-authority-migration",
+      "newResource": true,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "automountServiceAccountToken",
+        "restartPolicy",
+        "serviceAccountName",
+        "securityContext",
+        "containers",
+        "volumes"
+      ],
+      "changedAnnotations": [],
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/veyviz-staging-veyviz-hub-mat-kc-rtsec",
+      "newResource": true,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "restartPolicy",
+        "serviceAccountName",
+        "securityContext",
+        "initContainers",
+        "containers",
+        "volumes"
+      ],
+      "changedAnnotations": [],
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/veyviz-staging-veyviz-hub-mat-int-rtsec",
+      "newResource": true,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "restartPolicy",
+        "serviceAccountName",
+        "securityContext",
+        "initContainers",
+        "containers",
+        "volumes"
+      ],
+      "changedAnnotations": [],
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/veyviz-staging-veyviz-hub-mat-web-rtsec",
+      "newResource": true,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "restartPolicy",
+        "serviceAccountName",
+        "securityContext",
+        "initContainers",
+        "containers",
+        "volumes"
+      ],
+      "changedAnnotations": [],
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/veyviz-staging-veyviz-hub-mat-live-rtsec",
+      "newResource": true,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "restartPolicy",
+        "serviceAccountName",
+        "securityContext",
+        "initContainers",
+        "containers",
+        "volumes"
+      ],
+      "changedAnnotations": [],
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/veyviz-staging-veyviz-hub-mat-ten-op-rtsec",
+      "newResource": true,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "restartPolicy",
+        "serviceAccountName",
+        "securityContext",
+        "initContainers",
+        "containers",
+        "volumes"
+      ],
+      "changedAnnotations": [],
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/veyviz-staging-veyviz-hub-mat-for-rtsec",
+      "newResource": true,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "restartPolicy",
+        "serviceAccountName",
+        "securityContext",
+        "initContainers",
+        "containers",
+        "volumes"
+      ],
+      "changedAnnotations": [],
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/mongodb-authority-proof",
+      "newResource": true,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "serviceAccountName",
+        "automountServiceAccountToken",
+        "restartPolicy",
+        "securityContext",
+        "containers",
+        "volumes"
+      ],
+      "changedAnnotations": [],
+      "hook": "post-install,post-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/mongodb-index-migrations",
+      "newResource": true,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "restartPolicy",
+        "serviceAccountName",
+        "securityContext",
+        "containers",
+        "volumes"
+      ],
+      "changedAnnotations": [],
+      "hook": "pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/mongodb-auth-init",
+      "newResource": true,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "restartPolicy",
+        "serviceAccountName",
+        "securityContext",
+        "containers",
+        "volumes"
+      ],
+      "changedAnnotations": [],
+      "hook": "post-install,post-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/mongodb-user-reconcile",
+      "newResource": true,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "restartPolicy",
+        "serviceAccountName",
+        "securityContext",
+        "containers",
+        "volumes"
+      ],
+      "changedAnnotations": [],
+      "hook": "post-install,post-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/forensics-migrate",
+      "newResource": true,
+      "podTemplateChanged": true,
+      "changedPodSpecKeys": [
+        "automountServiceAccountToken",
+        "containers",
+        "restartPolicy",
+        "securityContext",
+        "serviceAccountName",
+        "volumes"
+      ],
+      "changedAnnotations": [
+        "veyviz.io/gitops-entrypoint",
+        "veyviz.io/scaffold",
+        "veyviz.io/source-doc",
+        "checksum.veyviz.com/runtime-placeholders",
+        "checksum.veyviz.com/tenant-catalog",
+        "checksum.veyviz.com/configmap-forensics-service-config",
+        "checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41"
+      ],
+      "hook": "post-install,post-upgrade"
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/device-identity-migration-secret-manager",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/keycloak-runtime-secret-materializer",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/integration-dispatcher-runtime-secret-materializer",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/web-runtime-secret-materializer",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/live-video-runtime-secret-materializer",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/tenancy-operator-assertion-runtime-secret-materializer",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/forensics-runtime-secret-materializer",
+      "newResource": true,
+      "hook": "pre-install,pre-upgrade"
+    }
+  ],
+  "removed": [
+    "ServiceAccount/veyviz-staging/keycloak-bootstrap-sparemate",
+    "ConfigMap/veyviz-staging/keycloak-prod-bootstrap-script",
+    "SecretProviderClass/veyviz-staging/keycloak-bootstrap-sparemate-credentials"
+  ],
+  "hooks": [
+    {
+      "resource": "NetworkPolicy/veyviz-staging/mongodb-index-migrations-ingress",
+      "hook": "pre-upgrade"
+    },
+    {
+      "resource": "ServiceAccount/veyviz-staging/device-identity-migration",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "ServiceAccount/veyviz-staging/secret-materializer-keycloak",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "ServiceAccount/veyviz-staging/secret-materializer-integrations",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "ServiceAccount/veyviz-staging/secret-materializer-web",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "ServiceAccount/veyviz-staging/secret-materializer-live-video",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "ServiceAccount/veyviz-staging/secret-materializer-tenancy-assertion",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "ServiceAccount/veyviz-staging/secret-materializer-forensics",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Role/veyviz-staging/veyviz-staging-veyviz-hub-mat-kc-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Role/veyviz-staging/veyviz-staging-veyviz-hub-mat-int-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Role/veyviz-staging/veyviz-staging-veyviz-hub-mat-web-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Role/veyviz-staging/veyviz-staging-veyviz-hub-mat-live-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Role/veyviz-staging/veyviz-staging-veyviz-hub-mat-ten-op-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Role/veyviz-staging/veyviz-staging-veyviz-hub-mat-for-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "RoleBinding/veyviz-staging/veyviz-staging-veyviz-hub-mat-kc-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "RoleBinding/veyviz-staging/veyviz-staging-veyviz-hub-mat-int-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "RoleBinding/veyviz-staging/veyviz-staging-veyviz-hub-mat-web-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "RoleBinding/veyviz-staging/veyviz-staging-veyviz-hub-mat-live-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "RoleBinding/veyviz-staging/veyviz-staging-veyviz-hub-mat-ten-op-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "RoleBinding/veyviz-staging/veyviz-staging-veyviz-hub-mat-for-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/device-identity-authority-migration",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/veyviz-staging-veyviz-hub-mat-kc-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/veyviz-staging-veyviz-hub-mat-int-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/veyviz-staging-veyviz-hub-mat-web-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/veyviz-staging-veyviz-hub-mat-live-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/veyviz-staging-veyviz-hub-mat-ten-op-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/veyviz-staging-veyviz-hub-mat-for-rtsec",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/mongodb-authority-proof",
+      "hook": "post-install,post-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/mongodb-index-migrations",
+      "hook": "pre-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/mongodb-auth-init",
+      "hook": "post-install,post-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/mongodb-user-reconcile",
+      "hook": "post-install,post-upgrade"
+    },
+    {
+      "resource": "Job/veyviz-staging/forensics-migrate",
+      "hook": "post-install,post-upgrade"
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/device-identity-migration-secret-manager",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/keycloak-runtime-secret-materializer",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/integration-dispatcher-runtime-secret-materializer",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/web-runtime-secret-materializer",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/live-video-runtime-secret-materializer",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/tenancy-operator-assertion-runtime-secret-materializer",
+      "hook": "pre-install,pre-upgrade"
+    },
+    {
+      "resource": "SecretProviderClass/veyviz-staging/forensics-runtime-secret-materializer",
+      "hook": "pre-install,pre-upgrade"
+    }
+  ],
+  "limitations": [
+    "Not canonical final-stack proof: generated Terraform runtime overlay absent",
+    "No verified actor: tenant reconciliation not enabled in this render",
+    "Tailscale baseline absent",
+    "Historical saved baseline, not fresh live admission"
+  ],
+  "secretsWritten": false
+}

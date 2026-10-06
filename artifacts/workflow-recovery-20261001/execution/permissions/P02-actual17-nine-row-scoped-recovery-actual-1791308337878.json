@@ -1,0 +1,41 @@
+{
+  "kind": "P02-actual17-nine-row-scoped-recovery-actual",
+  "completed": true,
+  "packet": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual17-nine-row-scoped-recovery-DRAFT-20261006.json",
+    "sha256": "3a8fa5154f64a205aa014e88df2dc6f758e6dacfbe12cb9baed6ad7a181e75f8"
+  },
+  "results": {
+    "keycloak": {
+      "exactNativeSubjectsAlreadyAbsent": 3,
+      "userWrites": 0,
+      "realmRoleWrites": 0,
+      "historicalRealmRolePreimageUnproven": true
+    },
+    "mongo": {
+      "deleted": 6,
+      "replaced": 3,
+      "atomic": true,
+      "fullCurrentDocumentCAS": true,
+      "wholeTypedBeforeExact": true
+    },
+    "postgres": {
+      "wholeRecordedBeforeExact": true,
+      "writes": 0
+    },
+    "redis": {
+      "originalEmptyNamespaceExact": true,
+      "ownedAlreadyAbsent": 3,
+      "removalCauseUnproven": true,
+      "writes": 0
+    },
+    "containerReturnedToPriorStoppedState": true
+  },
+  "originalInterrupted17Preserved": true,
+  "crossStoreAtomicity": false,
+  "originalSourceWholeExact": true,
+  "currentCheckpointUnchanged": true,
+  "authFlows": 0,
+  "newIdentities": 0,
+  "familyAccepted": false
+}

@@ -1,0 +1,2748 @@
+{
+  "kind": "exact-deployed-chart-reproduction",
+  "release": {},
+  "input": {
+    "path": "C:/secure/acceptance-helm-release-139-20261006.json",
+    "sha256": "cd5381f059f0bacd998dc1a2281fafdc8b48d2d1c4d11cf8a112064cc62e7181"
+  },
+  "chart": "C:/secure/acceptance-deployed-chart-v139-exact-20261006",
+  "normal": {
+    "changes": [
+      {
+        "resource": "Namespace//veyviz-prod",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//forensics-dependency-facade-boundary",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//alerts-ingress-boundary",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//analytics-ingress-boundary",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//clamav-upload-scan-ingress-boundary",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//external-ingest-machine-ingress-boundary",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//forensics-cloudsql-egress-placeholder",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//forensics-ingress-boundary",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//forensics-migrate-cloudsql-egress",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//forensics-owner-dependencies-egress",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//integrations-dispatcher-egress-boundary",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//live-video-egress-boundary",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//live-video-mediamtx-ingress",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//live-video-private-first-boundary",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//live-video-turn-edge-public-relay-egress",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//live-video-turn-ingress",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//live-video-vernemq-ingress",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//platform-core-ingress-boundary",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//platform-core-keycloak-token-ingress-from-mqtt-bridge",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//recordings-ingress-boundary",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//reports-ingress-boundary",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//runtime-config-controller-ingress",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//signaling-ai-revocation-gateway-ingress",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//signaling-sd-demand-egress",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "NetworkPolicy//watchlist-ingress-boundary",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//forensics-dependency-facade",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//lpr-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//alerts-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//analytics-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//api-gateway-alerts",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//api-gateway-core",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//device-identity-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//forensics-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//integration-dispatcher",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//keycloak",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//live-transcoder",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//mediamtx",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//mobile-experience-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//mqtt-bridge",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//operations-ledger-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//recordings-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//reports-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//runtime-config-controller",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//signaling",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//topology-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//turn",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//vernemq",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//watchlist-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ServiceAccount//web",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Secret//internal-http-pki",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "type",
+          "data"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ConfigMap//analytics-exact-crossing-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "data"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "config.json"
+        ]
+      },
+      {
+        "resource": "ConfigMap//keycloak-prod-bootstrap-script",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "data"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "prod-keycloak-bootstrap.mjs"
+        ]
+      },
+      {
+        "resource": "ConfigMap//lpr-service-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "data"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "HOST",
+          "PORT",
+          "LPR_HOST",
+          "LPR_PORT",
+          "LPR_DATABASE_ISOLATION_MODE",
+          "LPR_DATABASE_CLUSTER_REF",
+          "LPR_MONGO_DB",
+          "PHASE12K_PROOF_TENANT_ID",
+          "LPR_SYNTHETIC_DISPATCHER_PROOF_ENABLED",
+          "LPR_SYNTHETIC_READ_MODEL_REBUILD_PROOF_ENABLED",
+          "LPR_WORKFLOW_DISPATCHER_PROOF_ENABLED",
+          "LPR_WORKFLOW_REPLAY_FAILED_PROOF_ENABLED",
+          "LPR_READ_MODEL_REBUILD_PROOF_ENABLED",
+          "OPERATIONS_LEDGER_SERVICE_HOST",
+          "OPERATIONS_LEDGER_SERVICE_PORT",
+          "OPERATIONS_LEDGER_SERVICE_TLS_ENABLED",
+          "INTERNAL_SERVICE_CA_CERT_FILE"
+        ]
+      },
+      {
+        "resource": "ConfigMap//alerts-service-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "AISENSY_API_BASE_URL",
+          "AISENSY_CRITICAL_ALERT_CAMPAIGN",
+          "AISENSY_DEFAULT_ALERT_CAMPAIGN",
+          "AISENSY_DRY_RUN",
+          "AISENSY_HIGH_ALERT_CAMPAIGN",
+          "AISENSY_REQUEST_TIMEOUT_MS",
+          "AISENSY_SEND_MEDIA_ENABLED",
+          "AISENSY_SNAPSHOT_ALERT_CAMPAIGN",
+          "AISENSY_SOURCE",
+          "ALERTS_DELIVERY_CALLBACK_V1_ENABLED",
+          "ALERTS_DELIVERY_CALLBACK_V1_KEY_ID",
+          "ALERTS_DELIVERY_CALLBACK_V1_MAX_SKEW_SECONDS",
+          "ALERTS_EMAIL_ENABLED",
+          "ALERTS_EVENT_CHANNEL",
+          "ALERTS_HOST",
+          "ALERTS_METADATA_AUTHORITY",
+          "ALERTS_MONGO_DB",
+          "ALERTS_NOTIFICATION_NO_SEND_ENABLED",
+          "ALERTS_NOTIFICATION_PROVIDER_MODE",
+          "ALERTS_OBJECT_PAYLOAD_AUTHORITY",
+          "ALERTS_PORT",
+          "ALERTS_SERVICE_TLS_ENABLED",
+          "ALERTS_TIMEZONE",
+          "ALERTS_TWILIO_ENABLED",
+          "ALERTS_WHATSAPP_PROVIDER",
+          "ATTACH_IMAGE",
+          "CONFIG_PROFILE",
+          "GCS_ALERTS_BUCKET",
+          "GCS_ALERTS_PREFIX",
+          "GCS_PROJECT_ID",
+          "GCS_PUBLIC_BASE_URL",
+          "GCS_PUBLIC_READ",
+          "GCS_SIGNED_URL_TTL_SEC",
+          "INTERNAL_SERVICE_TLS_ENABLED",
+          "META_WEBHOOK_ENABLED",
+          "MOBILE_PUSH_ENABLED",
+          "MONGO_ENDPOINT_REF",
+          "MONGO_HOST",
+          "MONGO_PORT",
+          "MONGO_TLS_MODE",
+          "NOTIFICATION_DELIVERY_RETENTION_DAYS",
+          "PHASE1_DURABLE_AUTHORITY",
+          "REDIS_DURABLE_AUTHORITY",
+          "REDIS_ENDPOINT_REF",
+          "REDIS_HOST",
+          "REDIS_PORT",
+          "REDIS_RETENTION_MODEL",
+          "REDIS_ROLE",
+          "REDIS_TLS_MODE",
+          "SECRET_MOUNT_PATH",
+          "SECRETS_DELIVERY_MODE",
+          "SIGNED_URL_TTL_SECONDS",
+          "SMTP_FROM",
+          "SMTP_HOST",
+          "SMTP_PORT",
+          "SMTP_SECURE",
+          "SMTP_USER",
+          "TOPOLOGY_SERVICE_ENDPOINT_REF",
+          "TOPOLOGY_SERVICE_HOST",
+          "TOPOLOGY_SERVICE_PORT",
+          "TWILIO_ACCOUNT_SID",
+          "TWILIO_WHATSAPP_FROM",
+          "WATCHLIST_SERVICE_HOST",
+          "WATCHLIST_SERVICE_PORT",
+          "WATCHLIST_SERVICE_TLS_ENABLED",
+          "WORKLOAD_IDENTITY_REQUIRED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//analytics-service-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "ALERTS_SERVICE_ENDPOINT_REF",
+          "ALERTS_SERVICE_HOST",
+          "ALERTS_SERVICE_PORT",
+          "ALERTS_SERVICE_TLS_ENABLED",
+          "ANALYTICS_HOST",
+          "ANALYTICS_METADATA_AUTHORITY",
+          "ANALYTICS_MONGO_DB",
+          "ANALYTICS_PORT",
+          "ANALYTICS_SERVICE_TLS_ENABLED",
+          "ANALYTICS_STREAM_KEY",
+          "CAMERA_ONLINE_THRESHOLD_MS",
+          "CONFIG_PROFILE",
+          "DASHBOARD_STATS_STREAM_ENABLED",
+          "FOOTFALL_STREAM_KEY",
+          "INTERNAL_SERVICE_CA_CERT_FILE",
+          "INTERNAL_SERVICE_CERT_DIR",
+          "INTERNAL_SERVICE_TLS_ENABLED",
+          "LEGACY_MEASUREMENT_ADAPTERS_ENABLED",
+          "LNPR_CANONICAL_INGEST_SURFACE",
+          "LNPR_COMPATIBILITY_MODE",
+          "LNPR_EVENT_AUTHORITY",
+          "LNPR_REDIS_COMPATIBILITY_APPROVED",
+          "LNPR_REDIS_DURABLE_AUTHORITY",
+          "LNPR_STREAM_KEY",
+          "LNPR_STREAM_MAXLEN",
+          "LPR_OPERATIONS_LEDGER_ENABLED",
+          "LPR_POLICY_AUTHORITY",
+          "LPR_SERVICE_AUTHORITY_ENABLED",
+          "LPR_SERVICE_AUTHORITY_FALLBACK_TO_ANALYTICS",
+          "LPR_SERVICE_HOST",
+          "LPR_SERVICE_PORT",
+          "LPR_SERVICE_TLS_ENABLED",
+          "LPR_VISIT_SESSION_AUTHORITY",
+          "MEASUREMENT_V2_INGEST_ENABLED",
+          "MEASUREMENT_V2_RULE_ENGINE_MODE",
+          "MEASUREMENT_V2_TENANT_ALLOWLIST",
+          "MONGO_ENDPOINT_REF",
+          "MONGO_HOST",
+          "MONGO_PORT",
+          "MONGO_TLS_MODE",
+          "OPERATIONS_LEDGER_BOOTSTRAP_ENABLED",
+          "OPERATIONS_LEDGER_ENABLED",
+          "OPERATIONS_LEDGER_ENABLED_SITE_IDS",
+          "OPERATIONS_LEDGER_IDENTITY_ENABLED",
+          "OPERATIONS_LEDGER_REPORTS_ENABLED",
+          "OPERATIONS_LEDGER_RULE_PACKS",
+          "OPERATIONS_LEDGER_SERVICE_ENDPOINT_REF",
+          "OPERATIONS_LEDGER_SERVICE_HOST",
+          "OPERATIONS_LEDGER_SERVICE_PORT",
+          "OPERATIONS_LEDGER_SERVICE_TLS_ENABLED",
+          "OPERATIONS_LEDGER_TENANT_CONFIG_JSON",
+          "OPERATIONS_LEDGER_TENANT_ID",
+          "OPERATIONS_LEDGER_TENANT_IDS",
+          "OPERATIONS_LEDGER_UPDATED_BY",
+          "PERIMETER_STREAM_KEY",
+          "PHASE1_DURABLE_AUTHORITY",
+          "REDIS_DURABLE_AUTHORITY",
+          "REDIS_ENDPOINT_REF",
+          "REDIS_HOST",
+          "REDIS_PORT",
+          "REDIS_ROLE",
+          "REDIS_STREAM_LOSS_BEHAVIOR",
+          "REDIS_STREAM_MAXLEN",
+          "REDIS_STREAM_RETENTION_MODEL",
+          "REDIS_STREAM_TRIM_EVERY",
+          "REDIS_TLS_MODE",
+          "SECRET_MOUNT_PATH",
+          "SECRETS_DELIVERY_MODE",
+          "TENANT_WORKSPACE_CATALOG_JSON",
+          "TOPOLOGY_SERVICE_ENDPOINT_REF",
+          "TOPOLOGY_SERVICE_HOST",
+          "TOPOLOGY_SERVICE_PORT",
+          "TOPOLOGY_SERVICE_TLS_ENABLED",
+          "WORKLOAD_IDENTITY_REQUIRED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//api-gateway-alerts-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "ALERT_TYPES_BROWSER_ROUTE_PREFIXES",
+          "ALERTS_BROWSER_ROUTE_PREFIXES",
+          "ALERTS_MACHINE_INGEST_ROUTE_PREFIXES",
+          "ALERTS_SERVICE_ENDPOINT_REF",
+          "ALERTS_SERVICE_HOST",
+          "ALERTS_SERVICE_PORT",
+          "ALERTS_SERVICE_TLS_ENABLED",
+          "ANALYTICS_SERVICE_HOST",
+          "ANALYTICS_SERVICE_PORT",
+          "ANALYTICS_SERVICE_TLS_ENABLED",
+          "API_BODY_LIMIT",
+          "API_GATEWAY_ROUTE_GROUPS",
+          "API_HOST",
+          "API_PORT",
+          "CONFIG_PROFILE",
+          "CORS_ALLOWED_ORIGINS",
+          "DASHBOARD_STATS_TRIAL_SCOPE",
+          "ENABLE_GATEWAY_ALERTS_WS",
+          "FORENSICS_SERVICE_HOST",
+          "FORENSICS_SERVICE_PORT",
+          "FORENSICS_SERVICE_TLS_ENABLED",
+          "GATEWAY_INSTANCE_ID",
+          "GCS_ALERTS_BUCKET",
+          "GCS_PROJECT_ID",
+          "GCS_PUBLIC_BASE_URL",
+          "GCS_PUBLIC_READ",
+          "GCS_RECORDINGS_BUCKET",
+          "GCS_SIGNED_URL_TTL_SEC",
+          "INGEST_API_BASE",
+          "KEYCLOAK_ALLOWED_TENANTS",
+          "KEYCLOAK_BASE_URL",
+          "KEYCLOAK_CLIENT_ID_API",
+          "KEYCLOAK_ISSUER",
+          "KEYCLOAK_JWKS_URL",
+          "KEYCLOAK_REALM",
+          "LEGAL_SERVICE_HOST",
+          "LEGAL_SERVICE_PORT",
+          "LEGAL_SERVICE_TLS_ENABLED",
+          "LPR_SERVICE_AUTHORITY_ENABLED",
+          "LPR_SERVICE_AUTHORITY_FALLBACK_TO_ANALYTICS",
+          "LPR_SERVICE_HOST",
+          "LPR_SERVICE_PORT",
+          "LPR_SERVICE_TLS_ENABLED",
+          "MACHINE_INGEST_AUTH_SURFACE",
+          "MEDIA_MTX_CONTROL_API_BASE",
+          "MEDIA_MTX_STATIC_VIEWER_CREDENTIALS_ENABLED",
+          "MEDIA_MTX_VIEWER_USERNAME",
+          "PHASE1_DURABLE_AUTHORITY",
+          "PUBLIC_MTLS_MACHINE_INGRESS_ALLOWED",
+          "RECORDINGS_SERVICE_HOST",
+          "RECORDINGS_SERVICE_PORT",
+          "RECORDINGS_SERVICE_TLS_ENABLED",
+          "REDIS_DURABLE_AUTHORITY",
+          "REPORTS_SERVICE_HOST",
+          "REPORTS_SERVICE_PORT",
+          "REPORTS_SERVICE_TLS_ENABLED",
+          "SECRET_MOUNT_PATH",
+          "SECRETS_DELIVERY_MODE",
+          "TOPOLOGY_SERVICE_ENDPOINT_REF",
+          "TOPOLOGY_SERVICE_HOST",
+          "TOPOLOGY_SERVICE_PORT",
+          "VV_TENANT_MENU_CONFIG_JSON",
+          "WATCHLIST_SERVICE_HOST",
+          "WATCHLIST_SERVICE_PORT",
+          "WATCHLIST_SERVICE_TLS_ENABLED",
+          "WORKLOAD_IDENTITY_REQUIRED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//api-gateway-core-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "ALERTS_EVENT_CHANNEL",
+          "ALERTS_SERVICE_HOST",
+          "ALERTS_SERVICE_PORT",
+          "ALERTS_SERVICE_TLS_ENABLED",
+          "ALERTS_WS_PATH",
+          "ANALYTICS_SERVICE_HOST",
+          "ANALYTICS_SERVICE_PORT",
+          "ANALYTICS_SERVICE_TLS_ENABLED",
+          "API_GATEWAY_ROUTE_GROUPS",
+          "API_HOST",
+          "API_PORT",
+          "API_RATE_LIMIT_ENABLED",
+          "API_RATE_LIMIT_LIMIT",
+          "API_RATE_LIMIT_TTL_MS",
+          "CONFIG_PROFILE",
+          "CONNECTOR_API_BASE",
+          "CONNECTOR_BOOTSTRAP_BASE",
+          "CONNECTOR_MQTT_PUBLIC_URL",
+          "CORS_ALLOWED_ORIGINS",
+          "DASHBOARD_STATS_TRIAL_SCOPE",
+          "DEVICE_BOOTSTRAP_CERT_ENDPOINT",
+          "DEVICE_MTLS_ENFORCE",
+          "DEVICE_MTLS_REQUIRE_PERMISSION",
+          "ENABLE_GATEWAY_ALERTS_WS",
+          "FORENSICS_SERVICE_HOST",
+          "FORENSICS_SERVICE_JWT_AUDIENCE",
+          "FORENSICS_SERVICE_JWT_ISSUER",
+          "FORENSICS_SERVICE_JWT_SUBJECT",
+          "FORENSICS_SERVICE_JWT_TTL_SEC",
+          "FORENSICS_SERVICE_PORT",
+          "FORENSICS_SERVICE_TLS_ENABLED",
+          "GATEWAY_INSTANCE_ID",
+          "GCS_ALERTS_BUCKET",
+          "GCS_PROJECT_ID",
+          "GCS_PUBLIC_BASE_URL",
+          "GCS_PUBLIC_READ",
+          "GCS_RECORDINGS_BUCKET",
+          "GCS_SIGNED_URL_TTL_SEC",
+          "IAM_ADMIN_PERMISSION_BYPASS",
+          "IAM_ALLOW_ADMIN_IAM_BOOTSTRAP",
+          "IAM_ALLOW_LEGACY_PERMISSION_KEYS",
+          "IAM_CATALOG_GOVERNANCE_TENANT",
+          "IAM_CATALOG_MUTATION_ENABLED",
+          "IAM_KEYCLOAK_RETRIES",
+          "IAM_KEYCLOAK_TIMEOUT_MS",
+          "IAM_SERVICE_HOST",
+          "IAM_SERVICE_PORT",
+          "IAM_SERVICE_TLS_ENABLED",
+          "INGEST_API_BASE",
+          "KEYCLOAK_ADMIN_REALM",
+          "KEYCLOAK_ALLOWED_TENANTS",
+          "KEYCLOAK_BASE_URL",
+          "KEYCLOAK_CLIENT_ID_API",
+          "KEYCLOAK_ISSUER",
+          "KEYCLOAK_JWKS_URL",
+          "KEYCLOAK_PUBLIC_BASE_URL",
+          "KEYCLOAK_REALM",
+          "LEGAL_SERVICE_HOST",
+          "LEGAL_SERVICE_PORT",
+          "LEGAL_SERVICE_TLS_ENABLED",
+          "LIVE_TRANSCODER_OWNERSHIP_REQUIRED",
+          "LPR_SERVICE_AUTHORITY_ENABLED",
+          "LPR_SERVICE_AUTHORITY_FALLBACK_TO_ANALYTICS",
+          "LPR_SERVICE_HOST",
+          "LPR_SERVICE_PORT",
+          "LPR_SERVICE_TLS_ENABLED",
+          "MACHINE_INGEST_EDGE_TRUSTED_HEADER_SOURCE",
+          "MEDIA_MTX_CONTROL_API_BASE",
+          "MEDIA_MTX_INTERNAL_READ_BYPASS_ENABLED",
+          "MEDIA_MTX_INTERNAL_READ_CIDRS",
+          "MEDIA_MTX_RTSP_PUBLIC_BASE",
+          "MEDIA_MTX_STATIC_VIEWER_CREDENTIALS_ENABLED",
+          "MEDIA_MTX_VIEWER_USERNAME",
+          "MEDIA_PROOF_PUBLISHER_ENABLED",
+          "MOBILE_API_V1_ALLOWED_TENANTS",
+          "MOBILE_API_V1_ENABLED",
+          "MOBILE_EXPERIENCE_SERVICE_HOST",
+          "MOBILE_EXPERIENCE_SERVICE_PORT",
+          "MOBILE_EXPERIENCE_SERVICE_TLS_ENABLED",
+          "MOBILE_LIVE_SIGNALING_PUBLIC_URL",
+          "MOBILE_LNPR_ENABLED",
+          "MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS",
+          "MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+          "MOBILE_OIDC_ALLOW_INSECURE_HTTP_FOR_DEVELOPMENT",
+          "MOBILE_OIDC_CLIENT_ID",
+          "MOBILE_OIDC_NATIVE_CLIENT_ID",
+          "MOBILE_OIDC_REDIRECT_URIS",
+          "MOBILE_OIDC_TOKEN_BASE_URL",
+          "MOBILE_PUSH_ENABLED",
+          "MOBILE_RECORDING_EXPORT_ENABLED",
+          "MOBILE_STREAM_TOKEN_ENABLED",
+          "MQTT_BRIDGE_INTERNAL_BASE",
+          "OPERATIONS_LEDGER_SERVICE_HOST",
+          "OPERATIONS_LEDGER_SERVICE_PORT",
+          "OPERATIONS_LEDGER_SERVICE_TLS_ENABLED",
+          "OPERATIONS_LEDGER_TENANT_CONFIG_JSON",
+          "PHASE1_DURABLE_AUTHORITY",
+          "RATE_LIMIT_TRUSTED_PROXY_HOPS",
+          "RECORDINGS_INTERNAL_HTTP_HOST",
+          "RECORDINGS_INTERNAL_HTTP_PORT",
+          "RECORDINGS_INTERNAL_HTTP_TLS_ENABLED",
+          "RECORDINGS_SERVICE_HOST",
+          "RECORDINGS_SERVICE_PORT",
+          "RECORDINGS_SERVICE_TLS_ENABLED",
+          "REDIS_DURABLE_AUTHORITY",
+          "REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST",
+          "REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT",
+          "REDIS_PUBLISHER_LIFECYCLE_SERVICE_TLS_ENABLED",
+          "REPORTS_SERVICE_HOST",
+          "REPORTS_SERVICE_PORT",
+          "REPORTS_SERVICE_TLS_ENABLED",
+          "RTSP_PUBLISH_BASE",
+          "RTSP_PUBLISH_PUBLIC_BASE",
+          "RUNTIME_CONFIG_OWNER_BASE_URL",
+          "SECRET_MOUNT_PATH",
+          "SECRETS_DELIVERY_MODE",
+          "SIGNALING_INTERNAL_ALLOWED_BASE_URLS",
+          "SIGNALING_INTERNAL_BASE_URL",
+          "TENANCY_SERVICE_HOST",
+          "TENANCY_SERVICE_PORT",
+          "TENANCY_SERVICE_TLS_ENABLED",
+          "TENANT_DISCOVERY_CONFIG_JSON",
+          "TOPOLOGY_SERVICE_ENDPOINT_REF",
+          "TOPOLOGY_SERVICE_HOST",
+          "TOPOLOGY_SERVICE_PORT",
+          "TURN_EXTERNAL_IP",
+          "VV_TENANT_MENU_CONFIG_JSON",
+          "WATCHLIST_SERVICE_HOST",
+          "WATCHLIST_SERVICE_PORT",
+          "WATCHLIST_SERVICE_TLS_ENABLED",
+          "WORKLOAD_IDENTITY_REQUIRED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//device-identity-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "CONFIG_PROFILE",
+          "DEVICE_IDENTITY_DB_NAME",
+          "DEVICE_IDENTITY_DB_SSLMODE",
+          "DEVICE_IDENTITY_DB_USER",
+          "DEVICE_IDENTITY_HOST",
+          "DEVICE_IDENTITY_PORT",
+          "DEVICE_IDENTITY_SERVICE_PORT",
+          "DEVICE_MTLS_BEHAVIOR_CHANGED",
+          "FORENSICS_ALLOWED_PROCESSOR_BASE_URLS",
+          "FORENSICS_CALLBACK_ROUTE_REF",
+          "FORENSICS_PROCESSOR_BASE_URL",
+          "FORENSICS_PROCESSOR_CALLBACK_BASE_URL",
+          "FORENSICS_PROCESSOR_ENABLED",
+          "IAM_SERVICE_HOST",
+          "IAM_SERVICE_PORT",
+          "IAM_SERVICE_TLS_ENABLED",
+          "INGEST_API_BASE",
+          "INGEST_BOOTSTRAP_BASE",
+          "INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS",
+          "KEYCLOAK_BASE_URL",
+          "KEYCLOAK_REALM",
+          "PHASE1_DURABLE_AUTHORITY",
+          "POSTGRES_ENDPOINT_REF",
+          "SECRET_MOUNT_PATH",
+          "SECRETS_DELIVERY_MODE",
+          "SERVICE_CLIENT_BOOTSTRAP_CERT_ENDPOINT",
+          "SERVICE_CLIENT_CONTRACT_CHANGED",
+          "TOPOLOGY_SERVICE_HOST",
+          "TOPOLOGY_SERVICE_PORT",
+          "TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS",
+          "WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS",
+          "WORKLOAD_IDENTITY_REQUIRED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//forensics-service-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "CONFIG_PROFILE",
+          "FORENSICS_ALLOW_INTERNAL_HTTP_PROCESSOR_URLS",
+          "FORENSICS_ALLOWED_PROCESSOR_BASE_URLS",
+          "FORENSICS_ALLOWED_SOURCE_HOSTS",
+          "FORENSICS_APPROVED_SOURCE_ALLOWLIST_REF",
+          "FORENSICS_APPROVED_SOURCE_POLICY",
+          "FORENSICS_AUDIT_AUTHORITY",
+          "FORENSICS_CALLBACK_AUTHORITY",
+          "FORENSICS_CALLBACK_CLIENT_ID",
+          "FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON",
+          "FORENSICS_CALLBACK_ROUTE_REF",
+          "FORENSICS_DB_CA_CERT",
+          "FORENSICS_DB_CONNECT_TIMEOUT_MS",
+          "FORENSICS_DB_ENDPOINT_REF",
+          "FORENSICS_DB_HOST",
+          "FORENSICS_DB_IDLE_TIMEOUT_MS",
+          "FORENSICS_DB_NAME",
+          "FORENSICS_DB_POOL_MAX",
+          "FORENSICS_DB_PORT",
+          "FORENSICS_DB_SSLMODE",
+          "FORENSICS_DB_USER",
+          "FORENSICS_DEPENDENCY_FACADE_HOST",
+          "FORENSICS_DEPENDENCY_FACADE_PORT",
+          "FORENSICS_DEPENDENCY_FACADE_TLS_ENABLED",
+          "FORENSICS_DEPENDENCY_JWT_SECRET_FILE",
+          "FORENSICS_DISPATCH_BATCH_SIZE",
+          "FORENSICS_DISPATCH_OUTBOX_AUTHORITY",
+          "FORENSICS_DISPATCH_POLL_MS",
+          "FORENSICS_ENFORCE_ALLOWED_PROCESSOR_BASE_URLS",
+          "FORENSICS_EVIDENCE_AUTHORITY",
+          "FORENSICS_HOST",
+          "FORENSICS_PORT",
+          "FORENSICS_PROCESSOR_BASE_URL",
+          "FORENSICS_PROCESSOR_CALLBACK_BASE_URL",
+          "FORENSICS_PROCESSOR_ENABLED",
+          "FORENSICS_PROCESSOR_ENDPOINT_REF",
+          "FORENSICS_PROCESSOR_RETRIES",
+          "FORENSICS_PROCESSOR_TIMEOUT_MS",
+          "FORENSICS_REDIS_AUTHORITY_STATUS",
+          "FORENSICS_RESULT_AUTHORITY",
+          "FORENSICS_RUN_MIGRATIONS",
+          "FORENSICS_SEARCH_AUTHORITY",
+          "FORENSICS_SEARCH_TTL_MS",
+          "FORENSICS_SERVICE_JWT_AUDIENCE",
+          "FORENSICS_SERVICE_JWT_CLOCK_SKEW_SEC",
+          "FORENSICS_SERVICE_JWT_ISSUER",
+          "FORENSICS_SERVICE_JWT_SUBJECT",
+          "FORENSICS_SERVICE_JWT_TTL_SEC",
+          "FORENSICS_SERVICE_PORT",
+          "FORENSICS_SERVICE_TLS_ENABLED",
+          "FORENSICS_TASK_AUTHORITY",
+          "FORENSICS_TASK_TIMEOUT_MS",
+          "FORENSICS_TIMEOUT_SWEEP_BATCH_SIZE",
+          "INTERNAL_SERVICE_CERT_DIR",
+          "INTERNAL_SERVICE_TLS_ENABLED",
+          "NODE_EXTRA_CA_CERTS",
+          "PHASE1_DURABLE_AUTHORITY",
+          "RECORDINGS_SERVICE_HOST",
+          "RECORDINGS_SERVICE_PORT",
+          "REDIS_DURABLE_AUTHORITY",
+          "SECRET_MOUNT_PATH",
+          "SECRETS_DELIVERY_MODE",
+          "TOPOLOGY_SERVICE_HOST",
+          "TOPOLOGY_SERVICE_PORT",
+          "VV_TENANT_MENU_CONFIG_JSON",
+          "WATCHLIST_SERVICE_HOST",
+          "WATCHLIST_SERVICE_PORT",
+          "WORKLOAD_IDENTITY_REQUIRED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//integration-dispatcher-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "CONFIG_PROFILE",
+          "DEVICE_IDENTITY_SERVICE_HOST",
+          "DEVICE_IDENTITY_SERVICE_PORT",
+          "DEVICE_IDENTITY_SERVICE_TLS_ENABLED",
+          "INTEGRATION_DISPATCHER_CONFIG_TTL_MS",
+          "INTEGRATION_DISPATCHER_DEAD_LETTER_AUTHORITY",
+          "INTEGRATION_DISPATCHER_HTTP_PORT",
+          "INTEGRATION_DISPATCHER_MAX_ATTEMPTS",
+          "INTEGRATION_DISPATCHER_MAX_RETRY_AGE_MS",
+          "INTEGRATION_DISPATCHER_MONGO_AUTHORITY",
+          "INTEGRATION_DISPATCHER_POLL_MS",
+          "INTEGRATION_DISPATCHER_REDIS_ROLE",
+          "INTEGRATION_DISPATCHER_REQUEST_TIMEOUT_MS",
+          "INTEGRATION_DISPATCHER_WEBHOOK_ALLOWLIST_JSON",
+          "INTEGRATION_DISPATCHER_WEBHOOK_EGRESS_POLICY_REF",
+          "INTEGRATION_DISPATCHER_WEBHOOK_PUBLIC_EGRESS_DEFAULT",
+          "INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS",
+          "INTEGRATIONS_MONGO_DB",
+          "INTERNAL_SERVICE_CA_CERT_FILE",
+          "MONGO_ENDPOINT_REF",
+          "NODE_ENV",
+          "REDIS_DURABLE_AUTHORITY",
+          "REDIS_ENDPOINT_REF",
+          "SECRETS_DELIVERY_MODE",
+          "TOPOLOGY_SERVICE_HOST",
+          "TOPOLOGY_SERVICE_PORT",
+          "TOPOLOGY_SERVICE_TLS_ENABLED",
+          "TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS",
+          "WATCHLIST_CHANGE_STREAM",
+          "WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS",
+          "WORKLOAD_IDENTITY_REQUIRED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//keycloak-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "CLOUD_SQL_CONNECTION_NAME_REF",
+          "CONFIG_PROFILE",
+          "DB_ENDPOINT_HOST",
+          "DB_ENDPOINT_PORT",
+          "DB_ENDPOINT_REF",
+          "DB_NAME",
+          "DB_SSL_MODE",
+          "KC_DB",
+          "KC_DB_URL",
+          "KC_HEALTH_ENABLED",
+          "KC_HOSTNAME",
+          "KC_HOSTNAME_STRICT",
+          "KC_HTTP_ENABLED",
+          "KC_HTTP_PORT",
+          "KC_HTTP_RELATIVE_PATH",
+          "KC_PROXY_HEADERS",
+          "KC_SPI_THEME_CACHE_TEMPLATES",
+          "KC_SPI_THEME_CACHE_THEMES",
+          "PHASE1_DURABLE_AUTHORITY",
+          "REDIS_DURABLE_AUTHORITY",
+          "SECRETS_DELIVERY_MODE",
+          "WORKLOAD_IDENTITY_REQUIRED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//live-transcoder-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "CONFIG_PROFILE",
+          "LIVE_TRANSCODER_API_BASE",
+          "LIVE_TRANSCODER_CA_CERT_FILE",
+          "LIVE_TRANSCODER_CAMERAS_FILE",
+          "LIVE_TRANSCODER_FFMPEG_LOGLEVEL",
+          "LIVE_TRANSCODER_MAX_WORKERS",
+          "LIVE_TRANSCODER_OWNERSHIP_TTL_MS",
+          "LIVE_TRANSCODER_POLL_MS",
+          "LIVE_TRANSCODER_PRESET",
+          "LIVE_TRANSCODER_PUBLISH_RTSP_BASE",
+          "LIVE_TRANSCODER_RETRY_BACKOFF_SEC",
+          "LIVE_TRANSCODER_SOURCE_ABSENCE_GRACE_SEC",
+          "LIVE_TRANSCODER_SOURCE_MISSING_CONFIRM_SEC",
+          "LIVE_TRANSCODER_SOURCE_READY_DEBOUNCE_SEC",
+          "MEDIA_MTX_RTSP_BASE",
+          "RUNTIME_CONFIG_SOURCE",
+          "SD_H264_MAX_ACTIVE_TRANSCODES",
+          "SECRET_MOUNT_PATH",
+          "SECRETS_DELIVERY_MODE",
+          "WORKLOAD_IDENTITY_REQUIRED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//mediamtx-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "mediamtx.yml"
+        ]
+      },
+      {
+        "resource": "ConfigMap//mobile-experience-service-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "ALERTS_SERVICE_HOST",
+          "ALERTS_SERVICE_PORT",
+          "ALERTS_SERVICE_TLS_ENABLED",
+          "ANALYTICS_SERVICE_HOST",
+          "ANALYTICS_SERVICE_PORT",
+          "ANALYTICS_SERVICE_TLS_ENABLED",
+          "IAM_SERVICE_HOST",
+          "IAM_SERVICE_PORT",
+          "IAM_SERVICE_TLS_ENABLED",
+          "INTERNAL_SERVICE_CA_CERT_FILE",
+          "INTERNAL_SERVICE_CERT_DIR",
+          "INTERNAL_SERVICE_TLS_ENABLED",
+          "LPR_SERVICE_HOST",
+          "LPR_SERVICE_PORT",
+          "LPR_SERVICE_TLS_ENABLED",
+          "MOBILE_ALERT_FACT_CONSUMER_ENABLED",
+          "MOBILE_API_V1_ALLOWED_TENANTS",
+          "MOBILE_API_V1_ENABLED",
+          "MOBILE_EXPERIENCE_HOST",
+          "MOBILE_EXPERIENCE_MONGO_DB",
+          "MOBILE_EXPERIENCE_PORT",
+          "MOBILE_EXPERIENCE_SERVICE_TLS_ENABLED",
+          "MOBILE_LNPR_ENABLED",
+          "MOBILE_PUSH_ENABLED",
+          "MOBILE_PUSH_PROVIDER_MODE",
+          "MOBILE_PUSH_REGISTRATION_AUTHORITY",
+          "MOBILE_PUSH_REGISTRATION_MIGRATION_ENABLED",
+          "MOBILE_RECORDING_EXPORT_ENABLED",
+          "MOBILE_STREAM_TOKEN_ENABLED",
+          "NODE_EXTRA_CA_CERTS",
+          "RECORDINGS_SERVICE_HOST",
+          "RECORDINGS_SERVICE_PORT",
+          "RECORDINGS_SERVICE_TLS_ENABLED",
+          "REPORTS_SERVICE_HOST",
+          "REPORTS_SERVICE_PORT",
+          "REPORTS_SERVICE_TLS_ENABLED",
+          "TOPOLOGY_SERVICE_HOST",
+          "TOPOLOGY_SERVICE_PORT",
+          "TOPOLOGY_SERVICE_TLS_ENABLED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//mqtt-bridge-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "API_GATEWAY_BASE",
+          "API_GATEWAY_BASE_HEARTBEAT",
+          "API_GATEWAY_BASE_LIVE_STATE",
+          "BRIDGE_CLIENT_ID",
+          "CONFIG_PROFILE",
+          "CORS_ALLOWED_ORIGINS",
+          "FRAME_LRU_CAP",
+          "KEYCLOAK_BASE_URL",
+          "KEYCLOAK_REALM",
+          "MQTT_BRIDGE_FRAME_CHANNEL_PREFIX",
+          "MQTT_BRIDGE_HOST",
+          "MQTT_BRIDGE_PORT",
+          "MQTT_BRIDGE_STATE_CHANNEL",
+          "MQTT_MTLS_REQUIRED",
+          "MQTT_TLS_CA_CERT_FILE",
+          "MQTT_TLS_CLIENT_CERT_FILE",
+          "MQTT_TLS_CLIENT_KEY_FILE",
+          "MQTT_TLS_ENABLED",
+          "MQTT_TLS_INSECURE_SKIP_VERIFY",
+          "MQTT_URL",
+          "MQTT_USERNAME",
+          "SECRET_MOUNT_PATH",
+          "SECRETS_DELIVERY_MODE",
+          "TOPOLOGY_SYNC_MQTT_ENABLED",
+          "WORKLOAD_IDENTITY_REQUIRED",
+          "WS_QUEUE_MAX"
+        ]
+      },
+      {
+        "resource": "ConfigMap//operations-ledger-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "ANALYTICS_SERVICE_HOST",
+          "ANALYTICS_SERVICE_PORT",
+          "CONFIG_PROFILE",
+          "HOST",
+          "OPERATIONS_LEDGER_AUTHORITY_ENABLED",
+          "OPERATIONS_LEDGER_BOOTSTRAP_ENABLED",
+          "OPERATIONS_LEDGER_HOST",
+          "OPERATIONS_LEDGER_MONGO_DB",
+          "OPERATIONS_LEDGER_MONGO_TLS_MODE",
+          "OPERATIONS_LEDGER_PORT",
+          "OPERATIONS_LEDGER_TENANT_CONFIG_JSON",
+          "OPERATIONS_LEDGER_TENANT_IDS",
+          "PHASE1_DURABLE_AUTHORITY",
+          "PORT",
+          "SECRET_MOUNT_PATH",
+          "SECRETS_DELIVERY_MODE",
+          "WORKLOAD_IDENTITY_REQUIRED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//recordings-service-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "CONFIG_PROFILE",
+          "GCS_PROJECT_ID",
+          "GCS_PUBLIC_BASE_URL",
+          "GCS_PUBLIC_READ",
+          "GCS_RECORDINGS_BUCKET",
+          "GCS_RECORDINGS_PREFIX",
+          "GCS_SIGNED_URL_TTL_SEC",
+          "INTERNAL_SERVICE_CERT_DIR",
+          "INTERNAL_SERVICE_TLS_ENABLED",
+          "MONGO_ENDPOINT_REF",
+          "MONGO_HOST",
+          "MONGO_PORT",
+          "MONGO_TLS_MODE",
+          "NODE_EXTRA_CA_CERTS",
+          "PHASE1_DURABLE_AUTHORITY",
+          "RECORDINGS_HOST",
+          "RECORDINGS_INTERNAL_HTTP_HOST",
+          "RECORDINGS_INTERNAL_HTTP_PORT",
+          "RECORDINGS_MEDIA_OBJECT_AUTHORITY",
+          "RECORDINGS_METADATA_AUTHORITY",
+          "RECORDINGS_MONGO_DB",
+          "RECORDINGS_OBJECT_POINTER_AUTHORITY",
+          "RECORDINGS_PORT",
+          "RECORDINGS_SERVICE_TLS_ENABLED",
+          "RECORDINGS_SIGNED_URL_AUTHORITY",
+          "SECRET_MOUNT_PATH",
+          "SECRETS_DELIVERY_MODE",
+          "SIGNED_URL_CACHE_TTL_SECONDS",
+          "SIGNED_URL_MODE",
+          "SIGNED_URL_POLICY_REF",
+          "SIGNED_URL_TTL_SECONDS",
+          "WORKLOAD_IDENTITY_REQUIRED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//reports-service-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "ALERTS_SERVICE_HOST",
+          "ALERTS_SERVICE_PORT",
+          "ALERTS_SERVICE_TLS_ENABLED",
+          "ANALYTICS_SERVICE_HOST",
+          "ANALYTICS_SERVICE_PORT",
+          "ANALYTICS_SERVICE_TLS_ENABLED",
+          "CLAMAV_HOST",
+          "CLAMAV_PORT",
+          "CLAMAV_REQUIRED",
+          "CLAMAV_TIMEOUT_MS",
+          "CONFIG_PROFILE",
+          "GCS_PROJECT_ID",
+          "GCS_PUBLIC_BASE_URL",
+          "GCS_PUBLIC_READ",
+          "GCS_REPORTS_BUCKET",
+          "GCS_REPORTS_PREFIX",
+          "GCS_SIGNED_URL_TTL_SEC",
+          "INTERNAL_SERVICE_CA_CERT_FILE",
+          "INTERNAL_SERVICE_CERT_DIR",
+          "INTERNAL_SERVICE_TLS_ENABLED",
+          "LPR_SERVICE_HOST",
+          "LPR_SERVICE_PORT",
+          "LPR_SERVICE_TLS_ENABLED",
+          "MONGO_ENDPOINT_REF",
+          "MONGO_HOST",
+          "MONGO_PORT",
+          "MONGO_TLS_MODE",
+          "NODE_EXTRA_CA_CERTS",
+          "NOTIFICATION_DELIVERY_RETENTION_DAYS",
+          "PHASE1_DURABLE_AUTHORITY",
+          "RECORDINGS_SERVICE_HOST",
+          "RECORDINGS_SERVICE_PORT",
+          "RECORDINGS_SERVICE_TLS_ENABLED",
+          "REPORT_ARABIC_FONT_PATH",
+          "REPORT_EMAIL_ENABLED",
+          "REPORT_EMAIL_TO",
+          "REPORT_FILE_OBJECT_AUTHORITY",
+          "REPORT_FONT_PATH",
+          "REPORT_OBJECT_POINTER_AUTHORITY",
+          "REPORT_PREPARED_FOR",
+          "REPORT_REDIS_DURABLE_AUTHORITY",
+          "REPORT_RENDERER",
+          "REPORT_SETTINGS_AUTHORITY",
+          "REPORT_SITE",
+          "REPORT_SITE_LOCATION",
+          "REPORT_SITE_NAME",
+          "REPORT_SOURCE_READ_AUTHORITY",
+          "REPORT_SUMMARY_LLM_BASE_URL",
+          "REPORT_SUMMARY_LLM_ENABLED",
+          "REPORT_SUMMARY_LLM_MAX_OUTPUT_TOKENS",
+          "REPORT_SUMMARY_LLM_MODEL",
+          "REPORT_SUMMARY_LLM_PROVIDER",
+          "REPORT_SUMMARY_LLM_TEMPERATURE",
+          "REPORT_SUMMARY_LLM_TIMEOUT_MS",
+          "REPORT_TENANT_CATALOG_JSON",
+          "REPORT_WINDOW_MS",
+          "REPORTS_DELIVERY_CALLBACK_V1_ENABLED",
+          "REPORTS_DELIVERY_CALLBACK_V1_KEY_ID",
+          "REPORTS_DELIVERY_CALLBACK_V1_MAX_SKEW_SECONDS",
+          "REPORTS_GATEWAY_BASE_URL",
+          "REPORTS_HOST",
+          "REPORTS_MONGO_DB",
+          "REPORTS_PORT",
+          "REPORTS_SERVICE_TLS_ENABLED",
+          "SECRET_MOUNT_PATH",
+          "SECRETS_DELIVERY_MODE",
+          "SIGNED_URL_TTL_SECONDS",
+          "SMTP_FROM",
+          "SMTP_HOST",
+          "SMTP_PORT",
+          "SMTP_SECURE",
+          "WATCHLIST_SERVICE_HOST",
+          "WATCHLIST_SERVICE_PORT",
+          "WATCHLIST_SERVICE_TLS_ENABLED",
+          "WORKLOAD_IDENTITY_REQUIRED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//signaling-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "CONFIG_PROFILE",
+          "CORS_ALLOWED_ORIGINS",
+          "ICE_STUNS",
+          "ICE_TURNS",
+          "KEYCLOAK_ALLOWED_TENANTS",
+          "KEYCLOAK_BASE_URL",
+          "KEYCLOAK_CLIENT_ID_API",
+          "KEYCLOAK_ISSUER",
+          "KEYCLOAK_JWKS_URL",
+          "KEYCLOAK_REALM",
+          "MEDIA_MTX_CONTROL_API_BASE",
+          "MQTT_MTLS_REQUIRED",
+          "MQTT_TLS_CA_CERT_FILE",
+          "MQTT_TLS_CLIENT_CERT_FILE",
+          "MQTT_TLS_CLIENT_KEY_FILE",
+          "MQTT_TLS_ENABLED",
+          "MQTT_TLS_INSECURE_SKIP_VERIFY",
+          "MQTT_URL",
+          "MQTT_USERNAME",
+          "RTSP_PUBLISH_PUBLIC_BASE",
+          "SECRET_MOUNT_PATH",
+          "SECRETS_DELIVERY_MODE",
+          "SIGNALING_HOST",
+          "SIGNALING_MOCK_ANSWER",
+          "SIGNALING_OFFER_TIMEOUT_MS",
+          "SIGNALING_PORT",
+          "TURN_REALM",
+          "TURN_USER",
+          "WEBRTC_P2P_ONLY",
+          "WORKLOAD_IDENTITY_REQUIRED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//topology-service-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "CAMERA_COUNT_STREAM_RUNTIME_AS_ONLINE",
+          "CAMERA_HEALTH_TTL_MS",
+          "CAMERA_ONLINE_THRESHOLD_MS",
+          "CONFIG_PROFILE",
+          "DASHBOARD_COUNT_STREAM_RUNTIME_AS_ONLINE",
+          "DEVICE_ID_REQUIRED",
+          "DEVICE_MAPPING_MODE",
+          "DEVICE_TRUST_USER_PROPERTY_ONLY",
+          "IAM_ALLOW_LEGACY_PERMISSION_KEYS",
+          "IAM_CATALOG_GOVERNANCE_TENANT",
+          "IAM_CATALOG_MUTATION_ENABLED",
+          "IAM_SERVICE_HOST",
+          "IAM_SERVICE_PORT",
+          "IAM_SERVICE_TLS_ENABLED",
+          "INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS",
+          "KEYCLOAK_BASE_URL",
+          "KEYCLOAK_REALM",
+          "MEASUREMENT_V2_INGEST_ENABLED",
+          "MEASUREMENT_V2_TENANT_ALLOWLIST",
+          "MONGO_ENDPOINT_REF",
+          "MONGO_HOST",
+          "MONGO_PORT",
+          "MONGO_TLS_MODE",
+          "PHASE1_DURABLE_AUTHORITY",
+          "POLICY_AUDIT_SERVICE_HOST",
+          "POLICY_AUDIT_SERVICE_PORT",
+          "POLICY_AUDIT_TRAFFIC_SWITCHED",
+          "REDIS_DURABLE_AUTHORITY",
+          "REDIS_ENDPOINT_REF",
+          "REDIS_HOST",
+          "REDIS_PORT",
+          "REDIS_ROLE",
+          "REDIS_TLS_MODE",
+          "RUNTIME_CONFIG_OWNER_BASE_URL",
+          "RUNTIME_CONFIG_REFRESH_BACKEND",
+          "RUNTIME_CONFIG_REFRESH_MODE",
+          "RUNTIME_CONFIG_REFRESH_WAIT_POLL_MS",
+          "RUNTIME_CONFIG_REFRESH_WAIT_TIMEOUT_MS",
+          "RUNTIME_CONFIG_TRAFFIC_SWITCHED",
+          "SECRET_MOUNT_PATH",
+          "SECRETS_DELIVERY_MODE",
+          "TENANT_WORKSPACE_CATALOG_JSON",
+          "TOPOLOGY_HOST",
+          "TOPOLOGY_MONGO_DB",
+          "TOPOLOGY_PORT",
+          "TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS",
+          "TOPOLOGY_SYNC_MQTT_ENABLED",
+          "WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS",
+          "WORKLOAD_IDENTITY_REQUIRED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//turn-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "turnserver.conf"
+        ]
+      },
+      {
+        "resource": "ConfigMap//vernemq-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "DOCKER_VERNEMQ_ACCEPT_EULA",
+          "DOCKER_VERNEMQ_ALLOW_ANONYMOUS",
+          "DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT",
+          "DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__CAFILE",
+          "DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__CERTFILE",
+          "DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__KEYFILE",
+          "DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__REQUIRE_CERTIFICATE",
+          "DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__USE_IDENTITY_AS_USERNAME",
+          "DOCKER_VERNEMQ_LISTENER__SSL__INTERNAL",
+          "DOCKER_VERNEMQ_LISTENER__SSL__INTERNAL__CAFILE",
+          "DOCKER_VERNEMQ_LISTENER__SSL__INTERNAL__CERTFILE",
+          "DOCKER_VERNEMQ_LISTENER__SSL__INTERNAL__KEYFILE",
+          "DOCKER_VERNEMQ_LISTENER__SSL__INTERNAL__REQUIRE_CERTIFICATE",
+          "DOCKER_VERNEMQ_LISTENER__SSL__INTERNAL__USE_IDENTITY_AS_USERNAME",
+          "DOCKER_VERNEMQ_LISTENER__TCP__DEFAULT",
+          "DOCKER_VERNEMQ_LISTENER__TCP__LOCALHOST",
+          "DOCKER_VERNEMQ_LISTENER__WS__DEFAULT",
+          "DOCKER_VERNEMQ_PLUGINS__VMQ_ACL",
+          "DOCKER_VERNEMQ_PLUGINS__VMQ_PASSWD",
+          "DOCKER_VERNEMQ_VMQ_ACL__ACL_FILE"
+        ]
+      },
+      {
+        "resource": "ConfigMap//watchlist-service-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "ALERTS_SERVICE_HOST",
+          "ALERTS_SERVICE_PORT",
+          "CLAMAV_HOST",
+          "CLAMAV_PORT",
+          "CLAMAV_REQUIRED",
+          "CLAMAV_TIMEOUT_MS",
+          "CONFIG_PROFILE",
+          "GCS_PROJECT_ID",
+          "GCS_PUBLIC_BASE_URL",
+          "GCS_PUBLIC_READ",
+          "GCS_SIGNED_URL_TTL_SEC",
+          "GCS_WATCHLIST_BUCKET",
+          "GCS_WATCHLIST_PREFIX",
+          "INTERNAL_SERVICE_CERT_DIR",
+          "INTERNAL_SERVICE_TLS_ENABLED",
+          "MONGO_ENDPOINT_REF",
+          "MONGO_HOST",
+          "MONGO_PORT",
+          "MONGO_TLS_MODE",
+          "NODE_EXTRA_CA_CERTS",
+          "PHASE1_DURABLE_AUTHORITY",
+          "REDIS_DURABLE_AUTHORITY",
+          "REDIS_ENDPOINT_REF",
+          "REDIS_HOST",
+          "REDIS_PORT",
+          "REDIS_REBUILD_SOURCE",
+          "REDIS_RETENTION_MODEL",
+          "REDIS_ROLE",
+          "REDIS_TLS_MODE",
+          "SECRET_MOUNT_PATH",
+          "SECRETS_DELIVERY_MODE",
+          "SIGNED_URL_TTL_SECONDS",
+          "UPLOAD_SCAN_DEPENDENCY_REF",
+          "WATCHLIST_ALERTS_RPC_TIMEOUT_MS",
+          "WATCHLIST_CHANGE_STREAM",
+          "WATCHLIST_CHANGE_STREAM_MAXLEN",
+          "WATCHLIST_DURABLE_AUTHORITY",
+          "WATCHLIST_FACE_OBJECT_AUTHORITY",
+          "WATCHLIST_HOST",
+          "WATCHLIST_MATCH_HISTORY_AUTHORITY",
+          "WATCHLIST_METADATA_AUTHORITY",
+          "WATCHLIST_MONGO_DB",
+          "WATCHLIST_PORT",
+          "WATCHLIST_REDIS_AUTHORITY_STATUS",
+          "WATCHLIST_SERVICE_TLS_ENABLED",
+          "WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS",
+          "WATCHLIST_SYNC_CONFIG_AUTHORITY",
+          "WATCHLIST_SYNC_SIGNING_AUTHORITY",
+          "WATCHLIST_SYNC_WEBHOOK_TIMEOUT_MS",
+          "WATCHLIST_THRESHOLD",
+          "WATCHLIST_UPLOAD_STREAM",
+          "WORKLOAD_IDENTITY_REQUIRED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//web-config",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "data",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "API_BASE_ALERTS",
+          "API_BASE_CORE",
+          "API_BASE_INTERNAL",
+          "API_BASE_REPORTS",
+          "API_BASE_TOPOLOGY",
+          "APP_BASE_URL",
+          "AUTH_ABSOLUTE_SESSION_MAX_SECONDS",
+          "AUTH_IDLE_TIMEOUT_SECONDS",
+          "AUTH_REDIS_ENDPOINT_REF",
+          "AUTH_REDIS_ROLE",
+          "AUTH_SESSION_JWT_UPDATE_AGE_SECONDS",
+          "AUTH_SESSION_LAST_SEEN_WRITE_INTERVAL_SECONDS",
+          "AUTH_SESSION_TTL_SECONDS",
+          "CONFIG_PROFILE",
+          "HOSTNAME",
+          "KEYCLOAK_ALLOWED_TENANTS",
+          "KEYCLOAK_BASE_URL",
+          "KEYCLOAK_CLIENT_ID_WEB",
+          "KEYCLOAK_DEFAULT_TENANT",
+          "KEYCLOAK_PUBLIC_BASE_URL",
+          "KEYCLOAK_REALM",
+          "KEYCLOAK_SCOPE",
+          "NEXT_BUILD_STANDALONE",
+          "NEXT_PUBLIC_ALERTS_WS",
+          "NEXT_PUBLIC_API_BASE",
+          "NEXT_PUBLIC_APP_URL",
+          "NEXT_PUBLIC_DEFAULT_TENANT",
+          "NEXT_PUBLIC_FORENSICS_WS",
+          "NEXT_PUBLIC_IDLE_TIMEOUT_MINUTES",
+          "NEXT_PUBLIC_KEYCLOAK_BASE_URL",
+          "NEXT_PUBLIC_KEYCLOAK_CLIENT_ID",
+          "NEXT_PUBLIC_KEYCLOAK_REALM",
+          "NEXT_PUBLIC_LNPR_WS",
+          "NEXT_PUBLIC_OCCUPANCY_WS",
+          "NEXT_PUBLIC_SD_WS_BASE",
+          "NEXTAUTH_URL",
+          "NODE_ENV",
+          "PORT",
+          "RATE_LIMIT_TRUSTED_PROXY_HOPS",
+          "SECRET_MOUNT_PATH",
+          "SECRETS_DELIVERY_MODE",
+          "SESSION_HISTORY_AUTHORITY",
+          "TENANT_DISCOVERY_CONFIG_JSON",
+          "TENANT_DISCOVERY_KEYCLOAK_LOOKUP_ENABLED",
+          "TENANT_WORKSPACE_CATALOG_JSON",
+          "TURN_EXTERNAL_IP",
+          "TURN_USER",
+          "VV_TENANT_MENU_CONFIG_JSON",
+          "WEB_AUTH_RATE_LIMIT_ENABLED",
+          "WEB_AUTH_RATE_LIMIT_LIMIT",
+          "WEB_AUTH_RATE_LIMIT_WINDOW_MS",
+          "WEB_AUTH_SESSION_RATE_LIMIT_ENABLED",
+          "WEB_AUTH_SESSION_RATE_LIMIT_LIMIT",
+          "WEB_AUTH_SESSION_RATE_LIMIT_WINDOW_MS",
+          "WEB_BFF_RATE_LIMIT_ENABLED",
+          "WEB_BFF_RATE_LIMIT_LIMIT",
+          "WEB_BFF_RATE_LIMIT_WINDOW_MS",
+          "WORKLOAD_IDENTITY_REQUIRED"
+        ]
+      },
+      {
+        "resource": "ConfigMap//runtime-config-mqtt-acl",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": []
+      },
+      {
+        "resource": "ConfigMap//runtime-config-processor-cameras",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": []
+      },
+      {
+        "resource": "ConfigMap//runtime-config-live-transcoder-cameras",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": []
+      },
+      {
+        "resource": "ConfigMap//runtime-config-request",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": []
+      },
+      {
+        "resource": "ConfigMap//runtime-config-status",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": []
+      },
+      {
+        "resource": "ConfigMap/veyviz-prod/undefined-veyviz-hub-service-packs",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "data"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "capabilities.yaml",
+          "service-pack-mode"
+        ]
+      },
+      {
+        "resource": "ConfigMap/veyviz-prod/undefined-veyviz-hub-tenant-contract",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "data"
+        ],
+        "podTemplateChanged": false,
+        "changedDataKeys": [
+          "tenant.yaml"
+        ]
+      },
+      {
+        "resource": "Role//runtime-config-controller",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "rules"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "RoleBinding//runtime-config-controller",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "roleRef",
+          "subjects"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//forensics-dependency-facade",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//lpr-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//mongodb",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//alerts-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//analytics-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//api-gateway-alerts",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//api-gateway-core",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//clamav",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//device-identity-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//forensics-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//keycloak",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//mediamtx",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//mobile-experience-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//mqtt-bridge",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//operations-ledger-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//recordings-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//reports-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//runtime-config-controller",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//signaling",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//topology-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//turn",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//turn-tcp",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//turn-udp",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//vernemq",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//watchlist-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//web",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Service//runtime-config-controller",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "Deployment//forensics-dependency-facade",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//lpr-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//alerts-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//analytics-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//api-gateway-alerts",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//api-gateway-core",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//clamav",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//device-identity-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//forensics-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//integration-dispatcher",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//keycloak",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//live-transcoder",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//mediamtx",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//mobile-experience-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//mqtt-bridge",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//operations-ledger-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//recordings-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//reports-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//runtime-config-controller",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//signaling",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//topology-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//turn",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//watchlist-service",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Deployment//web",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "StatefulSet//mongodb",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "StatefulSet//vernemq",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "Job//mongodb-init",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      },
+      {
+        "resource": "BackendConfig//api-gateway-health",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "BackendConfig//web-public-edge",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "ClusterSecretStore//google-secret-manager",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//forensics-dependency-facade-secrets-owner-v2",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//lpr-service-secret-manager-placeholder",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//alerts-service-secret-manager-placeholder",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//analytics-service-secret-manager-placeholder",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//api-gateway-alerts-secret-manager-owner-v2",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//api-gateway-core-secret-manager-owner-v2",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//device-identity-service-secret-manager-owner-v2",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//forensics-service-secret-manager-placeholder",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//live-video-secret-manager-placeholder",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//mobile-experience-secret-manager-placeholder",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//mqtt-bridge-inbound-secret-manager-placeholder",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//operations-ledger-service-secret-manager-placeholder",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//recordings-service-secret-manager-placeholder",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//reports-service-secret-manager-placeholder",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//runtime-config-controller-secret-manager-owner-v2",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//signaling-owner-secret-manager-owner-v2",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//topology-service-secret-manager-owner-v2",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//watchlist-service-secret-manager-placeholder",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      },
+      {
+        "resource": "SecretProviderClass//web-secret-manager-placeholder",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": false
+      }
+    ],
+    "removed": [
+      "//"
+    ]
+  },
+  "hooks": {
+    "changes": [
+      {
+        "resource": "Job//keycloak-prod-bootstrap",
+        "newResource": true,
+        "changedTopKeys": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "podTemplateChanged": true
+      }
+    ],
+    "removed": []
+  },
+  "counts": {
+    "normal": 159,
+    "old": 1,
+    "hooks": 1
+  },
+  "secretsWritten": false
+}

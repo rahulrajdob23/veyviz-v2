@@ -1,0 +1,65 @@
+{
+  "kind": "C01-C02-exact-empty-camera-native-contract-repair-control",
+  "passed": true,
+  "at": "2026-10-06T18:14:31.427Z",
+  "changes": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-graph-20261006.cjs",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-actual11-empty-camera-preimages-20261006/C01-C02-full-graph-20261006.cjs",
+        "sha256": "2e42a939453677ceef53faa4c3c18a37b5b751112122eb4fa9a8a4eaa347bf28"
+      },
+      "afterSha256": "bd8a6f4ac810304b7cdd2c4310502ab91480d38e8dfbe747a3409e1c30211178",
+      "oldAssertion": "assert.equal(receipt.c01EmptyCamera.data.draft.perimeterPolygons.length,0);",
+      "newAssertion": "assert.equal(receipt.c01EmptyCamera.data.draft,null);"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-drawing-20261006.cjs",
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-actual11-empty-camera-preimages-20261006/C01-C02-full-drawing-20261006.cjs",
+        "sha256": "adcb99cc37ade8c2bf7cfe0d2bda5eb0586d949af4cceb6d68a2cef367439def"
+      },
+      "afterSha256": "8ab1ac0fba2dda1fc4f7968dfc5836285470e84d9fa7c0db7b9c628a2b67974c",
+      "oldAssertion": "assert.equal(initial.draft.perimeterPolygons.length,0);",
+      "newAssertion": "assert.equal(initial.draft,null);"
+    }
+  ],
+  "actualFailedState": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-actual11.state.json",
+    "sha256": "b0573a9e8d9bfcfa62888ecf65463bfddfdf3d13be5248b647992f7db9a22958"
+  },
+  "actualEmptyCameraReply": {
+    "data": {
+      "draft": null,
+      "published": null,
+      "canonicalRuntimeCapabilities": {
+        "schemaVersion": 2,
+        "tenantId": "applying-01e1801c",
+        "evaluatorVersion": "scalar-v2-1",
+        "available": true,
+        "supportedPredicates": [
+          "queue_depth",
+          "occupancy_count"
+        ],
+        "supportedMeasurementKinds": [
+          "queue_depth",
+          "occupancy"
+        ]
+      }
+    }
+  },
+  "nativeSource": {
+    "path": "services/topology/src/services/camera-calibrations.service.ts",
+    "sha256": "d66ad7178bc13f633cba8d640514d12ee3023721ca0d3931baa52ae88fb7fa1d",
+    "line": 80
+  },
+  "exactTwoAssertionChangesOnly": true,
+  "publishedNullAssertionsUnchanged": true,
+  "actualCapabilitiesAvailable": true,
+  "allLaterNativeFrameDraftUIPublicationAndCleanupBytesUnchanged": true,
+  "noGeometrySeedAdded": true,
+  "owners": 0,
+  "auth": 0,
+  "runtime": 0,
+  "familyAccepted": false
+}
