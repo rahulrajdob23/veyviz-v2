@@ -1,0 +1,95 @@
+{
+  "scope": "read-only public OCI inspection of the pinned Tailscale proxy only; no local image/layer files",
+  "started_utc": "2026-10-06T05:58:28Z",
+  "limits": {
+    "deadline_seconds": 180,
+    "request_cap": 20,
+    "compressed_layers_total_bytes": 67108864,
+    "decompressed_tar_member_bytes": 805306368,
+    "metadata_bytes_per_response": 8388608
+  },
+  "images": {
+    "tailscale-proxy": {
+      "repository": "tailscale/tailscale",
+      "requested_manifest_digest": "sha256:2667499ed87ae29218f292556ba062918402dd5e92e93637af14867e4df12dd3",
+      "platform_index_digest": "sha256:2667499ed87ae29218f292556ba062918402dd5e92e93637af14867e4df12dd3",
+      "linux_amd64_manifest_digest": "sha256:9482efa70e5e37180a74ad17e01fb0a43ec4b629cdde1a28a9fb79597bca63e2",
+      "config_digest": "sha256:c73a613c03ea2c8e5c7f7ca9fa2764877906de26bf01310e9070c678f8bb6ea3",
+      "manifest_media_type": "application/vnd.oci.image.manifest.v1+json",
+      "platform": {
+        "os": "linux",
+        "architecture": "amd64"
+      },
+      "runtime_config": {
+        "Entrypoint": null,
+        "Cmd": [
+          "/usr/local/bin/containerboot"
+        ],
+        "User": null,
+        "WorkingDir": "/"
+      },
+      "config_sha256": "sha256:4ae69782395b68f1dde777a60a0fd006ca405cbde85676503b0c908e040449cd",
+      "layers": 5,
+      "filesystem": {
+        "etc/alpine-release": {
+          "layer": "sha256:f7ee36c9aa34bbb665f975c76e5c0d1607f0674b94c84cfb0061f87006ea5d10",
+          "size": 7,
+          "type": "file"
+        },
+        "lib/apk/db/installed": {
+          "layer": "sha256:76d1607e90176c6486937e89c76b540917141ef54ce00e9dda3145505216cfca",
+          "size": 46860,
+          "type": "file"
+        },
+        "sbin/apk": {
+          "layer": "sha256:f7ee36c9aa34bbb665f975c76e5c0d1607f0674b94c84cfb0061f87006ea5d10",
+          "size": 69648,
+          "type": "file"
+        }
+      },
+      "alpine_release": "3.22.5",
+      "apk_database_packages": {
+        "apk-tools": {
+          "version": "2.14.10-r0",
+          "architecture": "x86_64"
+        },
+        "libcrypto3": {
+          "version": "3.5.7-r0",
+          "architecture": "x86_64"
+        },
+        "libssl3": {
+          "version": "3.5.7-r0",
+          "architecture": "x86_64"
+        }
+      },
+      "apk_binary_present": true,
+      "public_package_index": {
+        "status": "read",
+        "branch": "3.22",
+        "repository": "main/x86_64",
+        "index_sha256": "sha256:c1bdc5a23f7e15d084fd89137ca2e2671ed196dffb4158e2a5464015db86bc88",
+        "packages": {
+          "libcrypto3": [
+            {
+              "version": "3.5.9-r0",
+              "architecture": "x86_64",
+              "package_hash_C": "Q1oh3VN2UxBgaVmtvnt5CjXfB97sk="
+            }
+          ],
+          "libssl3": [
+            {
+              "version": "3.5.9-r0",
+              "architecture": "x86_64",
+              "package_hash_C": "Q1vg55k+/1wPY5bIUvUA2ERnX9nTc="
+            }
+          ]
+        }
+      }
+    }
+  },
+  "status": "complete",
+  "request_count": 16,
+  "compressed_layer_bytes_read": 60515409,
+  "decompressed_tar_member_bytes": 116105922,
+  "finished_utc": "2026-10-06T05:59:03Z"
+}

@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "kind": "completed-authenticated-original-signing-reuse-eligibility",
+  "actualReceipt": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T052743160Z-78a7a553c45b4f5a992e58b99e6e5d2b\\report.json",
+    "sha256": "9ca52e62c2ef013d959aae1aae525ec323ca261b954971fcb47a5c6bf6b9108b"
+  },
+  "inputs": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-authenticated-20261006.ps1",
+      "sha256": "685f4e45380307d8cbf9e8aeba2f0586a696062de4639c1cff5c916b63dcc0c5"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-native-20261006.cjs",
+      "sha256": "35bf26247522da114f5c6c2d5578234cd557d91bfc380306a7778920d177f1a4"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-check-20261006.cjs",
+      "sha256": "3862e7c5e905b555dc1180b9e21e7dc3b4660b4b3531b00af7b4272a6b38bf95"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-resume-check-20261006.ps1",
+      "sha256": "9805c5488d7842b11adaab03a42ae37ba06ce503ffccdb0bd34f269ecd0478ee"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-resume-index02-20261006.json",
+      "sha256": "435128136fb4922ec45ff95ed6e2e4ac8138cce4359bb98bca838ef81d5e3ab8"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-resume-command-20261006.ps1",
+      "sha256": "ff7ed9c2f0e4e312bd71beeefa2bc292d0c91c982f7034594d0b86f70252f1e5"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-canonical-FINAL02-20261006.patch",
+      "sha256": "0fb0199e5c86d4654ff257ebf4cb5412eab826b2303fef3dc9e9b4a092d04226"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-canonical-review-FINAL02-20261006.json",
+      "sha256": "eb369c052e2c9f5d9ba20f75642864dc1607a1bd762eb639c38fdf5db798c76c"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-functions-FINAL02-20261006.ps1",
+      "sha256": "dd4b58a64da5ef978aed398ed49129c3c08dbed1ce102955dc18e67702cc0f7a"
+    }
+  ],
+  "originalRecords": 38,
+  "originalSubmittedIds": 15,
+  "nativeSuccesses": 14,
+  "nativeProofEligibleReuses": 14,
+  "eligibleKeys": [
+    "alerts-service",
+    "analytics-service",
+    "api-gateway",
+    "clamav",
+    "cloud-processor",
+    "cloud-sdk",
+    "cloud-sql-proxy",
+    "coturn",
+    "device-identity-service",
+    "forensics-service",
+    "haproxy",
+    "iam-service",
+    "integration-dispatcher",
+    "kubectl"
+  ],
+  "objectsValidated": 42,
+  "retainedEligibleProofs": 9,
+  "newEligibleProofs": 5,
+  "newNativeIdReads": 0,
+  "newNativeOriginReads": 0,
+  "rootExecutorAdmissionPending": true,
+  "admittedExecutorReuses": 0,
+  "originalFailedKeycloakPreserved": true,
+  "onlyCanonicalPatchDelta": "authenticated veyviz-staging project-number resource-name mapping",
+  "nativeKmsVerificationAtBuildTime": true,
+  "newLocalSignatureVerification": false,
+  "provenanceBuildIdOmissionDisclosed": true,
+  "jobRelation": "exact authenticated resolved steps and create-only export generations within native step intervals",
+  "currentPerImagePolicyExactlyEquivalent": true,
+  "canonicalDatabaseMaximumAgeNanoseconds": 432000000000000,
+  "earliestProofExpiry": "2026-10-09T08:11:47.000Z",
+  "latestProofExpiry": "2026-10-09T08:11:47.000Z",
+  "offlinePredicateChecksPassed": 17,
+  "executedPowerShellResumeControlFlowPassed": true,
+  "stubChecksAreNotNativeAuthenticationProof": true,
+  "patchApplyCheckPassed": true,
+  "parserErrors": 0,
+  "productEdits": 0,
+  "cloudSubmissions": 0,
+  "remoteObjectWrites": 0,
+  "permissionsChanges": 0,
+  "deployments": 0
+}

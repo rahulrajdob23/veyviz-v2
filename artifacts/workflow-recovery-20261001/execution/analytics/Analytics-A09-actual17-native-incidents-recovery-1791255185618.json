@@ -1,0 +1,102 @@
+{
+  "kind": "A09-actual17-exact-native-incident-read-effect-inverse",
+  "completed": true,
+  "sourceReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-actual-2026-10-06T02-47-09.290Z.json",
+    "sha256": "2b0a3f79eb019b03007e8d6d9b9086628871d2ed3347b4488dca67410adec98d"
+  },
+  "baseline": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-same-report-store-before-1791254797500.json",
+    "sha256": "03ce870c9b5722152fa1bd41d81c0e3e447e27053e4bc3151f0f90c55f0fdd24"
+  },
+  "initialResourcesClosed": false,
+  "failedGuardPreserved": true,
+  "nativeIAMInversesAlreadyRawExact": true,
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "816193230c307432be530cad3a2413abb58c47f6c2a7b0044400c444579c3df4",
+    "bytes": 25510,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "freshFreeMiB": 2308,
+  "scope": {
+    "mongoDatabase": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+    "collection": "alert_incidents",
+    "ownedTenant": "f06-8c48a3cf",
+    "exactIDs": [
+      "6ac38c00f0a95a712c61661f",
+      "6ac38c01f0a95a712c616645"
+    ],
+    "onlyFields": [
+      "status",
+      "closedAt"
+    ]
+  },
+  "registeredBeforeWrites": true,
+  "restored": [
+    {
+      "_id": "6ac38c00f0a95a712c61661f",
+      "id": "955110d9-b2ad-4f32-be11-f8afa78a736f",
+      "matchedCount": 1,
+      "modifiedCount": 1,
+      "originalRawExact": true
+    },
+    {
+      "_id": "6ac38c01f0a95a712c616645",
+      "id": "d8961d1f-ec65-4fe0-9ce2-ee6fbf9266cc",
+      "matchedCount": 1,
+      "modifiedCount": 1,
+      "originalRawExact": true
+    }
+  ],
+  "owners": 0,
+  "listeners": 0,
+  "auth": 0,
+  "grants": 0,
+  "reportRuns": 0,
+  "nativeCause": {
+    "method": "AppService.closeStaleIncidents",
+    "source": "services/alerts/src/app.service.ts:1858",
+    "entry": "AppService.listIncidents GET native Alerts",
+    "sourceSHA256": "0a4011e64cfd0489f698e49f1358db3a60b131c7a9e4aafbf1602c7760483e67",
+    "compiledSHA256": "cf84bc7a80ddaff03ebbfa346594dc416b3fc39f79bf2c23481311cfdee1e9e7",
+    "exactFields": [
+      "status",
+      "closedAt"
+    ],
+    "countsAndAllOtherFieldsRawExact": true
+  },
+  "inverse": [
+    {
+      "id": "955110d9-b2ad-4f32-be11-f8afa78a736f",
+      "_id": "6ac38c00f0a95a712c61661f",
+      "tenantId": "f06-8c48a3cf",
+      "expectedStatus": "closed",
+      "expectedClosedAt": 1791254811002,
+      "beforeRowSHA256": "69d1de5397d799d6b2703b1cab8fac1a8aa74a10408df7d561136be420d390b9",
+      "restoreStatus": "active",
+      "unsetClosedAt": true,
+      "originalRowSHA256": "707b040c8e084397ecd78fb1122ff5327f6480536f2186ae7be8a302fb830de7"
+    },
+    {
+      "id": "d8961d1f-ec65-4fe0-9ce2-ee6fbf9266cc",
+      "_id": "6ac38c01f0a95a712c616645",
+      "tenantId": "f06-8c48a3cf",
+      "expectedStatus": "closed",
+      "expectedClosedAt": 1791254811002,
+      "beforeRowSHA256": "79c1b6e8e7744df6dd18789ef372cd381e1b3a5cead218187c87fb3b22b70ec0",
+      "restoreStatus": "active",
+      "unsetClosedAt": true,
+      "originalRowSHA256": "199d43207d02a3a19955ddff8c8487962f2f8abd353e49e7c48c1bda3ebd392c"
+    }
+  ],
+  "allSixIncidentRowsRawExact": true,
+  "currentCheckpointUnchanged": true,
+  "resourcesClosed": true
+}

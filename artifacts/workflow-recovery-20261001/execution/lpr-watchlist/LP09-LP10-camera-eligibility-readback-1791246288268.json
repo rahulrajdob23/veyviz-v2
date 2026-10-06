@@ -1,0 +1,88 @@
+{
+  "kind": "LP09-LP10-actual-camera-eligibility-readonly-diagnosis",
+  "completed": true,
+  "familyAccepted": false,
+  "sourceState": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-native-07-20261006.state.json",
+    "sha256": "a1bb3db12d42c8b1037c9f9a6575de0edfd4d735513ffef89859d77f028e3fb5"
+  },
+  "actualWebLog": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/W06-setup-web-2026-10-06T00-19-48.815Z.log",
+    "sha256": "8dc5628f50248bddbcd2ce74d2e148a3d39a115e5573d3ba00a28d4d3612deb8"
+  },
+  "actualCameraRegistryHTTP": [
+    {
+      "ts": "2026-10-06T00:20:01.775Z",
+      "service": "web-bff",
+      "level": "info",
+      "event": "web_bff_proxy_complete",
+      "requestId": "2f398224-c063-4613-be74-13bf64f2b1c5",
+      "method": "GET",
+      "routePath": "/web-api/cameras/registry",
+      "upstreamPath": "/api/cameras/registry",
+      "upstreamGroup": "topology",
+      "statusCode": 200,
+      "durationMs": 459.813
+    }
+  ],
+  "actualOptionalLiveStatusHTTP": [
+    {
+      "ts": "2026-10-06T00:20:01.876Z",
+      "service": "web-bff",
+      "level": "info",
+      "event": "web_bff_proxy_complete",
+      "requestId": "9e92f293-d5ee-4e92-a07f-e17f2fb5954d",
+      "method": "GET",
+      "routePath": "/web-api/live/cameras",
+      "upstreamPath": "/api/live/cameras",
+      "upstreamGroup": "topology",
+      "statusCode": 404,
+      "durationMs": 61.651
+    }
+  ],
+  "nativeCameraRaw": {
+    "id": "owned-camera",
+    "tenantId": "f06-8c48a3cf",
+    "cameraId": "controlled-local-camera",
+    "agentId": "controlled-agent",
+    "siteId": "owned-site",
+    "permitted": true,
+    "lnprEnabled": false,
+    "lprFlowRole": "bidirectional",
+    "enabledAiRuleIntents": []
+  },
+  "nativeCameraRawSHA256": "2b48c3b91f99164f4b349ac54bf380cfd61b745dd4d6dff3d48d45b9006fd70a",
+  "nativeCameraRawHasLnprEnabled": true,
+  "actualNativeRegistryDTO": {
+    "id": "owned-camera",
+    "tenantId": "f06-8c48a3cf",
+    "cameraId": "controlled-local-camera",
+    "agentId": "controlled-agent",
+    "site": "owned-site",
+    "permitted": true,
+    "lnprEnabled": false,
+    "lprFlowRole": "bidirectional",
+    "enabledAiRuleIntents": []
+  },
+  "nativeRegistryDTOBodySHA256": "eb9025333260d9cf026f6c42f10c66bce48485ed8fe5d6277ebd28148a184871",
+  "nativeListBodySHA256": "494bd7e850f733bbedc8b02d41c22d450f2fed3c736658e3472698ac245c7ee2",
+  "lprCameraEligibility": false,
+  "authoritativeStreamPolicyOverlayCannotChangeEligibility": true,
+  "actualLedgerHTTP200HasTargetVisit": true,
+  "actualDOM": {
+    "url": "http://127.0.0.1:54275/en/lnpr",
+    "text": "Alert Notifications\nLPR\nRecordings\nSite Topology\nSystem Settings\nSign out\nDashboard\nAll sites\nEnglish\nC\nNo LPR-enabled cameras yet\n\nEnable LPR for cameras in Site Topology to make them available here. This page only lists cameras that are both visible to the current user and explicitly marked for LPR."
+  },
+  "console503CameraAttributionDisproved": true,
+  "tenantCatalogUnavailableObserved": true,
+  "cameraRowsRawExact": true,
+  "originalSourceDatabaseRawExact": true,
+  "owners": 0,
+  "auth": 0,
+  "grants": 0,
+  "writes": 0,
+  "listeners": 0,
+  "fixtureRecreation": 0,
+  "productChanges": 0,
+  "observedAt": "2026-10-06T00:24:48.252Z"
+}

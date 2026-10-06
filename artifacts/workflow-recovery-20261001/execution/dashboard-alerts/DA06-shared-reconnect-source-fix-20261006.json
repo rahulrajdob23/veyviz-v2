@@ -1,0 +1,64 @@
+{
+  "kind": "DA06-bounded-shared-reconnect-source-repair",
+  "at": "2026-10-05T22:19:22.479Z",
+  "sourceOnly": true,
+  "builds": 0,
+  "auth": 0,
+  "intake": 0,
+  "familyQualified": false,
+  "protectedActualReceipts": [
+    "DA06-native-main-2026-10-05T21-41-05.571Z.json",
+    "DA06-native-main-2026-10-05T21-52-37.986Z.json"
+  ],
+  "sourcePins": {
+    "services/api-gateway/src/ws/realtime-ws.service.ts": "5253179451f34998e897dcad14f2239cd3156d2f227327b8e7c9b380ea218640",
+    "services/api-gateway/src/ws/realtime-ws.service.spec.ts": "82cbcfe809a698752009ee438c8df626c7c617d6c5d9e69b9a45eae3c57c994b",
+    "apps/web/store/alertsStream.ts": "2aadaab8e54fc537b1d60399898ed73711186040f75b559ceb02746a818d918c",
+    "apps/web/hooks/use-mock-data.ts": "efd206febc3e42963f956e6f71088a2a5f8ee262ba6f6e4f07937d9df1918d83",
+    "apps/web/components/alerts/incident-event-history.tsx": "848e68bf942d0a3490c77b0a9038e4a5e650f17332afcc1c81869e75e8bd235a",
+    "apps/web/app/[locale]/alerts/page.tsx": "2c7ad39db7894db177fc014111de4f93781c6cbb0844dacbf6d4b5d4ca265fc6",
+    "apps/web/components/dashboard/hub-dashboard.tsx": "4a77e29968108552affb61a9893b8feb9abaac097b7351d897d4d17126efa069",
+    "apps/web/i18n/messages/en.json": "af8bc069c6574e8d88f3c5b2b148a63c7ee3a5898fecb814b10b467b1afc66f2",
+    "apps/web/i18n/messages/ar.json": "e826f7a171b6349d683f744bcfb644d91d8da0f781c1ae325ee70e729411da99"
+  },
+  "helper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-web-reconnect-regression.cjs",
+    "sha256": "0b13d75e0f03fbac589de316e8b7dda571ebbc53b1404005ee14c1408c664078",
+    "noUndef": true
+  },
+  "validation": {
+    "nativeGatewayProducerBaseline": {
+      "exitCode": 1,
+      "passed": 25,
+      "failed": 4,
+      "reason": "real outer-only discriminator dropped"
+    },
+    "nativeGatewayFixed": {
+      "exitCode": 0,
+      "passed": 29,
+      "failed": 0,
+      "tenantCameraScopeAuthDenialsRetained": true
+    },
+    "webExistingFocused": {
+      "exitCode": 0,
+      "passed": 22,
+      "suites": 4
+    },
+    "webUnitBaseline": "DA06-web-reconnect-regression-baseline-20261006.json",
+    "webUnitFixed": "DA06-web-reconnect-regression-fixed-20261006.json",
+    "webTypecheck": {
+      "exitCode": 0,
+      "command": "pnpm --filter @veyviz/web exec tsc --noEmit --incremental false"
+    },
+    "diffCheck": {
+      "pass": true,
+      "existingCRLFAllowed": true
+    },
+    "historicalRuntimeCheck": "DA06-reconnect-behavior-check-2026-10-05T22-15-24.939Z.json"
+  },
+  "buildsAwaitingRootMemoryAdmission": [
+    "pnpm --filter @veyviz/api-gateway exec nest build",
+    "pnpm --filter @veyviz/web build"
+  ],
+  "runtimeRequired": "retain same three event IDs and incident; actual native signed API/tickets/publisher/consumer main plus independent same-ID cold, no re-intake"
+}

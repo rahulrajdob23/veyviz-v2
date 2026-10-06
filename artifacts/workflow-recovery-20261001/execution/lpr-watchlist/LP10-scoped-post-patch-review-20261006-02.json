@@ -1,0 +1,76 @@
+{
+  "kind": "LP10-unapplied-native-scoped-visit-POST-patch",
+  "at": "2026-10-06T00:54:08.274Z",
+  "proposalOnly": true,
+  "productSourceApplied": false,
+  "buildPerformed": false,
+  "nativeRuntimeProofClaimed": false,
+  "patch": {
+    "path": "artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP10-scoped-native-visit-post-proposed-20261006-02.patch",
+    "sha256": "b504e3d82e2e337163ec51fbd517a864ea011959dce36dfd18cc64bae08243fd",
+    "gitApplyCheckExit": 0
+  },
+  "pins": {
+    "services/api-gateway/src/auth/permissions.guard.ts": {
+      "before": "a00aa763c34bb42ed60aa62507a61942a11e55f3f71e8d48aec2f19b2b3cd4d3",
+      "proposedAfter": "558eddbf86a009c50e9eee0a0b82031462ffb1c9eebf9e007589129645ea3383"
+    },
+    "services/api-gateway/src/auth/permissions.guard.spec.ts": {
+      "before": "6a3bb1c75d1f342cdc5e73a25a2595e9670e19764c4d15dddbfeadd7fa6ef65c",
+      "proposedAfter": "8215ba54d8ef99c0c660e30156a96ddf6ebbb0d65fcdf579597e36ef99f60103"
+    }
+  },
+  "tracedEverySendScopedNativeCaller": [
+    {
+      "command": "lnprStats",
+      "permission": "analytics.lnpr.read"
+    },
+    {
+      "command": "visitSummary",
+      "permission": "analytics.lnpr.read"
+    },
+    {
+      "command": "visitorLog",
+      "permission": "lpr.visits.annotate"
+    },
+    {
+      "command": "authorityFlag",
+      "permission": "lpr.authorities.notify"
+    },
+    {
+      "command": "decision",
+      "permission": "lpr.visits.annotate"
+    }
+  ],
+  "nativeThreeWritesBeforeFirstMutation": [
+    {
+      "method": "appendVisitorLog",
+      "loadSessionFirst": true
+    },
+    {
+      "method": "recordVisitDecision",
+      "loadSessionFirst": true
+    },
+    {
+      "method": "flagVisitToAuthorities",
+      "loadSessionFirst": true
+    }
+  ],
+  "authorityFilter": "LprAuthorityRouting.sendScopedNative resolves actual principal allowedCameraIds; native LPR loadSession queries tenantId+visit id+allowed-camera filter before writes",
+  "exactPostRegex": "^/api/lpr/visit-sessions/[^/]+/(?:decision|visitor-log|authority-flag)$",
+  "tenantWidePoliciesSettingsPurposesRecognitionsRebuildUnchanged": true,
+  "explicitSiteZoneCameraSelectorsNeverUseFallback": true,
+  "testsProposed": {
+    "existingRouteTableRowsChanged": 3,
+    "oneRequiredPermissionAdmissionRegression": true,
+    "removedGrantRejected": true,
+    "unresolvedExplicitSelectorsRejected": true,
+    "existingFalseRoutesPreserved": true,
+    "sourceNotAppliedSoTestsNotPassedYet": true
+  },
+  "standingGrantExpanded": false,
+  "authFlows": 0,
+  "listeners": 0,
+  "ownerWrites": 0,
+  "D21FrozenCandidateChanged": false
+}

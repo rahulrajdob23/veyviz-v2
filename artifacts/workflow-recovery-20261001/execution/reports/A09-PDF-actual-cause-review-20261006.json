@@ -1,0 +1,285 @@
+{
+  "schemaVersion": 1,
+  "kind": "A09-actual-frozen-PDF-readonly-cause-review",
+  "createdAt": "2026-10-06",
+  "outcome": "Actual native reduced-fidelity PDFKit mode omits site-wide source facts. The retained W06 composition explicitly selects that mode; the existing enterprise HTML/Chromium path already renders those facts.",
+  "acceptance": false,
+  "productEdits": 0,
+  "runtimeRequests": 0,
+  "authenticationFlows": 0,
+  "dataWrites": 0,
+  "reportRunsCreated": 0,
+  "pdfRenders": 0,
+  "externalMessages": 0,
+  "actualEvidence": {
+    "pins": {
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-actual-2026-10-06T01-08-42.929Z.json": "a9d3e67ba41d07bc7dca4e6061645caf50b57637c099c75c1576ecde5e41d069",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-frozen-report-readback-1791249056366.json": "6862564fb5a5ae48c8a1a90c5e6a68980e3dc6d1a4cd7a678c1bd8dda7917d45",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-main-1791248918343.pdf": "41213bcb79e50d835898b69fa44620eecdc808191783605ceb82a390208fa9a3",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-main-1791248918343-text.txt": "3bfb2f2855acd7505f0176739ec0aa8c868cc78de40174d82e1d9cbcac067779",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-reports.cjs": "5219ab543dfb11eae37ad101ac54206fa2353f74e8ce38d287431dc4a5d86ef4",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-continuation-business-20261005.cjs": "3e2d79e88f5ec6f92f59e65517356d46266f4e082cf3ede2da8b5480394a619d",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-composed-browser-20261006.cjs": "32e8f8b8b63438b68070a81bbf4c03c158fd4517a52055f702257dfdb5aaee2f",
+      "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-pdf-parity.cjs": "ccefa19aaf4038e817e94926f7066bc21df5ce5719422a08e14ffe82c22fb2ce",
+      "services/reports/src/services/report-pdf.renderer.ts": "b633b0994b6d5a333375f61e7d8046f9767d4d45425dcbe754f794828038e70c",
+      "services/reports/dist/services/reports/src/services/report-pdf.renderer.js": "9c14691fd87f0117d926039a36cb2fe4248a74e415b9ba8bf8e72364eacd4620",
+      "services/reports/src/services/report-enterprise-html.renderer.ts": "053d267397bbbd03c46515e00a5dada29b1f50989358bafe676bf5fcbef1e29e",
+      "services/reports/dist/services/reports/src/services/report-enterprise-html.renderer.js": "fd04be0ff8d6d6a3378ced5c1e87e86d6e5804f53d9909d572bcdcca9c5dde49",
+      "services/reports/src/services/report-html.renderer.ts": "e0dabfb7424344d1dd015bc8a4b0bdfeff66fcd60099f6fdd3e1d9e20cf34528",
+      "services/reports/src/services/report-pdf.ts": "a9b0c4e575c377eb6766601f11cef6b7554e7013bcea331a8df951b7659a6f36",
+      "services/reports/src/services/reports.service.ts": "14fcc71d5c5777349aadf0dc90681fd8a36553d057580a25493a50511b22bef3",
+      "services/reports/dist/services/reports/src/services/reports.service.js": "e06caf1041d8ec0517058713b900cf3a209f8889cdd82e0270c0052dc6cab771"
+    },
+    "report": {
+      "reportId": "RPT-Analytics-golden-26ad8a14-75da0d34-a198-4a35-9b9f-e54fa38d2140",
+      "from": 1791200237178,
+      "to": 1791200297178,
+      "snapshotSha256": "818bd1ac24cd1747e209ede2e0cc0f1c88b2c1eb6da859d2970c01251d7143db",
+      "pdfSha256": "41213bcb79e50d835898b69fa44620eecdc808191783605ceb82a390208fa9a3",
+      "pdfBytes": 4872,
+      "sourceSemanticsVerified": true,
+      "emailRequested": false
+    },
+    "scope": {
+      "tenantId": "f06-8c48a3cf",
+      "siteId": "owned-site",
+      "cameraIds": [
+        "analytics-golden-26ad8a14-camera-disabled",
+        "analytics-golden-26ad8a14-camera-one",
+        "analytics-golden-26ad8a14-camera-two",
+        "owned-camera"
+      ],
+      "from": 1791200237178,
+      "to": 1791200297178
+    },
+    "sourceMetrics": {
+      "notifications": {
+        "status": "partial",
+        "metrics": {
+          "sourceAlerts": 3,
+          "unlinkedSourceAlerts": 0,
+          "deliveryJobs": 2,
+          "test_only": 2,
+          "email_test_only": 1,
+          "whatsapp_test_only": 1,
+          "queued": 0,
+          "email_queued": 0,
+          "whatsapp_queued": 0,
+          "sending": 0,
+          "email_sending": 0,
+          "whatsapp_sending": 0,
+          "submitted": 0,
+          "email_submitted": 0,
+          "whatsapp_submitted": 0,
+          "delivered": 0,
+          "email_delivered": 0,
+          "whatsapp_delivered": 0,
+          "read": 0,
+          "email_read": 0,
+          "whatsapp_read": 0,
+          "retrying": 0,
+          "email_retrying": 0,
+          "whatsapp_retrying": 0,
+          "failed": 0,
+          "email_failed": 0,
+          "whatsapp_failed": 0,
+          "unknown": 0,
+          "email_unknown": 0,
+          "whatsapp_unknown": 0
+        },
+        "source": "notification-deliveries.summary"
+      },
+      "forensics": {
+        "status": "partial",
+        "metrics": {
+          "searches_total": 3,
+          "searches_queued": 0,
+          "searches_running": 0,
+          "searches_completed": 2,
+          "searches_failed": 1,
+          "person_tasks_total": 3,
+          "person_tasks_pending": 0,
+          "person_tasks_completed": 2,
+          "person_tasks_failed": 1,
+          "person_tasks_completed_with_results": 1,
+          "person_tasks_completed_without_results": 1,
+          "result_count": 1
+        },
+        "source": "forensics.report.site-summary"
+      },
+      "lprPolicies": {
+        "status": "available",
+        "metrics": {
+          "policyInventory": 4,
+          "log_only": 1,
+          "monitor": 1,
+          "restrict": 1,
+          "auto_allow": 1,
+          "unknown": 0
+        },
+        "source": "lpr.report_summary"
+      },
+      "lprDecisions": {
+        "status": "partial",
+        "metrics": {
+          "decisionEvents": 6,
+          "distinctDecidedVisits": 1,
+          "denied_entry": 1,
+          "authorized_once": 1,
+          "authorized_by_manager": 1,
+          "false_read": 1,
+          "escalated": 1,
+          "resolved": 1,
+          "unknown": 0
+        },
+        "source": "lpr.report_summary"
+      },
+      "lpr": {
+        "status": "partial",
+        "metrics": {
+          "totalVisits": 2
+        },
+        "source": "lpr.report_summary"
+      },
+      "watchlistProfiles": {
+        "status": "available",
+        "metrics": {
+          "profileInventory": 2
+        },
+        "source": "watchlist.report_summary"
+      },
+      "watchlist": {
+        "status": "partial",
+        "metrics": {
+          "confirmedMatchAlerts": 0,
+          "belowThresholdMatchAlerts": 0,
+          "indeterminateMatchAlerts": 0,
+          "unknownDecisionMatchAlerts": 0
+        },
+        "source": "watchlist.report_summary"
+      }
+    },
+    "rawWatchlistExpected": {
+      "profileInventory": 2,
+      "confirmedMatchAlerts": 0,
+      "belowThresholdMatchAlerts": 0,
+      "indeterminateMatchAlerts": 0,
+      "unknownDecisionMatchAlerts": 0
+    },
+    "businessOracle": {
+      "lpr": {
+        "visits": 2,
+        "uniqueVehicles": 1,
+        "decisionEvents": 6,
+        "excludedAtTo": 1,
+        "policyInventory": 4,
+        "scope": "current_tenant_policy_inventory"
+      },
+      "customAlerts": {
+        "events": 2,
+        "expectedGroupedIncidents": 1
+      },
+      "delivery": {
+        "jobs": 2,
+        "testOnly": 2,
+        "submitted": 0,
+        "delivered": 0,
+        "read": 0,
+        "externalMessages": 0
+      },
+      "forensics": [
+        {
+          "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a01",
+          "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+          "status": "done",
+          "results": 1
+        },
+        {
+          "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a02",
+          "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b02",
+          "status": "done",
+          "results": 0
+        },
+        {
+          "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a03",
+          "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+          "status": "error",
+          "results": 0
+        }
+      ]
+    },
+    "failure": {
+      "name": "AssertionError",
+      "code": "ERR_ASSERTION",
+      "message": "native_pdf_site_facts_section_missing",
+      "boundedStack": "AssertionError [ERR_ASSERTION]: native_pdf_site_facts_section_missing\n    at compareText (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-pdf-parity.cjs:10:3)\n    at Object.verify (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-pdf-parity.cjs:39:16)\n    at Object.freezeOne (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-composed-browser-20261006.cjs:9:488)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-composed-main-20261006.cjs:31:658)"
+    },
+    "cleanupFailed": [
+      {
+        "closed": false,
+        "error": {
+          "name": "AssertionError",
+          "code": "ERR_ASSERTION",
+          "message": "retained_clone_row_changed:legal_documents"
+        }
+      }
+    ],
+    "resourcesClosed": false
+  },
+  "causalChain": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-reports.cjs",
+      "line": 7,
+      "fact": "prepare explicitly sets REPORT_RENDERER=pdfkit. Actual main reportAssembly separately records native PDFKit reduced-fidelity boundary. This exact W06 source hash matches the main receipt's frozen pin."
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-continuation-business-20261005.cjs",
+      "line": 59,
+      "fact": "runReport calls actual ReportsService.run with email=false and fixed retained period. It reads stored snapshot/artifact and verifies native LPR/Watchlist/Forensics/notification metrics before recording goldenReport."
+    },
+    {
+      "path": "services/reports/src/services/reports.service.ts",
+      "line": 2037,
+      "fact": "buildTemplateData attaches native siteFacts; freezes stabilizeReportPdfData(templateWithOperatorFacts). renderFrozenSnapshot structured-clones that frozen template, changing only summary text; stabilize spreads data without dropping siteFacts."
+    },
+    {
+      "path": "services/reports/src/services/reports.service.ts",
+      "line": 1480,
+      "fact": "Actual run uses renderBrandedPdf(templateData), then immutable artifact create/saveArtifact/verified winner. Its only non-test renderReportPdf caller is renderBrandedPdf at line2724."
+    },
+    {
+      "path": "services/reports/src/services/report-pdf.renderer.ts",
+      "line": 103,
+      "fact": "Explicit pdfkit mode selects renderLegacyReportPdf. Legacy output sections have no siteFacts access; the actual 4872-byte PDF extracted sections match this path. No automatic Chromium failure downgrade occurs."
+    },
+    {
+      "path": "services/reports/src/services/report-enterprise-html.renderer.ts",
+      "line": 21,
+      "fact": "Existing siteFactsSection renders scope, period, capture time, source status/reason/timeBasis and all metric rows. It is included in enterprise layout at line653 and used by Chromium PDF via report-html.renderer re-export."
+    }
+  ],
+  "secondFailure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-pdf-parity.cjs",
+    "line": 16,
+    "fact": "compareText demands every expected source.status=available. Actual stored LPR, Watchlist, Forensics and notifications statuses are partial; valid retained metric rows are present. A repaired section or enterprise-mode render would encounter this second assertion. Keep partial status/caveats and check exact actual heading, not force availability.",
+    "qualification": "No suggested acceptance waiver: independent raw values, exact frozen metric values, exact displayed values, source status and caveats all still require actual PDF/main/cold proof."
+  },
+  "minimalReusePlan": [
+    "Prefer NEW A09-specific composition selecting existing html_playwright renderer after W06 report preparation; keep shared W06 helper unchanged. Reuse existing enterprise HTML/siteFactsSection, charts and locale formatting without product layout changes.",
+    "Root reviews exact source/dist pins and frozen native facts. Correct candidate parity to require actual partial/available status and displayed caveats; do not rewrite native source statuses to available.",
+    "Preserve the committed report ID, snapshot hash, PDF bytes/hash, object generation and binding. Same-ID run/artifact refresh must return existing immutable PDF; a mode change cannot repair already committed bytes. Any future native execution needs a root-reviewed distinct run ID/effect declaration or a separately labelled noncommitted renderer proof; neither was performed here.",
+    "If PDFKit mode must remain the acceptance target, a separate backend change can share the existing site-facts labels/status/metric formatting with renderLegacyReportPdf and add a section through its existing writeSection. Preserve enterprise HTML output/design and partial/unavailable reasons, time bounds and camera-second conversion. Do not add a synthetic siteFacts paragraph in fixtures or replace stored artifacts."
+  ],
+  "backendFinding": {
+    "enterpriseRendererBugProved": false,
+    "supportedReducedFidelityPathOmitsFacts": true,
+    "classification": "Explicit local testgraph mode mismatch explains A09 failure; reduced-fidelity backend omission also prevents business-fact parity when PDFKit is deliberately used.",
+    "smallestPotentialOwnership": [
+      "services/reports/src/services/report-pdf.renderer.ts",
+      "services/reports/src/services/report-enterprise-html.renderer.ts (only shared formatting extraction if PDFKit support is selected)",
+      "focused reports renderer specs"
+    ],
+    "currentDistEvidence": "Current source/dist renderer pins are custody only. Main freeze did not pin these renderer files individually; artifact/text and exact frozen W06 selector pin establish actual selected mode, not byte-for-byte historical renderer source identity."
+  },
+  "residualCleanup": "Actual failure receipt additionally preserves retained_clone_row_changed:legal_documents and resourcesClosed=false. This review does not qualify cleanup or A09."
+}

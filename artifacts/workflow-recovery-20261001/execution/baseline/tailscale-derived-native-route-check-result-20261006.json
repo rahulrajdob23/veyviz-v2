@@ -1,0 +1,24 @@
+{
+    "passed":  true,
+    "canonicalParserErrors":  0,
+    "wrapperParserErrors":  0,
+    "executedActualDerivedBranchWithMockedNativeCalls":  true,
+    "mockedCapturesOnly":  true,
+    "negativeRouteCases":  [
+                               "All",
+                               "single-image",
+                               "missing-baseline-hash",
+                               "incremental",
+                               "first-party-selection",
+                               "signing-continuation"
+                           ],
+    "sourcefulSubmissionCount":  1,
+    "declaredImageOutputCount":  2,
+    "postbuildCommandCount":  2,
+    "originalBuildBytesPreserved":  true,
+    "firstPartyPlannerNotReached":  true,
+    "localWebPreflightExcluded":  true,
+    "actualCloudSubmissions":  0,
+    "storageMutations":  0,
+    "deploys":  0
+}

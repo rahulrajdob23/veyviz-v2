@@ -1,0 +1,78 @@
+{
+  "kind": "A09-root-qualified-actual19d-main-independent-cold",
+  "at": "2026-10-06T04:08:26.741Z",
+  "completed": true,
+  "rootReviewed": true,
+  "a09Qualified": true,
+  "familyAccepted": true,
+  "sourceReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-actual-2026-10-06T03-53-48.438Z.json",
+    "sha256": "835e4984538f52de6e32c85ca6f7d29a3eb7e535ec8f110cc2249f3a181aac3d"
+  },
+  "independentCold": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-independent-cold-1791258802534.json",
+    "sha256": "82ab9f47a7d332f03e9161479a5a1444a61923a0620b622d70e197904dc459a6"
+  },
+  "cleanupReconciliation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-actual19d-closed-reconciliation-1791259205371.json",
+    "sha256": "81e0d69bf0ffb9564942f22dd53908cd931d6fae827339cea326002b4cfd9332"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "f9d7628d56db131dabdd9c1c54db80e3712cc150376fe4ba16e489f93d23b30d",
+    "bytes": 25814,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 3,
+    "samePrivateFileUpdated": true
+  },
+  "astraReview": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/astra-A09-qualified-actual19d-review-20261006.md",
+    "sha256": "c898d048b07acf1cbf9bdeee64d285ff6e3c219e52a2fe5e253876e1ea8335c6"
+  },
+  "a09SemanticsReviewRequiredResolved": true,
+  "oracle": {
+    "metricComparisons": 29,
+    "renderedSourceCaveats": 14,
+    "currentPolicies": 4,
+    "currentProfiles": 2,
+    "periodVisits": 2,
+    "periodDecisions": 6,
+    "seventhBoundaryDecisionExcluded": true,
+    "allDayWatchlistRows": 4,
+    "frozenPeriodWatchlistMatches": 0,
+    "savedForensicsOutcomes": 3,
+    "testOnlyDeliveryRows": 2,
+    "physicalSends": 0,
+    "period": "Half-open canonical frozen period [1791200237178,1791200297178); current inventory and enclosing-minute UI ranges explicitly distinguished from period membership."
+  },
+  "retainedEvidenceCompatibility": "Prior operator LPR/Watchlist evidence is compatible by unchanged semantic source, fixture and canonical report dependencies; Web build changed. Current zero-period matches do not independently prove the earlier nonzero W06 interval.",
+  "originalFailure": {
+    "nativeExit": 1,
+    "resourcesClosed": false,
+    "reason": "native_legal_read_observed_sessions_required",
+    "cause": "Obsolete cleanup oracle required reused sessions and rejected three valid fresh native callbacks.",
+    "receiptUnmodified": true,
+    "physicalAndStoreClosureEstablishedBy": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-actual19d-closed-reconciliation-1791259205371.json",
+      "sha256": "81e0d69bf0ffb9564942f22dd53908cd931d6fae827339cea326002b4cfd9332"
+    }
+  },
+  "limitations": [
+    "Isolated local connected native owners and genuine OIDC Web sessions; synthetic business fixtures, no inference/device or staging rollout proof.",
+    "Legal GET /legal/me 200 and access assertions observed by native bridge; response bodies not separately retained.",
+    "TestOnly delivery reconciliation proves zero real sends; it does not qualify N09."
+  ],
+  "businessReplay": false,
+  "reportRegeneration": false,
+  "qualificationEffects": {
+    "auth": 0,
+    "writes": 0,
+    "grants": 0,
+    "owners": 0,
+    "externalSends": 0
+  }
+}

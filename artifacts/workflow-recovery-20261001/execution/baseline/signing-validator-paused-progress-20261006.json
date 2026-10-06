@@ -1,0 +1,84 @@
+{
+  "pausedForRootBusinessLease": true,
+  "nativeEligibilityOnly": true,
+  "executorAdmissionPending": true,
+  "submittedIdReadbacks": 15,
+  "eligibleKeys": [
+    "alerts-service",
+    "analytics-service",
+    "api-gateway",
+    "clamav",
+    "cloud-processor",
+    "cloud-sdk",
+    "cloud-sql-proxy",
+    "coturn",
+    "device-identity-service"
+  ],
+  "retainedResults": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\alerts-service.proof.result.json",
+      "sha256": "56c75eafabbf842e0c075a213ee1b38becc678c23de742459bca0d251db42983",
+      "key": "alerts-service",
+      "blocker": "root_reviewed_integrated_executor_admission_required"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\analytics-service.proof.result.json",
+      "sha256": "7deeaa944868dba2cb7c5aa1d48bf45c4ee69d861fbc7a911f7b62de95ee44b2",
+      "key": "analytics-service",
+      "blocker": "root_reviewed_integrated_executor_admission_required"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\api-gateway.proof.result.json",
+      "sha256": "978b55ee77ca57e83b3c0fda1b3fe1b7121bbdb162a03768c4cb58d2bd2c1bd6",
+      "key": "api-gateway",
+      "blocker": "root_reviewed_integrated_executor_admission_required"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\clamav.proof.result.json",
+      "sha256": "8393b649f0eb16782f6c38955e22ebad8e883e2669d53c00d7e96fd325156f20",
+      "key": "clamav",
+      "blocker": "root_reviewed_integrated_executor_admission_required"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\cloud-processor.proof.result.json",
+      "sha256": "a119709eb7eda5d56ba7f3e18f312a3159d4901eb3ff7ab5aa6c312f6b0377a5",
+      "key": "cloud-processor",
+      "blocker": "root_reviewed_integrated_executor_admission_required"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\cloud-sdk.proof.result.json",
+      "sha256": "15af297ba3a9c61d1ae658f2b75b4200b24fe48a88d6d02c5f7f124faf1365be",
+      "key": "cloud-sdk",
+      "blocker": "root_reviewed_integrated_executor_admission_required"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\cloud-sql-proxy.proof.result.json",
+      "sha256": "c129509d9cc10c2ac91d78299119edce21e75f3fbe3e246304ea12c3be1de65c",
+      "key": "cloud-sql-proxy",
+      "blocker": "root_reviewed_integrated_executor_admission_required"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\coturn.proof.result.json",
+      "sha256": "5d28ecd6e09e7db043bec2102521d704770186cf279bb22eaad98b6180167387",
+      "key": "coturn",
+      "blocker": "root_reviewed_integrated_executor_admission_required"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\device-identity-service.proof.result.json",
+      "sha256": "bb431b42f884dafef9b604fa3215e74ebd87c1b1b087014dbe6ef90868592839",
+      "key": "device-identity-service",
+      "blocker": "root_reviewed_integrated_executor_admission_required"
+    }
+  ],
+  "missingSuccessfulKeys": [
+    "forensics-service",
+    "haproxy",
+    "iam-service",
+    "integration-dispatcher",
+    "kubectl"
+  ],
+  "failedNativeKey": "keycloak",
+  "readbackDirectory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583",
+  "submissions": 0,
+  "remoteObjectWrites": 0
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "repository-local-archex-watch-resource-correction",
+  "observedFailure": "Analytics prefix17 owned monitor aborted after host memory fell below512 MiB twice; owned Node processes closed. Temporary native grants require separate restoration.",
+  "observedWatchProcesses": [
+    {"pid": 24400, "parentPid": 32212, "workingSetMiB": 1168},
+    {"pid": 10368, "parentPid": 26616, "workingSetMiB": 1450}
+  ],
+  "watchProcessesClosed": true,
+  "freeMemoryAfterCloseMiB": 3452,
+  "cliHelp": "archex mcp --help confirms --watch refreshes the repository index; default server is stdio.",
+  "controlledNoWatchProbe": {"command": "archex mcp", "workingSetMiB": 159, "parentWorkingSetMiB": 4, "ownedProbeClosed": true, "queries": 0, "indexRebuilds": 0},
+  "change": {"path": ".codex/config.toml", "server": "archex", "args": ["mcp"], "globalConfigurationChanged": false, "mcpEnabled": true, "existingIndexPreserved": true},
+  "applicationLimit": "Existing initialized MCP sessions may retain old arguments until configuration reload. Verify actual process arguments and fresh memory before the next heavy launch; do not lower resource gates.",
+  "productSourceChange": false,
+  "deployment": false
+}

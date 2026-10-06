@@ -1,0 +1,30 @@
+{
+  "kind": "P02-complete-composed-offline-entry",
+  "runtimeLaunchReady": true,
+  "connectedAcceptancePending": true,
+  "pins": 134,
+  "nativeWriteSchemas": 12,
+  "positiveExecutorRoutes": 9,
+  "fullForensicsPositiveRoutes": 3,
+  "genuineNewCodeFlowsDeclared": 3,
+  "retainedSessionWritesDeclared": 0,
+  "mainAndIndependentColdAttached": true,
+  "externalMonitorPrepared": true,
+  "ownersStarted": 0,
+  "requests": 0,
+  "grants": 0,
+  "dataWrites": 0,
+  "authFlows": 0,
+  "buildId": "vV9so0Syl0cPShSDr4mGd",
+  "familyAccepted": false,
+  "lease": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready02-20261006.json",
+    "sha256": "d1ad80174e1fb1179c98a221c91a5c1682f202e0c0857551234357fc7b8cbace"
+  },
+  "checkpointReadOnly": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "554fbe25f183a39023d44834ba097c1d3e0aadb972462dd8b5ae6a5d502ab95e",
+    "bytes": 25510
+  },
+  "rootControlsLaunch": true
+}

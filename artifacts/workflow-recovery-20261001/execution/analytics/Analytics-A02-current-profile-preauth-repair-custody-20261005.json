@@ -1,0 +1,33 @@
+{
+  "authority": "Parent /root authorized exact A02 current native profile-count correction; same unused approved three flows",
+  "reviewPacketSHA": "36810a27e53c16b0653dc54283bf200fe3c8e67e2cc441e3e899767c315794d5",
+  "failure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-05T13-47-43.758Z.json",
+    "sha256": "f5b0951fbb954a44613c815842ea7d696e31028027aae8893456485d5009c693"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A02-additional-three-main-20261005.monitor.json",
+    "sha256": "7983d371419e664f2916d9c11e32a800ea5edb116a69da45b36171d244ed3b8f"
+  },
+  "actualFlows": 0,
+  "checkpointAbsent": true,
+  "resourcesClosed": true,
+  "helper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-current-inventory-preflight-20261005.cjs",
+    "sha256": "80fb01c2d427fc9a544e66e9531c90f79eef28192c37f8aac8abc9a154855851"
+  },
+  "copiedOriginal": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-preflight.cjs",
+    "sha256": "922859a5a1159f5545333412fe68f31861c42c3b29c571ec5bb317aafc9bae1c"
+  },
+  "runnerBefore": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/archive/A02-approved-prelaunch-repair-20261005/A02-additional-runner-before-current-inventory-20261005.cjs",
+    "sha256": "d0c66c69a776cc6399855dff985ab0d00d76c04e3aba1b8be62fab338c97ac39"
+  },
+  "runnerAfter": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-resume-runner-20261005.cjs",
+    "sha256": "d8f62af22369926ea460893b9ff269975cd9e2b4b17c533a0edfbfe610513397"
+  },
+  "businessScopeChanges": 0,
+  "oracleChanges": 0
+}

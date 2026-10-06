@@ -1,0 +1,60 @@
+{
+  "kind": "D21-owned-native-Drawing-human-controlled-processor-main-cold",
+  "at": "2026-10-06T00:57:06.009Z",
+  "tenantId": "applying-01e1801c",
+  "completed": false,
+  "familyAccepted": false,
+  "stage": "D21-native-owner-entry-before-codeflow",
+  "auth": [],
+  "cleanup": [],
+  "externalSends": 0,
+  "measurementIntakeCalls": 0,
+  "compatibilityInputsSynthetic": true,
+  "drawingV2ProjectionClaimed": false,
+  "resourceGuard": {
+    "bounds": {
+      "hostMinimumMiB": 1536,
+      "vmMinimumMiB": 1536,
+      "maximumSeconds": 600,
+      "sampleSeconds": 2,
+      "samplerCommandTimeoutMs": 10000,
+      "hostAbortMiB": 512,
+      "hostConsecutiveSamples": 2,
+      "eachNodeRssMaximumMiB": 850,
+      "aggregateNodeRssMaximumMiB": 1536
+    },
+    "startedAt": "2026-10-06T00:57:06.062Z",
+    "samples": [
+      {
+        "at": "2026-10-06T00:57:06.759Z",
+        "elapsedSeconds": 0.697,
+        "hostFreeMiB": 949.1171875,
+        "vmFreeMiB": 2984.3203125,
+        "nodeRss": [
+          {
+            "pid": 13600,
+            "rssMiB": 55.30859375
+          }
+        ],
+        "aggregateNodeRssMiB": 55.30859375
+      }
+    ],
+    "finished": true,
+    "failure": null,
+    "finishedAt": "2026-10-06T00:57:07.259Z"
+  },
+  "error": {
+    "stage": "D21-native-owner-entry-before-codeflow",
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "The expression evaluated to a falsy value:\n\n  assert(require('node:os').freemem() / 1048576 >= 1800)\n",
+    "frames": [
+      "    at Object.prepare (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\applying-human\\Applying-human-D21-taxonomy-graph.cjs:4:137)",
+      "    at main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\applying-human\\Applying-human-D21-taxonomy-main.cjs:6:191)",
+      "    at Object.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\applying-human\\Applying-human-D21-taxonomy-main.cjs:11:30)"
+    ]
+  },
+  "allCleanupPassed": true,
+  "resourcesClosed": true,
+  "exclusiveKCReleased": false
+}

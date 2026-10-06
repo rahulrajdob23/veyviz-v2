@@ -1,0 +1,18 @@
+{
+  "kind": "P02-ready07-root-source-and-actual-closed-reader-review",
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready07-20261006.json",
+    "sha256": "0d598f0c88569151c87505064961c0787891393473f55d2165b6aadfb36db193"
+  },
+  "rootReviewed": true,
+  "pinsVerified": 190,
+  "originalPinsUnchanged": 172,
+  "actualReaderFailedButResourcesClosed": true,
+  "originalFailureAndMonitorFailurePreserved": true,
+  "currentCipherHashVerified": true,
+  "secretValuesEmitted": false,
+  "ownersStarted": 0,
+  "authFlows": 0,
+  "runtimeLaunches": 0,
+  "familyAccepted": false
+}

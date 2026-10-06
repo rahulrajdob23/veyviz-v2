@@ -1,0 +1,43 @@
+{
+  "kind": "A09_actual_execute_argv_pre_supervision_probe",
+  "completed": false,
+  "boundary": null,
+  "failure": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "Expected values to be strictly equal:",
+    "sourceFrames": [
+      "    at Object.sourceGate (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-ca3e0df5d-session-resume-admission-20261005.cjs:4:99)",
+      "    at Object.main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-retained-main-20261006.cjs:7:430)",
+      "    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-startup-entry-probe-20261006.cjs:8:35",
+      "    at Object.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-startup-entry-probe-20261006.cjs:10:3)",
+      "    at Module._compile (node:internal/modules/cjs/loader:1829:14)",
+      "    at Object..js (node:internal/modules/cjs/loader:1969:10)",
+      "    at Module.load (node:internal/modules/cjs/loader:1552:32)"
+    ],
+    "operator": "strictEqual",
+    "actual": "dd29fe13130ae8e8de11dfeb5e06a98cae867f29a48474228c7cda9baba8278a",
+    "expected": "742281ce99cb1f4f67a102976f8ad9e947d6a3749bb09a5803500461d8bfe670"
+  },
+  "main": "Analytics-A09-retained-main-20261006.cjs",
+  "executeArgv": [
+    "--execute",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-current-freeze-20261006.json",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json",
+    "38fa7c7056851b2d5776efc70134c13e8c6e361d46871da73df8fa26d46c5fe4",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A09-retained-01-main",
+    "--supervised-wrapper-custody",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs"
+  ],
+  "leaseSHA256": "2ae20755743f54925cd06bc816e8c65df210622d848a9c250d3675b2177edb53",
+  "currentCheckpointUnchanged": true,
+  "ROOT_A02_CANDIDATE_LEASE": "ready",
+  "W06_RUNTIME_GATE": "ready",
+  "privateEnvironmentMatchedActualLauncher": true,
+  "owners": 0,
+  "auth": 0,
+  "grants": 0,
+  "reportRuns": 0,
+  "fixtureWrites": 0,
+  "supervisionRequests": 0
+}

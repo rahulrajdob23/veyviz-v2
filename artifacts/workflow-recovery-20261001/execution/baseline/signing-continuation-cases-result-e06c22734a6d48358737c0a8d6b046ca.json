@@ -1,0 +1,62 @@
+{
+    "kind":  "signing-continuation-executed-PowerShell-cases",
+    "passed":  true,
+    "nativeAuthenticationProof":  false,
+    "mockedCapturesOnly":  true,
+    "cloudSubmissions":  0,
+    "storageMutations":  0,
+    "deploys":  0,
+    "productEdits":  0,
+    "functionsSha256":  "ebf3f54b93bd8fb3ad0b9e343af5673a0052e50f967dc30527c56f223c091347",
+    "fixtures":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-continuation-offline-fixtures-47449470886e4dcb969dd6f4726a665d",
+    "cases":  [
+                  {
+                      "case":  "validreuse14-zero-jobs",
+                      "passed":  true,
+                      "submitted":  0,
+                      "readbacks":  14
+                  },
+                  {
+                      "case":  "existing-id-readback-including-late-success",
+                      "passed":  true,
+                      "submitted":  0,
+                      "readbacks":  15
+                  },
+                  {
+                      "case":  "pending-once",
+                      "passed":  true,
+                      "submitted":  1
+                  },
+                  {
+                      "case":  "second-resume-zero-jobs",
+                      "passed":  true,
+                      "submitted":  0
+                  },
+                  {
+                      "case":  "retry-immutable-originals",
+                      "passed":  true,
+                      "submitted":  1,
+                      "secondResumeSubmitted":  0
+                  },
+                  {
+                      "case":  "binding-mismatch-before-effects",
+                      "passed":  true,
+                      "nativeCalls":  0
+                  },
+                  {
+                      "case":  "missing-validator-before-effects",
+                      "passed":  true,
+                      "nativeCalls":  0
+                  },
+                  {
+                      "case":  "explicit-sourceRunId-admission-only",
+                      "passed":  true,
+                      "nativeCalls":  0
+                  },
+                  {
+                      "case":  "Runtime-same-effective38-and-origin-mismatch",
+                      "passed":  true,
+                      "deploys":  0
+                  }
+              ]
+}

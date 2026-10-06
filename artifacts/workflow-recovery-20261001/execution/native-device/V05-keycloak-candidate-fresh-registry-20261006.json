@@ -1,0 +1,126 @@
+{
+  "capturedAt": "2026-10-06T02:57:39.645Z",
+  "source": "https://quay.io/api/v1/repository/keycloak/keycloak/manifest/sha256:6529db34610ce6328824218dce3bbe55c4ba4757bc5c8a09b5a4c746e28b6e9d/security?vulnerabilities=true",
+  "publicHttpStatus": 200,
+  "digest": "sha256:6529db34610ce6328824218dce3bbe55c4ba4757bc5c8a09b5a4c746e28b6e9d",
+  "scannerStatus": "scanned",
+  "rawRef": "V05-keycloak-candidate-fresh-registry-20261006.raw.json",
+  "rawSha256": "55f3ddf0218fbcf9bf5673476c7133b1fea0ae174e5b23c506fa9ea387ca6ec7",
+  "layerKeys": [
+    "Name",
+    "ParentName",
+    "NamespaceName",
+    "IndexedByVersion",
+    "Features"
+  ],
+  "packageInventory": [
+    {
+      "name": "pcre2",
+      "version": "10.40-6.el9",
+      "vulnerabilities": [
+        {
+          "id": "CVE-2022-41409",
+          "severity": "Low",
+          "fixedIn": ""
+        },
+        {
+          "id": "CVE-2026-89157",
+          "severity": "Medium",
+          "fixedIn": ""
+        },
+        {
+          "id": "CVE-2026-89156",
+          "severity": "Low",
+          "fixedIn": ""
+        },
+        {
+          "id": "CVE-2026-89161",
+          "severity": "High",
+          "fixedIn": ""
+        },
+        {
+          "id": "CVE-2026-89158",
+          "severity": "Medium",
+          "fixedIn": ""
+        },
+        {
+          "id": "CVE-2026-86145",
+          "severity": "High",
+          "fixedIn": ""
+        },
+        {
+          "id": "CVE-2026-103111",
+          "severity": "High",
+          "fixedIn": ""
+        },
+        {
+          "id": "CVE-2026-89160",
+          "severity": "Low",
+          "fixedIn": ""
+        }
+      ]
+    },
+    {
+      "name": "io.netty:netty-handler-proxy",
+      "version": "4.1.138.Final",
+      "vulnerabilities": []
+    },
+    {
+      "name": "pcre2-syntax",
+      "version": "10.40-6.el9",
+      "vulnerabilities": [
+        {
+          "id": "CVE-2022-41409",
+          "severity": "Low",
+          "fixedIn": ""
+        },
+        {
+          "id": "CVE-2026-89157",
+          "severity": "Medium",
+          "fixedIn": ""
+        },
+        {
+          "id": "CVE-2026-89156",
+          "severity": "Low",
+          "fixedIn": ""
+        },
+        {
+          "id": "CVE-2026-89161",
+          "severity": "High",
+          "fixedIn": ""
+        },
+        {
+          "id": "CVE-2026-89158",
+          "severity": "Medium",
+          "fixedIn": ""
+        },
+        {
+          "id": "CVE-2026-86145",
+          "severity": "High",
+          "fixedIn": ""
+        },
+        {
+          "id": "CVE-2026-103111",
+          "severity": "High",
+          "fixedIn": ""
+        },
+        {
+          "id": "CVE-2026-89160",
+          "severity": "Low",
+          "fixedIn": ""
+        }
+      ]
+    },
+    {
+      "name": "bcprov",
+      "version": "1.86",
+      "vulnerabilities": []
+    },
+    {
+      "name": "io.netty:netty-handler",
+      "version": "4.1.138.Final",
+      "vulnerabilities": []
+    }
+  ],
+  "qualification": "Fresh GET of vendor registry scanner inventory. No local scanner, derived-image SBOM, current Grype DB scan, signing, or actual 26.7.5 authentication runtime proof."
+}

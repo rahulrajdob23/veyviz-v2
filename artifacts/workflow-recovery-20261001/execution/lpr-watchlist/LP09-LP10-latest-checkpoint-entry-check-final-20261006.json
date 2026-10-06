@@ -1,0 +1,44 @@
+{
+  "kind": "LP09-LP10-latest-checkpoint-finite-composed-entry-check",
+  "completed": true,
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-readiness-final-20261006.json",
+    "sha256": "a65c543dbb0c57480851dc74e1f85176ccb600d50bb7c65df62691660bd7a0af"
+  },
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-runtime-descriptor-final-20261006.json",
+    "sha256": "7acc65e4721ad0ba229cd9192a15a68d69daa13a8336e2f82dd803716600ebf1"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-freeze-final-20261006.json",
+    "sha256": "c6817b9937007ce1721380f423f22dc7982378bc00980f1fad4482e5bbf39bf2"
+  },
+  "custody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-custody-final-20261006.json",
+    "sha256": "0397968324c7b0356340b851d451ad3fa9e3bcefba340b2e1ef61103b7797f9c"
+  },
+  "runPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-run-packet-final-20261006.json",
+    "sha256": "79dbd8e9437771657e33af72b35a7e6bc44da8b43fa7bd7ec5ad2343ce9d2da0"
+  },
+  "observation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-observed-20261006.json",
+    "sha256": "24d3f0a6ddc5d31bd0a3365ee92888663f2efd5c6a9c75333e08f53266286df0"
+  },
+  "entryProof": {
+    "completed": true,
+    "composedLeaseAndSourceAdmission": true,
+    "protectedEnvelopeAndSealedCredentialBinding": true,
+    "historicalRecoveryClientPinsPresent": true,
+    "retainedContainerBinding": true,
+    "ownerStarts": 0,
+    "auth": 0,
+    "grants": 0,
+    "fixtureWrites": 0,
+    "checkpointWrites": 0,
+    "builds": 0
+  },
+  "authorized": true,
+  "runtimeExecuted": false,
+  "rootSoleTTYLaunch": true
+}

@@ -1,0 +1,162 @@
+{
+  "kind": "LP09-LP10-exclusive-runtime-lease",
+  "authorizedBy": "root",
+  "authorized": true,
+  "used": false,
+  "latestA02Receipt": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-cold-refresh-actual-2026-10-05T20-54-33.577Z.json",
+  "latestA02ReceiptSHA256": "7333979bf5f80c606d82bf692d78096884e10a58b012bc96b99122971deb099a",
+  "runPacket": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-01-20261006-run-packet.json",
+  "runPacketSHA256": "f5a5ab722ea9e5c797474bcccf5c15646273abab1fc1a0766a51e3406011d36a",
+  "prefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-native-postA09-01-20261006",
+  "maxNewCodeFlows": 5,
+  "readiness": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-01-20261006-readiness.json",
+    "sha256": "26fa1e2c0bcf726aef3475089173f28c09a91a5f23b144489f3508d17f1daa13"
+  },
+  "drawing": false,
+  "pending": null,
+  "a02Qualification": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-A02-qualified-main-cold-20261006.json",
+    "sha256": "e4ad8c31ca523867e9a81b3d69223fd284ce51dd2b38f3e8cefb6c7cab00231d"
+  },
+  "forensicsRepair": {
+    "path": "artifacts/workflow-recovery-20261001/execution/face-connected-ui/Forensics-read-projection-completed-20261006.json",
+    "sha256": "e9eec2b4fd878683bfe833ee407f27094767c45841ea6a1a3892a91ea0e3505d"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "f9d7628d56db131dabdd9c1c54db80e3712cc150376fe4ba16e489f93d23b30d",
+    "bytes": 25814,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 3,
+    "samePrivateFileUpdated": true
+  },
+  "observedCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-checkpoint-observed-1791245814333.json",
+    "sha256": "034dfe3dbd1e3b55f9655d8c36cfd13b1a689de3abace084954af1a1ae5a72ac"
+  },
+  "restoration": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-checkpoint-observed-1791245814333.json",
+    "sha256": "034dfe3dbd1e3b55f9655d8c36cfd13b1a689de3abace084954af1a1ae5a72ac"
+  },
+  "reviewedDABuild": {
+    "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-root-build-review-20261006.json",
+    "sha256": "fc4ba5ffbdfc4004b158d884744826aaca49e56bd158879b7d78e491afca6c40"
+  },
+  "latestCustodySource": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-actual-2026-10-06T00-10-14.212Z.json",
+    "sha256": "c01430b098ab1ac4e9f4db0f19b21a866a83c775b7c14479859f0301df7cd7ef"
+  },
+  "rootLeaseAuthorization": "Root sole runtime launch after ready review; standing isolated fixture authorization. No runtime from preparer.",
+  "fixtureCatalogue": {
+    "authorized": true,
+    "authorization": "Direct standing user approval; root exact four-definition isolated fixture decision",
+    "isolatedClone": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+    "keys": [
+      "lpr.policies.read",
+      "lpr.policies.write",
+      "lpr.purposes.read",
+      "lpr.visits.annotate"
+    ],
+    "newDefinitions": 4,
+    "globalCloneOnly": true,
+    "expectedOriginalCatalogueSHA256": "69964d908431edf781dd53351166eb8e6c31db0dc906822a216c6b99ad31076a",
+    "creation": "native IamPermissionEntity model fields key/service/resource/action; no tenantId or platform bypass",
+    "cleanup": "exact_created_id_and_key_after_roles_and_bindings",
+    "originalSourceChanges": 0,
+    "productSourceChanges": 0
+  },
+  "reviewedScopedAnnotation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-scoped-annotation-root-reviewed-delta-20261006.json",
+    "sha256": "1a92cc56bd9eb6aa223de333a86186bc3ab3c07a83f6335ce228c3ee83ffab5b"
+  },
+  "previousLPActualCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-native-06-20261006.state.json",
+    "sha256": "d30ced5e523f8c4e6825d4d68aee623f8d01c839365f0496eb11181158744727"
+  },
+  "remainingLPContinuation": {
+    "prior": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-readiness-20261006.json",
+      "sha256": "023562eacd3a18153c5ca0d09c6540f368dceb1108d6f6079edbe7bf751abd71"
+    },
+    "closedLP": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-native-06-20261006.state.json",
+      "sha256": "d30ced5e523f8c4e6825d4d68aee623f8d01c839365f0496eb11181158744727"
+    },
+    "nativeProof": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-native-06-20261006.state.json",
+      "sha256": "d30ced5e523f8c4e6825d4d68aee623f8d01c839365f0496eb11181158744727",
+      "policyCreate201": true,
+      "threeGenuineHumanDenials": true,
+      "exactAnnotationAndPolicyWriteRevocation403": true,
+      "nativeRowsUnchanged": true,
+      "resourcesClosed": true,
+      "originalIAMRawExact": true,
+      "originalSourceRawExact": true,
+      "replayed": false,
+      "priorFixtureRemoved": true
+    },
+    "latestObservedCustody": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-checkpoint-observed-1791245814333.json",
+      "sha256": "034dfe3dbd1e3b55f9655d8c36cfd13b1a689de3abace084954af1a1ae5a72ac"
+    },
+    "onlyNewHelperPins": [
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-workflow-20261006.cjs",
+        "sha256": "f095e367b18029158435dbc2533702c7259aeb6a5e38c88976ef6408ab12aeca"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-media-20261006.cjs",
+        "sha256": "5f229b07042cbbe9329f5e5fed9ee0965a37cad2dcff28692991a3260065b3ed"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-main-20261006.cjs",
+        "sha256": "6170064688d157492995835d0d963edad78ab88279b2c341b3b525aec18c0a7e"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-private-launch-20261006.cjs",
+        "sha256": "db83741e150202d85125b76cac92af0f03d29a93ae4fa2625129ecb78bb57fe8"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-remaining-ui-observe-20261006.cjs",
+        "sha256": "8b65a38cf747bfcd1ad4a40e366dfc8087abf4e8137d9f377b3aba38eb859f1a"
+      }
+    ],
+    "replayedNativePolicyDenialMatrix": false,
+    "newPolicyFixtures": 0,
+    "newNecessaryConfirmationVisits": 1,
+    "mediaVisitFixtures": 4,
+    "mediaMetadataFixtures": 1,
+    "newMediaObjects": 0,
+    "physicalNativeConsumer": false,
+    "familyAccepted": false
+  },
+  "postA09Actual": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-actual-2026-10-06T03-53-48.438Z.json",
+    "sha256": "835e4984538f52de6e32c85ca6f7d29a3eb7e535ec8f110cc2249f3a181aac3d"
+  },
+  "postA09Reconciliation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-actual19d-closed-reconciliation-1791259205371.json",
+    "sha256": "81e0d69bf0ffb9564942f22dd53908cd931d6fae827339cea326002b4cfd9332"
+  },
+  "postA09Qualification": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/A09-root-qualified-actual19d-main-cold-20261006.json",
+    "sha256": "ad8fbf70b0388442ac1bf8465b70f333f567ec75fcf19dfb0c00e2fa5a27f874"
+  },
+  "postA09ConsumedRunPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-canonical-remaining18-run-packet-20261006.json",
+    "sha256": "c33dc92ba51c44f03781809b043ac2dd4343340476b8aa13d07a579b868addb2"
+  },
+  "reviewedReadNavigation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/A09-read-navigation-root-reviewed-delta-20261006.json",
+    "sha256": "401fb045d4a929db35d767bc5321850c4afa02bc9c47a9d14df927b9ae390c28"
+  },
+  "reviewedVisitPost": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-visit-post-root-reviewed-delta-20261006.json",
+    "sha256": "b4ca42c1f00381b88b427ee0e43d08c134a1b1a8cc6c19e294760850215fd290"
+  }
+}

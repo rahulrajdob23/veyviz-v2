@@ -1,0 +1,671 @@
+{
+    "results":  [
+                    {
+                        "key":  "image-0",
+                        "imageRef":  "registry/image-0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                        "originBuildId":  "origin-0",
+                        "classification":  "first-party",
+                        "kmsKey":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                        "buildId":  "mock-existing15-0",
+                        "status":  "SUCCESS",
+                        "sourceRevision":  "image-source",
+                        "releaseConfigDigest":  "sha256:original",
+                        "currentSecurityPolicy":  {
+                                                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\policy.json",
+                                                      "sha256":  "bcaaa1e5e146c7cf3463c24196300ec4f22adbdf78a39aebf311b84767e69c21"
+                                                  },
+                        "validator":  {
+                                          "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\validator.ps1",
+                                          "sha256":  "7a2416972aa4f4c0b2831d88ad137c9358bbf1994ab58f83d6834c364a08284a"
+                                      },
+                        "objects":  [
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-0/image-sbom.cdx.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-0.mock-existing15-0.image-sbom.cdx.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-0.mock-existing15-0.image-sbom.cdx.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-0/image-provenance.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-0.mock-existing15-0.image-provenance.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-0.mock-existing15-0.image-provenance.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-0/image-vulnerabilities.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-0.mock-existing15-0.image-vulnerabilities.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-0.mock-existing15-0.image-vulnerabilities.json"
+                                        }
+                                    ],
+                        "buildPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-0.mock-existing15-0.describe.json",
+                        "buildSHA256":  "2d1b8bcf6b90ba901b3fd7d840d47d0466a85b6f014e1b66d245297e683d9d3a"
+                    },
+                    {
+                        "key":  "image-1",
+                        "imageRef":  "registry/image-1@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                        "originBuildId":  "origin-1",
+                        "classification":  "first-party",
+                        "kmsKey":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                        "buildId":  "mock-existing15-1",
+                        "status":  "SUCCESS",
+                        "sourceRevision":  "image-source",
+                        "releaseConfigDigest":  "sha256:original",
+                        "currentSecurityPolicy":  {
+                                                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\policy.json",
+                                                      "sha256":  "bcaaa1e5e146c7cf3463c24196300ec4f22adbdf78a39aebf311b84767e69c21"
+                                                  },
+                        "validator":  {
+                                          "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\validator.ps1",
+                                          "sha256":  "7a2416972aa4f4c0b2831d88ad137c9358bbf1994ab58f83d6834c364a08284a"
+                                      },
+                        "objects":  [
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-1/image-sbom.cdx.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-1.mock-existing15-1.image-sbom.cdx.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-1.mock-existing15-1.image-sbom.cdx.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-1/image-provenance.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-1.mock-existing15-1.image-provenance.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-1.mock-existing15-1.image-provenance.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-1/image-vulnerabilities.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-1.mock-existing15-1.image-vulnerabilities.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-1.mock-existing15-1.image-vulnerabilities.json"
+                                        }
+                                    ],
+                        "buildPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-1.mock-existing15-1.describe.json",
+                        "buildSHA256":  "bdc22b21d03c0845719f8d5237d3711ba4ea22515270375383c5cc54632f74a3"
+                    },
+                    {
+                        "key":  "image-2",
+                        "imageRef":  "registry/image-2@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                        "originBuildId":  "origin-2",
+                        "classification":  "first-party",
+                        "kmsKey":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                        "buildId":  "mock-existing15-2",
+                        "status":  "SUCCESS",
+                        "sourceRevision":  "image-source",
+                        "releaseConfigDigest":  "sha256:original",
+                        "currentSecurityPolicy":  {
+                                                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\policy.json",
+                                                      "sha256":  "bcaaa1e5e146c7cf3463c24196300ec4f22adbdf78a39aebf311b84767e69c21"
+                                                  },
+                        "validator":  {
+                                          "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\validator.ps1",
+                                          "sha256":  "7a2416972aa4f4c0b2831d88ad137c9358bbf1994ab58f83d6834c364a08284a"
+                                      },
+                        "objects":  [
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-2/image-sbom.cdx.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-2.mock-existing15-2.image-sbom.cdx.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-2.mock-existing15-2.image-sbom.cdx.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-2/image-provenance.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-2.mock-existing15-2.image-provenance.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-2.mock-existing15-2.image-provenance.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-2/image-vulnerabilities.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-2.mock-existing15-2.image-vulnerabilities.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-2.mock-existing15-2.image-vulnerabilities.json"
+                                        }
+                                    ],
+                        "buildPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-2.mock-existing15-2.describe.json",
+                        "buildSHA256":  "17def55d93ff2c31c862cae4125d73541c7ae82091361f0c6f3d6ecd834a3ec5"
+                    },
+                    {
+                        "key":  "image-3",
+                        "imageRef":  "registry/image-3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                        "originBuildId":  "origin-3",
+                        "classification":  "first-party",
+                        "kmsKey":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                        "buildId":  "mock-existing15-3",
+                        "status":  "SUCCESS",
+                        "sourceRevision":  "image-source",
+                        "releaseConfigDigest":  "sha256:original",
+                        "currentSecurityPolicy":  {
+                                                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\policy.json",
+                                                      "sha256":  "bcaaa1e5e146c7cf3463c24196300ec4f22adbdf78a39aebf311b84767e69c21"
+                                                  },
+                        "validator":  {
+                                          "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\validator.ps1",
+                                          "sha256":  "7a2416972aa4f4c0b2831d88ad137c9358bbf1994ab58f83d6834c364a08284a"
+                                      },
+                        "objects":  [
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-3/image-sbom.cdx.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-3.mock-existing15-3.image-sbom.cdx.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-3.mock-existing15-3.image-sbom.cdx.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-3/image-provenance.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-3.mock-existing15-3.image-provenance.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-3.mock-existing15-3.image-provenance.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-3/image-vulnerabilities.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-3.mock-existing15-3.image-vulnerabilities.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-3.mock-existing15-3.image-vulnerabilities.json"
+                                        }
+                                    ],
+                        "buildPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-3.mock-existing15-3.describe.json",
+                        "buildSHA256":  "826078011c44d03e0050d3fec6d954a3f07e618ba3e5a802fe840b00e1f3b990"
+                    },
+                    {
+                        "key":  "image-4",
+                        "imageRef":  "registry/image-4@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                        "originBuildId":  "origin-4",
+                        "classification":  "first-party",
+                        "kmsKey":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                        "buildId":  "mock-existing15-4",
+                        "status":  "SUCCESS",
+                        "sourceRevision":  "image-source",
+                        "releaseConfigDigest":  "sha256:original",
+                        "currentSecurityPolicy":  {
+                                                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\policy.json",
+                                                      "sha256":  "bcaaa1e5e146c7cf3463c24196300ec4f22adbdf78a39aebf311b84767e69c21"
+                                                  },
+                        "validator":  {
+                                          "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\validator.ps1",
+                                          "sha256":  "7a2416972aa4f4c0b2831d88ad137c9358bbf1994ab58f83d6834c364a08284a"
+                                      },
+                        "objects":  [
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-4/image-sbom.cdx.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-4.mock-existing15-4.image-sbom.cdx.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-4.mock-existing15-4.image-sbom.cdx.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-4/image-provenance.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-4.mock-existing15-4.image-provenance.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-4.mock-existing15-4.image-provenance.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-4/image-vulnerabilities.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-4.mock-existing15-4.image-vulnerabilities.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-4.mock-existing15-4.image-vulnerabilities.json"
+                                        }
+                                    ],
+                        "buildPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-4.mock-existing15-4.describe.json",
+                        "buildSHA256":  "c87d0e9d9b31fad1a27c6fd83c78426ad8392622588832bcf1f12cdedbeedee6"
+                    },
+                    {
+                        "key":  "image-5",
+                        "imageRef":  "registry/image-5@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                        "originBuildId":  "origin-5",
+                        "classification":  "first-party",
+                        "kmsKey":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                        "buildId":  "mock-existing15-5",
+                        "status":  "SUCCESS",
+                        "sourceRevision":  "image-source",
+                        "releaseConfigDigest":  "sha256:original",
+                        "currentSecurityPolicy":  {
+                                                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\policy.json",
+                                                      "sha256":  "bcaaa1e5e146c7cf3463c24196300ec4f22adbdf78a39aebf311b84767e69c21"
+                                                  },
+                        "validator":  {
+                                          "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\validator.ps1",
+                                          "sha256":  "7a2416972aa4f4c0b2831d88ad137c9358bbf1994ab58f83d6834c364a08284a"
+                                      },
+                        "objects":  [
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-5/image-sbom.cdx.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-5.mock-existing15-5.image-sbom.cdx.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-5.mock-existing15-5.image-sbom.cdx.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-5/image-provenance.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-5.mock-existing15-5.image-provenance.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-5.mock-existing15-5.image-provenance.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-5/image-vulnerabilities.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-5.mock-existing15-5.image-vulnerabilities.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-5.mock-existing15-5.image-vulnerabilities.json"
+                                        }
+                                    ],
+                        "buildPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-5.mock-existing15-5.describe.json",
+                        "buildSHA256":  "141f543f428ecf8fb4185bd57bbb16382e6c96dd68a48ae17b591605a8206440"
+                    },
+                    {
+                        "key":  "image-6",
+                        "imageRef":  "registry/image-6@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                        "originBuildId":  "origin-6",
+                        "classification":  "first-party",
+                        "kmsKey":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                        "buildId":  "mock-existing15-6",
+                        "status":  "SUCCESS",
+                        "sourceRevision":  "image-source",
+                        "releaseConfigDigest":  "sha256:original",
+                        "currentSecurityPolicy":  {
+                                                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\policy.json",
+                                                      "sha256":  "bcaaa1e5e146c7cf3463c24196300ec4f22adbdf78a39aebf311b84767e69c21"
+                                                  },
+                        "validator":  {
+                                          "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\validator.ps1",
+                                          "sha256":  "7a2416972aa4f4c0b2831d88ad137c9358bbf1994ab58f83d6834c364a08284a"
+                                      },
+                        "objects":  [
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-6/image-sbom.cdx.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-6.mock-existing15-6.image-sbom.cdx.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-6.mock-existing15-6.image-sbom.cdx.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-6/image-provenance.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-6.mock-existing15-6.image-provenance.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-6.mock-existing15-6.image-provenance.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-6/image-vulnerabilities.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-6.mock-existing15-6.image-vulnerabilities.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-6.mock-existing15-6.image-vulnerabilities.json"
+                                        }
+                                    ],
+                        "buildPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-6.mock-existing15-6.describe.json",
+                        "buildSHA256":  "4585b75922948a68000b3d4f075592125adf6183cc3d308adf7926a6fa335140"
+                    },
+                    {
+                        "key":  "image-7",
+                        "imageRef":  "registry/image-7@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                        "originBuildId":  "origin-7",
+                        "classification":  "first-party",
+                        "kmsKey":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                        "buildId":  "mock-existing15-7",
+                        "status":  "SUCCESS",
+                        "sourceRevision":  "image-source",
+                        "releaseConfigDigest":  "sha256:original",
+                        "currentSecurityPolicy":  {
+                                                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\policy.json",
+                                                      "sha256":  "bcaaa1e5e146c7cf3463c24196300ec4f22adbdf78a39aebf311b84767e69c21"
+                                                  },
+                        "validator":  {
+                                          "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\validator.ps1",
+                                          "sha256":  "7a2416972aa4f4c0b2831d88ad137c9358bbf1994ab58f83d6834c364a08284a"
+                                      },
+                        "objects":  [
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-7/image-sbom.cdx.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-7.mock-existing15-7.image-sbom.cdx.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-7.mock-existing15-7.image-sbom.cdx.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-7/image-provenance.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-7.mock-existing15-7.image-provenance.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-7.mock-existing15-7.image-provenance.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-7/image-vulnerabilities.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-7.mock-existing15-7.image-vulnerabilities.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-7.mock-existing15-7.image-vulnerabilities.json"
+                                        }
+                                    ],
+                        "buildPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-7.mock-existing15-7.describe.json",
+                        "buildSHA256":  "ef512d47e3b39143667e518598256db2d9bd2b4a261f919aded5c259d129387d"
+                    },
+                    {
+                        "key":  "image-8",
+                        "imageRef":  "registry/image-8@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                        "originBuildId":  "origin-8",
+                        "classification":  "first-party",
+                        "kmsKey":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                        "buildId":  "mock-existing15-8",
+                        "status":  "SUCCESS",
+                        "sourceRevision":  "image-source",
+                        "releaseConfigDigest":  "sha256:original",
+                        "currentSecurityPolicy":  {
+                                                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\policy.json",
+                                                      "sha256":  "bcaaa1e5e146c7cf3463c24196300ec4f22adbdf78a39aebf311b84767e69c21"
+                                                  },
+                        "validator":  {
+                                          "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\validator.ps1",
+                                          "sha256":  "7a2416972aa4f4c0b2831d88ad137c9358bbf1994ab58f83d6834c364a08284a"
+                                      },
+                        "objects":  [
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-8/image-sbom.cdx.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-8.mock-existing15-8.image-sbom.cdx.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-8.mock-existing15-8.image-sbom.cdx.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-8/image-provenance.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-8.mock-existing15-8.image-provenance.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-8.mock-existing15-8.image-provenance.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-8/image-vulnerabilities.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-8.mock-existing15-8.image-vulnerabilities.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-8.mock-existing15-8.image-vulnerabilities.json"
+                                        }
+                                    ],
+                        "buildPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-8.mock-existing15-8.describe.json",
+                        "buildSHA256":  "a7bf2136213f3dad1fe2d6464f15de01575ee6f4af5dfbfe13fe6596bca634f6"
+                    },
+                    {
+                        "key":  "image-9",
+                        "imageRef":  "registry/image-9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                        "originBuildId":  "origin-9",
+                        "classification":  "first-party",
+                        "kmsKey":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                        "buildId":  "mock-existing15-9",
+                        "status":  "SUCCESS",
+                        "sourceRevision":  "image-source",
+                        "releaseConfigDigest":  "sha256:original",
+                        "currentSecurityPolicy":  {
+                                                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\policy.json",
+                                                      "sha256":  "bcaaa1e5e146c7cf3463c24196300ec4f22adbdf78a39aebf311b84767e69c21"
+                                                  },
+                        "validator":  {
+                                          "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\validator.ps1",
+                                          "sha256":  "7a2416972aa4f4c0b2831d88ad137c9358bbf1994ab58f83d6834c364a08284a"
+                                      },
+                        "objects":  [
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-9/image-sbom.cdx.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-9.mock-existing15-9.image-sbom.cdx.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-9.mock-existing15-9.image-sbom.cdx.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-9/image-provenance.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-9.mock-existing15-9.image-provenance.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-9.mock-existing15-9.image-provenance.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-9/image-vulnerabilities.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-9.mock-existing15-9.image-vulnerabilities.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-9.mock-existing15-9.image-vulnerabilities.json"
+                                        }
+                                    ],
+                        "buildPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-9.mock-existing15-9.describe.json",
+                        "buildSHA256":  "94b430481314b1881c4a120daf5aad15c1653b00b9f8e1c5179c6a599b0b3d13"
+                    },
+                    {
+                        "key":  "image-10",
+                        "imageRef":  "registry/image-10@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                        "originBuildId":  "origin-10",
+                        "classification":  "first-party",
+                        "kmsKey":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                        "buildId":  "mock-existing15-10",
+                        "status":  "SUCCESS",
+                        "sourceRevision":  "image-source",
+                        "releaseConfigDigest":  "sha256:original",
+                        "currentSecurityPolicy":  {
+                                                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\policy.json",
+                                                      "sha256":  "bcaaa1e5e146c7cf3463c24196300ec4f22adbdf78a39aebf311b84767e69c21"
+                                                  },
+                        "validator":  {
+                                          "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\validator.ps1",
+                                          "sha256":  "7a2416972aa4f4c0b2831d88ad137c9358bbf1994ab58f83d6834c364a08284a"
+                                      },
+                        "objects":  [
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-10/image-sbom.cdx.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-10.mock-existing15-10.image-sbom.cdx.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-10.mock-existing15-10.image-sbom.cdx.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-10/image-provenance.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-10.mock-existing15-10.image-provenance.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-10.mock-existing15-10.image-provenance.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-10/image-vulnerabilities.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-10.mock-existing15-10.image-vulnerabilities.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-10.mock-existing15-10.image-vulnerabilities.json"
+                                        }
+                                    ],
+                        "buildPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-10.mock-existing15-10.describe.json",
+                        "buildSHA256":  "4cdef35f7070c48080ab7d2b2f0dbf5f05a2acf6be44cf6640c8b132dbb84549"
+                    },
+                    {
+                        "key":  "image-11",
+                        "imageRef":  "registry/image-11@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                        "originBuildId":  "origin-11",
+                        "classification":  "first-party",
+                        "kmsKey":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                        "buildId":  "mock-existing15-11",
+                        "status":  "SUCCESS",
+                        "sourceRevision":  "image-source",
+                        "releaseConfigDigest":  "sha256:original",
+                        "currentSecurityPolicy":  {
+                                                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\policy.json",
+                                                      "sha256":  "bcaaa1e5e146c7cf3463c24196300ec4f22adbdf78a39aebf311b84767e69c21"
+                                                  },
+                        "validator":  {
+                                          "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\validator.ps1",
+                                          "sha256":  "7a2416972aa4f4c0b2831d88ad137c9358bbf1994ab58f83d6834c364a08284a"
+                                      },
+                        "objects":  [
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-11/image-sbom.cdx.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-11.mock-existing15-11.image-sbom.cdx.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-11.mock-existing15-11.image-sbom.cdx.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-11/image-provenance.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-11.mock-existing15-11.image-provenance.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-11.mock-existing15-11.image-provenance.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-11/image-vulnerabilities.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-11.mock-existing15-11.image-vulnerabilities.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-11.mock-existing15-11.image-vulnerabilities.json"
+                                        }
+                                    ],
+                        "buildPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-11.mock-existing15-11.describe.json",
+                        "buildSHA256":  "8b0fb012bbdc4c5b241edec61ca5a315643eb41fcdf2dc173b2e5bbc8c87d744"
+                    },
+                    {
+                        "key":  "image-12",
+                        "imageRef":  "registry/image-12@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                        "originBuildId":  "origin-12",
+                        "classification":  "first-party",
+                        "kmsKey":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                        "buildId":  "mock-existing15-12",
+                        "status":  "SUCCESS",
+                        "sourceRevision":  "image-source",
+                        "releaseConfigDigest":  "sha256:original",
+                        "currentSecurityPolicy":  {
+                                                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\policy.json",
+                                                      "sha256":  "bcaaa1e5e146c7cf3463c24196300ec4f22adbdf78a39aebf311b84767e69c21"
+                                                  },
+                        "validator":  {
+                                          "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\validator.ps1",
+                                          "sha256":  "7a2416972aa4f4c0b2831d88ad137c9358bbf1994ab58f83d6834c364a08284a"
+                                      },
+                        "objects":  [
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-12/image-sbom.cdx.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-12.mock-existing15-12.image-sbom.cdx.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-12.mock-existing15-12.image-sbom.cdx.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-12/image-provenance.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-12.mock-existing15-12.image-provenance.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-12.mock-existing15-12.image-provenance.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-12/image-vulnerabilities.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-12.mock-existing15-12.image-vulnerabilities.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-12.mock-existing15-12.image-vulnerabilities.json"
+                                        }
+                                    ],
+                        "buildPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-12.mock-existing15-12.describe.json",
+                        "buildSHA256":  "f477e9398e2881199c3fe87ee1ceed0a59d1e581d808a158c7b9c75bec68e8ce"
+                    },
+                    {
+                        "key":  "image-13",
+                        "buildId":  "mock-existing15-13",
+                        "status":  "FAILURE",
+                        "proof":  null
+                    },
+                    {
+                        "key":  "image-14",
+                        "imageRef":  "registry/image-14@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                        "originBuildId":  "origin-14",
+                        "classification":  "first-party",
+                        "kmsKey":  "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/release/cryptoKeys/signing",
+                        "buildId":  "mock-existing15-14",
+                        "status":  "SUCCESS",
+                        "sourceRevision":  "image-source",
+                        "releaseConfigDigest":  "sha256:original",
+                        "currentSecurityPolicy":  {
+                                                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\policy.json",
+                                                      "sha256":  "bcaaa1e5e146c7cf3463c24196300ec4f22adbdf78a39aebf311b84767e69c21"
+                                                  },
+                        "validator":  {
+                                          "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\validator.ps1",
+                                          "sha256":  "7a2416972aa4f4c0b2831d88ad137c9358bbf1994ab58f83d6834c364a08284a"
+                                      },
+                        "objects":  [
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-14/image-sbom.cdx.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-14.mock-existing15-14.image-sbom.cdx.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-14.mock-existing15-14.image-sbom.cdx.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-14/image-provenance.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-14.mock-existing15-14.image-provenance.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-14.mock-existing15-14.image-provenance.json"
+                                        },
+                                        {
+                                            "uri":  "gs://offline-evidence/release-evidence/offline-reviewed-run/image-14/image-vulnerabilities.json",
+                                            "generation":  "101",
+                                            "md5":  "+kxgHJRu4LbT4mfn9as0LQ==",
+                                            "sha256":  "c8918e6372f1abfc6b8722e10781b59f7aab31f538d9ce9c24443973c877006f",
+                                            "metadataPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-14.mock-existing15-14.image-vulnerabilities.json.object.json",
+                                            "contentPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-14.mock-existing15-14.image-vulnerabilities.json"
+                                        }
+                                    ],
+                        "buildPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-integration-candidate02-20261006\\signing-continuation-offline-fixtures-cc13e251b41e43b9bcbfc4d3168b4d82\\existing15\\continuation-exports\\continuations\\existing-readonly\\image-14.mock-existing15-14.describe.json",
+                        "buildSHA256":  "1f6bab0d2353bb30c8f0f4786226b5e0ceb2e0a5a04271803de5dd62bb06f446"
+                    }
+                ],
+    "errors":  [
+
+               ]
+}

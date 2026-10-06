@@ -1,0 +1,23 @@
+{
+  "kind": "LP03-execution-oracle-offline-check",
+  "passed": true,
+  "pureMembershipAccepted": true,
+  "wrongIdentityRejected": [
+    "id",
+    "cameraId",
+    "entryAt"
+  ],
+  "missingAndDuplicatePlateRejected": true,
+  "inspectorOpaqueIdDisplayPredicateRemoved": true,
+  "confirmationOpaqueIdDisplayPredicateRetained": true,
+  "exactBrowserLedgerAndInspectorBindingsRequired": true,
+  "DOMAndScreenshotBeforeIdentityAssertions": true,
+  "MissingObjectNativeCaptureBeforeProductOracle": true,
+  "exactDerivativeReconstructionPassed": 9,
+  "owners": 0,
+  "auth": 0,
+  "grants": 0,
+  "checkpointWrites": 0,
+  "productChanges": 0,
+  "businessProof": false
+}
