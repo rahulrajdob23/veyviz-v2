@@ -1,0 +1,28 @@
+{
+    "primaryWrites":  0,
+    "runtimeReady":  false,
+    "kind":  "C06-C07-compiler-only-root-command-ready",
+    "oldAdmissionStillRefuses":  true,
+    "command":  {
+                    "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-root-build-overlay-20261007.ps1",
+                    "sha256":  "9abc8f3a189ec633b38417c7aecf0c24ff31e4fd0091cc3c00452efe17c1dd9f",
+                    "parserErrors":  0
+                },
+    "authorizedCompilerBudget":  {
+                                     "freshMiB":  1536,
+                                     "consecutiveSamples":  2,
+                                     "hostAbortMiB":  512,
+                                     "nodeHeapMiB":  512,
+                                     "nativeTimeoutSeconds":  180
+                                 },
+    "partialCompilePromotion":  false,
+    "buildsExecuted":  0,
+    "restores":  {
+                     "onNativeFailureOrOOM":  true,
+                     "incrementalFiles":  true,
+                     "onSuccess":  true,
+                     "sourceFiles":  6,
+                     "onTimeoutAfterExactTreeStop":  true,
+                     "compiledTrees":  4
+                 }
+}

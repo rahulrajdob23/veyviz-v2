@@ -1,0 +1,26 @@
+{
+    "kind":  "actual-first-packet-strictmode-local-admission-regression",
+    "strictMode":  "2.0",
+    "packet":  {
+                   "sha256":  "378ae3f7e0b0423b48e9fbf495ffbc768871ddba46f1cb235bd3011986ca4472",
+                   "path":  "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\signing-continuation-retry-watchlist-vernemq01.json"
+               },
+    "controllerSHA256":  "740f3b206089e6da18eda5e610f9094505c8f3b2dff5efbc88d82ea0bdbd5081",
+    "beforeControllerSHA256":  "1c5cc402958449f82acdc3422fb8fe90611f4a1dbffddc693ffe2e2b341c12ea",
+    "beforeError":  "The property \u0027retiredSubmissions\u0027 cannot be found on this object. Verify that the property exists.",
+    "afterLocalReadAdmissionPassed":  true,
+    "nativeAdmissionBoundaryNotRepeated":  true,
+    "originalJobs":  38,
+    "historyJobs":  35,
+    "allJobs":  73,
+    "originalJobsUnchanged":  true,
+    "all73ExactJobBindingsPassed":  true,
+    "firstAttemptDirectoryExists":  false,
+    "firstAttemptPlanned":  0,
+    "firstAttemptNativeSubmit":  0,
+    "firstAttemptSubmitted":  0,
+    "nativeCloudCalls":  0,
+    "submissions":  0,
+    "rollouts":  0,
+    "fullNativeSecurityProof":  false
+}

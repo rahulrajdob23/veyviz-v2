@@ -1,0 +1,46 @@
+docker.io/library/postgres@sha256:75adc2a65806c96bc0e59030230bfe3f1c1b0d6d8f8181a8913e2b8b53bdc166: Pulling from library/postgres
+9731e27f2541: Pulling fs layer
+6456bfbf35e7: Pulling fs layer
+79faf13a8736: Pulling fs layer
+c49864c27f35: Pulling fs layer
+99f49de4fe2b: Pulling fs layer
+50c25daa0302: Pulling fs layer
+83d1a2a3917c: Pulling fs layer
+ecc510c1e359: Pulling fs layer
+770ef8b308ea: Pulling fs layer
+486e8305f56f: Pulling fs layer
+b353db459ed1: Pulling fs layer
+e7d675f11ded: Pulling fs layer
+715ea0948cb1: Pulling fs layer
+8309db3ae5b6: Pulling fs layer
+486e8305f56f: Already exists
+b353db459ed1: Already exists
+6456bfbf35e7: Already exists
+83d1a2a3917c: Already exists
+770ef8b308ea: Already exists
+9731e27f2541: Already exists
+715ea0948cb1: Already exists
+99f49de4fe2b: Already exists
+79faf13a8736: Already exists
+c49864c27f35: Already exists
+50c25daa0302: Already exists
+8309db3ae5b6: Already exists
+ecc510c1e359: Download complete
+79faf13a8736: Pull complete
+ecc510c1e359: Pull complete
+6456bfbf35e7: Pull complete
+b353db459ed1: Pull complete
+99f49de4fe2b: Pull complete
+83d1a2a3917c: Pull complete
+715ea0948cb1: Pull complete
+486e8305f56f: Pull complete
+e7d675f11ded: Download complete
+770ef8b308ea: Pull complete
+c49864c27f35: Pull complete
+50c25daa0302: Pull complete
+e7d675f11ded: Pull complete
+9731e27f2541: Pull complete
+8309db3ae5b6: Pull complete
+Digest: sha256:75adc2a65806c96bc0e59030230bfe3f1c1b0d6d8f8181a8913e2b8b53bdc166
+Status: Downloaded newer image for postgres@sha256:75adc2a65806c96bc0e59030230bfe3f1c1b0d6d8f8181a8913e2b8b53bdc166
+docker.io/library/postgres@sha256:75adc2a65806c96bc0e59030230bfe3f1c1b0d6d8f8181a8913e2b8b53bdc166

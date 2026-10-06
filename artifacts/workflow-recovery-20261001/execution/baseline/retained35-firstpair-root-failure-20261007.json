@@ -1,0 +1,13 @@
+{
+  "kind": "first-pair-canonical-root-failure",
+  "at": "2026-10-06T21:19:02.6347535Z",
+  "session": 91810,
+  "nativeExit": 1,
+  "executorCommit": "7f543ccc97ba3f46978a721ce69bf658f06c5a55",
+  "packetSHA256": "378ae3f7e0b0423b48e9fbf495ffbc768871ddba46f1cb235bd3011986ca4472",
+  "error": "The property 'retiredSubmissions' cannot be found on this object. Verify that the property exists.",
+  "logSHA256": "7bd6380ead2a0f904a4c0a9b96290d312dd61466c19292abb3e3dd7257bdf2d5",
+  "immutableSubmissionInventoryVerified": false,
+  "stagingRollout": false,
+  "acceptedFamilies": 0
+}

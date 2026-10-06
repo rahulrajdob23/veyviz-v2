@@ -1,0 +1,40 @@
+{
+    "kind":  "actual-original38-sign03-history-control",
+    "sourceOnly":  true,
+    "nativeCloudCalls":  0,
+    "paidSubmissions":  0,
+    "controllerSHA256":  "1c5cc402958449f82acdc3422fb8fe90611f4a1dbffddc693ffe2e2b341c12ea",
+    "beforeControllerSHA256":  "38b3592682257c300d579c4c046c3efda5e3c8771a720afdaacc5967ab23784a",
+    "continuation":  {
+                         "sha256":  "4003a39769b1d8fac1eb63bdea877fa47489ee58704b41a74aceecb86b92844d",
+                         "path":  "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\signing-continuation03.json"
+                     },
+    "status":  {
+                   "sha256":  "6c55eca62e4df5b655d946350a6f9134059fa8e551f739cecd1e92f4c3bde1f0",
+                   "path":  "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\sign03-native-status-20261006T203604087Z.json"
+               },
+    "originalJobs":  38,
+    "originalInventoryUnchanged":  true,
+    "nativeInventory":  {
+                            "valid":  true,
+                            "originalRecords":  38,
+                            "submittedIds":  38
+                        },
+    "beforeFailure":  "Signing selective retry must preserve the exact prior image/source/origin record.",
+    "discoveredJobs":  73,
+    "discoveredHistory":  35,
+    "resolved":  [
+                     {
+                         "status":  "EXPIRED",
+                         "key":  "vernemq",
+                         "id":  "be950a5d-fda9-47b8-88fc-a17dd3c01bd0"
+                     },
+                     {
+                         "status":  "EXPIRED",
+                         "key":  "watchlist-service",
+                         "id":  "3914099c-02ed-4ebf-a7f2-8376ce76db15"
+                     }
+                 ],
+    "missingHistoryRefused":  true,
+    "authenticatedAdmissionAndReadbacksNotReplayed":  true
+}

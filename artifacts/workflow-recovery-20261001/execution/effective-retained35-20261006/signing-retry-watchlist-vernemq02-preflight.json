@@ -1,0 +1,77 @@
+{
+    "schema":  1,
+    "kind":  "first-two-expired-signing-retry02-local-strictmode-preflight",
+    "strictMode":  "2.0",
+    "packet":  {
+                   "sha256":  "b4bf5a6a0792c370d9648bbc7e1e2d9ce9a85fe0f348b4fdb082bca547287a62",
+                   "path":  "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\signing-continuation-retry-watchlist-vernemq02.json"
+               },
+    "command":  {
+                    "sha256":  "e4f7c603770b76f0e1c2194ef5277195cefa74c465c9c70019fa12b6620b41b5",
+                    "path":  "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\invoke-signing-retry-watchlist-vernemq02.ps1"
+                },
+    "preservedPreviousPacket":  {
+                                    "sha256":  "378ae3f7e0b0423b48e9fbf495ffbc768871ddba46f1cb235bd3011986ca4472",
+                                    "path":  "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\signing-continuation-retry-watchlist-vernemq01.json"
+                                },
+    "executor":  {
+                     "controllerSHA256":  "740f3b206089e6da18eda5e610f9094505c8f3b2dff5efbc88d82ea0bdbd5081",
+                     "config":  {
+                                    "path":  "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\signing-retry-executor-config02-final-1f3424d8.json",
+                                    "sha256":  "07093b719393d27fbf6b5dd219438aa2f1da01ca46ac79f3bae58217c132638a",
+                                    "digest":  "sha256:1bd804c82a5281e152e945defbe58832533f4caeb4d8e251538b9d057080ef3a"
+                                },
+                     "remoteRefetchInPrepare":  false,
+                     "inputFiles":  123,
+                     "localPushedAncestryPassed":  true,
+                     "clean":  true,
+                     "commit":  "1f3424d87b44855ee67261344bed084fc651663c",
+                     "localUpstreamCommit":  "1f3424d87b44855ee67261344bed084fc651663c"
+                 },
+    "localReadAdmissionPassed":  true,
+    "sixPredicates":  {
+                          "runHash":  true,
+                          "originalSource":  true,
+                          "originalConfig":  true,
+                          "executorSource":  true,
+                          "executorConfig":  true,
+                          "clean":  true
+                      },
+    "nativeInventory":  {
+                            "valid":  true,
+                            "originalRecords":  38,
+                            "submittedIds":  38
+                        },
+    "originalJobs":  38,
+    "originalJobsUnchanged":  true,
+    "effectiveRecordsUnchanged":  true,
+    "recursiveHistoryJobs":  35,
+    "allDiscoveredJobs":  73,
+    "selected":  [
+                     {
+                         "key":  "vernemq",
+                         "sealedStatus":  "EXPIRED",
+                         "id":  "be950a5d-fda9-47b8-88fc-a17dd3c01bd0"
+                     },
+                     {
+                         "key":  "watchlist-service",
+                         "sealedStatus":  "EXPIRED",
+                         "id":  "3914099c-02ed-4ebf-a7f2-8376ce76db15"
+                     }
+                 ],
+    "deferredKeys":  36,
+    "submissionBudget":  2,
+    "stoppedBeforeFirstReadback":  true,
+    "nativeAdmissionReplayed":  false,
+    "full73NativeReadbackOrSecurityProof":  false,
+    "nativeCloudCalls":  0,
+    "paidSubmissions":  0,
+    "canonicalAttemptCreated":  false,
+    "previousFailedAttemptDirectoryAbsent":  true,
+    "status":  {
+                   "sha256":  "6c55eca62e4df5b655d946350a6f9134059fa8e551f739cecd1e92f4c3bde1f0",
+                   "path":  "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\sign03-native-status-20261006T203604087Z.json"
+               },
+    "fullNativeValidatorRequiredInRootCanonicalExecution":  true,
+    "futurePairsNotCreated":  true
+}

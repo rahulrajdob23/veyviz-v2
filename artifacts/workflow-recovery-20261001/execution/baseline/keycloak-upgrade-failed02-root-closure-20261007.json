@@ -1,0 +1,11 @@
+{
+  "kind": "keycloak-upgrade-failed02-root-network-closure",
+  "runId": "4e699a6a-5f02-448f-a71f-9c1ddeefae14",
+  "nativeOwnerInspect": "no such container",
+  "networkOwnershipVerified": true,
+  "containersBeforeRemoval": 0,
+  "removedNetworkId": "c7af08528944cf91e892c5b395c51b4564106e6ffa122445ffc6d10751b01a04",
+  "databaseWrites": 0,
+  "authFlows": 0,
+  "familyAccepted": false
+}
