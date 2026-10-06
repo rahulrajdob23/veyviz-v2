@@ -11,6 +11,8 @@ substitutions:
   _ORIGIN_BUILD_ID: REQUIRED_ORIGIN_BUILD_ID
   _IMAGE_CLASSIFICATION: REQUIRED_IMAGE_CLASSIFICATION
   _MIRRORED_SOURCE: NONE
+  _BASE_IMAGE_REF: NONE
+  _ORIGIN_RELEASE_CONFIG_DIGEST: NONE
   _SBOM_PREDICATE: /workspace/image-sbom.cdx.json
   _PROVENANCE_PREDICATE: /workspace/image-provenance.json
   _VULNERABILITY_REPORT: /workspace/image-vulnerabilities.json
@@ -60,6 +62,15 @@ steps:
         esac
         case "${_IMAGE_CLASSIFICATION}" in
           first-party|mirrored-support) ;;
+          derived-support)
+            test "${_MIRRORED_SOURCE}" = NONE
+            case "${_IMAGE_REF}|${_BASE_IMAGE_REF}" in
+              */tailscale-operator@sha256:*\|docker.io/tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87) ;;
+              */tailscale-proxy@sha256:*\|docker.io/tailscale/tailscale:v1.102.4@sha256:9482efa70e5e37180a74ad17e01fb0a43ec4b629cdde1a28a9fb79597bca63e2) ;;
+              *) echo "unapproved derived support base" >&2; exit 2 ;;
+            esac
+            test "${_ORIGIN_RELEASE_CONFIG_DIGEST}" != NONE
+            ;;
           *) echo "invalid _IMAGE_CLASSIFICATION" >&2; exit 2 ;;
         esac
 
@@ -119,7 +130,7 @@ steps:
         const applicable = ACCEPTED.filter(
           (entry) =>
             imageRef.includes('/' + entry.image + '@') &&
-            (classification === 'mirrored-support' ? !entry.firstParty : entry.firstParty === true),
+            (classification === 'mirrored-support' ? !entry.firstParty : classification === 'first-party' && entry.firstParty === true),
         );
         const expired = applicable.filter((entry) => entry.expires < new Date().toISOString().slice(0, 10));
         if (expired.length > 0) {
@@ -168,7 +179,7 @@ steps:
       - |
         const fs = require('node:fs');
         const [imageRef, out, project, region, sourceUri, sourceRevision, originBuildId,
-          classification, mirroredSource] = process.argv.slice(1);
+          classification, mirroredSource, baseImageRef, originReleaseConfigDigest] = process.argv.slice(1);
         const match = /^(.+)@sha256:([a-f0-9]{64})$/.exec(imageRef);
         if (!match) throw new Error('image ref must be immutable');
         const materials = [{ uri: sourceUri, digest: { gitCommit: sourceRevision } },
@@ -178,13 +189,20 @@ steps:
           if (!source) throw new Error('mirrored source must be immutable');
           materials.push({ uri: source[1], digest: { sha256: source[2] } });
         }
+        if (classification === 'derived-support') {
+          const base = /^(.+)@sha256:([a-f0-9]{64})$/.exec(baseImageRef);
+          if (!base || mirroredSource !== 'NONE' || !/^sha256:[a-f0-9]{64}$/.test(originReleaseConfigDigest)) throw new Error('derived support requires immutable base and origin config');
+          materials.push({ uri: base[1], digest: { sha256: base[2] } });
+          materials.push({ uri: sourceUri + '#release-config', digest: { sha256: originReleaseConfigDigest.slice(7) } });
+        }
         const predicate = {
           builder: { id: `https://cloudbuild.googleapis.com/projects/${project}/locations/${region}` },
           buildType: 'https://cloudbuild.googleapis.com/CloudBuild/v1',
           invocation: {
             configSource: { uri: sourceUri, digest: { gitCommit: sourceRevision },
               entryPoint: 'cloudbuild.sign-image.yaml' },
-            parameters: { imageRef, classification, originBuildId, mirroredSource },
+            parameters: { imageRef, classification, originBuildId, mirroredSource,
+              ...(classification === 'derived-support' ? { baseImageRef, originReleaseConfigDigest } : {}) },
             environment: { project, region, sourceRevision },
           },
           metadata: {
@@ -205,6 +223,8 @@ steps:
       - ${_ORIGIN_BUILD_ID}
       - ${_IMAGE_CLASSIFICATION}
       - ${_MIRRORED_SOURCE}
+      - ${_BASE_IMAGE_REF}
+      - ${_ORIGIN_RELEASE_CONFIG_DIGEST}
 
   - id: cosign-sign
     name: ${_COSIGN_IMAGE}

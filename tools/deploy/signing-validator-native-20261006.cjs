@@ -10,6 +10,10 @@ const ORIGINAL_MANIFEST = '97c9936044d9ab5676a61fefb209059a294d48dd793e312d400e9
 const ORIGINAL_RUN = '3ac4b44f3d3cf3435dab87bbddb7d7893c054db300ca5bbf231b23784f33095c';
 const ORIGINAL_CONFIG = 'ed3ee9cbedb073ade92c4d0106976d4fd508d8fbd3a1f99060770663262c8cf4';
 const PROJECT_NUMBER = '687844045024';
+const DERIVED_BASES = {
+  'tailscale-operator':'docker.io/tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87',
+  'tailscale-proxy':'docker.io/tailscale/tailscale:v1.102.4@sha256:9482efa70e5e37180a74ad17e01fb0a43ec4b629cdde1a28a9fb79597bca63e2',
+};
 const IDS = {
   'alerts-service':'76676996-4642-47e7-99cb-af54ef009eb5',
   'analytics-service':'4e5bdc3a-e96d-46a4-b509-3c3de0cb7671',
@@ -47,7 +51,7 @@ function policy(config,r,date=new Date().toISOString().slice(0,10)) {
   const step=config.steps.find(s=>s.id==='write-vulnerability-policy');
   const match=/const ACCEPTED\s*=\s*(\[[\s\S]*?\]);/.exec(step?.args?.[1]??'');
   demand(match,'canonical_policy_acceptance_array_required');
-  const entries=JSON.parse(match[1]).filter(x=>r.imageRef.includes('/'+x.image+'@') && (r.classification==='mirrored-support'?!x.firstParty:x.firstParty===true));
+  const entries=JSON.parse(match[1]).filter(x=>r.imageRef.includes('/'+x.image+'@') && (r.classification==='mirrored-support'?!x.firstParty:r.classification==='first-party'&&x.firstParty===true));
   demand(entries.every(x=>x.expires>=date),'current_applicable_policy_expired:'+r.key);
   demand(config.steps.find(s=>s.id==='scan-image-vulnerabilities')?.args?.slice(-2).join(' ')==='--fail-on critical','critical_security_gate_required');
   demand(step.args[1].includes("'only-fixed: true'"),'only_fixed_policy_required');
@@ -79,6 +83,7 @@ function bindings(c,j,b,config) {
   const r=j.record,revision=r.sourceRevision||c.originalSourceCommit;
   demand(j.signingConfigDigest===c.originalConfigDigest || j.signingConfigDigest===c.executorConfigDigest,'unknown_native_signing_config_digest');
   const expect={_IMAGE_REF:r.imageRef,_SOURCE_REVISION:revision,_SOURCE_URI:c.sourceUri,_ORIGIN_BUILD_ID:r.originBuildId,_IMAGE_CLASSIFICATION:r.classification,_MIRRORED_SOURCE:r.mirroredSource,_KMS_KEY_REF:c.kmsKey,_RELEASE_SERVICE_ACCOUNT:c.serviceAccount,_RELEASE_CONFIG_DIGEST:j.signingConfigDigest,_EVIDENCE_BUCKET:c.evidenceBucket};
+  if(r.classification==='derived-support') Object.assign(expect,{_BASE_IMAGE_REF:r.baseImageRef,_ORIGIN_RELEASE_CONFIG_DIGEST:r.releaseConfigDigest});
   demand(b.id===j.id && b.projectId===c.project && b.name===`projects/${PROJECT_NUMBER}/locations/${c.region}/builds/${j.id}` && b.serviceAccount===c.serviceAccount,'native_cloud_id_identity_mismatch');
   demand(c.acceptedSigningConfigDigests.includes(j.signingConfigDigest),'unadmitted_signing_config_digest');
   for(const [k,v] of Object.entries({...j.substitutions,...expect})) demand(b.substitutions[k]===v && j.substitutions[k]===v,'native_substitution_mismatch:'+k);
@@ -98,6 +103,21 @@ function origin(c,r,b) {
   const [repo,digest]=r.imageRef.split('@');
   demand(b.results?.images?.some(x=>x.digest===digest && (x.name===repo||x.name.startsWith(repo+':')||x.name===r.imageRef)),'native_origin_image_digest_missing');
   demand(b.substitutions?._SOURCE_REVISION===(r.sourceRevision||c.originalSourceCommit),'native_origin_source_mismatch');
+  if(r.classification==='derived-support') {
+    demand(DERIVED_BASES[r.key]===r.baseImageRef && r.mirroredSource==='NONE' && /^[a-f0-9]{40}$/.test(r.sourceRevision??'') && /^sha256:[a-f0-9]{64}$/.test(r.releaseConfigDigest??''),'derived_support_base_source_config_required');
+    demand(b.source?.connectedRepository?.revision===r.sourceRevision || b.sourceProvenance?.resolvedRepoSource?.commitSha===r.sourceRevision,'authenticated_origin_source_revision_required');
+    demand(b.substitutions._RELEASE_CONFIG_DIGEST===r.releaseConfigDigest && b.serviceAccount===c.serviceAccount && b.options?.logging==='CLOUD_LOGGING_ONLY' && b.options?.requestedVerifyOption==='VERIFIED' && !b.secrets?.length && !b.availableSecrets,'derived_origin_identity_config_controls_mismatch');
+    const bytes=pin(c.derivedSupportBuildConfig),repo=path.dirname(c.currentSigningConfig.path);
+    demand(hash(bytes)===hash(command('git',['-C',repo,'show',r.sourceRevision+':cloudbuild.tailscale-derived.yaml'])),'derived_origin_source_config_bytes_mismatch');
+    const dockerfile=command('git',['-C',repo,'show',r.sourceRevision+':docker/'+r.key+'/Dockerfile']);
+    demand(dockerfile.startsWith('FROM '+r.baseImageRef+'\n') && dockerfile.includes('apk upgrade --no-cache libcrypto3=3.5.9-r0 libssl3=3.5.9-r0') && dockerfile.includes('cmp /tmp/packages.before /tmp/packages.after') && dockerfile.includes('sha256sum -c /tmp/binaries.before'),'derived_origin_base_package_binary_contract_mismatch');
+    const config=yaml.load(bytes.toString('utf8')),subs={...config.substitutions,...b.substitutions,PROJECT_ID:c.project,LOCATION:c.region};
+    const resolve=v=>typeof v==='string'?v.replace(/\$\{([A-Z_]+)\}/g,(m,k)=>subs[k]??m):Array.isArray(v)?v.map(resolve):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,resolve(x)])):v;
+    demand(b.steps?.length===config.steps.length && b.steps.every(s=>s.status==='SUCCESS'),'derived_origin_steps_not_success');
+    config.steps.forEach((s,i)=>{const expected=resolve(s);for(const k of ['id','name','args','env','waitFor','entrypoint','dir','secretEnv','script','volumes','timeout','allowExitCodes','allowFailure','automapSubstitutions'])demand(canonical(b.steps[i][k]??null)===canonical(expected[k]??null),'derived_origin_step_mismatch:'+s.id+':'+k);});
+    demand(b.results.images.length===2 && new Set(b.results.images.map(x=>x.name.split('@')[0].split(':')[0].split('/').at(-1))).size===2 && Object.keys(DERIVED_BASES).every(key=>b.results.images.some(x=>x.name.split('@')[0].split(':')[0].endsWith('/'+key))),'derived_origin_exact_two_outputs_required');
+    return;
+  }
   if(r.classification==='first-party') demand(b.source?.connectedRepository?.revision===(r.sourceRevision||c.originalSourceCommit) || b.sourceProvenance?.resolvedRepoSource?.commitSha===(r.sourceRevision||c.originalSourceCommit),'authenticated_origin_source_revision_required');
   else demand(r.classification==='mirrored-support' && /@sha256:[a-f0-9]{64}$/.test(r.mirroredSource) && b.steps?.some(s=>(s.args??[]).some(a=>typeof a==='string'&&a.includes(r.mirroredSource))),'native_origin_mirrored_source_missing');
 }
@@ -126,9 +146,12 @@ function objects(c,j,list,b) {
     const step=b.steps.find(s=>s.id==='generate-provenance-predicate'),created=Date.parse(p.metadata?.buildStartedOn);
     demand(Number.isFinite(created)&&created>=Date.parse(step.timing.startTime)-1000&&created<=Date.parse(step.timing.endTime)+1000,'object_provenance_not_generated_in_native_job');
   } else demand(p.metadata?.buildInvocationId===j.id,'native_generation_relation_required_for_missing_provenance_id');
-  demand(canonical(p.invocation?.configSource)===canonical({uri:c.sourceUri,digest:{gitCommit:revision},entryPoint:'cloudbuild.sign-image.yaml'}) && canonical(p.invocation?.parameters)===canonical({imageRef:r.imageRef,classification:r.classification,originBuildId:r.originBuildId,mirroredSource:r.mirroredSource}) && canonical(p.invocation?.environment)===canonical({project:c.project,region:c.region,sourceRevision:revision}),'object_provenance_source_origin_classification_mismatch');
+  const parameters={imageRef:r.imageRef,classification:r.classification,originBuildId:r.originBuildId,mirroredSource:r.mirroredSource};
+  if(r.classification==='derived-support') Object.assign(parameters,{baseImageRef:r.baseImageRef,originReleaseConfigDigest:r.releaseConfigDigest});
+  demand(canonical(p.invocation?.configSource)===canonical({uri:c.sourceUri,digest:{gitCommit:revision},entryPoint:'cloudbuild.sign-image.yaml'}) && canonical(p.invocation?.parameters)===canonical(parameters) && canonical(p.invocation?.environment)===canonical({project:c.project,region:c.region,sourceRevision:revision}),'object_provenance_source_origin_classification_mismatch');
   const materials=[{uri:c.sourceUri,digest:{gitCommit:revision}},{uri:repo,digest:{sha256:digest.slice(7)}}];
   if(r.classification==='mirrored-support'&&r.mirroredSource!=='NONE'){const [u,d]=r.mirroredSource.split('@');materials.push({uri:u,digest:{sha256:d.slice(7)}});}
+  if(r.classification==='derived-support'){const [u,d]=r.baseImageRef.split('@');materials.push({uri:u,digest:{sha256:d.slice(7)}});materials.push({uri:c.sourceUri+'#release-config',digest:{sha256:r.releaseConfigDigest.slice(7)}});}
   demand(canonical(p.materials)===canonical(materials),'object_provenance_materials_mismatch');
   demand(out['image-sbom.cdx.json'].bomFormat==='CycloneDX','cyclonedx_sbom_required');
   return out;
@@ -160,6 +183,12 @@ function nativeSecurity(c,j,data,configuration,b) {
   demand(dbURL.protocol==='https:'&&dbURL.hostname==='grype.anchore.io'&&/^sha256:[a-f0-9]{64}$/.test(checksum??''),'authenticated_scanner_database_hash_required');
   return {nativeBuildId:j.id,scannerImage:currentImage,scannerVersion:descriptor.version,scanTimestamp:descriptor.timestamp,databaseBuilt:db.built,databaseArchiveSHA256:checksum,maximumDatabaseAgeNanoseconds:maximumAgeNanoseconds,expiresAt:new Date(built+maximumAgeNanoseconds/1e6).toISOString(),criticalActive:0,newScanPerformed:false};
 }
+function compatibility(c,configuration) {
+  if(configuration.current.substitutions._BASE_IMAGE_REF===undefined) return;
+  const proof=JSON.parse(pin(c.legacySigningCompatibility));
+  demand(proof.rootReviewed===true && proof.passed===true && proof.originalSigningConfigSHA256===ORIGINAL_CONFIG && proof.currentSigningConfigSHA256===hash(Buffer.from(configuration.currentText)) && proof.currentValidatorSHA256===hash(fs.readFileSync(__filename)),'reviewed_legacy_signing_compatibility_binding_required');
+  demand(proof.authenticatedCompleted14ReceiptSHA256==='9ca52e62c2ef013d959aae1aae525ec323ca261b954971fcb47a5c6bf6b9108b' && proof.actualEligibleProofCount===14 && proof.authenticatedObjectCount===42 && proof.legacyPolicyProgramsEquivalent===true && proof.legacyProvenanceProgramsEquivalent===true && proof.scannerExportKmsStepsUnchanged===true,'executed_legacy_signing_compatibility_required');
+}
 function evaluate(req) {
   const c=req.continuation,config=inventory(c);
   if(req.mode==='Inventory') return {valid:true,originalRecords:38,submittedIds:15};
@@ -169,6 +198,7 @@ function evaluate(req) {
   if(req.mode==='Admission') {
     demand(c.rootReviewed===true && c.submissionReady===true && /^[a-f0-9]{40}$/.test(c.executorCommit) && /^sha256:[a-f0-9]{64}$/.test(c.executorConfigDigest),'root_reviewed_integrated_executor_admission_required');
     demand(config.current.substitutions._GRYPE_IMAGE===config.old.substitutions._GRYPE_IMAGE,'current_scanner_contract_changed');
+    compatibility(c,config);
     for(const r of c.effectiveRecords) policy(config.current,r);
     for(const replacement of c.replacements??[]) { pin(replacement.originEvidence); origin(c,replacement.effective,json(replacement.originEvidence.path)); }
     return {valid:true};
@@ -186,6 +216,7 @@ function evaluate(req) {
   const security=nativeSecurity(c,j,data,config.current,b);
   const proof={key:j.key,buildId:j.id,imageRef:j.record.imageRef,originBuildId:j.record.originBuildId,signingConfigDigest:j.signingConfigDigest,currentPolicySHA256:c.currentSecurityPolicy.sha256,objects:req.objects.map(o=>({uri:o.uri,generation:o.generation,sha256:o.sha256,md5:o.md5})),security,kmsVerification:{nativeBuildId:j.id,atBuildTime:true,newLocalVerification:false},provenanceBuildIdOmitted:pMetadataOmitted(data)};
   if(!(c.rootReviewed===true && c.submissionReady===true && /^[a-f0-9]{40}$/.test(c.executorCommit) && /^sha256:[a-f0-9]{64}$/.test(c.executorConfigDigest))) return {valid:false,blocker:'root_reviewed_integrated_executor_admission_required',verifiedNativeConditions:proof,admittedReuse:false};
+  compatibility(c,config);
   return {valid:true,proof};
 }
 function pMetadataOmitted(data){return data['image-provenance.json'].metadata.buildInvocationId===undefined;}

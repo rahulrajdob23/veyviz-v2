@@ -356,7 +356,7 @@ test('the two target selectors are mutually exclusive and an unknown environment
   assert.notEqual(unknown.status, 0);
   const unknownOutput = `${unknown.stdout}\n${unknown.stderr}`;
   assert.match(unknownOutput, /Unknown environment 'veyviz-product-does-not-exist'/);
-  assert.match(unknownOutput, /Available environments: [^\r\n]*veyviz-staging/);
+  assert.match(unknownOutput, /Available environments:\s*[^\r\n]*veyviz-staging/);
 });
 
 test('Terraform credentials can be pinned to the target project and are warned about otherwise', () => {
@@ -2523,7 +2523,7 @@ test('a narrow submission merges the carried digests before anything downstream 
   // merge are guarded by the SAME condition - disabling the merge alone would leave the image
   // overlay short every reused image, and offset assertions alone do not move when a guard is
   // turned off. A mutation to `if ($false)` on either block reddens this.
-  assert.equal(source.match(/if \(\$imageBuildSet\) \{/gu)?.length, 2);
+  assert.equal(source.match(/^\s*if \(\$imageBuildSet\) \{/gmu)?.length, 2);
   assert.doesNotMatch(buildsPhase, /if \(\$false\) \{/u);
 
   // The merge writes the file every downstream reader already uses, rather than a new one

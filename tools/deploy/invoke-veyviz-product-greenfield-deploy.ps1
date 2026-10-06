@@ -120,6 +120,10 @@ param(
   [switch]$IncrementalBuilds,
   # Optional reviewed set: abort before submission if incremental selection changes or falls back.
   [string]$ExpectedBuildImages = '',
+  # Separate sourceful support build: never enters the first-party planner or mirror fan-out.
+  [string]$DerivedSupportImages = '',
+  [string]$DerivedSupportBaselinePath = '',
+  [string]$DerivedSupportBaselineSha256 = '',
   # Staging's focused release path does not require per-image signing. The build digest and
   # source provenance gates remain mandatory; this switch only skips the expensive signing,
   # SBOM-attestation and verification fan-out and the matching Runtime assertion.
@@ -401,6 +405,12 @@ if ($Phase -contains 'Signing') {
 }
 if ($SigningContinuationPath -and (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -notin @('Signing','Runtime') -or $SkipImageSigning)) {
   throw 'Signing continuation requires Signing or Runtime alone with full signing proof.'
+}
+if ($DerivedSupportImages -or $DerivedSupportBaselinePath -or $DerivedSupportBaselineSha256) {
+  if (@($Phase).Count -ne 1 -or $Phase[0] -cne 'Builds' -or $DerivedSupportImages -cne 'tailscale-operator,tailscale-proxy' -or
+      -not $DerivedSupportBaselinePath -or $DerivedSupportBaselineSha256 -notmatch '^[a-f0-9]{64}$' -or $IncrementalBuilds -or $ExpectedBuildImages -or $SigningContinuationPath) {
+    throw 'Derived support requires Builds alone, exactly tailscale-operator,tailscale-proxy and a pinned baseline; no first-party selection or signing fan-out.'
+  }
 }
 if (@($selectedPhases).Count -eq 0) {
   $unavailable = @($Phase | Where-Object { $phaseOrder -notcontains $_ })
@@ -862,6 +872,9 @@ function Get-ReleaseConfigSnapshot {
   foreach ($path in @($PSCommandPath, $firstPartyCloudBuildConfigPath, $externalCloudBuildConfigPath,
       $signingCloudBuildConfigPath, $targetRendererPath, $tfvarsPath, $backendPath, $targetInputPath, $ProjectBootstrapTfvarsPath, $RuntimeValuesPath) | Where-Object { $_ }) {
     $paths.Add((Resolve-Path -LiteralPath $path).Path)
+  }
+  foreach ($relative in @('cloudbuild.tailscale-derived.yaml','docker\tailscale-operator\Dockerfile','docker\tailscale-proxy\Dockerfile')) {
+    $paths.Add((Resolve-Path -LiteralPath (Join-Path $repoRoot $relative)).Path)
   }
   foreach ($root in @((Join-Path $repoRoot 'deploy\terraform\bootstrap-project'), (Join-Path $repoRoot 'deploy\terraform\bootstrap-state'), (Join-Path $repoRoot 'deploy\terraform\modules'), $terraformDir, $chartPath, $tailscaleChartPath)) {
     foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object {
@@ -1945,6 +1958,22 @@ fs.writeFileSync(outputPath, `${JSON.stringify({ images }, null, 2)}\n`, 'utf8')
   )
 }
 
+function Read-DerivedSupportBaseline {
+  if ((Get-SigningContinuationHash $DerivedSupportBaselinePath) -cne $DerivedSupportBaselineSha256) { throw 'Derived support baseline admission changed.' }
+  $baseline = Get-Content -LiteralPath $DerivedSupportBaselinePath -Raw | ConvertFrom-Json
+  if ($baseline.schema -ne 1 -or $baseline.rootReviewed -ne $true -or $baseline.project -cne $project -or $baseline.region -cne $region) { throw 'Derived support requires explicit reviewed baseline target.' }
+  foreach ($pin in @($baseline.firstPartyBuild,$baseline.externalBuild,$baseline.externalEvidence,$baseline.originalManifest)) {
+    if ($pin.sha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $pin.path) -cne $pin.sha256) { throw 'Derived support original input pin mismatch.' }
+  }
+  foreach ($destination in @($firstPartyBuildPath,$externalBuildPath,$externalEvidencePath,$signingManifestPath,(Join-Path $artifactDir 'cloudbuild-tailscale-derived.json'))) {
+    if (Test-Path -LiteralPath $destination) { throw 'Derived support requires a new immutable run artifact prefix.' }
+  }
+  Invoke-NativeCommand -Stage 'Builds' -FilePath 'node' -Arguments @(
+    '--max-old-space-size=128',(Join-Path $repoRoot 'tools\deploy\merge-derived-support-evidence.mjs'),'--check-baseline',$DerivedSupportBaselinePath
+  )
+  return $baseline
+}
+
 function Get-ImageBuildSet {
   # Returns the plan object, or $null meaning "build everything the way this phase always has".
   # $null is the answer for -DryRun and for every read that cannot be completed, because the
@@ -2070,6 +2099,7 @@ function Assert-SigningContinuationJob {
   if (-not $record.Count) { throw 'Signing Cloud Build record is outside admitted original/effective records.' }
   $revision = Resolve-RecordSourceRevision -RunSourceRevision $Continuation.originalSourceCommit -Record $Job.record
   $expected = [ordered]@{_IMAGE_REF=$Job.record.imageRef; _KMS_KEY_REF=$Continuation.kmsKey; _SOURCE_URI=$Continuation.sourceUri; _SOURCE_REVISION=$revision; _ORIGIN_BUILD_ID=$Job.record.originBuildId; _IMAGE_CLASSIFICATION=$Job.record.classification; _MIRRORED_SOURCE=$Job.record.mirroredSource; _RELEASE_SERVICE_ACCOUNT=$Continuation.serviceAccount; _RELEASE_CONFIG_DIGEST=$Job.signingConfigDigest; _EVIDENCE_BUCKET=$Continuation.evidenceBucket}
+  if ($Job.record.classification -ceq 'derived-support') { $expected._BASE_IMAGE_REF=$Job.record.baseImageRef; $expected._ORIGIN_RELEASE_CONFIG_DIGEST=$Job.record.releaseConfigDigest }
   foreach ($entry in $expected.GetEnumerator()) {
     $actual = $Job.substitutions.PSObject.Properties[$entry.Key]
     if ($null -eq $actual -or [string]$actual.Value -cne [string]$entry.Value) { throw "Signing admitted job substitution mismatch: $($entry.Key)." }
@@ -2160,6 +2190,7 @@ function Invoke-SigningContinuation {
     $recordRevision = Resolve-RecordSourceRevision -RunSourceRevision $c.originalSourceCommit -Record $record
     $configDigest = $c.executorConfigDigest
     $subs = [ordered]@{_IMAGE_REF=$record.imageRef; _KMS_KEY_REF=$c.kmsKey; _SOURCE_URI=$c.sourceUri; _SOURCE_REVISION=$recordRevision; _ORIGIN_BUILD_ID=$record.originBuildId; _IMAGE_CLASSIFICATION=$record.classification; _MIRRORED_SOURCE=$record.mirroredSource; _RELEASE_SERVICE_ACCOUNT=$c.serviceAccount; _RELEASE_CONFIG_DIGEST=$configDigest; _EVIDENCE_BUCKET=$c.evidenceBucket; _EVIDENCE_PREFIX="release-evidence/$RunId/continuations/$SigningAttemptId/$($record.key)"}
+    if ($record.classification -ceq 'derived-support') { $subs._BASE_IMAGE_REF=$record.baseImageRef; $subs._ORIGIN_RELEASE_CONFIG_DIGEST=$record.releaseConfigDigest }
     $submissionPath = Join-Path $attemptDirectory "$($record.key).native-submit.json"
     $job = [pscustomobject]@{key=$record.key; id=''; record=$record; substitutions=[pscustomobject]$subs; signingConfigDigest=$configDigest}
     Write-SigningContinuationImmutable (Join-Path $attemptDirectory "$($record.key).planned.json") $job
@@ -2195,8 +2226,11 @@ function Assert-SigningContinuationRuntimeImages {
   foreach ($expected in @($Continuation.effectiveRecords)) {
     $match = @($rendered.records | Where-Object { $_.key -ceq $expected.key })
     if ($match.Count -ne 1) { throw 'Runtime effective image record missing.' }
-    foreach ($field in @('imageRef','classification','originBuildId','sourceRevision','releaseConfigDigest','mirroredSource')) {
-      if ([string]$match[0].$field -cne [string]$expected.$field) { throw "Runtime effective image/origin mismatch for $($expected.key): $field." }
+    $fields = @('imageRef','classification','originBuildId','sourceRevision','releaseConfigDigest','mirroredSource')
+    if ($expected.classification -ceq 'derived-support') { $fields += 'baseImageRef' }
+    foreach ($field in $fields) {
+      $left = $match[0].PSObject.Properties[$field]; $right = $expected.PSObject.Properties[$field]
+      if ([string]$(if ($left) { $left.Value }) -cne [string]$(if ($right) { $right.Value })) { throw "Runtime effective image/origin mismatch for $($expected.key): $field." }
     }
   }
   # Both existing image renderers consume these same checked native inputs.
@@ -2254,6 +2288,7 @@ function Invoke-ReleaseImageSigning {
         "_EVIDENCE_BUCKET=$EvidenceBucket",
         "_EVIDENCE_PREFIX=$evidencePrefix"
       ) -join ','
+      if ($record.classification -ceq 'derived-support') { $substitutions += ",_BASE_IMAGE_REF=$($record.baseImageRef),_ORIGIN_RELEASE_CONFIG_DIGEST=$($record.releaseConfigDigest)" }
       Invoke-NativeCapture -Stage 'Builds' -FilePath $gcloudCommand -Arguments @(
         'builds', 'submit', '--no-source', "--project=$project", "--region=$region",
         "--service-account=$ReleaseServiceAccount",
@@ -2449,7 +2484,7 @@ Assert-Tool 'npx'
 Assert-Tool 'helm'
 Assert-HelmMajorVersion -Minimum 4
 
-if ($selectedPhases -contains 'Builds') {
+if ($selectedPhases -contains 'Builds' -and -not $DerivedSupportImages) {
   # Cloud Build builds the web image last. Compile locally before paid Builds work; web imports
   # @veyviz/shared from dist, so preserve the same dependency order as the size-guardrails gate.
   #
@@ -2576,6 +2611,7 @@ foreach ($currentPhase in $selectedPhases) {
         -PlanMetadataPath $foundationPlanMetadataPath -PrivateConfig $privateConfig
     }
     'Builds' {
+      $derivedBaseline = if ($DerivedSupportImages) { Read-DerivedSupportBaseline } else { $null }
       $buildSource = Get-SourceProvenance -RequirePushed
       if (-not $preview -and $buildSource.commit -ne $script:sourceProvenance.commit) {
         throw 'Builds source commit does not match the RunId provenance manifest.'
@@ -2659,6 +2695,27 @@ foreach ($currentPhase in $selectedPhases) {
         Write-Output "Builds source: git archive of $sourceRevision ($archiveBytes bytes)"
         $firstPartySource = $gitArchivePath
       }
+      if ($DerivedSupportImages) {
+        $derivedConfig = Join-Path $repoRoot 'cloudbuild.tailscale-derived.yaml'
+        $derivedBuildPath = Join-Path $artifactDir 'cloudbuild-tailscale-derived.json'
+        Invoke-NativeCapture -Stage $currentPhase -FilePath $gcloudCommand -Arguments (@(
+          'builds','submit',$firstPartySource,"--project=$project","--region=$region","--service-account=$releaseServiceAccount"
+        ) + $firstPartySourceArguments + @("--config=$derivedConfig","--substitutions=$firstPartySubstitutions",'--format=json','--quiet')) -OutputPath $derivedBuildPath
+        Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
+          '--max-old-space-size=128',(Join-Path $repoRoot 'tools\deploy\merge-derived-support-evidence.mjs'),
+          '--baseline',$derivedBaseline.externalEvidence.path,'--external-build',$derivedBaseline.externalBuild.path,
+          '--build',$derivedBuildPath,'--config',$derivedConfig,'--registry',$registry,
+          '--source-revision',$sourceRevision,'--release-config-digest',$script:releaseConfigSnapshot.digest,'--out',$externalEvidencePath
+        )
+        [IO.File]::Copy($derivedBaseline.firstPartyBuild.path,$firstPartyBuildPath,$false)
+        [IO.File]::Copy($derivedBaseline.externalBuild.path,$externalBuildPath,$false)
+        Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
+          '--max-old-space-size=128',(Join-Path $repoRoot 'tools\deploy\generate-image-signing-manifest.mjs'),
+          '--build',$firstPartyBuildPath,'--external-build',$externalBuildPath,'--external-evidence',$externalEvidencePath,'--out',$signingManifestPath
+        )
+        Write-Host 'Two derived support digests captured. Fresh scans/signing and explicit continuation admission remain required.'
+        break
+      }
       # $null means the full committed config, which is what has always shipped and what
       # -IncrementalBuilds off always produces.
       $imageBuildSet = Get-ImageBuildSet -SourceRevision $sourceRevision
@@ -2674,7 +2731,9 @@ foreach ($currentPhase in $selectedPhases) {
       $submittedBuildPath = $firstPartyBuildPath
       if (-not $imageBuildSet -or @($imageBuildSet.build) -contains 'keycloak') {
         # Use the admitted commit's immutable base, rather than the historical Cloud Build default.
-        $keycloakDockerfile = & git -C $repoRoot show "${sourceRevision}:docker/keycloak/Dockerfile"
+        # Preview provenance uses the literal <HEAD>; only Execute has an admitted SHA.
+        $keycloakSourceRevision = if ($preview) { 'HEAD' } else { $sourceRevision }
+        $keycloakDockerfile = & git -C $repoRoot show "${keycloakSourceRevision}:docker/keycloak/Dockerfile"
         if ($LASTEXITCODE -ne 0) { throw 'Cannot read the admitted Keycloak Dockerfile; no build submitted.' }
         $keycloakBaseMatches = [regex]::Matches(($keycloakDockerfile -join "`n"), '(?m)^ARG KEYCLOAK_BASE_IMAGE=(quay\.io/keycloak/keycloak@sha256:[a-f0-9]{64})\r?$')
         if ($keycloakBaseMatches.Count -ne 1) { throw 'Keycloak requires exactly one immutable base ARG; no build submitted.' }

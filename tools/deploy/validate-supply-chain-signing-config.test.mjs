@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import test from 'node:test';
+import vm from 'node:vm';
 
 import yaml from 'js-yaml';
 
@@ -216,11 +217,15 @@ test('first-party images have no acceptances after vendor remediation', async ()
     'vendor remediation removes the obsolete Keycloak exceptions',
   );
 
-  // The filter must be an exclusive either/or, not an "also include". Otherwise a
-  // mirrored image would inherit first-party exceptions and vice versa.
-  assert.match(
-    script,
-    /classification === 'mirrored-support' \? !entry\.firstParty : entry\.firstParty === true/u,
-    'first-party and mirrored-support acceptances must not leak into each other',
-  );
+  // Execute the policy instead of pinning its expression spelling: derived images
+  // must inherit neither class's exceptions, while approved mirrors retain theirs.
+  for (const classification of ['first-party', 'mirrored-support', 'derived-support']) {
+    let generated;
+    vm.runInNewContext(script, {
+      require: () => ({ writeFileSync: (_out, policy) => { generated = policy; } }),
+      process: { argv: ['node', classification, 'registry/mongodb@sha256:' + 'a'.repeat(64), 'policy'] },
+      console: { log: () => {} },
+    }, { timeout: 1000 });
+    assert.equal(generated.includes('ignore: []'), classification !== 'mirrored-support');
+  }
 });

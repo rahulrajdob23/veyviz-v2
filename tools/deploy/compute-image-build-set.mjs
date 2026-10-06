@@ -66,6 +66,10 @@ export const GLOBAL_INPUT_PREFIXES = [
 // net; the first is `manifestDrift`, which refuses to reuse anything at all when the
 // committed manifest no longer matches the working tree's Dockerfiles.
 export const NON_BUILD_INPUT_PREFIXES = [
+  // These are inputs to the separately selected derived-support build, never first-party images.
+  'cloudbuild.tailscale-derived.yaml',
+  'docker/tailscale-operator/Dockerfile',
+  'docker/tailscale-proxy/Dockerfile',
   '.agents',
   '.claude',
   '.codex',
