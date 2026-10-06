@@ -1,0 +1,20 @@
+{
+  "family": "C04",
+  "kind": "source_only_retained_nonmatch_tail_guard",
+  "passed": true,
+  "positiveFullEligibleScope": 2,
+  "actualRawIndexSHAEqualsFrozenFilePin": true,
+  "actualCanonicalPeopleSHAEqualsRetainedObservedPeopleSHA": true,
+  "negativeAlteredFileBytesRejected": true,
+  "negativeAlteredCanonicalPeopleRejected": true,
+  "negativeExcludedOriginalProfileRejected": true,
+  "negativeLegalNonTimestampChangeRejected": true,
+  "legalGuardInputIsPureFabricatedUnitInput": true,
+  "generatedSourceParses": true,
+  "createCalls": 0,
+  "nativeOwnersStarted": 0,
+  "businessWrites": 0,
+  "indexWrites": 0,
+  "actualNativeReplySafeFieldsRetained": true,
+  "helperSHA256": "1f9fc1b6265f89feca35867f4fcd3a1c0501b9906ef0b744d06b098003e11504"
+}

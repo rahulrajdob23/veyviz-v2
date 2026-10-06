@@ -274,30 +274,39 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
     const kind = this.readString(envelope, 'kind');
     const tenantId = this.readString(envelope, 'tenantId');
     if (kind === 'alert') {
-      this.broadcast(payload, {
-        tenantId,
-        scopes: ['alerts', 'dashboard'],
-        cameraPermission: 'alerts.alerts.read',
-        cameraId: this.readString(payload, 'cameraId'),
-      });
+      this.broadcast(
+        { ...payload, kind },
+        {
+          tenantId,
+          scopes: ['alerts', 'dashboard'],
+          cameraPermission: 'alerts.alerts.read',
+          cameraId: this.readString(payload, 'cameraId'),
+        },
+      );
       return;
     }
     if (kind === 'occupancy') {
-      this.broadcast(payload, {
-        tenantId,
-        scopes: ['dashboard'],
-        cameraPermission: 'dashboard.events.read',
-        cameraId: this.readString(payload, 'cameraId'),
-      });
+      this.broadcast(
+        { ...payload, kind },
+        {
+          tenantId,
+          scopes: ['dashboard'],
+          cameraPermission: 'dashboard.events.read',
+          cameraId: this.readString(payload, 'cameraId'),
+        },
+      );
       return;
     }
     if (kind === 'lnpr_update') {
-      this.broadcast(payload, {
-        tenantId,
-        scopes: ['lnpr'],
-        cameraPermission: 'analytics.lnpr.read',
-        cameraId: this.readString(payload, 'cameraId'),
-      });
+      this.broadcast(
+        { ...payload, kind },
+        {
+          tenantId,
+          scopes: ['lnpr'],
+          cameraPermission: 'analytics.lnpr.read',
+          cameraId: this.readString(payload, 'cameraId'),
+        },
+      );
     }
   }
 

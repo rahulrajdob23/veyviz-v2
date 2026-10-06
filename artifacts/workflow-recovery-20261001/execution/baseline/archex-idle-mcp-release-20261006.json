@@ -1,0 +1,29 @@
+{
+  "kind": "exact-idle-Archex-MCP-chain-resource-release",
+  "recordedAt": "2026-10-05T23:18:00.264Z",
+  "completed": true,
+  "closedVerifiedProcessIds": [
+    17944,
+    20052,
+    11380,
+    31612,
+    20304,
+    9640,
+    13432,
+    29368,
+    25912,
+    32744,
+    35932,
+    34948,
+    9644,
+    30688,
+    14188
+  ],
+  "identityChecks": "Existing current Archex executable mcp command and exact parent-child chains verified before closure; no --watch; workers informed no active requests.",
+  "observedFreeHostMiBAfter": 2463,
+  "observedNextActualLaunchFreeMiB": 2559,
+  "retained": "Codex, Docker, original databases, RTSP, user Metro and Archex index/CLI/configuration",
+  "indexRebuilt": false,
+  "supervisorLimitsLowered": false,
+  "authority": "User instruction to inspect Task Manager and close necessary processes"
+}

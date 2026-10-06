@@ -1,0 +1,19 @@
+{
+  "reviewedAt": "2026-10-04T18:26:36.610Z",
+  "selectedRow": "AI10",
+  "decision": "HOLD actual family-closing run: existing runners do not supply the remaining oracle within the stated no-new-fixture/no-identity scope.",
+  "sources": [
+    "execution/coverage-ledger.json AI10",
+    "execution/ai-sync/ai-sync-real-owners.cjs",
+    "execution/ai-sync/applying-mock/applying-worker.cjs"
+  ],
+  "retainedPrefix": "ai-sync-real-owners.json retains actual certificate revocation/snapshot denial with unchanged report; its own declared limits identify fixture HTTPS edge and received-only checkpoint. Preserve it; no replay.",
+  "concreteBlocker": "ai-sync-real-owners.cjs creates a random tenant/database via publication and identity preparation, then revokes the created worker; it is not a retained-state missing-tail runner. applying-worker.cjs is explicitly an isolated mock worker: request() has a7-second timeout and throws native_http_status diagnostics, but this alone is not product retry/backoff or scope-denial proof on every owner endpoint.",
+  "missingOracle": [
+    "Expired certificate/bad trust/missing capability across each owner endpoint with unchanged durable state.",
+    "Actual consumer handling of400/401/403/429/5xx/timeout: distinct safe diagnostics, measured bounded attempts/backoff and no credential leakage."
+  ],
+  "allowedNext": "One filesystem-only mapping of the existing actual native consumer retry owner and retained certificate/association custody to these exact clauses. No execution of the old bootstrap runner, new fixture/certificate/grant, revocation of shared retained identity, or treating scripted mock retries as native behavior. Release only an identified retained-state tail; otherwise keepAI10open.",
+  "runtimeReleased": false,
+  "ledgerAward": false
+}

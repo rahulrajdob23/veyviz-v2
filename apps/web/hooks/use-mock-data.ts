@@ -37,12 +37,15 @@ import { fetchWsTicket } from '@/lib/ws-ticket';
 import { hasDirectAccess } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useFiltersStore } from '@/store/filters';
+import { useAlertsStream } from '@/store/alertsStream';
 
 type FetchState<T> = {
   data: T;
   loading: boolean;
   error: string | null;
   refetch: () => void;
+  updatedAt: number | null;
+  stale: boolean;
 };
 
 const OCCUPANCY_WS_URL = resolveWebSocketUrl(
@@ -58,6 +61,7 @@ type FetchError = Error & { status?: number };
 type DataLoaderOptions<T> = {
   allowCachedFallback?: (error: unknown) => boolean;
   cacheKey?: string;
+  refreshKey?: number;
   offlineError?: string;
   staleError?: string;
   transformForCache?: (payload: T) => T;
@@ -241,11 +245,20 @@ function useDataLoader<T>(
     [options?.cacheKey, scope],
   );
   const initialCachedData = React.useMemo(() => readMemoryCache<T>(cacheKey), [cacheKey]);
+  const refreshKey = options?.refreshKey;
+  const [lastRead, setLastRead] = React.useState<{
+    key: string | null;
+    revision?: number;
+    updatedAt: number;
+  } | null>(null);
+  const [refreshing, setRefreshing] = React.useState(true);
   const [state, setState] = React.useState<FetchState<T>>({
     data: initialCachedData ?? fallback,
     loading: initialCachedData === null,
     error: null,
     refetch: () => {},
+    updatedAt: null,
+    stale: true,
   });
   const requestIdRef = React.useRef(0);
   const abortRef = React.useRef<AbortController | null>(null);
@@ -256,6 +269,8 @@ function useDataLoader<T>(
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    setRefreshing(true);
+    const inflightKey = refreshKey === undefined ? cacheKey : `${cacheKey}:${refreshKey}`;
     let cachedPayload: T | null = readMemoryCache<T>(cacheKey);
 
     if (cacheKey) {
@@ -293,6 +308,7 @@ function useDataLoader<T>(
           loading: false,
         }));
       }
+      setRefreshing(false);
       return;
     }
 
@@ -304,10 +320,10 @@ function useDataLoader<T>(
       }));
       let pendingRequest: Promise<T>;
       if (cacheKey) {
-        const existing = INFLIGHT_READS.get(cacheKey) as Promise<T> | undefined;
+        const existing = INFLIGHT_READS.get(inflightKey!) as Promise<T> | undefined;
         pendingRequest = existing ?? request(new AbortController().signal);
         if (!existing) {
-          INFLIGHT_READS.set(cacheKey, pendingRequest);
+          INFLIGHT_READS.set(inflightKey!, pendingRequest);
         }
       } else {
         pendingRequest = request(controller.signal);
@@ -322,9 +338,11 @@ function useDataLoader<T>(
           ? transformForCacheRef.current(payload)
           : payload;
         await setKv(cacheKey, cacheValue);
+        if (controller.signal.aborted || requestId !== requestIdRef.current) return;
         MEMORY_READ_CACHE.set(cacheKey, cacheValue);
       }
       setState((prev) => ({ ...prev, data: payload, error: null, loading: false }));
+      setLastRead({ key: cacheKey, revision: refreshKey, updatedAt: Date.now() });
     } catch (error) {
       if (controller.signal.aborted || requestId !== requestIdRef.current) {
         return;
@@ -350,10 +368,11 @@ function useDataLoader<T>(
       setState((prev) => ({ ...prev, error: message, loading: false }));
     } finally {
       if (cacheKey) {
-        INFLIGHT_READS.delete(cacheKey);
+        INFLIGHT_READS.delete(inflightKey!);
       }
+      if (!controller.signal.aborted && requestId === requestIdRef.current) setRefreshing(false);
     }
-  }, [cacheKey, request]);
+  }, [cacheKey, request, refreshKey]);
 
   React.useEffect(() => {
     void fetchData();
@@ -369,8 +388,15 @@ function useDataLoader<T>(
       loading: state.loading,
       error: state.error,
       refetch: fetchData,
+      updatedAt: lastRead?.key === cacheKey ? lastRead.updatedAt : null,
+      stale:
+        refreshing ||
+        state.error !== null ||
+        !lastRead ||
+        lastRead.key !== cacheKey ||
+        lastRead.revision !== refreshKey,
     }),
-    [state.data, state.loading, state.error, fetchData],
+    [state.data, state.loading, state.error, fetchData, lastRead, cacheKey, refreshKey, refreshing],
   );
 }
 
@@ -458,6 +484,13 @@ export type AlertsStatsFilter = {
 };
 
 export function useAlerts(filters?: AlertsFilter) {
+  const connectionRevision = useAlertsStream((state) => state.connectionRevision);
+  const connect = useAlertsStream((state) => state.connect);
+  const disconnect = useAlertsStream((state) => state.disconnect);
+  React.useEffect(() => {
+    connect();
+    return disconnect;
+  }, [connect, disconnect]);
   const shouldIncludeAlertFilter = (value?: string) => {
     if (!value) return false;
     const normalized = value.trim().toLowerCase();
@@ -553,6 +586,7 @@ export function useAlerts(filters?: AlertsFilter) {
 
   const { data, ...rest } = useDataLoader<AlertsResult>(request, fallback, {
     cacheKey: `alerts:${queryString || 'default'}`,
+    refreshKey: connectionRevision,
     offlineError: 'Offline. Showing the last synchronized alert list.',
     staleError: 'Showing the last synchronized alert list while the API is unavailable.',
     transformForCache: (payload) => ({

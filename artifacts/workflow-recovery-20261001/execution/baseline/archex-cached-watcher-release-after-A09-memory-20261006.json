@@ -1,0 +1,15 @@
+{
+  "stopped": [
+    {
+      "parent": 21360,
+      "creation": "2026-10-06T00:50:14.7025530Z",
+      "command": "\"C:\\Users\\rahul\\AppData\\Roaming\\uv\\tools\\archex\\Scripts\\python.exe\" \"C:\\Users\\rahul\\.local\\bin\\archex.exe\" mcp --watch",
+      "kind": "cached MCP background watcher",
+      "pid": 12552,
+      "userAuthorizedTaskManagerCleanup": true
+    }
+  ],
+  "databaseOrIndexFilesDeleted": false,
+  "configurationEdited": false,
+  "at": "2026-10-06T00:53:10.9502391Z"
+}

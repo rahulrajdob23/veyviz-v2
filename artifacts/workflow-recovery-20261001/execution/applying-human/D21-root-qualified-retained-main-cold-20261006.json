@@ -1,0 +1,49 @@
+{
+  "kind": "D21-root-qualified-retained-main-and-independent-cold",
+  "at": "2026-10-06T01:39:45.780Z",
+  "completed": true,
+  "familyAccepted": true,
+  "evidence": [
+    {
+      "name": "v1DirtyPartialAndV2",
+      "path": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-D21-taxonomy-main-2026-10-06T01-02-11.289Z.json",
+      "sha256": "62b399fe001ecb9d8626da5c8075be8c5241c4a8b0626601dfa722bb62be6a58"
+    },
+    {
+      "name": "literalV2UIAndStale",
+      "path": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-D21-retained-v2-main02-2026-10-06T01-21-47.286Z.json",
+      "sha256": "ad1160678a5b7d91402cc7f73c60bef3b8bb38dcf756361bf1502f4c93294347"
+    },
+    {
+      "name": "actualColdAttach",
+      "path": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-D21-coldonly-attach-2026-10-06T01-35-05.475Z.json",
+      "sha256": "58cad3fe3958a88da78d721fd4e91b4a4cb0255e36ad4fdd71982a9d6ebfe9cc"
+    },
+    {
+      "name": "independentCold",
+      "path": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-D21-coldonly-readback-2026-10-06T01-35-38.728Z.json",
+      "sha256": "44112401cd5210bcbe862f65452b72cad14c8e56a89c7f9fee7eeae072e9d510"
+    }
+  ],
+  "literalMatrix": "Publish -> late worker apply with editor open -> partial reject -> corrected publish -> stale acknowledgement; draft and selection preserved; independent cold native owners/UI reconcile.",
+  "resourceReconciliation": {
+    "historicalMainExit": 1,
+    "historicalFailurePreserved": "resource_guard_sample_failed:Command failed: powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command Get-Process -Id 35708,7160,29440,5860,32404 -ErrorAction SilentlyContinue | Select-Object Id,WorkingSet64 | ConvertTo-Json -Compress",
+    "naturalExitedChildReproduction": {
+      "oldSamplerExit": 1,
+      "validRootRSSInOldStdout": true,
+      "correctedEnumerationExit": 0
+    },
+    "retainedSamplesWithinDeclaredBounds": true,
+    "allRetainedOwnedPidsGone": true,
+    "portsClosed": true,
+    "containersStopped": true,
+    "currentOriginalAndOwnedStoresExact": true,
+    "authenticationFlows": 0,
+    "productRequests": 0,
+    "ownerWrites": 0
+  },
+  "environment": "Isolated local genuine OIDC browser; registered service-client HTTPS and local compatible AI processor; synthetic configuration inputs; supported legacy Drawing schema1, not DrawingV2 or inference/device proof.",
+  "replayedPublicationOrApplication": false,
+  "externalSends": 0
+}

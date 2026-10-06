@@ -1,0 +1,40 @@
+{
+  "kind": "Forensics-read-projection-real-pg-regression",
+  "accepted": false,
+  "dbName": "workflow_forensics_read_cbc9d37351e749b2a6b7d909426c9635",
+  "sourceSHA256": "69c8930d11ce6878ed5513e9f65c79ccfd3b70d4cbe5a3d844186feb6b15f62a",
+  "nativeStoreSHA256": "688c7290805f64ef0054dffdff6823930ff00b4ca98f66aea788c9422f482b43",
+  "helperSHA256": "33c3fd3df5dcca85024b5b323bf82eafe971c469db3e3a99ea90a4a41fa2337a",
+  "databaseCreated": true,
+  "databaseDropped": true,
+  "historicalDatabasesTouched": 0,
+  "authenticationFlows": 0,
+  "externalMediaRequests": 0,
+  "capturedAt": "2026-10-05T20:54:59.146Z",
+  "readAudit": {
+    "auditedReads": 2,
+    "rawTables": 9,
+    "unchanged": [
+      "forensics_search_source_snapshot",
+      "forensics_search_people",
+      "forensics_search_results",
+      "forensics_callback_events"
+    ],
+    "counts": {
+      "forensics_searches": 1,
+      "forensics_search_source_snapshot": 1,
+      "forensics_search_people_snapshot": 1,
+      "forensics_search_people": 0,
+      "forensics_search_tasks": 1,
+      "forensics_search_results": 0,
+      "forensics_results": 1,
+      "forensics_evidence_artifacts": 3,
+      "forensics_callback_events": 1
+    }
+  },
+  "failure": {
+    "name": "AssertionError",
+    "message": "Identity update plus read/start audit must preserve every raw projection/callback row, ID and timestamp",
+    "code": "ERR_ASSERTION"
+  }
+}

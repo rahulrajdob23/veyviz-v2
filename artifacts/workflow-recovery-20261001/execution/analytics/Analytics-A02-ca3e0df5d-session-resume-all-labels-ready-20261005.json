@@ -1,0 +1,84 @@
+{
+  "kind": "A02-all-fixture-names-native-session-ready",
+  "mechanicallyReady": true,
+  "runtimeExecuted": false,
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-all-labels-freeze-20261005.json",
+    "sha256": "393e4a377d725f8f0706ed29c37fc4d5af993d3bd39ccbef009306b1361b2533"
+  },
+  "custody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-all-labels-custody-20261005.json",
+    "sha256": "20339a7216258a9af9d08177582f3338905070d37592c46cc1ed9e989b2aad65"
+  },
+  "runPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-all-labels-run-packet-20261005.json",
+    "sha256": "b8a9999faa4dfe932d2e4b6e1368dbb4b685e10ea5bd8dcbd0606c4454fded4b"
+  },
+  "fullZeroEffectCheck": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-all-labels-zero-effect-20261005.json",
+    "sha256": "3fef75400ba6db384a526757643f298c0b87efc67059706884a9dba4218484db"
+  },
+  "currentNativeAdmission": {
+    "name": "actual_native_session_admission",
+    "passed": true,
+    "valid": true,
+    "sessions": [
+      {
+        "human": "operator",
+        "idleRemainingMs": 1068689,
+        "absoluteRemainingMs": 25387134,
+        "accessExpired": false,
+        "nativeRefreshSupported": true,
+        "codeFlows": 0
+      },
+      {
+        "human": "viewer",
+        "idleRemainingMs": 1071156,
+        "absoluteRemainingMs": 25389104,
+        "accessExpired": false,
+        "nativeRefreshSupported": true,
+        "codeFlows": 0
+      },
+      {
+        "human": "foreign",
+        "idleRemainingMs": 1071645,
+        "absoluteRemainingMs": 25390109,
+        "accessExpired": false,
+        "nativeRefreshSupported": true,
+        "codeFlows": 0
+      }
+    ],
+    "newCodeFlows": 0
+  },
+  "standingHumanAuthorization": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-continuation-cycle-human-approval-20261006.json",
+    "sha256": "bbe97250bff255925944b93f8c5263b438bcf81b7b2106d6d0a9213dbe6bfc61"
+  },
+  "expectedCodeFlows": 0,
+  "fallbackOnlyActualMissingOrExpiry": {
+    "maximum": 3,
+    "cumulativeMaximum": 15,
+    "priorCumulative": 12
+  },
+  "effects": {
+    "applyReads": 42,
+    "restoreReads": 42,
+    "signerGeneration": 0,
+    "businessWrites": 0,
+    "reportRuns": 0
+  },
+  "mainColdContract": "Actual provider/agents/registry browser responses and native humanized floor button names; all main requests complete then pages parked, latest observed complete cookies captured and same DPAPI resealed before independent cold input. No shared refresh-token redemption concurrently.",
+  "qualification": "Run07 actual all3 inventory/denials passed, operator five nativevectors passed; actual screenshot normalized cameraheading confirms harnesscause. All fixture-derived camera/floor/site names now traced and corrected main/cold/tail. Widget/full cold acceptance remains pending; report tail explicitly deferred.",
+  "prefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A02-ca3e0df5d-session-resume-all-labels-08-main",
+  "command": "rtk proxy node --max-old-space-size=512 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-ca3e0df5d-session-resume-all-labels-private-launch-20261005.cjs\" --execute \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-ca3e0df5d-session-resume-all-labels-freeze-20261005.json\" \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json\" 393e4a377d725f8f0706ed29c37fc4d5af993d3bd39ccbef009306b1361b2533 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A02-ca3e0df5d-session-resume-all-labels-08-main\" --supervised-wrapper-custody \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs\"",
+  "environment": {
+    "ROOT_A02_CANDIDATE_LEASE": "ready",
+    "W06_RUNTIME_GATE": "ready"
+  },
+  "supervision": "Existing hidden monitor paired same call with exact Windows freeze/SHA/prefix/Mode business; root launches only. Disjoint MR01 targets established.",
+  "selectorTrace": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-all-labels-selector-trace-20261005.json",
+    "sha256": "62f7618cde1c62788edf61f012d2461c6ee840a0d42b1ea4dbfb477e032e180a"
+  },
+  "reportHelperAttached": false
+}
