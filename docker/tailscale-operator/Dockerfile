@@ -8,6 +8,6 @@ RUN set -eu; \
     apk info -v | grep -Ev '^lib(crypto|ssl)3-' | sort > /tmp/packages.after; \
     cmp /tmp/packages.before /tmp/packages.after; \
     sha256sum -c /tmp/binaries.before; \
-    test "$(apk info -v libcrypto3)" = 'libcrypto3-3.5.9-r0'; \
-    test "$(apk info -v libssl3)" = 'libssl3-3.5.9-r0'; \
+    apk info -v | grep -Fx 'libcrypto3-3.5.9-r0'; \
+    apk info -v | grep -Fx 'libssl3-3.5.9-r0'; \
     rm /tmp/packages.before /tmp/packages.after /tmp/binaries.before
