@@ -124,6 +124,9 @@ param(
   [string]$DerivedSupportImages = '',
   [string]$DerivedSupportBaselinePath = '',
   [string]$DerivedSupportBaselineSha256 = '',
+  # Retain exactly two authenticated derived origins during an ordinary full Builds run.
+  [string]$RetainedDerivedSupportPath = '',
+  [string]$RetainedDerivedSupportSha256 = '',
   # Staging's focused release path does not require per-image signing. The build digest and
   # source provenance gates remain mandatory; this switch only skips the expensive signing,
   # SBOM-attestation and verification fan-out and the matching Runtime assertion.
@@ -414,6 +417,12 @@ if ($DerivedSupportImages -or $DerivedSupportBaselinePath -or $DerivedSupportBas
     throw 'Derived support requires Builds alone, exactly tailscale-operator,tailscale-proxy and a pinned baseline; no first-party selection or signing fan-out.'
   }
 }
+if ($RetainedDerivedSupportPath -or $RetainedDerivedSupportSha256) {
+  if (@($Phase).Count -ne 1 -or $Phase[0] -cne 'Builds' -or -not $RetainedDerivedSupportPath -or $RetainedDerivedSupportSha256 -notmatch '^[a-f0-9]{64}$' -or
+      $DerivedSupportImages -or $DerivedSupportBaselinePath -or $DerivedSupportBaselineSha256 -or $IncrementalBuilds -or $ExpectedBuildImages -or $SigningContinuationPath -or $SkipImageSigning) {
+    throw 'Retained derived support requires ordinary full Builds alone, a pinned reviewed packet and fresh signing.'
+  }
+}
 if (@($selectedPhases).Count -eq 0) {
   $unavailable = @($Phase | Where-Object { $phaseOrder -notcontains $_ })
   if ($unavailable -contains 'BootstrapProject') {
@@ -579,7 +588,10 @@ $imageBuildSetPath = Join-Path $artifactDir 'image-build-set.json'
 $narrowCloudBuildConfigPath = Join-Path $artifactDir 'cloudbuild.images.narrow.yaml'
 $externalBuildPath = Join-Path $artifactDir 'cloudbuild-external.json'
 $externalEvidencePath = Join-Path $artifactDir 'external-image-evidence.json'
+$retainedDerivedSelectionPath = Join-Path $artifactDir 'external-image-evidence-selection.json'
+$script:retainedDerivedSelectionPin = $null
 $signingManifestPath = Join-Path $artifactDir 'image-signing-manifest.json'
+$runtimeSignedManifestPath = $signingManifestPath
 $signingEvidenceDir = Join-Path $artifactDir 'image-signing-builds'
 $signingSummaryPath = Join-Path $artifactDir 'image-signing-summary.json'
 $tailscaleImageOverlayPath = Join-Path $artifactDir 'tailscale-image-digests.values.yaml'
@@ -984,6 +996,7 @@ function Update-ReleaseRunManifest {
       target = [ordered]@{ project = $project; region = $region; cluster = $cluster; namespace = $namespace }
       source = $script:sourceProvenance; executor = $script:executorProvenance
       config = $script:releaseConfigSnapshot; artifacts = $artifactRecords
+      externalEvidenceSelection = $script:retainedDerivedSelectionPin
       updatedAt = (Get-Date).ToUniversalTime().ToString('o')
     })
 }
@@ -1174,6 +1187,7 @@ function Initialize-ReleaseRun {
   if ($preview) { return }
   if (Test-Path -LiteralPath $runManifestPath) {
     $existing = Get-Content -LiteralPath $runManifestPath -Raw | ConvertFrom-Json
+    Restore-RetainedDerivedSelection -Existing $existing
     if ($SigningContinuationPath) {
       Assert-SigningContinuationResume -Existing $existing -CurrentSource $currentSource -CurrentConfig $currentConfig
       $script:sourceProvenance = $existing.source
@@ -1976,6 +1990,52 @@ function Read-DerivedSupportBaseline {
   return $baseline
 }
 
+function Assert-RetainedDerivedSupport {
+  if ((Get-SigningContinuationHash $RetainedDerivedSupportPath) -cne $RetainedDerivedSupportSha256) { throw 'Retained derived support admission changed.' }
+  $retained = Get-Content -LiteralPath $RetainedDerivedSupportPath -Raw | ConvertFrom-Json
+  if ($retained.project -cne $project -or $retained.region -cne $region -or $retained.registry -cne $registry) { throw 'Retained derived support target mismatch.' }
+  Invoke-NativeCommand -Stage 'Builds' -FilePath 'node' -Arguments @(
+    '--max-old-space-size=128',(Join-Path $repoRoot 'tools\deploy\merge-derived-support-evidence.mjs'),'--check-retained',$RetainedDerivedSupportPath
+  )
+}
+
+function Save-RetainedDerivedSelection {
+  if ($preview) { return }
+  if (Test-Path -LiteralPath $retainedDerivedSelectionPath) { throw 'Retained derived selection requires a new immutable RunId.' }
+  $pin = { param($Path) [ordered]@{ path = $Path; sha256 = Get-SigningContinuationHash $Path } }
+  Write-SafeJson -Path $retainedDerivedSelectionPath -Value ([ordered]@{
+    schema = 1; runId = $RunId; project = $project; region = $region; registry = $registry
+    sourceRevision = $script:sourceProvenance.commit; releaseConfigDigest = $script:releaseConfigSnapshot.digest
+    packet = & $pin $RetainedDerivedSupportPath
+    firstPartyBuild = & $pin $firstPartyBuildPath; externalBuild = & $pin $externalBuildPath
+    mirroredEvidence = & $pin (Join-Path $artifactDir 'external-image-evidence.json'); effectiveEvidence = & $pin $externalEvidencePath
+  })
+  $script:retainedDerivedSelectionPin = [ordered]@{ path = 'external-image-evidence-selection.json'; sha256 = Get-Sha256Digest $retainedDerivedSelectionPath }
+  Update-ReleaseRunManifest
+}
+
+function Restore-RetainedDerivedSelection {
+  param($Existing)
+  if ($preview) { return }
+  $anchor = $Existing.PSObject.Properties['externalEvidenceSelection']
+  $script:retainedDerivedSelectionPin = if ($anchor) { $anchor.Value } else { $null }
+  $record = @($Existing.artifacts | Where-Object { $_.path -ceq 'external-image-evidence-selection.json' })
+  if (-not (Test-Path -LiteralPath $retainedDerivedSelectionPath)) { if ($record.Count -or $script:retainedDerivedSelectionPin) { throw 'Retained derived selection is missing.' }; return }
+  if ($SkipImageSigning -or -not $script:retainedDerivedSelectionPin -or $script:retainedDerivedSelectionPin.path -cne 'external-image-evidence-selection.json' -or
+      $record.Count -ne 1 -or $record[0].sha256 -cne $script:retainedDerivedSelectionPin.sha256 -or
+      (Get-Sha256Digest $retainedDerivedSelectionPath) -cne $script:retainedDerivedSelectionPin.sha256) { throw 'Retained derived selection custody changed or signing skipped.' }
+  $selection = Get-Content -LiteralPath $retainedDerivedSelectionPath -Raw | ConvertFrom-Json
+  if ($selection.runId -cne $RunId -or $selection.project -cne $project -or $selection.region -cne $region -or $selection.registry -cne $registry -or
+      $selection.sourceRevision -cne $Existing.source.commit -or $selection.releaseConfigDigest -cne $Existing.config.digest -or
+      $selection.firstPartyBuild.path -cne (Join-Path $artifactDir 'cloudbuild-first-party.json') -or $selection.externalBuild.path -cne (Join-Path $artifactDir 'cloudbuild-external.json') -or
+      $selection.mirroredEvidence.path -cne (Join-Path $artifactDir 'external-image-evidence.json') -or $selection.effectiveEvidence.path -cne (Join-Path $artifactDir 'external-image-evidence-derived.json')) { throw 'Retained derived selection RunId/input binding mismatch.' }
+  if ($RetainedDerivedSupportPath -and ($selection.packet.path -cne $RetainedDerivedSupportPath -or $selection.packet.sha256 -cne $RetainedDerivedSupportSha256)) { throw 'Retained derived packet changed across phases.' }
+  Invoke-NativeCommand -Stage 'Builds' -FilePath 'node' -Arguments @(
+    '--max-old-space-size=128',(Join-Path $repoRoot 'tools\deploy\merge-derived-support-evidence.mjs'),'--check-selection',$retainedDerivedSelectionPath
+  )
+  $script:externalEvidencePath = $selection.effectiveEvidence.path
+}
+
 function Get-ImageBuildSet {
   # Returns the plan object, or $null meaning "build everything the way this phase always has".
   # $null is the answer for -DryRun and for every read that cannot be completed, because the
@@ -2272,6 +2332,7 @@ function Assert-SigningContinuationRuntimeImages {
   $script:externalEvidencePath = $Continuation.runtimeInputs.externalEvidence.path
   $script:imageOverlayPath = Join-Path $attemptDirectory 'image-values.yaml'
   $script:tailscaleImageOverlayPath = Join-Path $attemptDirectory 'tailscale-image-values.yaml'
+  $script:runtimeSignedManifestPath = $runtimeManifest
 }
 
 function Invoke-ReleaseImageSigning {
@@ -2645,6 +2706,7 @@ foreach ($currentPhase in $selectedPhases) {
     }
     'Builds' {
       $derivedBaseline = if ($DerivedSupportImages) { Read-DerivedSupportBaseline } else { $null }
+      if ($RetainedDerivedSupportPath) { Assert-RetainedDerivedSupport }
       $buildSource = Get-SourceProvenance -RequirePushed
       if (-not $preview -and $buildSource.commit -ne $script:sourceProvenance.commit) {
         throw 'Builds source commit does not match the RunId provenance manifest.'
@@ -2812,6 +2874,16 @@ foreach ($currentPhase in $selectedPhases) {
         '--format=json', '--quiet'
       ) -OutputPath $externalBuildPath
       Convert-ExternalBuildEvidence
+      if ($RetainedDerivedSupportPath) {
+        Assert-RetainedDerivedSupport
+        $effectiveExternalEvidencePath = Join-Path $artifactDir 'external-image-evidence-derived.json'
+        Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
+          '--max-old-space-size=128',(Join-Path $repoRoot 'tools\deploy\merge-derived-support-evidence.mjs'),
+          '--retained',$RetainedDerivedSupportPath,'--baseline',$externalEvidencePath,'--external-build',$externalBuildPath,'--out',$effectiveExternalEvidencePath
+        )
+        $externalEvidencePath = $effectiveExternalEvidencePath
+        Save-RetainedDerivedSelection
+      }
       Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
         (Join-Path $repoRoot 'tools\deploy\generate-helm-image-values.mjs'),
         '--build', $firstPartyBuildPath, '--external', $externalEvidencePath,
@@ -2859,6 +2931,13 @@ foreach ($currentPhase in $selectedPhases) {
         '--input', $externalEvidencePath, '--registry', $registry,
         '--out', $tailscaleImageOverlayPath
       )
+      if (-not $SkipImageSigning) {
+        Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
+          '--max-old-space-size=128',(Join-Path $repoRoot 'tools\deploy\merge-derived-support-evidence.mjs'),'--assert-rendered',
+          '--build',$firstPartyBuildPath,'--external-build',$externalBuildPath,'--external-evidence',$externalEvidencePath,
+          '--manifest',$runtimeSignedManifestPath,'--image-values',$imageOverlayPath,'--tailscale-values',$tailscaleImageOverlayPath
+        )
+      }
       Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
         (Join-Path $repoRoot 'tools\deploy\generate-tailscale-runtime-values.mjs'),
         '--input', $tailscaleRuntimePath, '--out', $tailscaleRuntimeOverlayPath,
