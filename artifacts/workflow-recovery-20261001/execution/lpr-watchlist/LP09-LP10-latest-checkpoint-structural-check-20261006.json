@@ -1,0 +1,31 @@
+{
+  "kind": "LP09-LP10-latest-native-checkpoint-structural-check",
+  "completed": true,
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-readiness-20261006.json",
+    "sha256": "3eda9b819cf1dc3ff42a3998c58bec9a6c3f7027ad2f290b7cc797bbb6039f65"
+  },
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-runtime-descriptor-prepared-20261006.json",
+    "sha256": "8197e2c9cf926dc2fea32ea1f703a5818ca5104068b8b1e11d9190426d16860a"
+  },
+  "checks": {
+    "selfCheck": true,
+    "helpers": 8,
+    "noUndef": true,
+    "syntax": true,
+    "currentEnglishSelectors": 17,
+    "nativeLifecycleContracts": 10,
+    "realRetainedClipIdentity": true,
+    "nativeRuntimeCalls": 0,
+    "fixtureWrites": 0,
+    "authenticationFlows": 0,
+    "builds": 0
+  },
+  "latestBindingPending": true,
+  "rootRuntimeLeaseRequired": true,
+  "authorized": false,
+  "sourceChanges": 0,
+  "auth": 0,
+  "owners": 0
+}

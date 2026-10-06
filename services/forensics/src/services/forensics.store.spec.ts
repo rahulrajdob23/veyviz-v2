@@ -127,6 +127,25 @@ describe('ForensicsStore tenant boundary guards', () => {
     expect(mutate).toHaveBeenCalledTimes(1);
   });
 
+  it('retains projection rows for identity audited reads and still saves changed mutations', async () => {
+    const client = { query: jest.fn() };
+    const store = new ForensicsStore({
+      transaction: async (handler: (connection: unknown) => Promise<unknown>) => handler(client),
+    } as never);
+    const record = { ...buildSearchRecord(), requestedBy: undefined };
+    jest.spyOn(store, 'getSearchForUpdateTx').mockResolvedValue(record);
+    jest.spyOn(store, 'getSearchTx').mockResolvedValue(record);
+    const save = jest.spyOn(store, 'saveSearchTx').mockResolvedValue(undefined);
+    const audit = jest.spyOn(store, 'insertAuditEntryTx').mockResolvedValue(undefined);
+    await store.updateSearch('tenant-a', 'search-1', current => current, {
+      auditEvent: { tenantId: 'tenant-a', actorType: 'requester', eventType: 'forensics.search.read' },
+    });
+    expect(save).not.toHaveBeenCalled();
+    expect(audit).toHaveBeenCalledWith(client, expect.objectContaining({ searchId: 'search-1' }));
+    await store.updateSearch('tenant-a', 'search-1', current => ({ ...current, requestId: 'changed' }));
+    expect(save).toHaveBeenCalledWith(client, expect.objectContaining({ requestId: 'changed' }));
+  });
+
   it('cancels active tasks and their dispatches atomically while retaining completed results', async () => {
     const record = buildSearchRecord();
     record.tasks.push({ ...record.tasks[0], taskId: 'task-complete', status: 'done', internalStatus: 'completed',

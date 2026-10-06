@@ -1,0 +1,34 @@
+{
+  "rootVerifiedFreeze": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-continuation-freeze-20261005.json",
+  "freezeSHA": "a26bb18d4f09292376e111c61eae9126153d34639cd1ec83f7be31a6890211f9",
+  "pairs": [
+    {
+      "source": "services/iam/src/domain/iam.service.ts",
+      "dist": "services/iam/dist/domain/iam.service.js",
+      "sourceSHA": "d94067ed6c68488bbf5bc905892d8432c8846b1a59b62664552ede989d1ca098",
+      "distSHA": "78a188cc91d62013b397192c7793ce85ef382c7f96e6dc74b8bec44e8e391982",
+      "custody": "root_actual_build_postbuild_compiler_mapping:iam"
+    },
+    {
+      "source": "services/iam/src/clients/topology-camera-references.client.ts",
+      "dist": "services/iam/dist/clients/topology-camera-references.client.js",
+      "sourceSHA": "48631158bfdd6618c48a813ceab43c0d6812c0e6aa1e7bfc94acb09d259dd855",
+      "distSHA": "553f2d50f61b423d7df2af3244c1cb867295b9aa1a8a8814dec7fd89616c8c9d",
+      "custody": "root_actual_build_postbuild_compiler_mapping:iam"
+    },
+    {
+      "source": "services/topology/src/services/topology-reference-validation.service.ts",
+      "dist": "services/topology/dist/services/topology-reference-validation.service.js",
+      "sourceSHA": "2c6b1d8dec12fbc924259092767e0b533c6a1e8ce758a21a744f133b07665a46",
+      "distSHA": "cebb5c65c11c4a731aa506609e3d494b5885c94dd65013c9b170d364790e6579",
+      "custody": "root_actual_build_postbuild_compiler_mapping:topology"
+    },
+    {
+      "source": "services/topology/src/domains/topology/topology.service.ts",
+      "dist": "services/topology/dist/domains/topology/topology.service.js",
+      "sourceSHA": "053556b30c8fed5567325e1b5e19d522a559e707b6a6fb2ba6b19dec13353cc6",
+      "distSHA": "deb0c49f95ad4810a2ee866ce799c519a4eeed78af54d1509b06250f76451552",
+      "custody": "root_actual_build_postbuild_compiler_mapping:topology"
+    }
+  ]
+}

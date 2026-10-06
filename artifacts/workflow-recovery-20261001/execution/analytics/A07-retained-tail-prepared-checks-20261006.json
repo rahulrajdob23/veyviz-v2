@@ -1,0 +1,70 @@
+{
+  "kind": "A07-retained-tail-filesystem-and-native-prototype-check",
+  "completed": true,
+  "syntax": 6,
+  "noUndef": 6,
+  "helpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-workflow-20261006.cjs",
+      "sha256": "da2e95142ae75264968e282c47d446bddb0870e41aeddf3e3bff867835dde4ab"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-main-20261006.cjs",
+      "sha256": "f625eb11f3b420c72de42fcaf6fba6af5ebb7140b8cbc71307015ee0d0bc913a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-browser-20261006.cjs",
+      "sha256": "ae7a41763fc239b5f595bf57e54f03205cff03cd7a098283d2e27db7b5ebf7ae"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-admission-20261006.cjs",
+      "sha256": "69dc3fa897f8ad561ecd05e3694a1092aa21a53330e5af84ade7d729771d0109"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-private-launch-20261006.cjs",
+      "sha256": "7749d59ca560b77e494be34413af5b0530359795b9e462a7c510178618d6f200"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A07-retained-tail-prepare-20261006.cjs",
+      "sha256": "22a9b84ba3493b18658156a718b34fe82d941a9994c94dfe261514a323c8ae71"
+    }
+  ],
+  "actualNativeProvider": {
+    "nativeService": "AnalyticsService",
+    "injectedResolver": "PermissionsResolverService",
+    "clientClass": "ClientTCP",
+    "closeMethodActual": true,
+    "constructorsInvoked": 0,
+    "connectionsOpened": 0,
+    "ownerStarts": 0
+  },
+  "retainedPriorA07": {
+    "reference": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A03-A07-site-recovery-taxonomy-19-actual-2026-10-05T23-11-22.685Z.json",
+      "sha256": "5f63b7356448db782e8aaf73eae6c3f50abd833fc24ae249f36cc1aef5e3995d"
+    },
+    "checks": [
+      {
+        "phase": "missing_configuration_vs_configured_no_observation",
+        "missingSourceAbsent": true,
+        "configuredValue": null,
+        "configuredReason": "direct_reading_missing"
+      },
+      {
+        "phase": "known_configured_source_no_events_vs_unknown_camera",
+        "knownSourceId": "ai:analytics-golden-26ad8a14-camera-one:analytics-golden-26ad8a14-no-observation:2:person:count_zone",
+        "knownSourceHistory": [],
+        "unknownStatus": 403,
+        "zeroManufactured": false
+      }
+    ],
+    "replayed": false,
+    "event7Replayed": false
+  },
+  "ownersStarted": 0,
+  "authenticationFlows": 0,
+  "grantsApplied": 0,
+  "measurementWrites": 0,
+  "retainedSealedEntryProbe": "HELD until root Gateway source/build custody closes",
+  "sourceFreeze": "HELD"
+}

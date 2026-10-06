@@ -1,0 +1,23 @@
+{
+  "kind": "full-current-candidate-zero-effect-admission",
+  "at": "2026-10-05T18:11:35.387Z",
+  "checks": [
+    {
+      "guard": "common.admit",
+      "passed": true
+    },
+    {
+      "guard": "effects.admit-full-original252-pin-custody",
+      "passed": true
+    },
+    {
+      "guard": "assertFreshAuthorization9plus3max12",
+      "passed": true
+    }
+  ],
+  "owners": 0,
+  "flows": 0,
+  "keysGenerated": 0,
+  "networkCalls": 0,
+  "passed": true
+}

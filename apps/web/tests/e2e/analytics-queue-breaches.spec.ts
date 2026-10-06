@@ -28,6 +28,7 @@ const analyticsAccess = createAccessSummary([
   'analytics.history.read',
   'analytics.lnpr.read',
   'topology.agents.read',
+  'camera.registry.read',
   'camera.streams.read',
 ]);
 
@@ -166,7 +167,7 @@ async function mockAnalyticsWorkspace(page: Page, onQueueRequest: (request: Requ
     });
   });
 
-  await page.route('**/web-api/live/cameras*', async (route) => {
+  await page.route(/\/web-api\/(?:live\/cameras|cameras\/registry)(?:\?|$)/, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -467,7 +468,10 @@ test('A10 history pane excludes closed controls and restores its actual opener',
     await opener.focus();
     await page.keyboard.press('Enter');
     await expect(pane).not.toHaveAttribute('inert', '');
-    await pane.locator('button').first().focus();
+    await expect(pane.locator('button').first()).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect.poll(() => pane.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    await page.keyboard.press('Tab');
     await expect(pane.locator('button').first()).toBeFocused();
     if (closeBy === 'Escape') await page.keyboard.press('Escape');
     else if (closeBy === 'button') await pane.locator('button').first().click();
@@ -480,7 +484,7 @@ test('A10 history pane excludes closed controls and restores its actual opener',
   await page.setViewportSize({ width: 1440, height: 900 });
   const row = page.getByRole('row').filter({ hasText: 'Zone East - Camera 1' });
   await row.click();
-  await pane.locator('button').first().focus();
+  await expect(pane.locator('button').first()).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(row).toBeFocused();
   await expect(row).toHaveAttribute('tabindex', '-1');

@@ -1,0 +1,81 @@
+{
+  "kind": "applying-human-concrete-entrypoint",
+  "at": "2026-10-05T23:12:03.625Z",
+  "entrypoint": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-MR07-main.cjs",
+  "arguments": [
+    "--execute"
+  ],
+  "requiredLease": {
+    "APPLYING_HUMAN_RUNTIME_GATE": "ready",
+    "APPLYING_HUMAN_KEYCLOAK_LEASE": "exclusive"
+  },
+  "launchExecuted": false,
+  "mr07HumanRunnerPrepared": true,
+  "completeJoinRunnerReady": false,
+  "retained": {
+    "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+    "tenantId": "applying-01e1801c",
+    "alertsPort": 51462,
+    "registryId": "camera-neither",
+    "detectionId": "rule-episode:235c271e82bb429a1644f154f9bbb2e858e3e39446aa868a5ddc315f0ff70b0d",
+    "incidentId": "9178007f-67c5-4af6-a311-6ba8b35f404e",
+    "eventId": "MR07-00dd399d-ebee-41fd-9397-99cb9b7e4069",
+    "notificationJobId": "6ac41b86bc523d6bde011c26",
+    "intentId": "6ac41b85bc523d6bde011bf5",
+    "siteId": "site-neither",
+    "agentId": "fixture-floor"
+  },
+  "admission": "Applying-human-admission-2026-10-05T23-03-45.513Z.json",
+  "admissionSHA": "f2251d3725210e761b5168d11516a74d7828a14822b90b32b1d5cd8540aa601e",
+  "leafSyntax": "Applying-human-leaf-syntax-2026-10-05T23-11-03.034Z.json",
+  "leafSyntaxSHA": "8a2d107d37295ea42f1bfc25623bfcdd6adeb826a20411a61cb90387e3225c29",
+  "buildReviewSHA": "fc4ba5ffbdfc4004b158d884744826aaca49e56bd158879b7d78e491afca6c40",
+  "webBuildId": "BedWPyjoqJIuoe6eJa7zJ",
+  "scope": {
+    "ownedMongo": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+    "ownAuditPostgres": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3_human_audit",
+    "preservedKeycloak": "workflow-w06-keycloak-26ad8a14",
+    "gateway": 3001,
+    "web": "fresh free loopback port",
+    "redis": "fresh owned container/port DB15 and channels",
+    "newHumanRealm": "applying-01e1801c",
+    "newSignedHumanRoles": [
+      "viewer",
+      "admin"
+    ],
+    "intakeCalls": 0,
+    "notificationSends": 0,
+    "passwordResets": 0,
+    "newMachineCredentials": 0,
+    "noA02CipherAccess": true
+  },
+  "runtimeOracles": [
+    "actual native required-owner response-shape warm before genuine code flow",
+    "same detection/incident/job via real Web/API",
+    "literal test-mode-no-message UI",
+    "same-ID independent cold process via actual native session callback storage in private IPC",
+    "retained MR07 business owners exact/original source+A02 whole exact/scoped rows restored/newrealm removed/preservedKC stopped"
+  ],
+  "missingForCompleteJoin": [
+    "P04 fresh PG identity clone and TLS-peer-native registered Gateway boundary",
+    "D21 fresh owned Drawing fixture and controllable retained HTTPS fetch/apply worker phase",
+    "D21 main/cold coordinator after human/P04"
+  ],
+  "helperPins": {
+    "Applying-human-admission.cjs": "079257b0324d0c6339879f1efcff6a92736a1ca3f716dc89c6922ef088c8a22c",
+    "Applying-human-alerts.cjs": "65f2226b7b56268ed94d6e8aa1a601b6fe59571a0ebddbae0e57e9e237551994",
+    "Applying-human-auth.cjs": "6daa50d9043153f9b08d795ecccd7f16621facd36a9bf501b5599ac4bf62a9c1",
+    "Applying-human-common.cjs": "4386f65cb7b15ce633fb408016bc801ac42b070f59a8ebba306e63b9a9804cda",
+    "Applying-human-gateway.cjs": "e33f4257394c389a0059f373a637cdc78d069bc1fb3a62a62fd59c29c0e483e9",
+    "Applying-human-graph.cjs": "61676037126d940ac059d0277083dcfb6179ad4b94d73365b9796bbfbbb5e31d",
+    "Applying-human-http.cjs": "b0644f1efb60670b480b79e68e60dcfaeb0897fe06a1c8976ccaf363d181f9c9",
+    "Applying-human-iam.cjs": "61f2ceaea5b3862080c9d19f6de86553a8b30d1448c18d836feb65528debe989",
+    "Applying-human-identity.cjs": "4ef8cb364299d36f6284531daa31e5165364d7963e392ceeaeb19c08f6b5788e",
+    "Applying-human-keycloak.cjs": "0ba528c59e3aa3bec4070eb87771103ee73468defb6a8010bb8e41c448349a3e",
+    "Applying-human-MR07-browser.cjs": "0c2dc336c0a9775178102d1588fb89618c79ec3e8b0967e1b441830dc6c16014",
+    "Applying-human-MR07-cold.cjs": "a09e9edaa02d0278d0bcbef4dfa79b23e4d1268892805d17faf9671e4f0d0809",
+    "Applying-human-MR07-main.cjs": "85847ad50a27b916b339d867d0e660b1ac74a63a8315cd49e34ef4d57210f576",
+    "Applying-human-topology.cjs": "48ac9354438a61c8b2388efefd92b70e81e58e3e4a6baf79a2b5890573afaf68",
+    "Applying-human-warm.cjs": "28eb163a61e52f62568635e3d5bffb2673f68b05f1fb06c2ee95af5b180b8601"
+  }
+}

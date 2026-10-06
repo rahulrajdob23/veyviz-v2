@@ -1,2 +1,7 @@
 [features]
 codex_hooks = true
+
+# Use the existing index. Parallel test agents must not each rebuild/watch it.
+[mcp_servers.archex]
+command = "archex"
+args = ["mcp"]

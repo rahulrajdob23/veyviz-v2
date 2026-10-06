@@ -1,0 +1,37 @@
+{
+  "kind": "root-MR07-retained-crash-human-main-independent-cold-qualification",
+  "MR07Qualified": true,
+  "qualifiedAt": "2026-10-06T00:19:07.564Z",
+  "nativeCrashAndReplay": {
+    "path": "artifacts/workflow-recovery-20261001/execution/machine-rules/MR07-native-main-cold-partial-20261006.json",
+    "sha256": "270e0c8d3eabf5a9f0fdf158ce339e486ab92577a0bf47ffa1c60f6ea14a0169"
+  },
+  "humanMain": {
+    "path": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-MR07-corrected-main-2026-10-06T00-13-26.844Z.json",
+    "sha256": "89053b2c7e2ddbef6de4a9275ce99fcaabc3cb925008aef4da7bb64419eeb5aa"
+  },
+  "humanCold": {
+    "path": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-MR07-cold-2026-10-06T00-14-29.364Z.json",
+    "sha256": "99590590b48d1c135b9b520132a580f2c7b6a9f530ffc932a986eb3479db0380"
+  },
+  "cleanupReconciliation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-MR07-cleanup-reconciliation-2026-10-06T00-18-04.692Z.json",
+    "sha256": "dba95cc3eb477b737bc3c76d833ed4eefdbe3e6e17816e8a745f4b8942c984a4"
+  },
+  "proof": {
+    "actualCrashBeforeAck": true,
+    "naturalLeaseReclaim": true,
+    "duplicateReceiptAttempt2": true,
+    "detections": 1,
+    "incidents": 1,
+    "jobs": 1,
+    "notificationAttempts": 1,
+    "genuineHumanCodeFlows": 1,
+    "mainAndColdExactIDs": true,
+    "actualWebAndNativeAPI": true,
+    "externalSends": 0,
+    "newIntakeCalls": 0,
+    "resourcesClosedVerified": true
+  },
+  "disclosure": "Joined retained native crash/replay and genuine user main plus independent cold for identical IDs. Notification is sandbox test-only, not real delivery. Historical main exits remain preserved; latest main exit1 arose solely from a cleanup oracle expecting association version1 instead of native monotonic restore version3. Read-only native ports/containers/clone/original-store reconciliation passed without replay. P04 remains partial until actual human-to-machine-intake denial; not promoted here."
+}

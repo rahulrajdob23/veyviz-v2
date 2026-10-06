@@ -1,0 +1,41 @@
+{
+  "kind": "D21-finite-runner-leaf-readiness",
+  "at": "2026-10-05T23:57:12.194Z",
+  "helpers": 10,
+  "syntaxAndNoUndefPass": true,
+  "errors": [],
+  "pins": {
+    "Applying-human-D21-browser.cjs": "a097c6bd1df7bc05b78905c8a9f3e5d0a22685ef5738ee9310c6fd445f6d5f38",
+    "Applying-human-D21-cold.cjs": "46ebf3c7ffb606667ed9a169d3461dcade05330370cd65a5326dc65e0fa04e24",
+    "Applying-human-D21-fixture.cjs": "6795a5c0590da63f775c5901ca7762591433ad0bb38ef04de954553a810be31a",
+    "Applying-human-D21-graph.cjs": "d145e731a1dd65a405036508e95fb6cbbbf5a6e43a729f46eff582c4ecdedd5f",
+    "Applying-human-D21-main.cjs": "057c178d88dce09ae7b77552db35fc732254ff54b4a3eaf7b861ebcf39397891",
+    "Applying-human-D21-owners.cjs": "c075c6e43f2465abc3423cea042c76e0fb40f93f7891eb009b137961f22b2192",
+    "Applying-human-D21-telemetry.cjs": "11a4e948f838f32d564ddec9017a395bada49db567e2ae93c2057592320f542c",
+    "Applying-human-D21-warm.cjs": "e45dd3a7994ff19b6c4e23589a37bb9b5b2a55fd6a34aef72ba5f465f0901c77",
+    "Applying-human-D21-worker-control.cjs": "0eb7eb34a7dd83cc8acee9721470c6733ea2d2003977ce2c17ff78066a434ed6",
+    "Applying-human-D21-worker.cjs": "29a4e9a1e543ed3720dea20f1aab1d025e818d6e97e104c6773a91b5c6566cd3"
+  },
+  "runtimeLaunched": false,
+  "ownerWrites": 0,
+  "authenticationFlows": 0,
+  "held": "root IAM compiled delta and exclusive KC runtime handoff",
+  "entrypoint": "node execution/applying-human/Applying-human-D21-main.cjs --execute",
+  "coverage": [
+    "native held owner closure",
+    "genuine human editor publish N",
+    "real HTTPS receive without apply",
+    "unsaved draft and actual DOM selection survive late apply",
+    "native partial rule rejection",
+    "genuine corrected publish N+1",
+    "native stale aggregate ack 409 and exact protected owners",
+    "same-ID independent process native UI/API/owner/local-worker-state cold",
+    "original namespace/identity/grant/container cleanup"
+  ],
+  "disclosures": [
+    "synthetic input fixtures and compatibility processor",
+    "actual native calibration publish and criteria activation",
+    "legacy schema1 no DrawingV2 projection claim",
+    "readiness remains separate from inference/measurement"
+  ]
+}
