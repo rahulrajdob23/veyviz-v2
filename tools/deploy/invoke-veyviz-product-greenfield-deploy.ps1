@@ -2580,16 +2580,19 @@ Assert-HelmMajorVersion -Minimum 4
 
 if ($selectedPhases -contains 'Builds' -and -not $DerivedSupportImages) {
   # Cloud Build builds the web image last. Compile locally before paid Builds work; web imports
-  # @veyviz/shared from dist, so preserve the same dependency order as the size-guardrails gate.
+  # Contracts and Shared from dist, so preserve the image's Contracts -> Shared -> Web order.
   #
   # PUSH-LOCATION IS LOAD-BEARING, NOT TIDINESS. Every other native call in this file is absolute --
   # `Join-Path $repoRoot ...` or `-chdir=` -- so the script has never cared which directory it was
-  # invoked from. These two resolve the pnpm workspace from the PROCESS working directory, and a
+  # invoked from. These builds resolve the pnpm workspace from the PROCESS working directory, and a
   # review measured the consequence: invoked by absolute path from C:\Users\rahul, pnpm walked that
   # tree instead and exited 127 (`EPERM ... scandir '...\.gstack'`). Without this, a deploy that
   # works today starts failing for a reason that names neither the deploy nor the web app.
   Push-Location -LiteralPath $repoRoot
   try {
+    Invoke-NativeCommand -Stage 'Preflight' -FilePath 'npx' -Arguments @(
+      'pnpm@9.12.3', '--filter', '@veyviz/contracts', 'run', 'build'
+    )
     Invoke-NativeCommand -Stage 'Preflight' -FilePath 'npx' -Arguments @(
       'pnpm@9.12.3', '--filter', '@veyviz/shared', 'run', 'build'
     )
