@@ -1,0 +1,34 @@
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
+import {spawnSync} from 'node:child_process';
+const repo='C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2';
+const out=path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/,'$1'));
+const source='c0724751e5d71525a975236b94ef3068bd161ffc';
+const origin='C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/cloudbuild-first-party.json';
+const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+const pin=p=>({path:p,sha256:sha(p)});
+const git=args=>{const r=spawnSync('git',['-C',repo,...args],{encoding:'utf8',maxBuffer:2*1024*1024});if(r.error)throw r.error;return r;};
+const write=(name,x)=>{const p=path.join(out,name);fs.writeFileSync(p,typeof x==='string'?x:JSON.stringify(x,null,2)+'\n',{flag:'wx'});return pin(p);};
+if(git(['rev-parse','HEAD']).stdout.trim()!==source||git(['status','--porcelain=v1','--untracked-files=all']).stdout.trim())throw Error('exact_clean_review_source_required');
+const sourcePins=[['services/api-gateway/src/dto/lpr.dto.ts','063a1f11273e1339370cb9ccf6c7b97480d0c13261a1cb4c84a7564e1bc48942'],['services/api-gateway/src/dto/lpr.dto.spec.ts','70a317e51e953f478d0556a2b2e07835252055fadbe5115c58b2391830192558']].map(([relative,hash])=>{const p=pin(repo+'/'+relative);if(p.sha256!==hash)throw Error('reviewed_DTO_source_pin_required');return {...p,relative};});
+const native=JSON.parse(fs.readFileSync(origin));
+if(native.status!=='SUCCESS'||native.projectId!=='veyviz-staging'||native.id!=='5b33a6d3-3abb-487d-8d57-d1784a259e9e'||native.source.connectedRepository.revision!=='d16ff265daa5317733ec487808b2bea3f306296e'||native.results.images.length!==27||native.steps.some(x=>x.status!=='SUCCESS'))throw Error('genuine_successful_full_native_origin_required');
+const baseline={schemaVersion:1,evidenceType:'recorded-first-party-native-origin-baseline',notDeployedBaseline:true,sourceEvidence:pin(origin),images:{}};
+for(const x of native.results.images){const repository=x.name.replace(/:[^/]+$/u,'');const key=repository.split('/').at(-1);if(!/^sha256:[a-f0-9]{64}$/u.test(x.digest)||!repository.startsWith('asia-south1-docker.pkg.dev/veyviz-staging/veyviz/'))throw Error('native_image_digest_identity_required');baseline.images[key]={repository,digest:x.digest,sourceRevision:native.source.connectedRepository.revision,originBuildId:native.id};}
+const helper=repo+'/tools/deploy/compute-image-build-set.mjs';
+const {computeImageBuildSet,deriveImageInputsFromRepo,narrowCloudBuildConfig}=await import(pathToFileURL(helper));
+const manifest=JSON.parse(fs.readFileSync(repo+'/tools/deploy/image-input-manifest.json'));
+const plan=computeImageBuildSet({baseline,manifest,target:source,derivedManifest:deriveImageInputsFromRepo().manifest,git:args=>git(args),verifyDigest:null});
+if(plan.fullRebuild||plan.build.join(',')!=='api-gateway'||plan.reuse.length!==26)throw Error('exact_Gateway_selection_refused:'+JSON.stringify({build:plan.build,reuse:plan.reuse.length,reason:plan.reason}));
+const yaml=createRequire(repo+'/package.json')('js-yaml');
+const original=yaml.load(fs.readFileSync(repo+'/cloudbuild.images.yaml','utf8'));
+const narrowed=narrowCloudBuildConfig(original,plan);if(!narrowed.valid)throw Error(narrowed.issues.join(';'));
+for(const step of narrowed.config.steps){if(JSON.stringify(step)!==JSON.stringify(original.steps.find(s=>s.id===step.id)))throw Error('retained_step_byte_semantics_changed');}
+const b=write('gateway-only-native-origin-baseline-20261007.json',baseline);
+const p=write('gateway-only-source-selection-20261007.json',plan);
+const c=write('gateway-only-canonical-cloudbuild-20261007.yaml',yaml.dump(narrowed.config,{lineWidth:-1,noRefs:true}));
+const packet={schemaVersion:1,rootExecutorAdmissionPending:true,scope:'one API Gateway repository-source Cloud Build; no mirror, signing or rollout',sourceCommit:source,repoRoot:repo,project:'veyviz-staging',projectNumber:'687844045024',region:'asia-south1',repositoryResource:native.source.connectedRepository.repository,registry:'asia-south1-docker.pkg.dev/veyviz-staging/veyviz',serviceAccount:native.serviceAccount,ExpectedBuildImages:'api-gateway',sourcePins,baseline:b,plan:p,config:c,originalNativeBuild:pin(origin),canonicalPlanner:pin(helper),canonicalInputManifest:pin(repo+'/tools/deploy/image-input-manifest.json'),committedCloudBuild:pin(repo+'/cloudbuild.images.yaml'),canonicalOrchestrator:pin(repo+'/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1'),nativeReadbackHelper:pin(path.join(out,'gateway-only-native-readback-20261007.cjs')),releaseConfig:null,blockingInput:'exact candidate canonical releaseConfig snapshot from root pwsh7.6.5/en-IN; root review after snapshot binding',preparation:{sourceSelectionExecuted:true,registryDigestReadbackExecuted:false,nativeOriginReadbackExecuted:false,paidSubmissions:0,narrowedStepIds:narrowed.config.steps.map(s=>s.id)}};
+console.log(JSON.stringify(write('gateway-only-build-admission-DRAFT-20261007.json',packet)));

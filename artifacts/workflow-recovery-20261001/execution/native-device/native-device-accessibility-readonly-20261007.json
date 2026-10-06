@@ -1,0 +1,12 @@
+{
+  "kind": "native-device-readonly-accessibility-observation",
+  "observedAt": "2026-10-06T22:20:24.5034000Z",
+  "serial": "RZ8RB02EZ6B",
+  "adbState": "device",
+  "enabledAccessibilityServices": null,
+  "screenReaderObservation": "not-observed-no-enabled-service",
+  "authenticatedNativeWorkflow": "blocked-by-existing-invalid-client-defect",
+  "settingsMutations": 0,
+  "authenticationAttempts": 0,
+  "acceptanceAward": false
+}

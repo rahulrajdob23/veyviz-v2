@@ -1,0 +1,35 @@
+{
+  "kind": "P05-R18-attached-keyboard-preparation-control",
+  "passed": true,
+  "unqualifiedParentRefusedBeforeOwners": true,
+  "sourceTamperRefusedBeforeOwners": true,
+  "unchangedDOMNotTransition": true,
+  "DOMChangeNotScreenReaderProof": true,
+  "unexpectedWriteRefused": true,
+  "keyboardActivationWithoutMouse": true,
+  "disabledActionNotActivated": true,
+  "sourcePins": {
+    "apps/web/app/[locale]/settings/page.tsx": "eeda0e12817ed8b512f2f40b11d08725787d09487b8386667a2f080e3e3763d6",
+    "apps/web/app/[locale]/iam/page.tsx": "c8bf00cf7d190c35c3fd7ac72dbccc81344da15e4331c901f9a590ed82575110",
+    "apps/web/components/iam/iam-page.tsx": "d20e311b1c035b41d8dcdee841ca872a7e51bd565bf9d1a4aa8b31be23f72ecb",
+    "apps/web/app/[locale]/admin/tools/drawing/page.tsx": "7f6917bded415545f9cc5d72a66a2b6c34d5b05aa12b73ff0b0776177efcc44b",
+    "apps/web/components/drawing/VideoCanvasOverlay.tsx": "969f7d0726447dac45ce80f49c1f801477c7022a17892da6eaf72055fdbdc8e4",
+    "apps/web/app/[locale]/reports/page.tsx": "f602ef415bf8779d87c2f8d813d95766865fce62cfc818b2ba1d6ee239acc40a",
+    "apps/web/i18n/messages/iam.ts": "6fc1dad16714a89478265d0b47346372d73627e0c2fca4de0dd7ce0c85d500a4",
+    "apps/web/i18n/messages/settings.ts": "fdbfd0c0347b77612491e00f44f63cd05a0aacf710c84788ac475f138ccc9150",
+    "apps/web/i18n/messages/reports.ts": "1dea0468710677540953839b74664730b4fd21171ac6e2645ab07ebe487a69ca",
+    "apps/web/i18n/request.ts": "d317c361474052a6d88239e16f55b466595c6f5b5143fcb9232496ee68256535",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P01-P05-P06-R18-native-browser-sidecar-20261006.cjs": "59957cca461cad8303206ae8ce015722f85b85d9b1871d29f3e1e639066ceb9e",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P05-R18-attached-keyboard-successor-20261007.cjs": "af0fa0a358ba7f40a050ddab899db327cc1c4d387b0e94f7f2c27fb164c81471"
+  },
+  "physicalPhoneObservation": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\native-device\\native-device-accessibility-readonly-20261007.json",
+    "sha256": "f41666d188b62107091fe711e1a8f8206d10895acddc1a92bdaca527f875de9b",
+    "actualAssistiveTechnologyObserved": false
+  },
+  "owners": 0,
+  "auth": 0,
+  "browser": false,
+  "productWrites": 0,
+  "familiesAccepted": []
+}

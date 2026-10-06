@@ -1,0 +1,15 @@
+{
+  "kind": "focused-next-action-judgment",
+  "model": "typesafe/jev-1.13-20260917",
+  "id": "gen-dec-1791325089-4aa0hwMV0ZKA9XlSDtq5",
+  "choice": "preparedParallel",
+  "probability": 0.99,
+  "confidence": 0.98,
+  "inputTokens": 598,
+  "outputTokens": 58,
+  "cost": 0.000025116,
+  "action": "Prepare disjoint Gateway single-image executor and accessibility parent attachment while the existing canonical signing executor continues.",
+  "counterevidence": "Local memory below workflow gates; previous 512 MiB Gateway build exhausted its heap; no candidate functional acceptance from preparation.",
+  "acceptanceAward": false,
+  "cloudSubmission": false
+}

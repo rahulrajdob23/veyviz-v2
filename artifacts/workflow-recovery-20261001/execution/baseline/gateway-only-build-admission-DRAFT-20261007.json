@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "rootExecutorAdmissionPending": true,
+  "scope": "one API Gateway repository-source Cloud Build; no mirror, signing or rollout",
+  "sourceCommit": "c0724751e5d71525a975236b94ef3068bd161ffc",
+  "repoRoot": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2",
+  "project": "veyviz-staging",
+  "projectNumber": "687844045024",
+  "region": "asia-south1",
+  "repositoryResource": "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+  "registry": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz",
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "ExpectedBuildImages": "api-gateway",
+  "sourcePins": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/services/api-gateway/src/dto/lpr.dto.ts",
+      "sha256": "063a1f11273e1339370cb9ccf6c7b97480d0c13261a1cb4c84a7564e1bc48942",
+      "relative": "services/api-gateway/src/dto/lpr.dto.ts"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/services/api-gateway/src/dto/lpr.dto.spec.ts",
+      "sha256": "70a317e51e953f478d0556a2b2e07835252055fadbe5115c58b2391830192558",
+      "relative": "services/api-gateway/src/dto/lpr.dto.spec.ts"
+    }
+  ],
+  "baseline": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-only-native-origin-baseline-20261007.json",
+    "sha256": "69108673aa2177359acf81244f9c32211353a4b44ebadc84399661c017b1f0af"
+  },
+  "plan": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-only-source-selection-20261007.json",
+    "sha256": "158e60ef54d6530694bd9df1e1dbad0ceee20177e96719d2af451cb041423447"
+  },
+  "config": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-only-canonical-cloudbuild-20261007.yaml",
+    "sha256": "a686f850e017e1de7b4b37c6141b0e8f65b9a2a4b7e916bef8958a00c96dfd1a"
+  },
+  "originalNativeBuild": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/cloudbuild-first-party.json",
+    "sha256": "978cec43cd0414104d7aa712cb1fbdda0bee66cf7e4d635fc9da9471d688431b"
+  },
+  "canonicalPlanner": {
+    "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/tools/deploy/compute-image-build-set.mjs",
+    "sha256": "dbcdff48a90b03e0c257bfbab3431574163629e977544caa35c201e12f1dc83b"
+  },
+  "canonicalInputManifest": {
+    "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/tools/deploy/image-input-manifest.json",
+    "sha256": "978caf5532743543aef45b9bf5d27e62d8ef82e14c6e19790b412e447598dec5"
+  },
+  "committedCloudBuild": {
+    "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/cloudbuild.images.yaml",
+    "sha256": "8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038"
+  },
+  "canonicalOrchestrator": {
+    "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+    "sha256": "d60cf1296aff9212bcb3cacaedb5305ae1ed68881b36fe077b12ba86ad7e4039"
+  },
+  "nativeReadbackHelper": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-only-native-readback-20261007.cjs",
+    "sha256": "37a6c09202a6396854f2238a3ce596acfc258085ddf99a847c00ea1ecc8473b2"
+  },
+  "releaseConfig": null,
+  "blockingInput": "exact candidate canonical releaseConfig snapshot from root pwsh7.6.5/en-IN; root review after snapshot binding",
+  "preparation": {
+    "sourceSelectionExecuted": true,
+    "registryDigestReadbackExecuted": false,
+    "nativeOriginReadbackExecuted": false,
+    "paidSubmissions": 0,
+    "narrowedStepIds": [
+      "verify-release-provenance",
+      "buildx-init",
+      "api-gateway"
+    ]
+  }
+}

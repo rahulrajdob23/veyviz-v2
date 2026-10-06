@@ -1,0 +1,59 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/veyviz-product/veyviz
+  _TAG: manual
+  _RELEASE_SERVICE_ACCOUNT: projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product.iam.gserviceaccount.com
+  _SOURCE_REVISION: REQUIRED_SOURCE_REVISION
+  _RELEASE_CONFIG_DIGEST: REQUIRED_RELEASE_CONFIG_DIGEST
+  _CACHE_TAG: buildcache
+serviceAccount: ${_RELEASE_SERVICE_ACCOUNT}
+timeout: 7200s
+options:
+  logging: CLOUD_LOGGING_ONLY
+  requestedVerifyOption: VERIFIED
+steps:
+  - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    id: verify-release-provenance
+    entrypoint: bash
+    args:
+      - '-ceu'
+      - |
+        test "${_SOURCE_REVISION}" != "REQUIRED_SOURCE_REVISION"
+        test "${_RELEASE_CONFIG_DIGEST}" != "REQUIRED_RELEASE_CONFIG_DIGEST"
+        case "${_RELEASE_SERVICE_ACCOUNT}" in
+          projects/${PROJECT_ID}/serviceAccounts/*@${PROJECT_ID}.iam.gserviceaccount.com) ;;
+          *) echo "release service account must belong to ${PROJECT_ID}" >&2; exit 2 ;;
+        esac
+  - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    id: buildx-init
+    args:
+      - buildx
+      - create
+      - '--name'
+      - veyviz
+      - '--driver'
+      - docker-container
+      - '--driver-opt'
+      - image=moby/buildkit@sha256:de10faf919fc71ba4eb1dd7bd6449566d012b0c9436b1c61bfee21d621b009aa
+      - '--use'
+      - '--bootstrap'
+  - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    id: api-gateway
+    env:
+      - DOCKER_BUILDKIT=1
+    args:
+      - buildx
+      - build
+      - '--builder'
+      - veyviz
+      - '--cache-from'
+      - type=registry,ref=${_REGISTRY}/api-gateway:${_CACHE_TAG}
+      - '--cache-to'
+      - type=registry,ref=${_REGISTRY}/api-gateway:${_CACHE_TAG},mode=max,image-manifest=true
+      - '--load'
+      - '-f'
+      - services/api-gateway/Dockerfile
+      - '-t'
+      - ${_REGISTRY}/api-gateway:${_TAG}
+      - .
+images:
+  - ${_REGISTRY}/api-gateway:${_TAG}
