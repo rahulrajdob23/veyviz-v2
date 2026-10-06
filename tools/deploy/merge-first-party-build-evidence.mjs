@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 import { EXPECTED_IMAGES } from './validate-cloudbuild-images.mjs';
+import { EXTERNAL_IMAGES } from './generate-helm-image-values.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..', '..');
@@ -168,8 +171,66 @@ export function mergeFirstPartyBuildEvidence({
   };
 }
 
+// A reviewed selection changes release evidence, never the immutable native build result.
+export function mergeSelectedFirstPartyBuildEvidence({ selection, nativeBytes, inventoryBytes, snapshotBytes, now = Date.now() }) {
+  try {
+    assert.equal(selection?.schemaVersion, 1);
+    assert.equal(selection.rootReviewed, true);
+    assert.equal(selection.authorizedBy, 'root');
+    assert.equal(selection.project, 'veyviz-staging');
+    for (const [pin, bytes] of [[selection.nativeBuild, nativeBytes], [selection.liveInventory, inventoryBytes], [selection.liveSnapshot, snapshotBytes]]) {
+      assert(pin?.path && /^[a-f0-9]{64}$/u.test(pin.sha256), 'selected evidence requires exact input references');
+      assert.equal(createHash('sha256').update(bytes).digest('hex'), pin.sha256, 'selected evidence input SHA mismatch');
+    }
+    const native = JSON.parse(nativeBytes), inventory = JSON.parse(inventoryBytes), snapshot = JSON.parse(snapshotBytes);
+    const captured = Date.parse(snapshot.capturedUtc);
+    assert(Number.isFinite(captured) && captured <= now && now - captured <= 15 * 60 * 1000, 'selected evidence requires a live snapshot within 15 minutes');
+    assert.equal(snapshot.namespace, 'veyviz-staging');
+    assert.match(snapshot.context ?? '', /^gke_veyviz-staging_asia-south1(?:-[a-c])?_veyviz-staging-gke-asia-south1$/u);
+    assert.equal(snapshot.helm?.status, 'deployed');
+    assert(Number.isInteger(inventory.revision) && inventory.revision > 0);
+    assert.equal(snapshot.helm.revision, inventory.revision, 'live inventory/snapshot revision mismatch');
+    assert.deepEqual(Object.keys(inventory.images ?? {}).sort(), [...EXPECTED_IMAGES, ...EXTERNAL_IMAGES].sort(), 'live inventory must retain all 38 keys');
+    const registry = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz';
+    for (const [key, entry] of Object.entries(inventory.images)) {
+      assert.equal(entry.repository, `${registry}/${key}`);
+      assert.match(entry.digest ?? '', SHA256_DIGEST);
+    }
+    assert(Array.isArray(snapshot.workloads) && snapshot.workloads.length > 0, 'live snapshot has no workloads');
+    for (const workload of snapshot.workloads) {
+      assert(Array.isArray(workload.containers) && workload.containers.length > 0);
+      for (const container of workload.containers) {
+        const key = repository(container.image).split('/').at(-1), live = inventory.images[key];
+        assert(live && container.image === `${live.repository}@${live.digest}`, 'live workload/inventory image mismatch');
+      }
+    }
+    const selected = selection.selectedKeys;
+    assert(Array.isArray(selected) && selected.length > 0 && new Set(selected).size === selected.length, 'selected keys must be nonempty and unique');
+    assert(selected.every(key => EXPECTED_IMAGES.includes(key)), 'selected keys must be first-party images');
+    assert.equal(native.status, 'SUCCESS', 'selected native Cloud Build must be SUCCESS');
+    assert(!native.imageOrigins && !native.evidenceType, 'selected input must be native Cloud Build evidence');
+    const nativeResult = collect(native, 'selected native', registry);
+    assert.deepEqual(nativeResult.issues, []);
+    for (const [key, value] of nativeResult.images) assert.equal(repository(value.entry.name ?? value.entry.tag), `${registry}/${key}`);
+    assert(selected.every(key => nativeResult.images.has(key)), 'selected image missing from native build');
+    const reuse = EXPECTED_IMAGES.filter(key => !selected.includes(key)).map(key => {
+      const entry = inventory.images[key];
+      assert(entry.originBuildId, `retained image ${key} requires its actual build origin`);
+      return { image: key, ...entry, from: entry.sourceRevision };
+    });
+    const result = mergeFirstPartyBuildEvidence({
+      narrowBuilds: [{ ...native, results: { ...native.results, images: selected.map(key => nativeResult.images.get(key).entry) } }],
+      reuse, registry,
+    });
+    result.evidence.reviewedSelection = selection;
+    return result;
+  } catch (error) {
+    return { valid: false, issues: [error.message] };
+  }
+}
+
 export function parseArgs(argv) {
-  const args = { base: '', narrow: [], reuse: '', registry: '', out: '', errors: [] };
+  const args = { base: '', narrow: [], reuse: '', registry: '', out: '', selection: '', selectionSha: '', errors: [] };
   for (let index = 0; index < argv.length; index += 1) {
     const value = argv[index];
     if (value === '--base') args.base = argv[++index] ?? '';
@@ -177,12 +238,18 @@ export function parseArgs(argv) {
     else if (value === '--reuse') args.reuse = argv[++index] ?? '';
     else if (value === '--registry') args.registry = argv[++index] ?? '';
     else if (value === '--out') args.out = argv[++index] ?? '';
+    else if (value === '--selection') args.selection = argv[++index] ?? '';
+    else if (value === '--selection-sha') args.selectionSha = argv[++index] ?? '';
     else args.errors.push(`unknown argument ${value}`);
   }
   // `--base` is a full build to merge narrow builds over; `--reuse` is a build-set plan
   // whose reused digests play the same role. One of the two must supply the floor.
-  if (!args.base && !args.reuse) args.errors.push('--base or --reuse is required');
-  if (args.narrow.length === 0 || args.narrow.some((value) => !value)) {
+  if (args.selection) {
+    if (!/^[a-f0-9]{64}$/u.test(args.selectionSha)) args.errors.push('--selection-sha is required');
+    if (args.base || args.reuse || args.narrow.length || args.registry) args.errors.push('--selection cannot mix with base/narrow/reuse/registry inputs');
+  } else if (args.selectionSha) args.errors.push('--selection-sha requires --selection');
+  if (!args.selection && !args.base && !args.reuse) args.errors.push('--base or --reuse is required');
+  if (!args.selection && (args.narrow.length === 0 || args.narrow.some((value) => !value))) {
     args.errors.push('at least one non-empty --narrow is required');
   }
   if (!args.out) args.errors.push('--out is required');
@@ -196,7 +263,14 @@ async function readJson(filePath) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.errors.length > 0) throw new Error(args.errors.join('\n'));
-  const result = mergeFirstPartyBuildEvidence({
+  let result;
+  if (args.selection) {
+    const bytes = await fs.readFile(path.resolve(repoRoot, args.selection));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), args.selectionSha, 'selection review SHA mismatch');
+    const selection = JSON.parse(bytes);
+    const [nativeBytes, inventoryBytes, snapshotBytes] = await Promise.all([selection.nativeBuild, selection.liveInventory, selection.liveSnapshot].map(pin => fs.readFile(path.resolve(repoRoot, pin.path))));
+    result = mergeSelectedFirstPartyBuildEvidence({ selection, nativeBytes, inventoryBytes, snapshotBytes });
+  } else result = mergeFirstPartyBuildEvidence({
     base: args.base ? await readJson(args.base) : null,
     narrowBuilds: await Promise.all(args.narrow.map(readJson)),
     reuse: args.reuse ? ((await readJson(args.reuse)).reuse ?? []) : [],
@@ -205,7 +279,7 @@ async function main() {
   if (!result.valid) throw new Error(result.issues.join('\n'));
   const outputPath = path.resolve(repoRoot, args.out);
   await fs.mkdir(path.dirname(outputPath), { recursive: true });
-  await fs.writeFile(outputPath, `${JSON.stringify(result.evidence, null, 2)}\n`, 'utf8');
+  await fs.writeFile(outputPath, `${JSON.stringify(result.evidence, null, 2)}\n`, { encoding: 'utf8', ...(args.selection ? { flag: 'wx' } : {}) });
   console.log(`OK merged first-party build evidence: ${path.relative(repoRoot, outputPath)}`);
 }
 
