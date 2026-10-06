@@ -1,0 +1,16 @@
+asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:e6751a73b3a8576fcc36d992448d097cdd1c031bdda710061387d276886aca1f: Pulling from veyviz-staging/veyviz/api-gateway
+620b4ae41580: Pulling fs layer
+ea88acbfe124: Pulling fs layer
+ac50604df9f0: Pulling fs layer
+6e5b047ba788: Pulling fs layer
+ac50604df9f0: Download complete
+ea88acbfe124: Download complete
+620b4ae41580: Download complete
+ac50604df9f0: Pull complete
+620b4ae41580: Pull complete
+6e5b047ba788: Download complete
+ea88acbfe124: Pull complete
+6e5b047ba788: Pull complete
+Digest: sha256:e6751a73b3a8576fcc36d992448d097cdd1c031bdda710061387d276886aca1f
+Status: Downloaded newer image for asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:e6751a73b3a8576fcc36d992448d097cdd1c031bdda710061387d276886aca1f
+asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:e6751a73b3a8576fcc36d992448d097cdd1c031bdda710061387d276886aca1f

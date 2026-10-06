@@ -1,0 +1,3 @@
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-gateway-c0724751-20261007-build01/continuations/gateway-only-sign01/api-gateway/image-vulnerabilities.json#1791326863957341 to file://E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\gateway-component-readback-20261006T224918700Z-9e1611e31aca45e2bd9e0ce28507f336\image-vulnerabilities.json
+  
+........................

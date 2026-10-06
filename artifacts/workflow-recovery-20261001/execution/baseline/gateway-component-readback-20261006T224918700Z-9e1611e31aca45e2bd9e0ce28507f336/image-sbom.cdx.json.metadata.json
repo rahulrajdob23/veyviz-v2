@@ -1,0 +1,17 @@
+{
+  "bucket": "veyviz-staging-release-evidence",
+  "content_type": "application/json",
+  "crc32c_hash": "s87fcw==",
+  "creation_time": "2026-10-07T04:17:28+05:30",
+  "etag": "CJH63cO8ppcDEAE=",
+  "generation": "1791326848253201",
+  "md5_hash": "5dluaGHoCsaPXWzPvVySKQ==",
+  "metageneration": 1,
+  "name": "release-evidence/acceptance-gateway-c0724751-20261007-build01/continuations/gateway-only-sign01/api-gateway/image-sbom.cdx.json",
+  "retention_expiration": "2027-10-07T04:17:28+05:30",
+  "size": 494319,
+  "storage_class": "STANDARD",
+  "storage_class_update_time": "2026-10-07T04:17:28+05:30",
+  "storage_url": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-gateway-c0724751-20261007-build01/continuations/gateway-only-sign01/api-gateway/image-sbom.cdx.json#1791326848253201",
+  "update_time": "2026-10-07T04:17:28+05:30"
+}

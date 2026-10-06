@@ -1,0 +1,16 @@
+{
+  "kind": "actual-image-compiled-dto-component-check",
+  "passed": true,
+  "moduleSHA256": "0084bf9f4ddf56c7589735afabc7e0caad00806d39ea22bcb3a77a3d762a9995",
+  "recordingIdentityPreserved": true,
+  "rejectedInvalidIdentities": 5,
+  "legacyPointerPreserved": true,
+  "snapshotContractPreserved": true,
+  "network": "none",
+  "connectedWorkflow": false,
+  "acceptanceAward": false,
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:e6751a73b3a8576fcc36d992448d097cdd1c031bdda710061387d276886aca1f",
+  "imageId": "sha256:e6751a73b3a8576fcc36d992448d097cdd1c031bdda710061387d276886aca1f",
+  "nativeExitCode": 0,
+  "ownedContainerGone": true
+}

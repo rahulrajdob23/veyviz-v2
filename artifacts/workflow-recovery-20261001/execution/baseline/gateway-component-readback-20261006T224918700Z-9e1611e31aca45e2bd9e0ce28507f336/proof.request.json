@@ -1,0 +1,99 @@
+{
+  "kind": "one-Gateway-terminal-component-security-read-request",
+  "componentOnly": true,
+  "releaseAdmitted": false,
+  "runtimeAuthorized": false,
+  "full38ReleaseChainStillRequired": true,
+  "signingAdmission": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-only-signing-admission-ROOT-20261007.json",
+    "sha256": "cbdafc01862b6e21621a4600c0ddfb1d39d8e9f83aca192c088881a84e1e160b"
+  },
+  "submitted": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-gateway-c0724751-20261007-build01\\image-signing-builds\\continuations\\gateway-only-sign01\\api-gateway.submitted.json",
+    "sha256": "bcaebf7b976eb04385b16abc452c437f596e6fc3c26407d494a1fb878c597a24"
+  },
+  "planned": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-gateway-c0724751-20261007-build01\\image-signing-builds\\continuations\\gateway-only-sign01\\api-gateway.planned.json",
+    "sha256": "878b4805669a9692805394487c8ca6a23816f061847641da625a1aa1b640f069"
+  },
+  "nativeSubmit": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-gateway-c0724751-20261007-build01\\image-signing-builds\\continuations\\gateway-only-sign01\\api-gateway.native-submit.json",
+    "sha256": "16e3aa106a5a9bb298aaa93a39dde251de422d176ed0940c35e0cd5aa9a30116"
+  },
+  "signingConfig": {
+    "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml"
+  },
+  "core": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.cjs",
+    "sha256": "4780b30f7accb7da1389fe1ea9aa8d338998c152b29b957591cb671cd3025f91"
+  },
+  "wrapper": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+    "sha256": "e2f51dc3a4b89095656c2e908af5c17ee97d000867bae88ef8e7bdd5286bad6f"
+  },
+  "reader": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-only-terminal-proof-read-20261007.ps1",
+    "sha256": "4bc30baa15154c3c5c73c4f2ad9ebbe450c4c04d2e2d9483575069c138498f60"
+  },
+  "checker": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-only-component-proof-20261007.cjs",
+    "sha256": "365b84a17ffb9f683c5491c24192e9ea2f41aa68607a13343b4370bb1dd089cd"
+  },
+  "job": {
+    "key": "api-gateway",
+    "id": "066725f6-532a-4241-a4b6-96249f99e857",
+    "record": {
+      "key": "api-gateway",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:e6751a73b3a8576fcc36d992448d097cdd1c031bdda710061387d276886aca1f",
+      "classification": "first-party",
+      "originBuildId": "56524590-0edf-4b1c-882c-6e5bb19df1e1",
+      "sourceRevision": "c0724751e5d71525a975236b94ef3068bd161ffc",
+      "releaseConfigDigest": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+      "mirroredSource": "NONE"
+    },
+    "signingConfigDigest": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+    "substitutions": {
+      "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:e6751a73b3a8576fcc36d992448d097cdd1c031bdda710061387d276886aca1f",
+      "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+      "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+      "_SOURCE_REVISION": "c0724751e5d71525a975236b94ef3068bd161ffc",
+      "_ORIGIN_BUILD_ID": "56524590-0edf-4b1c-882c-6e5bb19df1e1",
+      "_IMAGE_CLASSIFICATION": "first-party",
+      "_MIRRORED_SOURCE": "NONE",
+      "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+      "_RELEASE_CONFIG_DIGEST": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+      "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+      "_EVIDENCE_PREFIX": "release-evidence/acceptance-gateway-c0724751-20261007-build01/continuations/gateway-only-sign01/api-gateway"
+    }
+  },
+  "projectPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-component-readback-20261006T224918700Z-9e1611e31aca45e2bd9e0ce28507f336\\authenticated-project.json",
+  "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-component-readback-20261006T224918700Z-9e1611e31aca45e2bd9e0ce28507f336\\authenticated-signing-build.json",
+  "originPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-component-readback-20261006T224918700Z-9e1611e31aca45e2bd9e0ce28507f336\\authenticated-origin-build.json",
+  "objects": [
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-gateway-c0724751-20261007-build01/continuations/gateway-only-sign01/api-gateway/image-sbom.cdx.json",
+      "generation": "1791326848253201",
+      "md5": "5dluaGHoCsaPXWzPvVySKQ==",
+      "sha256": "5a059fc76653a7d71f743e22dac50799658da05cd921079958ad6b3ba0b1a80e",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-component-readback-20261006T224918700Z-9e1611e31aca45e2bd9e0ce28507f336\\image-sbom.cdx.json.metadata.json",
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-component-readback-20261006T224918700Z-9e1611e31aca45e2bd9e0ce28507f336\\image-sbom.cdx.json"
+    },
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-gateway-c0724751-20261007-build01/continuations/gateway-only-sign01/api-gateway/image-provenance.json",
+      "generation": "1791326856273633",
+      "md5": "oCXGvfytcdIod3mSYPY1Ow==",
+      "sha256": "7b078006593a83b3d56b745bdc59d32e11ec602c948b840f4b085492c014d7b5",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-component-readback-20261006T224918700Z-9e1611e31aca45e2bd9e0ce28507f336\\image-provenance.json.metadata.json",
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-component-readback-20261006T224918700Z-9e1611e31aca45e2bd9e0ce28507f336\\image-provenance.json"
+    },
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-gateway-c0724751-20261007-build01/continuations/gateway-only-sign01/api-gateway/image-vulnerabilities.json",
+      "generation": "1791326863957341",
+      "md5": "4z3yBffM9SaC7/yoEjUjEg==",
+      "sha256": "16c0d7c8b4188824232cfe78f482c0d4132a272c1cc8690266e5278d3115fbf6",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-component-readback-20261006T224918700Z-9e1611e31aca45e2bd9e0ce28507f336\\image-vulnerabilities.json.metadata.json",
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-component-readback-20261006T224918700Z-9e1611e31aca45e2bd9e0ce28507f336\\image-vulnerabilities.json"
+    }
+  ]
+}

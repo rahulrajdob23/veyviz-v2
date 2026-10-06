@@ -1,0 +1,12 @@
+'use strict';
+const assert = require('node:assert/strict'), fs = require('node:fs'), crypto = require('node:crypto');
+const modulePath = '/app/dist/dto/lpr.dto.js';
+const { LprRecognitionIngestSchema } = require(modulePath);
+const input = { timestamp: 1781222400000, camera: { id: 'camera-1' }, agent: { id: 'client-1' }, plate: { text: 'MH12AB1234' }, snapshot: { bucket: 'private-evidence', objectKey: 'tenant-a/frame.jpg' }, recording: { id: 'rec-owner-1', publicUrl: 'https://private.invalid/clip.mp4' } };
+assert.equal(LprRecognitionIngestSchema.parse(input).recording.id, input.recording.id);
+for (const id of ['', '  ', 'https://private.invalid/clip.mp4', 'gs:bucket', 'tenant-a/clip.mp4']) assert.equal(LprRecognitionIngestSchema.safeParse({ ...input, recording: { ...input.recording, id } }).success, false);
+const { id, ...legacy } = input.recording;
+assert.deepEqual(LprRecognitionIngestSchema.parse({ ...input, recording: legacy }).recording, legacy);
+assert.deepEqual(LprRecognitionIngestSchema.parse(input).snapshot, input.snapshot);
+assert.equal(LprRecognitionIngestSchema.safeParse({ ...input, snapshot: { bucket: 'private-evidence' } }).success, false);
+console.log(JSON.stringify({ kind: 'actual-image-compiled-dto-component-check', passed: true, moduleSHA256: crypto.createHash('sha256').update(fs.readFileSync(modulePath)).digest('hex'), recordingIdentityPreserved: true, rejectedInvalidIdentities: 5, legacyPointerPreserved: true, snapshotContractPreserved: true, network: 'none', connectedWorkflow: false, acceptanceAward: false }));

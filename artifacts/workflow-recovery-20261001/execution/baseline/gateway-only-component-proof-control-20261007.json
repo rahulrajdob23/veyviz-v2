@@ -1,0 +1,13 @@
+{
+  "kind": "one-Gateway-component-proof-source-control",
+  "passed": true,
+  "unchangedCoreBodySHA256": "4780b30f7accb7da1389fe1ea9aa8d338998c152b29b957591cb671cd3025f91",
+  "compiledBodyBeforeSingleExportSHA256": "4780b30f7accb7da1389fe1ea9aa8d338998c152b29b957591cb671cd3025f91",
+  "soleAddedExport": "module.exports.nativeSecurity = nativeSecurity;",
+  "negativeFailureQueuedDigestCriticalAndExpiryRefused": true,
+  "fixturesAreTaskControlsNotNativeProof": true,
+  "remoteCalls": 0,
+  "releaseAdmitted": false,
+  "runtimeAuthorized": false,
+  "completeReleaseChainStillRequired": true
+}

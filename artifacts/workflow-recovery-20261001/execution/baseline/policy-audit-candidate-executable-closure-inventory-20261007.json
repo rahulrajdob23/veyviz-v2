@@ -1,0 +1,563 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-10-06T22:34:17.626Z",
+  "scope": "read-only candidate inventory; no executable acceptance",
+  "candidateReview": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-six-candidate-source-review-final.json",
+    "sha256": "ec5250fa802b5409109199f84389ac11c0ce5447153af850f64a17942452ed2d"
+  },
+  "candidate": {
+    "key": "policy-audit-service",
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:ce6750a050e583b424d911a4870a5254e48b09bf1014df6494baed6dc4276dfd",
+    "classification": "first-party",
+    "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+    "sourceRevision": "",
+    "releaseConfigDigest": "",
+    "mirroredSource": "NONE"
+  },
+  "nativeOriginBuild": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+  "localDocker": {
+    "exactCandidateDigestPresent": false,
+    "inspectOnly": true,
+    "alsoAbsentDeviceIdentity": "sha256:6e242bedcbeb71b6bb16aec3c9de691eefc8f54408a36581503fbbce52116383",
+    "pulls": 0,
+    "containersCreated": 0,
+    "processesStarted": 0
+  },
+  "selection": "Policy Audit: service-source delta Dockerfile only; shared contracts/package/lock deltas require comparison",
+  "acceptedCompiledReceiptPins": 0,
+  "compiled": [
+    {
+      "root": "E:/vw/veyviz-mobile-app-v2/services/policy-audit/dist",
+      "imagePath": "/app/dist",
+      "files": [
+        {
+          "relative": "contracts/policy-audit-command-contracts.js",
+          "sha256": "c34c7365ee13b204226981ddcad4cc680b9812baec505a8ebbcdb21fccc70c4d",
+          "bytes": 970
+        },
+        {
+          "relative": "health/policy-audit-health.controller.js",
+          "sha256": "20988f962b0164b47cae73b9902cf90c64823973d5b10f51db25711cb4e883eb",
+          "bytes": 7019
+        },
+        {
+          "relative": "http-rpc-exception.filter.js",
+          "sha256": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec",
+          "bytes": 2577
+        },
+        {
+          "relative": "internal-auth.js",
+          "sha256": "5cec4071f6b60b1916fc573051142a458a8bf7e61d9c904fea096795e34e56fa",
+          "bytes": 1527
+        },
+        {
+          "relative": "main.js",
+          "sha256": "1d9ba1ff2426399d3592b037b21190df214c5468f253a2b17b00166b8b88f30b",
+          "bytes": 3082
+        },
+        {
+          "relative": "policy-audit-chain-integrity.js",
+          "sha256": "acfa3ca193c95a656a5b7be8aff92baae5df3be793d39694a0cfad835c01894f",
+          "bytes": 2131
+        },
+        {
+          "relative": "policy-audit-runtime.service.js",
+          "sha256": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93",
+          "bytes": 11686
+        },
+        {
+          "relative": "policy-audit.controller.js",
+          "sha256": "d205474fd082fbf47c51f0a3bb7002ea5e4aff43381e64dcdf034183d3f41448",
+          "bytes": 6879
+        },
+        {
+          "relative": "policy-audit.module.js",
+          "sha256": "9cc18014821dc6a700761c74df32e98415a53927f9beae928749b22a1ab3917f",
+          "bytes": 1521
+        }
+      ],
+      "acceptedCompiledPin": false
+    },
+    {
+      "root": "E:/vw/veyviz-mobile-app-v2/libs/contracts/dist",
+      "imagePath": "/app/node_modules/@veyviz/contracts/dist",
+      "files": [
+        {
+          "relative": "ai-assignment-resolution-v1.d.ts",
+          "sha256": "e7faf184505bc761978837a69f57209c409ab812cec462cd960ad15afe23f376",
+          "bytes": 1940
+        },
+        {
+          "relative": "ai-assignment-resolution-v1.d.ts.map",
+          "sha256": "c09ebf727cbceb77fa53fdbf14fc05e9020eadbe0f08061adfea877a6c993b08",
+          "bytes": 544
+        },
+        {
+          "relative": "ai-assignment-resolution-v1.js",
+          "sha256": "883f2fb3420d0ffa745a89a79e85f657ee4d064ff1dff09f5c657924f76f93b0",
+          "bytes": 1316
+        },
+        {
+          "relative": "ai-scope-v1.d.ts",
+          "sha256": "a753048fcd591c69d6f6f0b95536523abf6038e3d57e7d42fe512eea3f4f2d9e",
+          "bytes": 196
+        },
+        {
+          "relative": "ai-scope-v1.d.ts.map",
+          "sha256": "fde1f567bcff98fdef4d6ae253d05ced710c08afbacfed149927f6d8aee26006",
+          "bytes": 258
+        },
+        {
+          "relative": "ai-scope-v1.js",
+          "sha256": "4603c36c2e7ec97c6bac9b45b942f979743cbbee49dd3e3d182a4950ce6e41d0",
+          "bytes": 203
+        },
+        {
+          "relative": "ai-wakeup-v1.d.ts",
+          "sha256": "4a129351f4a6dc85f1fe55c5c3a0c6791d53b48fb791078f79908dd4e13bf645",
+          "bytes": 79845
+        },
+        {
+          "relative": "ai-wakeup-v1.d.ts.map",
+          "sha256": "5a60ebdf260f9569ec927ed60afd582d64ba697c5483dcb1e8b79a08a8903b58",
+          "bytes": 5557
+        },
+        {
+          "relative": "ai-wakeup-v1.js",
+          "sha256": "b8a1c8b39d3a1df2a5baeccd450b262dce251f3528c4de9be841b558f8de676c",
+          "bytes": 17414
+        },
+        {
+          "relative": "api-gateway-commands.d.ts",
+          "sha256": "025a6ad59db937fbbf98b530839ebb0f61900f8eb37275e35ae04dd7dfe9ea41",
+          "bytes": 18832
+        },
+        {
+          "relative": "api-gateway-commands.d.ts.map",
+          "sha256": "0c0969a3d6904cfd11fcc8534c6ead52d45afb88415bc7938914409fc3dc0361",
+          "bytes": 1370
+        },
+        {
+          "relative": "api-gateway-commands.js",
+          "sha256": "30d2715b166321b91d3f24426e5adad412dba7a2c45e7d06e60c5f7f40a92c02",
+          "bytes": 46167
+        },
+        {
+          "relative": "billing-commands.d.ts",
+          "sha256": "5638bd0eb4fdaaa7e43075f90d952905fea991ef4c5e5a0aa3e928dee12a256d",
+          "bytes": 15107
+        },
+        {
+          "relative": "billing-commands.d.ts.map",
+          "sha256": "800058f338098975246df95b30fc4ffb20ca9305b4afcd07ed143f2f1a9d7cb9",
+          "bytes": 3592
+        },
+        {
+          "relative": "billing-commands.js",
+          "sha256": "5d3560cb5550c979d28147ceca19e4f89804a5062cac1c2c3a30e32c5224b4e3",
+          "bytes": 5036
+        },
+        {
+          "relative": "billing-entitlements.d.ts",
+          "sha256": "58a40f9b1fc5b1974953ff5c8dd83f011c5d4a85c2d07bc68103baf1f2e60d93",
+          "bytes": 237573
+        },
+        {
+          "relative": "billing-entitlements.d.ts.map",
+          "sha256": "b24825a4e547a0118f977dbc7a1fe321886b25df39a15783831db485df852395",
+          "bytes": 11489
+        },
+        {
+          "relative": "billing-entitlements.js",
+          "sha256": "e7dff8712ca09dadcefdf3972ea16f09a46629095238c134dc62e1902d86a84c",
+          "bytes": 89251
+        },
+        {
+          "relative": "contract-error.d.ts",
+          "sha256": "d3386df897f034fa27d84b41a9768d68f5c0213761908f653c970c09a887fcca",
+          "bytes": 1602
+        },
+        {
+          "relative": "contract-error.d.ts.map",
+          "sha256": "14ecbe3bf7c961a3a01b13e1e7cfa0a815dcede9fca0cb12294407184d2b1ad9",
+          "bytes": 386
+        },
+        {
+          "relative": "contract-error.js",
+          "sha256": "f970379045499fdedbc90cd0ebfe0e88a1809926cae4a2aa38c0f1fab5bc5520",
+          "bytes": 775
+        },
+        {
+          "relative": "customer-stabilization-v1-3.d.ts",
+          "sha256": "f933e883cddf5539fc2a7577fecd76ed29da91b43d253d688713fb5fd4ae5231",
+          "bytes": 23769
+        },
+        {
+          "relative": "customer-stabilization-v1-3.d.ts.map",
+          "sha256": "4bc75b09be319a5c291ad7e089eba3574376ec29b65ebc24c1f18642ae16f2fe",
+          "bytes": 1669
+        },
+        {
+          "relative": "customer-stabilization-v1-3.js",
+          "sha256": "5025bba99910a509241fac8cc137c8415851f993b418184ed8a04b6f75b3abb6",
+          "bytes": 9068
+        },
+        {
+          "relative": "device-identity-commands.d.ts",
+          "sha256": "95d03008194362b1a341d916a64dec3a9abb318f5eab563f8395eecf27fd9150",
+          "bytes": 16656
+        },
+        {
+          "relative": "device-identity-commands.d.ts.map",
+          "sha256": "4a39530b450953a7fde90e48537f0c5fe6818fee351f8ea36ceefb8df03ffb17",
+          "bytes": 990
+        },
+        {
+          "relative": "device-identity-commands.js",
+          "sha256": "1c5964a04db20c59dfb55b5453f0f18dda0ec21c9529ebecea4a3625997efb95",
+          "bytes": 5312
+        },
+        {
+          "relative": "direct-feed-ticket.d.ts",
+          "sha256": "6dcd5947460e30c4c8b8a4f39433b8fe3ded0ef6057ffe9be1f56f39a9663e1d",
+          "bytes": 1517
+        },
+        {
+          "relative": "direct-feed-ticket.d.ts.map",
+          "sha256": "b8e1ed5901ec268c2435d42aca9c7f1a88cebbe2c7db64b2c8cabd8adebe37f3",
+          "bytes": 345
+        },
+        {
+          "relative": "direct-feed-ticket.js",
+          "sha256": "a2ad16ea7ecb5bb8bb4c7c0898054b74b8d18204af525d58f0c3faf4d0c9f586",
+          "bytes": 2522
+        },
+        {
+          "relative": "forensics-assignment-validation-v1.d.ts",
+          "sha256": "b53fe95c82eea2141aae53bb489ee1bc2b75f033b726f3ab2a89466d3db66cb7",
+          "bytes": 5477
+        },
+        {
+          "relative": "forensics-assignment-validation-v1.d.ts.map",
+          "sha256": "31a56fa9073a26766c5464f661f3da42e1be48b7e8b2a61ea3b86f97a019f4ab",
+          "bytes": 785
+        },
+        {
+          "relative": "forensics-assignment-validation-v1.js",
+          "sha256": "7fbcb0ee627d8abe7e13380ea58a6925643ae1d8c7da8aec41c92fb984599aef",
+          "bytes": 2550
+        },
+        {
+          "relative": "generated/internal-command-catalog.d.ts",
+          "sha256": "6dbf5c221215941679bd8dde5e352c7028e2a80ba28424062f5a9bfefa4a8c90",
+          "bytes": 105928
+        },
+        {
+          "relative": "generated/internal-command-catalog.d.ts.map",
+          "sha256": "9e138414f277a4bd09bb1330ce455cf9e662fe2dd007f122772e815f6d48b3b3",
+          "bytes": 2241
+        },
+        {
+          "relative": "generated/internal-command-catalog.js",
+          "sha256": "673ca2ab005e81db2c951ba2fa5ba02be091b69784fa7f41e2656ada5d104bc6",
+          "bytes": 97926
+        },
+        {
+          "relative": "health/health-contract.d.ts",
+          "sha256": "4bc61a8aa85885cd16ad3cea9419870f93492d91234d231ac58bd5209dff7b62",
+          "bytes": 2819
+        },
+        {
+          "relative": "health/health-contract.d.ts.map",
+          "sha256": "95c5c38c9578bbe9ad46f6f6a26eaf9883ba5ed442bb09076347721819d89d1c",
+          "bytes": 2160
+        },
+        {
+          "relative": "health/health-contract.js",
+          "sha256": "15de4fa2cf1b295dc4328bee34431993e478299f48cd089b62cb6325eda187e3",
+          "bytes": 1189
+        },
+        {
+          "relative": "health/index.d.ts",
+          "sha256": "ae4037b6c3c902f39a9f0dcdca7d7d8b951922db47c9151bc55e54d014bdf9e5",
+          "bytes": 70
+        },
+        {
+          "relative": "health/index.d.ts.map",
+          "sha256": "77255f294e19aebdee43ac906f5e90f94f939153b6e9fea13aaf097eb28e847c",
+          "bytes": 135
+        },
+        {
+          "relative": "health/index.js",
+          "sha256": "4791dae8612747860845c8936f743353ae4daf37bc7f5663ed2136f284ccf38a",
+          "bytes": 810
+        },
+        {
+          "relative": "iam-commands.d.ts",
+          "sha256": "3a503d6f2edc510cac945835f2fef618c35be8bdd52c2aff52d88530c028dbcd",
+          "bytes": 3696
+        },
+        {
+          "relative": "iam-commands.d.ts.map",
+          "sha256": "8170b7b95bed1a6242087a4d72b1eed3ce0d4e19a5c9b03eeb6f930f61359d51",
+          "bytes": 1685
+        },
+        {
+          "relative": "iam-commands.js",
+          "sha256": "12591758888b0b062136cdb86896a6377b9b0f593fef6c582b179114246a2a6b",
+          "bytes": 2527
+        },
+        {
+          "relative": "index.d.ts",
+          "sha256": "38affacaea9bfd1b24d87775163e7a7d0290cf05688ad6164b487c6aecd31c0c",
+          "bytes": 1013
+        },
+        {
+          "relative": "index.d.ts.map",
+          "sha256": "0d1889d5210d1dc780a7c88794785ab34a586c5c3eada7ea69e1cec8b6c0d1b2",
+          "bytes": 694
+        },
+        {
+          "relative": "index.js",
+          "sha256": "8c858b5ced9d129efb64d18ae6c0bff9d08a20e2a6aba977367ca0b79329a4fb",
+          "bytes": 2622
+        },
+        {
+          "relative": "live-readiness.d.ts",
+          "sha256": "dd76ae640197bc1c38f2ffecaf6827484cfc05e5a702753a11e7ad03d64019b8",
+          "bytes": 1662
+        },
+        {
+          "relative": "live-readiness.d.ts.map",
+          "sha256": "e1679772c1958d4ae45c2dff87ea0232f71804be2bf381faeca120d6f6f7cd88",
+          "bytes": 448
+        },
+        {
+          "relative": "live-readiness.js",
+          "sha256": "65d877342c5883d428eb02761b836016809b50565983b54fd944d45ef760c490",
+          "bytes": 726
+        },
+        {
+          "relative": "measurement-v2-commands.d.ts",
+          "sha256": "aa71ed6149fc0cce9e2e83c951153377e69352797c1f3a46ecd4a34b3c1891d9",
+          "bytes": 4883
+        },
+        {
+          "relative": "measurement-v2-commands.d.ts.map",
+          "sha256": "6ad8e73cd036b747ed307c869ed7a1f32fa328d961b755491bafb011435e6cf9",
+          "bytes": 629
+        },
+        {
+          "relative": "measurement-v2-commands.js",
+          "sha256": "153d8a907709135fa8bb5e9beaff10418959cf41256789b264814704cdfaf7aa",
+          "bytes": 4508
+        },
+        {
+          "relative": "media-endpoints-v3.d.ts",
+          "sha256": "4f777dd4db839c3704dcd470bbb273a7e2dc90ecf17c38ad2c1a8f934cdaca60",
+          "bytes": 26394
+        },
+        {
+          "relative": "media-endpoints-v3.d.ts.map",
+          "sha256": "1a7e0d8ceab14485ce2120c5bbb3dc427755069f2c56ddc96e2ddc364981c0cc",
+          "bytes": 4462
+        },
+        {
+          "relative": "media-endpoints-v3.js",
+          "sha256": "64d20c6469b59c0b47a0147b8cc39f0ff03436f125af2cc186cc2ffc228018a5",
+          "bytes": 39134
+        },
+        {
+          "relative": "mobile-v1-p0.d.ts",
+          "sha256": "14bc9bbb979d0ae851d84fc556c15253b5e7fd4286c728b95c95c69ff2fba0c9",
+          "bytes": 104677
+        },
+        {
+          "relative": "mobile-v1-p0.d.ts.map",
+          "sha256": "26b33e530a4c6dd69f602872ab24132898305e2b79354fd8d09606d4576f837c",
+          "bytes": 5219
+        },
+        {
+          "relative": "mobile-v1-p0.js",
+          "sha256": "0b1412afcd612c2dea2ed8e0d0477e80cfcbf534ba71683d2109bdcbc8c9f6da",
+          "bytes": 19214
+        },
+        {
+          "relative": "mobile-v1.d.ts",
+          "sha256": "c12cd0a4829b7314debbae0464bcfb6663df032f13d79d03cff6d4334f9376b0",
+          "bytes": 90754
+        },
+        {
+          "relative": "mobile-v1.d.ts.map",
+          "sha256": "6e2e9e2cf651d9b4378bd91bf5896aa92fd35b7e39162a65c1d1665c7102edb4",
+          "bytes": 6258
+        },
+        {
+          "relative": "mobile-v1.js",
+          "sha256": "5dd4372b473ffcb25d17cd2ce08196f53a5fbf632afd3aaf8a9f47c741724e11",
+          "bytes": 22777
+        },
+        {
+          "relative": "observability-boundary.d.ts",
+          "sha256": "074e970077d0dd1ad68089930146ae8a11dfc07103e0fe0ae45277c950bb2054",
+          "bytes": 1642
+        },
+        {
+          "relative": "observability-boundary.d.ts.map",
+          "sha256": "328f454519d897c7c4db697ae47b51ad86b70cc5b60573cdb6eebee254ac3bf7",
+          "bytes": 1114
+        },
+        {
+          "relative": "observability-boundary.js",
+          "sha256": "49d7f87882d3a4da90d01f9791c216cb75190af840a3286dc0886ec83a3293d8",
+          "bytes": 6636
+        },
+        {
+          "relative": "operations-ledger-commands.d.ts",
+          "sha256": "c3413e48560d1b10187ddb1285ca83058d91b7b88c336f9a86d55304a2922985",
+          "bytes": 1094
+        },
+        {
+          "relative": "operations-ledger-commands.d.ts.map",
+          "sha256": "db3dd0314a77ce8bfe14287e728a8f85638c989693c2703fb6a4f730065238bf",
+          "bytes": 250
+        },
+        {
+          "relative": "operations-ledger-commands.js",
+          "sha256": "6e09881de3ffbba5344f543a1a17a8fbf36faa1ac3fa41fef2769e38b4f2e9a9",
+          "bytes": 1155
+        },
+        {
+          "relative": "operator-facts.d.ts",
+          "sha256": "51aed4b52f24f76743b25a479fb862dca7bdf53f80a97e4bcbbf0d87254a0ff2",
+          "bytes": 433425
+        },
+        {
+          "relative": "operator-facts.d.ts.map",
+          "sha256": "0431e2e6da98abaae95d120658853f9a1ac13aaec044c6e3e291a2597a76924c",
+          "bytes": 11966
+        },
+        {
+          "relative": "operator-facts.js",
+          "sha256": "7013b45c38f36adda86b64be333f64151629ba829b1849b3beac8d719529b80d",
+          "bytes": 24627
+        },
+        {
+          "relative": "private-media.d.ts",
+          "sha256": "9f1a9ec27e6b5af893465d688ac2e54b360d1f034a82bdaf535a8ac801a6aaaa",
+          "bytes": 2719
+        },
+        {
+          "relative": "private-media.d.ts.map",
+          "sha256": "bb29c4ee4d1f8ad0757f59321d1b1e5aa1136866bc8f94d43023295c721a6898",
+          "bytes": 681
+        },
+        {
+          "relative": "private-media.js",
+          "sha256": "4df0d8b56223bc54ad5f081aee49f69ebea0f50712fbb731c72516aa2c2fd672",
+          "bytes": 1216
+        },
+        {
+          "relative": "report-artifact-access.d.ts",
+          "sha256": "b355f095fab8e2b071f36e7f942d9824f3449d684eeb623009f116da6aca33ff",
+          "bytes": 4668
+        },
+        {
+          "relative": "report-artifact-access.d.ts.map",
+          "sha256": "aefdb15f1086255b8ae3389e412171db2c75ad8cdb07ed1849145c1feb7900c0",
+          "bytes": 684
+        },
+        {
+          "relative": "report-artifact-access.js",
+          "sha256": "595d5ceff8fa2520d70d737d58f773cc08c926fbb19fe4dac42b60e88a7e0e89",
+          "bytes": 2354
+        },
+        {
+          "relative": "report-owner-summary.d.ts",
+          "sha256": "1e4f618e1773b8bea4378905b88aea07eacc52ca1b5e24ba1e378447931baab3",
+          "bytes": 42815
+        },
+        {
+          "relative": "report-owner-summary.d.ts.map",
+          "sha256": "093763ec14e7a5619ce5d89c5951b21fb13a5a03bed3e85a0e9e54a158823d00",
+          "bytes": 2041
+        },
+        {
+          "relative": "report-owner-summary.js",
+          "sha256": "223eb63d5e4c5d123633e3dc886b9121f103ec47617216c948b0d788304967a0",
+          "bytes": 9174
+        },
+        {
+          "relative": "rpc-envelope.d.ts",
+          "sha256": "1e7584bc2ce643d021a79f1e8e32c19c8d41b3157a32996644e28ba59b66e9d2",
+          "bytes": 4577
+        },
+        {
+          "relative": "rpc-envelope.d.ts.map",
+          "sha256": "b09475a4ce872e01807a3b19bf05e952ec20be3b9f9b53614237c606cefd2b27",
+          "bytes": 446
+        },
+        {
+          "relative": "rpc-envelope.js",
+          "sha256": "76420339926c0b65ccb1eba8864478c0f0b4ee1fc7fa93bcb6970bdd40ec9ffe",
+          "bytes": 945
+        },
+        {
+          "relative": "tenancy-commands.d.ts",
+          "sha256": "7b49480ba95a49d31c83f7ec8fac9f42e12b8829daa88d43c9393d60def97e03",
+          "bytes": 66872
+        },
+        {
+          "relative": "tenancy-commands.d.ts.map",
+          "sha256": "2b23eb2119c7f21c9d0ac3853a290a774f17b5d258f92d86c7c9f21da28f14a4",
+          "bytes": 9678
+        },
+        {
+          "relative": "tenancy-commands.js",
+          "sha256": "7d4d554ba4f745a03c3230f869572630e052a366a52e7447fd006fb87d225568",
+          "bytes": 30568
+        },
+        {
+          "relative": "tenant-context.d.ts",
+          "sha256": "2bbaf0205a891b9bc73fcdadc04ce1e0fcbaf35530b7c56421c66b70c5832be2",
+          "bytes": 1696
+        },
+        {
+          "relative": "tenant-context.d.ts.map",
+          "sha256": "cd7d83d80f7752d4db207cd403329da2c7ae205c10ec397b1ed0e403a8f46fff",
+          "bytes": 678
+        },
+        {
+          "relative": "tenant-context.js",
+          "sha256": "2b12f07dd0debed9718cc218e7df4f16cb3668e60b361908ef78a1a79f78645c",
+          "bytes": 1438
+        }
+      ],
+      "acceptedCompiledPin": false
+    }
+  ],
+  "compiledManifestSha256": "dae1e95f2684cc2c0ef6ea99107dfae267712e890334a5b575e3a298d9ab3cf5",
+  "existingLP24AndP02ready19PolicyAuditCompiledPins": 0,
+  "extractionReady": false,
+  "blockingInputs": [
+    "exact immutable candidate image absent locally; root must acquire digest before extraction",
+    "existing selected review has no accepted compiled receipt pins; current local dist is an unqualified comparison target",
+    "actual candidate protected RPC smoke via existing genuine IAM consumer and owner context required"
+  ],
+  "consumerSmoke": {
+    "required": [
+      "liveness/readiness/deep health under candidate runtime",
+      "real internal service-token authenticated policy-audit.list/verify-chain for exact owned tenant",
+      "missing/invalid service-token refusal and foreign tenant scope rejection",
+      "if candidate changes emitted bytes/contract: isolated record/read/hash-chain/outbox and full typed inverse"
+    ],
+    "notSatisfiedBy": [
+      "source equality",
+      "SBOM/signing PASS alone",
+      "hashes of local compiled output"
+    ]
+  },
+  "mutations": 0,
+  "familyAccepted": false
+}
