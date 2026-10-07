@@ -1,0 +1,41 @@
+{
+  "kind": "image06-actual-composition-failure-root-qualified",
+  "qualifiedAt": "2026-10-07T01:12:57.4102230Z",
+  "statePath": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-run01.state.json",
+  "stateSHA": "6b4852e43e8ed0af36db1de2f56b6d4ad09c6b304ad2abd740afca0c21b19d24",
+  "monitorPath": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-run01.monitor.json",
+  "monitorSHA": "086287cdbc4b7217985b7faab8108048fa57932aa0a311d66701269b84f544ae",
+  "nativeExit": 1,
+  "stage": "fresh-C35-native-owner-composition",
+  "errorMessage": "undefined",
+  "authenticationFlows": 0,
+  "inversePassCount": 30,
+  "originalStoresExact": [
+    {
+      "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+      "sha256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+      "sha256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+      "sha256": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182",
+      "unchanged": true
+    }
+  ],
+  "monitorClosed": true,
+  "abortReason": null,
+  "remainingOwnedPids": [],
+  "physicalMatchingOwnerCount": 0,
+  "mqContainerRemoved": "687e8f04638d69d1d581999751883a0ac8efa68548552de606155e273cc73a10",
+  "redisContainerStopped": "workflow-d21-2f0283b7cd614934a70f88a94862947d",
+  "resourcesClosed": true,
+  "fullWorkflowPassed": false,
+  "coldExecuted": false,
+  "familyAccepted": false,
+  "externalSends": 0
+}

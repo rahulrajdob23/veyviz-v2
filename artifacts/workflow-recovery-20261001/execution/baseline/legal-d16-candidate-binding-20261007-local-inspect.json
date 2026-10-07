@@ -1,0 +1,11 @@
+{
+  "kind": "legal-d16-readonly-local-image-inspect",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea",
+  "command": "docker image inspect exact candidate",
+  "exitCode": 1,
+  "result": "No such image",
+  "imagePulls": 0,
+  "containerCreates": 0,
+  "containerStarts": 0,
+  "rootGraphActive": 21636
+}

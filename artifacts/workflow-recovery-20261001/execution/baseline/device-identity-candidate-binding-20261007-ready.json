@@ -1,0 +1,32 @@
+{
+  "kind": "device-identity-candidate-source-byte-binding-ready",
+  "qualification": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/device-identity-candidate-binding-20261007-qualification.json",
+    "sha256": "bf672f67396152a783feb3dc45a8995deff4eaf8fb4253b31c24640edaf0620b"
+  },
+  "helper": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/device-identity-candidate-binding-20261007-qualify.cjs",
+    "sha256": "20288cfb0430d2f926acbd355c0714e17037db86275bd02171614d3939dc9d51"
+  },
+  "selectedCandidateBytesReady": true,
+  "rootRuntimeAdmissionRequired": true,
+  "nativeJavaScript": 63,
+  "rawExactNativeJavaScript": 61,
+  "changedJavaScriptLineEndingsOnly": 2,
+  "packagesLineEndingsOnly": 2,
+  "exactAiClasses": 3,
+  "sharedAbsentNativeCopyQualified": true,
+  "thirdPartyBytesQualified": false,
+  "aliasBound": false,
+  "runtimeExecuted": false,
+  "familyAccepted": false,
+  "auditReviewedBranchPublication": {
+    "commit": "fc25ec49b7b2eb5aae241321a074bb96110be17b",
+    "branch": "codex/policy-audit-integrity-v2",
+    "remote": "origin",
+    "pushed": true,
+    "merged": false,
+    "deployed": false
+  },
+  "actualRemaining": "Root must admit exact selected candidate bytes and actual candidate-executed PostgreSQL/Topology snapshot proof; this report alone is not runtime or whole-image proof."
+}

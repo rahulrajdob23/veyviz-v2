@@ -1,0 +1,71 @@
+{
+  "kind": "legal-d16-source-extraction-preparation-only",
+  "rootReviewRequired": true,
+  "rootReviewed": false,
+  "request": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-binding-20261007-request.json",
+    "sha256": "6154f8fb0524ce4fb018842bc2b8fd69b294793b9e4b0d2225c89c9ba053875f"
+  },
+  "extractor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-binding-20261007-extract.ps1",
+    "sha256": "8fd186b36cfc98a19ee087c29d5a019cffb62be1daf63ebda7931440fa78f0be"
+  },
+  "rootCommand": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-binding-20261007-root.command.ps1",
+    "sha256": "b187401c19ff1616d467c36a7e3b14cbb21c7a829a4a65b6ee9bda32a2fb0ffb"
+  },
+  "check": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-binding-20261007-check.ps1",
+    "sha256": "13a71bd5993adee292a6388faa6a2c0d34937038c3caa33be49640cfc2eaf950"
+  },
+  "physicalBefore": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-binding-20261007-physical-before.json",
+    "sha256": "fa9a51e0cd9bba6b69c169635372f8467752058d705f8051f9c4fab268ea0440"
+  },
+  "localInspect": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-binding-20261007-local-inspect.json",
+    "sha256": "fd0c8447b97ac99eb248a70493503eb87404068bc02df4d53ebf1b3bcbed12a2"
+  },
+  "checks": {
+    "parserAndOwnedIsolationMutationsPassed": true,
+    "unsafeContainerRefusals": 11,
+    "rawAddedChangedRemovedDeltaPassed": true,
+    "rootCommandPreparationPassed": true,
+    "physicalFiles": 261,
+    "nativeJavaScript": 97,
+    "sourceAndDependencyPackagePins": 141,
+    "DockerCallsInChecks": 0,
+    "rootCommandPreparationResult": {
+      "exitCode": 0,
+      "preparedOnly": true,
+      "physicalFiles": 261,
+      "DockerCalls": 0,
+      "runtimeExecuted": false
+    },
+    "firstPreparationFailure": {
+      "reason": "Optional empty closure hash was forwarded to ValidatePattern; root command now omits closure arguments unless Execute.",
+      "DockerCalls": 0,
+      "corrected": true
+    }
+  },
+  "execution": {
+    "imageAlreadyLocal": false,
+    "rootMustQualifyExactImageSupplyAfterSession21636Closes": true,
+    "containerCreates": 0,
+    "containerStarts": 0,
+    "copies": 0,
+    "imagePulls": 0,
+    "aliasBound": false,
+    "candidateExecutedHashes": [],
+    "candidateRuntimeProven": false
+  },
+  "next": "After root qualifies image06 session21636 actual closure and separately obtains exact35feb image, run pinned root.command.ps1 -Execute with closure path/SHA. Review raw JavaScript/package differences before any module alias. Bind exact extracted bytes and record separate actually loaded/executed hashes in existing Legal startAdmission/TCP/Mongo proof.",
+  "limits": {
+    "inventoryScope": "all physical files including every native JavaScript file in Legal, Contracts, Shared distributions; source files and installed direct dependency package metadata pinned separately",
+    "thirdPartyModuleContentsCompared": false,
+    "candidateRawHashesPending": true,
+    "actualExecutedHashes": [],
+    "aliasBound": false,
+    "runtimeExecuted": false
+  }
+}

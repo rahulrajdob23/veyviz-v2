@@ -1,0 +1,138 @@
+{
+  "schema": "veyviz.legal-d16-candidate-custody.v1",
+  "capturedAt": "2026-10-07T01:06:54.715Z",
+  "readOnly": true,
+  "releaseHead": "e9b9d7cbd454d211fb88b15ab854ce5dd46946c3",
+  "candidate": {
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea",
+    "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+    "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+    "originStatus": "SUCCESS",
+    "signBuildId": "e8bf10b5-0905-41a3-9865-09536e857693",
+    "signStatus": "SUCCESS",
+    "all14StepsSuccess": true,
+    "proxyAddr": "2.0.8",
+    "sbomPackagePath": "/app/node_modules/.pnpm/proxy-addr@2.0.8/node_modules/proxy-addr/package.json",
+    "criticalFindings": 0,
+    "proxyAddrFindings": 0,
+    "matchCount": 27,
+    "policy": {
+      "onlyFixed": true,
+      "failOn": "critical"
+    },
+    "configDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1"
+  },
+  "retained": {
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:2ff3fb734954df16812d33ef61310739d42e70ab863b48802c6c574533c1e2e7",
+    "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+    "signRetryId": "e30cb3b1-f402-4795-a23c-17db0a868b0a",
+    "status": "FAILURE",
+    "failedStep": "scan-image-vulnerabilities",
+    "exitCode": 2,
+    "previousNativeReport": {
+      "proxyAddr": "2.0.7",
+      "criticalId": "GHSA-jqcg-44mw-7w3h"
+    },
+    "selectedBy": "retained-signing-nextpair-20261007-ROOT-ADMITTED05.json effectiveRecords",
+    "retryForbiddenWithoutRemediation": true
+  },
+  "compatibility": {
+    "status": "NOT_EXECUTED_FOR_CANDIDATE_BYTES",
+    "minimumExistingComponent": "DA05-detail-after-localized-support.cjs:startAdmission(connection,serve)",
+    "componentBehavior": "Loads physical services/legal/dist; constructs real LegalService with native Mongo LegalDocument/LegalAcceptance models and LegalCommandController; serve can reuse DA06-tcp-native.cjs:tcpOwner.",
+    "currentGraph": "C06-C07-C05-C08-image06-graph.cjs:22",
+    "publicReadCheck": "C06-C07-C05-image04-http.cjs:35 GET /api/legal/public/current expects200",
+    "humanCheck": "C01-C02-native-auth-20261006.cjs:verifyGenuineSession GET /web-api/legal/me and native acceptLegal",
+    "unitBoundary": "services/legal/src/legal-command.controller.spec.ts uses fake LegalService; tools/quality/phase0-legal-smoke.mjs runs source unit tests; architecture 12G-R checker validates saved artifacts. None executes exact candidate bytes.",
+    "candidateExtractionReceipt": "No exact candidate extraction receipt located in bounded filename lookup; do not treat local dist/source as candidate.",
+    "sourceInputDiff": "rtk proxy git diff --name-only d16ff265daa5317733ec487808b2bea3f306296e e9b9d7cbd454d211fb88b15ab854ce5dd46946c3 -- [13 declared Legal inputs] returned exit0 empty; source reuse evidence only",
+    "nextAction": "Root confirm or extract exact35feb candidate compiled bytes, bind their hashes, then qualify an isolated native Legal TCP compatibility run using existing startAdmission; no full graph while2248MiB admission is held.",
+    "noDedicatedLegalCliLocated": true
+  },
+  "judgment": {
+    "model": "typesafe/jev-1.13-20260917",
+    "id": "gen-dec-1791335151-fRmlfwsgLECXXhWozRma",
+    "choice": "exact_bytes_then_scoped_native",
+    "confidence": 1,
+    "advisoryOnly": true
+  },
+  "effects": {
+    "buildsSubmitted": 0,
+    "rescans": 0,
+    "signs": 0,
+    "imagePulls": 0,
+    "ownersLaunched": 0,
+    "deployments": 0,
+    "sourceEdits": 0
+  },
+  "evidence": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/cloudbuild-first-party.json",
+      "sha256": "978cec43cd0414104d7aa712cb1fbdda0bee66cf7e4d635fc9da9471d688431b"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-digests.values.yaml",
+      "sha256": "ebd6c1cd0f93a7ba02af6245dc0ea8c309ff8da0eb3674ad17043479ac48c444"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-manifest.json",
+      "sha256": "2f706e93b74e281c857cefdc99bdcfd7cc5b3431e9943ae00ab20e91bf670eac"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-summary.json",
+      "sha256": "d29835675f53ae484044f5bf399cc981553a6ad91bf3c11d9de4b8b375d9b1f1"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/legal-service.json",
+      "sha256": "a0e6c73a99ae5e8e1445229e6bf806a733b3dfb927deebaf1f0cf0e24bca2e0a"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/legal-service.sbom-object.json",
+      "sha256": "08c3ad432f24350f6dada227315b605c9157c047802121a267b2322f10262b25"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/legal-service.vulnerability-object.json",
+      "sha256": "b88a260d00ae24e85a6677f068adc6d925122f2dc8973adb0e7ad4bd9ed1539b"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261007-retry-kubectl-legal05/legal-service.e8bf10b5-0905-41a3-9865-09536e857693.image-sbom.cdx.json",
+      "sha256": "26620e713be4e0f4d34ce6e07a1dff3c00a76de23623b594dc11e18e24da6e99"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261007-retry-kubectl-legal05/legal-service.e8bf10b5-0905-41a3-9865-09536e857693.image-vulnerabilities.json",
+      "sha256": "4e34f830ac9e5cd0e7e733c7e7fe9fd91beec7e017052428abc638827a649f05"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261007-retry-kubectl-legal05/legal-service.e8bf10b5-0905-41a3-9865-09536e857693.image-provenance.json",
+      "sha256": "f8bc3136142d9099dba92e398e1285ea638fabf76bc11ba18f1135d7a924d58b"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/retained-signing-pair05-terminal-native-20261007.json",
+      "sha256": "fc8dc4b6a2f25771ee9f7c029fd7463b551736d5f5dfec13efbc25cce40c6cf6"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/retained-signing-nextpair-20261007-ROOT-ADMITTED05.json",
+      "sha256": "c356c5c69ba5fd0da8c828ea201c7ca5ae3cfecfc9aed011cbcbb8326b640f7d"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/gateway-only-source-selection-20261007.json",
+      "sha256": "158e60ef54d6530694bd9df1e1dbad0ceee20177e96719d2af451cb041423447"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/DA05-detail-after-localized-support.cjs",
+      "sha256": "2da285657b07afabec4d3400aeb85acea82621c4b702ca542e5c96af7c9d8ca8"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-graph.cjs",
+      "sha256": "5d65ab9d58a77877d898170dfa3d4c18ebc17f29a272a02e1fe91a22824ef95f"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-http.cjs",
+      "sha256": "a3e0d920090f049e564049435241210b988e126d0d24ad4bdad06dba64b6e805"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-native-auth-20261006.cjs",
+      "sha256": "c55e3eb8cce5d234c80d88fc7ca5400b3583a457469d1fe1f9ab0c32b4ea143e"
+    }
+  ]
+}

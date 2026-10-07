@@ -1,0 +1,57 @@
+{
+  "kind": "N09-review03-human-preview-pending-fresh-scope",
+  "sourceOnly": true,
+  "freshScope": false,
+  "priorReadFailure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-session-scope-refresh-actual-20261007.json",
+    "sessionStatus": 200,
+    "iamStatus": 401,
+    "browserLoginAttempts": 0,
+    "providerRequests": 0
+  },
+  "template": {
+    "name": "veyviz_critical_alert_v2",
+    "language": "en",
+    "userSuppliedExactBody": "System Notification:  A security event ({{1}}) was logged by Camera {{2}} at zone {{3}} for site {{4}} on {{5}}. Please review the system dashboard for details.",
+    "historicalExpandedBody": "System Notification:  A security event (n09 delivery test fde507d6) was logged by Camera workflow-owner-20261002-fde507d6 synthetic camera at zone workflow-owner-20261002-fde507d6 synthetic media site for site workflow-owner-20261002-fde507d6 synthetic media site on Tuesday, 6 October 2026 at 23:22. Please review the system dashboard for details.",
+    "headerType": "image",
+    "headerRegistrationVerified": false,
+    "templateWordingVerified": false
+  },
+  "historicalNativeFormatter": {
+    "source": "N09-camera-only-native-policy-preview-20261006.json",
+    "emailSubject": "[MEDIUM] n09_delivery_test_fde507d6 at workflow-owner-20261002-fde507d6 synthetic camera",
+    "emailText": "Alert: n09_delivery_test_fde507d6\nSeverity: MEDIUM\nCategory: operational\nCamera: workflow-owner-20261002-fde507d6 synthetic camera\nDate & Time: Tuesday, 6 October 2026 at 23:22\nInfo: N09 notification delivery test; no action required. Neutral generated test image; no camera capture.\nSnapshot attached.",
+    "whatsappParameters": [
+      "n09 delivery test fde507d6",
+      "workflow-owner-20261002-fde507d6 synthetic camera",
+      "workflow-owner-20261002-fde507d6 synthetic media site",
+      "workflow-owner-20261002-fde507d6 synthetic media site",
+      "Tuesday, 6 October 2026 at 23:22"
+    ],
+    "historicalAt": "2026-10-06T17:52:32.681Z",
+    "timestampIsCurrent": false
+  },
+  "recipientsMasked": [
+    "o***@gmail.com",
+    "+91******6977"
+  ],
+  "nativeBudget": {
+    "sourceDefaultMaxAttempts": 5,
+    "remainingBeforeCreate": 5,
+    "publicCreateMaxAttemptsOverride": false,
+    "nonIdempotentIndeterminate": "retry_dead; automatic retry blocked",
+    "explicitRetryableRejection": "up to five total attempts under source contract",
+    "stagingSourceMatchVerified": false,
+    "manualResendAuthorized": false
+  },
+  "policyAndDisposition": {
+    "freshExactRecipientScope": "pending fresh authenticated read",
+    "currentScheduleAndSeverity": "pending fresh read",
+    "safeReachableJpeg": "unverified; neutral JPEG local hash only",
+    "exactCleanupOrRetention": "unresolved; external sends cannot be recalled and no delete path is established here"
+  },
+  "sendAuthorized": false,
+  "sendReady": false,
+  "acceptanceAwarded": false
+}

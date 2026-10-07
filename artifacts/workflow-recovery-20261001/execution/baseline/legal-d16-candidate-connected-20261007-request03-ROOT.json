@@ -1,0 +1,77 @@
+{
+  "kind": "legal-d16-connected-root-review-request",
+  "rootReviewed": true,
+  "minimumHostMiB": 1856,
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea",
+  "mongoUri": "mongodb://127.0.0.1:51469/?replicaSet=workflowRecoveryLocal",
+  "sourceDatabase": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+  "protectedOriginalDatabases": [
+    "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+    "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+    "workflow_w06_26ad8a1446c443b1aafeb17999870e63"
+  ],
+  "outputPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-connected-20261007-actual03.json",
+  "extractedRoot": "C:/secure/acceptance-legal-d16-35feb-compiled-20261007-extract01",
+  "extraction": {
+    "path": "C:\\secure\\acceptance-legal-d16-35feb-compiled-20261007-extract01\\extraction-receipt.json",
+    "sha256": "acf5e7d8dad7739a2e1f94a729114db542161ae2c2c1f2f4f1854daf0cb82e82"
+  },
+  "inventory": {
+    "path": "C:\\secure\\acceptance-legal-d16-35feb-compiled-20261007-extract01\\compiled-image-inventory.json",
+    "sha256": "b49e6d5614827a583f309dcf69de984af450243e88e164c65123b8098f51e92a"
+  },
+  "delta": {
+    "path": "C:\\secure\\acceptance-legal-d16-35feb-compiled-20261007-extract01\\physical-primary-versus-candidate-delta.json",
+    "sha256": "6aa634582a428d21345e88311bef49613981010c652dea6b529d18c577540dc6"
+  },
+  "beforeInventory": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-binding-20261007-physical-before.json",
+    "sha256": "fa9a51e0cd9bba6b69c169635372f8467752058d705f8051f9c4fab268ea0440"
+  },
+  "bindingRequest": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-binding-20261007-request.json",
+    "sha256": "6154f8fb0524ce4fb018842bc2b8fd69b294793b9e4b0d2225c89c9ba053875f"
+  },
+  "custody": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-custody-20261007-receipt.json",
+    "sha256": "5c94f0a909bb86c56400ccf3a9fe03aed69956d63726921994934f70195fb0f0"
+  },
+  "sbom": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261007-retry-kubectl-legal05/legal-service.e8bf10b5-0905-41a3-9865-09536e857693.image-sbom.cdx.json",
+    "sha256": "26620e713be4e0f4d34ce6e07a1dff3c00a76de23623b594dc11e18e24da6e99"
+  },
+  "pins": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-connected-20261007-check03.cjs",
+      "sha256": "bba4690f43e01acb17147810af13f511462e8761d5ced53c0b9f305cfc0bf472"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-detail-after-localized-support.cjs",
+      "sha256": "2da285657b07afabec4d3400aeb85acea82621c4b702ca542e5c96af7c9d8ca8"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\dashboard-alerts\\DA06-tcp-native.cjs",
+      "sha256": "43fbdb50c74d6088fd402722e62bbfadfd0ae5c70cad039ddc21cc948b4b09e6"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\runtime.cjs",
+      "sha256": "b163bfea009e7cf3ab4b2a2dba75ce7bb4b857efb71cb3e4c3ec490d619a2b53"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\applying-human\\Applying-human-common.cjs",
+      "sha256": "4386f65cb7b15ce633fb408016bc801ac42b070f59a8ebba306e63b9a9804cda"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\mongoose\\lib\\helpers\\update\\applyTimestampsToUpdate.js",
+      "sha256": "b2b925c34d42a0f35c9d9d64ad19181e531ff520eea0416fe38400b17a42e13f"
+    }
+  ],
+  "differenceExplanation": {
+    "runtimeJavaScript": "96 candidate JS files equal exact physical SHA; only missing primary JS is image-pruned shared/config/secret-env.spec.js; alias denies importing it",
+    "packageMetadata": "All3 package JSON parsed fields exact; raw difference exclusively CRLF to LF (Legal30/Contracts22/Shared42 removed CR). Candidate raw hashes retained; no normalization admission.",
+    "declarations": "Pruned d.ts files are not executed",
+    "dependencies": "All9 direct dependency versions match native SBOM. Third-party contents unqualified; record actual loaded candidate byte hashes; component-only proof, no whole-image or human Web/JWT proof."
+  },
+  "rootExecutionRequired": "Root review derivative with rootReviewed=true plus explicit LEGAL_D16_CONNECTED_LEASE=exclusive and fresh1856MiB admission; worker never launches.",
+  "correction": "All preimages captured before any create. Half-initialized fresh owned clone drops only after native closure and before business starts; completed clone retains exact inverse. Repeated acceptance compares every raw audit field except schema-maintained updatedAt; updatedAt must be a monotonic Date. Response and persisted version/hash must match current documents. Before-action stages and safe scalar assertion fields retained."
+}

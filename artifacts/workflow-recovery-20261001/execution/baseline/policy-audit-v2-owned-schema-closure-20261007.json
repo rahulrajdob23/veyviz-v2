@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-10-07T01:56:06.977Z",
+  "target": {
+    "host": "127.0.0.1",
+    "port": 51470,
+    "database": "workflow_forensics_root",
+    "user": "workflow_forensics"
+  },
+  "readOnly": true,
+  "schemaPrefix": "policy_audit_test_",
+  "ownedSchemasRemaining": 0,
+  "actualJestReceipt": "policy-audit-v2-real-pg-actual01-20261007.json",
+  "actualJestSha256": "17741dfe6e2fec843b43d698e26f783af994765bdd8129d7e408f629b53ff9ae",
+  "clientClosed": true
+}

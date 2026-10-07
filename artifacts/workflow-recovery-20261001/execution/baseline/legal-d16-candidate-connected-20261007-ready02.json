@@ -1,0 +1,49 @@
+{
+  "kind": "legal-d16-connected-source-correction02",
+  "sourceOnly": true,
+  "actualExecution": false,
+  "rootReviewed": false,
+  "helper": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-connected-20261007-check02.cjs",
+    "sha256": "bce1a9011a17da6b4b289552a8d8514a8bac178f90a6b066105f6cad63fb4cf9"
+  },
+  "request": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-connected-20261007-request02.json",
+    "sha256": "9921a45b583fd6e5419cca7cebb27cc4c7fe7ef5c65d701204e2fdce87493da9"
+  },
+  "faultControl": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-connected-20261007-fault-control02.cjs",
+    "sha256": "7dc340a67c7ce184c91e2cc48815decb1a07d34c175f17fb81e663c4519e5b08",
+    "result": {
+      "passed": true,
+      "allPreimagesBeforeWrites": true,
+      "firstCreateFaultCleanup": {
+        "partial": true,
+        "ownedDrops": 1,
+        "originalsUntouched": true,
+        "wholeCalls": 0
+      },
+      "ordinaryExactInverse": {
+        "partial": false,
+        "ownedDrops": 1,
+        "originalsUntouched": true,
+        "wholeCalls": 2
+      },
+      "nativeOpenAndWrongDatabaseRefused": true,
+      "realDatabaseConnections": 0,
+      "owners": 0
+    }
+  },
+  "sourceAdmission": {
+    "candidateRuntimeJS": 96,
+    "directDependencyVersionsMatched": 9
+  },
+  "frozenOriginalsUnchanged": {
+    "checkSHA256": "77f83e7ae0b1e11f5f6ad523c53dfe9215abd0c6a929cb4dda08687c294dbf3d",
+    "requestSHA256": "84f7a7d6e88758b7c5ca36f69195f5f255b74bb6be56c676471078c5535b41aa"
+  },
+  "runtimeGate": {
+    "minimumHostMiB": 1856,
+    "rootExecutionOnly": true
+  }
+}

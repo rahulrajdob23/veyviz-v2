@@ -1,0 +1,87 @@
+{
+  "kind": "image06-policy-audit-pure-handler-coverage",
+  "sourceOnly": true,
+  "servicesConstructed": 0,
+  "connections": 0,
+  "caller": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\topology\\dist\\services\\policy-audit.service.js",
+    "sha256": "61dbeb6e4be8148d3fb9311c670ed36f05f067684d53b88218188296b86af648",
+    "method": "PolicyAuditService.record",
+    "pattern": {
+      "cmd": "policy-audit.record"
+    }
+  },
+  "selectedController": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\policy-audit\\dist\\policy-audit.controller.js",
+    "sha256": "d205474fd082fbf47c51f0a3bb7002ea5e4aff43381e64dcdf034183d3f41448",
+    "name": "PolicyAuditController",
+    "patterns": [
+      {
+        "method": "record",
+        "patterns": [
+          {
+            "cmd": "policy-audit.record"
+          }
+        ],
+        "handlerType": 1
+      },
+      {
+        "method": "recordLegacy",
+        "patterns": [
+          {
+            "cmd": "iam.audit.record"
+          }
+        ],
+        "handlerType": 1
+      },
+      {
+        "method": "list",
+        "patterns": [
+          {
+            "cmd": "policy-audit.list"
+          }
+        ],
+        "handlerType": 1
+      },
+      {
+        "method": "listLegacy",
+        "patterns": [
+          {
+            "cmd": "iam.audit.list"
+          }
+        ],
+        "handlerType": 1
+      },
+      {
+        "method": "listByAction",
+        "patterns": [
+          {
+            "cmd": "policy-audit.list-by-action"
+          }
+        ],
+        "handlerType": 1
+      },
+      {
+        "method": "listByActions",
+        "patterns": [
+          {
+            "cmd": "policy-audit.list-by-actions"
+          }
+        ],
+        "handlerType": 1
+      },
+      {
+        "method": "verifyChain",
+        "patterns": [
+          {
+            "cmd": "policy-audit.verify-chain"
+          }
+        ],
+        "handlerType": 1
+      }
+    ]
+  },
+  "callerCovered": true,
+  "iamLegacyCovered": true,
+  "familyAccepted": false
+}

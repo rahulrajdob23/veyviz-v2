@@ -1,0 +1,256 @@
+{
+  "kind": "image06-actual-retained-audit-native-chain-readonly",
+  "database": "workflow_d21_5822063f529847a3bd7449d84f2990b0_human_audit",
+  "sourceStateSHA256": "6b4852e43e8ed0af36db1de2f56b6d4ad09c6b304ad2abd740afca0c21b19d24",
+  "completed": true,
+  "resourcesClosed": true,
+  "ownerWrites": 0,
+  "schemaInitializations": 0,
+  "authFlows": 0,
+  "familyAccepted": false,
+  "binding": {
+    "imageDigest": "ce6750a050e583b424d911a4870a5254e48b09bf1014df6494baed6dc4276dfd",
+    "nativeOriginBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+    "physical": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\policy-audit\\dist\\policy-audit-runtime.service.js",
+      "sha256": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93"
+    },
+    "selected": {
+      "path": "C:/secure/acceptance-policy-audit-ce675-compiled-20261007/policy-audit-runtime.service.js",
+      "sha256": "1111d3dd5ab2070c5525d982e3e75b8465be58da595ff688c805e6b2526c8d63"
+    },
+    "nativeSource": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-candidate-native-source-20261007.json",
+      "sha256": "525ad2e3ca0854c7877ed949ffcfcfdfd79e1dfd647a1972f15de32af8002c16"
+    },
+    "inventory": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-image-inventory-actual-20261007.json",
+      "sha256": "3f648f83317462c621dd382fd57fd6897479aa2772639926960c881143c5b0d4"
+    },
+    "inventoryRequest": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-image-inventory-20261007-request.json",
+      "sha256": "4a2e43331cd09f8df0273f9c073ac4f133df8e27fc663dc913273ebdb5119ffd"
+    },
+    "comparison": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-candidate-diff-20261007-analysis02.json",
+      "sha256": "0187ab388be4bc167cbef58ab73e59bf45db6146cb510967e8766f4bd1e5a68e"
+    },
+    "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+    "componentOnly": true,
+    "fullSecurityAndReleaseAdmissionUnchanged": true,
+    "source": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\policy-audit\\src\\policy-audit-runtime.service.ts",
+      "sha256": "c88aaa9e23b2c5f374060e5a460dfe3548f013138b99948ebbd1d485890329ae"
+    },
+    "physicalDependencies": [
+      {
+        "path": "services/policy-audit/dist/contracts/policy-audit-command-contracts.js",
+        "sha256": "c34c7365ee13b204226981ddcad4cc680b9812baec505a8ebbcdb21fccc70c4d"
+      },
+      {
+        "path": "services/policy-audit/dist/health/policy-audit-health.controller.js",
+        "sha256": "20988f962b0164b47cae73b9902cf90c64823973d5b10f51db25711cb4e883eb"
+      },
+      {
+        "path": "services/policy-audit/dist/http-rpc-exception.filter.js",
+        "sha256": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec"
+      },
+      {
+        "path": "services/policy-audit/dist/internal-auth.js",
+        "sha256": "5cec4071f6b60b1916fc573051142a458a8bf7e61d9c904fea096795e34e56fa"
+      },
+      {
+        "path": "services/policy-audit/dist/main.js",
+        "sha256": "1d9ba1ff2426399d3592b037b21190df214c5468f253a2b17b00166b8b88f30b"
+      },
+      {
+        "path": "services/policy-audit/dist/policy-audit-chain-integrity.js",
+        "sha256": "acfa3ca193c95a656a5b7be8aff92baae5df3be793d39694a0cfad835c01894f"
+      },
+      {
+        "path": "services/policy-audit/dist/policy-audit-runtime.service.js",
+        "sha256": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93"
+      },
+      {
+        "path": "services/policy-audit/dist/policy-audit.controller.js",
+        "sha256": "d205474fd082fbf47c51f0a3bb7002ea5e4aff43381e64dcdf034183d3f41448"
+      },
+      {
+        "path": "services/policy-audit/dist/policy-audit.module.js",
+        "sha256": "9cc18014821dc6a700761c74df32e98415a53927f9beae928749b22a1ab3917f"
+      },
+      {
+        "path": "libs/contracts/dist/ai-assignment-resolution-v1.js",
+        "sha256": "883f2fb3420d0ffa745a89a79e85f657ee4d064ff1dff09f5c657924f76f93b0"
+      },
+      {
+        "path": "libs/contracts/dist/ai-scope-v1.js",
+        "sha256": "4603c36c2e7ec97c6bac9b45b942f979743cbbee49dd3e3d182a4950ce6e41d0"
+      },
+      {
+        "path": "libs/contracts/dist/ai-wakeup-v1.js",
+        "sha256": "b8a1c8b39d3a1df2a5baeccd450b262dce251f3528c4de9be841b558f8de676c"
+      },
+      {
+        "path": "libs/contracts/dist/api-gateway-commands.js",
+        "sha256": "30d2715b166321b91d3f24426e5adad412dba7a2c45e7d06e60c5f7f40a92c02"
+      },
+      {
+        "path": "libs/contracts/dist/billing-commands.js",
+        "sha256": "5d3560cb5550c979d28147ceca19e4f89804a5062cac1c2c3a30e32c5224b4e3"
+      },
+      {
+        "path": "libs/contracts/dist/billing-entitlements.js",
+        "sha256": "e7dff8712ca09dadcefdf3972ea16f09a46629095238c134dc62e1902d86a84c"
+      },
+      {
+        "path": "libs/contracts/dist/contract-error.js",
+        "sha256": "f970379045499fdedbc90cd0ebfe0e88a1809926cae4a2aa38c0f1fab5bc5520"
+      },
+      {
+        "path": "libs/contracts/dist/customer-stabilization-v1-3.js",
+        "sha256": "5025bba99910a509241fac8cc137c8415851f993b418184ed8a04b6f75b3abb6"
+      },
+      {
+        "path": "libs/contracts/dist/device-identity-commands.js",
+        "sha256": "1c5964a04db20c59dfb55b5453f0f18dda0ec21c9529ebecea4a3625997efb95"
+      },
+      {
+        "path": "libs/contracts/dist/direct-feed-ticket.js",
+        "sha256": "a2ad16ea7ecb5bb8bb4c7c0898054b74b8d18204af525d58f0c3faf4d0c9f586"
+      },
+      {
+        "path": "libs/contracts/dist/forensics-assignment-validation-v1.js",
+        "sha256": "7fbcb0ee627d8abe7e13380ea58a6925643ae1d8c7da8aec41c92fb984599aef"
+      },
+      {
+        "path": "libs/contracts/dist/generated/internal-command-catalog.js",
+        "sha256": "673ca2ab005e81db2c951ba2fa5ba02be091b69784fa7f41e2656ada5d104bc6"
+      },
+      {
+        "path": "libs/contracts/dist/health/health-contract.js",
+        "sha256": "15de4fa2cf1b295dc4328bee34431993e478299f48cd089b62cb6325eda187e3"
+      },
+      {
+        "path": "libs/contracts/dist/health/index.js",
+        "sha256": "4791dae8612747860845c8936f743353ae4daf37bc7f5663ed2136f284ccf38a"
+      },
+      {
+        "path": "libs/contracts/dist/iam-commands.js",
+        "sha256": "12591758888b0b062136cdb86896a6377b9b0f593fef6c582b179114246a2a6b"
+      },
+      {
+        "path": "libs/contracts/dist/index.js",
+        "sha256": "8c858b5ced9d129efb64d18ae6c0bff9d08a20e2a6aba977367ca0b79329a4fb"
+      },
+      {
+        "path": "libs/contracts/dist/live-readiness.js",
+        "sha256": "65d877342c5883d428eb02761b836016809b50565983b54fd944d45ef760c490"
+      },
+      {
+        "path": "libs/contracts/dist/measurement-v2-commands.js",
+        "sha256": "153d8a907709135fa8bb5e9beaff10418959cf41256789b264814704cdfaf7aa"
+      },
+      {
+        "path": "libs/contracts/dist/media-endpoints-v3.js",
+        "sha256": "64d20c6469b59c0b47a0147b8cc39f0ff03436f125af2cc186cc2ffc228018a5"
+      },
+      {
+        "path": "libs/contracts/dist/mobile-v1-p0.js",
+        "sha256": "0b1412afcd612c2dea2ed8e0d0477e80cfcbf534ba71683d2109bdcbc8c9f6da"
+      },
+      {
+        "path": "libs/contracts/dist/mobile-v1.js",
+        "sha256": "5dd4372b473ffcb25d17cd2ce08196f53a5fbf632afd3aaf8a9f47c741724e11"
+      },
+      {
+        "path": "libs/contracts/dist/observability-boundary.js",
+        "sha256": "49d7f87882d3a4da90d01f9791c216cb75190af840a3286dc0886ec83a3293d8"
+      },
+      {
+        "path": "libs/contracts/dist/operations-ledger-commands.js",
+        "sha256": "6e09881de3ffbba5344f543a1a17a8fbf36faa1ac3fa41fef2769e38b4f2e9a9"
+      },
+      {
+        "path": "libs/contracts/dist/operator-facts.js",
+        "sha256": "7013b45c38f36adda86b64be333f64151629ba829b1849b3beac8d719529b80d"
+      },
+      {
+        "path": "libs/contracts/dist/private-media.js",
+        "sha256": "4df0d8b56223bc54ad5f081aee49f69ebea0f50712fbb731c72516aa2c2fd672"
+      },
+      {
+        "path": "libs/contracts/dist/report-artifact-access.js",
+        "sha256": "595d5ceff8fa2520d70d737d58f773cc08c926fbb19fe4dac42b60e88a7e0e89"
+      },
+      {
+        "path": "libs/contracts/dist/report-owner-summary.js",
+        "sha256": "223eb63d5e4c5d123633e3dc886b9121f103ec47617216c948b0d788304967a0"
+      },
+      {
+        "path": "libs/contracts/dist/rpc-envelope.js",
+        "sha256": "76420339926c0b65ccb1eba8864478c0f0b4ee1fc7fa93bcb6970bdd40ec9ffe"
+      },
+      {
+        "path": "libs/contracts/dist/tenancy-commands.js",
+        "sha256": "7d4d554ba4f745a03c3230f869572630e052a366a52e7447fd006fb87d225568"
+      },
+      {
+        "path": "libs/contracts/dist/tenant-context.js",
+        "sha256": "2b12f07dd0debed9718cc218e7df4f16cb3668e60b361908ef78a1a79f78645c"
+      },
+      {
+        "path": "services/policy-audit/src/policy-audit-runtime.service.ts",
+        "sha256": "c88aaa9e23b2c5f374060e5a460dfe3548f013138b99948ebbd1d485890329ae"
+      }
+    ],
+    "physicalFilename": "E:\\vw\\veyviz-mobile-app-v2\\services\\policy-audit\\dist\\policy-audit-runtime.service.js",
+    "imageFilename": "C:\\secure\\acceptance-policy-audit-ce675-compiled-20261007\\policy-audit-runtime.service.js",
+    "executedSHA256": "1111d3dd5ab2070c5525d982e3e75b8465be58da595ff688c805e6b2526c8d63",
+    "physicalSHA256": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93",
+    "packetSHA256": "9a700286c60f036241692071844eed78ce61525ca7a46599c7ffba7aa7179d5f",
+    "dependencyResolutionUsesOriginalDirname": true,
+    "runtimeAdmitted": false,
+    "primaryWrites": 0,
+    "executedFromModuleCache": true,
+    "actualOwnerConstructorMatched": true
+  },
+  "readOnlyTransactionVerified": true,
+  "before": {
+    "count": "2",
+    "digest": "4b10a3c31aa509e165defea8169460c0"
+  },
+  "nativeChain": {
+    "status": "invalid",
+    "entriesChecked": 2,
+    "invalidEntries": 2
+  },
+  "rowDiagnostics": [
+    {
+      "index": 0,
+      "prevHashMatchesPrevious": true,
+      "storedHashMatchesReadbackHash": false,
+      "storedHashMatchesNativeCameraContextKeyOrder": true,
+      "reasons": [
+        "entry-hash-mismatch",
+        "jsonb-context-key-order-changes-native-hash"
+      ]
+    },
+    {
+      "index": 1,
+      "prevHashMatchesPrevious": true,
+      "storedHashMatchesReadbackHash": false,
+      "storedHashMatchesNativeCameraContextKeyOrder": true,
+      "reasons": [
+        "entry-hash-mismatch",
+        "jsonb-context-key-order-changes-native-hash"
+      ]
+    }
+  ],
+  "after": {
+    "count": "2",
+    "digest": "4b10a3c31aa509e165defea8169460c0"
+  },
+  "originalAuditUnchanged": true,
+  "transactionRolledBack": true
+}

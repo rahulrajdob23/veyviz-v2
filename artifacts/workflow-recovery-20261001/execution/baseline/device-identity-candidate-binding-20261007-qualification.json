@@ -1,0 +1,935 @@
+{
+  "kind": "device-identity-candidate-source-byte-qualification",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:6e242bedcbeb71b6bb16aec3c9de691eefc8f54408a36581503fbbce52116383",
+  "helper": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\device-identity-candidate-binding-20261007-qualify.cjs",
+    "sha256": "20288cfb0430d2f926acbd355c0714e17037db86275bd02171614d3939dc9d51"
+  },
+  "extractionReceipt": {
+    "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\extraction-receipt.json",
+    "sha256": "2c3cff9c55fcc87d21bfeaa00c0e58e1a646c80ce50789f41382a8bae7eeb81c"
+  },
+  "extractionRequest": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\device-identity-candidate-20261007-request.json",
+    "sha256": "d4c33452cfd43fb096f90d4d09fbcc40730c2cbb814d1b77aca8618eaf2d4dbb"
+  },
+  "imageInventory": {
+    "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\compiled-image-inventory.json",
+    "sha256": "c6abcf7362440d21f4576824c741690d4074c741d76f33422f68c6e4404aed6b"
+  },
+  "imageDelta": {
+    "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\physical-primary-versus-candidate-delta.json",
+    "sha256": "cc59613b07e1fb8afa2284ac3049aa8eb56862a8b9a8dcefbecaa45d1aca82f9"
+  },
+  "beforeInventory": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\device-identity-candidate-20261007-physical-before.json",
+    "sha256": "ebccc62f4ca77df3cd8a587489f0ba1b94bbb8da14fc273c998c9109577e4306"
+  },
+  "candidatePhysicalFiles": 94,
+  "groups": [
+    {
+      "key": "device",
+      "primaryJavaScript": 33,
+      "candidateJavaScript": 33,
+      "rawExact": 31,
+      "differences": [
+        {
+          "imageKey": "device/migration/migrate-topology-identities.js",
+          "physical": {
+            "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\migration\\migrate-topology-identities.js",
+            "sha256": "7649f2a88f081265a5d84ab8009c3562e9fb94c6d23e4172508afa596e9a4258"
+          },
+          "candidate": {
+            "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\migration\\migrate-topology-identities.js",
+            "sha256": "a94d1f160802779a4a6b153f256d87e753882420cc5cec93f6e6578485aae8e9"
+          },
+          "rawExact": false,
+          "lineEndingsOnly": true
+        },
+        {
+          "imageKey": "device/persistence/integration-subscription.store.js",
+          "physical": {
+            "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\persistence\\integration-subscription.store.js",
+            "sha256": "89bee3b645f189e1c44d4f9ceeaa44aa7d6fc87317bc6502a842dd04911b01f4"
+          },
+          "candidate": {
+            "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\persistence\\integration-subscription.store.js",
+            "sha256": "c82063d4add69102d4641f6dfaa03e91ed16dc553318bb2bd4bd4906f8c93ba5"
+          },
+          "rawExact": false,
+          "lineEndingsOnly": true
+        }
+      ],
+      "added": 0,
+      "removed": 0
+    },
+    {
+      "key": "contracts",
+      "primaryJavaScript": 30,
+      "candidateJavaScript": 30,
+      "rawExact": 30,
+      "differences": [],
+      "added": 0,
+      "removed": 0
+    }
+  ],
+  "packages": [
+    {
+      "key": "device",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\package.json",
+        "sha256": "7b9202ce0163a7901e2a40f60ab27d843d8dd9d97def06e94cd3172f01d7917c"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device-package.json",
+        "sha256": "d33b972313204a31fb4f08259692e163a3cf3dd150d147fc95ac9c15a7f1307a"
+      },
+      "rawExact": false,
+      "lineEndingsOnly": true,
+      "parsedJsonExact": true
+    },
+    {
+      "key": "contracts",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\package.json",
+        "sha256": "725b9eaf64476cda438ec4f2ea8f0e659e317f83ee708df71850f74fd476ffd1"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts-package.json",
+        "sha256": "140b214729c491a45c96cc3a481ac526a1956f87cd463aedf678e014bdd57b67"
+      },
+      "rawExact": false,
+      "lineEndingsOnly": true,
+      "parsedJsonExact": true
+    }
+  ],
+  "aiClasses": [
+    {
+      "classpath": "domain/ai-worker.controller.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\ai-worker.controller.js",
+        "sha256": "eb2b75a8e8d3a239bdb1579d584d42d5141263e70fde1a25a03b8d430f164d72"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\ai-worker.controller.js",
+        "sha256": "eb2b75a8e8d3a239bdb1579d584d42d5141263e70fde1a25a03b8d430f164d72"
+      },
+      "rawExact": true
+    },
+    {
+      "classpath": "domain/ai-worker-authority.service.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\ai-worker-authority.service.js",
+        "sha256": "22b4f9d461b6552f56a85d9a7f553a5b9b655dc007a398718cd5c52ad11837e4"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\ai-worker-authority.service.js",
+        "sha256": "22b4f9d461b6552f56a85d9a7f553a5b9b655dc007a398718cd5c52ad11837e4"
+      },
+      "rawExact": true
+    },
+    {
+      "classpath": "domain/topology-identity-dependencies.client.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\topology-identity-dependencies.client.js",
+        "sha256": "552fe5d23ac7d16c161c1aafa8263d5702b680718e5687a1b90b9c6d6adc9653"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\topology-identity-dependencies.client.js",
+        "sha256": "552fe5d23ac7d16c161c1aafa8263d5702b680718e5687a1b90b9c6d6adc9653"
+      },
+      "rawExact": true
+    }
+  ],
+  "consumedCompiledPins": [
+    {
+      "imageKey": "device/auth/internal-auth.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\auth\\internal-auth.js",
+        "sha256": "f541b5dfc25e224565cdda63e6880ad6976b5b245ca8f6cbcc5da0ca13444152"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\auth\\internal-auth.js",
+        "sha256": "f541b5dfc25e224565cdda63e6880ad6976b5b245ca8f6cbcc5da0ca13444152"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/contracts/device-identity-command-contracts.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\contracts\\device-identity-command-contracts.js",
+        "sha256": "c76ceb0ba73d24a53a92d05dc87061b65438bd8294d96622c8a9a5719cf2e321"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\contracts\\device-identity-command-contracts.js",
+        "sha256": "c76ceb0ba73d24a53a92d05dc87061b65438bd8294d96622c8a9a5719cf2e321"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/device-identity-policy.controller.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\device-identity-policy.controller.js",
+        "sha256": "415e9e9a050106305035d68c8f3d3c18558bf96029408115cc839b44b496eda3"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\device-identity-policy.controller.js",
+        "sha256": "415e9e9a050106305035d68c8f3d3c18558bf96029408115cc839b44b496eda3"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/device-identity-policy.service.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\device-identity-policy.service.js",
+        "sha256": "dc04cb58721b342c4a211cb73eab4c823cdccd9c5a18001935c481ecdfbcfb56"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\device-identity-policy.service.js",
+        "sha256": "dc04cb58721b342c4a211cb73eab4c823cdccd9c5a18001935c481ecdfbcfb56"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/device-identity.module.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\device-identity.module.js",
+        "sha256": "edfa2ec2ef43a15616c2daa328ac9130b1fbdb6ee6318cbd445fce9e7262806b"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\device-identity.module.js",
+        "sha256": "edfa2ec2ef43a15616c2daa328ac9130b1fbdb6ee6318cbd445fce9e7262806b"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/domain/ai-worker-authority.service.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\ai-worker-authority.service.js",
+        "sha256": "22b4f9d461b6552f56a85d9a7f553a5b9b655dc007a398718cd5c52ad11837e4"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\ai-worker-authority.service.js",
+        "sha256": "22b4f9d461b6552f56a85d9a7f553a5b9b655dc007a398718cd5c52ad11837e4"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/domain/ai-worker.controller.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\ai-worker.controller.js",
+        "sha256": "eb2b75a8e8d3a239bdb1579d584d42d5141263e70fde1a25a03b8d430f164d72"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\ai-worker.controller.js",
+        "sha256": "eb2b75a8e8d3a239bdb1579d584d42d5141263e70fde1a25a03b8d430f164d72"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/domain/certificate-authority.service.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\certificate-authority.service.js",
+        "sha256": "acb5493940a22bca2daae2b34fceade05367fc588e5669001ccbc896c14b6ed2"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\certificate-authority.service.js",
+        "sha256": "acb5493940a22bca2daae2b34fceade05367fc588e5669001ccbc896c14b6ed2"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/domain/device-identity-authority.service.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\device-identity-authority.service.js",
+        "sha256": "60b210c8b8e2834807d251eced04616cf36c28acead69a8756ec140ec0b42d4f"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\device-identity-authority.service.js",
+        "sha256": "60b210c8b8e2834807d251eced04616cf36c28acead69a8756ec140ec0b42d4f"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/domain/device-identity-tenant-purge.service.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\device-identity-tenant-purge.service.js",
+        "sha256": "6822457c7901af5a96b7940a0d71428166440d03a2dd1971e263ee6c1002ef68"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\device-identity-tenant-purge.service.js",
+        "sha256": "6822457c7901af5a96b7940a0d71428166440d03a2dd1971e263ee6c1002ef68"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/domain/device-identity.controller.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\device-identity.controller.js",
+        "sha256": "2f363d6036a658f21b3d8e18c3d0d7de0978976a578edf49484ca6eb09e5c2de"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\device-identity.controller.js",
+        "sha256": "2f363d6036a658f21b3d8e18c3d0d7de0978976a578edf49484ca6eb09e5c2de"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/domain/forensics-assignment-validation.client.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\forensics-assignment-validation.client.js",
+        "sha256": "ef7676eb775b6a1d917792e0c029a11c39ea3ed932cea8cfa52ab8484dc056c2"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\forensics-assignment-validation.client.js",
+        "sha256": "ef7676eb775b6a1d917792e0c029a11c39ea3ed932cea8cfa52ab8484dc056c2"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/domain/iam-device-runtime.client.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\iam-device-runtime.client.js",
+        "sha256": "040b90040e95fafab2dbd18a1a88f3fb5a104fc685274a2e3ac9d154acdfb908"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\iam-device-runtime.client.js",
+        "sha256": "040b90040e95fafab2dbd18a1a88f3fb5a104fc685274a2e3ac9d154acdfb908"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/domain/integration-subscriptions.service.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\integration-subscriptions.service.js",
+        "sha256": "32f27eb317e1b2ae8c22c0d37daf29aeaa32a31058d36874ec845f5749ddf2ed"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\integration-subscriptions.service.js",
+        "sha256": "32f27eb317e1b2ae8c22c0d37daf29aeaa32a31058d36874ec845f5749ddf2ed"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/domain/internal-client-tls.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\internal-client-tls.js",
+        "sha256": "b3aadee06e4619ce9d330f7d5718aff8fc75ef0c230be0b9a2eff10274e77a39"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\internal-client-tls.js",
+        "sha256": "b3aadee06e4619ce9d330f7d5718aff8fc75ef0c230be0b9a2eff10274e77a39"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/domain/runtime-projection-outbox.worker.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\runtime-projection-outbox.worker.js",
+        "sha256": "34c39c2099b32fed45fd521108a926be6473f9e7b91ce0560e6304b9d9e94bda"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\runtime-projection-outbox.worker.js",
+        "sha256": "34c39c2099b32fed45fd521108a926be6473f9e7b91ce0560e6304b9d9e94bda"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/domain/service-client-ai-assignment.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\service-client-ai-assignment.js",
+        "sha256": "c94d5ca61b6f9bd55f17fbcbe602d6050ba964182ed0bb859965048e936d3c11"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\service-client-ai-assignment.js",
+        "sha256": "c94d5ca61b6f9bd55f17fbcbe602d6050ba964182ed0bb859965048e936d3c11"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/domain/service-client-lifecycle-owner.service.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\service-client-lifecycle-owner.service.js",
+        "sha256": "38f2bb7a3ab3c6c7508014c440ba6149fa87292da3d719ba90c97c44cacac77d"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\service-client-lifecycle-owner.service.js",
+        "sha256": "38f2bb7a3ab3c6c7508014c440ba6149fa87292da3d719ba90c97c44cacac77d"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/domain/signaling-publisher-control.client.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\signaling-publisher-control.client.js",
+        "sha256": "72e0793bdee08ffc306fb1d524c3e3d3bacda166fae3a52862f1ca4bd1106e3f"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\signaling-publisher-control.client.js",
+        "sha256": "72e0793bdee08ffc306fb1d524c3e3d3bacda166fae3a52862f1ca4bd1106e3f"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/domain/stream-ticket-jwks.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\stream-ticket-jwks.js",
+        "sha256": "4a9b80b9932b5f3fb21e8c6ba17890ad8c81962b9dae2ec692d97e2685255946"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\stream-ticket-jwks.js",
+        "sha256": "4a9b80b9932b5f3fb21e8c6ba17890ad8c81962b9dae2ec692d97e2685255946"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/domain/topology-identity-dependencies.client.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\topology-identity-dependencies.client.js",
+        "sha256": "552fe5d23ac7d16c161c1aafa8263d5702b680718e5687a1b90b9c6d6adc9653"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\domain\\topology-identity-dependencies.client.js",
+        "sha256": "552fe5d23ac7d16c161c1aafa8263d5702b680718e5687a1b90b9c6d6adc9653"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/health/device-identity-health.controller.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\health\\device-identity-health.controller.js",
+        "sha256": "f3e1dbb9f97002e7873a6ba2999fefc451ff9d881921254ad4c94db6c298c207"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\health\\device-identity-health.controller.js",
+        "sha256": "f3e1dbb9f97002e7873a6ba2999fefc451ff9d881921254ad4c94db6c298c207"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/http-rpc-exception.filter.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\http-rpc-exception.filter.js",
+        "sha256": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\http-rpc-exception.filter.js",
+        "sha256": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/index.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\index.js",
+        "sha256": "98df500227515f2fde2af0ca7322dc8d2b6fb9cb9139d7c27bfe24614873843e"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\index.js",
+        "sha256": "98df500227515f2fde2af0ca7322dc8d2b6fb9cb9139d7c27bfe24614873843e"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/internal-tcp.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\internal-tcp.js",
+        "sha256": "7ef420e6a7f68a5157bfa05c067361c1430a77c95736d196a73b25e82948c0e6"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\internal-tcp.js",
+        "sha256": "7ef420e6a7f68a5157bfa05c067361c1430a77c95736d196a73b25e82948c0e6"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/main.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\main.js",
+        "sha256": "6c64b09b4b1c99fa39194a4c324c7e061950d6808ee1c8423e6874e6a4deaf0c"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\main.js",
+        "sha256": "6c64b09b4b1c99fa39194a4c324c7e061950d6808ee1c8423e6874e6a4deaf0c"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/migration/apply-device-identity-schema.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\migration\\apply-device-identity-schema.js",
+        "sha256": "e0c77e630b372ec9a2b8fdafb8dcded389813cdafdc630fbd03d381b10d6c984"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\migration\\apply-device-identity-schema.js",
+        "sha256": "e0c77e630b372ec9a2b8fdafb8dcded389813cdafdc630fbd03d381b10d6c984"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/migration/device-identity-migration.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\migration\\device-identity-migration.js",
+        "sha256": "be1d72086a484ada5d4c186e2abcc68095ca27fc1384689018da8287e57adf65"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\migration\\device-identity-migration.js",
+        "sha256": "be1d72086a484ada5d4c186e2abcc68095ca27fc1384689018da8287e57adf65"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/migration/device-identity-schema.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\migration\\device-identity-schema.js",
+        "sha256": "10b979aeefa7217f0b2f203352e93c5e9183a56d91281a398d78150ff9d724ea"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\migration\\device-identity-schema.js",
+        "sha256": "10b979aeefa7217f0b2f203352e93c5e9183a56d91281a398d78150ff9d724ea"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/migration/migrate-topology-identities.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\migration\\migrate-topology-identities.js",
+        "sha256": "7649f2a88f081265a5d84ab8009c3562e9fb94c6d23e4172508afa596e9a4258"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\migration\\migrate-topology-identities.js",
+        "sha256": "a94d1f160802779a4a6b153f256d87e753882420cc5cec93f6e6578485aae8e9"
+      },
+      "rawExact": false
+    },
+    {
+      "imageKey": "device/persistence/device-identity-postgres.service.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\persistence\\device-identity-postgres.service.js",
+        "sha256": "ffc8e5e60825103d971c5706989761ad7997f95fcc4a350493993d5e3b96ee80"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\persistence\\device-identity-postgres.service.js",
+        "sha256": "ffc8e5e60825103d971c5706989761ad7997f95fcc4a350493993d5e3b96ee80"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/persistence/device-identity.store.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\persistence\\device-identity.store.js",
+        "sha256": "c483cfc789d658c59c52103aaff3921498c3c6214e69a62dc4b204672786b843"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\persistence\\device-identity.store.js",
+        "sha256": "c483cfc789d658c59c52103aaff3921498c3c6214e69a62dc4b204672786b843"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "device/persistence/integration-subscription.store.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\persistence\\integration-subscription.store.js",
+        "sha256": "89bee3b645f189e1c44d4f9ceeaa44aa7d6fc87317bc6502a842dd04911b01f4"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\device\\persistence\\integration-subscription.store.js",
+        "sha256": "c82063d4add69102d4641f6dfaa03e91ed16dc553318bb2bd4bd4906f8c93ba5"
+      },
+      "rawExact": false
+    },
+    {
+      "imageKey": "contracts/ai-assignment-resolution-v1.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\ai-assignment-resolution-v1.js",
+        "sha256": "883f2fb3420d0ffa745a89a79e85f657ee4d064ff1dff09f5c657924f76f93b0"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\ai-assignment-resolution-v1.js",
+        "sha256": "883f2fb3420d0ffa745a89a79e85f657ee4d064ff1dff09f5c657924f76f93b0"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/ai-scope-v1.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\ai-scope-v1.js",
+        "sha256": "4603c36c2e7ec97c6bac9b45b942f979743cbbee49dd3e3d182a4950ce6e41d0"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\ai-scope-v1.js",
+        "sha256": "4603c36c2e7ec97c6bac9b45b942f979743cbbee49dd3e3d182a4950ce6e41d0"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/ai-wakeup-v1.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\ai-wakeup-v1.js",
+        "sha256": "b8a1c8b39d3a1df2a5baeccd450b262dce251f3528c4de9be841b558f8de676c"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\ai-wakeup-v1.js",
+        "sha256": "b8a1c8b39d3a1df2a5baeccd450b262dce251f3528c4de9be841b558f8de676c"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/api-gateway-commands.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\api-gateway-commands.js",
+        "sha256": "30d2715b166321b91d3f24426e5adad412dba7a2c45e7d06e60c5f7f40a92c02"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\api-gateway-commands.js",
+        "sha256": "30d2715b166321b91d3f24426e5adad412dba7a2c45e7d06e60c5f7f40a92c02"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/billing-commands.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\billing-commands.js",
+        "sha256": "5d3560cb5550c979d28147ceca19e4f89804a5062cac1c2c3a30e32c5224b4e3"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\billing-commands.js",
+        "sha256": "5d3560cb5550c979d28147ceca19e4f89804a5062cac1c2c3a30e32c5224b4e3"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/billing-entitlements.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\billing-entitlements.js",
+        "sha256": "e7dff8712ca09dadcefdf3972ea16f09a46629095238c134dc62e1902d86a84c"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\billing-entitlements.js",
+        "sha256": "e7dff8712ca09dadcefdf3972ea16f09a46629095238c134dc62e1902d86a84c"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/contract-error.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\contract-error.js",
+        "sha256": "f970379045499fdedbc90cd0ebfe0e88a1809926cae4a2aa38c0f1fab5bc5520"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\contract-error.js",
+        "sha256": "f970379045499fdedbc90cd0ebfe0e88a1809926cae4a2aa38c0f1fab5bc5520"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/customer-stabilization-v1-3.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\customer-stabilization-v1-3.js",
+        "sha256": "5025bba99910a509241fac8cc137c8415851f993b418184ed8a04b6f75b3abb6"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\customer-stabilization-v1-3.js",
+        "sha256": "5025bba99910a509241fac8cc137c8415851f993b418184ed8a04b6f75b3abb6"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/device-identity-commands.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\device-identity-commands.js",
+        "sha256": "1c5964a04db20c59dfb55b5453f0f18dda0ec21c9529ebecea4a3625997efb95"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\device-identity-commands.js",
+        "sha256": "1c5964a04db20c59dfb55b5453f0f18dda0ec21c9529ebecea4a3625997efb95"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/direct-feed-ticket.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\direct-feed-ticket.js",
+        "sha256": "a2ad16ea7ecb5bb8bb4c7c0898054b74b8d18204af525d58f0c3faf4d0c9f586"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\direct-feed-ticket.js",
+        "sha256": "a2ad16ea7ecb5bb8bb4c7c0898054b74b8d18204af525d58f0c3faf4d0c9f586"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/forensics-assignment-validation-v1.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\forensics-assignment-validation-v1.js",
+        "sha256": "7fbcb0ee627d8abe7e13380ea58a6925643ae1d8c7da8aec41c92fb984599aef"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\forensics-assignment-validation-v1.js",
+        "sha256": "7fbcb0ee627d8abe7e13380ea58a6925643ae1d8c7da8aec41c92fb984599aef"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/generated/internal-command-catalog.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\generated\\internal-command-catalog.js",
+        "sha256": "673ca2ab005e81db2c951ba2fa5ba02be091b69784fa7f41e2656ada5d104bc6"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\generated\\internal-command-catalog.js",
+        "sha256": "673ca2ab005e81db2c951ba2fa5ba02be091b69784fa7f41e2656ada5d104bc6"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/health/health-contract.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\health\\health-contract.js",
+        "sha256": "15de4fa2cf1b295dc4328bee34431993e478299f48cd089b62cb6325eda187e3"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\health\\health-contract.js",
+        "sha256": "15de4fa2cf1b295dc4328bee34431993e478299f48cd089b62cb6325eda187e3"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/health/index.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\health\\index.js",
+        "sha256": "4791dae8612747860845c8936f743353ae4daf37bc7f5663ed2136f284ccf38a"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\health\\index.js",
+        "sha256": "4791dae8612747860845c8936f743353ae4daf37bc7f5663ed2136f284ccf38a"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/iam-commands.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\iam-commands.js",
+        "sha256": "12591758888b0b062136cdb86896a6377b9b0f593fef6c582b179114246a2a6b"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\iam-commands.js",
+        "sha256": "12591758888b0b062136cdb86896a6377b9b0f593fef6c582b179114246a2a6b"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/index.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\index.js",
+        "sha256": "8c858b5ced9d129efb64d18ae6c0bff9d08a20e2a6aba977367ca0b79329a4fb"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\index.js",
+        "sha256": "8c858b5ced9d129efb64d18ae6c0bff9d08a20e2a6aba977367ca0b79329a4fb"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/live-readiness.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\live-readiness.js",
+        "sha256": "65d877342c5883d428eb02761b836016809b50565983b54fd944d45ef760c490"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\live-readiness.js",
+        "sha256": "65d877342c5883d428eb02761b836016809b50565983b54fd944d45ef760c490"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/measurement-v2-commands.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\measurement-v2-commands.js",
+        "sha256": "153d8a907709135fa8bb5e9beaff10418959cf41256789b264814704cdfaf7aa"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\measurement-v2-commands.js",
+        "sha256": "153d8a907709135fa8bb5e9beaff10418959cf41256789b264814704cdfaf7aa"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/media-endpoints-v3.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\media-endpoints-v3.js",
+        "sha256": "64d20c6469b59c0b47a0147b8cc39f0ff03436f125af2cc186cc2ffc228018a5"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\media-endpoints-v3.js",
+        "sha256": "64d20c6469b59c0b47a0147b8cc39f0ff03436f125af2cc186cc2ffc228018a5"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/mobile-v1-p0.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\mobile-v1-p0.js",
+        "sha256": "0b1412afcd612c2dea2ed8e0d0477e80cfcbf534ba71683d2109bdcbc8c9f6da"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\mobile-v1-p0.js",
+        "sha256": "0b1412afcd612c2dea2ed8e0d0477e80cfcbf534ba71683d2109bdcbc8c9f6da"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/mobile-v1.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\mobile-v1.js",
+        "sha256": "5dd4372b473ffcb25d17cd2ce08196f53a5fbf632afd3aaf8a9f47c741724e11"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\mobile-v1.js",
+        "sha256": "5dd4372b473ffcb25d17cd2ce08196f53a5fbf632afd3aaf8a9f47c741724e11"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/observability-boundary.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\observability-boundary.js",
+        "sha256": "49d7f87882d3a4da90d01f9791c216cb75190af840a3286dc0886ec83a3293d8"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\observability-boundary.js",
+        "sha256": "49d7f87882d3a4da90d01f9791c216cb75190af840a3286dc0886ec83a3293d8"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/operations-ledger-commands.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\operations-ledger-commands.js",
+        "sha256": "6e09881de3ffbba5344f543a1a17a8fbf36faa1ac3fa41fef2769e38b4f2e9a9"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\operations-ledger-commands.js",
+        "sha256": "6e09881de3ffbba5344f543a1a17a8fbf36faa1ac3fa41fef2769e38b4f2e9a9"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/operator-facts.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\operator-facts.js",
+        "sha256": "7013b45c38f36adda86b64be333f64151629ba829b1849b3beac8d719529b80d"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\operator-facts.js",
+        "sha256": "7013b45c38f36adda86b64be333f64151629ba829b1849b3beac8d719529b80d"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/private-media.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\private-media.js",
+        "sha256": "4df0d8b56223bc54ad5f081aee49f69ebea0f50712fbb731c72516aa2c2fd672"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\private-media.js",
+        "sha256": "4df0d8b56223bc54ad5f081aee49f69ebea0f50712fbb731c72516aa2c2fd672"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/report-artifact-access.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\report-artifact-access.js",
+        "sha256": "595d5ceff8fa2520d70d737d58f773cc08c926fbb19fe4dac42b60e88a7e0e89"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\report-artifact-access.js",
+        "sha256": "595d5ceff8fa2520d70d737d58f773cc08c926fbb19fe4dac42b60e88a7e0e89"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/report-owner-summary.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\report-owner-summary.js",
+        "sha256": "223eb63d5e4c5d123633e3dc886b9121f103ec47617216c948b0d788304967a0"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\report-owner-summary.js",
+        "sha256": "223eb63d5e4c5d123633e3dc886b9121f103ec47617216c948b0d788304967a0"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/rpc-envelope.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\rpc-envelope.js",
+        "sha256": "76420339926c0b65ccb1eba8864478c0f0b4ee1fc7fa93bcb6970bdd40ec9ffe"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\rpc-envelope.js",
+        "sha256": "76420339926c0b65ccb1eba8864478c0f0b4ee1fc7fa93bcb6970bdd40ec9ffe"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/tenancy-commands.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\tenancy-commands.js",
+        "sha256": "7d4d554ba4f745a03c3230f869572630e052a366a52e7447fd006fb87d225568"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\tenancy-commands.js",
+        "sha256": "7d4d554ba4f745a03c3230f869572630e052a366a52e7447fd006fb87d225568"
+      },
+      "rawExact": true
+    },
+    {
+      "imageKey": "contracts/tenant-context.js",
+      "physical": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist\\tenant-context.js",
+        "sha256": "2b12f07dd0debed9718cc218e7df4f16cb3668e60b361908ef78a1a79f78645c"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-device-identity-6e242-compiled-20261007-extract01\\contracts\\tenant-context.js",
+        "sha256": "2b12f07dd0debed9718cc218e7df4f16cb3668e60b361908ef78a1a79f78645c"
+      },
+      "rawExact": true
+    }
+  ],
+  "existingRuntimeDelta": {
+    "flattenedRows": 55,
+    "nativeDeviceContractsChanged": 2,
+    "sharedAbsentJavaScript": 53
+  },
+  "shared": {
+    "absentFromCandidate": true,
+    "nativeCopyErrorsQualified": true,
+    "declaredDeviceDependency": false,
+    "noCandidateBytesInvented": true
+  },
+  "selectedCandidateBytesReady": true,
+  "allPrimaryRawJavaScriptExact": false,
+  "aliasBindingRequiredForChangedBytes": [
+    "device/migration/migrate-topology-identities.js",
+    "device/persistence/integration-subscription.store.js"
+  ],
+  "actualExecutedHashes": [],
+  "thirdPartyBytesQualified": false,
+  "runtimeExecuted": false,
+  "aliasBound": false,
+  "familyAccepted": false,
+  "effects": {
+    "primaryDistWrites": 0,
+    "primarySourceWrites": 0,
+    "compiledImports": 0,
+    "aliases": 0,
+    "owners": 0,
+    "compilerBuilds": 0,
+    "DockerCalls": 0,
+    "paidBuilds": 0
+  },
+  "remaining": "Root must admit exact selected candidate bytes and actual candidate-executed PostgreSQL/Topology snapshot proof; this report alone is not runtime or whole-image proof."
+}

@@ -1,0 +1,107 @@
+{
+  "kind": "N09-review04-concrete-planned-notification-preview",
+  "createdAt": "2026-10-07T01:58:46.588Z",
+  "plannedOnly": true,
+  "sendAuthorized": false,
+  "sendReady": false,
+  "acceptanceAwarded": false,
+  "inputs": {
+    "scopeReceipt": {
+      "path": "N09-review03-staging-human-scope-readonly-20261007.json",
+      "sha256": "52a97f79e7cc61b13924cbec6662005dc9207ca56d9eb55c56cd7aa639a94110"
+    },
+    "actorBinding": {
+      "path": "N09-review03-actor-and-preview-20261007.json",
+      "sha256": "29a13dfa11a002277dc42bc3d5587068870a9e69bde5d5bf9a459605148a97f5",
+      "qualification": "qualified-for-read-only-preview"
+    },
+    "policyRead": {
+      "path": "N09-review04-policy-readonly-20261007.json",
+      "sha256": "de8a5794dd4f2468f5cf9acdc451368671a9a3f50ec0072794ea5cce0bf2fd70",
+      "status": 200,
+      "selectedPolicyCount": 21,
+      "eventTypeMatches": 0,
+      "exactRecipientPolicyAvailable": false
+    },
+    "userTemplate": {
+      "path": "N09-user-template-body-contract-20261007.json",
+      "sha256": "5d2b535618b0a9c3a92e308fac02d27107873186f9d4f8a2a5eb6a6e8c2a6a70",
+      "template": "veyviz_critical_alert_v2",
+      "language": "en",
+      "bodySource": "User message in current chat"
+    },
+    "neutralJpeg": {
+      "path": "N09-neutral-delivery-test-20261006.jpg",
+      "sha256": "d5b7410fdec77ffc1fb37b50822059a4a5f62076e73947cbcb9063c103443875",
+      "localJpegSignatureValid": true,
+      "providerUploadOrSignedMediaVerified": false
+    }
+  },
+  "scope": {
+    "tenantId": "gated-community",
+    "camera": "workflow-owner-20261002-fde507d6 synthetic camera",
+    "site": "workflow-owner-20261002-fde507d6 synthetic media site",
+    "category": "operational",
+    "severity": "critical",
+    "eventType": "n09_delivery_test_fde507d6",
+    "message": "N09 delivery test"
+  },
+  "timestamp": {
+    "createdAtUtc": "2026-10-07T01:58:46.586Z",
+    "formatterTimeZone": "Asia/Kolkata",
+    "formattedLocal": "Wednesday, 7 October 2026 at 07:28",
+    "contract": "Native NotificationService: createdAt ISO timestamp; ALERTS_TIMEZONE if configured, otherwise Asia/Kolkata."
+  },
+  "email": {
+    "subject": "[CRITICAL] n09_delivery_test_fde507d6 at workflow-owner-20261002-fde507d6 synthetic camera",
+    "body": "Alert: n09_delivery_test_fde507d6\nSeverity: CRITICAL\nCategory: operational\nCamera: workflow-owner-20261002-fde507d6 synthetic camera\nDate & Time: Wednesday, 7 October 2026 at 07:28\nInfo: N09 delivery test",
+    "attachment": "Neutral JPEG is shown as a local fixture only; native signed/reachable attachment is unverified."
+  },
+  "whatsapp": {
+    "template": "veyviz_critical_alert_v2",
+    "language": "en",
+    "bodyParameters": [
+      "n09 delivery test fde507d6",
+      "workflow-owner-20261002-fde507d6 synthetic camera",
+      "workflow-owner-20261002-fde507d6 synthetic media site",
+      "workflow-owner-20261002-fde507d6 synthetic media site",
+      "Wednesday, 7 October 2026 at 07:28"
+    ],
+    "expandedBody": "System Notification:  A security event (n09 delivery test fde507d6) was logged by Camera workflow-owner-20261002-fde507d6 synthetic camera at zone workflow-owner-20261002-fde507d6 synthetic media site for site workflow-owner-20261002-fde507d6 synthetic media site on Wednesday, 7 October 2026 at 07:28. Please review the system dashboard for details.",
+    "headerType": "image",
+    "registeredHeaderVerified": false,
+    "providerTemplateWordingAndApprovalVerified": false,
+    "neutralImage": {
+      "path": "N09-neutral-delivery-test-20261006.jpg",
+      "sha256": "d5b7410fdec77ffc1fb37b50822059a4a5f62076e73947cbcb9063c103443875",
+      "providerMediaIdOrSignedPathVerified": false
+    }
+  },
+  "recipients": {
+    "email": "o***@gmail.com",
+    "whatsapp": "+91******6977",
+    "resolvedByFreshEffectivePolicy": false
+  },
+  "nativeRetryContract": {
+    "sourceDefaultMaxAttempts": 5,
+    "remainingBeforeCreate": 5,
+    "publicCreateOverride": false,
+    "stagingRuntimeVersionMatched": false,
+    "indeterminateNonIdempotent": "automatic retry blocked; terminal retry_dead",
+    "explicitRetryableRejection": "up to five total attempts under native source contract"
+  },
+  "pending": [
+    "No selected effective recipient policy matched n09_delivery_test_fde507d6; recipient/schedule/severity disposition is unresolved.",
+    "Verify the registered Meta template wording/status and image-header registration.",
+    "Verify a reachable safe JPEG and provider media upload/signed-media path.",
+    "Match deployed staging provider/runtime version and retry behavior.",
+    "Approve exact test-record retention/cleanup disposition.",
+    "Human review of the exact email, expanded WhatsApp text and neutral JPEG; explicit send approval."
+  ],
+  "effects": {
+    "providerRequests": 0,
+    "policyWrites": 0,
+    "identityChanges": 0,
+    "loginAttemptsInPolicyRead": 0
+  }
+}

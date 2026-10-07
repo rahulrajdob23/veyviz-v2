@@ -1,0 +1,11 @@
+{
+  "kind": "actual-image06-root-qualified-closure",
+  "sessionId": 21636,
+  "allOwnedPidsClosed": true,
+  "basisPath": "artifacts/workflow-recovery-20261001/execution/baseline/image06-actual-composition-failure-qualified-20261007.json",
+  "basisSHA256": "5393b8a765de2a3fc9119d8c0e0b86c07c660b8fa9822862c62800ee62dde47a",
+  "authFlows": 0,
+  "originalMongoStoresExact": true,
+  "inversePassCount": 30,
+  "familyAccepted": false
+}

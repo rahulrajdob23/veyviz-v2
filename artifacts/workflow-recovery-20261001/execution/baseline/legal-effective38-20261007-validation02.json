@@ -1,0 +1,73 @@
+{
+  "kind": "effective38-Legal-only-metadata-validation",
+  "request": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-effective38-20261007-root-review-input02.json",
+    "sha256": "54ca18b67a985abd7b2432812eb371a4ad1e3cc047239525d370bce8b765a102"
+  },
+  "mergerValid": true,
+  "manifestValid": true,
+  "helmImageValuesValid": true,
+  "unchangedOtherRecords": 37,
+  "unchangedGatewayRecord": {
+    "key": "api-gateway",
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:75d87aa52b5d7b97eb89a880b2275444035a9ccb79a83b7433b741b83e635e8f",
+    "classification": "first-party",
+    "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+    "sourceRevision": "",
+    "releaseConfigDigest": "",
+    "mirroredSource": "NONE"
+  },
+  "criticalFindings": 0,
+  "proxyAddr": "2.0.8",
+  "databaseBuilt": "2026-10-06T06:32:14Z",
+  "expiryUtc": "2026-10-11T06:32:14.000Z",
+  "actualCandidateJavaScriptLoaded": 57,
+  "actualCompatibilityPassed": true,
+  "sourceContinuity": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-effective38-20261007-source-continuity.json",
+    "sha256": "a01af4c63a3d67af0833fc21046e4ccba86d4974df6d1c2fe15209bb32ce3bc7"
+  },
+  "render": {
+    "template": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-effective38-20261007-helm-template.yaml",
+      "sha256": "cac4098e0139396ffdb4c9d28decb4f82e05db7be426472672765390c64175e0"
+    },
+    "valid": false,
+    "issues": [
+      "runtime manifests contain unresolved placeholders: TERRAFORM_OUTPUT_REQUIRED",
+      "MediaMTX TURN URL must use the internal Kubernetes Service on TCP 3478",
+      "served ICE TURN URLs must use the public turn service name and include TURN plus TURNS",
+      "public and internal TURN URLs must be separate values"
+    ],
+    "counts": {
+      "BackendConfig": 2,
+      "ConfigMap": 39,
+      "CronJob": 1,
+      "Deployment": 31,
+      "HorizontalPodAutoscaler": 20,
+      "Ingress": 1,
+      "Job": 17,
+      "Namespace": 1,
+      "NetworkPolicy": 39,
+      "PersistentVolume": 1,
+      "PodDisruptionBudget": 7,
+      "PodMonitoring": 1,
+      "Role": 8,
+      "RoleBinding": 8,
+      "Rules": 1,
+      "Secret": 1,
+      "SecretProviderClass": 40,
+      "Service": 41,
+      "ServiceAccount": 42,
+      "StatefulSet": 4,
+      "VerticalPodAutoscaler": 1
+    },
+    "imageCount": 72
+  },
+  "releaseAdmitted": false,
+  "originalsPreserved": true,
+  "paidJobs": 0,
+  "cloudCalls": 0,
+  "deployments": 0,
+  "scope": "pure metadata preparation; no full38 security/runtime gate award"
+}

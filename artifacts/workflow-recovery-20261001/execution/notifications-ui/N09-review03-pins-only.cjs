@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'../../../..'),dir=__dirname,readyPath=path.join(dir,'N09-review03-staging-human-scope-readiness-20261007.json');
+const ready=JSON.parse(fs.readFileSync(readyPath));
+assert.equal(ready.kind,'N09-review03-source-readiness');
+assert.equal(ready.sourceOnly,true);assert.equal(ready.browserLaunches,0);assert.equal(ready.providerRequests,0);assert.equal(ready.sendAuthorized,false);
+for(const [file,pin] of Object.entries(ready.pins))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.resolve(root,file))).digest('hex'),pin,file);
+const receipt=path.join(dir,'N09-review03-staging-human-scope-readonly-20261007.json');
+const cipher='C:/secure/veyviz-N09-review03-staging-human-readonly-20261007.dpapi';
+assert(!fs.existsSync(receipt),'unique output receipt must be unused');assert(!fs.existsSync(cipher),'unique encrypted-session path must be unused');
+const preview=JSON.parse(fs.readFileSync(path.join(dir,'N09-review03-human-preview-pending-fresh-scope-20261007.json')));
+assert.equal(preview.freshScope,false);assert.equal(preview.sendAuthorized,false);assert.equal(preview.nativeBudget.remainingBeforeCreate,5);
+console.log(JSON.stringify({kind:'N09-review03-pure-pin-filename-control',pins:Object.keys(ready.pins).length,uniqueOutputsUnused:true,previewPendingFreshScope:true}));

@@ -1,0 +1,153 @@
+{
+  "kind": "device-identity-candidate-existing-extractor-adapter",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:6e242bedcbeb71b6bb16aec3c9de691eefc8f54408a36581503fbbce52116383",
+  "containerName": "device-identity-6e242-compiled-extract01",
+  "owner": "device-identity-candidate-20261007",
+  "outputPath": "C:/secure/acceptance-device-identity-6e242-compiled-20261007-extract01",
+  "extractor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\device-identity-candidate-20261007-extract.ps1",
+    "sha256": "d8829c17d4c34b20134c9d23de87d095258c7751726adf90a3e4909949b6b509"
+  },
+  "reusedHelper": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-signed-compiled-extract03-20261007.ps1",
+    "sha256": "f9acb54690c5517789156fdb948feaee34be0f7459fcd5e0e37e5b16b897f926"
+  },
+  "nativeOrigin": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\cloudbuild-first-party.json",
+    "sha256": "978cec43cd0414104d7aa712cb1fbdda0bee66cf7e4d635fc9da9471d688431b"
+  },
+  "nativeSigning": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/device-identity-service.d73ea101-2ad1-49cd-8361-dadbea7f5297.describe.json",
+    "sha256": "ac350877b8acbb78e47d1395b2a3cca26a4bab8d60cf45d77c0e00ad290df67a"
+  },
+  "nativeSecurity": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/device-identity-service.d73ea101-2ad1-49cd-8361-dadbea7f5297.image-vulnerabilities.json",
+    "sha256": "30fb591e46843c0834f956c1be38f53050c1544d425e7b10a7a3ae1f55298335"
+  },
+  "nativeSbom": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/device-identity-service.d73ea101-2ad1-49cd-8361-dadbea7f5297.image-sbom.cdx.json",
+    "sha256": "03af0a59b9f60e42b4940f78edf025b26e0cda8a54388e10c06edb2c353dfe10"
+  },
+  "beforeInventory": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\device-identity-candidate-20261007-physical-before.json",
+    "sha256": "ebccc62f4ca77df3cd8a587489f0ba1b94bbb8da14fc273c998c9109577e4306"
+  },
+  "sourcePins": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\Dockerfile",
+      "sha256": "e16a06722005a67eac2d2d4fe47f9547f8f933698b2ac56ea001d91e0604fece"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\package.json",
+      "sha256": "7b9202ce0163a7901e2a40f60ab27d843d8dd9d97def06e94cd3172f01d7917c"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\package.json",
+      "sha256": "725b9eaf64476cda438ec4f2ea8f0e659e317f83ee708df71850f74fd476ffd1"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\package.json",
+      "sha256": "812ec1aaf8f74d8fb96d40795470983b87ed4aaf221df62308b1d52f64ca9450"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\ai-worker.controller.js",
+      "sha256": "eb2b75a8e8d3a239bdb1579d584d42d5141263e70fde1a25a03b8d430f164d72"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\ai-worker-authority.service.js",
+      "sha256": "22b4f9d461b6552f56a85d9a7f553a5b9b655dc007a398718cd5c52ad11837e4"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\topology-identity-dependencies.client.js",
+      "sha256": "552fe5d23ac7d16c161c1aafa8263d5702b680718e5687a1b90b9c6d6adc9653"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image07-machine.cjs",
+      "sha256": "b80144d7e74b20f5a7aef5b9715fe4409ed899e48faad9a59c102a47ac96b7ac"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image07-check.cjs",
+      "sha256": "459c9ca9099e5ce0d5b316af21db931b5451f271ba1bf5031cd06a482754073c"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image07-graph.cjs",
+      "sha256": "3baf9e8ed62e00c8fee0fb4594dc085e8b311e7293295cb245bda12372779e02"
+    }
+  ],
+  "comparisonRoots": [
+    {
+      "key": "contracts",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\dist"
+    },
+    {
+      "key": "device",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist"
+    },
+    {
+      "key": "shared",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\dist"
+    }
+  ],
+  "packagePins": [
+    {
+      "key": "device",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\package.json",
+      "sha256": "7b9202ce0163a7901e2a40f60ab27d843d8dd9d97def06e94cd3172f01d7917c"
+    },
+    {
+      "key": "contracts",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\package.json",
+      "sha256": "725b9eaf64476cda438ec4f2ea8f0e659e317f83ee708df71850f74fd476ffd1"
+    },
+    {
+      "key": "shared",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\package.json",
+      "sha256": "812ec1aaf8f74d8fb96d40795470983b87ed4aaf221df62308b1d52f64ca9450"
+    }
+  ],
+  "copies": [
+    {
+      "source": "/app/dist",
+      "destination": "device"
+    },
+    {
+      "source": "/app/node_modules/@veyviz/contracts/dist",
+      "destination": "contracts"
+    },
+    {
+      "source": "/app/package.json",
+      "destination": "device-package.json"
+    },
+    {
+      "source": "/app/node_modules/@veyviz/contracts/package.json",
+      "destination": "contracts-package.json"
+    }
+  ],
+  "classPhysicalPins": [
+    {
+      "classpath": "domain/ai-worker.controller.js",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\ai-worker.controller.js",
+      "sha256": "eb2b75a8e8d3a239bdb1579d584d42d5141263e70fde1a25a03b8d430f164d72"
+    },
+    {
+      "classpath": "domain/ai-worker-authority.service.js",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\ai-worker-authority.service.js",
+      "sha256": "22b4f9d461b6552f56a85d9a7f553a5b9b655dc007a398718cd5c52ad11837e4"
+    },
+    {
+      "classpath": "domain/topology-identity-dependencies.client.js",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\topology-identity-dependencies.client.js",
+      "sha256": "552fe5d23ac7d16c161c1aafa8263d5702b680718e5687a1b90b9c6d6adc9653"
+    }
+  ],
+  "proofLimits": {
+    "nativeJavaScriptRawComparisonPending": true,
+    "actualExecutedHashes": [],
+    "wholeImageProven": false,
+    "sharedPackageNotDeclaredAndNativeSbomAbsent": true,
+    "sharedStoppedPresenceProbeRequired": true,
+    "thirdPartyFileBytesQualified": false,
+    "existingGraphSourcePinsAreNotRuntimeProof": true
+  },
+  "rootRequired": "Exact candidate image is absent in desktop-linux cache. Root pull is separate; stopped create/cp/remove only after trusted root byte-extraction lease message and explicit RootByteExtractionLease switch plus DEVICE_IDENTITY_BYTE_EXTRACTION_LEASE=exclusive. No start, grants, identity/config writes, signing or graph launch."
+}

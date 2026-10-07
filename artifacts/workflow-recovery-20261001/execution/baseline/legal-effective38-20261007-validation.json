@@ -1,0 +1,82 @@
+{
+  "kind": "effective38-Legal-only-metadata-validation",
+  "request": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-effective38-20261007-root-review-input.json",
+    "sha256": "4fb41d12fcdb15e4f0e1676fb1b465e646c145941f1aa6bb8c862aa599184d22"
+  },
+  "mergerValid": true,
+  "manifestValid": true,
+  "helmImageValuesValid": true,
+  "unchangedOtherRecords": 37,
+  "unchangedGatewayRecord": {
+    "key": "api-gateway",
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:75d87aa52b5d7b97eb89a880b2275444035a9ccb79a83b7433b741b83e635e8f",
+    "classification": "first-party",
+    "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+    "sourceRevision": "",
+    "releaseConfigDigest": "",
+    "mirroredSource": "NONE"
+  },
+  "criticalFindings": 0,
+  "proxyAddr": "2.0.8",
+  "databaseBuilt": "2026-10-06T06:32:14Z",
+  "expiryUtc": "2026-10-11T06:32:14.000Z",
+  "actualCandidateJavaScriptLoaded": 57,
+  "actualCompatibilityPassed": true,
+  "sourceContinuity": {
+    "status": "NOT_EXECUTED_FOR_CANDIDATE_BYTES",
+    "minimumExistingComponent": "DA05-detail-after-localized-support.cjs:startAdmission(connection,serve)",
+    "componentBehavior": "Loads physical services/legal/dist; constructs real LegalService with native Mongo LegalDocument/LegalAcceptance models and LegalCommandController; serve can reuse DA06-tcp-native.cjs:tcpOwner.",
+    "currentGraph": "C06-C07-C05-C08-image06-graph.cjs:22",
+    "publicReadCheck": "C06-C07-C05-image04-http.cjs:35 GET /api/legal/public/current expects200",
+    "humanCheck": "C01-C02-native-auth-20261006.cjs:verifyGenuineSession GET /web-api/legal/me and native acceptLegal",
+    "unitBoundary": "services/legal/src/legal-command.controller.spec.ts uses fake LegalService; tools/quality/phase0-legal-smoke.mjs runs source unit tests; architecture 12G-R checker validates saved artifacts. None executes exact candidate bytes.",
+    "candidateExtractionReceipt": "No exact candidate extraction receipt located in bounded filename lookup; do not treat local dist/source as candidate.",
+    "sourceInputDiff": "rtk proxy git diff --name-only d16ff265daa5317733ec487808b2bea3f306296e e9b9d7cbd454d211fb88b15ab854ce5dd46946c3 -- [13 declared Legal inputs] returned exit0 empty; source reuse evidence only",
+    "nextAction": "Root confirm or extract exact35feb candidate compiled bytes, bind their hashes, then qualify an isolated native Legal TCP compatibility run using existing startAdmission; no full graph while2248MiB admission is held.",
+    "noDedicatedLegalCliLocated": true
+  },
+  "render": {
+    "template": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-effective38-20261007-helm-template.yaml",
+      "sha256": "cac4098e0139396ffdb4c9d28decb4f82e05db7be426472672765390c64175e0"
+    },
+    "valid": false,
+    "issues": [
+      "runtime manifests contain unresolved placeholders: TERRAFORM_OUTPUT_REQUIRED",
+      "MediaMTX TURN URL must use the internal Kubernetes Service on TCP 3478",
+      "served ICE TURN URLs must use the public turn service name and include TURN plus TURNS",
+      "public and internal TURN URLs must be separate values"
+    ],
+    "counts": {
+      "BackendConfig": 2,
+      "ConfigMap": 39,
+      "CronJob": 1,
+      "Deployment": 31,
+      "HorizontalPodAutoscaler": 20,
+      "Ingress": 1,
+      "Job": 17,
+      "Namespace": 1,
+      "NetworkPolicy": 39,
+      "PersistentVolume": 1,
+      "PodDisruptionBudget": 7,
+      "PodMonitoring": 1,
+      "Role": 8,
+      "RoleBinding": 8,
+      "Rules": 1,
+      "Secret": 1,
+      "SecretProviderClass": 40,
+      "Service": 41,
+      "ServiceAccount": 42,
+      "StatefulSet": 4,
+      "VerticalPodAutoscaler": 1
+    },
+    "imageCount": 72
+  },
+  "releaseAdmitted": false,
+  "originalsPreserved": true,
+  "paidJobs": 0,
+  "cloudCalls": 0,
+  "deployments": 0,
+  "scope": "pure metadata preparation; no full38 security/runtime gate award"
+}

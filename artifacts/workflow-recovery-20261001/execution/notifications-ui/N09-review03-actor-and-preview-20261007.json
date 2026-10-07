@@ -1,0 +1,114 @@
+{
+  "kind": "N09-review03-actor-and-planned-notification-preview",
+  "createdAt": "2026-10-07T01:42:55.347Z",
+  "inputs": {
+    "scopeReceipt": {
+      "path": "N09-review03-staging-human-scope-readonly-20261007.json",
+      "sha256": "52a97f79e7cc61b13924cbec6662005dc9207ca56d9eb55c56cd7aa639a94110"
+    },
+    "encryptedSession": {
+      "sha256": "5957dacafab9d9ca984d61468a98469c00863449afbfdc827e37e479929c7716",
+      "currentUserDPAPI": true,
+      "plaintextFiles": 0
+    },
+    "templateContract": {
+      "path": "N09-user-template-body-contract-20261007.json",
+      "sha256": "5d2b535618b0a9c3a92e308fac02d27107873186f9d4f8a2a5eb6a6e8c2a6a70"
+    },
+    "neutralJPEG": {
+      "path": "N09-neutral-delivery-test-20261006.jpg",
+      "sha256": "d5b7410fdec77ffc1fb37b50822059a4a5f62076e73947cbcb9063c103443875"
+    }
+  },
+  "actor": {
+    "qualification": "qualified-for-read-only-preview",
+    "authenticatedIAMPrincipalType": "user",
+    "canonicalJWTSubjectMatchedIAM": true,
+    "idTokenEmailMatchedIAM": true,
+    "sessionEmailMatchedIDToken": true,
+    "tenantClaimMatchedStagingRealm": true,
+    "audienceMatchedWebClient": true,
+    "genuineCallbackObserved": true,
+    "verificationBasis": "Actual successful Keycloak OIDC callback; app config uses PKCE/state/nonce. Claims are decoded only for binding; no independent JWT signature re-verification in this packet.",
+    "authConfigSource": {
+      "path": "apps/web/pages/api/auth/[...nextauth].ts",
+      "sha256": "5ed723835fc297341a16a15e6ad8f95e506fa6bc2d805793b09ac3975e25a472"
+    },
+    "tokenOrEmailPrinted": false
+  },
+  "preview": {
+    "status": "planned-only",
+    "eventType": "n09_delivery_test_fde507d6",
+    "severity": "critical",
+    "category": "operational",
+    "message": "N09 delivery test",
+    "camera": "workflow-owner-20261002-fde507d6 synthetic camera",
+    "site": "workflow-owner-20261002-fde507d6 synthetic media site",
+    "location": "workflow-owner-20261002-fde507d6 synthetic media site",
+    "email": {
+      "subject": "[CRITICAL] n09_delivery_test_fde507d6 at workflow-owner-20261002-fde507d6 synthetic camera",
+      "text": "Alert: n09_delivery_test_fde507d6\nSeverity: CRITICAL\nCategory: operational\nCamera: workflow-owner-20261002-fde507d6 synthetic camera\nDate & Time: Wednesday, 7 October 2026 at 07:12\nInfo: N09 delivery test",
+      "neutralImage": "Pending native signed-media attachment; not represented as sent"
+    },
+    "whatsapp": {
+      "template": "veyviz_critical_alert_v2",
+      "language": "en",
+      "bodyParameters": [
+        "n09 delivery test fde507d6",
+        "workflow-owner-20261002-fde507d6 synthetic camera",
+        "workflow-owner-20261002-fde507d6 synthetic media site",
+        "workflow-owner-20261002-fde507d6 synthetic media site",
+        "Wednesday, 7 October 2026 at 07:12"
+      ],
+      "expandedBody": "System Notification:  A security event (n09 delivery test fde507d6) was logged by Camera workflow-owner-20261002-fde507d6 synthetic camera at zone workflow-owner-20261002-fde507d6 synthetic media site for site workflow-owner-20261002-fde507d6 synthetic media site on Wednesday, 7 October 2026 at 07:12. Please review the system dashboard for details.",
+      "headerType": "image",
+      "headerRegistrationVerified": false,
+      "exactBodySource": "User-supplied contract; provider registration/read remains unverified",
+      "neutralImage": {
+        "path": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-neutral-delivery-test-20261006.jpg",
+        "sha256": "d5b7410fdec77ffc1fb37b50822059a4a5f62076e73947cbcb9063c103443875",
+        "localJPEGSignatureValid": true,
+        "providerUploadOrSignedMediaVerified": false
+      }
+    },
+    "nativeFormatter": {
+      "module": "services/alerts/dist/notification.service.js",
+      "sha256": "6bd86d5311353fa34cd5c5223d65663d0d91d2815b33d7236ea86f12dbd693ff",
+      "constructorOrProviderInstantiated": false
+    },
+    "eventTimestamp": "2026-10-07T01:42:54.696Z"
+  },
+  "policy": {
+    "exactRecipientPolicyAvailable": false,
+    "policyWritten": false,
+    "recipientsResolved": false,
+    "sendAuthorized": false
+  },
+  "retry": {
+    "nativeDefaultMaxAttempts": 5,
+    "remainingBeforeCreate": 5,
+    "publicCreateOverride": false,
+    "nonIdempotentIndeterminate": "automatic retry blocked; terminal retry_dead",
+    "explicitRetryableRejection": "may retry up to five total attempts under native source contract"
+  },
+  "providerAndCleanupDisposition": {
+    "providerRuntimeVersionPinned": false,
+    "headerStatusUnverified": true,
+    "signedMediaPathUnverified": true,
+    "exactRetentionOrCleanup": "pending; external send is irreversible"
+  },
+  "effects": {
+    "loginAttempts": 0,
+    "providerRequests": 0,
+    "policyWrites": 0,
+    "identityChanges": 0
+  },
+  "sendReady": false,
+  "acceptanceAwarded": false,
+  "remaining": [
+    "Human review of email text, expanded WhatsApp body and neutral image",
+    "Fresh effective recipient policy and schedule/severity disposition",
+    "Provider template/header, signed-media and deployed retry behavior qualification",
+    "Explicit send approval"
+  ]
+}

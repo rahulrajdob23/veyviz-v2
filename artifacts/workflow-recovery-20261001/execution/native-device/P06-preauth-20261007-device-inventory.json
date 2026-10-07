@@ -1,0 +1,41 @@
+{
+  "task": "P06 pre-auth native accessibility/layout check",
+  "observedAtUtc": "2026-10-07T01:03:30.4480951Z",
+  "device": {
+    "serial": "RZ8RB02EZ6B",
+    "model": "SM-E225F",
+    "androidRelease": "13",
+    "apiLevel": 33,
+    "securityPatch": "2025-05-01"
+  },
+  "installedApp": {
+    "package": "ai.veyviz.mobile.v1",
+    "versionName": "0.1.0",
+    "versionCode": 1,
+    "targetSdk": 36,
+    "firstInstallTime": "2026-07-27 16:42:49",
+    "lastUpdateTime": "2026-08-20 22:11:17",
+    "apkSha256": "fd0091962316e3c56ff4a17010d2d9d4aa5dff571cc28b3c2900a79525a9aeed"
+  },
+  "source": {
+    "workspaceHead": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+    "installedApkSourceBinding": "unavailable"
+  },
+  "state": {
+    "adbDeviceState": "device",
+    "currentFocus": "NotificationShade",
+    "resumedActivity": "com.sec.android.app.launcher/.activities.LauncherActivity",
+    "dreamingLockscreen": true,
+    "keyguardDismissed": false,
+    "appLaunched": false
+  },
+  "preAuthChecks": {
+    "labelsAndReadingOrder": "not_run",
+    "focusAndKeyboard": "not_run",
+    "errorAnnouncements": "not_run",
+    "smallScreenOverflow": "not_run",
+    "screenReader": "not_run"
+  },
+  "blocker": "Connected device is at keyguard/dream lock screen. Keyguard was not dismissed; app/UI interaction was not attempted.",
+  "scope": "Read-only inventory only. No auth, credential, protected-data, grant, provider, deployment, or personal-app action."
+}

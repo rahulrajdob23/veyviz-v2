@@ -1,0 +1,75 @@
+{
+  "kind": "legal-d16-exact-stopped-container-extraction",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea",
+  "imageId": "sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea",
+  "requestSha256": "6154f8fb0524ce4fb018842bc2b8fd69b294793b9e4b0d2225c89c9ba053875f",
+  "closure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/image06-root-qualified-closure-20261007.json",
+    "sha256": "5aa3e34b3f340ce38ba262567e558f1c70e7c2d07f0f51c0b64534c6811710ac"
+  },
+  "completed": true,
+  "containerStarts": 0,
+  "imagePulls": 0,
+  "runtimeExecuted": false,
+  "actualExecutedHashes": [],
+  "aliasBound": false,
+  "copied": [
+    {
+      "destination": "C:\\secure\\acceptance-legal-d16-35feb-compiled-20261007-extract01\\legal",
+      "source": "/app/dist"
+    },
+    {
+      "destination": "C:\\secure\\acceptance-legal-d16-35feb-compiled-20261007-extract01\\contracts",
+      "source": "/app/node_modules/@veyviz/contracts/dist"
+    },
+    {
+      "destination": "C:\\secure\\acceptance-legal-d16-35feb-compiled-20261007-extract01\\shared",
+      "source": "/app/node_modules/@veyviz/shared/dist"
+    },
+    {
+      "destination": "C:\\secure\\acceptance-legal-d16-35feb-compiled-20261007-extract01\\legal-package.json",
+      "source": "/app/package.json"
+    },
+    {
+      "destination": "C:\\secure\\acceptance-legal-d16-35feb-compiled-20261007-extract01\\contracts-package.json",
+      "source": "/app/node_modules/@veyviz/contracts/package.json"
+    },
+    {
+      "destination": "C:\\secure\\acceptance-legal-d16-35feb-compiled-20261007-extract01\\shared-package.json",
+      "source": "/app/node_modules/@veyviz/shared/package.json"
+    }
+  ],
+  "cleanup": [
+    {
+      "removedWithoutForce": true,
+      "neverStarted": true,
+      "ownedId": "bc3d683550467f663c6e05c5b032b1449685af9c6b687b3540218b72649e010f"
+    }
+  ],
+  "containerId": "bc3d683550467f663c6e05c5b032b1449685af9c6b687b3540218b72649e010f",
+  "isolation": {
+    "mounts": [],
+    "networkMode": "none",
+    "state": {
+      "Status": "created",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 0,
+      "Error": "",
+      "StartedAt": "0001-01-01T00:00:00Z",
+      "FinishedAt": "0001-01-01T00:00:00Z"
+    },
+    "readonlyRootfs": true,
+    "portBindings": {},
+    "labels": {
+      "veyviz.extraction-owner": "legal-d16-candidate-binding-20261007",
+      "veyviz.extraction-request": "6154f8fb0524ce4fb018842bc2b8fd69b294793b9e4b0d2225c89c9ba053875f"
+    }
+  },
+  "physicalCandidateFiles": 178,
+  "rawJavaScriptDeltaCount": 1
+}

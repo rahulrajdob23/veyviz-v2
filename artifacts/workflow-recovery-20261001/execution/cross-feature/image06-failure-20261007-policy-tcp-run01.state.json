@@ -1,0 +1,539 @@
+{
+  "kind": "image06-native-policy-audit-TCP-boundary",
+  "sourcePins": {
+    "services/topology/dist/services/cameras.service.js": "40dce0ee4a4100af4910631584aaeee9d6ccb9c1df423155f96d222d6bfb2387",
+    "services/topology/dist/services/policy-audit.service.js": "61dbeb6e4be8148d3fb9311c670ed36f05f067684d53b88218188296b86af648",
+    "services/policy-audit/dist/policy-audit.controller.js": "d205474fd082fbf47c51f0a3bb7002ea5e4aff43381e64dcdf034183d3f41448"
+  },
+  "initialFreeMiB": 2793,
+  "completed": false,
+  "resourcesClosed": true,
+  "familyAccepted": false,
+  "authFlows": 0,
+  "externalSends": 0,
+  "browserOwners": 0,
+  "mongoWrites": 0,
+  "runtimeRefreshExecuted": false,
+  "cameraUpsertExecuted": false,
+  "cleanup": [
+    {
+      "name": "native-audit-client-close",
+      "pass": true
+    },
+    {
+      "name": "join-all-native-audit-operations-before-inverse",
+      "pass": true
+    },
+    {
+      "name": "native-TCP-owner-close",
+      "pass": true
+    },
+    {
+      "name": "native-audit-client-physical-socket-close",
+      "pass": true
+    },
+    {
+      "name": "join-native-listen",
+      "pass": true
+    },
+    {
+      "name": "owned-reader-close",
+      "pass": true
+    },
+    {
+      "name": "drop-exact-owned-audit-database",
+      "pass": true
+    },
+    {
+      "name": "readonly-original-audit-exact-after",
+      "pass": true
+    },
+    {
+      "name": "original-reader-close",
+      "pass": true
+    },
+    {
+      "name": "original-database-list-exact-after",
+      "pass": true
+    },
+    {
+      "name": "admin-pool-close",
+      "pass": true
+    }
+  ],
+  "resourceGuard": {
+    "bounds": {
+      "hostMinimumMiB": 1536,
+      "vmMinimumMiB": 1536,
+      "maximumSeconds": 600,
+      "sampleSeconds": 2,
+      "samplerCommandTimeoutMs": 10000,
+      "hostAbortMiB": 512,
+      "hostConsecutiveSamples": 2,
+      "eachNodeRssMaximumMiB": 850,
+      "aggregateNodeRssMaximumMiB": 1536
+    },
+    "startedAt": "2026-10-07T01:25:55.761Z",
+    "samples": [
+      {
+        "at": "2026-10-07T01:25:56.951Z",
+        "elapsedSeconds": 1.19,
+        "hostFreeMiB": 2792.78515625,
+        "vmFreeMiB": 2947.85546875,
+        "nodeRss": [
+          {
+            "pid": 8008,
+            "rssMiB": 50.21484375
+          }
+        ],
+        "aggregateNodeRssMiB": 50.21484375
+      },
+      {
+        "at": "2026-10-07T01:26:08.579Z",
+        "elapsedSeconds": 12.818,
+        "hostFreeMiB": 2626.23046875,
+        "vmFreeMiB": 2942.16796875,
+        "nodeRss": [
+          {
+            "pid": 8008,
+            "rssMiB": 105.2734375
+          }
+        ],
+        "aggregateNodeRssMiB": 105.2734375
+      }
+    ],
+    "finished": true,
+    "failure": null,
+    "finishedAt": "2026-10-07T01:26:08.780Z"
+  },
+  "policyAuditBinding": {
+    "imageDigest": "ce6750a050e583b424d911a4870a5254e48b09bf1014df6494baed6dc4276dfd",
+    "nativeOriginBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+    "physical": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\policy-audit\\dist\\policy-audit-runtime.service.js",
+      "sha256": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93"
+    },
+    "selected": {
+      "path": "C:/secure/acceptance-policy-audit-ce675-compiled-20261007/policy-audit-runtime.service.js",
+      "sha256": "1111d3dd5ab2070c5525d982e3e75b8465be58da595ff688c805e6b2526c8d63"
+    },
+    "nativeSource": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-candidate-native-source-20261007.json",
+      "sha256": "525ad2e3ca0854c7877ed949ffcfcfdfd79e1dfd647a1972f15de32af8002c16"
+    },
+    "inventory": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-image-inventory-actual-20261007.json",
+      "sha256": "3f648f83317462c621dd382fd57fd6897479aa2772639926960c881143c5b0d4"
+    },
+    "inventoryRequest": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-image-inventory-20261007-request.json",
+      "sha256": "4a2e43331cd09f8df0273f9c073ac4f133df8e27fc663dc913273ebdb5119ffd"
+    },
+    "comparison": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-candidate-diff-20261007-analysis02.json",
+      "sha256": "0187ab388be4bc167cbef58ab73e59bf45db6146cb510967e8766f4bd1e5a68e"
+    },
+    "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+    "componentOnly": true,
+    "fullSecurityAndReleaseAdmissionUnchanged": true,
+    "source": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\policy-audit\\src\\policy-audit-runtime.service.ts",
+      "sha256": "c88aaa9e23b2c5f374060e5a460dfe3548f013138b99948ebbd1d485890329ae"
+    },
+    "physicalDependencies": [
+      {
+        "path": "services/policy-audit/dist/contracts/policy-audit-command-contracts.js",
+        "sha256": "c34c7365ee13b204226981ddcad4cc680b9812baec505a8ebbcdb21fccc70c4d"
+      },
+      {
+        "path": "services/policy-audit/dist/health/policy-audit-health.controller.js",
+        "sha256": "20988f962b0164b47cae73b9902cf90c64823973d5b10f51db25711cb4e883eb"
+      },
+      {
+        "path": "services/policy-audit/dist/http-rpc-exception.filter.js",
+        "sha256": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec"
+      },
+      {
+        "path": "services/policy-audit/dist/internal-auth.js",
+        "sha256": "5cec4071f6b60b1916fc573051142a458a8bf7e61d9c904fea096795e34e56fa"
+      },
+      {
+        "path": "services/policy-audit/dist/main.js",
+        "sha256": "1d9ba1ff2426399d3592b037b21190df214c5468f253a2b17b00166b8b88f30b"
+      },
+      {
+        "path": "services/policy-audit/dist/policy-audit-chain-integrity.js",
+        "sha256": "acfa3ca193c95a656a5b7be8aff92baae5df3be793d39694a0cfad835c01894f"
+      },
+      {
+        "path": "services/policy-audit/dist/policy-audit-runtime.service.js",
+        "sha256": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93"
+      },
+      {
+        "path": "services/policy-audit/dist/policy-audit.controller.js",
+        "sha256": "d205474fd082fbf47c51f0a3bb7002ea5e4aff43381e64dcdf034183d3f41448"
+      },
+      {
+        "path": "services/policy-audit/dist/policy-audit.module.js",
+        "sha256": "9cc18014821dc6a700761c74df32e98415a53927f9beae928749b22a1ab3917f"
+      },
+      {
+        "path": "libs/contracts/dist/ai-assignment-resolution-v1.js",
+        "sha256": "883f2fb3420d0ffa745a89a79e85f657ee4d064ff1dff09f5c657924f76f93b0"
+      },
+      {
+        "path": "libs/contracts/dist/ai-scope-v1.js",
+        "sha256": "4603c36c2e7ec97c6bac9b45b942f979743cbbee49dd3e3d182a4950ce6e41d0"
+      },
+      {
+        "path": "libs/contracts/dist/ai-wakeup-v1.js",
+        "sha256": "b8a1c8b39d3a1df2a5baeccd450b262dce251f3528c4de9be841b558f8de676c"
+      },
+      {
+        "path": "libs/contracts/dist/api-gateway-commands.js",
+        "sha256": "30d2715b166321b91d3f24426e5adad412dba7a2c45e7d06e60c5f7f40a92c02"
+      },
+      {
+        "path": "libs/contracts/dist/billing-commands.js",
+        "sha256": "5d3560cb5550c979d28147ceca19e4f89804a5062cac1c2c3a30e32c5224b4e3"
+      },
+      {
+        "path": "libs/contracts/dist/billing-entitlements.js",
+        "sha256": "e7dff8712ca09dadcefdf3972ea16f09a46629095238c134dc62e1902d86a84c"
+      },
+      {
+        "path": "libs/contracts/dist/contract-error.js",
+        "sha256": "f970379045499fdedbc90cd0ebfe0e88a1809926cae4a2aa38c0f1fab5bc5520"
+      },
+      {
+        "path": "libs/contracts/dist/customer-stabilization-v1-3.js",
+        "sha256": "5025bba99910a509241fac8cc137c8415851f993b418184ed8a04b6f75b3abb6"
+      },
+      {
+        "path": "libs/contracts/dist/device-identity-commands.js",
+        "sha256": "1c5964a04db20c59dfb55b5453f0f18dda0ec21c9529ebecea4a3625997efb95"
+      },
+      {
+        "path": "libs/contracts/dist/direct-feed-ticket.js",
+        "sha256": "a2ad16ea7ecb5bb8bb4c7c0898054b74b8d18204af525d58f0c3faf4d0c9f586"
+      },
+      {
+        "path": "libs/contracts/dist/forensics-assignment-validation-v1.js",
+        "sha256": "7fbcb0ee627d8abe7e13380ea58a6925643ae1d8c7da8aec41c92fb984599aef"
+      },
+      {
+        "path": "libs/contracts/dist/generated/internal-command-catalog.js",
+        "sha256": "673ca2ab005e81db2c951ba2fa5ba02be091b69784fa7f41e2656ada5d104bc6"
+      },
+      {
+        "path": "libs/contracts/dist/health/health-contract.js",
+        "sha256": "15de4fa2cf1b295dc4328bee34431993e478299f48cd089b62cb6325eda187e3"
+      },
+      {
+        "path": "libs/contracts/dist/health/index.js",
+        "sha256": "4791dae8612747860845c8936f743353ae4daf37bc7f5663ed2136f284ccf38a"
+      },
+      {
+        "path": "libs/contracts/dist/iam-commands.js",
+        "sha256": "12591758888b0b062136cdb86896a6377b9b0f593fef6c582b179114246a2a6b"
+      },
+      {
+        "path": "libs/contracts/dist/index.js",
+        "sha256": "8c858b5ced9d129efb64d18ae6c0bff9d08a20e2a6aba977367ca0b79329a4fb"
+      },
+      {
+        "path": "libs/contracts/dist/live-readiness.js",
+        "sha256": "65d877342c5883d428eb02761b836016809b50565983b54fd944d45ef760c490"
+      },
+      {
+        "path": "libs/contracts/dist/measurement-v2-commands.js",
+        "sha256": "153d8a907709135fa8bb5e9beaff10418959cf41256789b264814704cdfaf7aa"
+      },
+      {
+        "path": "libs/contracts/dist/media-endpoints-v3.js",
+        "sha256": "64d20c6469b59c0b47a0147b8cc39f0ff03436f125af2cc186cc2ffc228018a5"
+      },
+      {
+        "path": "libs/contracts/dist/mobile-v1-p0.js",
+        "sha256": "0b1412afcd612c2dea2ed8e0d0477e80cfcbf534ba71683d2109bdcbc8c9f6da"
+      },
+      {
+        "path": "libs/contracts/dist/mobile-v1.js",
+        "sha256": "5dd4372b473ffcb25d17cd2ce08196f53a5fbf632afd3aaf8a9f47c741724e11"
+      },
+      {
+        "path": "libs/contracts/dist/observability-boundary.js",
+        "sha256": "49d7f87882d3a4da90d01f9791c216cb75190af840a3286dc0886ec83a3293d8"
+      },
+      {
+        "path": "libs/contracts/dist/operations-ledger-commands.js",
+        "sha256": "6e09881de3ffbba5344f543a1a17a8fbf36faa1ac3fa41fef2769e38b4f2e9a9"
+      },
+      {
+        "path": "libs/contracts/dist/operator-facts.js",
+        "sha256": "7013b45c38f36adda86b64be333f64151629ba829b1849b3beac8d719529b80d"
+      },
+      {
+        "path": "libs/contracts/dist/private-media.js",
+        "sha256": "4df0d8b56223bc54ad5f081aee49f69ebea0f50712fbb731c72516aa2c2fd672"
+      },
+      {
+        "path": "libs/contracts/dist/report-artifact-access.js",
+        "sha256": "595d5ceff8fa2520d70d737d58f773cc08c926fbb19fe4dac42b60e88a7e0e89"
+      },
+      {
+        "path": "libs/contracts/dist/report-owner-summary.js",
+        "sha256": "223eb63d5e4c5d123633e3dc886b9121f103ec47617216c948b0d788304967a0"
+      },
+      {
+        "path": "libs/contracts/dist/rpc-envelope.js",
+        "sha256": "76420339926c0b65ccb1eba8864478c0f0b4ee1fc7fa93bcb6970bdd40ec9ffe"
+      },
+      {
+        "path": "libs/contracts/dist/tenancy-commands.js",
+        "sha256": "7d4d554ba4f745a03c3230f869572630e052a366a52e7447fd006fb87d225568"
+      },
+      {
+        "path": "libs/contracts/dist/tenant-context.js",
+        "sha256": "2b12f07dd0debed9718cc218e7df4f16cb3668e60b361908ef78a1a79f78645c"
+      },
+      {
+        "path": "services/policy-audit/src/policy-audit-runtime.service.ts",
+        "sha256": "c88aaa9e23b2c5f374060e5a460dfe3548f013138b99948ebbd1d485890329ae"
+      }
+    ],
+    "physicalFilename": "E:\\vw\\veyviz-mobile-app-v2\\services\\policy-audit\\dist\\policy-audit-runtime.service.js",
+    "imageFilename": "C:\\secure\\acceptance-policy-audit-ce675-compiled-20261007\\policy-audit-runtime.service.js",
+    "executedSHA256": "1111d3dd5ab2070c5525d982e3e75b8465be58da595ff688c805e6b2526c8d63",
+    "physicalSHA256": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93",
+    "packetSHA256": "9a700286c60f036241692071844eed78ce61525ca7a46599c7ffba7aa7179d5f",
+    "dependencyResolutionUsesOriginalDirname": true,
+    "runtimeAdmitted": false,
+    "primaryWrites": 0,
+    "executedFromModuleCache": true,
+    "actualOwnerConstructorMatched": true
+  },
+  "credentialSource": "existing-operator-env",
+  "rpcAttempts": 1,
+  "stage": "native-audit-chain-verify",
+  "originalDatabaseList": [
+    "f06_12c93b3f3c954c0193e153972984028d",
+    "f06_26636a7730304a97b88fd22ae5737205",
+    "f06_3df82e70050240b4b396d48964890c70",
+    "f06_495450a97c0a406fb79a3c1f2a02449b",
+    "f06_6aa9a8b819ea4f908f453728d53dfd6f",
+    "f06_8610ba8a47dc4f05815a9906197a3f65",
+    "f06_8c48a3cf00304527bef0b5b498418a90",
+    "f06_aa0c270bd8da4e6a8cd136e5ee76a7c9",
+    "f06_b4aec29522c24bce96ebffd058d997cb",
+    "f06_c39b8d947ade47caa08453869afc6319",
+    "f06_c4535ff0ba9a4807b9a278aefe853521",
+    "postgres",
+    "template0",
+    "template1",
+    "wake_0eea4b8deb0c475583ea225788643d9b",
+    "wake_18107ead45894b4fb17a65b974f8a871",
+    "wake_2ac9ee27f0e9449ba1aa5f6e541db880",
+    "wake_30a1dc93637841c08d60bf865af6412a",
+    "wake_4f1edb0b98bc4df495dfb816a0ad454c",
+    "wake_59d6eb9823834147b6ce955caa1ebbec",
+    "wake_73c8ae17637644759868608a3b2b1324",
+    "wake_96b2c4c276364481a2824c28a29fc08f",
+    "wake_a11ad3a1366d4f85b99cd7993044f556",
+    "wake_b5d5a300e45444bd8b075106765f67e0",
+    "wake_bf46a98d871b4953adf8bc6d7ff794bc",
+    "wake_c5a14c4a1ded4c99baae87bc22f82c73",
+    "wake_cb9d278677104ad1915ee9cb6ba76833",
+    "wake_ea8b3790d21e4d81bdc4ce480345290c",
+    "wake_eefe29d0d7a549658cc867323a7cd5b2",
+    "wake_fa9c9cc65da24792856cf94fd9b82b2c",
+    "workflow_ai10_audit_20261005",
+    "workflow_ai10_denial_20261005",
+    "workflow_ai_sync_0058d53b55224e2c973eb05dd83725ee",
+    "workflow_ai_sync_146a89a79479422882fed271daa1fdc2",
+    "workflow_ai_sync_1c1a3e97755a40abbfd3abfe0bf7ebbf",
+    "workflow_ai_sync_6ca788fa6d084e8f8fdb1a874c3d16b8",
+    "workflow_ai_sync_bb3b0f20ec624b08b45566ca7ebdd2c9",
+    "workflow_ai_sync_d5b545c968334a9198659ac8da651a72",
+    "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+    "workflow_ai_sync_f20e029beed3418da7a3b14fef1e3678",
+    "workflow_analytics_26ad8a1446c443b1aafeb17999870e63",
+    "workflow_d21_2132a3c96ab149dd9f2f2e59201ab879_human_audit",
+    "workflow_d21_5822063f529847a3bd7449d84f2990b0_human_audit",
+    "workflow_d21_906eca33d1df4210a8cb417ce8c20108_human_audit",
+    "workflow_d21_ac4bfdf8b41a4011ae66aa7f335c0f50_human_audit",
+    "workflow_d21_e750fb988eda4f278b76d52acb5bb14b_human_audit",
+    "workflow_da06_e99f7100bec1477397bbd3a0ff4eb67e_audit",
+    "workflow_forensics_02090ca2dbe249219c5bd218ac7e8332",
+    "workflow_forensics_03478c2663424041969c54a804fd42ac",
+    "workflow_forensics_08014448f6bb4fc9b274dd1c1442f3a2",
+    "workflow_forensics_0f818f79acc244de8c6080d2eb8d7eb0",
+    "workflow_forensics_153cae4b1d024023bb57ae8df2710d66",
+    "workflow_forensics_1f9e09ac397247b69b32204b983fd4b6",
+    "workflow_forensics_296daca90d2e41d59d8444d004a38e74",
+    "workflow_forensics_30976fb7e10b4f55b66db1b752ac4e1f",
+    "workflow_forensics_333319d4c8274ca98f22098227f9b841",
+    "workflow_forensics_3650374b45de4eadaa56a7491cac1381",
+    "workflow_forensics_397cdb8677974f1d8a1d855ba9b22947",
+    "workflow_forensics_3cf12d6fe4fc49a987eb19bbecd304e3",
+    "workflow_forensics_482445dc963d415c8fa0818ee56c1137",
+    "workflow_forensics_501fb872a2774547949526228c0accbc",
+    "workflow_forensics_60fc2498a0484d85866f492e7ac34382",
+    "workflow_forensics_65b0727698b74a81adfdec0ce1b34863",
+    "workflow_forensics_6c40a77e532d47af98753a379d100b5d",
+    "workflow_forensics_6e2826e6e146446188e2b38eaf6b8749",
+    "workflow_forensics_6e55d45faa734b9994107f13c7752cea",
+    "workflow_forensics_6e69d4904bed4fada1b2a15207a60d32",
+    "workflow_forensics_73fe3a6df73d44b38084025f82827fee",
+    "workflow_forensics_7637a59b6b9940669cb9a9cb7e6f869e",
+    "workflow_forensics_7ee2370df3b64d39b8b8f2705d8939da",
+    "workflow_forensics_7ee9b082782e41f9b4399764222eedb2",
+    "workflow_forensics_8c8421011a054919b9024e65f521d1c8",
+    "workflow_forensics_922ab6b394d34d76b29114007305e654",
+    "workflow_forensics_95b9a7dde6454e849ca6d23d9699bbdc",
+    "workflow_forensics_9ad5b2631277492083aab146a0dee831",
+    "workflow_forensics_a4e6f28514ab4eb88e70e3ff504d995b",
+    "workflow_forensics_a75810c6e6bd426d955a42b6c1098a5b",
+    "workflow_forensics_aaf332606b7344dab019326a3a6ebc7b",
+    "workflow_forensics_b4fc5f6caaf24b6899c6c076db414c91",
+    "workflow_forensics_b6d6c79741f54b059c14ccaf385a4711",
+    "workflow_forensics_ba3a7d561c25401cb6e6bfcfc6d6f2c1",
+    "workflow_forensics_be0f459fa6674fb58c8c6e55658cbf7e",
+    "workflow_forensics_c176f52426e9479c8bcee81fe8a76f3f",
+    "workflow_forensics_c24a4bd7655b4c559f15a632d6cd80bc",
+    "workflow_forensics_c59a855095d5467aaefecb504fe61491",
+    "workflow_forensics_c8dc878af562437e984d873e1abc169e",
+    "workflow_forensics_c92079b605444fbf9eefb28706fbb963",
+    "workflow_forensics_claim_0d442b80089d499498678e0ce9c6781f",
+    "workflow_forensics_claim_5847e53506234e1b8f4b210e48378b9c",
+    "workflow_forensics_claim_ee067ff2cafa44809f2d53082bd5e973",
+    "workflow_forensics_correlation_85b2d481bf7347849b5161f0c8b36c2c",
+    "workflow_forensics_correlation_f6f1a9709a5143dba52693862b5b1d92",
+    "workflow_forensics_d0bdabaecb0b4e13a040e0e5e7d4fb4f",
+    "workflow_forensics_d27367abc0c74e61b7bb772e65b4f4b9",
+    "workflow_forensics_d5ba6ad47f1246d28e2dab71b458c3f9",
+    "workflow_forensics_e6ac440e9dfa411eb1bed94afdf3a1c1",
+    "workflow_forensics_ea29320488de4e76a75e13e60b39c375",
+    "workflow_forensics_ec74d6a250f0401aa8f4485bdb4e2b87",
+    "workflow_forensics_f80544754abf481fab14063408ff5aae",
+    "workflow_forensics_root",
+    "workflow_identity_02090ca2dbe249219c5bd218ac7e8332",
+    "workflow_identity_03478c2663424041969c54a804fd42ac",
+    "workflow_identity_08014448f6bb4fc9b274dd1c1442f3a2",
+    "workflow_identity_0f818f79acc244de8c6080d2eb8d7eb0",
+    "workflow_identity_153cae4b1d024023bb57ae8df2710d66",
+    "workflow_identity_1f9e09ac397247b69b32204b983fd4b6",
+    "workflow_identity_296daca90d2e41d59d8444d004a38e74",
+    "workflow_identity_30976fb7e10b4f55b66db1b752ac4e1f",
+    "workflow_identity_333319d4c8274ca98f22098227f9b841",
+    "workflow_identity_3650374b45de4eadaa56a7491cac1381",
+    "workflow_identity_397cdb8677974f1d8a1d855ba9b22947",
+    "workflow_identity_3cf12d6fe4fc49a987eb19bbecd304e3",
+    "workflow_identity_482445dc963d415c8fa0818ee56c1137",
+    "workflow_identity_501fb872a2774547949526228c0accbc",
+    "workflow_identity_60fc2498a0484d85866f492e7ac34382",
+    "workflow_identity_65b0727698b74a81adfdec0ce1b34863",
+    "workflow_identity_6c40a77e532d47af98753a379d100b5d",
+    "workflow_identity_6e2826e6e146446188e2b38eaf6b8749",
+    "workflow_identity_6e55d45faa734b9994107f13c7752cea",
+    "workflow_identity_6e69d4904bed4fada1b2a15207a60d32",
+    "workflow_identity_73fe3a6df73d44b38084025f82827fee",
+    "workflow_identity_7637a59b6b9940669cb9a9cb7e6f869e",
+    "workflow_identity_7ee2370df3b64d39b8b8f2705d8939da",
+    "workflow_identity_7ee9b082782e41f9b4399764222eedb2",
+    "workflow_identity_8c8421011a054919b9024e65f521d1c8",
+    "workflow_identity_922ab6b394d34d76b29114007305e654",
+    "workflow_identity_95b9a7dde6454e849ca6d23d9699bbdc",
+    "workflow_identity_9ad5b2631277492083aab146a0dee831",
+    "workflow_identity_a4e6f28514ab4eb88e70e3ff504d995b",
+    "workflow_identity_a75810c6e6bd426d955a42b6c1098a5b",
+    "workflow_identity_aaf332606b7344dab019326a3a6ebc7b",
+    "workflow_identity_b4fc5f6caaf24b6899c6c076db414c91",
+    "workflow_identity_b6d6c79741f54b059c14ccaf385a4711",
+    "workflow_identity_ba3a7d561c25401cb6e6bfcfc6d6f2c1",
+    "workflow_identity_be0f459fa6674fb58c8c6e55658cbf7e",
+    "workflow_identity_c176f52426e9479c8bcee81fe8a76f3f",
+    "workflow_identity_c24a4bd7655b4c559f15a632d6cd80bc",
+    "workflow_identity_c59a855095d5467aaefecb504fe61491",
+    "workflow_identity_c8dc878af562437e984d873e1abc169e",
+    "workflow_identity_c92079b605444fbf9eefb28706fbb963",
+    "workflow_identity_d0bdabaecb0b4e13a040e0e5e7d4fb4f",
+    "workflow_identity_d27367abc0c74e61b7bb772e65b4f4b9",
+    "workflow_identity_d5ba6ad47f1246d28e2dab71b458c3f9",
+    "workflow_identity_e6ac440e9dfa411eb1bed94afdf3a1c1",
+    "workflow_identity_ea29320488de4e76a75e13e60b39c375",
+    "workflow_identity_ec74d6a250f0401aa8f4485bdb4e2b87",
+    "workflow_identity_f80544754abf481fab14063408ff5aae",
+    "workflow_mr07_identity_06a2f1bd58224c38b615f97f7474a54f",
+    "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3_human_aud",
+    "workflow_w06_audit_26ad8a1446c443b1aafeb17999870e63"
+  ],
+  "originalAuditBefore": {
+    "database": "workflow_d21_5822063f529847a3bd7449d84f2990b0_human_audit",
+    "count": "2",
+    "digest": "4b10a3c31aa509e165defea8169460c0"
+  },
+  "originalAuditBoundaryCounts": [
+    {
+      "action": "camera.ai_rule_intents.update",
+      "count": "1"
+    },
+    {
+      "action": "camera.lnpr.update",
+      "count": "1"
+    }
+  ],
+  "ownedDatabase": "workflow_img06policy_f9784ab7cacf46dabd001e820d5bbd70",
+  "actualRegisteredPatterns": [
+    "{\"cmd\":\"policy-audit.record\"}",
+    "{\"cmd\":\"iam.audit.record\"}",
+    "{\"cmd\":\"policy-audit.list\"}",
+    "{\"cmd\":\"iam.audit.list\"}",
+    "{\"cmd\":\"policy-audit.list-by-action\"}",
+    "{\"cmd\":\"policy-audit.list-by-actions\"}",
+    "{\"cmd\":\"policy-audit.verify-chain\"}"
+  ],
+  "recordHandlerRegistered": true,
+  "auditOwnerPoolPresent": true,
+  "nativeTCPPort": 52589,
+  "nativeCaller": {
+    "cameraConstructor": "CamerasService",
+    "auditConstructor": "PolicyAuditService",
+    "selectedConstructorSlot": 3,
+    "unselectedDependencies": [
+      "cameraModel",
+      "aiRegistry",
+      "runtimeConfigRefresh",
+      "topologySyncOutbox"
+    ],
+    "cameraUpsertClaimed": false,
+    "payloadProducer": "native CamerasService.recordCapabilityAudit + recordAiRuleIntentAudit",
+    "sourceActorMatchesScopeProvisioning": true
+  },
+  "nativeOwnerEntered": true,
+  "auditRows": {
+    "count": 2,
+    "actions": [
+      "camera.lnpr.update",
+      "camera.ai_rule_intents.update"
+    ],
+    "exactCallerContractVerified": true
+  },
+  "error": {
+    "stage": "native-audit-chain-verify",
+    "type": "object",
+    "name": "AssertionError",
+    "message": "[unrecognized-message-redacted]",
+    "safeSHA256": "002b0cf016372fd6a9c8601eb4f4872eb36867993caf0c248124c1b1ce807b6c"
+  },
+  "nativeOperationsSettled": true,
+  "physicalClose": {
+    "serverStopped": true,
+    "ownerPoolClosed": true,
+    "ownedReaderClosed": true,
+    "clientClosed": true
+  },
+  "ownedDatabaseRemoved": true,
+  "originalAuditUnchanged": true,
+  "originalDatabaseListUnchanged": true
+}

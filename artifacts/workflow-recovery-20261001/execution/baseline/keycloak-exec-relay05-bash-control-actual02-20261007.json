@@ -1,0 +1,34 @@
+{
+  "kind": "exact-relay05-real-MSYS2-Bash-control",
+  "passed": false,
+  "linuxRuntimeQualified": false,
+  "substitutedNodeCopier": false,
+  "keycloakStarts": 0,
+  "containerMutations": 0,
+  "dockerCalls": 0,
+  "cases": [],
+  "runtime": [
+    "5.2.37(1)-release",
+    "MINGW64_NT-10.0-26200",
+    "timeout (GNU coreutils) 8.32"
+  ],
+  "exactScriptSha256": "e98ed59f100b1ae295424bfd727f3f13f4ad952bc4c0c8e192b4a9296466a6e8",
+  "error": {
+    "name": "AssertionError",
+    "message": "both actual Bash wait results required"
+  },
+  "lastCaseObservation": {
+    "timeoutCase": true,
+    "requestBytes": 9,
+    "requestSha256": "ae6f30800dc90ed423185c4a2f80a7e3ac1748686f328f67ced1c3ba4d34fe67",
+    "responseBytes": 0,
+    "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "parentExitCode": 124,
+    "parentExited": true,
+    "parentClosed": true,
+    "elapsedMs": 9116,
+    "stderr": ""
+  },
+  "listenerClosed": true,
+  "remainingControlChildren": 0
+}

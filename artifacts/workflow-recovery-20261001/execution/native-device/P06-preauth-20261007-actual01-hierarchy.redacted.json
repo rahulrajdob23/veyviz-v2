@@ -1,0 +1,20 @@
+{
+  "deviceViewport": "720x1600 physical pixels; app content bounds [0,58][720,1514]",
+  "screen": "pre-auth password-entry state; account identifier redacted",
+  "treeOrder": [
+    {"role":"button","label":"Back","bounds":"[30,88][690,171]"},
+    {"role":"text","label":"Gated Community","bounds":"[30,306][690,353]"},
+    {"role":"text","label":"[account identifier redacted]","bounds":"[30,383][690,426]"},
+    {"role":"text","label":"Enter your password","bounds":"[30,456][690,513]"},
+    {"role":"text","label":"Password","bounds":"[30,543][690,580]"},
+    {"role":"edit field","label":"Password. That password did not match.","focusedAfterTap":true,"bounds":"[54,590][628,681]"},
+    {"role":"button","label":"Hide password","bounds":"[628,617][666,654]"},
+    {"role":"text","label":"That password did not match.","bounds":"[30,690][690,727]"},
+    {"role":"button","label":"Sign in","enabled":false,"bounds":"[30,756][690,846]"},
+    {"role":"button","label":"Switch account","enabled":true,"bounds":"[30,876][690,966]"},
+    {"role":"text","label":"Your password is sent securely and is never stored on this device.","bounds":"[30,996][690,1027]"}
+  ],
+  "keyboard": {"window":"InputMethod","shown":true,"fieldFocused":true,"oneBackKeyEventSentAfterCapture":true,"stillShownAfterBack":true},
+  "scrollContainer": {"bounds":"[0,58][720,1514]","scrollable":true},
+  "redaction": "Account identifier withheld. No screenshot retained."
+}

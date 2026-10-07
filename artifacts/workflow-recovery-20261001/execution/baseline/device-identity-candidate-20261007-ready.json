@@ -1,0 +1,73 @@
+{
+  "kind": "device-identity-candidate-source-preparation",
+  "request": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\device-identity-candidate-20261007-request.json",
+    "sha256": "d4c33452cfd43fb096f90d4d09fbcc40730c2cbb814d1b77aca8618eaf2d4dbb"
+  },
+  "adapter": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\device-identity-candidate-20261007-extract.ps1",
+    "sha256": "d8829c17d4c34b20134c9d23de87d095258c7751726adf90a3e4909949b6b509"
+  },
+  "existingGuardControl": {
+    "source": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\device-identity-candidate-20261007-check.ps1",
+      "sha256": "c90ff130ec172c58e52b112318f2df2c2cdd9671b3763787a6ebbda45cb9618c"
+    },
+    "passed": true,
+    "guardRefusals": 11,
+    "rawDeltaKindsPassed": true,
+    "DockerCalls": 0
+  },
+  "purePreparation": {
+    "passed": true,
+    "physicalFiles": 281,
+    "DockerCalls": 0,
+    "containerStarts": 0
+  },
+  "executeWithoutRootLeaseRefusedBeforeDocker": true,
+  "exactNativeContext": "desktop-linux",
+  "imageCache": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\device-identity-candidate-20261007-local-inspect.json",
+    "sha256": "d429f1452e1e1ed4f63e67b3124b2d4786c935840a5d85c4be47e5c3e513939a"
+  },
+  "candidateRawClassComparisonPending": true,
+  "classPhysicalPins": [
+    {
+      "classpath": "domain/ai-worker.controller.js",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\ai-worker.controller.js",
+      "sha256": "eb2b75a8e8d3a239bdb1579d584d42d5141263e70fde1a25a03b8d430f164d72"
+    },
+    {
+      "classpath": "domain/ai-worker-authority.service.js",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\ai-worker-authority.service.js",
+      "sha256": "22b4f9d461b6552f56a85d9a7f553a5b9b655dc007a398718cd5c52ad11837e4"
+    },
+    {
+      "classpath": "domain/topology-identity-dependencies.client.js",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity\\dist\\domain\\topology-identity-dependencies.client.js",
+      "sha256": "552fe5d23ac7d16c161c1aafa8263d5702b680718e5687a1b90b9c6d6adc9653"
+    }
+  ],
+  "sourceGraphPins": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image07-machine.cjs",
+      "sha256": "b80144d7e74b20f5a7aef5b9715fe4409ed899e48faad9a59c102a47ac96b7ac"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image07-check.cjs",
+      "sha256": "459c9ca9099e5ce0d5b316af21db931b5451f271ba1bf5031cd06a482754073c"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image07-graph.cjs",
+      "sha256": "3baf9e8ed62e00c8fee0fb4594dc085e8b311e7293295cb245bda12372779e02"
+    }
+  ],
+  "sharedGap": "DeviceIdentity package/Dockerfile contains Contracts only; native SBOM has zero @veyviz/shared components. Stopped cp probes must confirm Shared presence/absence; no invented image Shared bytes.",
+  "actualRemaining": "Root exact candidate pull and trusted byte-extraction lease, then raw complete JS/package deltas including all three native AI classpaths, before alias binding and actual candidate-executed PostgreSQL/Topology snapshot component qualification.",
+  "actualExecutedHashes": [],
+  "wholeImageThirdPartyBytesQualified": false,
+  "paidJobs": 0,
+  "pulls": 0,
+  "containersCreated": 0,
+  "owners": 0
+}

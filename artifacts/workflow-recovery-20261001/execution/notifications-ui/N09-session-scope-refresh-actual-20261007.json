@@ -1,0 +1,32 @@
+{
+  "kind": "N09-genuine-checkpoint-readonly-scope-refresh",
+  "at": "2026-10-07T01:03:40.218Z",
+  "tenantId": "gated-community",
+  "checkpointSHA": "3ca30bb891be023793b0dd813417d3ed100001c55328436ce49b091732ed7cb4",
+  "completed": false,
+  "loginAttempts": 0,
+  "policyWrites": 0,
+  "providerRequests": 0,
+  "providerSends": 0,
+  "reads": [
+    {
+      "path": "/api/auth/session",
+      "status": 200,
+      "bytes": 1722,
+      "sha256": "35689e1c88751fc58154be3a5c37280b8be8f80a0c845b9ef62816866b7216bf"
+    },
+    {
+      "path": "/web-api/iam/me",
+      "status": 401,
+      "bytes": 24,
+      "sha256": "3be5b8e53fdc8b0a2996590589456db33504977f3d1ce9bb75016c8a707e1a71"
+    }
+  ],
+  "familyAccepted": false,
+  "failure": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "lastRead": "/web-api/iam/me"
+  },
+  "contextClosed": true
+}

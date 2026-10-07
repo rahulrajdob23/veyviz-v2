@@ -1,0 +1,48 @@
+{
+  "task": "P06 pre-auth native accessibility and compact-layout check",
+  "observedAtUtc": "2026-10-07T01:09:15Z",
+  "device": {
+    "serial": "RZ8RB02EZ6B",
+    "model": "SM-E225F",
+    "androidRelease": "13",
+    "apiLevel": 33,
+    "securityPatch": "2025-05-01",
+    "resolution": "720x1600",
+    "densityDpi": 300
+  },
+  "installedApp": {
+    "package": "ai.veyviz.mobile.v1",
+    "activity": "ai.veyviz.mobile.v1.MainActivity",
+    "versionName": "0.1.0",
+    "versionCode": 1,
+    "targetSdk": 36,
+    "apkSha256": "fd0091962316e3c56ff4a17010d2d9d4aa5dff571cc28b3c2900a79525a9aeed",
+    "workspaceHead": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+    "installedApkSourceBinding": "unavailable"
+  },
+  "runtime": {
+    "role": "pre-authentication",
+    "existingMetroPort": 8081,
+    "metroStartedOrChanged": false,
+    "credentialsEntered": false,
+    "authSubmitTriggered": false,
+    "protectedDataAccessed": false
+  },
+  "observations": {
+    "initialRoute": "existing sign-in password-entry state with a pre-populated account identifier redacted from evidence",
+    "labelTree": "Back, Gated Community, account identifier, Enter your password, Password field, Sign in, Switch account; account identifier withheld",
+    "fieldAccessibility": "password field focused after tap; content description was Password. That password did not match.",
+    "existingError": "That password did not match. was already present when the app opened; no new attempt caused it.",
+    "blankInputRecovery": "Sign in button was disabled while password field was empty; no submit action was needed or sent.",
+    "keyboard": "password field focus opened the Android InputMethod window; system reported mInputShown=true and mIsInputViewShown=true. One system Back key event was sent after observation; IME still reported shown, so no retry loop was run.",
+    "compactLayout": "at 720x1600, form controls were within horizontal bounds; scroll container covered the content viewport. No offscreen control was observed in the accessibility hierarchy while the keyboard was shown.",
+    "screenReaderAnnouncement": "not verified; TalkBack or other global accessibility settings were not changed.",
+    "errorLiveAnnouncement": "not verified; accessibility hierarchy exposed the error in the field description and as visible text, but no live-region announcement proof was available.",
+    "visualCapture": "omitted because the screen displayed a pre-populated account identifier. Redacted hierarchy summary retained instead."
+  },
+  "limits": [
+    "One physical Android device and one existing pre-auth sign-in state only.",
+    "No credential authentication, provider, protected-data, browser, build, emulator, or local-graph test was run.",
+    "The app returned to an existing sign-in error state; the origin of that prior state was not re-tested."
+  ]
+}

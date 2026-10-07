@@ -1,0 +1,63 @@
+{
+  "kind": "image06-source-only-failure-diagnostic",
+  "actualState": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-run01.state.json",
+    "sha256": "6b4852e43e8ed0af36db1de2f56b6d4ad09c6b304ad2abd740afca0c21b19d24",
+    "stage": "fresh-C35-native-owner-composition",
+    "originalError": {
+      "message": "undefined",
+      "sourceFrames": []
+    },
+    "iamPresent": true,
+    "d21FixtureAbsent": true,
+    "inversesPassed": 30,
+    "resourcesClosed": true,
+    "authFlows": 0
+  },
+  "causeKnown": false,
+  "excludedHypothesis": "Topology audit client does not capture placeholder port in constructor; it lazily reads real audit port after IAM preparation.",
+  "supportedHypothesis": {
+    "name": "raw string RPC rejection such as Nest NO_MESSAGE_HANDLER",
+    "certainty": "unproven",
+    "evidence": [
+      "Nest server-tcp sends missing handler err as raw string; client-proxy.serializeError returns it unchanged.",
+      "Original main serializer reads error.name/message/stack; strings have none and become undefined/empty.",
+      "Default unknown RPC server failure normally includes message Internal server error, which would not be lost this way."
+    ]
+  },
+  "scopeRejectionSites": [
+    "initial camera count/assertion",
+    "SitesService.upsert validation and transactional site/outbox write",
+    "AgentsService.create uniqueness lookup and native write",
+    "CamerasService.upsert initial lookup and transactional camera/outbox write",
+    "capability audit RPC before AI registry (lnprEnabled true forces audit)",
+    "flow/AI-intent audit only if those fields requested",
+    "runtime refresh identity snapshot, native snapshot publication and refresh state write",
+    "final native camera lookup and site/agent/lnpr assertions"
+  ],
+  "swallowedNonTerminal": "AiCameraRegistryService.upsert is caught by CamerasService; recorded rejection alone does not prove terminal failure.",
+  "successorFiles": {
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image06-failure-20261007-diagnostic.cjs": "a75c149c81550cdcaa4ed54288a1fe2eababe2866f568034f3d2083089d75f9e",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image06-failure-20261007-main.cjs": "d8aa6ce5830be3d5295488fa201de06508527762a46aeef7c7ed18ec906a2468",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image06-failure-20261007-graph.cjs": "eeb5f32c912423d24d5927c4cb9240c8718bc41e5ec67a656571f1956a2fdf05"
+  },
+  "delta": "graph calls diagnostic scope attachment after IAM; main calls new graph and uses safeError in terminal catch; other bytes copied unchanged except source-only comment",
+  "diagnosticLimits": "approved message allowlist, explicit error type/code, safe representation SHA only; no payloads/raw unrecognized strings/error-object dump; nested first rejection is observational, terminal main error remains authoritative",
+  "checks": {
+    "nodeSyntaxMain": true,
+    "nodeSyntaxGraph": true,
+    "safeErrorAndNestedRethrowRestoration": true,
+    "mockedCheckIsRuntimeProof": false
+  },
+  "jev": {
+    "model": "typesafe/jev-1.13-20260917",
+    "callId": "gen-dec-1791335721-FOu95sMx3vyY5u0TELBq",
+    "selection": "boundary_diagnostic",
+    "probability": 0.99,
+    "provesCause": false
+  },
+  "sourceOnly": true,
+  "runtimeLaunched": false,
+  "admission": "UNADMITTED - root must review/rebind/re-pin successor source before any existing-resource-gated execution",
+  "familyAccepted": false
+}

@@ -1,0 +1,90 @@
+{
+  "kind": "C06-C07-C05-C08-image07-native-identity-snapshot-composition",
+  "attempt": "07",
+  "runtimePrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image07-run01",
+  "originalImage06": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-packet.json",
+    "sha256": "1eaae107c2cdef9f13a536ea170e96b21f42de5f70579ce3083ffadfe64a7b5c"
+  },
+  "files": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image07-prepare.cjs",
+      "sha256": "3309117b877171c5f17766dc282c24d7f4a3ca7e2ed5c7c98fb6e52a7038744b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image07-check.cjs",
+      "sha256": "459c9ca9099e5ce0d5b316af21db931b5451f271ba1bf5031cd06a482754073c"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image07-machine.cjs",
+      "sha256": "b80144d7e74b20f5a7aef5b9715fe4409ed899e48faad9a59c102a47ac96b7ac"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image07-topology.cjs",
+      "sha256": "049e0c79d731deb427260532201c2241b4099dae715ad194c53e087f41ad4ee4"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image07-graph.cjs",
+      "sha256": "3baf9e8ed62e00c8fee0fb4594dc085e8b311e7293295cb245bda12372779e02"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image07-bootstrap.cjs",
+      "sha256": "c424f59c166590c63f02706317fb90b4eaf5a542a5093d0ebd6c009bec8a05ac"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image07-main.cjs",
+      "sha256": "6748af559170945d79e0ba9f486fda7dddff2cb7d9e8cb19afb907b7ba346518"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image07-cold.cjs",
+      "sha256": "215a5ae12f567beef053b26c0861ce3965a1002ed60ea4940d98a69834bd2bd8"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image07-wrapper.cjs",
+      "sha256": "f620dec6f85c34b80ea9ea56800775a782fee1bb79c0e5da0cf41e2ab5bb9f8c"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image07-monitor.ps1",
+      "sha256": "bb0a5ff2b709ea01e1b45f788216364d25549d79713187cd40234a9f16f31e2c"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image07-launcher.ps1",
+      "sha256": "48ed2e2f6d4244937b05d79d76aaa69bf93db39ff1bcff766075ae366b6ee836"
+    }
+  ],
+  "dependencies": [
+    {
+      "path": "services/device-identity/src/domain/ai-worker.controller.ts",
+      "sha256": "a284f8e645bc29993ca15a2cb4b6187d61ae360b166d2d2c10e3ad89f7a93937"
+    },
+    {
+      "path": "services/device-identity/dist/domain/ai-worker.controller.js",
+      "sha256": "eb2b75a8e8d3a239bdb1579d584d42d5141263e70fde1a25a03b8d430f164d72"
+    },
+    {
+      "path": "services/device-identity/src/domain/ai-worker-authority.service.ts",
+      "sha256": "aa6589cf8bd35a340e401d163ee819c0e40475e1c16a27041f2654904a5671b9"
+    },
+    {
+      "path": "services/device-identity/dist/domain/ai-worker-authority.service.js",
+      "sha256": "22b4f9d461b6552f56a85d9a7f553a5b9b655dc007a398718cd5c52ad11837e4"
+    },
+    {
+      "path": "services/device-identity/src/domain/topology-identity-dependencies.client.ts",
+      "sha256": "6cd0f2d26ff32d12653aad4e2179a44ec7b12ec890b0d26de909dc924372abf5"
+    },
+    {
+      "path": "services/device-identity/dist/domain/topology-identity-dependencies.client.js",
+      "sha256": "552fe5d23ac7d16c161c1aafa8263d5702b680718e5687a1b90b9c6d6adc9653"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image06-failure-20261007-diagnostic.cjs",
+      "sha256": "a75c149c81550cdcaa4ed54288a1fe2eababe2866f568034f3d2083089d75f9e"
+    }
+  ],
+  "rootReviewed": false,
+  "runtimeLaunchReady": false,
+  "runtimeExecuted": false,
+  "familyAccepted": false,
+  "optionalC08RequiresSeparateRootReviewedExactScopeDescriptor": true
+}

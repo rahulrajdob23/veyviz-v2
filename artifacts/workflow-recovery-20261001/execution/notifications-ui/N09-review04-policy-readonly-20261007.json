@@ -1,0 +1,32 @@
+{
+  "kind": "N09-review04-fresh-checkpoint-effective-policy-read",
+  "sourceOnly": true,
+  "checkpoint": {
+    "sha256": "5957dacafab9d9ca984d61468a98469c00863449afbfdc827e37e479929c7716",
+    "capturedAt": "2026-10-07T01:32:08.866Z",
+    "ageMs": 1500057,
+    "maxAgeMs": 1800000,
+    "actor": {
+      "callbackObserved": true,
+      "canonicalSubjectMatchedIAM": true,
+      "idTokenEmailMatchedIAM": true,
+      "tenantMatched": true,
+      "webAudienceMatched": true
+    }
+  },
+  "request": {
+    "path": "/web-api/alert-types",
+    "status": 200,
+    "providerRequests": 0,
+    "policyWrites": 0,
+    "identityChanges": 0,
+    "loginAttempts": 0
+  },
+  "disposition": "read-only-policy-retrieved",
+  "selectedPolicyCount": 21,
+  "eventTypeMatches": [],
+  "exactPolicyAvailable": false,
+  "sendReady": false,
+  "sendAuthorized": false,
+  "note": "No policy or recipient values are changed or emitted; schedule semantics, provider template/header/media, runtime version, retry disposition and human approval remain pending."
+}

@@ -1,0 +1,11 @@
+{
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:6e242bedcbeb71b6bb16aec3c9de691eefc8f54408a36581503fbbce52116383",
+  "dockerContext": "desktop-linux",
+  "command": "docker image inspect exact digest",
+  "exitCode": 1,
+  "cached": false,
+  "nativeError": "No such image",
+  "readOnly": true,
+  "pulls": 0,
+  "containersCreated": 0
+}

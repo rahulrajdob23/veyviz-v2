@@ -1,0 +1,63 @@
+{
+  "kind": "relay05-dedicated-stdin-source-and-real-Bash-control",
+  "leaf": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay05-leaf-20261007.cjs",
+    "sha256": "fc0e74e04e16f8a023ee8c0ae02fbfec8641a1dd1fbb71cdd37432eaa7121e80"
+  },
+  "publicSource": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay05-public-20261007.cjs",
+    "sha256": "cc0186b5c70014e90660a469538b973c4244761db3ed70c58c655cb203337ffb"
+  },
+  "control": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay05-bash-control-20261007.cjs",
+    "sha256": "57a13b63e376e22a56978687c3cfcf75b09d6cf771f656ab2d033f2e6e1cc751"
+  },
+  "diagnosticControl": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay05-bash-control02-20261007.cjs",
+    "sha256": "c52eef680099b114a1800662e16e785dcdfe875938882f6b1dbdc4a739eb7684"
+  },
+  "actualControl": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay05-bash-control-actual-20261007.json",
+    "sha256": "becab4c8a9a471dc505b0418eacf94f59ed91ffe28fee44c017e2899811a87a6"
+  },
+  "actualTimeoutDiagnostic": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay05-bash-control-actual02-20261007.json",
+    "sha256": "38d2abde3975c6b97e23453ac04a9705a30ac0c6b5e39060a87dbce6887a45ef"
+  },
+  "runtime": "Git/MSYS2 Bash5.2.37, GNU timeout8.32; available WSL docker-desktop Linux has no Bash",
+  "linuxRuntimeQualified": false,
+  "sourceCorrection": "Duplicate incoming stdin with exec4<&0 before either copier; writer cat<&4>&3; cleanup closes FD4 and records both Bash wait exit statuses",
+  "normalBinaryControlPassed": true,
+  "timeoutCopierJoinControlPassed": false,
+  "timeoutRequestArrivalAndParent124Proven": true,
+  "actualControlPassed": false,
+  "publicExecutionHeld": true,
+  "remainingQualification": "Exact Bash timeout copier joins in an existing qualified Linux runtime; MSYS2 timeout exited124 with empty stderr, so both wait metrics remain unproved",
+  "oldRelay04Frozen": {
+    "leaf": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay04-leaf-20261007.cjs",
+      "sha256": "43b2a7596aa971aa0bca0d2da9c408c839c12a84a5ef1c0b6221b402f18e5f37"
+    },
+    "public": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay04-public-20261007.cjs",
+      "sha256": "97c62627d3c0dabcb303d35314b9a964639abd550fa44645eb56dcaa9847c26c"
+    }
+  },
+  "preservedPublicGates": {
+    "rootOnly": true,
+    "startupHostMiB": 1728,
+    "hostFloorMiB": 512,
+    "vmFallbackMiB": 1536,
+    "transportBudgetMs": 90000,
+    "hostProbeTimeoutMs": 8000,
+    "exactIssuerRequired": true,
+    "exactOwnerPins": true
+  },
+  "effects": {
+    "keycloakStarts": 0,
+    "dockerCalls": 0,
+    "containerMutations": 0,
+    "networkConfigurationChanges": 0,
+    "productAcceptance": false
+  }
+}

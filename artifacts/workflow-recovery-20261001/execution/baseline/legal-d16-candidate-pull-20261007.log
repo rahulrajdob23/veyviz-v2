@@ -1,0 +1,13 @@
+asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea: Pulling from veyviz-staging/veyviz/legal-service
+f96f5441935a: Pulling fs layer
+ab140c684bf5: Pulling fs layer
+58786afd265b: Pulling fs layer
+ab140c684bf5: Download complete
+58786afd265b: Download complete
+f96f5441935a: Download complete
+f96f5441935a: Pull complete
+ab140c684bf5: Pull complete
+58786afd265b: Pull complete
+Digest: sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea
+Status: Downloaded newer image for asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea
+asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea

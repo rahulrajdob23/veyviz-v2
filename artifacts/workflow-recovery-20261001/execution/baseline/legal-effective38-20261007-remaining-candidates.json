@@ -1,0 +1,239 @@
+{
+  "kind": "bounded-existing-Critical-candidate-evidence",
+  "selectedFloor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-signing-nextpair-20261007-ROOT-ADMITTED05.json",
+    "sha256": "c356c5c69ba5fd0da8c828ea201c7ca5ae3cfecfc9aed011cbcbb8326b640f7d"
+  },
+  "candidateCount": 11,
+  "rows": [
+    {
+      "key": "signaling",
+      "candidate": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling@sha256:9fddf5261170289fb1e15d69c380283a5f38a5ec392c28cb22b175a8fc6bb4a1",
+      "oldSelected": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling@sha256:e27ef243a857b5f35fb5d0c6de5f49497a533fbcb59dd0483c2f7a3c3676a5ff",
+      "selectedFailedJobId": "dc433d9e-f859-4aa3-95b0-8ba6cace82ab",
+      "nativeSigning": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/signaling.bec089bb-b965-4e02-8290-ffaecda26a60.describe.json",
+        "sha256": "18ef35b7c8e35e487cd5ee1569e14910cf89f35511cafff76077e58ca4d08013"
+      },
+      "nativeSecurity": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/signaling.bec089bb-b965-4e02-8290-ffaecda26a60.image-vulnerabilities.json",
+        "sha256": "833c44aadf3b5b49f676e1f7904bbb8604e32a0bb5eb7b95c94b3b8d28c369a7"
+      },
+      "criticalFindings": 0,
+      "qualificationGap": "Candidate compiled bytes not extracted/bound to existing owner receipts; native candidate functional execution remains unproved.",
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-six-candidate-source-review-final.json",
+        "sha256": "ec5250fa802b5409109199f84389ac11c0ce5447153af850f64a17942452ed2d"
+      }
+    },
+    {
+      "key": "reports-service",
+      "candidate": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:66012b16fdbc691034075d291dbe1882e2afa0f4fe99d4fc5bf7a31213a34dfd",
+      "oldSelected": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:558619199abd73736c1f680e17d059f55b8c791ebe985bc2768caf42920c88b7",
+      "selectedFailedJobId": "aa1b69e7-5b3a-4260-86dd-8c97488624f5",
+      "nativeSigning": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/reports-service.2552f0cf-653e-40ea-9512-7e2d1581cda9.describe.json",
+        "sha256": "86ce4b0ca59421aa5b1ece9eedffebe0d02d8d0545b37ad6277291bd383eeb58"
+      },
+      "nativeSecurity": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/reports-service.2552f0cf-653e-40ea-9512-7e2d1581cda9.image-vulnerabilities.json",
+        "sha256": "2f4e35da76360d947dc56b7489b8da91dd430fb1aecfd056d6ff9ae8f7508009"
+      },
+      "criticalFindings": 0,
+      "qualificationGap": "Candidate compiled bytes not extracted/bound to existing owner receipts; native candidate functional execution remains unproved.",
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-six-candidate-source-review-final.json",
+        "sha256": "ec5250fa802b5409109199f84389ac11c0ce5447153af850f64a17942452ed2d"
+      }
+    },
+    {
+      "key": "redis-publisher-bridge",
+      "candidate": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:5354d630416fc2c30fc3e4ac3001ef8461462cc000a2377248cc7bcd1d0f8bbf",
+      "oldSelected": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:ce151c0ea5816cb3a43db028ded1b2ccc442cb4d6fc9fd3c848975532fb12066",
+      "selectedFailedJobId": "73ccb490-bffd-44c5-b4d7-fef42c953aa1",
+      "nativeSigning": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/redis-publisher-bridge.3173ee59-0df3-4e08-9ba7-d38c86af70f9.describe.json",
+        "sha256": "86e33c24caa45b6e11afe3cba02e4fdd61092c844dac182a4105af0d03dc6532"
+      },
+      "nativeSecurity": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/redis-publisher-bridge.3173ee59-0df3-4e08-9ba7-d38c86af70f9.image-vulnerabilities.json",
+        "sha256": "bc847e8709b9d812ea9d4ae562833ad69a74f20b282d8d02f91d5469d5482987"
+      },
+      "criticalFindings": 0,
+      "qualificationGap": "Candidate compiled bytes not extracted/bound to existing owner receipts; native candidate functional execution remains unproved.",
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-six-candidate-source-review-final.json",
+        "sha256": "ec5250fa802b5409109199f84389ac11c0ce5447153af850f64a17942452ed2d"
+      }
+    },
+    {
+      "key": "policy-audit-service",
+      "candidate": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:ce6750a050e583b424d911a4870a5254e48b09bf1014df6494baed6dc4276dfd",
+      "oldSelected": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:5ea721a6aa6fa6d655bc6ca3c6655ef3b10c370a681d2337c512ae571d8df59e",
+      "selectedFailedJobId": "3e2be2ad-8a18-4688-8a26-939564c7f971",
+      "nativeSigning": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/policy-audit-service.82b685cd-f851-44df-bf03-d43f44ac79f8.describe.json",
+        "sha256": "82d7632c00435c217cac21d57ec41616208c362eda1ac0719c085fe54f9146fc"
+      },
+      "nativeSecurity": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/policy-audit-service.82b685cd-f851-44df-bf03-d43f44ac79f8.image-vulnerabilities.json",
+        "sha256": "68f98be9b491237e8c95c2baef5e2638d57b96bd10bde84186d7dcfe0cf706d6"
+      },
+      "criticalFindings": 0,
+      "qualificationGap": "Existing ce675 raw extraction/delta qualification is present; exact candidate-connected RPC/write/audit/inverse remains unproved.",
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-six-candidate-source-review-final.json",
+        "sha256": "ec5250fa802b5409109199f84389ac11c0ce5447153af850f64a17942452ed2d"
+      }
+    },
+    {
+      "key": "operations-ledger-service",
+      "candidate": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service@sha256:72cede96621459af7e6ee2b6433ab7cc6819ececd54130410b7cc7c99912cbd8",
+      "oldSelected": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service@sha256:675445747ac2f785a718717e499c0760153b24954b137d9eaf524d4f7cb342ff",
+      "selectedFailedJobId": "bcc47381-8e74-4cba-9d1f-94ce135dde0d",
+      "nativeSigning": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/operations-ledger-service.905ca48c-a9db-43b6-a3c3-ff46624cf0cf.describe.json",
+        "sha256": "47d5d1705bd0ac64ddcbbad348e557dd7c4d947383b205af3850f02b266b12dd"
+      },
+      "nativeSecurity": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/operations-ledger-service.905ca48c-a9db-43b6-a3c3-ff46624cf0cf.image-vulnerabilities.json",
+        "sha256": "839fd681af314186b655d5f8cbf3e7652f8d3060b2a427d577b4b7111b2524bb"
+      },
+      "criticalFindings": 0,
+      "qualificationGap": "Candidate compiled bytes not extracted/bound to existing owner receipts; native candidate functional execution remains unproved.",
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-six-candidate-source-review-final.json",
+        "sha256": "ec5250fa802b5409109199f84389ac11c0ce5447153af850f64a17942452ed2d"
+      }
+    },
+    {
+      "key": "device-identity-service",
+      "candidate": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:6e242bedcbeb71b6bb16aec3c9de691eefc8f54408a36581503fbbce52116383",
+      "oldSelected": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:974575df1399620ff258e9628ef3fbef1ed0b8fc39dcf2d64f5d43c86f7b3091",
+      "selectedFailedJobId": "c0d1a821-0bee-43d4-a0da-eea3fd4727a8",
+      "nativeSigning": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/device-identity-service.d73ea101-2ad1-49cd-8361-dadbea7f5297.describe.json",
+        "sha256": "ac350877b8acbb78e47d1395b2a3cca26a4bab8d60cf45d77c0e00ad290df67a"
+      },
+      "nativeSecurity": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/device-identity-service.d73ea101-2ad1-49cd-8361-dadbea7f5297.image-vulnerabilities.json",
+        "sha256": "30fb591e46843c0834f956c1be38f53050c1544d425e7b10a7a3ae1f55298335"
+      },
+      "criticalFindings": 0,
+      "qualificationGap": "Candidate compiled bytes not extracted/bound to existing owner receipts; native candidate functional execution remains unproved.",
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-six-candidate-source-review-final.json",
+        "sha256": "ec5250fa802b5409109199f84389ac11c0ce5447153af850f64a17942452ed2d"
+      }
+    },
+    {
+      "key": "lpr-service",
+      "candidate": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:9591d7b1029cf3f08d53936ad21c05879eb443ccabdeeb1856cef45a158b191a",
+      "oldSelected": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:e36f13b818d4808fac46ddfc4a68983c0524ed3c286f70a9b8442de7e06434db",
+      "selectedFailedJobId": "14d9b1fa-948a-41b2-a11e-0b0b58b15053",
+      "nativeSigning": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/lpr-service.9d465822-2784-42f0-a2cb-a406c7de1ada.describe.json",
+        "sha256": "2d71f35c7b59f2465d2f6a598affe2ebec94d78ecb865de3fb75d13376f09c92"
+      },
+      "nativeSecurity": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/lpr-service.9d465822-2784-42f0-a2cb-a406c7de1ada.image-vulnerabilities.json",
+        "sha256": "4d66215c1d5783fdbfa82bd49e340f6b71104468a3054968ca91fc8864bf3d2a"
+      },
+      "criticalFindings": 0,
+      "qualificationGap": "Actual candidate-image compiled bytes versus root-qualified LP09 compiled pins not extracted or verified Candidate image native owner private-proxy metadata/openability/expiry same-human refresh/play and independent Denied/Missing/Missing-object checks not executed LP10 remains unaccepted in qualified LP09 receipt; no phone-native or staging proof",
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-lpr-candidate-source-review.json",
+        "sha256": "5ad64f518efb2239c090a15169138e6c6814bfd5869701426ef015c0486f54cd"
+      }
+    },
+    {
+      "key": "analytics-service",
+      "candidate": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:e7f90b881a7a868b399dc78787edea34149cbef4edde89535f2fead9a8137703",
+      "oldSelected": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:9c0b4929b07a367675656e3f8e07a73186c4182e5b0888137f5bb09e9274a55c",
+      "selectedFailedJobId": "792ad2cc-e36a-4fc3-9a83-dc13b3269005",
+      "nativeSigning": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/analytics-service.aaa4f849-dc4f-4ee7-9819-4810db806e3f.describe.json",
+        "sha256": "eb36db629dfce2dfdd6e054fbcbec427f2bb0e6ebbd159348bff4c1fde42d03e"
+      },
+      "nativeSecurity": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/analytics-service.aaa4f849-dc4f-4ee7-9819-4810db806e3f.image-vulnerabilities.json",
+        "sha256": "9a9efc043d82196fd5167c601bfc0b41abe3535303304383863fae4978c02364"
+      },
+      "criticalFindings": 0,
+      "qualificationGap": "Exact candidate compiled-byte binding and candidate-executed Analytics owner functional receipt remain unproved.",
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-four-candidate-source-review.json",
+        "sha256": "b7a91cf24b8350b4601893f848612fc9d6cdc84440b7ccc356241c343a10153a"
+      }
+    },
+    {
+      "key": "keycloak",
+      "candidate": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+      "oldSelected": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+      "selectedFailedJobId": "e2a98979-76bc-4083-8f72-0a664f408824",
+      "nativeSigning": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/keycloak.0d9c924d-60aa-48fa-8618-91e8de4d1b87.describe.json",
+        "sha256": "3031940e57d4d8cc11cec7ad3b2f3c535e7b880a31187393a66f834163166c70"
+      },
+      "nativeSecurity": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/keycloak.0d9c924d-60aa-48fa-8618-91e8de4d1b87.image-vulnerabilities.json",
+        "sha256": "137600d43f59c9dbfef4c83b82c4eb5abb6ff6884121d2595324fa72b2054a50"
+      },
+      "criticalFindings": 0,
+      "qualificationGap": "No actual26.7.5 session/auth/database-upgrade routing compatibility proof was located; previous candidate checkpoint explicitly leaves it pending.",
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-four-candidate-source-review.json",
+        "sha256": "b7a91cf24b8350b4601893f848612fc9d6cdc84440b7ccc356241c343a10153a"
+      }
+    },
+    {
+      "key": "mobile-experience-service",
+      "candidate": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@sha256:06fb9930b03f3386afdd69bb8af7af6b97ad633861d8acbe3ca10ad0cfe5c33f",
+      "oldSelected": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@sha256:f9166dfec36d3deba6f6b341382bb59dfae0498e8c3cccc8d49728a5b3f665bd",
+      "selectedFailedJobId": "3bce5a00-6b38-40a9-bd8b-ed87605ca1e4",
+      "nativeSigning": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/mobile-experience-service.f7ae67d4-35d9-4a19-b11f-5d5a3dbcb679.describe.json",
+        "sha256": "a01ed85b7b40b08dc10630e04b1d6de66562c908663124befbeb39549329efa9"
+      },
+      "nativeSecurity": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/mobile-experience-service.f7ae67d4-35d9-4a19-b11f-5d5a3dbcb679.image-vulnerabilities.json",
+        "sha256": "01d690bbe2308b35757e65a34cee8b9e62be37a4e6d4fbf82877dc66f5853a88"
+      },
+      "criticalFindings": 0,
+      "qualificationGap": "Accepted Mobile/P02 source and compiled receipt path not yet supplied. Source continuity alone is not accepted functional runtime proof. Root shared libraries/contracts also changed; their full source deltas are separately listed. No dependency/source-directory-only comparison is asserted as compiled/runtime equality.",
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-four-candidate-source-review.json",
+        "sha256": "b7a91cf24b8350b4601893f848612fc9d6cdc84440b7ccc356241c343a10153a"
+      }
+    },
+    {
+      "key": "tailscale-proxy",
+      "candidate": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy@sha256:8eca28dec26b553ef0ba5cc8401ff52433c8428b0362a580d3736d4afcd3a541",
+      "oldSelected": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy@sha256:6dcea462f3fdd5f15560544287fb9695195c8c867a12ea94afb7fb67889ffae3",
+      "selectedFailedJobId": "477efedc-808e-4cca-a0e6-66eea353cd89",
+      "nativeSigning": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/tailscale-proxy.be6aa939-7ed9-4df4-adf7-0fa92be974a3.describe.json",
+        "sha256": "73f98562f521cda9e040b73e2e66a7c2f9eb7c08e85190cc2d8d9aee77deab5f"
+      },
+      "nativeSecurity": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/tailscale-proxy.be6aa939-7ed9-4df4-adf7-0fa92be974a3.image-vulnerabilities.json",
+        "sha256": "3c6c198d88fd92db06951b7a2bb05496de4cbb52fcee496bc39cd1a8ff6732ca"
+      },
+      "criticalFindings": 0,
+      "qualificationGap": "Existing PreserveAdminRuntime requires unchanged Tailscale resources. Proxy image replacement changes operator proxy-image configuration and requires separately reviewed exact resource/routing delta; no bypass or upgrade authorized.",
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-four-candidate-source-review.json",
+        "sha256": "b7a91cf24b8350b4601893f848612fc9d6cdc84440b7ccc356241c343a10153a"
+      }
+    }
+  ],
+  "currentFull38CriticalGateRecomputed": false,
+  "scope": "Eleven existing selected-digest threshold failures from saved reviews, each with an existing signed zero-Critical candidate. No old-image security proofs reused; no remote calls/history replay; no release or functional acceptance awarded.",
+  "separateRecordingsDiagnostic": {
+    "selectedDigest": "sha256:4f9d3fe477026729ecfe7b8e352d3bb120025fd521fb781d7fb65dbf2de5146c",
+    "candidateDigest": "sha256:f14136dee0f57763153148cf1e63f9335a638d4a99a17151ce9b5aba61e4b952",
+    "candidateSigningId": "0c66a3a5-dc1e-44a1-8313-4fe7ac8bf18b",
+    "candidateCritical": 0,
+    "qualificationGap": "Actual candidate compiled-byte and connected recording owner execution unproved; diagnostic finding is not a refreshed full38 failure count."
+  }
+}

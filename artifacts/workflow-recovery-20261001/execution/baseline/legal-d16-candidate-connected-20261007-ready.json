@@ -1,0 +1,47 @@
+{
+  "kind": "legal-d16-connected-source-admission",
+  "sourceOnly": true,
+  "request": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-connected-20261007-request.json",
+    "sha256": "84f7a7d6e88758b7c5ca36f69195f5f255b74bb6be56c676471078c5535b41aa"
+  },
+  "checker": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-connected-20261007-check.cjs",
+    "sha256": "77f83e7ae0b1e11f5f6ad523c53dfe9215abd0c6a929cb4dda08687c294dbf3d"
+  },
+  "extraction": {
+    "path": "C:\\secure\\acceptance-legal-d16-35feb-compiled-20261007-extract01\\extraction-receipt.json",
+    "sha256": "acf5e7d8dad7739a2e1f94a729114db542161ae2c2c1f2f4f1854daf0cb82e82"
+  },
+  "actualCandidateJS": 96,
+  "dependencyVersionsMatched": 9,
+  "packageDeltas": [
+    {
+      "key": "legal",
+      "primarySHA256": "442dfcb4e22e018d2d92b0ff75eca3bcf9e73e3d8ab97a0c3a8bf2567a10dd3e",
+      "candidateSHA256": "e9c4ba68a5ed3eef847b2ece1682572c46039db2dc4a858602ff9dbe9ff086a5",
+      "removedCR": 30,
+      "parsedFieldsExact": true
+    },
+    {
+      "key": "contracts",
+      "primarySHA256": "725b9eaf64476cda438ec4f2ea8f0e659e317f83ee708df71850f74fd476ffd1",
+      "candidateSHA256": "140b214729c491a45c96cc3a481ac526a1956f87cd463aedf678e014bdd57b67",
+      "removedCR": 22,
+      "parsedFieldsExact": true
+    },
+    {
+      "key": "shared",
+      "primarySHA256": "812ec1aaf8f74d8fb96d40795470983b87ed4aaf221df62308b1d52f64ca9450",
+      "candidateSHA256": "b1770a3a457915e39747949975e0dbefbab7f954ec38f35298e5dcd71932e3e2",
+      "removedCR": 42,
+      "parsedFieldsExact": true
+    }
+  ],
+  "aliasInstalled": false,
+  "nativeImports": 0,
+  "MongoConnections": 0,
+  "owners": 0,
+  "runtimeExecuted": false,
+  "rootReviewRequired": true
+}

@@ -1,0 +1,90 @@
+{
+  "kind": "N09-review03-source-readiness",
+  "preparedAt": "2026-10-07",
+  "sourceOnly": true,
+  "browserLaunches": 0,
+  "providerRequests": 0,
+  "policyWrites": 0,
+  "sendAuthorized": false,
+  "executionReady": false,
+  "familyAccepted": false,
+  "target": "https://staging.veyviz.com",
+  "tenantId": "gated-community",
+  "runner": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-review03-staging-human-scope-readonly-20261007.cjs",
+  "receiptPath": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-review03-staging-human-scope-readonly-20261007.json",
+  "encryptedSession": "C:/secure/veyviz-N09-review03-staging-human-readonly-20261007.dpapi",
+  "rootBrowserLease": "N09_ROOT_BROWSER_LEASE=admitted",
+  "pins": {
+    "services/api-gateway/src/api/alerts/alerts.controller.ts": "a15b213f73849e1f7014eccb9dd6f09b46711b4535a850bb349e4490b55d6038",
+    "services/api-gateway/src/api/alerts/alerts.service.ts": "7a230beb7f0b84aad8cece76f9bcc9c5f489e66ebf89c98a96affce22378a177",
+    "services/alerts/src/domains/alerts/alerts.service.ts": "d15d028a27b42012740dcfc2c1c8b914a4b1ae188d881a52088e7d215e9e809e",
+    "services/alerts/src/app.service.ts": "30f895741e3c536a418b3dd35883ae7b735dace6403153c3cf42b2931adbc0d6",
+    "services/alerts/src/notification.service.ts": "130fda99bfd742c331ad1c633bd8852a407b836ce49471999479908341577330",
+    "services/alerts/src/services/delivery-outbox.service.ts": "887b251fd2d30ed0531d1441bc159a2ef0e1a4f5eb3e25c28a31f874becf7511",
+    "services/alerts/src/services/notification-routing.service.ts": "d933869411b7fb2d27bfbaf933d2780bfc33300ede78e4f8fdee102cb75dc6fc",
+    "services/alerts/src/services/meta-delivery-callback.ts": "7da3d96ca1e7d171c9363fc19a4e3d3c8a6cbffebdd2a46ec98f264b8184d0f5",
+    "services/alerts/src/services/provider-delivery-callback-v1.ts": "b6560f2686a6e7ea2202a2c20a1c55eb02e3cff6db5b4faa65d59f180a63b669",
+    "services/alerts/src/i18n/en/alert.ts": "33dfe91212a187e80c0876dfbdaa413662f048515bf0fb1082becbbac63c0516",
+    "libs/shared/src/domain/alert.ts": "9a976bb838be5cb7c2d56bfe0e4b4189ffebc219db565c4e4b89a998a350dec6",
+    "services/alerts/dist/app.service.js": "791758ebdcf7cc150ffcf06416a730b056efd200fc720b7429efeae1905accb4",
+    "services/alerts/dist/notification.service.js": "6bd86d5311353fa34cd5c5223d65663d0d91d2815b33d7236ea86f12dbd693ff",
+    "libs/shared/src/domain/alert-type-scope.ts": "3b85121d118d9dd60d2197e63fe76a336b3a4845ada18286b9c62070e3192f11",
+    "libs/shared/dist/domain/alert-type-scope.js": "549c8d4aed799923606406fd0122525855ee18312e1e072627c31b21d3735825",
+    "libs/shared/src/domain/notification-recipient.ts": "6ffae9962da0f7d934eb8f019543cbd90717e059f6f8a2c2ca2f3027f224ba26",
+    "libs/shared/dist/domain/notification-recipient.js": "09132dd5dd95b6651b1809b3de40ef01d5b75dd697a770513c1a780d08094c0f",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recover-human-auth.cjs": "66babe623bb46affb10857a5fc8d4625136e7566c6dc80421af617bc263bd813",
+    "artifacts/workflow-recovery-20261001/execution/baseline/B03-staging-auth-navigation-confirmed-20261003.cjs": "c9b1e5f298745854930c091881bd74cc054b7a35b9e2ad4edf6f42cd3ccd72e3",
+    "artifacts/workflow-recovery-20261001/execution/owners/staging-machine-recording.json": "314c14053383643053cd9c3a50e0de193d04920f40d99a7f426a01a687e8a050",
+    "artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-native-provider-source-readiness-20261006.json": "3aae639cbbefefe66f6bb7a8c9bb23a4aeb6980a5dd35b469b133d9c8ab5fe2b",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-alerts-owner-privacy26-source-fix-packet-20261006.json": "cc96faaaa00eb64cb4b435377b283fa573f0a41dba7262ae1c9f8cb404326c3c",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-alerts-privacy-canonical-build-20261006.log": "659997c2bd7a3ea296cf1bf125e4fa8289a2905ee413cd020d162f889651461f",
+    "apps/web/lib/auth/redirect.ts": "d3d2257a202ee4ea9d5edfb629f4f1ce9603f258ae86f250a2ea503b3fe8b74c",
+    "apps/web/app/[locale]/login/page.tsx": "52871b072566f0e1d9d7b6f8ae2944e902a2d0c8c8dfbb3727c99f8950483a08",
+    "artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-review03-staging-human-scope-readonly-20261007.cjs": "6a3107692366f1f2503987a8141063d49d5e249948f4d674f5729269c7bccbc5",
+    "artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-user-template-body-contract-20261007.json": "5d2b535618b0a9c3a92e308fac02d27107873186f9d4f8a2a5eb6a6e8c2a6a70",
+    "artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-neutral-delivery-test-20261006.jpg": "d5b7410fdec77ffc1fb37b50822059a4a5f62076e73947cbcb9063c103443875"
+  },
+  "bodyContract": {
+    "renderedPreview": "Historical expansion only; fresh scope required",
+    "path": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-user-template-body-contract-20261007.json",
+    "source": "User-provided exact text",
+    "header": "IMAGE; Meta registration unverified",
+    "sha256": "5d2b535618b0a9c3a92e308fac02d27107873186f9d4f8a2a5eb6a6e8c2a6a70"
+  },
+  "nativeRetry": {
+    "defaultMaxAttempts": 5,
+    "stagingRuntimeMatch": "unverified",
+    "source": "services/alerts/src/services/delivery-outbox.service.ts",
+    "nonIdempotentIndeterminate": "retry_dead; automatic retry blocked",
+    "explicitRetryableRejection": "may retry up to five total attempts",
+    "publicAlertCreateOverride": false,
+    "remainingBeforeCreate": 5
+  },
+  "freshBrowserFlow": [
+    "same native OIDC login and callback",
+    "relative /offline.html callback",
+    "GET /api/auth/session",
+    "GET /web-api/iam/me",
+    "GET scoped /web-api/cameras",
+    "GET /web-api/sites",
+    "GET /web-api/alert-types"
+  ],
+  "recipientsMasked": [
+    "o***@gmail.com",
+    "+91******6977"
+  ],
+  "recipientValuesNeverEmitted": true,
+  "neutralJPEG": {
+    "path": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-neutral-delivery-test-20261006.jpg",
+    "reachableAllowedSnapshot": false,
+    "sha256": "d5b7410fdec77ffc1fb37b50822059a4a5f62076e73947cbcb9063c103443875"
+  },
+  "remaining": [
+    "Run only under root browser lease after current local lease",
+    "Fresh authenticated IAM and owner scope readback",
+    "Effective exact recipient and schedule/severity policy",
+    "Meta registered template words/header and safe reachable JPEG",
+    "Exact test-record retention disposition and preview/send approval",
+    "Provider references/callbacks/UI/recipient receipt"
+  ]
+}

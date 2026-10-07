@@ -1,0 +1,79 @@
+{
+  "kind": "legal-d16-connected-source-correction03",
+  "sourceOnly": true,
+  "actualExecution": false,
+  "helper": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-connected-20261007-check03.cjs",
+    "sha256": "bba4690f43e01acb17147810af13f511462e8761d5ced53c0b9f305cfc0bf472"
+  },
+  "request": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-connected-20261007-request03.json",
+    "sha256": "5b9461fea14b7c10125b6750932b489647939434b30bc21b02bd5c07e04c0551"
+  },
+  "harness": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-connected-20261007-harness-control03.cjs",
+    "sha256": "928ab3b4cc5600e9bb6c236ccde7bf299b531abeca280b54ede6c0ae2fc009f0",
+    "result": {
+      "passed": true,
+      "nativeTimestampHelper": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\mongoose\\lib\\helpers\\update\\applyTimestampsToUpdate.js",
+        "sha256": "b2b925c34d42a0f35c9d9d64ad19181e531ff520eea0416fe38400b17a42e13f"
+      },
+      "nativeSetOnInsertStillUpdatesUpdatedAt": true,
+      "onlyUpdatedAtExcluded": true,
+      "changedIdVersionHashAcceptedAtCreatedAtRefused": true,
+      "preciseStageAndSafeScalarRetained": true,
+      "realDatabaseConnections": 0,
+      "owners": 0,
+      "scope": "source harness control; no candidate runtime proof"
+    }
+  },
+  "sourceAdmission": {
+    "candidateRuntimeJS": 96,
+    "directDependencyVersionsMatched": 9
+  },
+  "contractEvidence": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\legal\\dist\\legal-command.controller.js",
+      "sha256": "fdc091e813d65cbf33b209d4698137bbe8e3727c23d97eade0360ffdb6bdb267"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\legal\\dist\\legal.service.js",
+      "sha256": "5fe39fc3e3287f5abba3005afc8047654003f7d2692905e1e266b0600b078e7b"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\legal\\dist\\models\\legal-acceptance.model.js",
+      "sha256": "c5402ad9c050f6e4584a75be62ed5707dad8273542f179ea9d7892de7040d280"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway\\src\\api\\legal\\legal.controller.ts",
+      "sha256": "5625b7f48d3ea5f22c48f5021fd0fc8c15e5fc6acffaf609f7687131d880739d"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway\\src\\api\\legal\\legal.service.ts",
+      "sha256": "670561b8c5e5f06ff68f53255259c655e7d97cb69d6b83e990276af36d269f6f"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\lib\\legal.ts",
+      "sha256": "b99ceebe26c4ea57e987e08e21eeef8fd8f0ed0fecb24bfa30d99cf72d5493b4"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\components\\legal\\legal-acceptance-form.tsx",
+      "sha256": "0390bd0466729b720fc59b478610e819fe328fe69f4de5c0e912fe04ad981c0d"
+    }
+  ],
+  "contract": "Compiled RPC accepts principal/locale/audit fields; gateway uses bodyless accept; UI requires four checked acknowledgments. No document/version consent payload exists to send. Internal component fixture is not human Web/JWT consent proof.",
+  "likelyCheckerDefect": "Full-row idempotency hash includes updatedAt; timestamps=true makes native upsert change it. Actual02 serializer lost failing assertion, so exact cause remains unconfirmed until root executes qualified diagnostic derivative.",
+  "priorActual": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-d16-candidate-connected-20261007-actual02.json",
+    "sha256": "85281ee370b392b3713d38cbe7ef86f9f6c88c416f9f7f83907139ee479ee95c"
+  },
+  "preservedDerivatives": {
+    "check02": "bce1a9011a17da6b4b289552a8d8514a8bac178f90a6b066105f6cad63fb4cf9",
+    "request02": "9921a45b583fd6e5419cca7cebb27cc4c7fe7ef5c65d701204e2fdce87493da9"
+  },
+  "runtimeGate": {
+    "minimumHostMiB": 1856,
+    "rootExecutionOnly": true
+  }
+}

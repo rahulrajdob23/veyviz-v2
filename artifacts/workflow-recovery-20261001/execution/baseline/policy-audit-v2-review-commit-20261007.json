@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "worktree": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/",
+  "baseCommit": "e9b9d7cbd454d211fb88b15ab854ce5dd46946c3",
+  "branch": "codex/policy-audit-integrity-v2",
+  "commit": "fc25ec49b7b2eb5aae241321a074bb96110be17b",
+  "files": [
+    {
+      "path": "services/policy-audit/src/policy-audit-chain-integrity.ts",
+      "sha256": "b032204de9003c0f0b95648c292cf2e26a5b862003aba2e633ada20052a75be6"
+    },
+    {
+      "path": "services/policy-audit/src/policy-audit-runtime.service.ts",
+      "sha256": "0608ce9b27aaae0196a74a7077c9d5d5c788c3708c8a50864629e4cf85a3f359"
+    },
+    {
+      "path": "services/policy-audit/src/policy-audit-chain-integrity.spec.ts",
+      "sha256": "6e79751514f98db8723cd9d7785289b708b4a4703700db8d3993b3db92d385c9"
+    },
+    {
+      "path": "services/policy-audit/src/policy-audit-runtime.service.spec.ts",
+      "sha256": "a36b2536fc9abca501624c585f3dc5baa186aedecbfcfb44279e1b14d29ae236"
+    },
+    {
+      "path": "services/policy-audit/src/policy-audit-jsonb.integration.spec.ts",
+      "sha256": "8473988117bddbf97d3645f193bba7ee2b536a776e877fefb361bd8ff3f167c5"
+    }
+  ],
+  "cleanWorktree": true,
+  "secretPatternMatches": 0,
+  "pureTestsPassed": 7,
+  "noEmitTypecheckPassed": true,
+  "actualPostgresTest": {
+    "receipt": "policy-audit-v2-real-pg-actual01-20261007.json",
+    "sha256": "17741dfe6e2fec843b43d698e26f783af994765bdd8129d7e408f629b53ff9ae",
+    "passed": 1,
+    "skipped": 0
+  },
+  "ownedSchemaClosure": {
+    "receipt": "policy-audit-v2-owned-schema-closure-20261007.json",
+    "sha256": "d5b47522b6ee7716787d5234f43214f2829f9bf4cbe2d34f93420762e528813f",
+    "remaining": 0,
+    "readOnly": true,
+    "clientClosed": true
+  },
+  "reviewNote": "New writes explicitly use v2 canonical JSON hashes; versioned verification retains v1 hashing and stored-hash links. Existing legacy mismatches remain invalid; old verifiers cannot verify v2 rows. Migration never rewrites stored hashes.",
+  "merged": false,
+  "pushed": false,
+  "deployed": false,
+  "familyAccepted": false
+}
