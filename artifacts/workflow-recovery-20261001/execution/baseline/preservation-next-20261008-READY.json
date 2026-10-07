@@ -1,0 +1,28 @@
+{
+  "kind": "preparation-only-incremental-checkpoint",
+  "prepared": true,
+  "saveExecuted": false,
+  "pushExecuted": false,
+  "source": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/save-preservation-delta3-checkpoint-20261007.cjs",
+    "sha256": "5c5642fa2104b806327d91d6b65b124b16c4a00943d782c1f9e5a515c6f76d0a"
+  },
+  "derivative": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/preservation-next-20261008-saver.cjs",
+    "sha256": "102b2e9bbfcc4fe9895862090d578438efde3f007db5b990e14be2567a51178f"
+  },
+  "priorReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/preservation-delta-checkpoint-1791401139483-receipt.json",
+    "sha256": "6d26a0f157c64919e9611fadd9149c09b31d914cc0c0285267b4a612aa102a82"
+  },
+  "priorCheckpoint": "264710515d6d85cea919ca1fe5dd41e57a4d6bf0",
+  "releaseSHA": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
+  "changed": "prior checkpoint, verified receipt path/hash, expected release literals only",
+  "contractUnchanged": true,
+  "scope": "context/** and execution/**; permissions excluded by default",
+  "sensitiveContentExcluded": true,
+  "scanMaximumBytes": 134217728,
+  "individualMaximumBytes": 10485760,
+  "rootAdmissionPending": true,
+  "writerHold": "ROOT requests completed-file boundary acknowledgements from artifact/context writers. Continue remote polling read-only, stop local capture writes briefly; execute only after all acknowledgements; release immediately after receipt/index/ref verification. Do not interrupt external builds."
+}

@@ -1,0 +1,118 @@
+{
+  "kind": "fresh-isolate-ROOT-review-ready",
+  "prepared": true,
+  "rootAdmitted": false,
+  "runtimeLaunched": false,
+  "nativeBaselinesCaptured": false,
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-ROOT-command06.ps1",
+    "sha256": "0580f683095dfdf1095356204ae5bf0ceb7bfef9cdb428f44ac1e80016c4b00c"
+  },
+  "draft": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-descriptor-DRAFT06.json",
+    "sha256": "22f65cc7d725edba9e30b8ca8203e9dae4958e65b57c038518203219a7f657a8"
+  },
+  "scope": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-scope07.json",
+    "sha256": "ee3beed65d314a9857138d7e2fc9afdef2c8a230e3eebed344c70ab2c95d12d4"
+  },
+  "plan": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-SLO-DRAFT.json",
+    "sha256": "bffddc78f38a2d5fc0b6f787896c01d15fb3f6ee4e5375681e372227febc1744"
+  },
+  "preparation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-PS5-preparation02.actual.json",
+    "sha256": "90472e9b7d1ed519a578827b0af2f7d63b3605863b3a25466da619fe0baeab14"
+  },
+  "sourceControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03-control.actual.json",
+    "sha256": "db7da213e9d85e61a4082ee2691d49660d085523780023ccd47592388c0065cb"
+  },
+  "sourceControlScript": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03-control.cjs",
+    "sha256": "dfb1263fbee90bd3175516372c293f72a60a341986090421fcd9a4aaed9bd15e"
+  },
+  "independentReader": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-independent-reader08.cjs",
+    "sha256": "ba0b0f209ef1adb9fc6b7fb3e2c7149ad9c96121943e182fce87f55092f03d4f"
+  },
+  "prefix": "C08-20261007-fresh-isolate-parent05",
+  "oldWholeCleanupQualified": false,
+  "oldOwnedDataQuarantined": true,
+  "rootActualTTYRequired": true,
+  "hostMinimumMiB": 2248,
+  "vmRSSMaximumMiB": 1536,
+  "nativeBodyHostMinimumMiB": 1800,
+  "maxSeconds": 600,
+  "finiteNewOwnedDatabases": [
+    "workflow_d21_1a33c82b158540bdae93dda28d4caebe",
+    "workflow_d21_1a33c82b158540bdae93dda28d4caebe_telemetry",
+    "workflow_d21_1a33c82b158540bdae93dda28d4caebe_human_audit",
+    "workflow_c05_adbcd6980321437f82e07958ad84bd7d",
+    "workflow_ah_identity_5331ba21d5104c228ed2447f814ed3ab"
+  ],
+  "newMachineOrHumanIdentities": 0,
+  "sharedWrites": 0,
+  "originalRun06CauseResolved": false,
+  "sourceControlIsNotAcceptance": true,
+  "risks": [
+    "Native complete archives not yet captured; archival failure stops all database removal.",
+    "Any remaining PostgreSQL consumer refuses DROP without terminating it.",
+    "Actual workflow may still fail original C02; click diagnostics and original error now retained.",
+    "Root must supply actual exec_command tty:true and fresh RAM including current observers/browsers."
+  ],
+  "preloadControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-preload-control.actual.json",
+    "sha256": "afd31ec2addd377490e6ae2bd8bb1e0770b4819b5776a1fd24b17a2798825867"
+  },
+  "preloadControlScript": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-preload-control.cjs",
+    "sha256": "afcbfbcb8c719cd22b9b1253868894709c44b06aafce81b02851d5082e505406"
+  },
+  "pins": 1893,
+  "measurementFixtureSelectedOnly": true,
+  "archiveBeforeAnyRemoval": true,
+  "actualMainColdReplacementPureControlPassed": true,
+  "dependencyHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-dependency03.ps1",
+    "sha256": "88b8271f917f4e68179de33e536c2dea811443769c0e223f0d21a71e85205885"
+  },
+  "latestNoEffectClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent04-independent-closure.actual.json",
+    "sha256": "e957a75a18dd332016b40a39490d291c5be14b1a5d6c05d1b79ff261de95f542"
+  },
+  "prefixSourceControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent05-source-delta.json",
+    "sha256": "1f3a9ce345100d48bd42aee74baa241f62dec22b1a2a2a82755a32302fe13f81"
+  },
+  "dependencyControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-dependency03-control.actual.json",
+    "sha256": "5fe395320dd4234c8f277e328f47e3f4fcf48b1e64d5c00ca32c9be4cc111db3"
+  },
+  "databaseIdentitiesUnchanged": true,
+  "predecessor1821PinsPreserved": true,
+  "priorPrefixConsumed": true,
+  "sourceDelta": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent05-source-delta.json",
+    "sha256": "1f3a9ce345100d48bd42aee74baa241f62dec22b1a2a2a82755a32302fe13f81"
+  },
+  "predecessor1842PinsPreserved": true,
+  "onlyC02CaptureJSONNormalization": true,
+  "serializedObservationBytesIdentical": true,
+  "nativeInputUnchanged": true,
+  "rootRedisRemoval": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent04-owned-redis-removal-ROOT.actual.json",
+    "sha256": "b5e6e357296627213b902195ef16625bf2d290aa5c3bdac60495e27222966144"
+  },
+  "predecessor1858PinsPreserved": true,
+  "sourceControlsRepeated": false,
+  "fullRunResourceAdmissionPendingROOT": true,
+  "latestDiagnosticProbeCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-transport-probe01-independent-closure.actual.json",
+    "sha256": "09a943393a784173ab8c6b93c6b861fb7bb0f630bb58313217032eabbcc5df25"
+  },
+  "predecessor1874PinsPreserved": true,
+  "workflowBodyUnchangedExceptTransportDiagnostics": true,
+  "originalCauseResolved": false,
+  "fullMainColdSoakAndInverseRequired": true
+}

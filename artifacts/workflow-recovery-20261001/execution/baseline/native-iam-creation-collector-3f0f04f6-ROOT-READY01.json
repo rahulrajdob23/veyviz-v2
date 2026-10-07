@@ -1,0 +1,54 @@
+{
+  "kind": "ROOT-admitted-readonly-external-native-iam-creation-receipt-custody-plan",
+  "rootReviewed": true,
+  "namespace": "veyviz-staging",
+  "context": "gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1",
+  "jobName": "tenant-client-reconcile",
+  "tenantId": "gated-community",
+  "actorId": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+  "clientIds": [
+    "hub-api",
+    "hub-web",
+    "hub-mobile",
+    "hub-bridge",
+    "hub-mobile-native-direct"
+  ],
+  "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:cb84767e400f4b40093d7ad4809becf0c91899e3c7ef71a606f809f44833ed30",
+  "maxSeconds": 1800,
+  "output": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-creation-collector-3f0f04f6-bytecache01.actual.jsonl",
+  "stopPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-creation-collector-3f0f04f6-bytecache01.stop",
+  "collector": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/capture-native-iam-creation-receipts-20261007.cjs",
+  "sourceCommit": "3f0f04f6431854c04fd05ff0e4cc13d870e4cae1",
+  "actualProducerSHA256": "cc5ff7780f1386c3860a1a42c68e4afd9f622346cab7c7018a217421fc4aca5f",
+  "actualProducerClosureSHA256": "e91842854c9622d18c53502b779efe83a5c94aa58bcc2264ef9b0ff96e6170fd",
+  "actualFull38SHA256": "5463f9362b7437d415f3e60ad729919962a3000c19a4f156d23c11af153930f6",
+  "actualRenderSHA256": "a08e89e9680c956d523dc07cf5141b84cb70079280fc34e1ca7832649d84ed50",
+  "remoteWrites": 0,
+  "heldFor": [],
+  "ownershipRule": "Only native acknowledged creation receipts plus current exact fingerprint qualify a newly owned client for inverse; unknown ownership is never inferred.",
+  "collectorSHA256": "398c60e31c98c01041b14f08530a8a389cb266579b58308b7aec939ba0f6d998",
+  "waitForHookSeconds": 3600,
+  "historicalImageProofSourceCommit": "70d5675f630d469864e5c4d6fda52b9bd7b2423e",
+  "priorIdleCollectorStop": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\native-iam-creation-collector-idle-stop-renewal-20261007.json",
+    "sha256": "cab54d8db90a6532c68c1be7373e39289a3a607f60f85ca02a2d560fd6d83789"
+  },
+  "actualCorrectedReaderAdmission": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\runtime-strict-admission-20261007-result01.json",
+    "sha256": "e44b6c2f0fc3e1aaf9c32569ef8c1a307f73778a11d1f68adbe874e50fb17ef9"
+  },
+  "previousRuntimeObserver": {
+    "nativeSession": 74701,
+    "rootWitnessedStoppedViaStopPath": true,
+    "journal": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-creation-collector-6d719c83-renew01.actual.jsonl",
+      "sha256": "8b822f1b72f5a53419ba2ef1fbfd16bc77700a2ef4497af842c823c80ce9ae0f"
+    },
+    "stopPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\native-iam-creation-collector-6d719c83-renew01.stop",
+    "noNativeHookObserved": true
+  },
+  "qualifiedObjectByteReuseCustody": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-authenticated-object-byte-reuse-20261008-cache63-ROOT-qualified01.json",
+    "sha256": "8d21cf0cb23fb2253ff4f471711e5db601bee9a35fdd220807939ccd7d6cc47f"
+  }
+}

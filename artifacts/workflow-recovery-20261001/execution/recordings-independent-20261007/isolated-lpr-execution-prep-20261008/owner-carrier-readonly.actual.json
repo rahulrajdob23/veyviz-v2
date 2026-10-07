@@ -1,0 +1,43 @@
+{
+  "at": "2026-10-07T20:20:13.716Z",
+  "pod": "api-gateway-core-6c9579ff6b-c4q5v",
+  "container": "api-gateway-core",
+  "imageId": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+  "processStatus": 0,
+  "mutations": 0,
+  "native": {
+    "target": "veyviz-staging",
+    "tenantId": "gated-community",
+    "clientId": "workflow-playback-20261008-lpr-client",
+    "existingCompiledOwnerHelper": true,
+    "reads": [
+      {
+        "command": "service-client.certificates.list",
+        "result": "subject-not-found",
+        "numericStatus": 404
+      },
+      {
+        "command": "service-client.registry.get",
+        "result": "subject-not-found",
+        "numericStatus": 404
+      },
+      {
+        "command": "iam.permissions.resolve",
+        "result": "authenticated-native-list",
+        "count": 0,
+        "requestedNewPrincipalAbsent": true
+      },
+      {
+        "command": "iam.allowed_cameras.resolve",
+        "result": "authenticated-native-list",
+        "count": 0,
+        "requestedNewPrincipalAbsent": true
+      }
+    ],
+    "mutations": 0,
+    "helperSha256": "394f311aa81d84964a7f302e15a2cbdd34a3d0a2aacfe854e82d2e1f5fda1075",
+    "tlsConfiguredAndVerified": true,
+    "carrierQualified": true,
+    "scopeQualifiedForNewPrincipal": false
+  }
+}

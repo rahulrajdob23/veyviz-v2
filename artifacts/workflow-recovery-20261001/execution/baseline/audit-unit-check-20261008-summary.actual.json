@@ -1,0 +1,44 @@
+{
+  "kind": "actual-audit-unit-only-runner-result",
+  "at": "2026-10-07T20:43:03.165Z",
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-unit-check-20261008-command02.ps1",
+    "sha256": "f9538c06614704b9b909ba54aa5843dab8442798838ca89b89eb9ef8bf2e4cb9"
+  },
+  "admission": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-unit-check-20261008-admission.actual.json",
+    "sha256": "68835209541c2da128b489fef8702fffc3bf595bd68beafca320a9432cb789bc",
+    "hostFreeMiB": 2693,
+    "passed": true
+  },
+  "terminal": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-unit-check-20261008-terminal.actual.json",
+    "sha256": "1381c04a4f9234dd8828a0e1180dfb598e7d1c7622581d142dee384b96eaa4ff",
+    "nativeExit": 134
+  },
+  "log": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-unit-check-20261008-runner.log",
+    "sha256": "7183a27b78cff808c4a61e9917963dfd69d242423c5f6028ef2b7810446095dd"
+  },
+  "runnerHeapMiB": 256,
+  "runInBand": true,
+  "plannedSuites": 2,
+  "plannedCases": 7,
+  "testVerdict": null,
+  "testResultProduced": false,
+  "failure": "native_heap_limit_before_unit_result",
+  "nativePID": 27396,
+  "nativePIDAbsent": true,
+  "matchingJestProcessesAbsent": true,
+  "inputPins": {
+    "services/policy-audit/package.json": "1e5e61d5582e7d333843a953a852d794274cd64c421f892d57638292ee10ddf2",
+    "services/policy-audit/src/policy-audit-runtime.service.ts": "b44184d7139882ee98ae401499fc94162842086c1f3db358c6b4776914ee9100",
+    "services/policy-audit/src/policy-audit-chain-integrity.spec.ts": "6e79751514f98db8723cd9d7785289b708b4a4703700db8d3993b3db92d385c9",
+    "services/policy-audit/src/policy-audit-runtime.service.spec.ts": "47d1eecc00ed05c53935d0381566c1850212071c3bc0cae2d37f227fbb5176c6"
+  },
+  "inputPinsUnchanged": true,
+  "sourceEdits": 0,
+  "databaseOperations": 0,
+  "integrationTestsRun": false,
+  "unitAcceptance": false
+}

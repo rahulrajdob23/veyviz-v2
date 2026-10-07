@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),cp=require('node:child_process'),Module=require('node:module'),fs=require('node:fs'),crypto=require('node:crypto');
+const root='C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2',primary='E:/vw/veyviz-mobile-app-v2';
+const req=Module.createRequire(primary+'/package.json'),ts=req('typescript');
+const source=cp.execFileSync('git',['show','3f0f04f6431854c04fd05ff0e4cc13d870e4cae1:services/policy-audit/src/policy-audit-runtime.service.ts'],{cwd:root,windowsHide:true,encoding:'utf8'});
+assert.equal(crypto.createHash('sha256').update(source).digest('hex'),'0608ce9b27aaae0196a74a7077c9d5d5c788c3708c8a50864629e4cf85a3f359');
+const original=require(root+'/services/policy-audit/src/policy-audit-runtime.service.ts');
+const compiled=new Module(root+'/services/policy-audit/src/old-runtime-control.cjs',module);
+compiled.filename=root+"/services/policy-audit/src/old-runtime-control.cjs";
+compiled.paths=Module._nodeModulePaths(primary);
+compiled.require=(id)=>id==='./policy-audit-chain-integrity'?require(root+'/services/policy-audit/src/policy-audit-chain-integrity.ts'):req(id);
+compiled._compile(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2021,experimentalDecorators:true,emitDecoratorMetadata:true}}).outputText,compiled.filename);
+original.PolicyAuditRuntimeService=compiled.exports.PolicyAuditRuntimeService;

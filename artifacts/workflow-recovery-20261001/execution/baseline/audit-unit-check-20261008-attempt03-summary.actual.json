@@ -1,0 +1,77 @@
+{
+  "kind": "actual-audit-focused-unit-result",
+  "at": "2026-10-07T20:45:17.937Z",
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-unit-check-20261008-command03.ps1",
+    "sha256": "7fbf63f5a4d1cc5aa5ce96474fae37d97f189253ee320145a475d3ce597bcec5"
+  },
+  "admission": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-unit-check-20261008-attempt03-admission.actual.json",
+    "sha256": "9811dec8efa9156b07e1f954a988e46bc445672dcf2c73401e222b444eff484f"
+  },
+  "terminal": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-unit-check-20261008-attempt03-terminal.actual.json",
+    "sha256": "38c50731093aa6395b2b5a74e6545e773773cb899837ec97b0c1ee33e5d9b6fe"
+  },
+  "result": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-unit-check-20261008-attempt03-result.actual.json",
+    "sha256": "a1c4335ff6aecb5a0a350ae930c27f877539bd70303af2e65a5cd5afaa5f9cf4"
+  },
+  "log": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-unit-check-20261008-attempt03-runner.log",
+    "sha256": "5e91ac4833bf46362ca61d1163b369a775bce5c5e43457d9225f8a60893cc7ca"
+  },
+  "hostFreeMiB": 2581,
+  "hostFloorMiB": 1536,
+  "heapMaximumMiB": 384,
+  "runInBand": true,
+  "nativeExit": 0,
+  "success": true,
+  "suitesPassed": 2,
+  "casesPassed": 7,
+  "casesFailed": 0,
+  "tests": [
+    {
+      "title": "policy audit hash-chain integrity canonicalizes nested JSON objects while preserving arrays and JSON values",
+      "status": "passed"
+    },
+    {
+      "title": "policy audit hash-chain integrity verifies declared versions and links to stored hashes without repairing legacy mismatches",
+      "status": "passed"
+    },
+    {
+      "title": "policy audit hash-chain integrity detects controlled tampering without returning audit row contents",
+      "status": "passed"
+    },
+    {
+      "title": "policy audit hash-chain integrity carries chain state safely across bounded verification batches",
+      "status": "passed"
+    },
+    {
+      "title": "PolicyAuditRuntimeService serializes audit hash-chain writes with a tenant advisory transaction lock",
+      "status": "passed"
+    },
+    {
+      "title": "PolicyAuditRuntimeService rolls back and releases the client when an audit write fails",
+      "status": "passed"
+    },
+    {
+      "title": "PolicyAuditRuntimeService queries one tenant in chain order and returns only aggregate integrity status",
+      "status": "passed"
+    }
+  ],
+  "inputPins": {
+    "services/policy-audit/package.json": "1e5e61d5582e7d333843a953a852d794274cd64c421f892d57638292ee10ddf2",
+    "services/policy-audit/src/policy-audit-runtime.service.ts": "b44184d7139882ee98ae401499fc94162842086c1f3db358c6b4776914ee9100",
+    "services/policy-audit/src/policy-audit-chain-integrity.spec.ts": "6e79751514f98db8723cd9d7785289b708b4a4703700db8d3993b3db92d385c9",
+    "services/policy-audit/src/policy-audit-runtime.service.spec.ts": "47d1eecc00ed05c53935d0381566c1850212071c3bc0cae2d37f227fbb5176c6"
+  },
+  "inputPinsUnchanged": true,
+  "previousPID27396Absent": true,
+  "matchingJestProcessesAbsent": true,
+  "ownedRunnerClosed": true,
+  "dbOperations": 0,
+  "integrationTestsRun": false,
+  "sourceEdits": 0,
+  "scope": "two focused unit suites only"
+}

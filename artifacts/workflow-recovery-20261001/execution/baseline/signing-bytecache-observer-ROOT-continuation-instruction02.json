@@ -1,0 +1,36 @@
+{
+  "rootReviewed": true,
+  "priorContinuation": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-retired-lineage-continuation-ROOT-READY01.json",
+    "sha256": "af361dfedd5888585b2afa4135b689ef9352be42c479aaf862ab6e43b6c5cd6f"
+  },
+  "qualifiedCache": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-authenticated-object-byte-reuse-20261008-cache63-ROOT-qualified01.json",
+    "sha256": "8d21cf0cb23fb2253ff4f471711e5db601bee9a35fdd220807939ccd7d6cc47f"
+  },
+  "custody": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-bytecache-custody-ROOT-READY02.json",
+    "sha256": "44dabdfa042deeba9043c34f520d23a73f23b526d1f79836511f546318346dd7"
+  },
+  "source": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-source-ROOT05.json",
+    "sha256": "3ecea4790c8de3e9b3dbfc8ffa96c638f5bcbc22e40f632cfddd8b02adedd5ae"
+  },
+  "config": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-config-ROOT05.json",
+    "sha256": "837a4c2e2c22642c32a63368757ec7a475299e404f2628e5d67ed0bc7a65f199"
+  },
+  "guard": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/assert-native-iam-creation-observer.mjs",
+    "sha256": "29a877d35c94c22168813fbfc51ea7a804726cf03ff803067b3f645902c62d6a"
+  },
+  "executor": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+    "sha256": "bf808637c716508a3e9de01dff849cf8761067dfebcbf23e9d088fe644542af1"
+  },
+  "validator": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1",
+    "sha256": "e1ac5232890a633809b72b9b78e2664c0c89fdd09301205e534b63ca9cbe4055"
+  },
+  "output": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-bytecache-continuation-ROOT-READY02.json"
+}

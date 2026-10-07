@@ -1,0 +1,13 @@
+{
+  "kind": "actual-unit-launcher-failure",
+  "nativeToolChunk": "b2d1f9",
+  "hostFreeMiB": 2706,
+  "admissionPassed": true,
+  "powershellNativeCommandError": true,
+  "sourceLine": 18,
+  "testResultProduced": false,
+  "remainingMatchingJestPids": 0,
+  "unitVerdict": "unavailable",
+  "sourceChanges": 0,
+  "dbOperations": 0
+}

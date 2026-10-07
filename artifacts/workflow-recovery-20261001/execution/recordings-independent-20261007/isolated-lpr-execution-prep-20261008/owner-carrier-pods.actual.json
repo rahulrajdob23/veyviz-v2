@@ -1,0 +1,70 @@
+{
+  "at": "2026-10-07T20:16:42.576Z",
+  "target": "veyviz-staging",
+  "matchesConfiguredContext": true,
+  "pods": [
+    {
+      "name": "api-gateway-alerts-865b88f464-8r5wx",
+      "container": "api-gateway-alerts",
+      "namespace": "veyviz-staging",
+      "phase": "Running",
+      "ready": true,
+      "imageId": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+      "workingDir": null,
+      "envReferences": [
+        {
+          "name": "INTERNAL_SERVICE_TOKEN_FILE",
+          "source": "literal-present",
+          "configured": true
+        },
+        {
+          "name": "IAM_INTERNAL_SERVICE_TOKEN_FILE",
+          "source": "literal-present",
+          "configured": true
+        },
+        {
+          "name": "DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE",
+          "source": "literal-present",
+          "configured": true
+        }
+      ],
+      "mountNames": [
+        "internal-http-pki",
+        "secret-manager-csi"
+      ]
+    },
+    {
+      "name": "api-gateway-core-6c9579ff6b-c4q5v",
+      "container": "api-gateway-core",
+      "namespace": "veyviz-staging",
+      "phase": "Running",
+      "ready": true,
+      "imageId": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+      "workingDir": null,
+      "envReferences": [
+        {
+          "name": "INTERNAL_SERVICE_TOKEN_FILE",
+          "source": "literal-present",
+          "configured": true
+        },
+        {
+          "name": "IAM_INTERNAL_SERVICE_TOKEN_FILE",
+          "source": "literal-present",
+          "configured": true
+        },
+        {
+          "name": "DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE",
+          "source": "literal-present",
+          "configured": true
+        }
+      ],
+      "mountNames": [
+        "internal-http-pki",
+        "secret-manager-csi",
+        "live-video-turn-secret"
+      ]
+    }
+  ],
+  "ownerReadsExecuted": false,
+  "runtimeMutations": 0
+}

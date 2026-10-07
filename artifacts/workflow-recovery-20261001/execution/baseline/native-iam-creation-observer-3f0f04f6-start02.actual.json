@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "kind": "native-iam-creation-observer-start",
+  "rootReviewed": true,
+  "pid": 1552,
+  "birth": "2026-10-07T20:23:49.8594960Z",
+  "executable": {
+    "path": "C:\\Program Files\\nodejs\\node.exe",
+    "sha256": "98843732431bad6c2c165908bb7dde6fe2a221ddbc491a955d548a2e6ab9ebff"
+  },
+  "argv": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "--max-old-space-size=256",
+    "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/capture-native-iam-creation-receipts-20261008-cli02.cjs",
+    "--plan",
+    "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-creation-collector-3f0f04f6-cli02-ROOT-READY02.json",
+    "--sha256",
+    "ab5534a524bb76d8075f3944b4399046e20b34e21497bc458d511e0ca00cd709"
+  ],
+  "helper": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/capture-native-iam-creation-receipts-20261008-cli02.cjs",
+    "sha256": "4fc454a3edfc4d8dacaf10b5df4d9f2a2babb948db7ae0f3e3f96e5a3674e6d9"
+  },
+  "plan": {
+    "sha256": "ab5534a524bb76d8075f3944b4399046e20b34e21497bc458d511e0ca00cd709",
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-creation-collector-3f0f04f6-cli02-ROOT-READY02.json"
+  },
+  "journal": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-creation-collector-3f0f04f6-bytecache02.actual.jsonl",
+  "readyPrefix": {
+    "bytes": 192,
+    "sha256": "7dde63088dba277b225c66a773e4be99499c150c8d5500ea5d98955e0dc59b6f"
+  }
+}

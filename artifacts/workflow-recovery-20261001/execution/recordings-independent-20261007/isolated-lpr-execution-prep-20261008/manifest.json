@@ -1,0 +1,116 @@
+{
+  "sealedAt": "2026-10-07T20:57:33.728Z",
+  "status": "native TLS read carrier qualified; offline adapter and DPAPI checks passed; owned harness absent with browser ownership gap; sign-in and setup held",
+  "files": [
+    {
+      "name": "AUDIT-WRITE-HOLD.md",
+      "bytes": 3089,
+      "sha256": "bf89bc39a540e3b4e0b99d4cbf42b08eda3eca556b54c299a22fd865069ca486"
+    },
+    {
+      "name": "CONTRACT-RESOLUTION.md",
+      "bytes": 2824,
+      "sha256": "5658d938157e6d8ce82dcfe4c3b6776eeaead81c5126eb638d0ce4648e8f3f1b"
+    },
+    {
+      "name": "HANDOFF.md",
+      "bytes": 2354,
+      "sha256": "c7bd7312e4fc7d0fb20f3b89d14e0be1575dfc8dd3279ff57a373e3721e17cbf"
+    },
+    {
+      "name": "RESULT.md",
+      "bytes": 2606,
+      "sha256": "538924ae56c300cd79722b4711ccb24d6664a41ebd5853a26f267cc33f11f4a4"
+    },
+    {
+      "name": "audit-write-hold.json",
+      "bytes": 937,
+      "sha256": "049954e0ca4d395d3901847e3d9520a0b216fffe311aca3f3be97ab1461970cb"
+    },
+    {
+      "name": "checkpoint-status.actual.json",
+      "bytes": 552,
+      "sha256": "10bcfa7feedfd3e924181c971fb67c9559293dd7d80c4979f3f555b79081005f"
+    },
+    {
+      "name": "invoke-isolated-owner.ps1",
+      "bytes": 4963,
+      "sha256": "f8a714ec2d02279065e410967366b4e690b171b4a05dddeee11c6caf1c92e3f3"
+    },
+    {
+      "name": "jev-judgment.json",
+      "bytes": 545,
+      "sha256": "83e6e539d2495453174f310cd63d58fea4f9baab4c158e1fa9b7ba7145423924"
+    },
+    {
+      "name": "native-proof-contract.json",
+      "bytes": 3782,
+      "sha256": "eef827c6e48d51f9dc9c268332ba10db6a0b0cac1878f2aea20341ff6c0dbbaa"
+    },
+    {
+      "name": "owned-auth-closure.actual.json",
+      "bytes": 1088,
+      "sha256": "c583fc73d424e5285f2718e444fed6b4ff1ffea7e5c0052cf01f1367b82a15f4"
+    },
+    {
+      "name": "owned-auth-closure.ps1",
+      "bytes": 1961,
+      "sha256": "88208ba1849f840abaff3fed937a63638a0386c9aa2647f7104bf8d3ce74a31c"
+    },
+    {
+      "name": "owner-carrier-pods.actual.json",
+      "bytes": 2057,
+      "sha256": "0ab3b2b36eb2f7c726c573f4efc6634530b1528049abf28181a628ee0a6171c1"
+    },
+    {
+      "name": "owner-carrier-preflight.cjs",
+      "bytes": 2158,
+      "sha256": "f8f1023a71ce0f19a9138233cef7f8f9e7f9648799b85ce72b6bb489ecb5d0c1"
+    },
+    {
+      "name": "owner-carrier-readonly-previous-1791404413718.json",
+      "bytes": 871,
+      "sha256": "e90f5307f48210856860b40b41559a45a4740b7bf874e3efddf95a28b26067a4"
+    },
+    {
+      "name": "owner-carrier-readonly.actual.json",
+      "bytes": 1360,
+      "sha256": "815a4253792144176333d4de0b633c5ae460db345e42f05659b80fc785e3d01a"
+    },
+    {
+      "name": "owner-carrier-readonly.cjs",
+      "bytes": 6456,
+      "sha256": "9121d7eaf7ec635765db9a26137e22b095e32dad41792b08d4a0f7434d818c1e"
+    },
+    {
+      "name": "prepare.cjs",
+      "bytes": 5242,
+      "sha256": "cb8c11462462732b0904a0c1ccd2a5aafd568644da604f0281973166ba2bd0ea"
+    },
+    {
+      "name": "qualify-owner-carrier.cjs",
+      "bytes": 2164,
+      "sha256": "6c2bdbccc0b90bde6d201e76f20d7a831448b1231936bad088bdee82d481a1c8"
+    },
+    {
+      "name": "run.cjs",
+      "bytes": 19869,
+      "sha256": "5be671801a9384e4467f707c9c99d82ed8a37e7f716bf1d6f8a6afa79edb2be8"
+    },
+    {
+      "name": "seal.cjs",
+      "bytes": 846,
+      "sha256": "54920b36fc19341389e0013d120582098c18482239fc1b170f65bfd58a9d7ef1"
+    },
+    {
+      "name": "source-contract-evidence.md",
+      "bytes": 3697,
+      "sha256": "d6248bc5e3b53b5ac76fad02bc2c54f5956426c10852585a43073ae3d572789e"
+    },
+    {
+      "name": "validation.json",
+      "bytes": 1837,
+      "sha256": "3fd15d9fb1b5bc5edba6aa2b7a047674d872287a487ef58655ff11e4c4c3bd0c"
+    }
+  ]
+}

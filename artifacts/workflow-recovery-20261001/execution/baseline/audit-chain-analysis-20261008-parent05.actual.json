@@ -1,0 +1,552 @@
+{
+  "kind": "retained-parent05-native-audit-chain-offline-analysis",
+  "state": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent05.state.json",
+    "sha256": "50201574dd1e8cc9037ee8d8d5d9e41f894261f791372131bed735ebd560945b"
+  },
+  "archive": {
+    "path": "C:/secure/C08-20261007-fresh-isolate-parent05-terminal-pg-272144a32a02.dpapi",
+    "sha256": "9d3112d0608f123e651e533242dee79c063ae35e6b413b0595be02d8ef43352a",
+    "bytes": 5558,
+    "payloadSHA256": "fccea9dddca7158cf4a280340a7b109fb1f5044ed1ceb30ea7d6f03cfeee4069",
+    "packedSHA256": "e3cfbd127d91adeebc4ed77e76578d95272d8927d0d73b60d63c110f4a834378",
+    "currentUserDPAPI": true,
+    "completeReadableVerified": true,
+    "plaintextDisk": false
+  },
+  "graphBefore": {
+    "path": "C:\\secure\\veyviz-C08-20261007-fresh-isolate-parent05-c06-grants-graph-inverse-20261006.dpapi",
+    "sha256": "816ca78a17672e199a04de1d87653d1be5df1980a6caac1846c23147dca13ba9",
+    "bytes": 3846,
+    "currentUserDPAPI": true,
+    "plaintextFiles": 0,
+    "bindingSHA256": "b272696d07e5b91928f8c2ed727d5a07b3f199d9e0b9d45e0295f76b30c50738",
+    "beforeRawSHA256": "9f0ff05147c27ec83f65014418bf28dedd3fdaf7e52a0ef592e9ea462a26754b",
+    "originalAuthSHA256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "originalSourceSHA256": "f25c79313a47203854aa9353cc4e297e7ff641b6e6cc5e7279d528417dcd5c99",
+    "packedSHA256": "36529bcc21b461662a0f5467f93f2a335c229d306206a7156838f6fd3b5db083",
+    "payloadSHA256": "f345517bbcd7d9d1cf0f39eabe917e1f1ac9b403a5fcff657459f3da68816817",
+    "registeredBeforeNativeEffects": true,
+    "freshProcessDPAPIRoundTripExact": true,
+    "foreignRealm": "applying-01e1801c-c06-foreign",
+    "registeredBeforeIdentityAndGrant": true,
+    "nativeInverse": "deleteBinding then deleteRole; immediate exact postimages/reference checks; not atomic CAS",
+    "comparisonFidelity": "same-driver canonical typed EJSON/model equality; not historical wire bytes",
+    "restored": false,
+    "familyAccepted": false,
+    "actualActions": [
+      "analytics.lnpr.read",
+      "lpr.policies.read",
+      "forensics.searches.read",
+      "watchlist.people.read",
+      "recording.files.read",
+      "report.summary.read",
+      "alerts.alerts.read"
+    ],
+    "originalThreeIAMCollectionsExact": true,
+    "originalPermissionCatalogExact": true,
+    "unknownNativeAuditRows": 0,
+    "nativeAuditChains": []
+  },
+  "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:bec6a85d90200004f7e835fc3cf7dba13240699532469d8e2be242a9f411b82a",
+  "integrityModule": {
+    "path": "C:\\secure\\acceptance-policy-audit-v2-bec6-compiled-20261007-extract01\\audit\\policy-audit-chain-integrity.js",
+    "sha256": "ced11fae1f65c13731480a742dc061bda9bae0c131cdbff058140e6393532266"
+  },
+  "runtimeModule": {
+    "path": "C:\\secure\\acceptance-policy-audit-v2-bec6-compiled-20261007-extract01\\audit\\policy-audit-runtime.service.js",
+    "sha256": "9ccf8f7940b3fa3546349a20844eba4ff74361c6a97a89e56804c2a59f3ad476"
+  },
+  "baselineBeforeC06": [
+    {
+      "realmSHA256": "7a60e279c576fcb538983c3b3ce71820170d6eb7f92a81b2a9be9caba46ed52a",
+      "entries": 6,
+      "proof": {
+        "status": "invalid",
+        "entriesChecked": 6,
+        "invalidEntries": 6
+      },
+      "hashMismatchCount": 0,
+      "linkMismatchCount": 0,
+      "findings": [
+        {
+          "id": "1",
+          "action": "camera.lnpr.update",
+          "createdAt": "2026-10-07T20:12:53.593Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": null,
+          "actualPredecessorId": null,
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "2",
+          "action": "camera.ai_rule_intents.update",
+          "createdAt": "2026-10-07T20:12:53.609Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "1",
+          "actualPredecessorId": "1",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "3",
+          "action": "iam.role.upsert",
+          "createdAt": "2026-10-07T20:13:21.168Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "2",
+          "actualPredecessorId": "2",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "4",
+          "action": "iam.binding.upsert",
+          "createdAt": "2026-10-07T20:13:21.206Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "3",
+          "actualPredecessorId": "3",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "5",
+          "action": "iam.role.upsert",
+          "createdAt": "2026-10-07T20:13:21.266Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "4",
+          "actualPredecessorId": "4",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "6",
+          "action": "iam.binding.upsert",
+          "createdAt": "2026-10-07T20:13:21.689Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "5",
+          "actualPredecessorId": "5",
+          "actualPredecessorOccursLater": false
+        }
+      ]
+    },
+    {
+      "realmSHA256": "54b3064879a0d576c7397bd07c8d239385fec2b00a6287121d07194d4b9820cb",
+      "entries": 0,
+      "proof": {
+        "status": "valid",
+        "entriesChecked": 0,
+        "invalidEntries": 0
+      },
+      "hashMismatchCount": 0,
+      "linkMismatchCount": 0,
+      "findings": []
+    }
+  ],
+  "terminalAfterCleanup": [
+    {
+      "realmSHA256": "7a60e279c576fcb538983c3b3ce71820170d6eb7f92a81b2a9be9caba46ed52a",
+      "entries": 29,
+      "proof": {
+        "status": "invalid",
+        "entriesChecked": 29,
+        "invalidEntries": 3
+      },
+      "hashMismatchCount": 0,
+      "linkMismatchCount": 3,
+      "findings": [
+        {
+          "id": "1",
+          "action": "camera.lnpr.update",
+          "createdAt": "2026-10-07T20:12:53.593Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": null,
+          "actualPredecessorId": null,
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "2",
+          "action": "camera.ai_rule_intents.update",
+          "createdAt": "2026-10-07T20:12:53.609Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "1",
+          "actualPredecessorId": "1",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "3",
+          "action": "iam.role.upsert",
+          "createdAt": "2026-10-07T20:13:21.168Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "2",
+          "actualPredecessorId": "2",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "4",
+          "action": "iam.binding.upsert",
+          "createdAt": "2026-10-07T20:13:21.206Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "3",
+          "actualPredecessorId": "3",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "5",
+          "action": "iam.role.upsert",
+          "createdAt": "2026-10-07T20:13:21.266Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "4",
+          "actualPredecessorId": "4",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "6",
+          "action": "iam.binding.upsert",
+          "createdAt": "2026-10-07T20:13:21.689Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "5",
+          "actualPredecessorId": "5",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "7",
+          "action": "iam.role.upsert",
+          "createdAt": "2026-10-07T20:13:23.944Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "6",
+          "actualPredecessorId": "6",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "8",
+          "action": "iam.binding.upsert",
+          "createdAt": "2026-10-07T20:13:23.969Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "7",
+          "actualPredecessorId": "7",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "11",
+          "action": "iam.permission.enforce",
+          "createdAt": "2026-10-07T20:13:38.681Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "8",
+          "actualPredecessorId": "8",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "12",
+          "action": "iam.permission.enforce",
+          "createdAt": "2026-10-07T20:13:38.719Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "11",
+          "actualPredecessorId": "11",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "13",
+          "action": "iam.permission.enforce",
+          "createdAt": "2026-10-07T20:13:38.763Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "12",
+          "actualPredecessorId": "12",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "14",
+          "action": "iam.permission.enforce",
+          "createdAt": "2026-10-07T20:13:39.609Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "13",
+          "actualPredecessorId": "13",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "15",
+          "action": "iam.permission.enforce",
+          "createdAt": "2026-10-07T20:13:39.610Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "14",
+          "actualPredecessorId": "14",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "16",
+          "action": "iam.permission.enforce",
+          "createdAt": "2026-10-07T20:13:39.799Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "15",
+          "actualPredecessorId": "15",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "17",
+          "action": "iam.permission.enforce",
+          "createdAt": "2026-10-07T20:13:39.854Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "16",
+          "actualPredecessorId": "16",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "18",
+          "action": "iam.permission.enforce",
+          "createdAt": "2026-10-07T20:13:39.874Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "17",
+          "actualPredecessorId": "17",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "19",
+          "action": "iam.permission.enforce",
+          "createdAt": "2026-10-07T20:13:39.885Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "18",
+          "actualPredecessorId": "18",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "21",
+          "action": "iam.permission.enforce",
+          "createdAt": "2026-10-07T20:13:39.898Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": false,
+          "expectedPredecessorId": "19",
+          "actualPredecessorId": "20",
+          "actualPredecessorOccursLater": true
+        },
+        {
+          "id": "22",
+          "action": "iam.permission.enforce",
+          "createdAt": "2026-10-07T20:13:39.898Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": false,
+          "expectedPredecessorId": "21",
+          "actualPredecessorId": "20",
+          "actualPredecessorOccursLater": true
+        },
+        {
+          "id": "20",
+          "action": "iam.permission.enforce",
+          "createdAt": "2026-10-07T20:13:39.911Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": false,
+          "expectedPredecessorId": "22",
+          "actualPredecessorId": "19",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "23",
+          "action": "iam.permission.enforce",
+          "createdAt": "2026-10-07T20:13:40.355Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "20",
+          "actualPredecessorId": "20",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "24",
+          "action": "iam.permission.enforce",
+          "createdAt": "2026-10-07T20:13:40.414Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "23",
+          "actualPredecessorId": "23",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "25",
+          "action": "iam.permission.enforce",
+          "createdAt": "2026-10-07T20:13:41.339Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "24",
+          "actualPredecessorId": "24",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "28",
+          "action": "iam.binding.delete",
+          "createdAt": "2026-10-07T20:13:43.723Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "25",
+          "actualPredecessorId": "25",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "29",
+          "action": "iam.role.delete",
+          "createdAt": "2026-10-07T20:13:43.757Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "28",
+          "actualPredecessorId": "28",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "30",
+          "action": "iam.binding.delete",
+          "createdAt": "2026-10-07T20:13:43.814Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "29",
+          "actualPredecessorId": "29",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "31",
+          "action": "iam.role.delete",
+          "createdAt": "2026-10-07T20:13:43.836Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "30",
+          "actualPredecessorId": "30",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "32",
+          "action": "iam.binding.delete",
+          "createdAt": "2026-10-07T20:13:43.857Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "31",
+          "actualPredecessorId": "31",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "33",
+          "action": "iam.role.delete",
+          "createdAt": "2026-10-07T20:13:43.879Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "32",
+          "actualPredecessorId": "32",
+          "actualPredecessorOccursLater": false
+        }
+      ]
+    },
+    {
+      "realmSHA256": "54b3064879a0d576c7397bd07c8d239385fec2b00a6287121d07194d4b9820cb",
+      "entries": 4,
+      "proof": {
+        "status": "valid",
+        "entriesChecked": 4,
+        "invalidEntries": 0
+      },
+      "hashMismatchCount": 0,
+      "linkMismatchCount": 0,
+      "findings": [
+        {
+          "id": "9",
+          "action": "iam.role.upsert",
+          "createdAt": "2026-10-07T20:13:23.992Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": null,
+          "actualPredecessorId": null,
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "10",
+          "action": "iam.binding.upsert",
+          "createdAt": "2026-10-07T20:13:24.017Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "9",
+          "actualPredecessorId": "9",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "26",
+          "action": "iam.binding.delete",
+          "createdAt": "2026-10-07T20:13:43.659Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "10",
+          "actualPredecessorId": "10",
+          "actualPredecessorOccursLater": false
+        },
+        {
+          "id": "27",
+          "action": "iam.role.delete",
+          "createdAt": "2026-10-07T20:13:43.694Z",
+          "entryHashVersion": 2,
+          "contentHashMatches": true,
+          "predecessorMatches": true,
+          "expectedPredecessorId": "26",
+          "actualPredecessorId": "26",
+          "actualPredecessorOccursLater": false
+        }
+      ]
+    }
+  ],
+  "failedLiveResponseSaved": false,
+  "hashAlgorithm": "SHA256-v2-canonical-JSON; no secret signing key",
+  "sourceTimestampBeforeTenantLock": true,
+  "cloudCalls": 0,
+  "databaseReads": 0,
+  "databaseWrites": 0,
+  "ownersStarted": 0,
+  "reproductionExecuted": false
+}

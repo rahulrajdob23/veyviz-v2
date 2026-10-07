@@ -1,0 +1,69 @@
+{
+  "schema": "policy_audit_test_b76daf21b58a4db88e524ef04f181abf",
+  "target": "127.0.0.1:51470/workflow_forensics_root",
+  "syntheticRows": [
+    {
+      "id": "2",
+      "tenant_id": "owned-concurrency",
+      "actor_id": "synthetic-test",
+      "action": "test.append",
+      "decision": "allow",
+      "reason": null,
+      "context_json": {},
+      "write_source": "policy-audit-service",
+      "request_id": "delayed",
+      "source_ip": null,
+      "user_agent": null,
+      "prev_hash": "21efe45631a7f9b2bc9fe90182807a8a764bd3ac1296471a721a7ee767544cf4",
+      "entry_hash": "5e11893f3bef677bc8e274668ee5a318446c551a19d01d4a24e3c4a6202bb791",
+      "entry_hash_version": 2,
+      "expires_at": "2027-10-07T20:35:22.045Z",
+      "created_at": "2026-10-07T20:35:22.045Z"
+    },
+    {
+      "id": "1",
+      "tenant_id": "owned-concurrency",
+      "actor_id": "synthetic-test",
+      "action": "test.append",
+      "decision": "allow",
+      "reason": null,
+      "context_json": {},
+      "write_source": "policy-audit-service",
+      "request_id": "later-first",
+      "source_ip": null,
+      "user_agent": null,
+      "prev_hash": null,
+      "entry_hash": "21efe45631a7f9b2bc9fe90182807a8a764bd3ac1296471a721a7ee767544cf4",
+      "entry_hash_version": 2,
+      "expires_at": "2027-10-07T20:35:22.048Z",
+      "created_at": "2026-10-07T20:35:22.048Z"
+    },
+    {
+      "id": "3",
+      "tenant_id": "owned-concurrency",
+      "actor_id": "synthetic-test",
+      "action": "test.append",
+      "decision": "allow",
+      "reason": null,
+      "context_json": {},
+      "write_source": "policy-audit-service",
+      "request_id": "backward-clock",
+      "source_ip": null,
+      "user_agent": null,
+      "prev_hash": "21efe45631a7f9b2bc9fe90182807a8a764bd3ac1296471a721a7ee767544cf4",
+      "entry_hash": "b3112634f75e0d3a12bcf777cc9173f7bb107ed00205dded53e7b3ba3fb68ab0",
+      "entry_hash_version": 2,
+      "expires_at": "2027-10-07T20:35:22.125Z",
+      "created_at": "2026-10-07T20:35:22.125Z"
+    }
+  ],
+  "chain": {
+    "status": "invalid",
+    "entriesChecked": 3,
+    "invalidEntries": 2
+  },
+  "lockCalls": 3,
+  "poolClosed": true,
+  "schemaAbsent": true,
+  "adminClosed": true
+}

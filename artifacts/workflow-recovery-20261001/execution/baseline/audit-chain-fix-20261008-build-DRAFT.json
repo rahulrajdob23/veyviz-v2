@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "rootExecutorAdmissionPending": true,
+  "scope": "ONE affected policy-audit-service Cloud Build; no other images, signing, deploy, Terraform, or Helm",
+  "sourceCommit": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
+  "sourceTree": "fa5420e1807d503b3f50ab25b897932299368cf1",
+  "repoRoot": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2",
+  "checkoutBranch": "codex/acceptance-integration",
+  "publishedBranch": "codex/release-v2",
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "registry": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz",
+  "repositoryResource": "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "ExpectedBuildImages": "policy-audit-service",
+  "runId": "acceptance-policy-audit-order-53a72655b-20261008-build01",
+  "config": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-build-policy-only.yaml",
+    "sha256": "9279d6a6327a602e74af8598a27d003c72491228248bba8911defe58f25dd5ae"
+  },
+  "collector": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-build-collect.ps1",
+    "sha256": "376a7a38913c9b39cf0c35ff7f64a78f9c8f1641a10cca31b72d32592dc64f67"
+  },
+  "canonicalPlanner": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/compute-image-build-set.mjs",
+    "sha256": "dbcdff48a90b03e0c257bfbab3431574163629e977544caa35c201e12f1dc83b"
+  },
+  "committedCloudBuild": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/cloudbuild.images.yaml",
+    "sha256": "8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038"
+  },
+  "dedicatedServiceCloudBuild": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/cloudbuild.policy-audit-service.yaml",
+    "sha256": "af9b637ac55264a3d7dfd1386d3821808881d9c0365357ca42731c910be92ac8"
+  },
+  "canonicalInputManifest": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/image-input-manifest.json",
+    "sha256": "978caf5532743543aef45b9bf5d27e62d8ef82e14c6e19790b412e447598dec5"
+  },
+  "canonicalOrchestrator": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+    "sha256": "bf808637c716508a3e9de01dff849cf8761067dfebcbf23e9d088fe644542af1"
+  },
+  "canonicalWrapper": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-staging-deploy.ps1",
+    "sha256": "e2268a7e788ed0339fd42d3827b7f0953ca1c3322fedd894aa006fdcfe551165"
+  },
+  "sourcePins": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/policy-audit/src/policy-audit-runtime.service.ts",
+      "sha256": "b44184d7139882ee98ae401499fc94162842086c1f3db358c6b4776914ee9100"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/policy-audit/src/policy-audit-runtime.service.spec.ts",
+      "sha256": "47d1eecc00ed05c53935d0381566c1850212071c3bc0cae2d37f227fbb5176c6"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/policy-audit/src/policy-audit-append-order.integration.spec.ts",
+      "sha256": "2821f22ae27f20b8c6533ad660526d53633d7f2b97d7cbbf42e5418eadd052e6"
+    }
+  ],
+  "releaseConfig": null,
+  "oldCandidate": {
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:bec6a85d90200004f7e835fc3cf7dba13240699532469d8e2be242a9f411b82a",
+    "nativeOrigin": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71/authenticated-origin-build.json",
+      "sha256": "e6cb975dd36b944e2365faf129de782a7664f2f128ee6a11c3cde50a45f66750"
+    }
+  },
+  "sourceArchiveCustody": {
+    "mode": "connected repository pinned revision; no local upload",
+    "gcloudIgnore": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/.gcloudignore",
+      "sha256": "85e10f20d3082a4ef3396d918d61f431388055b16cc5f6871ad2091bb659e2ce"
+    },
+    "dockerIgnore": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/.dockerignore",
+      "sha256": "eb447f5e77a3547bfad4b9f494f2880114af52280f072ee40e86167f5d52ae9d"
+    },
+    "sourceTree": "fa5420e1807d503b3f50ab25b897932299368cf1",
+    "localSourceArchiveCreated": false
+  },
+  "buildGateCustody": [
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-published-source.actual.json",
+      "sha256": "c819241d8bb4bc9897bf0e5bbfe52d806b4984b0a55edaac4c4a84d16ed6ecbc"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-fixed-native.actual.json",
+      "sha256": "66ff60f5e3cf7f14647bb02e9dbe9183297711ce2bce3bf94070400e0695063b"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-independent-closure.actual.json",
+      "sha256": "95bb841782820e01bac00ddd257e3f87e5175e8650ae304c2e1edc2c5d606e8f"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-unit-check-20261008-attempt03-summary.actual.json",
+      "sha256": "94f92c1c9ad6e896a9aa5b545bc7155fc46f7991147642bb695033f74b0c0f85"
+    }
+  ],
+  "submissionBudget": 1,
+  "signatureBudget": 0,
+  "rolloutBudget": 0,
+  "canonicalSteps": 3,
+  "effects": {
+    "cloudCalls": 0,
+    "buildSubmissions": 0
+  },
+  "rootReviewPending": true,
+  "blockingInput": "ROOT exact packet/config adoption before ONE affected image submission"
+}

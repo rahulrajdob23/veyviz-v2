@@ -1,0 +1,15 @@
+Hold the entire isolated setup until ROOT qualifies the audit fix in the intended runtime. No client, role, binding, bootstrap token or certificate setup request has occurred.
+
+| Operation | Existing path into the reported writer |
+| --- | --- |
+| Client registration / bootstrap-token / registry update / revoke | Gateway controller requires `topology.service_identity.configure`; PermissionsGuard calls `recordPolicyDecision` for its allow/deny decision, then PermissionsResolver sends `policy-audit.record`. |
+| Role creation / deletion | Gateway permission decision plus native IAM `audit.record` (`iam.role.upsert` / role deletion) through `PolicyAuditClient`, which sends `policy-audit.record`. |
+| Camera binding creation / deletion | Gateway permission decision plus native IAM `audit.record` (`iam.binding.upsert` / `iam.binding.delete`) through the same client. |
+
+The receiver [PolicyAuditController](/E:/vw/veyviz-mobile-app-v2/services/policy-audit/src/policy-audit.controller.ts:21) dispatches that command to [PolicyAuditRuntimeService.record](/E:/vw/veyviz-mobile-app-v2/services/policy-audit/src/policy-audit-runtime.service.ts:42). Inspected writer captures `now` before acquiring the tenant chain lock, selects the head using `created_at desc, id desc`, then inserts the hash linked to that head with the earlier timestamp. This is the writer named by ROOT's append-order defect. We did not reproduce it or change its source; another writer owns the fix. Source edits alone do not release this runtime hold.
+
+Direct source links: [role audit](/E:/vw/veyviz-mobile-app-v2/services/iam/src/domain/iam.service.ts:1472), [binding audit](/E:/vw/veyviz-mobile-app-v2/services/iam/src/domain/iam.service.ts:1802), [IAM audit sender](/E:/vw/veyviz-mobile-app-v2/services/iam/src/clients/policy-audit.client.ts:29), [Gateway permission decision](/E:/vw/veyviz-mobile-app-v2/services/api-gateway/src/auth/permissions.guard.ts:170), [Gateway audit sender](/E:/vw/veyviz-mobile-app-v2/services/api-gateway/src/auth/permissions-resolver.service.ts:398), [client create permission](/E:/vw/veyviz-mobile-app-v2/services/api-gateway/src/api/service-clients/service-clients.controller.ts:58).
+
+Even an administrative GET behind RequirePermission can append the gateway decision. This lane therefore stops before all setup/admin requests; the four exact internal owner reads remain separate, using genuine mounted owner credentials and no permission bypass. The explicitly authorized authentication helper/self-session readiness is not used as a substitute for fresh administrative permission checks.
+
+Cookie adapter now handles both supported helper transfer schemas: domain/path cookies pass through; origin-only URL-shaped `__Host-` cookies become host domain plus `/` for API request storageState. Offline checks cover both and reject other origins/domains. Checkpoint wrapper uses Windows DPAPI CurrentUser with target/tenant-bound entropy, verifies encrypted-file round-trip and runs only a cookie-shape check before the held admin path. No plaintext session checkpoint is written.

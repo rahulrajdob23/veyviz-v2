@@ -1,0 +1,100 @@
+{
+  "kind": "ROOT-pending-minimal-qualified63-observer-runtime-config-adoption",
+  "rootReviewed": false,
+  "sourceCommit": "3f0f04f6431854c04fd05ff0e4cc13d870e4cae1",
+  "helper": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/adopt-signing-byte-reuse-observer-20261008-v06.cjs",
+    "sha256": "00bb287ab8ce03d9c6509bb858a047f2fba73ac5c854cdac9c8599c62d39b7cd"
+  },
+  "collectorPlanDraft": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-creation-collector-3f0f04f6-DRAFT01.json",
+    "sha256": "edf838e9eb2b21ff0838328581c0b373d09eeefa423c113c77890921946a7757"
+  },
+  "custodyDraft": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-bytecache-custody-DRAFT01.json",
+    "sha256": "db57fadd65dc8c22a67a4ed329a237a6305bdb492a3fea0488872741944faa76"
+  },
+  "qualifiedCache": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-authenticated-object-byte-reuse-20261008-cache63-ROOT-qualified01.json",
+    "sha256": "8d21cf0cb23fb2253ff4f471711e5db601bee9a35fdd220807939ccd7d6cc47f"
+  },
+  "guard": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/assert-native-iam-creation-observer.mjs",
+    "sha256": "29a877d35c94c22168813fbfc51ea7a804726cf03ff803067b3f645902c62d6a"
+  },
+  "collect08": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-config-collect08.ps1",
+    "sha256": "5da9e56758515e36185350deec931249930f0c6700c264a0fedf00d0bb944541"
+  },
+  "priorContinuation": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-retired-lineage-continuation-ROOT-READY01.json",
+    "sha256": "af361dfedd5888585b2afa4135b689ef9352be42c479aaf862ab6e43b6c5cd6f"
+  },
+  "nextSteps": [
+    "After ROOT local probe terminal/lease, adopt NEW collector plan/custody with only readiness booleans and linked exact pins; no effects change.",
+    "ROOT starts ONE collector, captures sole ready row and actual PID; seal-start below produces actual descriptor+final custody.",
+    "ROOT invokes unchanged native collect08 using FINAL custody path/SHA and exact prior continuation pin; AST-only/source3f/cloudCalls0.",
+    "seal-continuation below uses actual configROOT05/sourceROOT05, final custody/qualified63/new wrapper, preserving all original/current38/native10signer admissions; ROOT prepares command and launches canonical Runtime once."
+  ],
+  "startInstructionTemplate": {
+    "rootReviewed": false,
+    "plan": "<ROOT-adopted new collector plan pin>",
+    "custody": "<ROOT-adopted prospective custody pin>",
+    "guard": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/assert-native-iam-creation-observer.mjs",
+      "sha256": "29a877d35c94c22168813fbfc51ea7a804726cf03ff803067b3f645902c62d6a"
+    },
+    "pid": null,
+    "schedulingMarginSeconds": 300,
+    "descriptorOutput": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-creation-observer-3f0f04f6-start01.actual.json",
+    "custodyOutput": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-bytecache-custody-ROOT-READY01.json"
+  },
+  "continuationInstructionTemplate": {
+    "rootReviewed": false,
+    "priorContinuation": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-retired-lineage-continuation-ROOT-READY01.json",
+      "sha256": "af361dfedd5888585b2afa4135b689ef9352be42c479aaf862ab6e43b6c5cd6f"
+    },
+    "qualifiedCache": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-authenticated-object-byte-reuse-20261008-cache63-ROOT-qualified01.json",
+      "sha256": "8d21cf0cb23fb2253ff4f471711e5db601bee9a35fdd220807939ccd7d6cc47f"
+    },
+    "custody": "<actual final custody pin>",
+    "source": "<actual collect08 sourceROOT05 pin>",
+    "config": "<actual collect08 configROOT05 pin>",
+    "guard": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/assert-native-iam-creation-observer.mjs",
+      "sha256": "29a877d35c94c22168813fbfc51ea7a804726cf03ff803067b3f645902c62d6a"
+    },
+    "executor": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "bf808637c716508a3e9de01dff849cf8761067dfebcbf23e9d088fe644542af1"
+    },
+    "validator": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1",
+      "sha256": "e1ac5232890a633809b72b9b78e2664c0c89fdd09301205e534b63ca9cbe4055"
+    },
+    "output": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-bytecache-continuation-ROOT-READY01.json"
+  },
+  "helperInvocation": "node E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/adopt-signing-byte-reuse-observer-20261008-v06.cjs --mode <seal-start|seal-continuation> --instruction <ROOT-adopted immutable instruction path> --sha256 <exact SHA256>",
+  "collect08Arguments": [
+    "-RootCustodyPath",
+    "<actual final custody path>",
+    "-RootCustodySHA256",
+    "<exact final custody SHA>",
+    "-SigningContinuationPath",
+    "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-retired-lineage-continuation-ROOT-READY01.json",
+    "-SigningContinuationSHA256",
+    "af361dfedd5888585b2afa4135b689ef9352be42c479aaf862ab6e43b6c5cd6f"
+  ],
+  "newJobs": 0,
+  "newScans": 0,
+  "cloudCallsExecuted": 0,
+  "observerStarted": false,
+  "runtimeExecuted": false,
+  "remainingRealInputs": [
+    "ROOT-adopted prospective collector/custody pins",
+    "actual future observer PID/birth/argv/single-ready-prefix",
+    "actual pure collect08 config/source outputs"
+  ]
+}

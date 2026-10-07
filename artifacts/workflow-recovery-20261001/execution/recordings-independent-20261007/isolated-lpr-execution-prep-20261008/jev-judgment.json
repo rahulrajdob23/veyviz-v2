@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"model\":\"typesafe/jev-1.13-20260917\",\"answers\":{\"allowed_camera_protocol\":{\"type\":\"choice\",\"choice\":\"native_owner_read_dependency\",\"probabilities\":{\"native_owner_read_dependency\":0.98,\"insufficient_evidence\":0.02,\"malformed_mtls_probe_suffices\":0,\"either_equivalent\":0},\"confidence\":0.97}},\"usage\":{\"input_tokens\":766,\"output_tokens\":70,\"cost\":0.000032172},\"id\":\"gen-dec-1791401663-6JsjF2f9rjhtNZ2lZAtC\",\"provider\":\"TypeSafe\"}"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+    "newBrowsers":  0,
+    "setupWrites":  0,
+    "localApplicationServerLaunchedByThisHarness":  false,
+    "adminRequests":  0,
+    "originalBrowserProfileRecorded":  false,
+    "queryScope":  "Exact own harness invocation marker; no Chrome/IAB/app-wide enumeration",
+    "originalAuthHelperExitZeroProvenByWrapperContinuation":  true,
+    "exactHarnessInvocations":  [
+
+                                ],
+    "newSignIns":  0,
+    "target":  "veyviz-staging",
+    "sharedIabAndOtherChatsPreserved":  true,
+    "at":  "2026-10-07T20:47:10.8614560Z",
+    "stoppedProcesses":  [
+
+                         ],
+    "exactHarnessInvocationAbsence":  true,
+    "originalBrowserPidRecorded":  false,
+    "awaitedBrowserCloseCompletedByHelperControlFlow":  true,
+    "independentBrowserKernelAbsenceProven":  false,
+    "originalBrowserBirthRecorded":  false,
+    "ownershipGap":  "No original browser PID/birth/profile seed was captured; do not infer process ownership from a common Chrome image or profile prefix",
+    "browserContextClosureSdkAcknowledged":  true
+}

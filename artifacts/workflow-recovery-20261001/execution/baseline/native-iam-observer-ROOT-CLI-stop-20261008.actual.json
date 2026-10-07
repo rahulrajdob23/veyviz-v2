@@ -1,0 +1,20 @@
+{
+  "descriptor": {
+    "sha256": "a85b4385c8155fc69a99dc0bfcb321676fd6a9277c66e366096e123b4c710b9b",
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-creation-observer-3f0f04f6-start01.actual.json"
+  },
+  "nativeSession": 97779,
+  "journal": {
+    "sha256": "ffeacfe732469db0e1200e6d1d47746391f6b34a2971ab34c3427d74d87686ee",
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-creation-collector-3f0f04f6-bytecache01.actual.jsonl"
+  },
+  "kind": "ROOT-observer-CLI-contract-stop",
+  "at": "2026-10-07T20:09:35.6830313Z",
+  "noNativeHook": true,
+  "pid": 19116,
+  "remoteWrites": 0,
+  "nativeExit": 1,
+  "qualifiedStopped": true,
+  "runtimeLaunched": false,
+  "reason": "collector positional CLI differs from committed guard named CLI"
+}

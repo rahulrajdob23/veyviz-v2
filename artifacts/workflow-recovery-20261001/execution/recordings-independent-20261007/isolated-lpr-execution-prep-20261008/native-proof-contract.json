@@ -1,0 +1,74 @@
+{
+  "status": "Source-qualified existing read contracts; NOT executed or deployed-runtime proof",
+  "target": "veyviz-staging",
+  "ordering": "AFTER exact new client/role/camera binding and CSR certificate; BEFORE separately authorized valid event",
+  "newPrincipal": "workflow-playback-20261008-lpr-client",
+  "canonicalCameraId": "workflow-owner-20261002-fde507d6-camera",
+  "transport": "Existing native TLS TCP owner client and genuine inherited per-owner credential; no invented HTTP route or human-as-machine credential",
+  "reads": [
+    {
+      "owner": "Device Identity",
+      "command": "service-client.certificates.list",
+      "payloadWithoutCredential": {
+        "tenantId": "gated-community",
+        "clientId": "workflow-playback-20261008-lpr-client"
+      },
+      "credentialReference": "Inherited genuine DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN or its existing file resolver",
+      "predicate": "data includes only the newly issued fingerprint/serial as its active unrevoked, unexpired certificate; no unrelated active certificate"
+    },
+    {
+      "owner": "Device Identity",
+      "command": "service-client.registry.get",
+      "payloadWithoutCredential": {
+        "tenantId": "gated-community",
+        "clientId": "workflow-playback-20261008-lpr-client"
+      },
+      "credentialReference": "Inherited genuine DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN or its existing file resolver",
+      "predicate": "Exact client/tenant/adminStatus active; effectiveRuntimePermissions exactly [lpr.recognitions.ingest]; certificate summary matches issued fingerprint"
+    },
+    {
+      "owner": "IAM",
+      "command": "iam.permissions.resolve",
+      "payloadWithoutCredential": {
+        "tenantId": "gated-community",
+        "body": {
+          "principalType": "client",
+          "principalId": "workflow-playback-20261008-lpr-client",
+          "context": {"cameraId": "workflow-owner-20261002-fde507d6-camera"}
+        }
+      },
+      "credentialReference": "Inherited genuine IAM_INTERNAL_SERVICE_TOKEN",
+      "predicate": "Current returned data permission list exactly [lpr.recognitions.ingest]"
+    },
+    {
+      "owner": "IAM",
+      "command": "iam.allowed_cameras.resolve",
+      "payloadWithoutCredential": {
+        "tenantId": "gated-community",
+        "body": {
+          "principalType": "client",
+          "principalIds": ["workflow-playback-20261008-lpr-client"],
+          "permissionId": "lpr.recognitions.ingest"
+        }
+      },
+      "credentialReference": "Inherited genuine IAM_INTERNAL_SERVICE_TOKEN",
+      "omit": ["cameras", "fabricated authorizationContext"],
+      "predicate": "Complete current Topology-backed data set exactly [workflow-owner-20261002-fde507d6-camera]; client result returns canonical IDs only"
+    }
+  ],
+  "realMtlsAdmission": {
+    "method": "POST",
+    "endpoint": "Owner-issued bootstrap response lprRecognitionsIngestEndpoint; validated HTTPS ingest-staging.veyviz.com host",
+    "credentials": "New issued certificate plus its private key; never human cookies or identity headers",
+    "body": "Valid owned synthetic recognition, including required snapshot and approved recording identity; no malformed oracle",
+    "effect": "Creates LPR event; separate authorization and deployed admission qualification required",
+    "status": "HELD; not part of this follow-up"
+  },
+  "humanSession": {
+    "existingIab": "Native-backed admin forms via normal CUA UI; no transfer/extraction",
+    "existingCli": "Already-held approved STAGING_QA_COOKIES carrier in owner process only; presence not supplied here",
+    "wrapper": "Programmatic auth-helper handoff is supported but invokes fresh sign-in; not executed or newly authorized here"
+  },
+  "replacementRunnerReady": false,
+  "effectsExecuted": false
+}

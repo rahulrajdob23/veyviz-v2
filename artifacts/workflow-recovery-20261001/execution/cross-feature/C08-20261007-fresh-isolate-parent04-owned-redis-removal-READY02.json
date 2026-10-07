@@ -1,0 +1,99 @@
+{
+  "kind": "one-exact-stopped-test-owned-redis-removal-ROOT-review",
+  "schemaVersion": 1,
+  "rootExecutorAdmissionPending": true,
+  "budget": 1,
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent04-owned-redis-removal02.ps1",
+    "sha256": "fa1090ccbaac57f1f164c16cd1c85ab662d407f4cedf1fbdc926ca2de0d0716e"
+  },
+  "qualification": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-transport-probe01-independent-closure.actual.json",
+    "sha256": "09a943393a784173ab8c6b93c6b861fb7bb0f630bb58313217032eabbcc5df25"
+  },
+  "currentClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-transport-probe01-independent-closure.actual.json",
+    "sha256": "09a943393a784173ab8c6b93c6b861fb7bb0f630bb58313217032eabbcc5df25"
+  },
+  "previousClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent04-independent-closure.actual.json",
+    "sha256": "e957a75a18dd332016b40a39490d291c5be14b1a5d6c05d1b79ff261de95f542"
+  },
+  "previousState": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-transport-probe01.state.json",
+    "sha256": "68f98489c529419f62cc273d3a2774ee526eb5eaf7ec332d1a4fedbdf7a0450c"
+  },
+  "nativeProof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-legal-probe-redis-guard01.json",
+    "sha256": "8965fc1889192b086ba6b25a8fbfbf4d050261ede6d6d05a8e52ec49ea736e16"
+  },
+  "redisBaseline": {
+    "path": "C:/secure/C08-20261007-fresh-isolate-transport-probe01-baseline-redis.dpapi",
+    "sha256": "bb55cb62e0fe7b0f12d11fc4661e1009636ad6e174309e62e95aecbb9128a538",
+    "payloadSHA256": "6cfe6704984282d172b0b7f96bc9ea607456e7869a65455ddbe69c1966797e7d",
+    "packedSHA256": "8017509e69bedacd5f1c06e4d43c1e17b8913e998177ea72cd5d3387d7c329e3",
+    "currentUserDPAPI": true,
+    "completeReadableVerified": true,
+    "plaintextDisk": false
+  },
+  "redisArchive": {
+    "path": "C:/secure/C08-20261007-fresh-isolate-transport-probe01-terminal-redis.dpapi",
+    "sha256": "0c00daab550886d4b409519295f53704f786e9775780d6b0793f1999140f16d2",
+    "payloadSHA256": "367b9670fe7d6395ed1942c2cec1a43128728aa79e7b741d046f3cacdbfda9b2",
+    "packedSHA256": "ce87db56ab9f5fd11ac3618cea623299129c3b340bf091325919cf4d59b11a2c",
+    "currentUserDPAPI": true,
+    "completeReadableVerified": true,
+    "plaintextDisk": false
+  },
+  "protectedContainers": [
+    "4489186894b44fcc4578611c16af9c973cd1420165d7ac71d8896fefda42718b",
+    "d83f2ca12a44a60d9761aa63208e9e9acfcd21e1c0356702d4e2bed8bed84d41",
+    "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e"
+  ],
+  "expected": {
+    "id": "8378758eb6acc8ab797b62eeac0269254eb9d4570286086c911e36cdebfae436",
+    "name": "workflow-d21-067d9f0eb77043e98bc832753beb25a6",
+    "image": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+    "command": [
+      "redis-server",
+      "--save",
+      "",
+      "--appendonly",
+      "no"
+    ],
+    "portBindings": {
+      "6379/tcp": [
+        {
+          "HostIp": "127.0.0.1",
+          "HostPort": "59680"
+        }
+      ]
+    },
+    "mounts": [
+      {
+        "Type": "volume",
+        "Name": "fa6a9e669df7519ba1e97381f65914e8cd7145859abb3b6c8d8d7c560348a5cc",
+        "Source": "/var/lib/docker/volumes/fa6a9e669df7519ba1e97381f65914e8cd7145859abb3b6c8d8d7c560348a5cc/_data",
+        "Destination": "/data",
+        "Driver": "local",
+        "Mode": "",
+        "RW": true,
+        "Propagation": ""
+      }
+    ],
+    "environment": [
+      "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "REDIS_VERSION=7.4.11"
+    ]
+  },
+  "nativeArguments": [
+    "--context",
+    "desktop-linux",
+    "rm",
+    "234ee8ed474b195d4f1fbe950b01a8d96f5db920acb35ab00a24a86abc313452"
+  ],
+  "volumesRemoved": 0,
+  "imagesRemoved": 0,
+  "ownersStarted": 0,
+  "stagingEffects": 0
+}

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "kind": "reviewed-audit-append-order-published-source",
+  "commit": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
+  "branch": "codex/audit-append-order-20261008",
+  "remoteVerifiedCommit": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
+  "baseCommit": "3f0f04f6431854c04fd05ff0e4cc13d870e4cae1",
+  "sourceTree": "fa5420e1807d503b3f50ab25b897932299368cf1",
+  "files": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/services/policy-audit/src/policy-audit-runtime.service.ts",
+      "sha256": "b44184d7139882ee98ae401499fc94162842086c1f3db358c6b4776914ee9100",
+      "gitBlob": "02918448bbc1bca7557d85d574aaa6918e49f65c"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/services/policy-audit/src/policy-audit-runtime.service.spec.ts",
+      "sha256": "47d1eecc00ed05c53935d0381566c1850212071c3bc0cae2d37f227fbb5176c6",
+      "gitBlob": "430d6454e86a4584acfc43a9e97e7d1f21876e66"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/services/policy-audit/src/policy-audit-append-order.integration.spec.ts",
+      "sha256": "2821f22ae27f20b8c6533ad660526d53633d7f2b97d7cbbf42e5418eadd052e6",
+      "gitBlob": "4482963dd0bdf1fe1645d6233778cba6253c0b24"
+    }
+  ],
+  "native": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-fixed-native.actual.json",
+    "sha256": "66ff60f5e3cf7f14647bb02e9dbe9183297711ce2bce3bf94070400e0695063b"
+  },
+  "closure": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-independent-closure.actual.json",
+    "sha256": "95bb841782820e01bac00ddd257e3f87e5175e8650ae304c2e1edc2c5d606e8f"
+  },
+  "units": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-unit-check-20261008-attempt03-summary.actual.json",
+    "sha256": "94f92c1c9ad6e896a9aa5b545bc7155fc46f7991147642bb695033f74b0c0f85"
+  },
+  "patch": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-review01.patch",
+    "sha256": "6b4a850ee79276107d7a5a291d8d786942fefbb510039ae9ae37433af41d8e61"
+  },
+  "effects": {
+    "primaryIndexWrites": 0,
+    "integrationWrites": 0,
+    "releaseRefChanges": 0,
+    "imageBuildSubmissions": 0,
+    "signingSubmissions": 0,
+    "rollouts": 0
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "at": "2026-10-07T20:56:43.503Z",
+  "target": "veyviz-staging",
+  "privateCheckpointExists": false,
+  "successfulCheckpointReceiptExists": false,
+  "checkpointSaved": false,
+  "checkpointHash": null,
+  "expiryMetadata": null,
+  "failure": "Initial successful session carrier was cleared after runner failure; later checkpoint attempt failed memory gate before authentication. No retained session can be checkpointed offline.",
+  "nativePgLeaseHold": false,
+  "auditWriterHold": true,
+  "freshSignIns": 0,
+  "adminRequests": 0,
+  "setupWrites": 0
+}

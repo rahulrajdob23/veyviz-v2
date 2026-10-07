@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "kind": "audit-append-order-source-review",
+  "sourceBase": "3f0f04f6431854c04fd05ff0e4cc13d870e4cae1",
+  "branch": "codex/audit-append-order-20261008",
+  "worktree": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2",
+  "files": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/services/policy-audit/src/policy-audit-runtime.service.ts",
+      "sha256": "b44184d7139882ee98ae401499fc94162842086c1f3db358c6b4776914ee9100"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/services/policy-audit/src/policy-audit-runtime.service.spec.ts",
+      "sha256": "47d1eecc00ed05c53935d0381566c1850212071c3bc0cae2d37f227fbb5176c6"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/services/policy-audit/src/policy-audit-append-order.integration.spec.ts",
+      "sha256": "2821f22ae27f20b8c6533ad660526d53633d7f2b97d7cbbf42e5418eadd052e6"
+    }
+  ],
+  "patch": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-review01.patch",
+    "sha256": "6b4a850ee79276107d7a5a291d8d786942fefbb510039ae9ae37433af41d8e61"
+  },
+  "candidate": {
+    "service": "policy-audit-service",
+    "digest": "bec6a85d90200004f7e835fc3cf7dba13240699532469d8e2be242a9f411b82a",
+    "trueSource": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+    "writerSameAt870": true,
+    "writerSha256": "0608ce9b27aaae0196a74a7077c9d5d5c788c3708c8a50864629e4cf85a3f359"
+  },
+  "actualRootCause": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-analysis-20261008-parent05-02.actual.json",
+    "sha256": "042c11adf5845e76d5f34c5d56e946af18ef2d59c563da2c2ffa99a4d487df5b"
+  },
+  "originalNativeControl": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-old-native.actual.json",
+    "sha256": "48afaa5e4ae7239e5d7b89534b36ced8c358f856e44d9b46defcbf83fcc9d97c",
+    "invalidEntries": 2,
+    "poolClosed": true,
+    "schemaAbsent": true
+  },
+  "fixedNativePending": true,
+  "noOriginalTablesModified": true,
+  "noServersStarted": true
+}

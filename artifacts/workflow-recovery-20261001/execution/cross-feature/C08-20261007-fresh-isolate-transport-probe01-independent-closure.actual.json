@@ -1,0 +1,96 @@
+{
+  "baseRedis": {
+    "nativeId": "d83f2ca12a44a60d9761aa63208e9e9acfcd21e1c0356702d4e2bed8bed84d41",
+    "all16DatabasesEmpty": true,
+    "matchesRetainedNativeBaseline": true,
+    "clientsClosed": true
+  },
+  "recoveredNativeNextListener": {
+    "port": 54430,
+    "sourceLogSHA256": "823a229d490c6a869fd4db66cede38695d71a84fbd3f111f1947baae45a47b18",
+    "exactLifecyclePID": 11548
+  },
+  "kind": "independent-owned-public-Legal-probe-archive-drop-closure",
+  "at": "2026-10-07T19:36:47.741Z",
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-transport-probe01.state.json",
+    "sha256": "68f98489c529419f62cc273d3a2774ee526eb5eaf7ec332d1a4fedbdf7a0450c"
+  },
+  "archives": [
+    {
+      "identity": {
+        "kind": "mongo",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "database": "workflow_d21_1a33c82b158540bdae93dda28d4caebe"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-transport-probe01-baseline-mongo.dpapi",
+      "sha256": "bcf54624eb100f9ae783c67129e28c4cf68de6e9cf107d35b9ebc1eef40d8315",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "mongo",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "database": "workflow_d21_1a33c82b158540bdae93dda28d4caebe"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-transport-probe01-terminal-mongo.dpapi",
+      "sha256": "18fd48bf25efb9092de23318c8c4ec5dfdb7892b73ec300a129b551bdf59ff9f",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "redis",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "container": "workflow-d21-067d9f0eb77043e98bc832753beb25a6"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-transport-probe01-baseline-redis.dpapi",
+      "sha256": "bb55cb62e0fe7b0f12d11fc4661e1009636ad6e174309e62e95aecbb9128a538",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "redis",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "container": "workflow-d21-067d9f0eb77043e98bc832753beb25a6"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-transport-probe01-terminal-redis.dpapi",
+      "sha256": "0c00daab550886d4b409519295f53704f786e9775780d6b0793f1999140f16d2",
+      "completeReadableVerified": true
+    }
+  ],
+  "originals": [
+    {
+      "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+      "sha256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+      "sha256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+      "sha256": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182",
+      "unchanged": true
+    }
+  ],
+  "exactOwnedMongoAbsent": true,
+  "redisStoppedExactIdentity": true,
+  "ownedListenersRefused": [
+    3001,
+    59680,
+    54428,
+    54429,
+    54430
+  ],
+  "remainingOwnedPids": [],
+  "protectedOriginalsUnchanged": true,
+  "independentReadClientsClosed": true,
+  "physicalResourcesClosedQualified": true,
+  "ownerDataClosureQualified": true,
+  "readbackCompleted": true,
+  "qualified": true,
+  "HTTP200AssertionPassed": true,
+  "featureAccepted": false
+}

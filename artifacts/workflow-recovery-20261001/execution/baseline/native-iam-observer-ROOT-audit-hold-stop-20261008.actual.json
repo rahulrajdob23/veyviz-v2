@@ -1,0 +1,16 @@
+{
+  "runtimeLaunched": false,
+  "reason": "Selected policy-audit digest bec6 is the exact signed owner reproducing concurrent append-order integrity defect",
+  "kind": "ROOT-observer-policy-audit-candidate-hold-stop",
+  "journal": {
+    "sha256": "c05dfb3c2e19962d955ea2653be63140a7b4d7648dd38699f47689819b2f0ad9",
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-creation-collector-3f0f04f6-bytecache02.actual.jsonl"
+  },
+  "remoteWrites": 0,
+  "qualifiedStopped": true,
+  "nativeSession": 4130,
+  "nativeExit": 1,
+  "pid": 1552,
+  "noNativeHook": true,
+  "at": "2026-10-07T20:34:04.6290566Z"
+}

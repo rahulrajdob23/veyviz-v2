@@ -1,0 +1,19 @@
+{
+  "rootReviewed": true,
+  "plan": {
+    "sha256": "ab5534a524bb76d8075f3944b4399046e20b34e21497bc458d511e0ca00cd709",
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-creation-collector-3f0f04f6-cli02-ROOT-READY02.json"
+  },
+  "custody": {
+    "sha256": "bb1d2831a64506cafe4efce6b43cbcdfb27457ae9e70dd1f9021be20fdc9ac68",
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-bytecache-cli02-custody-ROOT-PROSPECTIVE02.json"
+  },
+  "guard": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/assert-native-iam-creation-observer.mjs",
+    "sha256": "29a877d35c94c22168813fbfc51ea7a804726cf03ff803067b3f645902c62d6a"
+  },
+  "pid": 1552,
+  "schedulingMarginSeconds": 300,
+  "descriptorOutput": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-creation-observer-3f0f04f6-start02.actual.json",
+  "custodyOutput": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-bytecache-custody-ROOT-READY02.json"
+}

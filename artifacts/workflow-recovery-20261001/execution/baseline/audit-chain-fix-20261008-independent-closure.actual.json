@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "kind": "native-audit-concurrency-owned-schema-independent-closure",
+  "schemas": [
+    "policy_audit_test_b76daf21b58a4db88e524ef04f181abf",
+    "policy_audit_test_035e93e8528d4674a360e4d08bab5b10"
+  ],
+  "schemasAbsent": true,
+  "clientClosed": true,
+  "originalDatabaseTablesWritten": false,
+  "originalTableAccessPerformed": false,
+  "oldControl": {
+    "sha256": "48afaa5e4ae7239e5d7b89534b36ced8c358f856e44d9b46defcbf83fcc9d97c",
+    "chain": {
+      "status": "invalid",
+      "entriesChecked": 3,
+      "invalidEntries": 2
+    }
+  },
+  "fixed": {
+    "sha256": "66ff60f5e3cf7f14647bb02e9dbe9183297711ce2bce3bf94070400e0695063b",
+    "chain": {
+      "status": "valid",
+      "entriesChecked": 3,
+      "invalidEntries": 0
+    }
+  }
+}

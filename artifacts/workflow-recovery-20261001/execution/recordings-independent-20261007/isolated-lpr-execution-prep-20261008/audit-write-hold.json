@@ -1,0 +1,19 @@
+{
+  "target": "veyviz-staging",
+  "hold": true,
+  "sourceQualifiedSameWriter": true,
+  "writer": "PolicyAuditRuntimeService.record via policy-audit.record",
+  "gatewayPath": "Service-client RequirePermission -> PermissionsGuard.recordPolicyDecision -> PermissionsResolver.recordAuditEvent -> policy-audit.record",
+  "nativeIamPath": "IamService role/binding upsert/delete -> PolicyAuditClient.record -> policy-audit.record",
+  "inverseAuditWriterAlsoAffected": true,
+  "sourceFixIsRuntimeReleaseProof": false,
+  "adminRequestsBlockedBeforeInvocation": true,
+  "clientCreated": false,
+  "roleCreated": false,
+  "bindingCreated": false,
+  "bootstrapTokenIssued": false,
+  "certificateIssued": false,
+  "events": 0,
+  "decisionAuthority": "ROOT follow-up: hold writes that exercise the reported audit append-order defect",
+  "releasePredicate": "ROOT actual runtime qualification/admission of the fix; no bypass or source-only inference"
+}

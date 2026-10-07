@@ -1,0 +1,20 @@
+{
+    "volumesRemoved":  0,
+    "packetSHA256":  "9425e2397508af5e74bc8c6445978619c5122e1ae18d31bdd1ed26a1b05ae35e",
+    "nativeRemovalExit":  0,
+    "qualified":  true,
+    "protectedContainerIds":  [
+                                  "4489186894b44fcc4578611c16af9c973cd1420165d7ac71d8896fefda42718b",
+                                  "d83f2ca12a44a60d9761aa63208e9e9acfcd21e1c0356702d4e2bed8bed84d41",
+                                  "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e"
+                              ],
+    "imagesRemoved":  0,
+    "kind":  "ROOT-exact-stopped-test-owned-redis-removal",
+    "rootReviewed":  true,
+    "targetId":  "8378758eb6acc8ab797b62eeac0269254eb9d4570286086c911e36cdebfae436",
+    "at":  "2026-10-07T19:58:35.8362402Z",
+    "ownersStarted":  0,
+    "targetName":  "workflow-d21-067d9f0eb77043e98bc832753beb25a6",
+    "volumesPreserved":  true,
+    "nativeNameAndIdAbsent":  true
+}

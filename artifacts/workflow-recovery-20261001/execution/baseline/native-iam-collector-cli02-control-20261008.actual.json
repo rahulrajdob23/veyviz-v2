@@ -1,0 +1,54 @@
+{
+  "kind": "actual-native-collector-cli02-only-controls",
+  "collector": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\capture-native-iam-creation-receipts-20261008-cli02.cjs",
+    "sha256": "4fc454a3edfc4d8dacaf10b5df4d9f2a2babb948db7ae0f3e3f96e5a3674e6d9"
+  },
+  "fixture": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\native-iam-collector-cli02-unadmitted-control-plan.json",
+    "sha256": "efd79521a9703d91e8aee14e76ad4c83e9ee08fa3d983b25df7ac740442765cd"
+  },
+  "node": "v25.9.0",
+  "rows": [
+    {
+      "name": "named_reaches_unadmitted_plan",
+      "exitCode": 1,
+      "expectedRefusal": "false !== true",
+      "passed": true
+    },
+    {
+      "name": "original_positional_reaches_same_plan",
+      "exitCode": 1,
+      "expectedRefusal": "false !== true",
+      "passed": true
+    },
+    {
+      "name": "missing_named_sha",
+      "exitCode": 1,
+      "expectedRefusal": "collector_cli_arguments_refused",
+      "passed": true
+    },
+    {
+      "name": "duplicate_named_plan",
+      "exitCode": 1,
+      "expectedRefusal": "collector_cli_arguments_refused",
+      "passed": true
+    },
+    {
+      "name": "unexpected_extra_argument",
+      "exitCode": 1,
+      "expectedRefusal": "collector_cli_arguments_refused",
+      "passed": true
+    },
+    {
+      "name": "malformed_sha",
+      "exitCode": 1,
+      "expectedRefusal": "collector_cli_arguments_refused",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "cloudCalls": 0,
+  "observerStarted": false,
+  "planValidationBeforeAnyCloudRequest": true
+}

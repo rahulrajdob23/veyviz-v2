@@ -1,0 +1,234 @@
+diff --git a/services/policy-audit/src/policy-audit-runtime.service.spec.ts b/services/policy-audit/src/policy-audit-runtime.service.spec.ts
+index 19db7beac..430d6454e 100644
+--- a/services/policy-audit/src/policy-audit-runtime.service.spec.ts
++++ b/services/policy-audit/src/policy-audit-runtime.service.spec.ts
+@@ -30,7 +30,9 @@ describe('PolicyAuditRuntimeService', () => {
+     client.query
+       .mockResolvedValueOnce({ rows: [] })
+       .mockResolvedValueOnce({ rows: [] })
+-      .mockResolvedValueOnce({ rows: [{ entry_hash: 'a'.repeat(64) }] })
++      .mockResolvedValueOnce({
++        rows: [{ entry_hash: 'a'.repeat(64), created_at: new Date('2026-07-05T15:29:59.999Z') }],
++      })
+       .mockResolvedValueOnce({ rowCount: 1 })
+       .mockResolvedValueOnce({ rows: [] });
+ 
+@@ -46,7 +48,7 @@ describe('PolicyAuditRuntimeService', () => {
+     expect(client.query.mock.calls.map(([query]) => query)).toEqual([
+       'begin',
+       'select pg_advisory_xact_lock(927314, hashtext($1))',
+-      'select entry_hash from policy_audit_entries where tenant_id = $1 order by created_at desc, id desc limit 1',
++      'select entry_hash, created_at from policy_audit_entries where tenant_id = $1 order by created_at desc, id desc limit 1',
+       expect.stringContaining('insert into policy_audit_entries'),
+       'commit',
+     ]);
+@@ -80,7 +82,7 @@ describe('PolicyAuditRuntimeService', () => {
+     expect(client.query.mock.calls.map(([query]) => query)).toEqual([
+       'begin',
+       'select pg_advisory_xact_lock(927314, hashtext($1))',
+-      'select entry_hash from policy_audit_entries where tenant_id = $1 order by created_at desc, id desc limit 1',
++      'select entry_hash, created_at from policy_audit_entries where tenant_id = $1 order by created_at desc, id desc limit 1',
+       expect.stringContaining('insert into policy_audit_entries'),
+       'rollback',
+     ]);
+diff --git a/services/policy-audit/src/policy-audit-runtime.service.ts b/services/policy-audit/src/policy-audit-runtime.service.ts
+index 9dd0494fb..02918448b 100644
+--- a/services/policy-audit/src/policy-audit-runtime.service.ts
++++ b/services/policy-audit/src/policy-audit-runtime.service.ts
+@@ -48,20 +48,24 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy
+       throw new BadRequestException('decision must be allow|deny');
+     }
+ 
+-    const now = new Date();
+     const retentionDays = this.retentionDays();
+-    const expiresAt = new Date(now.getTime() + retentionDays * 24 * 60 * 60 * 1000);
+     const writeSource = input.writeSource?.trim() || 'policy-audit-service';
+     const contextJson = JSON.stringify(input.context ?? {});
+     const client = await pool.connect();
+     try {
+       await client.query('begin');
+       await this.lockTenantAuditChain(client, tenantId);
+-      const previous = await client.query<{ entry_hash: string }>(
+-        'select entry_hash from policy_audit_entries where tenant_id = $1 order by created_at desc, id desc limit 1',
++      const previous = await client.query<{ entry_hash: string; created_at: Date }>(
++        'select entry_hash, created_at from policy_audit_entries where tenant_id = $1 order by created_at desc, id desc limit 1',
+         [tenantId],
+       );
+-      const prevHash = previous.rows[0]?.entry_hash || '';
++      const predecessor = previous.rows[0];
++      // Assign time under the tenant lock so lock waiters and clock rollback cannot reorder links.
++      const now = new Date(
++        Math.max(Date.now(), predecessor ? predecessor.created_at.getTime() + 1 : 0),
++      );
++      const expiresAt = new Date(now.getTime() + retentionDays * 24 * 60 * 60 * 1000);
++      const prevHash = predecessor?.entry_hash || '';
+       const recordedAt = now.toISOString();
+       const entryHash = computePolicyAuditEntryHash(
+         {
+diff --git a/services/policy-audit/src/policy-audit-append-order.integration.spec.ts b/services/policy-audit/src/policy-audit-append-order.integration.spec.ts
+new file mode 100644
+index 000000000..4482963dd
+--- /dev/null
++++ b/services/policy-audit/src/policy-audit-append-order.integration.spec.ts
+@@ -0,0 +1,161 @@
++import { randomUUID } from 'node:crypto';
++import { writeFileSync } from 'node:fs';
++import { Pool, type PoolClient } from 'pg';
++import { PolicyAuditRuntimeService } from './policy-audit-runtime.service';
++
++const connectionString = process.env.POLICY_AUDIT_TEST_DB_URL;
++(connectionString ? describe : describe.skip)('policy audit native append order', () => {
++  it('keeps delayed concurrent writers chronological when the clock moves backward', async () => {
++    const target = new URL(connectionString!);
++    expect(target.hostname).toBe('127.0.0.1');
++    expect(target.port).toBe('51470');
++    expect(target.pathname).toBe('/workflow_forensics_root');
++    const schema = 'policy_audit_test_' + randomUUID().replace(/-/g, '');
++    expect(schema).toMatch(/^policy_audit_test_[a-f0-9]{32}$/);
++    const admin = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 5000 });
++    let pool: Pool | undefined;
++    let created = false;
++    let releaseFirst = () => {};
++    let first: Promise<unknown> | undefined;
++    const failures: unknown[] = [];
++    const receipt: Record<string, unknown> = {
++      schema,
++      target: '127.0.0.1:51470/workflow_forensics_root',
++    };
++    const service = new PolicyAuditRuntimeService();
++    try {
++      expect(
++        (
++          await admin.query('select count(*)::int as n from pg_namespace where nspname=$1', [
++            schema,
++          ])
++        ).rows[0].n,
++      ).toBe(0);
++      await admin.query('create schema ' + schema);
++      created = true;
++      pool = new Pool({
++        connectionString,
++        max: 3,
++        connectionTimeoutMillis: 5000,
++        options: '-c search_path=' + schema,
++      });
++      expect((await pool.query('select current_schema() as schema')).rows[0].schema).toBe(schema);
++      Reflect.set(service, 'pool', pool);
++      await Reflect.get(service, 'ensureSchema').call(service);
++      let enteredFirst = () => {};
++      const entered = new Promise<void>((resolve) => {
++        enteredFirst = resolve;
++      });
++      const paused = new Promise<void>((resolve) => {
++        releaseFirst = resolve;
++      });
++      const lock = Reflect.get(service, 'lockTenantAuditChain').bind(service);
++      let lockCalls = 0;
++      Reflect.set(service, 'lockTenantAuditChain', async (client: PoolClient, tenantId: string) => {
++        if (++lockCalls === 1) {
++          enteredFirst();
++          await paused;
++        }
++        await lock(client, tenantId);
++      });
++      jest.useFakeTimers({
++        doNotFake: [
++          'nextTick',
++          'setImmediate',
++          'setTimeout',
++          'setInterval',
++          'performance',
++          'hrtime',
++          'queueMicrotask',
++        ],
++      });
++      const base = Date.parse('2026-10-08T00:00:00.000Z');
++      jest.setSystemTime(base);
++      const input = {
++        tenantId: 'owned-concurrency',
++        actorId: 'synthetic-test',
++        action: 'test.append',
++        decision: 'allow' as const,
++      };
++      first = service.record({ ...input, requestId: 'delayed' });
++      await entered;
++      jest.setSystemTime(base + 13);
++      await service.record({ ...input, requestId: 'later-first' });
++      jest.setSystemTime(base);
++      releaseFirst();
++      await first;
++      await service.record({ ...input, requestId: 'backward-clock' });
++      const rows = (await pool.query('select * from policy_audit_entries order by created_at,id'))
++        .rows;
++      const chain = await service.verifyChain({ tenantId: input.tenantId });
++      receipt.syntheticRows = rows;
++      receipt.chain = chain;
++      receipt.lockCalls = lockCalls;
++      if (process.env.POLICY_AUDIT_APPEND_ORDER_RECEIPT)
++        writeFileSync(
++          process.env.POLICY_AUDIT_APPEND_ORDER_RECEIPT + '.rows.json',
++          JSON.stringify(receipt, null, 2) + '\n',
++          { flag: 'wx' },
++        );
++      expect(chain).toEqual({ status: 'valid', entriesChecked: 3, invalidEntries: 0 });
++      expect(rows.map((row) => row.request_id)).toEqual([
++        'later-first',
++        'delayed',
++        'backward-clock',
++      ]);
++      expect(rows.map((row) => row.created_at.toISOString())).toEqual([
++        '2026-10-08T00:00:00.013Z',
++        '2026-10-08T00:00:00.014Z',
++        '2026-10-08T00:00:00.015Z',
++      ]);
++      expect(
++        rows.every((row) => row.expires_at.getTime() - row.created_at.getTime() === 365 * 86400000),
++      ).toBe(true);
++    } catch (error) {
++      failures.push(error);
++    } finally {
++      jest.useRealTimers();
++      releaseFirst();
++      if (first) await first.catch((error) => failures.push(error));
++      for (const close of [
++        async () => {
++          if (pool) {
++            await service.onModuleDestroy();
++            receipt.poolClosed = true;
++          }
++        },
++        async () => {
++          if (created) {
++            if (!/^policy_audit_test_[a-f0-9]{32}$/.test(schema)) throw Error('owned_schema_guard');
++            await admin.query('drop schema ' + schema + ' cascade');
++            receipt.schemaAbsent =
++              (
++                await admin.query('select count(*)::int as n from pg_namespace where nspname=$1', [
++                  schema,
++                ])
++              ).rows[0].n === 0;
++            expect(receipt.schemaAbsent).toBe(true);
++          }
++        },
++        async () => {
++          await admin.end();
++          receipt.adminClosed = true;
++        },
++      ]) {
++        try {
++          await close();
++        } catch (error) {
++          failures.push(error);
++        }
++      }
++      if (process.env.POLICY_AUDIT_APPEND_ORDER_RECEIPT)
++        writeFileSync(
++          process.env.POLICY_AUDIT_APPEND_ORDER_RECEIPT,
++          JSON.stringify(receipt, null, 2) + '\n',
++          { flag: 'wx' },
++        );
++    }
++    if (failures.length)
++      throw new AggregateError(failures, 'Native append order or owned cleanup failed');
++  }, 30000);
++});
