@@ -8,6 +8,8 @@ const assert = require('node:assert/strict');
 const yaml = require('js-yaml');
 const ORIGINAL_CONFIG = 'ed3ee9cbedb073ade92c4d0106976d4fd508d8fbd3a1f99060770663262c8cf4';
 const PROJECT_NUMBER = '687844045024';
+const LEGACY_SELECTED_IDS = {'analytics-service':'4e5bdc3a-e96d-46a4-b509-3c3de0cb7671','api-gateway':'a630d0e2-939b-418f-a449-49142d9d6e67','device-identity-service':'09823090-ec6d-4f80-a2d3-9ef47e160928'};
+const LEGACY_SELECTED_CONFIG = 'sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39';
 const DERIVED_BASES = {
   'tailscale-operator':'docker.io/tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87',
   'tailscale-proxy':'docker.io/tailscale/tailscale:v1.102.4@sha256:9482efa70e5e37180a74ad17e01fb0a43ec4b629cdde1a28a9fb79597bca63e2',
@@ -62,14 +64,17 @@ function inventory(c) {
 }
 function importedSelection(c,j) {
   const entries=c.importedSelectedProofs??[];
-  demand(Array.isArray(entries)&&entries.length<=1,'imported_selected_exact_audit_only');
+  demand(Array.isArray(entries)&&entries.length<=4&&new Set(entries.map(s=>s.key)).size===entries.length&&new Set(entries.map(s=>s.job?.id)).size===entries.length,'imported_selected_exact_audit_or_legacy_three_only');
   if(!entries.length) return null;
-  const s=entries[0];
-  demand(s.schema===1&&s.key==='policy-audit-service'&&s.job?.key===s.key&&s.job.id&&s.job.record?.key===s.key&&!c.jobs.some(x=>x.id===s.job.id),'imported_selected_unknown_or_duplicate');
+  for(const s of entries) {
+    demand((s.schema===1&&s.key==='policy-audit-service'||s.schema===2&&LEGACY_SELECTED_IDS[s.key]===s.job?.id)&&s.job?.key===s.key&&s.job.id&&s.job.record?.key===s.key&&!c.jobs.some(x=>x.id===s.job.id),'imported_selected_unknown_or_duplicate');
+    demand(c.effectiveRecords.filter(r=>canonical(r)===canonical(s.job.record)).length===1,'imported_selected_record_mismatch');
+  }
   demand(c.submissionBudget===0&&!(c.newEligibleKeys??[]).length&&!(c.retryBuildIds??[]).length,'imported_selected_read_only_nonretry_required');
-  demand(c.effectiveRecords.filter(r=>canonical(r)===canonical(s.job.record)).length===1,'imported_selected_record_mismatch');
-  if(j.id!==s.job.id) return null;
+  const s=entries.find(x=>x.job.id===j.id);
+  if(!s) return null;
   demand(canonical(j)===canonical(s.job),'imported_selected_job_mismatch');
+  if(s.schema===2) return importedLegacySelection(c,s);
   const p=JSON.parse(pin(s.admission)),run=JSON.parse(pin(s.sourceRun)),planned=JSON.parse(pin(s.planned)),submitted=JSON.parse(pin(s.submitted)),nativeSubmit=JSON.parse(pin(s.nativeSubmit)),terminal=JSON.parse(pin(s.nativeBuild)),nativeOrigin=JSON.parse(pin(s.nativeOrigin)),snapshot=JSON.parse(pin(s.configSnapshot)),project=JSON.parse(pin(s.authenticatedProject));
   demand(p.kind==='one-native-Audit-signing-root-review'&&p.schemaVersion===1&&p.rootExecutorAdmissionPending===false&&p.runId!==c.runId&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.runId)&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.signingAttemptId),'imported_selected_true_root_run_required');
   for(const key of ['project','region','sourceUri','kmsKey','serviceAccount','evidenceBucket']) demand(p[key]===c[key],'imported_selected_identity_mismatch:'+key);
@@ -97,7 +102,35 @@ function importedSelection(c,j) {
   const data=objects(scope,s.job,s.objects,terminal);
   demand(canonical(policy(yamlConfig,s.job.record).entries)===canonical(policy(yamlConfig,s.job.record,terminal.startTime.slice(0,10)).entries),'imported_selected_policy_mismatch');
   nativeSecurity(scope,s.job,data,yamlConfig,terminal);
-  return {runId:p.runId,selection:s};
+  return {runId:p.runId,configuration:yamlConfig,sourceDefault:c.originalSourceCommit,selection:s};
+}
+function importedLegacySelection(c,s) {
+  const index=JSON.parse(pin(s.retainedIndex)),old=JSON.parse(pin(s.admission)),run=JSON.parse(pin(s.sourceRun)),manifest=JSON.parse(pin(s.originalManifest));
+  demand(index.schema===2&&index.kind==='authenticated-successful14'&&index.originalRecords===38&&index.originalSubmittedIds===15&&index.nativeBuilds?.length===15&&index.retainedProofs?.length===14&&canonical(index.sourceContinuation)===canonical(s.admission),'imported_legacy_authenticated_fourteen_required');
+  demand(old.rootReviewed===true&&old.submissionReady===true&&old.runId==='customer-native-44d8dfb14df7-20261004-prep01'&&old.originalSourceCommit==='44d8dfb14df7323319e93c528d8ca0af7bd1e4ae'&&old.originalConfigDigest===LEGACY_SELECTED_CONFIG&&old.jobs?.length===15&&new Set(old.jobs.map(x=>x.id)).size===15&&manifest.records?.length===38&&new Set(manifest.records.map(x=>x.key)).size===38,'imported_legacy_original_inventory_required');
+  for(const key of ['project','region','sourceUri','kmsKey','serviceAccount','evidenceBucket'])demand(old[key]===c[key],'imported_legacy_identity_mismatch:'+key);
+  demand(canonical(old.original.run)===canonical(s.sourceRun)&&canonical(old.original.manifest)===canonical(s.originalManifest)&&run.runId===old.runId&&run.source.commit===old.originalSourceCommit&&run.source.remoteUrl===c.sourceUri&&run.config.digest===LEGACY_SELECTED_CONFIG&&s.job.signingConfigDigest===LEGACY_SELECTED_CONFIG&&c.acceptedSigningConfigDigests.includes(LEGACY_SELECTED_CONFIG),'imported_legacy_run_config_mismatch');
+  demand(s.historicalSigningConfig.sha256===ORIGINAL_CONFIG&&run.config.files.some(x=>x.path==='cloudbuild.sign-image.yaml'&&x.sha256==='sha256:'+ORIGINAL_CONFIG),'imported_legacy_historical_yaml_required');
+  const historicalText=pin(s.historicalSigningConfig).toString('utf8');
+  demand(hash(Buffer.from(command('git',['-C',path.dirname(c.currentSigningConfig.path),'show',old.originalSourceCommit+':cloudbuild.sign-image.yaml'])))===hash(Buffer.from(historicalText)),'imported_legacy_source_yaml_mismatch');
+  demand(new Set(index.nativeBuilds.map(x=>x.id)).size===15&&new Set(index.retainedProofs.map(x=>x.id)).size===14,'imported_legacy_duplicate_inventory');
+  for(const job of old.jobs){const submitted=JSON.parse(pin(job.originalSubmitted)),nativeRef=index.nativeBuilds.find(x=>x.id===job.id&&x.key===job.key),native=nativeRef&&JSON.parse(pin(nativeRef));demand(canonical(job.record)===canonical(manifest.records.find(r=>r.key===job.key))&&submitted.id===job.id&&native?.id===job.id&&native.projectId===c.project&&native.name===`projects/${PROJECT_NUMBER}/locations/${c.region}/builds/${job.id}`&&native.serviceAccount===c.serviceAccount&&canonical(native.substitutions)===canonical(job.substitutions),'imported_legacy_original_job_custody_mismatch');}
+  const retained=index.retainedProofs.find(x=>x.key===s.key&&x.id===s.job.id),originalJob=old.jobs.find(x=>x.key===s.key&&x.id===s.job.id);
+  demand(retained&&canonical(originalJob)===canonical(s.job)&&canonical(s.originalSubmitted)===canonical(s.job.originalSubmitted)&&canonical(retained.request)===canonical(s.capturedRequest)&&canonical(retained.result)===canonical(s.capturedResult)&&canonical(retained.build)===canonical(s.nativeBuild)&&canonical(retained.origin)===canonical(s.nativeOrigin)&&canonical(retained.project)===canonical(s.authenticatedProject)&&pin(index.authenticatedProject).equals(pin(s.authenticatedProject)),'imported_legacy_selected_custody_mismatch');
+  const request=JSON.parse(pin(s.capturedRequest)),result=JSON.parse(pin(s.capturedResult)),submitted=JSON.parse(pin(s.originalSubmitted)),terminal=JSON.parse(pin(s.nativeBuild)),nativeOrigin=JSON.parse(pin(s.nativeOrigin)),project=JSON.parse(pin(s.authenticatedProject));
+  demand(canonical(request.continuation)===canonical(old)&&canonical(request.job)===canonical(s.job)&&result.valid===true&&result.proof?.buildId===s.job.id&&result.proof.imageRef===s.job.record.imageRef&&result.proof.originBuildId===s.job.record.originBuildId&&result.proof.signingConfigDigest===LEGACY_SELECTED_CONFIG&&request.buildPath===s.nativeBuild.path&&request.originPath===s.nativeOrigin.path&&request.projectPath===s.authenticatedProject.path,'imported_legacy_request_result_mismatch');
+  demand(project.projectId===c.project&&String(project.projectNumber)===PROJECT_NUMBER&&project.lifecycleState==='ACTIVE'&&s.job.substitutions._EVIDENCE_PREFIX===`release-evidence/${old.runId}/${s.key}`&&terminal.id===s.job.id&&submitted.id===s.job.id,'imported_legacy_true_run_required');
+  for(const key of ['projectId','name','serviceAccount','substitutions'])demand(canonical(submitted[key])===canonical(terminal[key]),'imported_legacy_original_submission_changed:'+key);
+  demand(canonical(submitted.steps)===canonical(terminal.steps.map(step=>Object.fromEntries(Object.entries(step).filter(([key])=>!['status','timing','pullTiming','exitCode'].includes(key))))),'imported_legacy_submit_step_inputs_changed');
+  demand(request.objects?.length===3&&s.objects?.length===3&&retained.objects?.length===3,'imported_legacy_exact_three_objects_required');
+  for(const object of s.objects){const frozen=retained.objects.find(x=>x.uri===object.uri),prior=request.objects.find(x=>x.uri===object.uri),proof=result.proof.objects.find(x=>x.uri===object.uri);demand(frozen&&prior&&proof&&canonical(prior)===canonical(object)&&object.metadataPath===frozen.metadata.path&&object.contentPath===frozen.content.path&&object.sha256===frozen.content.sha256&&proof.generation===object.generation&&proof.md5===object.md5&&proof.sha256===object.sha256,'imported_legacy_object_custody_mismatch');pin(frozen.metadata);pin(frozen.content);}
+  const scope={...c,runId:old.runId,originalSourceCommit:old.originalSourceCommit,importedSelectedProofs:[]},configuration=yaml.load(historicalText),currentText=pin(c.currentSigningConfig).toString('utf8'),current=yaml.load(currentText);
+  compatibility(c,{oldText:historicalText,currentText,current});
+  bindings(scope,s.job,terminal,configuration);origin(scope,s.job.record,nativeOrigin);
+  const data=objects(scope,s.job,s.objects,terminal);
+  demand(canonical(policy(configuration,s.job.record,terminal.startTime.slice(0,10)).entries)===canonical(policy(current,s.job.record).entries),'imported_legacy_current_policy_changed');
+  nativeSecurity(scope,s.job,data,current,terminal);
+  return {runId:old.runId,sourceDefault:old.originalSourceCommit,configuration,selection:s};
 }
 function bindings(c,j,b,config) {
   const r=j.record,revision=r.sourceRevision||c.originalSourceCommit;
@@ -229,13 +262,14 @@ function evaluate(req) {
   const j=req.job;
   demand(c.jobs.some(x=>canonical(x)===canonical(j)) || c.effectiveRecords.some(r=>canonical(r)===canonical(j.record)),'job_outside_immutable_admission');
   const isOriginal=j.signingConfigDigest===c.originalConfigDigest;
+  const imported=importedSelection(c,j),nativeScope=imported?{...c,runId:imported.runId,originalSourceCommit:imported.sourceDefault,importedSelectedProofs:[]}:c,signedConfiguration=imported?.configuration??(isOriginal?config.old:config.current);
   const b=json(req.buildPath);
-  bindings(c,j,b,isOriginal?config.old:config.current);
-  origin(c,j.record,json(req.originPath));
-  const data=objects(c,j,req.objects,b);
-  const current=policy(config.current,j.record),historical=policy(isOriginal?config.old:config.current,j.record,json(req.buildPath).startTime.slice(0,10));
+  bindings(nativeScope,j,b,signedConfiguration);
+  origin(nativeScope,j.record,json(req.originPath));
+  const data=objects(nativeScope,j,req.objects,b);
+  const current=policy(config.current,j.record),historical=policy(signedConfiguration,j.record,json(req.buildPath).startTime.slice(0,10));
   demand(canonical(current.entries)===canonical(historical.entries),'current_applicable_policy_changed_requires_actual_rescan');
-  const security=nativeSecurity(c,j,data,config.current,b);
+  const security=nativeSecurity(nativeScope,j,data,config.current,b);
   const proof={key:j.key,buildId:j.id,imageRef:j.record.imageRef,originBuildId:j.record.originBuildId,signingConfigDigest:j.signingConfigDigest,currentPolicySHA256:c.currentSecurityPolicy.sha256,objects:req.objects.map(o=>({uri:o.uri,generation:o.generation,sha256:o.sha256,md5:o.md5})),security,kmsVerification:{nativeBuildId:j.id,atBuildTime:true,newLocalVerification:false},provenanceBuildIdOmitted:pMetadataOmitted(data)};
   if(!(c.rootReviewed===true && c.submissionReady===true && /^[a-f0-9]{40}$/.test(c.executorCommit) && /^sha256:[a-f0-9]{64}$/.test(c.executorConfigDigest))) return {valid:false,blocker:'root_reviewed_integrated_executor_admission_required',verifiedNativeConditions:proof,admittedReuse:false};
   compatibility(c,config);

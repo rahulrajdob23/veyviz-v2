@@ -27,6 +27,99 @@ test('authenticated wrapper accepts the exact core pin and refuses changed bytes
   assert.match(result, /EXACT_ACCEPTED_CHANGED_REFUSED/);
 });
 
+test('legacy three imports bind the original fifteen and historical program to current security', (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'signing-imported-legacy-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  // Historical object reads remain available when a refusal fixture uses a temp YAML.
+  fs.writeFileSync(path.join(directory, '.git'), 'gitdir: ' + cp.execFileSync('git', ['-C', repo, 'rev-parse', '--absolute-git-dir'], { encoding: 'utf8', windowsHide: true }).trim() + '\n');
+  const write = (name, value) => { const p = path.join(directory, name); fs.writeFileSync(p, typeof value === 'string' ? value : JSON.stringify(value)); return { path: p, sha256: hash(fs.readFileSync(p)) }; };
+  const read = p => JSON.parse(fs.readFileSync(p.path));
+  const signingSource = '44d8dfb14df7323319e93c528d8ca0af7bd1e4ae', imageSource = 'b275164d7d41117ce8c6681eca31cb682ec16dee';
+  const releaseConfig = 'sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39';
+  const historicalText = cp.execFileSync('git', ['-C', repo, 'show', signingSource + ':cloudbuild.sign-image.yaml'], { encoding: 'utf8', windowsHide: true });
+  const historicalSigningConfig = write('historical.yaml', historicalText), config = require('js-yaml').load(historicalText);
+  const currentSigningConfig = { path: path.join(repo, 'cloudbuild.sign-image.yaml'), sha256: hash(fs.readFileSync(path.join(repo, 'cloudbuild.sign-image.yaml'))) };
+  const ids = { 'analytics-service': '4e5bdc3a-e96d-46a4-b509-3c3de0cb7671', 'api-gateway': 'a630d0e2-939b-418f-a449-49142d9d6e67', 'device-identity-service': '09823090-ec6d-4f80-a2d3-9ef47e160928' };
+  const records = Array.from({ length: 38 }, (_, i) => ({ key: Object.keys(ids)[i] ?? 'other-' + i, imageRef: 'registry/' + (Object.keys(ids)[i] ?? 'other-' + i) + '@sha256:' + 'b'.repeat(64), sourceRevision: imageSource, releaseConfigDigest: '', originBuildId: 'origin-' + i, classification: 'first-party', mirroredSource: 'NONE' }));
+  const c = { project: 'veyviz-staging', region: 'asia-south1', runId: 'current-d16-run', originalSourceCommit: 'd'.repeat(40), sourceUri: 'https://github.com/accumenbridge/veyviz-mobile-app-v2.git', kmsKey: 'gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing', serviceAccount: 'projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com', evidenceBucket: 'evidence-bucket', currentSigningConfig, currentSecurityPolicy: currentSigningConfig, acceptedSigningConfigDigests: [releaseConfig], effectiveRecords: records, jobs: Array.from({ length: 38 }, (_, i) => ({ id: 'd16-' + i })), submissionBudget: 0, retryBuildIds: [], newEligibleKeys: [] };
+  c.legacySigningCompatibility = write('compatibility.json', { rootReviewed: true, passed: true, originalSigningConfigSHA256: historicalSigningConfig.sha256, currentSigningConfigSHA256: currentSigningConfig.sha256, currentValidatorSHA256: hash(fs.readFileSync(path.join(repo, 'tools/deploy/signing-validator-native-20261006.cjs'))), authenticatedCompleted14ReceiptSHA256: '9ca52e62c2ef013d959aae1aae525ec323ca261b954971fcb47a5c6bf6b9108b', actualEligibleProofCount: 14, authenticatedObjectCount: 42, legacyPolicyProgramsEquivalent: true, legacyProvenanceProgramsEquivalent: true, scannerExportKmsStepsUnchanged: true });
+  const runId = 'customer-native-44d8dfb14df7-20261004-prep01', now = new Date().toISOString();
+  const natives = [], jobs = records.slice(0, 15).map((record, i) => {
+    const id = ids[record.key] ?? 'legacy-other-' + i;
+    const substitutions = { ...config.substitutions, _IMAGE_REF: record.imageRef, _SOURCE_REVISION: imageSource, _SOURCE_URI: c.sourceUri, _ORIGIN_BUILD_ID: record.originBuildId, _IMAGE_CLASSIFICATION: record.classification, _MIRRORED_SOURCE: record.mirroredSource, _KMS_KEY_REF: c.kmsKey, _RELEASE_SERVICE_ACCOUNT: c.serviceAccount, _RELEASE_CONFIG_DIGEST: releaseConfig, _EVIDENCE_BUCKET: c.evidenceBucket, _EVIDENCE_PREFIX: `release-evidence/${runId}/${record.key}` };
+    const vars = { ...substitutions, PROJECT_ID: c.project, LOCATION: c.region, BUILD_ID: id };
+    const resolve = v => typeof v === 'string' ? v.replace(/\$\{([A-Z_]+)\}/g, (all, key) => vars[key] ?? all) : Array.isArray(v) ? v.map(resolve) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolve(x)])) : v;
+    const submitted = { id, name: `projects/687844045024/locations/${c.region}/builds/${id}`, projectId: c.project, serviceAccount: c.serviceAccount, options: config.options, substitutions, steps: config.steps.map(resolve) };
+    const terminal = { ...submitted, status: 'SUCCESS', startTime: now, steps: submitted.steps.map(step => ({ ...step, status: 'SUCCESS', timing: { startTime: now, endTime: now } })) };
+    natives.push({ key: record.key, id, ...write('native-' + i + '.json', terminal) });
+    return { key: record.key, id, record, substitutions, signingConfigDigest: releaseConfig, originalSubmitted: write('submitted-' + i + '.json', submitted) };
+  });
+  const sourceRun = write('run.json', { runId, source: { commit: signingSource, remoteUrl: c.sourceUri }, config: { digest: releaseConfig, files: [{ path: 'cloudbuild.sign-image.yaml', sha256: 'sha256:' + historicalSigningConfig.sha256 }] } });
+  const originalManifest = write('manifest.json', { records });
+  const old = { ...c, importedSelectedProofs: [], rootReviewed: true, submissionReady: true, runId, originalSourceCommit: signingSource, originalConfigDigest: releaseConfig, original: { run: sourceRun, manifest: originalManifest }, jobs };
+  const admission = write('admission.json', old), authenticatedProject = write('project.json', { projectId: c.project, projectNumber: '687844045024', lifecycleState: 'ACTIVE' });
+  const selections = jobs.slice(0, 3).map((job, i) => {
+    const record = job.record, [repository, digest] = record.imageRef.split('@');
+    const nativeOrigin = write('origin-' + i + '.json', { id: record.originBuildId, projectId: c.project, name: `projects/687844045024/locations/${c.region}/builds/${record.originBuildId}`, status: 'SUCCESS', substitutions: { _SOURCE_REVISION: imageSource }, source: { connectedRepository: { revision: imageSource } }, results: { images: [{ name: repository, digest }] } });
+    const provenance = { builder: { id: `https://cloudbuild.googleapis.com/projects/${c.project}/locations/${c.region}` }, buildType: 'https://cloudbuild.googleapis.com/CloudBuild/v1', metadata: { buildStartedOn: now }, invocation: { configSource: { uri: c.sourceUri, digest: { gitCommit: imageSource }, entryPoint: 'cloudbuild.sign-image.yaml' }, parameters: { imageRef: record.imageRef, classification: record.classification, originBuildId: record.originBuildId, mirroredSource: 'NONE' }, environment: { project: c.project, region: c.region, sourceRevision: imageSource } }, materials: [{ uri: c.sourceUri, digest: { gitCommit: imageSource } }, { uri: repository, digest: { sha256: digest.slice(7) } }] };
+    const scan = { descriptor: { name: 'grype', timestamp: now, version: 'fixture', configuration: { 'only-fixed': true, 'fail-on-severity': 'critical', db: { 'auto-update': true, 'validate-by-hash-on-start': true, 'validate-age': true, 'max-allowed-built-age': 432000000000000 } }, db: { status: { valid: true, built: new Date(Date.now() - 86400000).toISOString(), from: 'https://grype.anchore.io/db?checksum=sha256:' + 'e'.repeat(64) } } }, matches: [], source: { type: 'image', target: { userInput: repository, manifestDigest: digest } } };
+    const objects = Object.entries({ 'image-sbom.cdx.json': { bomFormat: 'CycloneDX', metadata: { component: { name: repository, version: digest } } }, 'image-provenance.json': provenance, 'image-vulnerabilities.json': scan }).map(([name, value]) => {
+      const content = write(i + '-' + name, value), bytes = fs.readFileSync(content.path), md5 = hash(bytes, 'md5');
+      const metadata = write(i + '-' + name + '.metadata', { bucket: c.evidenceBucket, name: job.substitutions._EVIDENCE_PREFIX + '/' + name, generation: '1', md5_hash: md5, size: bytes.length, creation_time: now });
+      return { uri: `gs://${c.evidenceBucket}/${job.substitutions._EVIDENCE_PREFIX}/${name}`, generation: '1', md5, sha256: content.sha256, contentPath: content.path, metadataPath: metadata.path };
+    });
+    const nativeBuild = { path: natives[i].path, sha256: natives[i].sha256 };
+    const capturedRequest = write('request-' + i + '.json', { continuation: old, job, buildPath: nativeBuild.path, originPath: nativeOrigin.path, projectPath: authenticatedProject.path, objects });
+    const capturedResult = write('result-' + i + '.json', { valid: true, proof: { buildId: job.id, imageRef: record.imageRef, originBuildId: record.originBuildId, signingConfigDigest: releaseConfig, objects: objects.map(({ uri, generation, md5, sha256 }) => ({ uri, generation, md5, sha256 })) } });
+    return { schema: 2, key: job.key, job, admission, sourceRun, originalManifest, originalSubmitted: job.originalSubmitted, historicalSigningConfig, capturedRequest, capturedResult, nativeBuild, nativeOrigin, authenticatedProject, objects };
+  });
+  const index = { schema: 2, kind: 'authenticated-successful14', originalRecords: 38, originalSubmittedIds: 15, sourceContinuation: admission, authenticatedProject, nativeBuilds: natives, retainedProofs: [...selections.map(s => ({ key: s.key, id: s.job.id, request: s.capturedRequest, result: s.capturedResult, build: s.nativeBuild, origin: s.nativeOrigin, project: s.authenticatedProject, objects: s.objects.map(o => ({ uri: o.uri, metadata: { path: o.metadataPath, sha256: hash(fs.readFileSync(o.metadataPath)) }, content: { path: o.contentPath, sha256: o.sha256 } })) })), ...jobs.slice(3, 14).map(j => ({ key: j.key, id: j.id }))] };
+  index.authenticatedProject = write('index-project.json', read(authenticatedProject));
+  const retainedIndex = write('index.json', index);
+  selections.forEach(s => { s.retainedIndex = retainedIndex; }); c.importedSelectedProofs = selections;
+  const unchanged = JSON.stringify(c);
+  for (const s of selections) { const selected = importedSelection(c, s.job); assert.equal(selected.runId, runId); assert.equal(selected.sourceDefault, signingSource); assert.deepEqual(selected.configuration, config); assert.equal(s.job.record.releaseConfigDigest, ''); }
+  assert.equal(JSON.stringify(c), unchanged); assert.equal(c.jobs.length, 38); assert.equal(c.effectiveRecords.length, 38);
+  for (const [name, change] of [
+    ['record', x => { x.importedSelectedProofs[0].job.record.releaseConfigDigest = releaseConfig; }],
+    ['imageSource', x => { x.importedSelectedProofs[0].job.record.sourceRevision = signingSource; }],
+    ['job', x => { x.importedSelectedProofs[0].job.id = 'unknown'; }],
+    ['duplicate', x => { x.importedSelectedProofs.push(x.importedSelectedProofs[0]); }],
+    ['collision', x => { x.jobs[0].id = selections[0].job.id; }],
+    ['seventhConfig', x => { x.acceptedSigningConfigDigests = []; }],
+    ['retry', x => { x.retryBuildIds = [selections[0].job.id]; }],
+    ['budget', x => { x.submissionBudget = 1; }],
+    ['eligible', x => { x.newEligibleKeys = [selections[0].key]; }],
+    ['coverage', x => { x.effectiveRecords.shift(); }],
+  ]) { const changed = structuredClone(c); change(changed); assert.throws(() => importedSelection(changed, changed.importedSelectedProofs[0].job), undefined, name); }
+  for (const field of ['retainedIndex', 'admission', 'sourceRun', 'originalManifest', 'originalSubmitted', 'historicalSigningConfig', 'capturedRequest', 'capturedResult', 'nativeBuild', 'nativeOrigin', 'authenticatedProject']) {
+    const changed = structuredClone(c); changed.importedSelectedProofs[0][field].sha256 = 'f'.repeat(64); assert.throws(() => importedSelection(changed, changed.importedSelectedProofs[0].job), undefined, field);
+  }
+  // Repin the whole captured chain: refusal must come from the actual security contract.
+  const altered = (name, mutate, expected) => {
+    const x = structuredClone(c), s = x.importedSelectedProofs[0], frozen = read(s.retainedIndex), retained = frozen.retainedProofs[0];
+    mutate(x, s, retained);
+    s.capturedRequest = write(name + '-request.json', { ...read(s.capturedRequest), job: s.job, buildPath: s.nativeBuild.path, originPath: s.nativeOrigin.path, objects: s.objects }); retained.request = s.capturedRequest;
+    s.retainedIndex = write(name + '-index.json', frozen);
+    assert.throws(() => importedSelection(x, s.job), expected, name);
+  };
+  altered('nonSuccess', (x, s, r) => { const b = read(s.nativeBuild); b.status = 'FAILURE'; s.nativeBuild = write('failed.json', b); r.build = s.nativeBuild; }, /native_signing_not_success/);
+  altered('nativeStep', (x, s, r) => { const b = read(s.nativeBuild); b.steps[0].args = ['changed']; s.nativeBuild = write('step.json', b); r.build = s.nativeBuild; }, /submit_step_inputs_changed/);
+  altered('originSource', (x, s, r) => { const b = read(s.nativeOrigin); b.source.connectedRepository.revision = signingSource; s.nativeOrigin = write('wrong-origin.json', b); r.origin = s.nativeOrigin; }, /authenticated_origin_source_revision_required/);
+  const changedProject = structuredClone(c), projectIndex = read(retainedIndex); projectIndex.authenticatedProject = write('wrong-index-project.json', { ...read(authenticatedProject), projectNumber: 'other' }); changedProject.importedSelectedProofs[0].retainedIndex = write('wrong-project-index.json', projectIndex); assert.throws(() => importedSelection(changedProject, changedProject.importedSelectedProofs[0].job), /imported_legacy_selected_custody_mismatch/);
+  for (const [name, change] of [['critical', v => { v.matches = [{ vulnerability: { severity: 'Critical' } }]; }], ['expiry', v => { v.descriptor.db.status.built = new Date(Date.now() - 6 * 86400000).toISOString(); }]]) altered(name, (x, s, r) => {
+    const o = s.objects[2], value = JSON.parse(fs.readFileSync(o.contentPath)); change(value); const content = write(name + '-scan.json', value), bytes = fs.readFileSync(content.path); o.contentPath = content.path; o.sha256 = content.sha256; o.md5 = hash(bytes, 'md5');
+    const metadata = JSON.parse(fs.readFileSync(o.metadataPath)); metadata.md5_hash = o.md5; metadata.size = bytes.length; const m = write(name + '-metadata.json', metadata); o.metadataPath = m.path;
+    r.objects[2].content = content; r.objects[2].metadata = m;
+    const result = read(s.capturedResult); result.proof.objects[2] = { uri: o.uri, generation: o.generation, md5: o.md5, sha256: o.sha256 }; s.capturedResult = write(name + '-result.json', result); r.result = s.capturedResult;
+  }, /scan_verdict_or_gate|database_age_expired/);
+  for (const [name, change, expected] of [
+    ['scanner', cfg => { cfg.steps.find(step => step.id === 'scan-image-vulnerabilities').env.push('CHANGED=1'); }, /current_scanner_contract_changed/],
+    ['policy', cfg => { const step = cfg.steps.find(step => step.id === 'write-vulnerability-policy'); step.args[1] = step.args[1].replace(/const ACCEPTED\s*=\s*(\[[\s\S]*?\]);/, (all, entries) => 'const ACCEPTED = ' + JSON.stringify([...JSON.parse(entries), { image: 'analytics-service', firstParty: true, vulnerability: 'changed', package: 'changed', expires: '2099-01-01' }]) + ';'); }, /imported_legacy_current_policy_changed/],
+  ]) { const x = structuredClone(c), cfg = require('js-yaml').load(fs.readFileSync(currentSigningConfig.path, 'utf8')); change(cfg); x.currentSigningConfig = write(name + '-current.yaml', require('js-yaml').dump(cfg)); x.legacySigningCompatibility = write(name + '-compatibility.json', { ...read(c.legacySigningCompatibility), currentSigningConfigSHA256: x.currentSigningConfig.sha256 }); assert.throws(() => importedSelection(x, x.importedSelectedProofs[0].job), expected); }
+  const changedCompatibility = structuredClone(c); changedCompatibility.legacySigningCompatibility = write('wrong-core.json', { ...read(c.legacySigningCompatibility), currentValidatorSHA256: 'f'.repeat(64) }); assert.throws(() => importedSelection(changedCompatibility, selections[0].job), /reviewed_legacy_signing_compatibility_binding_required/);
+});
+
 test('native inventory binds every original submission without historical IDs and refuses custody changes', (t) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'signing-native-inventory-'));
   t.after(() => {

@@ -2266,14 +2266,15 @@ function Assert-SigningContinuationJob {
   $record = @(@($old.records) + @($Continuation.effectiveRecords) | Where-Object { ($_.key -ceq $Job.key) -and ((ConvertTo-SigningContinuationCanonicalJson $_) -ceq (ConvertTo-SigningContinuationCanonicalJson $Job.record)) })
   $retired = Get-SigningContinuationRetiredSubmission $Continuation $Job
   if (-not $record.Count -and -not $retired) { throw 'Signing Cloud Build record is outside admitted original/effective records.' }
-  $revision = Resolve-RecordSourceRevision -RunSourceRevision $Continuation.originalSourceCommit -Record $Job.record
+  $imported = Get-SigningContinuationImportedSelection $Continuation $Job
+  $sourceDefault = if ($imported -and $imported.originalSourceCommit) { $imported.originalSourceCommit } else { $Continuation.originalSourceCommit }
+  $revision = Resolve-RecordSourceRevision -RunSourceRevision $sourceDefault -Record $Job.record
   $expected = [ordered]@{_IMAGE_REF=$Job.record.imageRef; _KMS_KEY_REF=$Continuation.kmsKey; _SOURCE_URI=$Continuation.sourceUri; _SOURCE_REVISION=$revision; _ORIGIN_BUILD_ID=$Job.record.originBuildId; _IMAGE_CLASSIFICATION=$Job.record.classification; _MIRRORED_SOURCE=$Job.record.mirroredSource; _RELEASE_SERVICE_ACCOUNT=$Continuation.serviceAccount; _RELEASE_CONFIG_DIGEST=$Job.signingConfigDigest; _EVIDENCE_BUCKET=$Continuation.evidenceBucket}
   if ($Job.record.classification -ceq 'derived-support') { $expected._BASE_IMAGE_REF=$Job.record.baseImageRef; $expected._ORIGIN_RELEASE_CONFIG_DIGEST=$Job.record.releaseConfigDigest }
   foreach ($entry in $expected.GetEnumerator()) {
     $actual = $Job.substitutions.PSObject.Properties[$entry.Key]
     if ($null -eq $actual -or [string]$actual.Value -cne [string]$entry.Value) { throw "Signing admitted job substitution mismatch: $($entry.Key)." }
   }
-  $imported = Get-SigningContinuationImportedSelection $Continuation $Job
   $evidenceRun = if ($imported) { $imported.runId } else { $RunId }
   if ($Job.substitutions._EVIDENCE_PREFIX -notmatch "^release-evidence/$([regex]::Escape($evidenceRun))/(?:continuations/[A-Za-z0-9_-]+/)?$([regex]::Escape($Job.key))$") { throw 'Signing admitted job evidence prefix mismatch.' }
 }
@@ -2282,14 +2283,29 @@ function Get-SigningContinuationImportedSelection {
   $property = $Continuation.PSObject.Properties['importedSelectedProofs']
   if (-not $property -or -not @($property.Value).Count) { return $null }
   $entries = @($property.Value)
-  if ($entries.Count -ne 1 -or $entries[0].schema -ne 1 -or $entries[0].key -cne 'policy-audit-service' -or
-      $entries[0].job.key -cne $entries[0].key -or @($Continuation.jobs | Where-Object id -CEQ $entries[0].job.id).Count -or
-      $Continuation.submissionBudget -ne 0 -or @($Continuation.newEligibleKeys).Count -or @($Continuation.retryBuildIds).Count) { throw 'Imported signing selection requires one exact read-only Audit job and zero retry/submission budget.' }
-  $selection = $entries[0]
-  if ($Job.id -cne $selection.job.id) { return $null }
+  $legacyIds = @{'analytics-service'='4e5bdc3a-e96d-46a4-b509-3c3de0cb7671';'api-gateway'='a630d0e2-939b-418f-a449-49142d9d6e67';'device-identity-service'='09823090-ec6d-4f80-a2d3-9ef47e160928'}
+  if ($entries.Count -gt 4 -or @($entries.key | Sort-Object -Unique).Count -ne $entries.Count -or
+      @($entries.job.id | Sort-Object -Unique).Count -ne $entries.Count -or $Continuation.submissionBudget -ne 0 -or
+      @($Continuation.newEligibleKeys).Count -or @($Continuation.retryBuildIds).Count) { throw 'Imported signing selection requires exact read-only jobs and zero retry/submission budget.' }
+  foreach ($entry in $entries) {
+    if ((-not ($entry.schema -eq 1 -and $entry.key -ceq 'policy-audit-service') -and
+         -not ($entry.schema -eq 2 -and $legacyIds[$entry.key] -ceq $entry.job.id)) -or $entry.job.key -cne $entry.key -or
+        @($Continuation.jobs | Where-Object id -CEQ $entry.job.id).Count -or
+        @($Continuation.effectiveRecords | Where-Object { (ConvertTo-SigningContinuationCanonicalJson $_) -ceq (ConvertTo-SigningContinuationCanonicalJson $entry.job.record) }).Count -ne 1) { throw 'Imported signing selection key/ID/record is not admitted.' }
+  }
+  $selection = @($entries | Where-Object { $_.job.id -ceq $Job.id })
+  if (-not $selection.Count) { return $null }
+  $selection = $selection[0]
   if ((ConvertTo-SigningContinuationCanonicalJson $Job) -cne (ConvertTo-SigningContinuationCanonicalJson $selection.job)) { throw 'Imported signing job changed.' }
   if ((Get-SigningContinuationHash $selection.admission.path) -cne $selection.admission.sha256) { throw 'Imported signing root admission pin changed.' }
   $admission = Get-Content -LiteralPath $selection.admission.path -Raw | ConvertFrom-Json
+  if ($selection.schema -eq 2) {
+    if (-not $admission.rootReviewed -or -not $admission.submissionReady -or $admission.runId -cne 'customer-native-44d8dfb14df7-20261004-prep01' -or
+        $admission.originalSourceCommit -cne '44d8dfb14df7323319e93c528d8ca0af7bd1e4ae' -or
+        @($admission.jobs | Where-Object { (ConvertTo-SigningContinuationCanonicalJson $_) -ceq (ConvertTo-SigningContinuationCanonicalJson $Job) }).Count -ne 1 -or
+        $Job.substitutions._EVIDENCE_PREFIX -cne "release-evidence/$($admission.runId)/$($selection.key)") { throw 'Imported legacy signing selection requires its exact historical admission/job/run.' }
+    return $admission
+  }
   if ($admission.rootExecutorAdmissionPending -ne $false -or $admission.runId -ceq $Continuation.runId -or
       $admission.runId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$' -or
       $Job.substitutions._EVIDENCE_PREFIX -cne "release-evidence/$($admission.runId)/continuations/$($admission.signingAttemptId)/$($selection.key)") { throw 'Imported signing selection requires its genuine reviewed native run.' }

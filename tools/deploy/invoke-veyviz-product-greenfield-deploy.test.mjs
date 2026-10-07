@@ -3453,6 +3453,39 @@ $results|ConvertTo-Json -Depth 5 -Compress
   }
 });
 
+test('legacy selected jobs retain exact historical records, source defaults and read-only coverage', () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'signing-legacy-selector-'));
+  try {
+    const ids = { 'analytics-service': '4e5bdc3a-e96d-46a4-b509-3c3de0cb7671', 'api-gateway': 'a630d0e2-939b-418f-a449-49142d9d6e67', 'device-identity-service': '09823090-ec6d-4f80-a2d3-9ef47e160928' };
+    const runId = 'customer-native-44d8dfb14df7-20261004-prep01', oldSource = '44d8dfb14df7323319e93c528d8ca0af7bd1e4ae', imageSource = 'b275164d7d41117ce8c6681eca31cb682ec16dee';
+    const records = Array.from({ length: 38 }, (_, i) => ({ key: Object.keys(ids)[i] ?? 'other-' + i, imageRef: 'registry/image@sha256:' + 'a'.repeat(64), sourceRevision: imageSource, releaseConfigDigest: '', originBuildId: 'origin-' + i, classification: 'first-party', mirroredSource: 'NONE' }));
+    const jobs = records.slice(0, 3).map(record => ({ key: record.key, id: ids[record.key], record, signingConfigDigest: 'sha256:config', substitutions: { _IMAGE_REF: record.imageRef, _KMS_KEY_REF: 'kms', _SOURCE_URI: 'source', _SOURCE_REVISION: imageSource, _ORIGIN_BUILD_ID: record.originBuildId, _IMAGE_CLASSIFICATION: record.classification, _MIRRORED_SOURCE: 'NONE', _RELEASE_SERVICE_ACCOUNT: 'account', _RELEASE_CONFIG_DIGEST: 'sha256:config', _EVIDENCE_BUCKET: 'bucket', _EVIDENCE_PREFIX: `release-evidence/${runId}/${record.key}` } }));
+    const fixture = path.join(directory, 'fixture.json'), script = path.join(directory, 'check.ps1'), manifest = path.join(directory, 'manifest.json');
+    writeFileSync(manifest, JSON.stringify({ records }));
+    writeFileSync(fixture, JSON.stringify({ current: { runId: 'current-d16', originalSourceCommit: 'd'.repeat(40), effectiveRecords: records, original: { manifest: { path: manifest } }, jobs: Array.from({ length: 38 }, (_, i) => ({ id: 'd16-' + i })), submissionBudget: 0, newEligibleKeys: [], retryBuildIds: [], acceptedSigningConfigDigests: ['sha256:config'], kmsKey: 'kms', sourceUri: 'source', serviceAccount: 'account', evidenceBucket: 'bucket' }, old: { rootReviewed: true, submissionReady: true, runId, originalSourceCommit: oldSource, jobs } }));
+    writeFileSync(script, `$ErrorActionPreference='Stop'
+$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors);if(@($errors).Count){throw 'parse failed'}
+foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Get-SigningContinuationImportedSelection','Assert-SigningContinuationJob')){$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}
+function Get-SigningContinuationRetiredSubmission{return $null};function Resolve-RecordSourceRevision{param($RunSourceRevision,$Record);if($Record.sourceRevision){return $Record.sourceRevision};return $RunSourceRevision}
+$RunId='current-d16';$rows=@()
+foreach($case in @('valid','missingCoverage','rootPin','record','job','duplicate','collision','retry','budget','eligible','sourceRun','prefix','rootReview','sourceFallback')){
+  $f=Get-Content -LiteralPath '${fixture.replaceAll("'", "''")}' -Raw|ConvertFrom-Json;$c=$f.current;$old=$f.old
+  if($case -eq 'sourceFallback'){$old.jobs[0].record.sourceRevision='';$old.jobs[0].substitutions._SOURCE_REVISION='${oldSource}';$c.effectiveRecords[0].sourceRevision=''}
+  if($case -eq 'sourceRun'){$old.originalSourceCommit='${'d'.repeat(40)}'};if($case -eq 'rootReview'){$old.rootReviewed=$false}
+  $rootPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-root.json";$old|ConvertTo-Json -Depth 30|Set-Content -LiteralPath $rootPath
+  $entries=@(foreach($j in $old.jobs){@{schema=2;key=$j.key;job=$j;admission=@{path=$rootPath;sha256=(Get-SigningContinuationHash $rootPath)}}});$c|Add-Member importedSelectedProofs $entries
+  if($case -eq 'missingCoverage'){$c.effectiveRecords=@($c.effectiveRecords|Where-Object key -CNE 'analytics-service')};if($case -eq 'rootPin'){$entries[0].admission.sha256='${'f'.repeat(64)}'}
+  if($case -eq 'record'){$entries[0].job.record.releaseConfigDigest='sha256:config'};if($case -eq 'job'){$entries[0].job.id='unknown'};if($case -eq 'duplicate'){$c.importedSelectedProofs+=@($entries[0])};if($case -eq 'collision'){$c.jobs[0].id=$entries[0].job.id}
+  if($case -eq 'retry'){$c.retryBuildIds=@($entries[0].job.id)};if($case -eq 'budget'){$c.submissionBudget=1};if($case -eq 'eligible'){$c.newEligibleKeys=@($entries[0].key)};if($case -eq 'prefix'){$entries[0].job.substitutions._EVIDENCE_PREFIX='release-evidence/current-d16/analytics-service'}
+  $failure=$null;$selected=@();try{foreach($entry in $entries){Assert-SigningContinuationJob $c $entry.job;$selected+=Get-SigningContinuationImportedSelection $c $entry.job}}catch{$failure=$_.Exception.Message}
+  $rows+=@{case=$case;failure=$failure;selected=@($selected).Count;original38=@($c.jobs).Count;current38=@($c.effectiveRecords).Count}
+};$rows|ConvertTo-Json -Depth 4 -Compress`);
+    const result = spawnSync('pwsh', ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true });
+    assert.equal(result.status, 0, result.stderr); const rows = JSON.parse(result.stdout);
+    for (const row of rows) { assert.equal(row.original38, 38); if (['valid', 'sourceFallback'].includes(row.case)) { assert.equal(row.failure, null, row.case); assert.equal(row.selected, 3); assert.equal(row.current38, 38); } else assert(row.failure, row.case); }
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
 test('actual build substitution follows the admitted Keycloak Dockerfile and rejects ambiguous bases', () => {
   const start = source.indexOf(
     "      if (-not $imageBuildSet -or @($imageBuildSet.build) -contains 'keycloak') {",
