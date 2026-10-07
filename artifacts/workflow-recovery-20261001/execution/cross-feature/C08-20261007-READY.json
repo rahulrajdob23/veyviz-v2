@@ -1,0 +1,99 @@
+{
+  "kind": "C08-existing-soak-continuation-source-ready",
+  "prepared": true,
+  "runtimeLaunchReady": false,
+  "rootReviewPending": true,
+  "familyAccepted": false,
+  "workflowRuns": 0,
+  "actualNoOwnerForks": 2,
+  "sharedChild": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-lpr-process.cjs",
+    "sha256": "e55c5e803c245ae0ab3905cf14ce487b5c33aa8a25992a993a75b6a1696b0613"
+  },
+  "originalChild": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-lpr-process-preimage.cjs",
+    "sha256": "ccc2c92fbc16220dd83ec866337923584d0b95fda632405c29d626ca08e8062a"
+  },
+  "actualChildControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-lpr-child-binding-check.actual.json",
+    "sha256": "8c968df0b0d1479738c5432745cda272ab113fce5e3dda352c65acbcc174a7fd"
+  },
+  "childControlHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-lpr-child-binding-check.cjs",
+    "sha256": "d7dcf137486e19e1b6d026b89fcbd11281bc27dedc9254a7edd3749e0b2708d1"
+  },
+  "sourceBinding": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-source-binding.json",
+    "sha256": "47b308dab44695d2a6d93bcdf40dff6d51756660072cf7ad473db7725604a227"
+  },
+  "imageSource": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-d148-authority.ts",
+    "sha256": "2810efdd59b84ab08492a1504df56a010cacecc59c34d0e1e82913fb85da8f74"
+  },
+  "plan": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-SLO-DRAFT.json",
+    "sha256": "bffddc78f38a2d5fc0b6f787896c01d15fb3f6ee4e5375681e372227febc1744"
+  },
+  "liveParentBinder": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-live-parent.cjs",
+    "sha256": "075cddb6fb42110c45d706bf17588a210f7a9ce214ba0b7f795dedc9adc86124"
+  },
+  "preparer": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-prepare.cjs",
+    "sha256": "4a461072e267c6cce5e076d5bb2d35b5a51a2e61b81c02cdd2919c43ac55cdaa"
+  },
+  "sourceCheck": {
+    "planAllPinsExact": true,
+    "limitsAndContractsByteValueExact": true,
+    "nodeSyntaxPassed": true,
+    "currentIndexSHA256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024"
+  },
+  "limits": {
+    "repeats": 2,
+    "concurrency": 1,
+    "minDurationMs": 120000,
+    "maxDurationMs": 360000,
+    "maxOperations": 8,
+    "maxOperationsPerSecond": 1,
+    "coldDeadlineMs": 75000,
+    "deadlinesMs": {
+      "sync": 15000,
+      "outbox": 75000,
+      "playback": 15000,
+      "schedule": 90000
+    },
+    "maxFailureRate": {
+      "sync": 0,
+      "outbox": 0,
+      "playback": 0,
+      "schedule": 0
+    },
+    "maxLostEffects": 0,
+    "maxDuplicateEffects": 0,
+    "maxBacklogAtCold": 0
+  },
+  "pending": [
+    "ROOT review exact child delta and actual two-fork control; successor bootstrap06 packet and effective freeze must select changed child while preserving old byte history",
+    "Separate C08-owned isolated main/cold/soak parent source assignment; selected parent calls live-parent binder after actual independent cold pass",
+    "ROOT review exact live-parent template, then genuine eight operations plus signed replacement-native ready IPC, worker/MQTT/replacement joins, C08 independent cold, all typed inverses and independent root cleanup"
+  ],
+  "claimRequirements": {
+    "operations": [
+      "sync",
+      "outbox",
+      "playback",
+      "schedule"
+    ],
+    "eachRepeats": 2,
+    "sameParentVisitAndRecordingIDs": true,
+    "minDurationMs": 120000,
+    "maxDurationMs": 360000,
+    "perKindFailureRate": 0,
+    "scopeBacklogAtCold": 0,
+    "lostEffects": 0,
+    "duplicateEffects": 0,
+    "externalSends": 0,
+    "cleanupQualifiedByIndependentRootReceipt": true
+  },
+  "remainingSourceSeam": "C08-owned separately frozen main invocation replaces only the attachment require with C08-20261007-live-parent.cjs; ROOT must explicitly assign that derivative and its exact launcher/wrapper/monitor prefix. No RUN04/05 source body changed by this worker."
+}

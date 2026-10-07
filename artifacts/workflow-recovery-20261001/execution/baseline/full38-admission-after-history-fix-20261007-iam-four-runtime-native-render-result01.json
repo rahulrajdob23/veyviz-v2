@@ -1,0 +1,49 @@
+{
+  "kind": "actual-exact-final-candidate-native-readonly-server-render",
+  "executorCommit": "70d5675f630d469864e5c4d6fda52b9bd7b2423e",
+  "reviewedRender": {
+    "sha256": "16fac6f714bea0dc2611bb6726a97a8c35a13c5e2e187651fc88aa3544c4899c",
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-native-render-ROOT-READY01.json"
+  },
+  "actualFinal38": {
+    "sha256": "5463f9362b7437d415f3e60ad729919962a3000c19a4f156d23c11af153930f6",
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-authenticated-final-result01.json"
+  },
+  "startedUtc": "2026-10-07T13:27:59.8884796Z",
+  "completed": true,
+  "outputs": [
+    {
+      "scope": "hub",
+      "candidate": {
+        "sha256": "d360cfc0fb38562abfb03939229c4a619be9bbbb40ac8814f579adacce533599",
+        "path": "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/native-final70-iam-hub01.yaml"
+      },
+      "privateStderr": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "path": "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/native-final70-iam-hub01.yaml.stderr.txt"
+      },
+      "exitCode": 0
+    },
+    {
+      "scope": "tailscale",
+      "candidate": {
+        "sha256": "22006e8be1ec34188a822e13cb8b3e027361b8ebe8bf12c76a4f034c665dfd85",
+        "path": "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/native-final70-iam-tailscale01.yaml"
+      },
+      "privateStderr": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "path": "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/native-final70-iam-tailscale01.yaml.stderr.txt"
+      },
+      "exitCode": 0
+    }
+  ],
+  "failure": null,
+  "remoteWrites": 0,
+  "newJobs": 0,
+  "newScans": 0,
+  "helmMutation": false,
+  "terraformApply": false,
+  "sharedKubeConfigModified": false,
+  "credentialEnvironmentRestored": true,
+  "finishedUtc": "2026-10-07T13:28:06.2816942Z"
+}

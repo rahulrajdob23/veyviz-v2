@@ -1,0 +1,54 @@
+{
+  "kind": "retained-Keycloak-postboot-readonly-custody",
+  "capturedAt": "2026-10-07T11:40:06.6635486Z",
+  "status": "BLOCKED_RETAINED_IDENTITY_STORE_UNLOCATED",
+  "originalContainerId": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+  "originalContainerName": "workflow-w06-keycloak-26ad8a14",
+  "originalImage": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+  "nativeStartContract": {
+    "createLine": 17,
+    "volumes": [],
+    "database": "embedded H2 inferred from native default/no external DB options",
+    "sha256": "746834ff1725315a54f8744ef33297398fcd0b8d174821245cded0393cca1d93",
+    "externalDatabaseConfigured": false,
+    "mode": "start-dev",
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-human-auth.cjs"
+  },
+  "nativeRecoveryContract": {
+    "sealedHumanSchema": "w06-human-current-user-v1",
+    "checkpointContainsRealmDatabase": false,
+    "sha256": "66babe623bb46affb10857a5fc8d4625136e7566c6dc80421af617bc263bd813",
+    "requiresExactExistingContainer": true,
+    "requiresZeroMounts": true,
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recover-human-auth.cjs"
+  },
+  "actualReadonly": {
+    "oldRootfsPresent": false,
+    "oct04NativeDataCopyReferencesFound": 0,
+    "backendSearchMaxDepth": 6,
+    "boundedH2FilesFound": 0,
+    "oct04ScopedSessionCount": 107,
+    "containerPresent": false
+  },
+  "limits": [
+    "No global disk/H2 absence claim; bounded known Docker directories and original native recovery contracts only.",
+    "Separate persisted Keycloak upgrade proof is an isolated PostgreSQL fixture; no original W06 identity linkage established.",
+    "Do not recreate old fixture silently or treat credential/session checkpoint as a realm/H2 backup."
+  ],
+  "databaseQualification": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-base-postboot-logical-qualification-20261007.actual.json",
+    "sha256": "d995b07e9db8c4bfbffc77a4e167d8a79f26c752721948a9c4954e6db192d65d",
+    "qualified": true
+  },
+  "nextStep": "ROOT must first locate a custody-qualified original H2 filesystem/realm backup. Existing same-container native recovery cannot execute while the exact container/store is absent. If no backup exists, explicit fixture identity recreation/rebinding is a new action, not retained recovery.",
+  "effects": {
+    "auth": 0,
+    "containersCreated": 0,
+    "containerStarts": 0,
+    "restores": 0,
+    "readOnly": true,
+    "newIdentities": 0,
+    "acceptanceChanges": 0,
+    "fixtureWrites": 0
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "kind": "P02-source-only-first-composed-cold-binding-control-refusal",
+  "sourceOnly": true,
+  "nativeOwnerEffects": 0,
+  "authEffects": 0,
+  "originalNegativeChildCompleted": true,
+  "fixedChildExitCode": 1,
+  "expectedFixedExitCode": 0,
+  "parentError": {
+    "name": "AssertionError",
+    "messageSHA256": "17109c25b757665eb557d9275c7b50ef0112c59e0ea7915fee98603109e1503b"
+  },
+  "actualNativeAttachedFactoryOmitsFullReadyRecoveryMetadata": true,
+  "preciseCorrection": "Consume exact compiled qualified reference through native attached pins; full-ready declaration check retained. No attached factory or product changes.",
+  "originalHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-recovery-20261007-keycloak-before-attached-contract.cjs",
+    "sha256": "f085f531a1ac94b62f50b0af23c4c1dbda3c67c781a9d893f9cfb55b8558e996",
+    "reconstructedByExactInverseOfOnlySourceDiffAndVerifiedOriginalSHA": true
+  },
+  "oldDraft": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-recovery-20261007-source-DRAFT.json",
+    "sha256": "f397f7242b48cf00cb4c3a09dc14ec9750a38953e7bd71cfbad7c2ea405fcdc9"
+  },
+  "failureNotFeatureAcceptance": true
+}

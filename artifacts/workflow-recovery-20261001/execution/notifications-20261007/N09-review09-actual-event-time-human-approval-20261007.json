@@ -1,0 +1,15 @@
+{
+  "kind": "append-only-N09-actual-event-time-human-authorization",
+  "recordedAtUtc": "2026-10-07T13:25:36Z",
+  "source": "Human reply to call_948d625e8b814159b4dbea00ba9d2b43, relayed by ROOT",
+  "answer": "Approve actual event time",
+  "scope": "Replace only date/time in both previously reviewed messages with the actual synthetic event creation time. Preserve every other content byte, previously approved Snapshot attached. line, exact subject, neutral JPEG, named synthetic scope, severity, template/body parameter order and designated recipients. Send only after verified release and explicit ROOT admission.",
+  "timestampContract": "One actual ts is assigned immediately before the named policy/alert workflow; that same integer becomes persisted Alert.ts and native AlertEvent.createdAt. Seal its native expected message bodies/hashes before policy write; require 0 <= Date.now()-ts < native120000 milliseconds before each mutation.",
+  "priorApprovalsPreserved": [ "N09-review07-human-approval-20261007.json", "N09-review08-additional-email-line-human-approval-20261007.json" ],
+  "review08Sha256": "989efd553b897850fb4c24cdf3f053962962f01e9534e912a540d250465f1acf",
+  "unchangedOriginalPreviewSha256": "a6bd8b54611a2b125aedade6cc6d76fe026d12583a0d63b4d7b13fac3f91d729",
+  "unchangedNeutralJpegSha256": "d5b7410fdec77ffc1fb37b50822059a4a5f62076e73947cbcb9063c103443875",
+  "unknownAcceptanceAutomaticRetryBlocked": true,
+  "approvalDoesNotProveDispatchOrDelivery": true,
+  "effects": { "authentication": 0, "policyWrites": 0, "alertsCreated": 0, "uploads": 0, "sends": 0 }
+}

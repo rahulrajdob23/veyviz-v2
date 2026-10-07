@@ -2,6 +2,13 @@
 // Test-only process boundary around the existing native LPR owner composition.
 const assert = require('node:assert/strict');
 const { fork } = require('node:child_process');
+const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
+
+function installNativeBinding() {
+  const file = path.resolve(__dirname, '../lpr-effects/LP-d148-compiled-binding-20261007.cjs');
+  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'), '362885c96717b2fcfc5dabf590308d0e581357079c3e66340f23d99ff03665bd', 'exact signed LPR child loader');
+  return require(file);
+}
 
 function input(value) {
   assert.match(value.database, /^workflow_d21_[a-f0-9]{32}$/);
@@ -71,11 +78,13 @@ if (require.main === module && process.argv.includes('--native-owner')) {
       assert.equal(process.env.APPLYING_HUMAN_KEYCLOAK_LEASE, 'exclusive');
       assert(require('node:os').freemem() / 1048576 >= 1800);
       Object.assign(process.env, { ALERTS_SERVICE_HOST: '127.0.0.1', ALERTS_SERVICE_PORT: String(value.alertsPort) });
+      const binding = installNativeBinding();
       const mongoose = require('mongoose'), cleanup = [], receipt = {};
       const connection = await mongoose.createConnection('mongodb://127.0.0.1:51469/?replicaSet=workflowRecoveryLocal', { dbName: value.database, autoCreate: false, autoIndex: false, maxPoolSize: 2 }).asPromise();
       cleanup.push(() => connection.close());
       await require('./C03-C05-native-lpr-20261006.cjs').prepare({ connection, cleanup, receipt, port: value.port });
-      process.send({ kind: 'ready', pid: process.pid, database: value.database, port: value.port, nativeAuthorityPoller: receipt.c35Lpr.nativeAuthorityPoller });
+      const { imageRef, sourceCommit, extraction, security, nativeConsumedBytePins } = binding.proof();
+      process.send({ kind: 'ready', pid: process.pid, database: value.database, port: value.port, nativeAuthorityPoller: receipt.c35Lpr.nativeAuthorityPoller, nativeBinding: { imageRef, sourceCommit, extraction, security, nativeConsumedBytePins } });
       process.once('disconnect', () => process.exit(1));
     } catch (error) {
       let detail = String(error.message).slice(0, 1000);
@@ -92,4 +101,4 @@ if (require.main === module && process.argv.includes('--contract-check')) {
   for (const patch of [{ database: 'workflow_w06_existing' }, { database: 'admin' }, { port: 0 }, { alertsPort: valid.port }]) assert.throws(() => input({ ...valid, ...patch }));
   console.log(JSON.stringify({ sourceControlOnly: true, exactOwnedDatabaseAndDistinctPorts: true, nativeOwnerStarts: 0, businessEffects: 0, processCrashes: 0 }));
 }
-module.exports = { start };
+module.exports = { start, installNativeBinding };

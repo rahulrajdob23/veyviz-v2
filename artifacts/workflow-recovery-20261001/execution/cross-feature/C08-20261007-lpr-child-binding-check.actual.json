@@ -1,0 +1,70 @@
+{
+  "kind": "C08-current-replacement-LPR-real-no-owner-child-loader-control",
+  "passed": true,
+  "originalPhysicalRejected": true,
+  "fixedSignedExportIdentity": true,
+  "negative": {
+    "mode": "original",
+    "pid": 29484,
+    "resolved": "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr\\dist\\domains\\lpr-authority.service.js",
+    "authoritySHA256": "2bece5f9d5df85be09d9191d2c20da2feb1b61e514754eee2f81fc84b9931c63",
+    "classBodySHA256": "8ffa3be4db623fc1a141864406b3263d77438da05995ae1e1f0fc6359d609526",
+    "exportIdentityFromNative": false,
+    "signedAuthorityAdmitted": false,
+    "ownerCompositions": 0,
+    "databaseClients": 0,
+    "authFlows": 0,
+    "nativeExit": 0,
+    "stdoutSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive": {
+    "mode": "fixed",
+    "pid": 21856,
+    "resolved": "C:\\secure\\acceptance-lpr-7320aeb8-compiled-20261007-extract01\\lpr\\domains\\lpr-authority.service.js",
+    "authoritySHA256": "ac5c962614b3375aa48313f59abdf18006370f9ca84b2b18df3741d8399524be",
+    "classBodySHA256": "1a661895db3baed6b1d4602cc303ca5f8307a8febd87648c36811b3e9149f8b9",
+    "exportIdentityFromNative": true,
+    "signedAuthorityAdmitted": true,
+    "nativeBinding": {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:7320aeb8d89324a6db8611a876ac87df3c6ed8b8455f978e8095b0caefe99000",
+      "sourceCommit": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+      "extraction": {
+        "path": "C:/secure/acceptance-lpr-7320aeb8-compiled-20261007-extract01/extraction-receipt.json",
+        "sha256": "c291ad1feb00fbb4addc66ddaa651b3c8dcf9810e8297ecbd9d809135103f6f6"
+      },
+      "security": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-lpr-d148-native-security-component01.json",
+        "sha256": "f974dcd6da03aa4355944c9c6f91441fc6a38875e35935d8bebd910789503ec9"
+      },
+      "nativeConsumedBytePins": {
+        "C:\\secure\\acceptance-lpr-7320aeb8-compiled-20261007-extract01\\lpr\\common\\internal-tcp-client.js": "394f311aa81d84964a7f302e15a2cbdd34a3d0a2aacfe854e82d2e1f5fda1075",
+        "C:\\secure\\acceptance-lpr-7320aeb8-compiled-20261007-extract01\\lpr\\domains\\lpr-authority.service.js": "ac5c962614b3375aa48313f59abdf18006370f9ca84b2b18df3741d8399524be",
+        "C:\\secure\\acceptance-lpr-7320aeb8-compiled-20261007-extract01\\lpr\\domains\\lpr-read.schemas.js": "490abab4d5a7db734f745fb75cd7ea8450dc6eee5ba6ff3508587be9e358391a",
+        "C:\\secure\\acceptance-lpr-7320aeb8-compiled-20261007-extract01\\shared\\domain\\adaptive-poller.js": "d5649ff43149e24be740f12651e6386c9b9783797b519a6d6b9ee1526200d006",
+        "C:\\secure\\acceptance-lpr-7320aeb8-compiled-20261007-extract01\\shared\\domain\\plate-text.js": "d0c6009ca3ac8bc536e44607a3c2b0249c76b653fc4280de231644a292c99a16"
+      }
+    },
+    "ownerCompositions": 0,
+    "databaseClients": 0,
+    "authFlows": 0,
+    "nativeExit": 0,
+    "stdoutSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "helperSHA256": "d7dcf137486e19e1b6d026b89fcbd11281bc27dedc9254a7edd3749e0b2708d1",
+  "factory": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-lpr-process.cjs",
+    "sha256": "e55c5e803c245ae0ab3905cf14ce487b5c33aa8a25992a993a75b6a1696b0613"
+  },
+  "preimage": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-lpr-process-preimage.cjs",
+    "sha256": "ccc2c92fbc16220dd83ec866337923584d0b95fda632405c29d626ca08e8062a"
+  },
+  "actualForks": 2,
+  "ownerCompositions": 0,
+  "databaseClients": 0,
+  "authFlows": 0,
+  "workflowReplays": 0,
+  "familyAccepted": false
+}

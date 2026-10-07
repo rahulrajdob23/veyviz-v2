@@ -1,0 +1,33 @@
+{
+  "kind": "N09-native-neutral-JPEG-exact-preview",
+  "timestamp": {
+    "createdAtUtc": "2026-10-07T01:58:46.586Z",
+    "formatterTimeZone": "Asia/Kolkata",
+    "formattedLocal": "Wednesday, 7 October 2026 at 07:28",
+    "contract": "Native NotificationService: createdAt ISO timestamp; ALERTS_TIMEZONE if configured, otherwise Asia/Kolkata."
+  },
+  "email": {
+    "subject": "[CRITICAL] n09_delivery_test_fde507d6 at workflow-owner-20261002-fde507d6 synthetic camera",
+    "approvedBodySha256": "76891287759922abbf4de62fd1499946cd37d8f0657511ec0f2340b98c3f69fc",
+    "nativeBodyWithJPEG": "Alert: n09_delivery_test_fde507d6\nSeverity: CRITICAL\nCategory: operational\nCamera: workflow-owner-20261002-fde507d6 synthetic camera\nDate & Time: Wednesday, 7 October 2026 at 07:28\nInfo: N09 delivery test\nSnapshot attached.",
+    "nativeBodySha256": "c0737d0a935939faac77e66e0e485a61cef0566ce5383efefef31ee88e5a76a9",
+    "bodyMatchesApproval": false,
+    "addedText": "\nSnapshot attached."
+  },
+  "whatsapp": {
+    "bodySha256": "382905446783b0723cc2b37dbdc411d84be0a2c4baf85060bb7358b86d3e5293",
+    "bodyParametersMatch": true,
+    "header": "IMAGE",
+    "registeredHeaderVerified": false
+  },
+  "perChannelEmailAttachmentDisableSupported": false,
+  "productSendEmailContract": "Attachment fetch success sets hasAttachment; buildEmailText appends native snapshotAttached string.",
+  "effects": {
+    "auth": 0,
+    "policyWrites": 0,
+    "alertsCreated": 0,
+    "uploads": 0,
+    "sends": 0
+  },
+  "familyAccepted": false
+}

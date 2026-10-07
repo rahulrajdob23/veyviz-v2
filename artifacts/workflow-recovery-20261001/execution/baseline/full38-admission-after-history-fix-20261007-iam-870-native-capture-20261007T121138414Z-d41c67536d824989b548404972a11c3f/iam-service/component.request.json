@@ -1,0 +1,35 @@
+{
+  "key": "iam-service",
+  "requestedImageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:cb84767e400f4b40093d7ad4809becf0c91899e3c7ef71a606f809f44833ed30",
+  "expectedOriginBuildId": "00b0e5b9-e9fe-4388-b3f8-ee2a227b4dec",
+  "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\authenticated-signing-build.json",
+  "originPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\authenticated-origin-build.json",
+  "projectPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\authenticated-project.json",
+  "objects": [
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-iam-receipt-870cd5bf5-20261007-build01/continuations/iam-receipt-initial-sign01/iam-service/image-sbom.cdx.json",
+      "generation": "1791374957854971",
+      "md5": "c1PPE97rIOU97/FJ86+l3A==",
+      "sha256": "a48925a715028023c510228dda816f36346c780638d9e4a51de684cc87913783",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-sbom.cdx.json.metadata.json",
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-sbom.cdx.json"
+    },
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-iam-receipt-870cd5bf5-20261007-build01/continuations/iam-receipt-initial-sign01/iam-service/image-provenance.json",
+      "generation": "1791374965336333",
+      "md5": "FdSqc8ScyMHvR/aQ60BsDA==",
+      "sha256": "f795406f4645fca19bea2f502679127d911a8b5eb58e89da7222e4e16048db3d",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-provenance.json.metadata.json",
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-provenance.json"
+    },
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-iam-receipt-870cd5bf5-20261007-build01/continuations/iam-receipt-initial-sign01/iam-service/image-vulnerabilities.json",
+      "generation": "1791374972778030",
+      "md5": "VQh6pvJv+gmumefLaIGt8w==",
+      "sha256": "58cb10b67e88f559e175087b5df9e728743e78b97fcc5c724c59333a71b8d18f",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-vulnerabilities.json.metadata.json",
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-vulnerabilities.json"
+    }
+  ],
+  "requestPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-870-native-capture-request01.json"
+}

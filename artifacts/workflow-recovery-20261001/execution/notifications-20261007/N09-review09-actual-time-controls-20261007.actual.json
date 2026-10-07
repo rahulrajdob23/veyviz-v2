@@ -1,0 +1,65 @@
+{
+  "kind": "N09-actual-event-time-native-formatter-and-dispatch-controls",
+  "check": "PASS",
+  "sourceOnly": true,
+  "checkedAt": "2026-10-07T13:28:34.317Z",
+  "approval09Sha256": "d9b954e3fc952c8f5d0ea89c90f5d11a789800295d84de0a4c615e82de51f3f6",
+  "dtoSha256": "4e17b90794b3e6f909f13e9fd04d5ffaee29417c096956a7350f9cddf962a5e0",
+  "nativeExpected": {
+    "kind": "N09-native-neutral-JPEG-exact-preview",
+    "timestamp": {
+      "createdAtUtc": "2026-10-07T13:28:33.385Z",
+      "ts": 1791379713385,
+      "formatterTimeZone": "Asia/Kolkata",
+      "formattedLocal": "Wednesday, 7 October 2026 at 18:58"
+    },
+    "email": {
+      "subject": "[CRITICAL] n09_delivery_test_fde507d6 at workflow-owner-20261002-fde507d6 synthetic camera",
+      "nativeBodyWithJPEG": "Alert: n09_delivery_test_fde507d6\nSeverity: CRITICAL\nCategory: operational\nCamera: workflow-owner-20261002-fde507d6 synthetic camera\nDate & Time: Wednesday, 7 October 2026 at 18:58\nInfo: N09 delivery test\nSnapshot attached.",
+      "nativeBodySha256": "41e1447d38a1093b40c87cdc089a3fe611df43e82e959cdbeca41703c1aaca7d",
+      "expectedBodySha256": "41e1447d38a1093b40c87cdc089a3fe611df43e82e959cdbeca41703c1aaca7d",
+      "bodyMatchesApproval": true
+    },
+    "whatsapp": {
+      "expandedBody": "System Notification:  A security event (n09 delivery test fde507d6) was logged by Camera workflow-owner-20261002-fde507d6 synthetic camera at zone workflow-owner-20261002-fde507d6 synthetic media site for site workflow-owner-20261002-fde507d6 synthetic media site on Wednesday, 7 October 2026 at 18:58. Please review the system dashboard for details.",
+      "bodySha256": "2c470224079eb46df0d378953f625911e06914e721587c32e70843ef7d237d17",
+      "bodyParameters": [
+        "n09 delivery test fde507d6",
+        "workflow-owner-20261002-fde507d6 synthetic camera",
+        "workflow-owner-20261002-fde507d6 synthetic media site",
+        "workflow-owner-20261002-fde507d6 synthetic media site",
+        "Wednesday, 7 October 2026 at 18:58"
+      ],
+      "bodyParametersMatch": true,
+      "header": "IMAGE",
+      "registeredHeaderVerified": false
+    },
+    "onlyDateTimeChanged": true,
+    "approval09Sha256": "d9b954e3fc952c8f5d0ea89c90f5d11a789800295d84de0a4c615e82de51f3f6",
+    "perChannelEmailAttachmentDisableSupported": false,
+    "productSendEmailContract": "Attachment fetch success sets hasAttachment; buildEmailText appends native snapshotAttached string.",
+    "effects": {
+      "auth": 0,
+      "policyWrites": 0,
+      "alertsCreated": 0,
+      "uploads": 0,
+      "sends": 0
+    },
+    "familyAccepted": false
+  },
+  "onlyDtoTsChanged": true,
+  "allOtherEmailAndWhatsappBytesExact": true,
+  "neutralJpegDecodedBytesExact": true,
+  "nativeDispatchable": true,
+  "strictBeforeWriteFreshnessMs": 120000,
+  "staleAndFutureTimesRefused": true,
+  "uncertainAcceptanceStops": true,
+  "actualOwnerWorkflowExecuted": false,
+  "networkRequests": 0,
+  "authentication": 0,
+  "policyWrites": 0,
+  "alertsCreated": 0,
+  "uploads": 0,
+  "sends": 0,
+  "familyAccepted": false
+}

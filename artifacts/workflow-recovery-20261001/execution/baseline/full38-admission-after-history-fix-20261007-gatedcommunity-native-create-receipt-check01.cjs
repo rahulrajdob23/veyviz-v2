@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const stem=path.join(__dirname,'full38-admission-after-history-fix-20261007-'),sha=b=>crypto.createHash('sha256').update(b).digest('hex'),helperPath=stem+'gatedcommunity-native-create-receipt-DRAFT01.cjs';
+const {wrapSession}=require(helperPath),job={namespace:'veyviz-staging',jobName:'tenant-client-reconcile',jobUID:'00000000-0000-4000-8000-000000000001',podUID:'00000000-0000-4000-8000-000000000002'};
+async function main(){
+ const endpoint='realms/gated-community/clients',id='00000000-0000-4000-8000-000000000003',response=new Response('',{status:201,headers:{location:'https://private.invalid/keycloak/admin/realms/gated-community/clients/'+id}}),calls=[],events=[];
+ const body=JSON.stringify({clientId:'hub-mobile-native-direct',secret:'SIMULATION-SECRET-NOT-A-CREDENTIAL'}),init={method:'POST',body,headers:{'content-type':'application/json'}};
+ const session={request:async function(route,options){assert.equal(this,session);calls.push({route,options});return response;}},wrapped=wrapSession(session,job,line=>events.push(JSON.parse(line)));
+ assert.equal(await wrapped.request(endpoint,init),response);assert.equal(calls[0].options,init);assert.equal(calls[0].options.body,body);assert.equal(events.length,1);assert.equal(events[0].createdUUID,id);assert.equal(events[0].requestBodySHA256,sha(body));assert(!JSON.stringify(events).includes('SIMULATION-SECRET-NOT-A-CREDENTIAL'));
+ const pass=new Response('',{status:200}),otherEvents=[];const untouched=wrapSession({request:async()=>pass},job,line=>otherEvents.push(line));assert.equal(await untouched.request('realms/gated-community/clients/'+id,{method:'PUT',body:'{}'}),pass);assert.equal(otherEvents.length,0);
+ const missing=new Response('',{status:201}),missingEvents=[];const noLocation=wrapSession({request:async()=>missing},job,line=>missingEvents.push(JSON.parse(line)));assert.equal(await noLocation.request(endpoint,init),missing);assert.equal(missingEvents[0].event,'native_owner_client_POST201_custody_missing');assert(!('createdUUID'in missingEvents[0]));
+ const refused=new Response('',{status:409}),refusedEvents=[];assert.equal(await wrapSession({request:async()=>refused},job,line=>refusedEvents.push(line)).request(endpoint,init),refused);assert.equal(refusedEvents.length,0);
+ const ambiguous=[];await assert.rejects(()=>wrapSession({request:async()=>{throw Error('SIMULATION-AMBIGUOUS');}},job,line=>ambiguous.push(line)).request(endpoint,init));assert.equal(ambiguous.length,0);
+ assert.throws(()=>wrapSession(session,{...job,namespace:'other'},()=>{}));
+ const out=stem+'gatedcommunity-native-create-receipt-check01.json',result={kind:'offline-native-POST201-Location-custody-wrapper-check',completed:true,helper:{path:helperPath,sha256:sha(fs.readFileSync(helperPath))},nativeRequestArgumentsAndBodyIdentityPreserved:true,nativeResponseIdentityPreserved:true,createdUUIDOnlyFromExactPOST201Location:true,noProofOnMissingLocationOr409OrAmbiguousThrow:true,clientSecretsOrTokenPrinted:false,jobScopeRefused:true,simulationOnly:true,helperLoadedIntoLiveHook:false,ownerOrNetworkExecutions:0,checks:6};const bytes=Buffer.from(JSON.stringify(result,null,2)+'\n');fs.writeFileSync(out,bytes,{flag:'wx'});console.log(JSON.stringify({path:out,sha256:sha(bytes),completed:true,checks:6,liveCalls:0}));
+}
+main().catch(()=>{console.error('Offline creation receipt check failed');process.exitCode=1;});

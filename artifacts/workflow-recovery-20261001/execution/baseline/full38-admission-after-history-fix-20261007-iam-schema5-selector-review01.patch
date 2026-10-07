@@ -1,0 +1,302 @@
+diff --git a/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 b/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
+index 774f9b1ba..06039ed36 100644
+--- a/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
++++ b/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
+@@ -2284,6 +2284,64 @@ function Get-SigningContinuationFinalCandidate {
+   if ((Get-SigningContinuationHash $Continuation.finalCandidate.path) -cne $Continuation.finalCandidate.sha256) { throw 'Final candidate pin changed.' }
+   $manifest = Get-Content -LiteralPath $Continuation.finalCandidate.path -Raw | ConvertFrom-Json
+   $keys = @('lpr-service','reports-service','web')
++  if ($manifest.schema -eq 2) {
++    $successorKeys = $keys + @('iam-service')
++    if ($manifest.kind -cne 'four-native-selected-candidate-root-review' -or $manifest.rootReviewed -ne $true -or
++        $manifest.submissionBudget -ne 0 -or @($manifest.selected).Count -ne 4 -or
++        @($manifest.selected.key | Sort-Object -Unique).Count -ne 4 -or @($manifest.selected | Where-Object { $_.key -cnotin $successorKeys }).Count) { throw 'IAM candidate requires exactly four reviewed services.' }
++    if ((Get-SigningContinuationHash $manifest.predecessor.path) -cne $manifest.predecessor.sha256) { throw 'IAM candidate predecessor pin changed.' }
++    $prior = Get-Content -LiteralPath $manifest.predecessor.path -Raw | ConvertFrom-Json
++    if ($prior.schema -ne 1 -or $prior.rootReviewed -ne $true -or $prior.submissionReady -ne $true -or
++        $prior.submissionBudget -ne 0 -or @($prior.newEligibleKeys).Count -or @($prior.retryBuildIds).Count -or
++        -not $prior.PSObject.Properties['finalCandidate']) { throw 'IAM candidate requires its qualified three-key predecessor.' }
++    $priorManifest = Get-Content -LiteralPath $prior.finalCandidate.path -Raw | ConvertFrom-Json
++    if ($priorManifest.schema -ne 1) { throw 'IAM candidate requires its qualified three-key predecessor.' }
++    $retainedLpr = Get-SigningContinuationFinalCandidate $prior
++    if ((Get-SigningContinuationHash $manifest.predecessorProof.path) -cne $manifest.predecessorProof.sha256) { throw 'IAM candidate completed predecessor pin changed.' }
++    $completed = Get-Content -LiteralPath $manifest.predecessorProof.path -Raw | ConvertFrom-Json
++    if ((Get-SigningContinuationHash $completed.selectedPlan.path) -cne $completed.selectedPlan.sha256) { throw 'IAM candidate predecessor selected plan changed.' }
++    $plan = Get-Content -LiteralPath $completed.selectedPlan.path -Raw | ConvertFrom-Json
++    if ($completed.kind -cne 'actual-current-canonical-authenticated-admission-and-selected-proof38' -or $completed.completed -ne $true -or
++        $completed.admissionPassed -ne $true -or $completed.selectedProofsPassed -ne 38 -or $null -ne $completed.failure -or
++        $completed.readOnly -ne $true -or $completed.submissionBudget -ne 0 -or $completed.newCloudJobs -ne 0 -or
++        $completed.newScans -ne 0 -or $completed.retries -ne 0 -or $completed.remoteWrites -ne 0 -or
++        (ConvertTo-SigningContinuationCanonicalJson $completed.request) -cne (ConvertTo-SigningContinuationCanonicalJson $manifest.predecessor) -or
++        (ConvertTo-SigningContinuationCanonicalJson $plan.packet) -cne (ConvertTo-SigningContinuationCanonicalJson $manifest.predecessor) -or
++        (ConvertTo-SigningContinuationCanonicalJson $plan.selectedRecords) -cne (ConvertTo-SigningContinuationCanonicalJson $prior.effectiveRecords) -or
++        @($plan.selected).Count -ne 38 -or @($plan.selected.key | Sort-Object -Unique).Count -ne 38 -or
++        @($completed.selectedProofs).Count -ne 38 -or @($completed.selectedProofs.key | Sort-Object -Unique).Count -ne 38) { throw 'IAM candidate requires exact completed predecessor coverage.' }
++    foreach ($selected in $plan.selected) {
++      $captured = @($completed.selectedProofs | Where-Object key -CEQ $selected.key)
++      if ($captured.Count -ne 1 -or (Get-SigningContinuationHash $captured[0].report.path) -cne $captured[0].report.sha256) { throw 'IAM candidate predecessor report pin changed.' }
++      $report = Get-Content -LiteralPath $captured[0].report.path -Raw | ConvertFrom-Json
++      $row = @($report.results)[0]
++      if ($captured[0].passed -ne $true -or $captured[0].jobId -cne $selected.job.id -or
++          (ConvertTo-SigningContinuationCanonicalJson $selected.job.record) -cne (ConvertTo-SigningContinuationCanonicalJson @($prior.effectiveRecords | Where-Object key -CEQ $selected.key)[0]) -or
++          $report.mode -cne 'Proof' -or $report.authenticatedReadOnly -ne $true -or $report.allAdmitted -ne $true -or
++          @($report.results).Count -ne 1 -or $row.admitted -ne $true -or $row.nativeProofEligible -ne $true -or $row.id -cne $selected.job.id -or
++          $row.proof.imageRef -cne $selected.job.record.imageRef -or $row.proof.originBuildId -cne $selected.job.record.originBuildId -or
++          $row.proof.signingConfigDigest -cne $selected.job.signingConfigDigest) { throw 'IAM candidate predecessor report custody changed.' }
++    }
++    foreach ($field in @('original','jobs','runId','originalSourceCommit','originalConfigDigest','project','region','sourceUri','kmsKey','serviceAccount','evidenceBucket')) {
++      if ((ConvertTo-SigningContinuationCanonicalJson $prior.$field) -cne (ConvertTo-SigningContinuationCanonicalJson $Continuation.$field)) { throw 'IAM candidate original custody changed.' }
++    }
++    if (@($prior.jobs).Count -ne 38 -or @($prior.effectiveRecords).Count -ne 38 -or @($prior.effectiveRecords.key | Sort-Object -Unique).Count -ne 38 -or
++        @($Continuation.effectiveRecords).Count -ne 38 -or @($Continuation.effectiveRecords.key | Sort-Object -Unique).Count -ne 38 -or
++        (ConvertTo-SigningContinuationCanonicalJson @($prior.effectiveRecords | Where-Object key -CNE 'iam-service')) -cne
++        (ConvertTo-SigningContinuationCanonicalJson @($Continuation.effectiveRecords | Where-Object key -CNE 'iam-service'))) { throw 'IAM candidate current37 changed.' }
++    if (@($prior.importedSelectedProofs).Count -ne 7 -or @($Continuation.importedSelectedProofs).Count -ne 8 -or
++        (ConvertTo-SigningContinuationCanonicalJson $prior.importedSelectedProofs) -cne (ConvertTo-SigningContinuationCanonicalJson @($Continuation.importedSelectedProofs | Where-Object schema -NE 5)) -or
++        @($prior.acceptedSigningConfigDigests | Where-Object { $_ -cnotin $Continuation.acceptedSigningConfigDigests }).Count) { throw 'IAM candidate retained imports changed.' }
++    foreach ($entry in $manifest.selected) {
++      $selected = @($Continuation.importedSelectedProofs | Where-Object key -CEQ $entry.key)
++      if ($selected.Count -ne 1 -or (ConvertTo-SigningContinuationCanonicalJson $entry) -cne (ConvertTo-SigningContinuationCanonicalJson $selected[0]) -or
++          ($entry.key -ceq 'iam-service' -and $entry.schema -ne 5) -or
++          ($entry.key -cne 'iam-service' -and (ConvertTo-SigningContinuationCanonicalJson $entry) -cne (ConvertTo-SigningContinuationCanonicalJson @($priorManifest.selected | Where-Object key -CEQ $entry.key)[0])) -or
++          $entry.job.record.classification -cne 'first-party' -or $entry.job.record.mirroredSource -cne 'NONE' -or
++          $entry.job.record.imageRef -cnotmatch ('^asia-south1-docker\.pkg\.dev/veyviz-staging/veyviz/'+$entry.key+'@sha256:[a-f0-9]{64}$')) { throw 'IAM candidate selected custody changed.' }
++    }
++    return $retainedLpr
++  }
+   if ($manifest.schema -ne 1 -or $manifest.kind -cne 'three-native-selected-candidate-root-review' -or $manifest.rootReviewed -ne $true -or
+       $manifest.submissionBudget -ne 0 -or @($manifest.selected).Count -ne 3 -or
+       @($manifest.selected.key | Sort-Object -Unique).Count -ne 3 -or @($manifest.selected | Where-Object { $_.key -cnotin $keys }).Count) { throw 'Final candidate requires exactly reviewed LPR/Web/Reports.' }
+@@ -2317,18 +2375,20 @@ function Get-SigningContinuationFinalCandidate {
+ function Get-SigningContinuationImportedSelection {
+   param($Continuation, $Job)
+   $candidatePrior = Get-SigningContinuationFinalCandidate $Continuation
++  $candidateSchema = if ($candidatePrior) { (Get-Content -LiteralPath $Continuation.finalCandidate.path -Raw | ConvertFrom-Json).schema } else { 0 }
+   $property = $Continuation.PSObject.Properties['importedSelectedProofs']
+   if (-not $property -or -not @($property.Value).Count) { return $null }
+   $entries = @($property.Value)
+   $legacyIds = @{'analytics-service'='4e5bdc3a-e96d-46a4-b509-3c3de0cb7671';'api-gateway'='a630d0e2-939b-418f-a449-49142d9d6e67';'device-identity-service'='09823090-ec6d-4f80-a2d3-9ef47e160928'}
+-  if ($entries.Count -gt $(if ($candidatePrior) { 7 } else { 5 }) -or @($entries.key | Sort-Object -Unique).Count -ne $entries.Count -or
++  if ($entries.Count -gt $(if ($candidateSchema -eq 2) { 8 } elseif ($candidatePrior) { 7 } else { 5 }) -or @($entries.key | Sort-Object -Unique).Count -ne $entries.Count -or
+       @($entries.job.id | Sort-Object -Unique).Count -ne $entries.Count -or $Continuation.submissionBudget -ne 0 -or
+       @($Continuation.newEligibleKeys).Count -or @($Continuation.retryBuildIds).Count) { throw 'Imported signing selection requires exact read-only jobs and zero retry/submission budget.' }
+   foreach ($entry in $entries) {
+     if ((-not ($entry.schema -eq 1 -and $entry.key -ceq 'policy-audit-service') -and
+          -not ($entry.schema -eq 2 -and $legacyIds[$entry.key] -ceq $entry.job.id) -and
+          -not ($entry.schema -eq 3 -and $entry.key -ceq 'lpr-service') -and
+-         -not ($candidatePrior -and $entry.schema -eq 4 -and $entry.key -cin @('web','reports-service'))) -or $entry.job.key -cne $entry.key -or
++         -not ($candidatePrior -and $entry.schema -eq 4 -and $entry.key -cin @('web','reports-service')) -and
++         -not ($candidateSchema -eq 2 -and $entry.schema -eq 5 -and $entry.key -ceq 'iam-service')) -or $entry.job.key -cne $entry.key -or
+         @($Continuation.jobs | Where-Object id -CEQ $entry.job.id).Count -or
+         @($Continuation.effectiveRecords | Where-Object { (ConvertTo-SigningContinuationCanonicalJson $_) -ceq (ConvertTo-SigningContinuationCanonicalJson $entry.job.record) }).Count -ne 1) { throw 'Imported signing selection key/ID/record is not admitted.' }
+   }
+@@ -2364,7 +2424,11 @@ function Get-SigningContinuationImportedSelection {
+         $Job.record.originBuildId -cne '1edca25d-16c4-4b8e-af1f-898adde0cc1b' -or $Job.record.classification -cne 'first-party' -or $Job.record.mirroredSource -cne 'NONE' -or
+         $Job.record.imageRef -cnotmatch '^asia-south1-docker\.pkg\.dev/veyviz-staging/veyviz/lpr-service@sha256:[a-f0-9]{64}$') { throw 'Imported LPR exact source/origin/config required.' }
+   }
+-  if ($selection.schema -eq 4 -and ($admission.kind -cne 'one-native-selected-candidate-signing-root-review' -or $admission.schemaVersion -ne 1 -or
++  if ($selection.schema -eq 5 -and ($admission.importedSelectionSchema -ne 5 -or $admission.submissionBudget -ne 1 -or
++      $admission.sourceCommit -cne '870cd5bf5a05a77c23a130f42edde2c62bcd5f67' -or
++      $admission.releaseConfigDigest -cne 'sha256:dfef36d77e7dd80d13dd544b0d620901db824dfeca92b9c60c18c077ad364e9e' -or
++      $Job.record.originBuildId -cne '00b0e5b9-e9fe-4388-b3f8-ee2a227b4dec')) { throw 'Imported IAM exact source/origin/config required.' }
++  if ($selection.schema -in @(4,5) -and ($admission.kind -cne 'one-native-selected-candidate-signing-root-review' -or $admission.schemaVersion -ne 1 -or
+       (ConvertTo-SigningContinuationCanonicalJson $admission.record) -cne (ConvertTo-SigningContinuationCanonicalJson $Job.record) -or
+       $admission.sourceCommit -cne $Job.record.sourceRevision -or $admission.releaseConfigDigest -cne $Job.signingConfigDigest -or
+       $Job.record.releaseConfigDigest -cne $admission.releaseConfigDigest)) { throw 'Final candidate requires the exact native source/config/record admission.' }
+diff --git a/tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs b/tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs
+index b58cb072e..4788d4422 100644
+--- a/tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs
++++ b/tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs
+@@ -3499,7 +3499,7 @@ test('LPR import changes only its selected record and keeps exact original jobs
+ $tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors);if(@($errors).Count){throw 'parse failed'}
+ foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Get-SigningContinuationFinalCandidate','Get-SigningContinuationImportedSelection')){$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}
+ $rows=@()
+-foreach($case in @('valid','semanticReorder','current37Value','current37Type','current37NullAbsence','current37ArrayOrder','originalJobs','originalAppend','originalManifest','priorPin','priorRootReview','source','config','origin','prefix','record','duplicate','unknownSchema','retry','budget','eligible','finalValid','finalNoManifest','finalRootPending','finalExtra','finalDuplicate','finalPredecessorPin','finalOriginal38','finalCurrent35','finalLprReplaced','finalRetainedImport','finalSource','finalConfig','finalRetry','finalBudget')){
++foreach($case in @('valid','semanticReorder','current37Value','current37Type','current37NullAbsence','current37ArrayOrder','originalJobs','originalAppend','originalManifest','priorPin','priorRootReview','source','config','origin','prefix','record','duplicate','unknownSchema','retry','budget','eligible','finalValid','finalNoManifest','finalRootPending','finalExtra','finalDuplicate','finalPredecessorPin','finalOriginal38','finalCurrent35','finalLprReplaced','finalRetainedImport','finalSource','finalConfig','finalRetry','finalBudget','finalIamValid','finalIamProofPin','finalIamIncomplete','finalIamReportPin','finalIamReportJob','finalIamCurrent37','finalIamOriginal38','finalIamRetained7','finalIamSource','finalIamConfig','finalIamExtra','finalIamRetry','finalIamBudget','finalIamNoFour')){
+  $f=Get-Content -LiteralPath '${fixture.replaceAll("'", "''")}' -Raw|ConvertFrom-Json;$c=$f.continuation;$job=$f.job
+  $prior=$c|ConvertTo-Json -Depth 30|ConvertFrom-Json;$prior.effectiveRecords[0].imageRef='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:${'f'.repeat(64)}';$prior.effectiveRecords[0].sourceRevision='${'d'.repeat(40)}';$prior.effectiveRecords[0].originBuildId='previous-origin';if($case -eq 'priorRootReview'){$prior.rootReviewed=$false}
+  $priorPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-prior.json";$prior|ConvertTo-Json -Depth 30|Set-Content -LiteralPath $priorPath
+@@ -3511,7 +3511,7 @@ foreach($case in @('valid','semanticReorder','current37Value','current37Type','c
+  if($case.StartsWith('final')){
+   $keys=@('policy-audit-service','analytics-service','api-gateway','device-identity-service');$ids=@('retained-audit','4e5bdc3a-e96d-46a4-b509-3c3de0cb7671','a630d0e2-939b-418f-a449-49142d9d6e67','09823090-ec6d-4f80-a2d3-9ef47e160928')
+   $retained=@(for($i=0;$i -lt 4;$i++){$c.effectiveRecords[$i+1].key=$keys[$i];@{schema=$(if($i){2}else{1});key=$keys[$i];job=@{key=$keys[$i];id=$ids[$i];record=$c.effectiveRecords[$i+1]};custody=@{blank='';nullable=$null}}})
+-  $c.effectiveRecords[5].key='web';$c.effectiveRecords[6].key='reports-service';$prior.effectiveRecords=@($c.effectiveRecords|ConvertTo-Json -Depth 30|ConvertFrom-Json);$prior.effectiveRecords[0].imageRef='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:${'f'.repeat(64)}';$prior.effectiveRecords[0].sourceRevision='${'d'.repeat(40)}';$prior.effectiveRecords[0].originBuildId='previous-origin';$prior.importedSelectedProofs=$retained
++  $c.effectiveRecords[5].key='web';$c.effectiveRecords[6].key='reports-service';if($case.StartsWith('finalIam')){$c.effectiveRecords[7].key='iam-service'};$prior.effectiveRecords=@($c.effectiveRecords|ConvertTo-Json -Depth 30|ConvertFrom-Json);$prior.effectiveRecords[0].imageRef='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:${'f'.repeat(64)}';$prior.effectiveRecords[0].sourceRevision='${'d'.repeat(40)}';$prior.effectiveRecords[0].originBuildId='previous-origin';$prior.importedSelectedProofs=$retained
+   $prior|ConvertTo-Json -Depth 30|Set-Content -LiteralPath $priorPath;$priorPin.sha256=Get-SigningContinuationHash $priorPath;$admission|ConvertTo-Json -Depth 30|Set-Content -LiteralPath $rootPath;$entry.admission.sha256=Get-SigningContinuationHash $rootPath
+   $c.importedSelectedProofs=@($retained)+@($entry);$predecessorPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-predecessor.json";$c|ConvertTo-Json -Depth 40|Set-Content -LiteralPath $predecessorPath
+   $new=@(foreach($key in @('web','reports-service')){
+@@ -3524,8 +3524,26 @@ foreach($case in @('valid','semanticReorder','current37Value','current37Type','c
+   $manifest=@{schema=1;kind='three-native-selected-candidate-root-review';rootReviewed=$true;submissionBudget=0;predecessor=@{path=$predecessorPath;sha256=(Get-SigningContinuationHash $predecessorPath)};selected=@($entry)+@($new)}
+   if($case -eq 'finalRootPending'){$manifest.rootReviewed=$false};if($case -eq 'finalExtra'){$manifest.selected+=@($entry)};if($case -eq 'finalPredecessorPin'){$manifest.predecessor.sha256='${'f'.repeat(64)}'}
+   $manifestPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-candidate.json";$manifest|ConvertTo-Json -Depth 40|Set-Content -LiteralPath $manifestPath;$c|Add-Member finalCandidate @{path=$manifestPath;sha256=(Get-SigningContinuationHash $manifestPath)}
++  if($case.StartsWith('finalIam')){
++   $completedPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-completed-prior.json";$c|ConvertTo-Json -Depth 50|Set-Content -LiteralPath $completedPath;$completedPin=@{path=$completedPath;sha256=(Get-SigningContinuationHash $completedPath)}
++   $selectedJobs=@(foreach($r in $c.effectiveRecords){$j=@($c.importedSelectedProofs|Where-Object key -CEQ $r.key);@{key=$r.key;job=$(if($j.Count){$j[0].job}else{@{key=$r.key;id="qualified-$($r.key)";record=$r;signingConfigDigest='${configDigest}'}})}})
++   $planPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-selected38.json";@{packet=$completedPin;selectedRecords=$c.effectiveRecords;selected=$selectedJobs}|ConvertTo-Json -Depth 50|Set-Content -LiteralPath $planPath
++   $proofs=@(foreach($selected in $selectedJobs){$r=$selected.job.record;$reportPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-proof-$($selected.key).json";@{mode='Proof';authenticatedReadOnly=$true;allAdmitted=$true;results=@(@{admitted=$true;nativeProofEligible=$true;id=$selected.job.id;proof=@{imageRef=$r.imageRef;originBuildId=$r.originBuildId;signingConfigDigest=$selected.job.signingConfigDigest}})}|ConvertTo-Json -Depth 50|Set-Content -LiteralPath $reportPath;@{key=$selected.key;jobId=$selected.job.id;passed=$true;report=@{path=$reportPath;sha256=(Get-SigningContinuationHash $reportPath)}}})
++   $completed=@{kind='actual-current-canonical-authenticated-admission-and-selected-proof38';completed=$true;admissionPassed=$true;selectedProofsPassed=38;failure=$null;readOnly=$true;submissionBudget=0;newCloudJobs=0;newScans=0;retries=0;remoteWrites=0;request=$completedPin;selectedPlan=@{path=$planPath;sha256=(Get-SigningContinuationHash $planPath)};selectedProofs=$proofs}
++   if($case -eq 'finalIamIncomplete'){$completed.selectedProofsPassed=37};if($case -eq 'finalIamReportPin'){$proofs[0].report.sha256='${'f'.repeat(64)}'};if($case -eq 'finalIamReportJob'){$proofs[0].jobId='other-job'}
++   $completionPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-complete38.json";$completed|ConvertTo-Json -Depth 50|Set-Content -LiteralPath $completionPath
++   $iamJob=$job|ConvertTo-Json -Depth 40|ConvertFrom-Json;$iamJob.key='iam-service';$iamJob.id='iam-signer';$iamJob.record.key='iam-service';$iamJob.record.imageRef='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:${'b'.repeat(64)}';$iamJob.record.sourceRevision='870cd5bf5a05a77c23a130f42edde2c62bcd5f67';$iamJob.record.originBuildId='00b0e5b9-e9fe-4388-b3f8-ee2a227b4dec';$iamJob.record.releaseConfigDigest='sha256:dfef36d77e7dd80d13dd544b0d620901db824dfeca92b9c60c18c077ad364e9e';$iamJob|Add-Member signingConfigDigest $iamJob.record.releaseConfigDigest;$iamJob.substitutions._EVIDENCE_PREFIX='release-evidence/iam-run/continuations/initial/iam-service'
++   $iamAdmission=@{kind='one-native-selected-candidate-signing-root-review';schemaVersion=1;importedSelectionSchema=5;submissionBudget=1;rootExecutorAdmissionPending=$false;runId='iam-run';signingAttemptId='initial';record=$iamJob.record;sourceCommit=$iamJob.record.sourceRevision;releaseConfigDigest=$iamJob.signingConfigDigest}
++   if($case -eq 'finalIamSource'){$iamAdmission.sourceCommit='wrong'};if($case -eq 'finalIamConfig'){$iamAdmission.releaseConfigDigest='wrong'}
++   $iamPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-iam-admission.json";$iamAdmission|ConvertTo-Json -Depth 40|Set-Content -LiteralPath $iamPath;$iamEntry=@{schema=5;key='iam-service';job=$iamJob;admission=@{path=$iamPath;sha256=(Get-SigningContinuationHash $iamPath)}}
++   $c.effectiveRecords=$(foreach($r in $c.effectiveRecords){if($r.key -ceq 'iam-service'){$iamJob.record}else{$r}});$c.importedSelectedProofs+=@($iamEntry);$c.acceptedSigningConfigDigests+=@($iamJob.signingConfigDigest)
++   $four=@{schema=2;kind='four-native-selected-candidate-root-review';rootReviewed=$true;submissionBudget=0;predecessor=$completedPin;predecessorProof=@{path=$completionPath;sha256=(Get-SigningContinuationHash $completionPath)};selected=@($manifest.selected)+@($iamEntry)}
++   if($case -eq 'finalIamProofPin'){$four.predecessorProof.sha256='${'f'.repeat(64)}'};if($case -eq 'finalIamExtra'){$four.selected+=@($iamEntry)}
++   $fourPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-four.json";$four|ConvertTo-Json -Depth 50|Set-Content -LiteralPath $fourPath;$c.finalCandidate=@{path=$fourPath;sha256=(Get-SigningContinuationHash $fourPath)}
++   if($case -eq 'finalIamCurrent37'){$c.effectiveRecords[8].metadata.a=$null};if($case -eq 'finalIamOriginal38'){$c.jobs[0].metadata.a='1'};if($case -eq 'finalIamRetained7'){$retained[0].custody.blank=$null};if($case -eq 'finalIamRetry'){$c.retryBuildIds=@('iam-signer')};if($case -eq 'finalIamBudget'){$c.submissionBudget=1};if($case -eq 'finalIamNoFour'){$c.finalCandidate=@{path=$manifestPath;sha256=(Get-SigningContinuationHash $manifestPath)}}
++  }
+   if($case -eq 'finalNoManifest'){$c.PSObject.Properties.Remove('finalCandidate')};if($case -eq 'finalDuplicate'){$c.importedSelectedProofs+=@($new[0])};if($case -eq 'finalOriginal38'){$c.jobs[0].metadata.a=0};if($case -eq 'finalCurrent35'){$c.effectiveRecords[7].metadata.a='changed'};if($case -eq 'finalLprReplaced'){$entry.job.id='replaced-lpr'};if($case -eq 'finalRetainedImport'){$retained[0].custody.blank=$null};if($case -eq 'finalRetry'){$c.retryBuildIds=@('web-signer')};if($case -eq 'finalBudget'){$c.submissionBudget=1}
+-  $c=$c|ConvertTo-Json -Depth 40|ConvertFrom-Json;$job=@($c.importedSelectedProofs|Where-Object key -CEQ 'web')[0].job
++  $c=$c|ConvertTo-Json -Depth 50|ConvertFrom-Json;$job=@($c.importedSelectedProofs|Where-Object key -CEQ $(if($case.StartsWith('finalIam')){'iam-service'}else{'web'}))[0].job
+  }
+  if($case -eq 'semanticReorder'){$c.jobs[0].metadata=[pscustomobject]@{b=2;a=1}}
+  if($case -eq 'current37Value'){$c.effectiveRecords[1].metadata.a='changed'};if($case -eq 'current37Type'){$c.effectiveRecords[1].metadata.a=0};if($case -eq 'current37NullAbsence'){$c.effectiveRecords[1].metadata.PSObject.Properties.Remove('b')};if($case -eq 'current37ArrayOrder'){$c.effectiveRecords[1].ordered=@('second','first')}
+@@ -3536,7 +3554,7 @@ foreach($case in @('valid','semanticReorder','current37Value','current37Type','c
+ };$rows|ConvertTo-Json -Depth 4 -Compress`);
+     const result = spawnSync('pwsh', ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true });
+     assert.equal(result.status, 0, result.stderr);
+-    for (const row of JSON.parse(result.stdout)) { if (['valid', 'semanticReorder', 'finalValid'].includes(row.case)) assert.equal(row.failure, null, row.case); else assert(row.failure, row.case); }
++    for (const row of JSON.parse(result.stdout)) { if (['valid', 'semanticReorder', 'finalValid', 'finalIamValid'].includes(row.case)) assert.equal(row.failure, null, row.case); else assert(row.failure, row.case); }
+   } finally { rmSync(directory, { recursive: true, force: true }); }
+ });
+ 
+diff --git a/tools/deploy/signing-validator-authenticated-20261006.ps1 b/tools/deploy/signing-validator-authenticated-20261006.ps1
+index 5e883f329..8cc05b68c 100644
+--- a/tools/deploy/signing-validator-authenticated-20261006.ps1
++++ b/tools/deploy/signing-validator-authenticated-20261006.ps1
+@@ -87,7 +87,7 @@ function Get-ValidatorNativeProof($Candidate,$NativeBuild,[string]$NativeBuildPa
+   return Invoke-ValidatorCore ([ordered]@{mode='Proof'; continuation=$script:c; job=$Candidate; buildPath=$NativeBuildPath; originPath=$originPath; objects=$captured; outputDirectory=$proofDirectory}) "$($Candidate.key).proof"
+ }
+ $corePath=Join-Path $PSScriptRoot 'signing-validator-native-20261006.cjs'
+-$expectedCoreSha256='33d259cc7c178127d06d1ba0bbf0f7a7b9b263871f10053ea3b464fd70049a38'
++$expectedCoreSha256='8d9415db13a4bd2fd4d7556814f69d74d28cb48c24d4e0f0a9134bca639b30f6'
+ if ((Get-ValidatorHash $corePath) -cne $expectedCoreSha256) { throw 'validator_core_pin_mismatch' }
+ $nodeCommand=(Get-Command node.exe -ErrorAction Stop).Source
+ $gcloudCommand=(Get-Command gcloud.ps1 -ErrorAction Stop).Source
+diff --git a/tools/deploy/signing-validator-native-20261006.cjs b/tools/deploy/signing-validator-native-20261006.cjs
+index e292813c9..bb022220a 100644
+--- a/tools/deploy/signing-validator-native-20261006.cjs
++++ b/tools/deploy/signing-validator-native-20261006.cjs
+@@ -66,6 +66,25 @@ function inventory(c) {
+ function candidateSelection(c) {
+   if(!Object.hasOwn(c,'finalCandidate')) return null;
+   const m=JSON.parse(pin(c.finalCandidate)),keys=['lpr-service','reports-service','web'],prior=JSON.parse(pin(m.predecessor));
++  if(m.schema===2) {
++    const successorKeys=[...keys,'iam-service'];
++    demand(m.kind==='four-native-selected-candidate-root-review'&&m.rootReviewed===true&&m.submissionBudget===0&&Array.isArray(m.selected)&&m.selected.length===4&&canonical(m.selected.map(s=>s.key).sort())===canonical(successorKeys.sort()),'iam_candidate_exact_four_required');
++    demand(prior.schema===1&&prior.rootReviewed===true&&prior.submissionReady===true&&prior.submissionBudget===0&&!(prior.newEligibleKeys??[]).length&&!(prior.retryBuildIds??[]).length,'iam_candidate_predecessor_required');
++    const qualified=candidateSelection(prior);
++    demand(qualified?.manifest.schema===1,'iam_candidate_three_key_predecessor_required');
++    const completed=JSON.parse(pin(m.predecessorProof)),plan=JSON.parse(pin(completed.selectedPlan));
++    demand(completed.kind==='actual-current-canonical-authenticated-admission-and-selected-proof38'&&completed.completed===true&&completed.admissionPassed===true&&completed.selectedProofsPassed===38&&completed.failure===null&&completed.readOnly===true&&completed.submissionBudget===0&&completed.newCloudJobs===0&&completed.newScans===0&&completed.retries===0&&completed.remoteWrites===0&&canonical(completed.request)===canonical(m.predecessor)&&canonical(plan.packet)===canonical(m.predecessor)&&canonical(plan.selectedRecords)===canonical(prior.effectiveRecords),'iam_candidate_completed_predecessor_required');
++    demand(plan.selected?.length===38&&new Set(plan.selected.map(s=>s.key)).size===38&&completed.selectedProofs?.length===38&&new Set(completed.selectedProofs.map(s=>s.key)).size===38,'iam_candidate_exact_predecessor_coverage_required');
++    for(const selected of plan.selected) {
++      const captured=completed.selectedProofs.find(s=>s.key===selected.key),report=captured&&JSON.parse(pin(captured.report)),row=report?.results?.[0];
++      demand(captured?.passed===true&&captured.jobId===selected.job.id&&canonical(selected.job.record)===canonical(prior.effectiveRecords.find(r=>r.key===selected.key))&&report.mode==='Proof'&&report.authenticatedReadOnly===true&&report.allAdmitted===true&&report.results.length===1&&row.admitted===true&&row.nativeProofEligible===true&&row.id===selected.job.id&&row.proof?.imageRef===selected.job.record.imageRef&&row.proof.originBuildId===selected.job.record.originBuildId&&row.proof.signingConfigDigest===selected.job.signingConfigDigest,'iam_candidate_predecessor_report_mismatch');
++    }
++    for(const field of ['original','jobs','runId','originalSourceCommit','originalConfigDigest','project','region','sourceUri','kmsKey','serviceAccount','evidenceBucket']) demand(canonical(prior[field])===canonical(c[field]),'iam_candidate_original_custody_changed:'+field);
++    demand(prior.jobs.length===38&&prior.effectiveRecords.length===38&&new Set(prior.effectiveRecords.map(r=>r.key)).size===38&&c.effectiveRecords.length===38&&new Set(c.effectiveRecords.map(r=>r.key)).size===38&&canonical(prior.effectiveRecords.filter(r=>r.key!=='iam-service'))===canonical(c.effectiveRecords.filter(r=>r.key!=='iam-service')),'iam_candidate_current37_changed');
++    demand(prior.importedSelectedProofs.length===7&&c.importedSelectedProofs.length===8&&canonical(prior.importedSelectedProofs)===canonical(c.importedSelectedProofs.filter(s=>s.schema!==5))&&prior.acceptedSigningConfigDigests.every(x=>c.acceptedSigningConfigDigests.includes(x)),'iam_candidate_retained_imports_changed');
++    for(const s of m.selected) demand(canonical(s)===canonical(c.importedSelectedProofs.find(x=>x.key===s.key))&&(s.key==='iam-service'?s.schema===5:canonical(s)===canonical(qualified.manifest.selected.find(x=>x.key===s.key)))&&s.job.record.classification==='first-party'&&s.job.record.mirroredSource==='NONE'&&new RegExp('^asia-south1-docker\\.pkg\\.dev/veyviz-staging/veyviz/'+s.key+'@sha256:[a-f0-9]{64}$').test(s.job.record.imageRef),'iam_candidate_selected_custody_mismatch');
++    return {manifest:m,prior:qualified.prior};
++  }
+   demand(m.schema===1&&m.kind==='three-native-selected-candidate-root-review'&&m.rootReviewed===true&&m.submissionBudget===0&&Array.isArray(m.selected)&&m.selected.length===3&&canonical(m.selected.map(s=>s.key).sort())===canonical(keys),'final_candidate_exact_three_required');
+   demand(!Object.hasOwn(prior,'finalCandidate')&&prior.schema===1&&prior.rootReviewed===true&&prior.submissionReady===true&&prior.runId===c.runId&&prior.submissionBudget===0&&!(prior.newEligibleKeys??[]).length&&!(prior.retryBuildIds??[]).length,'final_candidate_predecessor_required');
+   for(const field of ['original','jobs','runId','originalSourceCommit','originalConfigDigest','project','region','sourceUri','kmsKey','serviceAccount','evidenceBucket']) demand(canonical(prior[field])===canonical(c[field]),'final_candidate_original_custody_changed:'+field);
+@@ -82,10 +101,10 @@ function candidateSelection(c) {
+ function importedSelection(c,j) {
+   const candidate=candidateSelection(c);
+   const entries=c.importedSelectedProofs??[];
+-  demand(Array.isArray(entries)&&entries.length<=(candidate?7:5)&&new Set(entries.map(s=>s.key)).size===entries.length&&new Set(entries.map(s=>s.job?.id)).size===entries.length,'imported_selected_exact_audit_legacy_three_or_lpr_only');
++  demand(Array.isArray(entries)&&entries.length<=(candidate?.manifest.schema===2?8:candidate?7:5)&&new Set(entries.map(s=>s.key)).size===entries.length&&new Set(entries.map(s=>s.job?.id)).size===entries.length,'imported_selected_exact_audit_legacy_three_or_lpr_only');
+   if(!entries.length) return null;
+   for(const s of entries) {
+-    demand((s.schema===1&&s.key==='policy-audit-service'||s.schema===2&&LEGACY_SELECTED_IDS[s.key]===s.job?.id||s.schema===3&&s.key==='lpr-service'||candidate&&s.schema===4&&['web','reports-service'].includes(s.key))&&s.job?.key===s.key&&s.job.id&&s.job.record?.key===s.key&&!c.jobs.some(x=>x.id===s.job.id),'imported_selected_unknown_or_duplicate');
++    demand((s.schema===1&&s.key==='policy-audit-service'||s.schema===2&&LEGACY_SELECTED_IDS[s.key]===s.job?.id||s.schema===3&&s.key==='lpr-service'||candidate&&s.schema===4&&['web','reports-service'].includes(s.key)||candidate?.manifest.schema===2&&s.schema===5&&s.key==='iam-service')&&s.job?.key===s.key&&s.job.id&&s.job.record?.key===s.key&&!c.jobs.some(x=>x.id===s.job.id),'imported_selected_unknown_or_duplicate');
+     demand(c.effectiveRecords.filter(r=>canonical(r)===canonical(s.job.record)).length===1,'imported_selected_record_mismatch');
+   }
+   demand(c.submissionBudget===0&&!(c.newEligibleKeys??[]).length&&!(c.retryBuildIds??[]).length,'imported_selected_read_only_nonretry_required');
+@@ -94,7 +113,8 @@ function importedSelection(c,j) {
+   demand(canonical(j)===canonical(s.job),'imported_selected_job_mismatch');
+   if(s.schema===2) return importedLegacySelection(c,s);
+   const p=JSON.parse(pin(s.admission)),run=JSON.parse(pin(s.sourceRun)),planned=JSON.parse(pin(s.planned)),submitted=JSON.parse(pin(s.submitted)),nativeSubmit=JSON.parse(pin(s.nativeSubmit)),terminal=JSON.parse(pin(s.nativeBuild)),nativeOrigin=JSON.parse(pin(s.nativeOrigin)),snapshot=JSON.parse(pin(s.configSnapshot)),project=JSON.parse(pin(s.authenticatedProject));
+-  demand(p.kind===(s.schema===3?'one-native-LPR-signing-root-review':s.schema===4?'one-native-selected-candidate-signing-root-review':'one-native-Audit-signing-root-review')&&p.schemaVersion===1&&p.rootExecutorAdmissionPending===false&&p.runId!==c.runId&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.runId)&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.signingAttemptId),'imported_selected_true_root_run_required');
++  demand(p.kind===(s.schema===3?'one-native-LPR-signing-root-review':s.schema===4||s.schema===5?'one-native-selected-candidate-signing-root-review':'one-native-Audit-signing-root-review')&&p.schemaVersion===1&&p.rootExecutorAdmissionPending===false&&p.runId!==c.runId&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.runId)&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.signingAttemptId),'imported_selected_true_root_run_required');
++  if(s.schema===5) demand(p.importedSelectionSchema===5&&p.submissionBudget===1&&p.sourceCommit==='870cd5bf5a05a77c23a130f42edde2c62bcd5f67'&&p.releaseConfigDigest==='sha256:dfef36d77e7dd80d13dd544b0d620901db824dfeca92b9c60c18c077ad364e9e'&&s.job.record.originBuildId==='00b0e5b9-e9fe-4388-b3f8-ee2a227b4dec','imported_iam_exact_source_origin_config_required');
+   if(s.schema===3) {
+     const retained=candidate?candidate.prior:c,retainedEntries=retained.importedSelectedProofs;
+     const prior=JSON.parse(pin(s.priorSelection));
+diff --git a/tools/deploy/signing-validator-native-20261006.test.mjs b/tools/deploy/signing-validator-native-20261006.test.mjs
+index 784d66415..7e7baa781 100644
+--- a/tools/deploy/signing-validator-native-20261006.test.mjs
++++ b/tools/deploy/signing-validator-native-20261006.test.mjs
+@@ -311,5 +311,67 @@ for (const importedType of ['Audit', 'LPR']) test(`imported ${importedType} sele
+       if (field === 'job') x.effectiveRecords[x.effectiveRecords.findIndex(r => r.key === s.key)] = s.job.record;
+       assert.throws(() => importedSelection(x, s.job), undefined, name);
+     }
++    const completedPrior = structuredClone(final);
++    completedPrior.effectiveRecords[7] = { key: 'iam-service', imageRef: 'registry/iam-service@sha256:' + 'f'.repeat(64) };
++    const oldLpr = JSON.parse(fs.readFileSync(oldPin.path));
++    oldLpr.effectiveRecords[7] = completedPrior.effectiveRecords[7];
++    const updatedOldPin = write('iam-predecessor-old-lpr.json', oldLpr);
++    const priorLpr = completedPrior.importedSelectedProofs.find(s => s.schema === 3);
++    priorLpr.priorSelection = updatedOldPin;
++    priorLpr.admission = write('iam-predecessor-lpr-admission.json', { ...JSON.parse(fs.readFileSync(priorLpr.admission.path)), priorSelection: updatedOldPin });
++    const updatedPredecessor = JSON.parse(fs.readFileSync(manifest.predecessor.path));
++    updatedPredecessor.effectiveRecords[7] = completedPrior.effectiveRecords[7];
++    updatedPredecessor.importedSelectedProofs[4] = priorLpr;
++    const threeManifest = { ...manifest, predecessor: write('iam-predecessor-five-imports.json', updatedPredecessor), selected: [priorLpr, ...newSelections] };
++    completedPrior.finalCandidate = write('iam-predecessor-three-manifest.json', threeManifest);
++    const predecessorPin = write('iam-predecessor-completed-continuation.json', completedPrior);
++    const selectedJobs = completedPrior.effectiveRecords.map((r, i) => ({ key: r.key, job: completedPrior.importedSelectedProofs.find(s => s.key === r.key)?.job ?? { key: r.key, id: 'qualified-old-' + i, record: r, signingConfigDigest: releaseConfig } }));
++    const selectedPlan = write('iam-predecessor-selected38.json', { packet: predecessorPin, selectedRecords: completedPrior.effectiveRecords, selected: selectedJobs });
++    const completion = { kind: 'actual-current-canonical-authenticated-admission-and-selected-proof38', request: predecessorPin, selectedPlan,
++      completed: true, admissionPassed: true, selectedProofsPassed: 38, failure: null, readOnly: true, submissionBudget: 0, newCloudJobs: 0, newScans: 0, retries: 0, remoteWrites: 0,
++      selectedProofs: selectedJobs.map(({ key, job }, i) => ({ key, jobId: job.id, passed: true, report: write('iam-predecessor-proof-' + i + '.json', {
++        mode: 'Proof', authenticatedReadOnly: true, allAdmitted: true, results: [{ admitted: true, nativeProofEligible: true, id: job.id, proof: { imageRef: job.record.imageRef, originBuildId: job.record.originBuildId, signingConfigDigest: job.signingConfigDigest } }],
++      }) })) };
++    const iamConfig = 'sha256:dfef36d77e7dd80d13dd544b0d620901db824dfeca92b9c60c18c077ad364e9e';
++    const replaceIam = value => JSON.stringify(value).replaceAll('lpr-service', 'iam-service').replaceAll(source, '870cd5bf5a05a77c23a130f42edde2c62bcd5f67').replaceAll(record.originBuildId, '00b0e5b9-e9fe-4388-b3f8-ee2a227b4dec').replaceAll('audit-signer', 'iam-signer').replaceAll(releaseConfig, iamConfig).replaceAll('one-native-LPR-signing-root-review', 'one-native-selected-candidate-signing-root-review');
++    const iam = JSON.parse(replaceIam(selection)); iam.schema = 5; delete iam.priorSelection;
++    for (const field of ['admission', 'sourceRun', 'configSnapshot', 'planned', 'submitted', 'nativeSubmit', 'nativeBuild', 'nativeOrigin', 'authenticatedProject']) {
++      const value = JSON.parse(replaceIam(JSON.parse(fs.readFileSync(selection[field].path))));
++      if (field === 'admission') { delete value.priorSelection; value.importedSelectionSchema = 5; value.submissionBudget = 1; }
++      iam[field] = write('iam-' + field + '.json', value);
++    }
++    iam.admission = write('iam-root-bound.json', { ...JSON.parse(fs.readFileSync(iam.admission.path)), buildAdmission: iam.sourceRun, configSnapshot: iam.configSnapshot, signingConfig: iam.signingConfig });
++    iam.objects = selection.objects.map((o, i) => {
++      const content = write('iam-object-' + i + '.json', JSON.parse(replaceIam(JSON.parse(fs.readFileSync(o.contentPath))))), bytes = fs.readFileSync(content.path);
++      const metadata = JSON.parse(replaceIam(JSON.parse(fs.readFileSync(o.metadataPath)))); metadata.md5_hash = hash(bytes, 'md5'); metadata.size = bytes.length;
++      return { ...JSON.parse(replaceIam(o)), contentPath: content.path, metadataPath: write('iam-metadata-' + i + '.json', metadata).path, md5: metadata.md5_hash, sha256: content.sha256 };
++    });
++    const successor = structuredClone(completedPrior);
++    successor.effectiveRecords[7] = iam.job.record;
++    successor.importedSelectedProofs.push(iam);
++    successor.acceptedSigningConfigDigests.push(iamConfig);
++    const fourManifest = { schema: 2, kind: 'four-native-selected-candidate-root-review', rootReviewed: true, submissionBudget: 0, predecessor: predecessorPin, predecessorProof: write('iam-predecessor-complete38.json', completion), selected: [...threeManifest.selected, iam] };
++    successor.finalCandidate = write('iam-four-manifest.json', fourManifest);
++    for (const s of fourManifest.selected) assert.equal(importedSelection(successor, s.job).runId, 'audit-run');
++    for (const [name, change] of [
++      ['noFourManifest', x => { x.finalCandidate = completedPrior.finalCandidate; }],
++      ['current37Null', x => { x.effectiveRecords[8].extra = null; }], ['retainedWeb', x => { x.importedSelectedProofs[5].job.record.extra = false; }],
++      ['original38', x => { x.jobs[0].context.generation = '1'; }], ['prior7', x => { x.importedSelectedProofs[0].immutableCustody.blank = null; }],
++      ['duplicate', x => { x.importedSelectedProofs.push(x.importedSelectedProofs[7]); }], ['budget', x => { x.submissionBudget = 1; }],
++      ['retry', x => { x.retryBuildIds = ['iam-signer']; }], ['eligible', x => { x.newEligibleKeys = ['iam-service']; }],
++    ]) { const x = structuredClone(successor); change(x); assert.throws(() => importedSelection(x, x.importedSelectedProofs[7].job), undefined, 'iam-' + name); }
++    for (const [name, change] of [
++      ['fourExtra', m => { m.selected.push(m.selected[0]); }], ['fourWrongKey', m => { m.selected[3].key = 'unknown'; }],
++      ['predecessorPin', m => { m.predecessor.sha256 = 'f'.repeat(64); }], ['completionPin', m => { m.predecessorProof.sha256 = 'f'.repeat(64); }],
++      ['incomplete', m => { m.predecessorProof = write('iam-incomplete.json', { ...completion, selectedProofsPassed: 37 }); }],
++      ['reportPin', m => { const proof = structuredClone(completion); proof.selectedProofs[0].report.sha256 = 'f'.repeat(64); m.predecessorProof = write('iam-report-pin.json', proof); }],
++      ['reportJob', m => { const proof = structuredClone(completion); proof.selectedProofs[0].jobId = 'other-job'; m.predecessorProof = write('iam-report-job.json', proof); }],
++    ]) { const x = structuredClone(successor), m = structuredClone(fourManifest); change(m); x.finalCandidate = write('iam-manifest-refusal-' + name + '.json', m); assert.throws(() => importedSelection(x, x.importedSelectedProofs[7].job), undefined, name); }
++    for (const [name, mutate] of [
++      ['source', s => { s.job.record.sourceRevision = 'e'.repeat(40); }], ['config', s => { s.job.signingConfigDigest = 'sha256:' + 'e'.repeat(64); }],
++      ['origin', s => { s.job.record.originBuildId = 'other-origin'; }], ['nativePin', s => { s.nativeBuild.sha256 = 'f'.repeat(64); }],
++      ['generation', s => { s.objects[0].generation = '2'; }], ['missingObject', s => { s.objects.pop(); }],
++      ['critical', s => { const value = JSON.parse(fs.readFileSync(s.objects[2].contentPath)); value.matches = [{ vulnerability: { severity: 'Critical' } }]; const content = write('iam-critical.json', value), bytes = fs.readFileSync(content.path), metadata = JSON.parse(fs.readFileSync(s.objects[2].metadataPath)); metadata.md5_hash = hash(bytes, 'md5'); metadata.size = bytes.length; s.objects[2] = { ...s.objects[2], contentPath: content.path, sha256: content.sha256, md5: metadata.md5_hash, metadataPath: write('iam-critical-metadata.json', metadata).path }; }],
++    ]) { const x = structuredClone(successor), s = x.importedSelectedProofs[7]; mutate(s); x.effectiveRecords[7] = s.job.record; const m = structuredClone(fourManifest); m.selected[3] = s; x.finalCandidate = write('iam-native-refusal-' + name + '.json', m); assert.throws(() => importedSelection(x, s.job), undefined, name); }
+   }
+ });

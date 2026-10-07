@@ -1,0 +1,82 @@
+{
+  "kind": "C05-image12-run03-actual-native-resource-guard-fault",
+  "sourceOnlyDiagnosis": true,
+  "refs": {
+    "state": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run03.state.json",
+      "sha256": "13733151d540032a6a248d01489d010757f5afacd5739fe365c1b9e72438fd08"
+    },
+    "monitor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run03.monitor.json",
+      "sha256": "038b74629880f66084acca0a4ab687474b9307c729c27954fd6cdfee8acfe1ab"
+    },
+    "independentCleanup": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run03-rootclosure-independent.actual.json",
+      "sha256": "839e06d91ee77a0f4bc0b4fe613ef0deed957d99a494dd6037fc532746f5346e"
+    },
+    "nativeGuard": {
+      "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-resource-guard.cjs",
+      "sha256": "c8afd6999f459a4c5de7084f3324de0c790a1a5c1bc8834dc0bb6e9c50b63422"
+    },
+    "caller": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-http.cjs",
+      "sha256": "05557dd58268c173693847e5d9aa060073302f54c9e2df7996412d6025d2d738"
+    }
+  },
+  "rootReportedTerminal": {
+    "session": 82618,
+    "exitCode": 1
+  },
+  "failure": "host_memory_below_abort_bound",
+  "firstGuard": "DA06-resource-guard.cjs:9:250",
+  "caller": "image11-http.cjs:25:199",
+  "nativeSetFailure": "DA06-resource-guard.cjs:7",
+  "nativeHostAbortBoundMiB": 512,
+  "requiredConsecutiveSamples": 2,
+  "nativeFirstTwoLowSamples": [
+    {
+      "at": "2026-10-07T12:24:17.974Z",
+      "elapsedSeconds": 136.05,
+      "hostFreeMiB": 412.3984375,
+      "vmFreeMiB": 2328.390625,
+      "aggregateNodeRssMiB": 293.69921875
+    },
+    {
+      "at": "2026-10-07T12:24:20.254Z",
+      "elapsedSeconds": 138.33,
+      "hostFreeMiB": 97.59375,
+      "vmFreeMiB": 2328.390625,
+      "aggregateNodeRssMiB": 292.84765625
+    }
+  ],
+  "externalFirstTwoLowSamples": [
+    {
+      "at": "2026-10-07T12:24:17.2309273Z",
+      "elapsedSeconds": 135.82,
+      "hostFreeMiB": 463,
+      "aggregateNodeMiB": 290.59,
+      "accountedAggregateMiB": 738.5899999999999
+    },
+    {
+      "at": "2026-10-07T12:24:20.0493902Z",
+      "elapsedSeconds": 138.64,
+      "hostFreeMiB": 63,
+      "aggregateNodeMiB": 292.85,
+      "accountedAggregateMiB": 740.85
+    }
+  ],
+  "externalAbort": "host_below512_twice",
+  "attribution": {
+    "actualHostMemoryAbort": true,
+    "VMOrNodeBoundFailure": false,
+    "assertionBeforeWarmNativeRequest": true,
+    "unrelatedHostMemoryConsumerIdentified": false,
+    "resourceGateAdjustmentAuthorized": false
+  },
+  "authFlows": 0,
+  "mainAndColdPassed": false,
+  "familyAccepted": false,
+  "originalFailureImmutable": true,
+  "physicalAndDataClosureQualifiedSeparately": true,
+  "noOwnerAuthOrWorkflowReplay": true
+}

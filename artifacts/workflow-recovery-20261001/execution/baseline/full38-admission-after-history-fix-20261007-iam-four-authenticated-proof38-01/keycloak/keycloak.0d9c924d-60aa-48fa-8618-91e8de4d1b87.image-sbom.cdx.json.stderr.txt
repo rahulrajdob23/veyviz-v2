@@ -1,0 +1,5 @@
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/keycloak/image-sbom.cdx.json#1791304249485092 to file://E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\full38-admission-after-history-fix-20261007-iam-four-authenticated-proof38-01\keycloak\keycloak.0d9c924d-60aa-48fa-8618-91e8de4d1b87.image-sbom.cdx.json
+  
+...........................
+
+Average throughput: 5.7MiB/s

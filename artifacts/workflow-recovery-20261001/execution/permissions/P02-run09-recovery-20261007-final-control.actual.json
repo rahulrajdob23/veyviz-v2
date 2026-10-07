@@ -1,0 +1,72 @@
+{
+  "kind": "P02-recovery-final-frozen-source-admission",
+  "completed": true,
+  "sourceOnly": true,
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-recovery-20261007-ready.json",
+    "sha256": "3e04bb3e6c97a3ad8ae90c09dd80057e6ee236bddefc946a80a0bb155e30f4b2"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-recovery-20261007-command.ps1",
+    "sha256": "79ddbd8d5e89be535b7b287f80d1a2d7f450810b32f12448c7fe4100aa21d6ff"
+  },
+  "coldActualForkControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-recovery-20261007-fork-control.actual.json",
+    "sha256": "dcc7d08845eb1ea000d5216056e6150ed7239e0e9d66079498e7e9caed3b6e31"
+  },
+  "currentOwnerClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run03-rootclosure-independent.actual.json",
+    "sha256": "839e06d91ee77a0f4bc0b4fe613ef0deed957d99a494dd6037fc532746f5346e"
+  },
+  "exactPins": 815,
+  "all798PreviousPinsPreserved": true,
+  "actualNativeEntry": {
+    "kind": "P02-complete-composed-offline-entry",
+    "runtimeLaunchReady": true,
+    "connectedAcceptancePending": true,
+    "pins": 815,
+    "nativeWriteSchemas": 12,
+    "positiveExecutorRoutes": 9,
+    "fullForensicsPositiveRoutes": 3,
+    "genuineNewCodeFlowsDeclared": 3,
+    "retainedSessionWritesDeclared": 0,
+    "mainAndIndependentColdAttached": true,
+    "externalMonitorPrepared": true,
+    "ownersStarted": 0,
+    "requests": 0,
+    "grants": 0,
+    "dataWrites": 0,
+    "authFlows": 0,
+    "buildId": "B0F6jUoyWqt3KwiRTOOMD",
+    "familyAccepted": false
+  },
+  "nativeMainEntryArgs": [
+    "--max-old-space-size=128",
+    "--require",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-run09-recovery-20261007-preload.cjs",
+    "--require",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-remaining-preload22-20261006.cjs",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-main04-20261006.cjs",
+    "--freeze",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-recovery-20261007-ready.json",
+    "--freeze-sha",
+    "3e04bb3e6c97a3ad8ae90c09dd80057e6ee236bddefc946a80a0bb155e30f4b2",
+    "--prefix",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-audit-v2-20261007-run09-recovery-main",
+    "--entry-only"
+  ],
+  "nativeEntryExit": 0,
+  "nativeEntryStdoutSHA256": "6b3f4bfb70d958b07855f26be802cfde93a00edc964d2958e37fb05932526f52",
+  "nativeEntryStderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "actualWindowsCommandOnlyExit": 0,
+  "commandOnlyStdoutSHA256": "d343f7b20cc178c8b82ce8e9a9acd3d99cf93cb024ebba98f847e230d52b38a6",
+  "commandOnlyStderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "freshRuntimePrefixAndPrivateCiphersUnused": true,
+  "selectedLatestOwnerClosureAdmitted": true,
+  "owners": 0,
+  "authFlows": 0,
+  "dataWrites": 0,
+  "externalSends": 0,
+  "mainAndIndependentColdStillRequired": true,
+  "familyAccepted": false
+}

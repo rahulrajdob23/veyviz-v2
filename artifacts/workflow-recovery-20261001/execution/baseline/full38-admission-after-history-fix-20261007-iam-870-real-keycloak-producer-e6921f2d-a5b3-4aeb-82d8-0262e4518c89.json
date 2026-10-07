@@ -1,0 +1,182 @@
+{
+  "kind": "signed-native-IAM-real-Keycloak26-creation-receipt-producer",
+  "passed": true,
+  "extraction": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-producer-extract01.json",
+    "sha256": "95cf2c13d71c46b0c3156bc031ab95aaa8610d0c1c334f250ef0cda09fda5025"
+  },
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:cb84767e400f4b40093d7ad4809becf0c91899e3c7ef71a606f809f44833ed30",
+  "sourceCommit": "870cd5bf5a05a77c23a130f42edde2c62bcd5f67",
+  "modulePins": [
+    {
+      "sha256": "a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e",
+      "bytes": 31421,
+      "nativePath": "/app/dist/clients/keycloak-admin.service.js",
+      "path": "C:\\secure\\acceptance-iam-cb84767e-20261007-producer-extract01\\clients\\keycloak-admin.service.js"
+    },
+    {
+      "sha256": "218cfbeaf52799adce076b8c257f0afe516006d64601d3d459d99f9da6091160",
+      "bytes": 30434,
+      "nativePath": "/app/dist/domain/keycloak-provisioner.service.js",
+      "path": "C:\\secure\\acceptance-iam-cb84767e-20261007-producer-extract01\\domain\\keycloak-provisioner.service.js"
+    },
+    {
+      "sha256": "cd8e2f7e60a68cfe8327ef9e47111dbf3895cb7d5461c938fafcffcced3788ef",
+      "bytes": 2751,
+      "nativePath": "/app/dist/tenant-client-reconcile.main.js",
+      "path": "C:\\secure\\acceptance-iam-cb84767e-20261007-producer-extract01\\tenant-client-reconcile.main.js"
+    }
+  ],
+  "compiledHookFunctionsSHA256": "3c3e7c064bd3085604ee8a60a4e4e4474d907380a41ddab8436c69721b3802a5",
+  "compiledHookFunctionBodiesUntouched": true,
+  "bootstrapMainExecuted": false,
+  "localThirdPartyDependenciesFromRepository": true,
+  "wholeLinuxAndImageDependencyExecutionClaim": false,
+  "fixture": {
+    "realm": "native-receipt-e6921f2d",
+    "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+    "id": "e6921f2d-a5b3-4aeb-82d8-0262e4518c89"
+  },
+  "checks": [
+    {
+      "name": "five genuine native POST201 Location UUIDs equal readback and signed hook safe receipt rows",
+      "passed": true
+    },
+    {
+      "name": "existing clients emit no creation receipt and no POST",
+      "passed": true
+    },
+    {
+      "name": "genuine concurrent owned-fixture create yields native409 with only original three acknowledged UUID receipts retained before failed hook throw",
+      "passed": true
+    }
+  ],
+  "nativePostResponses": [
+    {
+      "status": 201,
+      "clientUuid": "b1c79ac0-97c0-4415-8f8f-2e987b1ace8f"
+    },
+    {
+      "status": 201,
+      "clientUuid": "89169f97-eb25-4de6-a91d-a835c7656a54"
+    },
+    {
+      "status": 201,
+      "clientUuid": "aad1b83d-38ff-46e3-a761-f8c43c53fce9"
+    },
+    {
+      "status": 201,
+      "clientUuid": "64254eb6-3ade-4e26-adec-502f95fa5ebc"
+    },
+    {
+      "status": 201,
+      "clientUuid": "5f443f2c-16a6-4e9b-b960-60fd426f2082"
+    },
+    {
+      "status": 201,
+      "clientUuid": "6b3a907f-483c-47df-92c9-93ec39f964bd"
+    },
+    {
+      "status": 201,
+      "clientUuid": "6f80d141-a509-4845-9d10-625ac343e56f"
+    },
+    {
+      "status": 201,
+      "clientUuid": "59a074fd-16ea-4c89-95dc-f0105ac53164"
+    },
+    {
+      "status": 409,
+      "clientUuid": null
+    }
+  ],
+  "safeNativeCreationRows": [
+    {
+      "event": "tenant_client_created",
+      "tenantId": "native-receipt-e6921f2d",
+      "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+      "realm": "native-receipt-e6921f2d",
+      "clientId": "hub-api",
+      "clientUuid": "b1c79ac0-97c0-4415-8f8f-2e987b1ace8f",
+      "invocationId": "2330a853-d555-41e0-bbaf-0fb7fcd0fb24"
+    },
+    {
+      "event": "tenant_client_created",
+      "tenantId": "native-receipt-e6921f2d",
+      "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+      "realm": "native-receipt-e6921f2d",
+      "clientId": "hub-web",
+      "clientUuid": "89169f97-eb25-4de6-a91d-a835c7656a54",
+      "invocationId": "2330a853-d555-41e0-bbaf-0fb7fcd0fb24"
+    },
+    {
+      "event": "tenant_client_created",
+      "tenantId": "native-receipt-e6921f2d",
+      "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+      "realm": "native-receipt-e6921f2d",
+      "clientId": "hub-mobile",
+      "clientUuid": "aad1b83d-38ff-46e3-a761-f8c43c53fce9",
+      "invocationId": "2330a853-d555-41e0-bbaf-0fb7fcd0fb24"
+    },
+    {
+      "event": "tenant_client_created",
+      "tenantId": "native-receipt-e6921f2d",
+      "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+      "realm": "native-receipt-e6921f2d",
+      "clientId": "hub-bridge",
+      "clientUuid": "64254eb6-3ade-4e26-adec-502f95fa5ebc",
+      "invocationId": "2330a853-d555-41e0-bbaf-0fb7fcd0fb24"
+    },
+    {
+      "event": "tenant_client_created",
+      "tenantId": "native-receipt-e6921f2d",
+      "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+      "realm": "native-receipt-e6921f2d",
+      "clientId": "hub-mobile-native-direct",
+      "clientUuid": "5f443f2c-16a6-4e9b-b960-60fd426f2082",
+      "invocationId": "2330a853-d555-41e0-bbaf-0fb7fcd0fb24"
+    }
+  ],
+  "originalStagingWrites": 0,
+  "newCloudJobs": 0,
+  "newScans": 0,
+  "partialFailedHookCreationRows": [
+    {
+      "event": "tenant_client_created",
+      "tenantId": "native-receipt-e6921f2d",
+      "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+      "realm": "native-receipt-e6921f2d",
+      "clientId": "hub-api",
+      "clientUuid": "6b3a907f-483c-47df-92c9-93ec39f964bd",
+      "invocationId": "86ebcb4d-433d-4436-9885-40c6a30c3125"
+    },
+    {
+      "event": "tenant_client_created",
+      "tenantId": "native-receipt-e6921f2d",
+      "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+      "realm": "native-receipt-e6921f2d",
+      "clientId": "hub-web",
+      "clientUuid": "6f80d141-a509-4845-9d10-625ac343e56f",
+      "invocationId": "86ebcb4d-433d-4436-9885-40c6a30c3125"
+    },
+    {
+      "event": "tenant_client_created",
+      "tenantId": "native-receipt-e6921f2d",
+      "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+      "realm": "native-receipt-e6921f2d",
+      "clientId": "hub-mobile",
+      "clientUuid": "59a074fd-16ea-4c89-95dc-f0105ac53164",
+      "invocationId": "86ebcb4d-433d-4436-9885-40c6a30c3125"
+    }
+  ],
+  "partialFailureUsesGenuineNativePost409": true,
+  "cleanup": {
+    "ownedRealmExactId": "ef14bf99-09bd-4ae4-b5f3-86f847da5e86",
+    "markerMatched": true,
+    "removed": true,
+    "finalAbsent": true
+  },
+  "helper": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-real-keycloak-producer02.cjs",
+    "sha256": "4c6c51b33b20b59ea1e596407044e5ee33889e2b0be67b21e7356623589a10d3"
+  }
+}

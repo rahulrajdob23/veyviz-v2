@@ -1,0 +1,50 @@
+{
+  "kind": "iam-schema5-four-key-selector-source-review",
+  "rootReviewed": false,
+  "baseCommit": "870cd5bf5a05a77c23a130f42edde2c62bcd5f67",
+  "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2",
+  "branch": "codex/signing-iam-successor",
+  "files": [
+    {
+      "path": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "281c4b0a3d76a93208bb915b06da5efbe5837b5f8a3203cb5f67208963871f94"
+    },
+    {
+      "path": "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "sha256": "c73578d5ba5b3ddbb449bc0746aa10637e133da041dc9f44d283fd576799cb25"
+    },
+    {
+      "path": "tools/deploy/signing-validator-native-20261006.cjs",
+      "sha256": "8d9415db13a4bd2fd4d7556814f69d74d28cb48c24d4e0f0a9134bca639b30f6"
+    },
+    {
+      "path": "tools/deploy/signing-validator-native-20261006.test.mjs",
+      "sha256": "2bafcc882dcc9b4b4722af6e749e26999ab4bf1863d97b1bfb352f19361c0038"
+    },
+    {
+      "path": "tools/deploy/signing-validator-authenticated-20261006.ps1",
+      "sha256": "eabaec7c0a4378791acd6efc331328635b7b8d4d5aa0a4c06014e3d03ca42126"
+    }
+  ],
+  "patch": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-schema5-selector-review01.patch",
+    "sha256": "9c1d6ac810578e95ee20b5d60b24d28646dd804fc22b44367fbb693f457cfe2d"
+  },
+  "checks": {
+    "nativeCoreTestsPassed": 5,
+    "controllerHistoryEqualityRetryChecksPassed": 4,
+    "updatedControllerIamCasesPassed": true,
+    "diffCheckExitCode": 0,
+    "wrapperExactCoreHashOnly": true,
+    "actualFull38ProofWithIAM": false
+  },
+  "boundary": [
+    "schema1 three-key max7 unchanged; new schema2 exact four keys with completed pinned canonical38 predecessor",
+    "original38/jobs retained; current37 full semantic equality; original authorized prior security replacements retained",
+    "prior7 imports full equality, original schema3 LPR chain validated via pinned older context; IAM schema5 only",
+    "native14/gen3/current policy/expiry/KMS/origin source/config guards unchanged",
+    "one genuine initial IAM870/dfef/origin00b0; imports budget0/eligible empty/retries empty"
+  ],
+  "sourceIntegrationHeldUntilInitialIAMSignerSubmitted": true,
+  "cloudEffectsFromSourceReview": 0
+}

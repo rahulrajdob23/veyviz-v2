@@ -60,7 +60,7 @@
       },
       "after": {
         "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-cold.cjs",
-        "sha256": "3176ee977325ad81db145dbd7842e4f3b1d214369eeeb781f5f3b8fcb8647f13"
+        "sha256": "fae3aec276231a3ba573a9f361390c717d66f566ec077592aaaa1dc51a90a2e1"
       }
     },
     {
@@ -70,7 +70,7 @@
       },
       "after": {
         "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-wrapper.cjs",
-        "sha256": "5e4c652bd59dc8a2a5d811fa4cc6c704f269eeb681ec3fc8e14cf8b82cdd31c1"
+        "sha256": "42d67216316ce2f28e1b6977ce26bfa9a7ca75f9b3c56f5135128672388b6879"
       }
     },
     {
@@ -98,15 +98,15 @@
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-drawing.cjs": "25a1b1752d32477f64f5e1c6831b952fb7a3894447abff3be6c3de00554974c9",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-role.cjs": "a6cd7ce75e613e05749d7b5e0c8cd2ee732037e73fea65dd499b1f65cf0d3b17",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-main.cjs": "965afffba4c6e8100c6f19434344cf1912e19df43c6dab34756017f1a60536d9",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-cold.cjs": "3176ee977325ad81db145dbd7842e4f3b1d214369eeeb781f5f3b8fcb8647f13",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-wrapper.cjs": "5e4c652bd59dc8a2a5d811fa4cc6c704f269eeb681ec3fc8e14cf8b82cdd31c1",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-cold.cjs": "fae3aec276231a3ba573a9f361390c717d66f566ec077592aaaa1dc51a90a2e1",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-wrapper.cjs": "42d67216316ce2f28e1b6977ce26bfa9a7ca75f9b3c56f5135128672388b6879",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-launcher.ps1": "52fd27b96ded5dc08c646883766b1acaa7b8e0bc3928e413571eeacbe3be15ca",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-monitor.ps1": "9894848c94759e26d53940fe3c3224112489299674468ed0b5c4c9f1ac046885",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-bootstrap.cjs": "05b44a02147948d5fef05eaf916152aa9d8f9fd7162003e6d559ddcd5d850148",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-assertion-diagnostic.cjs": "a738439f3545837bbd584109921c3e8547d6138ddf9e062fd8a1d8a913316712",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-oracle-control.cjs": "91bf8fdbdfee02925d66065384cd0d249639a9552725e7605df27fa568eef7cd",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-oracle-control.actual.json": "66d74cee9b6eb01d8a1d6bc34618b60e0b6566c6e66ab7d3b675cf3379b16883",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-cold-native-admission.cjs": "bd241fd50c89b65b07ccfbd66ec16708efc37ad3444b0430f63d493761dea88e"
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-cold-native-admission.cjs": "073f2c6f8b4cadaefb0dde6a234e9ec1bee133cecf1c78fc15a39553142ab145"
   },
   "control": {
     "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-oracle-control.actual.json",

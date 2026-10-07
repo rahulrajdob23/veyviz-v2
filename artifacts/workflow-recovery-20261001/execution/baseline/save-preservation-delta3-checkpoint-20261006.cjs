@@ -3,10 +3,10 @@
 // --contract-check is effect-free. Only explicit --save writes Git objects/ref.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'), assert = require('node:assert/strict'), { execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '../../../..'), execution = 'artifacts/workflow-recovery-20261001/execution', baseline = execution + '/baseline';
-const prior = '81e2559efe260f48b4d7cc48551b62ee0f2bfe3e', ref = 'refs/heads/codex/acceptance-evidence-checkpoint-20261005', releaseRef = 'refs/heads/codex/release-v2';
-const receiptPath = baseline + '/preservation-delta-checkpoint-1791370311314-receipt.json', receiptSHA = '5a0697155b46ed714a15065156e4ea7f3f9ef363d7a99fea5c9f32a79320b1d4';
+const prior = 'a44c868ff64a2b37ebf20825741bdcc0d1e08c14', ref = 'refs/heads/codex/acceptance-evidence-checkpoint-20261005', releaseRef = 'refs/heads/codex/release-v2';
+const receiptPath = baseline + '/preservation-delta-checkpoint-1791370720102-receipt.json', receiptSHA = '76d4ce1025637829308c7e6df2c2aa805a97a05b697de1006444898a33e8adc1';
 const historicalReceiptPath = baseline + '/preservation-checkpoint-20261006-receipt.json', historicalReceiptSHA = 'e48199cbd749b94f381c0b373b051c2361ce2739b73424c443fa215ba4778a34';
-const expectedReleaseSHA = 'c7e7c7a235681b5e8f3da07a730035cf073a77ed';
+const expectedReleaseSHA = '70d5675f630d469864e5c4d6fda52b9bd7b2423e';
 const held = new Set([
   execution + '/dashboard-alerts/DA06-clone-copy-2026-10-05T20-13-21.316Z.json', execution + '/dashboard-alerts/DA06-clone-copy.cjs',
   execution + '/drawing/editor-browser-after.json', execution + '/drawing/editor-browser-full.json', execution + '/drawing/editor-browser-rerun.log', execution + '/drawing/history-pointer-after.json'
@@ -45,7 +45,7 @@ function historicalHeld(receipt) { assert.deepEqual(new Set(receipt.scannerHeld.
 function assertHeldAbsent(treeRows) { assert.equal(treeRows, '', 'six historical private files must be absent independently of current scanner findings'); }
 function contractCheck() {
   historicalHeld({ scannerHeld: [...held].map(path => ({ path })) }); assert.throws(() => historicalHeld({ scannerHeld: [] })); assertHeldAbsent(''); assert.throws(() => assertHeldAbsent('unexpected-private-tree-entry'));
-  assert.equal(prior, '81e2559efe260f48b4d7cc48551b62ee0f2bfe3e'); assert.equal(expectedReleaseSHA, 'c7e7c7a235681b5e8f3da07a730035cf073a77ed');
+  assert.equal(prior, 'a44c868ff64a2b37ebf20825741bdcc0d1e08c14'); assert.equal(expectedReleaseSHA, '70d5675f630d469864e5c4d6fda52b9bd7b2423e');
   for (const file of held) assert(!eligible(file, 1, true)); assert(!eligible(execution + '/lane/current.worker-state.json', 1, true)); assert(!eligible(execution + '/lane/current_worker_state.log', 1, true));
   for (const file of [execution + '/permissions/P02-active.state.json', execution + '/lane/worker-state/data.json', execution + '/lane/run-worker-state/identity.json', execution + '/lane/identity.dpapi']) assert(!eligible(file, 1, false));
   assert(eligible(execution + '/permissions/P02-closed.json', 1, true));
@@ -57,7 +57,7 @@ function contractCheck() {
   const samples = [['api_key', 'sk-' + 'x'.repeat(32)], ['jwt', 'eyJ' + 'a'.repeat(20) + '.' + 'b'.repeat(25) + '.' + 'c'.repeat(25)], ['credential_literal', 'password="' + 'x'.repeat(25) + '"'], ['private_key', '-----BEGIN ' + 'PRIVATE KEY-----\n' + 'a'.repeat(40) + '\n-----END ' + 'PRIVATE KEY-----']];
   for (const [rule, sample] of samples) assert(findings('memory-only', sample).some(value => value.rule === rule));
   for (const value of ['placeholder-' + 'x'.repeat(25), 'local-e2e-access-token-admin', '${' + 'INHERITED_CREDENTIAL'.repeat(2) + '}']) assert.equal(findings('memory-only', 'password="' + value + '"').length, 0);
-  return { contractOnly: true, rules: 4, heldPrivatePaths: held.size, activePermissionsExcludedByDefault: true, closedPermissionsRequireExactRootCustody: true, namespaceAndRuntimeExclusions: true, priorCheckpoint: prior, expectedReleaseSHA, cutoffSource: 'exact-prior-receipt-filesystem-mtime', exactReviewedSources: [...reviewedSources.keys()], closedSigningLogSameScannerEligibility: true, historicalHeldCheckedIndependentlyOfZeroNewFindings: true, heldTreeEntryRefusedControl: true, gitCommands: 0, contentScans: 0, owners: 0, authenticationFlows: 0 };
+  return { contractOnly: true, rules: 4, heldPrivatePaths: held.size, activePermissionsExcludedByDefault: true, closedPermissionsRequireExactRootCustody: true, namespaceAndRuntimeExclusions: true, priorCheckpoint: prior, expectedReleaseSHA, cutoffSource: 'verified-prior-receipt-or-deferred-chunk-watermark', exactReviewedSources: [...reviewedSources.keys()], closedSigningLogSameScannerEligibility: true, historicalHeldCheckedIndependentlyOfZeroNewFindings: true, heldTreeEntryRefusedControl: true, gitCommands: 0, contentScans: 0, owners: 0, authenticationFlows: 0 };
 }
 function save(args) {
   const arg = name => { const at = args.indexOf(name); assert(at >= 0 && args[at + 1], name); return args[at + 1]; };

@@ -1,0 +1,31 @@
+{
+  "kind": "C05-image12-recovery-current-source-native-bootstrap-preflight",
+  "passed": true,
+  "sourceOnly": true,
+  "predecessor1686PinsExact": true,
+  "descriptorPins": 1713,
+  "nativeBootstrapPins": 1577,
+  "derivativesReverseBytesExact": 6,
+  "onlyInheritedThreeProductPinChanges": true,
+  "existingForensicsLifecycleAndWireOracleUnchanged": true,
+  "existingCanonicalIAMAssertionsAndColdNativeOwnerContractsUnchanged": true,
+  "nativeLPR7320AndReports15b7BindingsUnchanged": true,
+  "currentRun08ClosureQualified": true,
+  "retainedBaseRecoveryQualified": true,
+  "keycloakReplacementQualificationBound": true,
+  "noOldPhysicalKeyOrSessionContinuityClaimed": true,
+  "C08": false,
+  "C01C02C03Awarded": false,
+  "owners": 0,
+  "authFlows": 0,
+  "dockerCalls": 0,
+  "familyAccepted": false,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-FINAL-DRAFT03.json",
+    "sha256": "83c1fa2145d6a182f5f3fa894fe180a82851c6ae5675afde6611a8b94d73ba8a"
+  },
+  "binding": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-binding.json",
+    "sha256": "d15f50b305716681ea2f1f5f9e054365fa4ebf1163be370f737744c81420a97d"
+  }
+}

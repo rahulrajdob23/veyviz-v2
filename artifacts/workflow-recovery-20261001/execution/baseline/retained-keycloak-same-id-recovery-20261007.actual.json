@@ -1,0 +1,65 @@
+{
+  "kind": "retained-Keycloak-same-ID-native-recovery",
+  "at": "2026-10-07T11:50:26.159Z",
+  "completed": false,
+  "physicalResourcesClosedQualified": true,
+  "ownerDataClosureQualified": false,
+  "readbackCompleted": false,
+  "oldPhysicalStoreRestored": false,
+  "oldSigningKeysOrSessionsRestored": false,
+  "sameHumanUUIDs": true,
+  "refs": {
+    "packet": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-keycloak-same-id-recovery-20261007.packet.json",
+      "sha256": "bf8f86def4dfa2e6187638581e9f5a7a0f89bcccee015dad1eef07216088e9ef"
+    },
+    "nativeRealmDTO": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-keycloak-same-id-recovery-20261007.native-realm-plan.json",
+      "sha256": "7492e7d2957fea3943facbf77448b7540d87eb962c49e20f1a699cadda4e3042"
+    }
+  },
+  "effects": {
+    "ownedContainersCreated": 1,
+    "ownedVolumesCreated": 1,
+    "realmImportCalls": 2,
+    "userUUIDsReconstructed": 3,
+    "clientsReconstructed": 2,
+    "principalBindingUpdates": 0,
+    "mongoWrites": 0,
+    "standaloneHumanCodeFlows": 0,
+    "stagingWrites": 0
+  },
+  "phase": "native-identity-client-role-readback",
+  "resourceAdmission": {
+    "hostAvailableBytes": 1953759232,
+    "memoryBytes": 805306368,
+    "javaHeap": "-Xms384m -Xmx384m",
+    "dockerVmAvailableBytes": 3243888640,
+    "vmReadExitCode": 0
+  },
+  "privateBootstrap": {
+    "path": "C:/secure/veyviz-w06-recovery-20261007-bootstrap.dpapi",
+    "sha256": "d7615e932ff0c989f2995af3d0c1a58dee36f82ff6fc8cd46d84ee83764d7d0b"
+  },
+  "containerId": "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e",
+  "realms": [],
+  "error": {
+    "name": "AssertionError",
+    "messageSHA256": "0e0a8e656fcf14e19f0d7d049bc61a0828597f89904daeb5ec047e6ab6506c6e",
+    "sourceFrames": [
+      "    at main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-keycloak-same-id-recovery-20261007.execute.cjs:34:524)",
+      "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+    ]
+  },
+  "nativeStoppedReadback": {
+    "id": "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e",
+    "stopped": true,
+    "pid": 0,
+    "port55415Refused": true
+  },
+  "independentMongoClientClosed": true,
+  "originalCheckpointsUnchanged": true,
+  "qualified": false,
+  "acceptanceChanged": false,
+  "helperSHA256": "e5a159286449921b825c804fbd9142e2a744b74ba917c1f1b0d2016777de890f"
+}

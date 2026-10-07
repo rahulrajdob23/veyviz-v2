@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "mode": "Proof",
+  "authenticatedReadOnly": true,
+  "originalRecords": 38,
+  "submittedIds": 1,
+  "retainedProofIndex": "",
+  "retainedProofIndexSha256": "",
+  "newNativeIdReads": 1,
+  "nativeSuccesses": 1,
+  "nativeProofEligibleReuses": 1,
+  "admittedReuses": 1,
+  "rootExecutorAdmissionPending": false,
+  "allAdmitted": true,
+  "results": [
+    {
+      "key": "mqtt-bridge",
+      "id": "c6545f7c-9895-4de3-88e6-7fbf330d3c5d",
+      "nativeStatus": "SUCCESS",
+      "nativeProofEligible": true,
+      "admitted": true,
+      "blocker": null,
+      "proof": {
+        "key": "mqtt-bridge",
+        "buildId": "c6545f7c-9895-4de3-88e6-7fbf330d3c5d",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge@sha256:89a4cba385eeb25eb907597df378399227599851f527bbeb582da88a89ca7fb3",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "signingConfigDigest": "sha256:927843febed208e40982c48b4a7aec74f8f9108132d7d3dfd74317c881949296",
+        "currentPolicySHA256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+        "objects": [
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/mqtt-bridge/image-sbom.cdx.json",
+            "generation": "1791316744297572",
+            "sha256": "1e1fd456c58e222c1bf40f9f7baac59c5a8c113f3e880a9833e6b5bf04455d93",
+            "md5": "j1cjiCiA9VyIt5J4gsCh1A=="
+          },
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/mqtt-bridge/image-provenance.json",
+            "generation": "1791316751779092",
+            "sha256": "cbd05bdfad91db03f3e690580e02d215becbc27210742c70e75e17a02b4ac592",
+            "md5": "vzWYRj9mo31WsUzZIVDMWQ=="
+          },
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/mqtt-bridge/image-vulnerabilities.json",
+            "generation": "1791316758938758",
+            "sha256": "da129a1372e8b624ddd1f8ad620505cd9b96a3522c60f7334e2ebb7cf4c350a9",
+            "md5": "XjeHWuUUjwimU5XzOqJ+xg=="
+          }
+        ],
+        "security": {
+          "nativeBuildId": "c6545f7c-9895-4de3-88e6-7fbf330d3c5d",
+          "scannerImage": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+          "scannerVersion": "0.112.0",
+          "scanTimestamp": "2026-10-06T19:58:14.046462325Z",
+          "databaseBuilt": "2026-10-06T06:32:14Z",
+          "databaseArchiveSHA256": "sha256:1535cef8f13c12f3b7cdfc652722bb59d99fab934d0ac80d810a0462466d97cb",
+          "maximumDatabaseAgeNanoseconds": 432000000000000,
+          "expiresAt": "2026-10-11T06:32:14Z",
+          "criticalActive": 0,
+          "newScanPerformed": false
+        },
+        "kmsVerification": {
+          "nativeBuildId": "c6545f7c-9895-4de3-88e6-7fbf330d3c5d",
+          "atBuildTime": true,
+          "newLocalVerification": false
+        },
+        "provenanceBuildIdOmitted": true
+      },
+      "verifiedNativeConditions": null
+    }
+  ],
+  "receiptDirectory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-authenticated-proof38-01\\mqtt-bridge",
+  "cloudSubmissions": 0,
+  "remoteObjectWrites": 0,
+  "permissionsChanges": 0,
+  "deployments": 0
+}

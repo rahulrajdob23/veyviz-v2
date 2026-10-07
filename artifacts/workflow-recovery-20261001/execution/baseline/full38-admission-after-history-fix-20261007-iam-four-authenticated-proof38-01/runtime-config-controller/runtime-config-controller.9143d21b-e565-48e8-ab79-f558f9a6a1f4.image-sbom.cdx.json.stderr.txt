@@ -1,0 +1,3 @@
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/runtime-config-controller/image-sbom.cdx.json#1791316249814326 to file://E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\full38-admission-after-history-fix-20261007-iam-four-authenticated-proof38-01\runtime-config-controller\runtime-config-controller.9143d21b-e565-48e8-ab79-f558f9a6a1f4.image-sbom.cdx.json
+  
+.........................

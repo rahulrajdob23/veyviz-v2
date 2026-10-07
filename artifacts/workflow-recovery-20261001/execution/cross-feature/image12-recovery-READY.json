@@ -1,0 +1,112 @@
+{
+  "kind": "C05-image12-native-Keycloak-recovery-main-cold-ROOT-READY",
+  "prepared": true,
+  "rootReviewPending": true,
+  "runtimeLaunched": false,
+  "familyAccepted": false,
+  "remainingByteBarrier": null,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-READY-DRAFT.json",
+    "sha256": "25dcb19d288b20eb16bbde8b5b8caa8f17561794d6ae8d6f20441873b17f6f9c"
+  },
+  "binding": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-binding.json",
+    "sha256": "d15f50b305716681ea2f1f5f9e054365fa4ebf1163be370f737744c81420a97d"
+  },
+  "sourcecontrol": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-final-sourcecontrol.actual.json",
+    "sha256": "15ec4a7db872f579af3afa5550eba70e032c6c43e5d49ef9e7cd0a3687e08a1f"
+  },
+  "realChildControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-real-child-control.actual.json",
+    "sha256": "e945f83d090265f714384fe4daa4b5be91d6cb9183dd718812e981946ae539a3"
+  },
+  "realChildControlHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-real-child-control.cjs",
+    "sha256": "b253fd92c1b2db004dc167eb9949c23fe63cdcc24712bb148cf6efa5e949ad58"
+  },
+  "monitorEntryControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-monitor-entry-control.actual.json",
+    "sha256": "2f80c5367d970e6d9077676907086fb9c2911f0d5f39b26e04a5938fa7ac81c1"
+  },
+  "launcher": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-launcher.ps1",
+    "sha256": "3ab971f7ab7f3263765e932a3b933852e826dab537a383fc87e3a67a96c8c177"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-monitor.ps1",
+    "sha256": "e64925223129f7b1634b64f660d6be2ba4ebea46abe09354f05e81b45ff942a6"
+  },
+  "rootAdmission": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-ROOT-admit.cjs",
+    "sha256": "9ccbfe2d22c6558f22d294094d309b7b64373aeb73a7a9de1b6f4d32a55d3381"
+  },
+  "inheritedImage12Ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-READY.json",
+    "sha256": "7af66fee87a1e89b32992d19a9c950322b5b7a813136a5ba991981af566dff19"
+  },
+  "qualifiedRecovery": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-keycloak-same-id-recovery-20261007.ROOT-qualified.json",
+    "sha256": "4bb3fc7a954793b1d57b201838006c3bd44114d61999bff82b4c2421448dbb5c"
+  },
+  "currentRun08Cleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-independent-rootclosure-20261007.actual.json",
+    "sha256": "1ea6b36ef2796639372f14a7cab3f317c76911a27028cef21f09db8989404102"
+  },
+  "recoveredBase": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-base-postboot-logical-qualification-20261007.actual.json",
+    "sha256": "d995b07e9db8c4bfbffc77a4e167d8a79f26c752721948a9c4954e6db192d65d"
+  },
+  "all1686PredecessorPinsExact": true,
+  "sourcePins": 1701,
+  "derivativeReversal": {
+    "graph": true,
+    "main": true,
+    "cold": true,
+    "wrapper": true,
+    "launcher": true,
+    "monitor": true
+  },
+  "originalMonitorEntryMismatchPreserved": true,
+  "actualPS5CorrectedMonitorEntriesPassed": true,
+  "originalNativeIdPredicateRejectedActualReplacement": true,
+  "actualMainAndColdNativeSelectionPassed": true,
+  "wrongIdMutationRejected": true,
+  "oldPhysicalKeyOrSessionContinuityClaimed": false,
+  "inheritedWireOracleAndForensicsNativeReadProofUnchanged": true,
+  "noPassingRendererOrPGControlReplays": true,
+  "nativeBindings": {
+    "lpr": "7320/sourceD148/signer6290 unchanged",
+    "reports": "15b7/source42bd/signer246f unchanged"
+  },
+  "scope": {
+    "chain": "C05",
+    "fullMainAndIndependentColdRequired": true,
+    "C06": true,
+    "C07": true,
+    "C08": false,
+    "C01C02C03Awarded": false
+  },
+  "runtimeAdmission": {
+    "actualRootPTY": true,
+    "oneUnusedAttempt": "image12-recovery-run01",
+    "startupSeconds": 180,
+    "maximumSeconds": 600,
+    "hostMinimumMiB": 2248,
+    "strictHostMiB": 1800,
+    "startupReserveMiB": 448,
+    "vmMinimumMiB": 1536,
+    "mainHeapMiB": 512,
+    "coldHeapMiB": 128,
+    "exclusiveLocalLeaseRequired": true
+  },
+  "effectsSoFar": {
+    "starts": 0,
+    "authFlows": 0,
+    "owners": 0,
+    "fixtureWrites": 0,
+    "schemaWrites": 0,
+    "databaseWrites": 0
+  },
+  "admissionCommand": "$env:ROOT_C05_IMAGE12_RECOVERY_ADMISSION='approved'; & 'C:/Users/rahul/.local/bin/rtk.exe' proxy node artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-ROOT-admit.cjs <READY_SHA>"
+}

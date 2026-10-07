@@ -1,0 +1,31 @@
+{
+  "kind": "C05-image12-real-selected-cold-child-admission",
+  "passed": true,
+  "actualEntry": "fae3aec276231a3ba573a9f361390c717d66f566ec077592aaaa1dc51a90a2e1",
+  "execArgv": [
+    "--max-old-space-size=128"
+  ],
+  "selectedNativeBootstrap": "image12-bootstrap.cjs -> unchanged image11-bootstrap-10.cjs",
+  "sameInheritedPacketEnvironment": true,
+  "sourceAdmissionGuard": true,
+  "nativeExit": 0,
+  "child": {
+    "artifact": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-cold-1791372876386.json",
+    "sha256": "59366a0e95fc9c30d7af721e724c95ef26ca7260cf3363b0f1822755eb2bfa43"
+  },
+  "stdoutSHA256": "96258bf2f69b52956cbd2f557fcd71123b78f1b402ae7e79632422a9957c5924",
+  "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "migrations": false,
+  "oneBoundedExistingIsolatedRead": true,
+  "originalPoolFaultReproduced": true,
+  "correctedPoolInitialized": true,
+  "poolsDestroyedSuccessAndStartupFailure": true,
+  "authFlows": 0,
+  "protectedCalls": 0,
+  "listeners": 0,
+  "fixtureWrites": 0,
+  "schemaWrites": 0,
+  "databaseWrites": 0,
+  "fullRuntimeLaunched": false,
+  "familyAccepted": false
+}

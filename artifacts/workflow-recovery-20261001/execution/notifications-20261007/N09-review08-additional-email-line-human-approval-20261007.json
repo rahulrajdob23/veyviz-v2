@@ -1,0 +1,22 @@
+{
+  "kind": "append-only-N09-additional-email-line-human-authorization",
+  "recordedAtUtc": "2026-10-07T13:17:25Z",
+  "source": "Human reply to call_f93159f2fc3140079fadd7151a020e11, relayed by ROOT",
+  "answer": "Approve the exact additional line",
+  "scope": "Add only the final Snapshot attached. line to the previously approved N09 email with the neutral JPEG attachment and previously designated email recipient; exact subject, timestamp, WhatsApp body, WhatsApp IMAGE and all recipient identities remain unchanged. Send only after the verified release and ROOT admission.",
+  "additionalEmailText": "\nSnapshot attached.",
+  "originalReview07": {
+    "path": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-review07-human-approval-20261007.json",
+    "unchanged": true,
+    "originalReadyReceiptSha256": "c41dcdd17c98eb8ce4559dcffb63b7998fefda72ed9d04143b1d15565cabb38d"
+  },
+  "nativePreview": {
+    "path": "artifacts/workflow-recovery-20261001/execution/notifications-20261007/N09-native-neutral-JPEG-preview-20261007.json",
+    "sha256": "972ec409444b3d265d9ff9ef74a54e3305a77fb6c511d08e42d8eb8fede8a8c7",
+    "approvedNativeEmailWithJpegSha256": "c0737d0a935939faac77e66e0e485a61cef0566ce5383efefef31ee88e5a76a9",
+    "unchangedWhatsappBodySha256": "382905446783b0723cc2b37dbdc411d84be0a2c4baf85060bb7358b86d3e5293"
+  },
+  "unknownAcceptanceAutomaticRetryBlocked": true,
+  "approvalDoesNotProveDispatchOrDelivery": true,
+  "effects": { "authentication": 0, "policyWrites": 0, "alertsCreated": 0, "uploads": 0, "sends": 0 }
+}

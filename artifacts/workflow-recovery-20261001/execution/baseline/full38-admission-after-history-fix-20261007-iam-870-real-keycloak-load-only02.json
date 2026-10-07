@@ -1,0 +1,32 @@
+{
+  "kind": "same-child-signed-IAM-load-only",
+  "passed": true,
+  "adminLoaded": true,
+  "ownerLoaded": true,
+  "hookFunctionsLoaded": true,
+  "modulePins": [
+    {
+      "sha256": "a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e",
+      "bytes": 31421,
+      "nativePath": "/app/dist/clients/keycloak-admin.service.js",
+      "path": "C:\\secure\\acceptance-iam-cb84767e-20261007-producer-extract01\\clients\\keycloak-admin.service.js"
+    },
+    {
+      "sha256": "218cfbeaf52799adce076b8c257f0afe516006d64601d3d459d99f9da6091160",
+      "bytes": 30434,
+      "nativePath": "/app/dist/domain/keycloak-provisioner.service.js",
+      "path": "C:\\secure\\acceptance-iam-cb84767e-20261007-producer-extract01\\domain\\keycloak-provisioner.service.js"
+    },
+    {
+      "sha256": "cd8e2f7e60a68cfe8327ef9e47111dbf3895cb7d5461c938fafcffcced3788ef",
+      "bytes": 2751,
+      "nativePath": "/app/dist/tenant-client-reconcile.main.js",
+      "path": "C:\\secure\\acceptance-iam-cb84767e-20261007-producer-extract01\\tenant-client-reconcile.main.js"
+    }
+  ],
+  "productSourceLoaded": false,
+  "dependencyRoot": "E:/vw/veyviz-mobile-app-v2",
+  "ownerExecutions": 0,
+  "dockerStarts": 0,
+  "authRequests": 0
+}

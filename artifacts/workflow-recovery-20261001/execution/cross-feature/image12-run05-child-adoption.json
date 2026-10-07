@@ -1,0 +1,30 @@
+{
+  "kind": "C07-exact-native-LPR-child-source-ROOT-adoption",
+  "rootReviewed": true,
+  "authorizedBy": "root",
+  "before": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-lpr-process-preimage.cjs",
+    "sha256": "ccc2c92fbc16220dd83ec866337923584d0b95fda632405c29d626ca08e8062a"
+  },
+  "after": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-lpr-process.cjs",
+    "sha256": "e55c5e803c245ae0ab3905cf14ce487b5c33aa8a25992a993a75b6a1696b0613"
+  },
+  "actualNoOwnerControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-lpr-child-binding-check.actual.json",
+    "sha256": "8c968df0b0d1479738c5432745cda272ab113fce5e3dda352c65acbcc174a7fd"
+  },
+  "nativeBindingHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-binding-20261007.cjs",
+    "sha256": "362885c96717b2fcfc5dabf590308d0e581357079c3e66340f23d99ff03665bd"
+  },
+  "onlyChangedPacketField": "files[exact child path].sha256",
+  "allOtherPacketFieldsUnchanged": true,
+  "oldBootstrapAndPacketImmutable": true,
+  "nativeImage": "7320",
+  "nativeSource": "D148",
+  "C08Attachment": false,
+  "owners": 0,
+  "authFlows": 0,
+  "familyAccepted": false
+}

@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "kind": "genuine-schema5-initial-signer-generation-bound-native-security-component",
+  "valid": true,
+  "componentOnly": true,
+  "key": "iam-service",
+  "jobId": "f88d7e2c-b04b-4387-875d-6d43059ee3e6",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:cb84767e400f4b40093d7ad4809becf0c91899e3c7ef71a606f809f44833ed30",
+  "originBuildId": "00b0e5b9-e9fe-4388-b3f8-ee2a227b4dec",
+  "sourceCommit": "870cd5bf5a05a77c23a130f42edde2c62bcd5f67",
+  "signerReleaseConfigDigest": "sha256:dfef36d77e7dd80d13dd544b0d620901db824dfeca92b9c60c18c077ad364e9e",
+  "trueSignerRun": "acceptance-iam-receipt-870cd5bf5-20261007-build01",
+  "exact14NativeStepsAndCurrentSigningYamlPassed": true,
+  "allElevenGenuineSubmittedSubstitutionsMatched": true,
+  "core": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.cjs",
+    "sha256": "33d259cc7c178127d06d1ba0bbf0f7a7b9b263871f10053ea3b464fd70049a38"
+  },
+  "unchangedCoreBodySHA256": "33d259cc7c178127d06d1ba0bbf0f7a7b9b263871f10053ea3b464fd70049a38",
+  "compiledCoreBodyBeforeSingleExportSHA256": "33d259cc7c178127d06d1ba0bbf0f7a7b9b263871f10053ea3b464fd70049a38",
+  "currentSigningPolicy": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+    "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+  },
+  "currentApplicablePolicy": [],
+  "nativeBuild": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\authenticated-signing-build.json",
+    "sha256": "86df24f84d076cb645ca2f42ecfa89272b9f9d8129f6561bde135953bb1c0d6f"
+  },
+  "nativeOrigin": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\authenticated-origin-build.json",
+    "sha256": "dc4f1cd6cfab8f928fb4ad541a02f073821cdb44bf3f985cac11c4b11a2f5711"
+  },
+  "authenticatedProject": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\authenticated-project.json",
+    "sha256": "dbcd0349dd0cfa8fb3a4b9461e423745923a186c958fc22b4a787a7ae23e3fa3"
+  },
+  "security": {
+    "nativeBuildId": "f88d7e2c-b04b-4387-875d-6d43059ee3e6",
+    "scannerImage": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+    "scannerVersion": "0.112.0",
+    "scanTimestamp": "2026-10-07T12:08:07.887172077Z",
+    "databaseBuilt": "2026-10-07T06:31:48Z",
+    "databaseArchiveSHA256": "sha256:008449eb30e10988569b3bd54eb46158f33187211ba723f41ed9326ccfa1e174",
+    "maximumDatabaseAgeNanoseconds": 432000000000000,
+    "expiresAt": "2026-10-12T06:31:48.000Z",
+    "criticalActive": 0,
+    "newScanPerformed": false
+  },
+  "ignoredCriticalFindings": 0,
+  "ignoredCriticalDisposition": {
+    "fixStates": {},
+    "packages": {},
+    "artifactTypes": {},
+    "allFixVersionsEmpty": true,
+    "allAppliedNativeOnlyFixedRulesMatched": true
+  },
+  "allCriticalAbsenceClaim": false,
+  "ignoredCriticalHarmlessnessClaim": false,
+  "canonicalOnlyFixedGateUnchanged": true,
+  "disclosureAdoptedByRoot": false,
+  "componentAdapter": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-component-entry01.cjs",
+    "sha256": "fd64d97f0d82b01676a5069a24285653f50df652905c8db27340e20a11dcb571"
+  },
+  "objects": [
+    {
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-sbom.cdx.json",
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-iam-receipt-870cd5bf5-20261007-build01/continuations/iam-receipt-initial-sign01/iam-service/image-sbom.cdx.json",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-sbom.cdx.json.metadata.json",
+      "generation": "1791374957854971",
+      "sha256": "a48925a715028023c510228dda816f36346c780638d9e4a51de684cc87913783",
+      "md5": "c1PPE97rIOU97/FJ86+l3A==",
+      "metadata": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-sbom.cdx.json.metadata.json",
+        "sha256": "21bed6501c98d138d1debe756d90c5f1f042dbdfb1e5a31a5486e8db1078fb4e"
+      },
+      "content": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-sbom.cdx.json",
+        "sha256": "a48925a715028023c510228dda816f36346c780638d9e4a51de684cc87913783"
+      }
+    },
+    {
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-provenance.json",
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-iam-receipt-870cd5bf5-20261007-build01/continuations/iam-receipt-initial-sign01/iam-service/image-provenance.json",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-provenance.json.metadata.json",
+      "generation": "1791374965336333",
+      "sha256": "f795406f4645fca19bea2f502679127d911a8b5eb58e89da7222e4e16048db3d",
+      "md5": "FdSqc8ScyMHvR/aQ60BsDA==",
+      "metadata": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-provenance.json.metadata.json",
+        "sha256": "03a44420c36d5701acac760393f518b7f60589cffa7d5bf9eeb61401402b9408"
+      },
+      "content": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-provenance.json",
+        "sha256": "f795406f4645fca19bea2f502679127d911a8b5eb58e89da7222e4e16048db3d"
+      }
+    },
+    {
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-vulnerabilities.json",
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-iam-receipt-870cd5bf5-20261007-build01/continuations/iam-receipt-initial-sign01/iam-service/image-vulnerabilities.json",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-vulnerabilities.json.metadata.json",
+      "generation": "1791374972778030",
+      "sha256": "58cb10b67e88f559e175087b5df9e728743e78b97fcc5c724c59333a71b8d18f",
+      "md5": "VQh6pvJv+gmumefLaIGt8w==",
+      "metadata": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-vulnerabilities.json.metadata.json",
+        "sha256": "a16d6e82bcf3b3e2bffcaef1b51f67fcb1183af2314cfecac83724f8d7de4ace"
+      },
+      "content": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\image-vulnerabilities.json",
+        "sha256": "58cb10b67e88f559e175087b5df9e728743e78b97fcc5c724c59333a71b8d18f"
+      }
+    }
+  ],
+  "provenanceBuildInvocationIdOmitted": true,
+  "provenanceGenerationAndNativeStepTimesBound": true,
+  "nativeKmsAndAttestationVerificationsAtBuildTime": true,
+  "newLocalKmsVerification": false,
+  "nativeOriginSourceProvenanceObserved": {},
+  "sourceProvenanceEmbellished": false,
+  "entryPreparedForFull38Schema4": true,
+  "full38Schema5AdmissionStillRequired": true,
+  "releaseAdmitted": false,
+  "runtimeAuthorized": false,
+  "newCloudJobs": 0,
+  "newScans": 0,
+  "remoteWrites": 0
+}

@@ -1,0 +1,143 @@
+{
+  "kind": "image12-recovery-run05-ROOT-independent-preOwner-closure",
+  "at": "2026-10-07T13:27:30.329Z",
+  "qualified": true,
+  "completed": true,
+  "physicalResourcesClosedQualified": true,
+  "ownerDataClosureQualified": true,
+  "readbackCompleted": true,
+  "independentReadClientsClosed": true,
+  "refs": {
+    "failedDescriptor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-ROOT-ADMITTED05.json",
+      "sha256": "e79912619d791cc5bdf1a2ae03e6b36b61d6511d39dfe20465f2bfe96b3e6177"
+    },
+    "qualifiedKeycloak": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-keycloak-same-id-recovery-20261007.ROOT-qualified.json",
+      "sha256": "4bb3fc7a954793b1d57b201838006c3bd44114d61999bff82b4c2421448dbb5c"
+    },
+    "retainedBase": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-base-postboot-logical-qualification-20261007.actual.json",
+      "sha256": "d995b07e9db8c4bfbffc77a4e167d8a79f26c752721948a9c4954e6db192d65d"
+    },
+    "latestProducer": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-870-real-keycloak-launch02.json",
+      "sha256": "e91842854c9622d18c53502b779efe83a5c94aa58bcc2264ef9b0ff96e6170fd"
+    },
+    "previousRun03": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run03-rootclosure-independent.actual.json",
+      "sha256": "839e06d91ee77a0f4bc0b4fe613ef0deed957d99a494dd6037fc532746f5346e"
+    }
+  },
+  "failureRetained": "actual owner-composition host free memory guard refused before first owner or authentication; original failed state retained",
+  "failedState": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run05.state.json",
+    "sha256": "3b384b6400404850ecc06b32816c34361a2aa3325805d465ef273a17cf3ffb3d"
+  },
+  "actualMonitor": {
+    "closed": true,
+    "nativeExit": 1,
+    "abortReason": null,
+    "error": null,
+    "remainingOwnedPids": []
+  },
+  "nativeMonitorAbsent": true,
+  "rootReportedTerminal": {
+    "session": 34327,
+    "exitCode": 1,
+    "rootPid": 12304,
+    "rootParentPid": 29576,
+    "rootCreationDate": "2026-10-07T13:15:18.2311960Z"
+  },
+  "independentProcesses": [
+    {
+      "pid": 12304,
+      "exists": false,
+      "creationDate": null
+    },
+    {
+      "pid": 29576,
+      "exists": false,
+      "creationDate": null
+    },
+    {
+      "pid": 27528,
+      "exists": false,
+      "creationDate": null
+    },
+    {
+      "pid": 14076,
+      "exists": false,
+      "creationDate": null
+    },
+    {
+      "pid": 21788,
+      "exists": false,
+      "creationDate": null
+    },
+    {
+      "pid": 3748,
+      "exists": false,
+      "creationDate": null
+    }
+  ],
+  "remainingOwnedPids": [],
+  "graphImportedButFirstOwnerGuardRefused": true,
+  "PIDReuseHandling": "native queried identities absent; any extant numeric PID would refuse rather than kill or assume ownership",
+  "nativeOwnerCompositions": 0,
+  "monitorFiles": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run05.monitor.json",
+      "bytes": 25077,
+      "sha256": "7216713797a6898ab1ba171a1252bc1a7989e378ba2cede78d382c0a4c14e3c6"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run05.runner.stdout.log",
+      "bytes": 1589,
+      "sha256": "b1fd6ed510968f5012ce3d41bb98ec0a31eb52ca1c3ea5df7effd206aa22505c"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run05.runner.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run05.monitor.stdout.log",
+      "bytes": 503,
+      "sha256": "efe40f92dd1b26271ff0e94e675c518998143afbbca0f5eeacd4d1f869a26885"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run05.monitor.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "sourcePinsExact": 1741,
+  "originalCheckpointsUnchanged": true,
+  "retainedKeycloak": {
+    "id": "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e",
+    "stopped": true,
+    "pid": 0,
+    "port55415Refused": true,
+    "image": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+    "imageId": "sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+    "envSHA256": "c9fe32d9b3aba753ad28ab31aed3e4ab3937830fef4cc90f4387acc10daecfb6",
+    "mountsSHA256": "1b52978514e1fe76d859445b098a4d2c80e63bd4594f504a2b590ef32d587d63"
+  },
+  "mongoPrimary": true,
+  "all58CloneCollectionsTypedExact": true,
+  "sourceNativeSealExact": true,
+  "sixOriginalIAMBindingsTypedExact": true,
+  "forensicsOriginalNativeDurableSealExact": true,
+  "all16RedisDatabasesEmpty": true,
+  "cloneSHA256": "1da648c3af17145356807c03ea6ded52da8ef5c5d94d7b1f63ea9fcbf07cd75e",
+  "originalSourceSHA256": "fdaa6e1330ef16c4f1646bb14f26685f5b7dbc9b1898a5a5f13127a44c37697b",
+  "forensicsSHA256": "84f9cb0f841e27a035c910afe932831ed712e6d0ed0fe908354b4f001f2f71d9",
+  "authFlows": 0,
+  "nativeOwnerLaunches": 0,
+  "dbWrites": 0,
+  "featureAccepted": false,
+  "wholePGServerEqualityClaimed": false,
+  "originalSourceTypedBSONClaimed": false,
+  "helperSHA256": "485a468d4b4df7853132299b1de852f0c1f60cdcadfabcbc70569a226edc7779"
+}

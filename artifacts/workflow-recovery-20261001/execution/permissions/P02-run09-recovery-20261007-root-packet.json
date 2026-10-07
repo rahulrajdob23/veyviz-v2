@@ -1,0 +1,41 @@
+{
+  "kind": "P02-run09-recovered-Keycloak-root-review-packet",
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-recovery-20261007-ready.json",
+    "sha256": "3e04bb3e6c97a3ad8ae90c09dd80057e6ee236bddefc946a80a0bb155e30f4b2"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-recovery-20261007-command.ps1",
+    "sha256": "79ddbd8d5e89be535b7b287f80d1a2d7f450810b32f12448c7fe4100aa21d6ff"
+  },
+  "finalActualSourceControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-recovery-20261007-final-control.actual.json",
+    "sha256": "4df40ae7acdc962359bf6eccc95652972802eeba9f150a0c698c372da9fc245f"
+  },
+  "actualColdForkAndMainSelectedLoaderControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-recovery-20261007-fork-control.actual.json",
+    "sha256": "dcc7d08845eb1ea000d5216056e6150ed7239e0e9d66079498e7e9caed3b6e31"
+  },
+  "currentClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run03-rootclosure-independent.actual.json",
+    "sha256": "839e06d91ee77a0f4bc0b4fe613ef0deed957d99a494dd6037fc532746f5346e"
+  },
+  "qualifiedReplacement": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-keycloak-same-id-recovery-20261007.ROOT-qualified.json",
+    "sha256": "4bb3fc7a954793b1d57b201838006c3bd44114d61999bff82b4c2421448dbb5c"
+  },
+  "all798PreviousPinsExact": true,
+  "totalPins": 815,
+  "same3HumanUUIDsAnd6Bindings": true,
+  "newSeparateCredentialIntent": true,
+  "currentNativeJWKSRequired": true,
+  "oldKeysOrSessionsRestored": false,
+  "actualPreloadDependencyAdmissionBeforeSelectedGraph": true,
+  "all75OwnerAndNamedMaintenanceDenialGuardsUnchanged": true,
+  "strictIAMSpecificCredentialAndNativeAuditV2AndTypedInversesUnchanged": true,
+  "mainAndIndependentColdAndIndependentCleanupRequired": true,
+  "runtimeNotLaunched": true,
+  "familyAccepted": false,
+  "rootAdmissionFresh2300MiBAndExclusiveLeaseRequired": true,
+  "subsequentOwnerProducerCleanupRequiredBeforeActualLaunch": true
+}

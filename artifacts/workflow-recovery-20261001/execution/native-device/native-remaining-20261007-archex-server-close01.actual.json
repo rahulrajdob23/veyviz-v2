@@ -1,0 +1,54 @@
+﻿{
+    "schema":  "native.remaining.discovery-server-closure.v1",
+    "capturedAt":  "2026-10-07T12:35:07.1026597Z",
+    "acceptanceValue":  false,
+    "authorization":  "ROOT explicitly authorized stopping only Python26356 after revalidating birth/parent/executable/Archex argv; preserve parent and other applications.",
+    "validatedIdentity":  {
+                              "pid":  26356,
+                              "birthUnixMilliseconds":  1791375854575,
+                              "parent":  27904,
+                              "executable":  "C:\\Users\\rahul\\AppData\\Roaming\\uv\\python\\cpython-3.13-windows-x86_64-none\\python.exe",
+                              "commandLine":  "\"C:\\Users\\rahul\\AppData\\Roaming\\uv\\tools\\archex\\Scripts\\python.exe\" \"C:\\Users\\rahul\\.local\\bin\\archex.exe\" mcp",
+                              "originalMetadataChunk":  "acfa71",
+                              "previouslyObservedWorkingSetBytes":  1388261376
+                          },
+    "actualStop":  {
+                       "command":  "Stop-Process -Id 26356",
+                       "calls":  1,
+                       "wrapperStopped":  false,
+                       "effectHelper":  "artifacts/workflow-recovery-20261001/execution/native-device/native-remaining-20261007-archex-server-close01.ps1",
+                       "actualToolChunk":  "f5e773",
+                       "helperExit":  1,
+                       "immediateHelperError":  "server_remained_after_stop",
+                       "qualification":  "Immediate Get-Process enumerated a terminating descriptor after the one stop. Helper exited before sealing memory variables; no second stop or other process action occurred."
+                   },
+    "independentReadback":  {
+                                "firstCimAbsentChunk":  "5438b4",
+                                "firstFreePhysicalMemoryKiB":  3308992,
+                                "currentServerAbsent":  true,
+                                "currentMemoryKiB":  {
+                                                         "TotalVisibleMemorySize":  16387548,
+                                                         "FreePhysicalMemory":  2929108
+                                                     },
+                                "parentCurrentlyPresent":  false,
+                                "beforeMemoryGap":  "Immediate before-stop free memory was read in the effect helper but not emitted or sealed before its error. Previously observed server working set is retained separately; no exact before/after RAM delta is claimed."
+                            },
+    "index":  {
+                  "path":  "E:\\vw\\veyviz-mobile-app-v2\\.archex\\index.db",
+                  "length":  1707130880,
+                  "lastWriteTimeUtc":  "2026-10-07T07:51:51.3283495Z",
+                  "priorObservationChunk":  "6efef4",
+                  "priorLength":  1707130880,
+                  "priorLocalLastWriteTimeSeconds":  "2026-10-07 13:21:51",
+                  "coarseMetadataExact":  true,
+                  "qualification":  "Original observed file length and timestamp to one second remain exact. No index write/delete/rebuild was issued. Whole-file SHA256 was not re-read."
+              },
+    "preservation":  {
+                         "totalProcessStops":  1,
+                         "otherApplicationsClosed":  0,
+                         "metroOrNodeStarted":  0,
+                         "indexRebuilt":  false,
+                         "sourceOrLedgerEdited":  false,
+                         "passwordsOrTokensEmitted":  false
+                     }
+}

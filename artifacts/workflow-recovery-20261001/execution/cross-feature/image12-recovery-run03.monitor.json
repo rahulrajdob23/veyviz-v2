@@ -1,0 +1,1122 @@
+﻿{
+    "phase":  "sample_before_cleanup",
+    "abortReason":  "host_below512_twice",
+    "samples":  [
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  74.44,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:02.2356960Z",
+                        "aggregateNodeMiB":  74.44,
+                        "elapsedSeconds":  0.81,
+                        "hostFreeMiB":  2309,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  522.44
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  89.02,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:04.9672011Z",
+                        "aggregateNodeMiB":  89.02,
+                        "elapsedSeconds":  3.56,
+                        "hostFreeMiB":  2274,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  537.02
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  144.28,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:07.6965956Z",
+                        "aggregateNodeMiB":  144.28,
+                        "elapsedSeconds":  6.29,
+                        "hostFreeMiB":  2252,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  592.28
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  111.55,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:10.3971108Z",
+                        "aggregateNodeMiB":  111.55,
+                        "elapsedSeconds":  8.99,
+                        "hostFreeMiB":  2278,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  559.55
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  112.98,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:13.0933824Z",
+                        "aggregateNodeMiB":  112.98,
+                        "elapsedSeconds":  11.69,
+                        "hostFreeMiB":  2280,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  560.98
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  135.68,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:15.7727407Z",
+                        "aggregateNodeMiB":  135.68,
+                        "elapsedSeconds":  14.37,
+                        "hostFreeMiB":  2187,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  583.68000000000006
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  140.63,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:18.5445177Z",
+                        "aggregateNodeMiB":  140.63,
+                        "elapsedSeconds":  17.14,
+                        "hostFreeMiB":  2220,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  588.63
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  119.79,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:21.2244838Z",
+                        "aggregateNodeMiB":  119.79,
+                        "elapsedSeconds":  19.82,
+                        "hostFreeMiB":  2224,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  567.79
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  115.66,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:23.9263430Z",
+                        "aggregateNodeMiB":  115.66,
+                        "elapsedSeconds":  22.52,
+                        "hostFreeMiB":  2261,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  563.66
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  114.25,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:26.6131731Z",
+                        "aggregateNodeMiB":  114.25,
+                        "elapsedSeconds":  25.21,
+                        "hostFreeMiB":  2284,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  562.25
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  97.52,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  103.79,
+                                          "pid":  23440,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:29.3353635Z",
+                        "aggregateNodeMiB":  201.31,
+                        "elapsedSeconds":  27.93,
+                        "hostFreeMiB":  2198,
+                        "liveOwnedPids":  [
+                                              13516,
+                                              23440,
+                                              29536
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  649.31
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  97.53,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  116.24,
+                                          "pid":  23440,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:32.1344373Z",
+                        "aggregateNodeMiB":  213.76999999999998,
+                        "elapsedSeconds":  30.73,
+                        "hostFreeMiB":  2215,
+                        "liveOwnedPids":  [
+                                              13516,
+                                              23440,
+                                              29536
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  661.77
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  97.53,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  122.72,
+                                          "pid":  23440,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:34.8937291Z",
+                        "aggregateNodeMiB":  220.25,
+                        "elapsedSeconds":  33.49,
+                        "hostFreeMiB":  2186,
+                        "liveOwnedPids":  [
+                                              13516,
+                                              23440,
+                                              29536
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  668.25
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  164.48,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:37.6037834Z",
+                        "aggregateNodeMiB":  164.48,
+                        "elapsedSeconds":  36.2,
+                        "hostFreeMiB":  2180,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  612.48
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  155.43,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:40.3265141Z",
+                        "aggregateNodeMiB":  155.43,
+                        "elapsedSeconds":  38.92,
+                        "hostFreeMiB":  2185,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  603.43000000000006
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  167.02,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:43.0157801Z",
+                        "aggregateNodeMiB":  167.02,
+                        "elapsedSeconds":  41.61,
+                        "hostFreeMiB":  2191,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  615.02
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  144.29,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:45.7248800Z",
+                        "aggregateNodeMiB":  144.29,
+                        "elapsedSeconds":  44.32,
+                        "hostFreeMiB":  2129,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  592.29
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  166.91,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:48.4478403Z",
+                        "aggregateNodeMiB":  166.91,
+                        "elapsedSeconds":  47.04,
+                        "hostFreeMiB":  2191,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  614.91
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  163.61,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:51.1529159Z",
+                        "aggregateNodeMiB":  163.61,
+                        "elapsedSeconds":  49.75,
+                        "hostFreeMiB":  2163,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  611.61
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  168.34,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:53.8507468Z",
+                        "aggregateNodeMiB":  168.34,
+                        "elapsedSeconds":  52.45,
+                        "hostFreeMiB":  2171,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  616.34
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  168.23,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:56.5189125Z",
+                        "aggregateNodeMiB":  168.23,
+                        "elapsedSeconds":  55.11,
+                        "hostFreeMiB":  2146,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  616.23
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  161.18,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:22:59.2261496Z",
+                        "aggregateNodeMiB":  161.18,
+                        "elapsedSeconds":  57.82,
+                        "hostFreeMiB":  2168,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  609.18000000000006
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  195.3,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:01.9141591Z",
+                        "aggregateNodeMiB":  195.3,
+                        "elapsedSeconds":  60.51,
+                        "hostFreeMiB":  2148,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  643.3
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  203.64,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:04.6174312Z",
+                        "aggregateNodeMiB":  203.64,
+                        "elapsedSeconds":  63.21,
+                        "hostFreeMiB":  2165,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  651.64
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  199.19,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:07.3013383Z",
+                        "aggregateNodeMiB":  199.19,
+                        "elapsedSeconds":  65.9,
+                        "hostFreeMiB":  2151,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  647.19
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  202.39,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:10.0147237Z",
+                        "aggregateNodeMiB":  202.39,
+                        "elapsedSeconds":  68.61,
+                        "hostFreeMiB":  2165,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  650.39
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  202.14,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:12.6927481Z",
+                        "aggregateNodeMiB":  202.14,
+                        "elapsedSeconds":  71.29,
+                        "hostFreeMiB":  2140,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  650.14
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  203.93,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:15.3833790Z",
+                        "aggregateNodeMiB":  203.93,
+                        "elapsedSeconds":  73.98,
+                        "hostFreeMiB":  2142,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  651.93000000000006
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  214.6,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:18.0967350Z",
+                        "aggregateNodeMiB":  214.6,
+                        "elapsedSeconds":  76.69,
+                        "hostFreeMiB":  2176,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  662.6
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  202.36,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:20.8149882Z",
+                        "aggregateNodeMiB":  202.36,
+                        "elapsedSeconds":  79.41,
+                        "hostFreeMiB":  2205,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  650.36
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  189.6,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:23.4242896Z",
+                        "aggregateNodeMiB":  189.6,
+                        "elapsedSeconds":  82.02,
+                        "hostFreeMiB":  2304,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  637.6
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  191.34,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:26.2035399Z",
+                        "aggregateNodeMiB":  191.34,
+                        "elapsedSeconds":  84.8,
+                        "hostFreeMiB":  1554,
+                        "liveOwnedPids":  [
+                                              13516,
+                                              18376,
+                                              2904
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  639.34
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  176.73,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:28.9033442Z",
+                        "aggregateNodeMiB":  176.73,
+                        "elapsedSeconds":  87.5,
+                        "hostFreeMiB":  1316,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  624.73
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  177.53,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:31.6003914Z",
+                        "aggregateNodeMiB":  177.53,
+                        "elapsedSeconds":  90.2,
+                        "hostFreeMiB":  2335,
+                        "liveOwnedPids":  [
+                                              13516,
+                                              20476,
+                                              3928
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  625.53
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  178.86,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:34.2805793Z",
+                        "aggregateNodeMiB":  178.86,
+                        "elapsedSeconds":  92.88,
+                        "hostFreeMiB":  2292,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  626.86
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  178.86,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:37.0484908Z",
+                        "aggregateNodeMiB":  178.86,
+                        "elapsedSeconds":  95.64,
+                        "hostFreeMiB":  2321,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  626.86
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  178.86,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:39.7846629Z",
+                        "aggregateNodeMiB":  178.86,
+                        "elapsedSeconds":  98.38,
+                        "hostFreeMiB":  2318,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  626.86
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  178.99,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:42.4295385Z",
+                        "aggregateNodeMiB":  178.99,
+                        "elapsedSeconds":  101.02,
+                        "hostFreeMiB":  2172,
+                        "liveOwnedPids":  [
+                                              13516,
+                                              30000,
+                                              24068
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  626.99
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  178.99,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:45.1198673Z",
+                        "aggregateNodeMiB":  178.99,
+                        "elapsedSeconds":  103.72,
+                        "hostFreeMiB":  2229,
+                        "liveOwnedPids":  [
+                                              13516,
+                                              1296,
+                                              2396
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  626.99
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  179.01,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:47.8737351Z",
+                        "aggregateNodeMiB":  179.01,
+                        "elapsedSeconds":  106.47,
+                        "hostFreeMiB":  2222,
+                        "liveOwnedPids":  [
+                                              13516,
+                                              29108,
+                                              21964
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  627.01
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  184.17,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:50.5219573Z",
+                        "aggregateNodeMiB":  184.17,
+                        "elapsedSeconds":  109.12,
+                        "hostFreeMiB":  2196,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  632.17
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  224.38,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:53.1736040Z",
+                        "aggregateNodeMiB":  224.38,
+                        "elapsedSeconds":  111.77,
+                        "hostFreeMiB":  2155,
+                        "liveOwnedPids":  [
+                                              13516,
+                                              3544,
+                                              12668
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  672.38
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  243.19,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:55.7552934Z",
+                        "aggregateNodeMiB":  243.19,
+                        "elapsedSeconds":  114.35,
+                        "hostFreeMiB":  2120,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  691.19
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  260.09,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:23:58.4415057Z",
+                        "aggregateNodeMiB":  260.09,
+                        "elapsedSeconds":  117.04,
+                        "hostFreeMiB":  2094,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  708.08999999999992
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  275.03,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:24:01.1424903Z",
+                        "aggregateNodeMiB":  275.03,
+                        "elapsedSeconds":  119.74,
+                        "hostFreeMiB":  2084,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  723.03
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  281.66,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:24:03.8368520Z",
+                        "aggregateNodeMiB":  281.66,
+                        "elapsedSeconds":  122.43,
+                        "hostFreeMiB":  2094,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  729.66000000000008
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  282.9,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:24:06.4728378Z",
+                        "aggregateNodeMiB":  282.9,
+                        "elapsedSeconds":  125.07,
+                        "hostFreeMiB":  1922,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  730.9
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  283.24,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:24:09.0528556Z",
+                        "aggregateNodeMiB":  283.24,
+                        "elapsedSeconds":  127.65,
+                        "hostFreeMiB":  1748,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  731.24
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  283.3,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:24:11.7220321Z",
+                        "aggregateNodeMiB":  283.3,
+                        "elapsedSeconds":  130.32,
+                        "hostFreeMiB":  1561,
+                        "liveOwnedPids":  [
+                                              13516
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  731.3
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  283.3,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:24:14.3298393Z",
+                        "aggregateNodeMiB":  283.3,
+                        "elapsedSeconds":  132.93,
+                        "hostFreeMiB":  1412,
+                        "liveOwnedPids":  [
+                                              13516,
+                                              27176,
+                                              6408
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  731.3
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  290.59,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:24:17.2309273Z",
+                        "aggregateNodeMiB":  290.59,
+                        "elapsedSeconds":  135.82,
+                        "hostFreeMiB":  463,
+                        "liveOwnedPids":  [
+                                              13516,
+                                              2976,
+                                              28288
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  738.58999999999992
+                    },
+                    {
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  292.85,
+                                          "pid":  13516,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "at":  "2026-10-07T12:24:20.0493902Z",
+                        "aggregateNodeMiB":  292.85,
+                        "elapsedSeconds":  138.64,
+                        "hostFreeMiB":  63,
+                        "liveOwnedPids":  [
+                                              13516,
+                                              11236
+                                          ],
+                        "containerReservationMiB":  448,
+                        "accountedAggregateMiB":  740.85
+                    }
+                ],
+    "owned":  [
+                  {
+                      "creationDate":  "2026-10-07T12:23:52.3196120Z",
+                      "argv":  null,
+                      "pid":  12668,
+                      "name":  "conhost.exe",
+                      "parentPid":  3544
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:24:15.3618280Z",
+                      "argv":  "powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command \"$ErrorActionPreference=\\\"Stop\\\"; $taskDeclaredPids=@(13516,23440); Get-Process -ErrorAction Stop | Where-Object { $taskDeclaredPids -contains $_.Id } | Select-Object Id,WorkingSet64 | ConvertTo-Json -Compress\"",
+                      "pid":  2976,
+                      "name":  "powershell.exe",
+                      "parentPid":  13516
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:23:25.1805220Z",
+                      "argv":  "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+                      "pid":  2904,
+                      "name":  "conhost.exe",
+                      "parentPid":  18376
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:23:30.4662490Z",
+                      "argv":  "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+                      "pid":  3928,
+                      "name":  "conhost.exe",
+                      "parentPid":  20476
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:23:30.4553250Z",
+                      "argv":  "docker run -d --name veyviz-c01-75efae77 --label veyviz.fixture-run=75efae77-3a99-43b7-aeb9-47974355d2e8 --memory 384m --cpus 1 -p 127.0.0.1:61097:8883 --mount type=bind,source=C:\\Users\\rahul\\AppData\\Local\\Temp\\veyviz-c01-mqtt-75efae77-3a99-43b7-aeb9-47974355d2e8,target=/fixture,readonly -e DOCKER_VERNEMQ_ACCEPT_EULA=yes -e DOCKER_VERNEMQ_ALLOW_ANONYMOUS=on -e DOCKER_VERNEMQ_PLUGINS__VMQ_PASSWD=off -e DOCKER_VERNEMQ_PLUGINS__VMQ_ACL=on -e DOCKER_VERNEMQ_VMQ_ACL__ACL_FILE=/fixture/vmq.acl -e DOCKER_VERNEMQ_LISTENER__TCP__DEFAULT=127.0.0.1:0 -e DOCKER_VERNEMQ_LISTENER__TCP__LOCALHOST=127.0.0.1:0 -e DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT=0.0.0.0:8883 -e DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__CAFILE=/fixture/client-ca.crt -e DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__CERTFILE=/fixture/server.crt -e DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__KEYFILE=/fixture/server.key -e DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__REQUIRE_CERTIFICATE=on -e DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__USE_IDENTITY_AS_USERNAME=on vernemq/vernemq@sha256:0810947d3c7cafd85b9a662e9dbdbaa6077d14cc9dc3da8d40c2d71466392307",
+                      "pid":  20476,
+                      "name":  "docker.exe",
+                      "parentPid":  13516
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:24:19.3776020Z",
+                      "argv":  "powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command \"$ErrorActionPreference=\\\"Stop\\\"; $taskDeclaredPids=@(13516,23440); Get-Process -ErrorAction Stop | Where-Object { $taskDeclaredPids -contains $_.Id } | Select-Object Id,WorkingSet64 | ConvertTo-Json -Compress\"",
+                      "pid":  11236,
+                      "name":  "powershell.exe",
+                      "parentPid":  13516
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:23:25.1690660Z",
+                      "argv":  "powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command \"$ErrorActionPreference=\\\"Stop\\\"; $taskDeclaredPids=@(13516,23440); Get-Process -ErrorAction Stop | Where-Object { $taskDeclaredPids -contains $_.Id } | Select-Object Id,WorkingSet64 | ConvertTo-Json -Compress\"",
+                      "pid":  18376,
+                      "name":  "powershell.exe",
+                      "parentPid":  13516
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:23:44.0848050Z",
+                      "argv":  "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+                      "pid":  2396,
+                      "name":  "conhost.exe",
+                      "parentPid":  1296
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:21:58.7097490Z",
+                      "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image12-recovery-wrapper03.cjs --execute --freeze E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image12-recovery-descriptor-ROOT-ADMITTED03.json --freeze-sha 611b73fae30cc9c87b1d34654a3171dbbe168b4b770fe2c5fe6abe449a21da46 --prefix E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image12-recovery-run03",
+                      "pid":  13516,
+                      "name":  "node.exe",
+                      "parentPid":  27876
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:23:45.8627790Z",
+                      "argv":  "docker exec 4fd1cbd486238207b5922f1355e8a962cd8b5e25b0a42f19a3d8e91ecba1598b vmq-admin session show --client_id --user --topic --qos --limit=4 --rowtimeout=100",
+                      "pid":  29108,
+                      "name":  "docker.exe",
+                      "parentPid":  13516
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:23:45.8708850Z",
+                      "argv":  "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+                      "pid":  21964,
+                      "name":  "conhost.exe",
+                      "parentPid":  29108
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:24:13.7214400Z",
+                      "argv":  "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+                      "pid":  6408,
+                      "name":  "conhost.exe",
+                      "parentPid":  27176
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:24:13.7173520Z",
+                      "argv":  null,
+                      "pid":  27176,
+                      "name":  "docker.exe",
+                      "parentPid":  13516
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:23:40.4583340Z",
+                      "argv":  "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+                      "pid":  24068,
+                      "name":  "conhost.exe",
+                      "parentPid":  30000
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:24:15.3987010Z",
+                      "argv":  "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+                      "pid":  28288,
+                      "name":  "conhost.exe",
+                      "parentPid":  2976
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:22:26.8430280Z",
+                      "argv":  "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+                      "pid":  29536,
+                      "name":  "conhost.exe",
+                      "parentPid":  23440
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:22:26.8338530Z",
+                      "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=128 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-gateway-entry.cjs --entry-admission",
+                      "pid":  23440,
+                      "name":  "node.exe",
+                      "parentPid":  13516
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:23:44.0728520Z",
+                      "argv":  "docker exec 4fd1cbd486238207b5922f1355e8a962cd8b5e25b0a42f19a3d8e91ecba1598b vmq-admin session show --client_id --user --is_online --protocol --waiting_acks --limit=4 --rowtimeout=100",
+                      "pid":  1296,
+                      "name":  "docker.exe",
+                      "parentPid":  13516
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:23:40.4523710Z",
+                      "argv":  "docker exec 4fd1cbd486238207b5922f1355e8a962cd8b5e25b0a42f19a3d8e91ecba1598b vmq-admin plugin show",
+                      "pid":  30000,
+                      "name":  "docker.exe",
+                      "parentPid":  13516
+                  },
+                  {
+                      "creationDate":  "2026-10-07T12:23:52.3148450Z",
+                      "argv":  null,
+                      "pid":  3544,
+                      "name":  "powershell.exe",
+                      "parentPid":  13516
+                  }
+              ]
+}

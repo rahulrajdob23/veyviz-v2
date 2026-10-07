@@ -1,0 +1,195 @@
+{
+  "kind": "ROOT-qualified-same-ID-isolated-Keycloak-replacement-custody",
+  "at": "2026-10-07T12:02:24.926Z",
+  "qualified": true,
+  "completed": true,
+  "readbackCompleted": true,
+  "rootReviewed": true,
+  "physicalResourcesClosedQualified": true,
+  "ownerDataClosureQualified": true,
+  "independentReadClientsClosed": true,
+  "refs": {
+    "originalFailedRecovery": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-keycloak-same-id-recovery-20261007.actual.json",
+      "sha256": "50eeb9727d6a5f0bdb74bf0a0e8c8b4ef343f84f402693f66324889db86d6137"
+    },
+    "reviewedPacket": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-keycloak-same-id-recovery-20261007.packet.json",
+      "sha256": "bf8f86def4dfa2e6187638581e9f5a7a0f89bcccee015dad1eef07216088e9ef"
+    },
+    "nativeDiagnostic": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-keycloak-same-id-recovery-20261007.diagnostic.actual.json",
+      "sha256": "be3008d05c453a510bd4dced835984a2f9d84414908e285c7098643a7629c356"
+    },
+    "normalizationSourceControl": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-keycloak-same-id-recovery-20261007.normalization-control.actual.json",
+      "sha256": "a68ad5e9bb278a5e5d62824eb6d97158d2f58fd9e91af72aea209b839a08bd22"
+    }
+  },
+  "selectedNativeGuard": {
+    "id": "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e",
+    "name": "workflow-w06-keycloak-recovery-20261007",
+    "image": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+    "imageId": "sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+    "command": [
+      "start-dev",
+      "--http-port=8080",
+      "--http-relative-path=/keycloak"
+    ],
+    "memoryBytes": 805306368,
+    "portBindings": {
+      "8080/tcp": [
+        {
+          "HostIp": "127.0.0.1",
+          "HostPort": "55415"
+        }
+      ]
+    },
+    "configEnvSHA256": "c9fe32d9b3aba753ad28ab31aed3e4ab3937830fef4cc90f4387acc10daecfb6",
+    "mountsSHA256": "1b52978514e1fe76d859445b098a4d2c80e63bd4594f504a2b590ef32d587d63",
+    "mounts": [
+      {
+        "Type": "volume",
+        "Name": "workflow-w06-keycloak-recovery-20261007-data",
+        "Source": "/var/lib/docker/volumes/workflow-w06-keycloak-recovery-20261007-data/_data",
+        "Destination": "/opt/keycloak/data",
+        "Driver": "local",
+        "Mode": "z",
+        "RW": true,
+        "Propagation": ""
+      }
+    ]
+  },
+  "nativeStoppedReadback": {
+    "id": "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e",
+    "stopped": true,
+    "pid": 0,
+    "port55415Refused": true
+  },
+  "exactImportedRealms": 2,
+  "exactImportedHumanClients": 2,
+  "exactHumanUUIDs": 3,
+  "exactOriginalIAMBindings": 6,
+  "sameHumanUUIDs": true,
+  "existingIAMBindingWrites": 0,
+  "standaloneHumanCodeFlows": 0,
+  "oldPhysicalStoreRestored": false,
+  "oldSigningKeysOrSessionsRestored": false,
+  "all58OriginalCloneCollectionsTypedUnchanged": true,
+  "originalSourceNativeSealUnchanged": true,
+  "originalCheckpointsUnchanged": true,
+  "nativeRealms": [
+    {
+      "realm": "f06-8c48a3cf",
+      "clientId": "1a6695ca-63ed-415d-8541-ed2979119a6e",
+      "clientManagedConfigurationExactAfterDeclaredDefaults": true,
+      "clientSecretRetained": true,
+      "realmPolicyExact": true,
+      "noSMTP": true,
+      "users": [
+        {
+          "id": "2bf7da32-babe-461f-970d-a3a1bd31148c",
+          "username": "w06-operator-26ad8a14",
+          "effectiveViewerOnly": true
+        },
+        {
+          "id": "7af2337f-318c-4f24-ac9e-cc6d898e2b6d",
+          "username": "w06-viewer-26ad8a14",
+          "effectiveViewerOnly": true
+        }
+      ],
+      "newJWKS": {
+        "sha256": "7895d4e28ee9d7b708f1c44459a920105af4799e5aa7da05e6a0455870ee754f",
+        "signingKids": [
+          "0Q_M5sXhq1ePF7jzTlf9Xt1ZJdKFc9VgSMUNmomo-Ys"
+        ]
+      }
+    },
+    {
+      "realm": "w06-foreign-26ad8a14",
+      "clientId": "7aadb879-d96e-4cf9-9ead-7eb7ed30051d",
+      "clientManagedConfigurationExactAfterDeclaredDefaults": true,
+      "clientSecretRetained": true,
+      "realmPolicyExact": true,
+      "noSMTP": true,
+      "users": [
+        {
+          "id": "bb568480-138b-4adc-a946-bdf1b2e68b0b",
+          "username": "w06-foreign-26ad8a14",
+          "effectiveViewerOnly": true
+        }
+      ],
+      "newJWKS": {
+        "sha256": "09f718cc397b73b08b98817cd6d541ab152888120c7720b12a779f32228afa18",
+        "signingKids": [
+          "TqDVoceNiLpP2JiJ5u9zuZ3UgMSq7tnDUGu3eO40lVw"
+        ]
+      }
+    }
+  ],
+  "normalizationDisposition": {
+    "rootReviewed": true,
+    "exactKeycloakVersion": "26.7.4",
+    "exactCachedImage": "sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+    "exactAdditionsOnly": [
+      {
+        "field": "client.attributes.realm_client",
+        "value": "false",
+        "type": "string"
+      },
+      {
+        "mapper": "hub-api-audience",
+        "field": "config.userinfo.token.claim",
+        "value": "false",
+        "type": "string",
+        "requiresIdTokenClaim": "false"
+      }
+    ],
+    "allOtherMapperFieldsAndConfigsExact": true,
+    "allOtherClientManagedFieldsExact": true,
+    "oldRecordedPredicateFails": 2,
+    "exactRecordedPredicatePasses": 2,
+    "negativeSecurityMutationsRefused": 16,
+    "sourceReferences": [
+      {
+        "field": "client.attributes.realm_client",
+        "expected": "false",
+        "reason": "26.7.4 ModelToRepresentation adds computed non-realm client indicator",
+        "source": "https://raw.githubusercontent.com/keycloak/keycloak/26.7.4/server-spi-private/src/main/java/org/keycloak/models/utils/ModelToRepresentation.java#L839"
+      },
+      {
+        "field": "hub-api-audience.config.userinfo.token.claim",
+        "expected": "false",
+        "reason": "26.7.4 realm import copies absent userinfo claim from id.token.claim=false",
+        "source": "https://raw.githubusercontent.com/keycloak/keycloak/26.7.4/server-spi-private/src/main/java/org/keycloak/migration/migrators/MigrationUtils.java#L64",
+        "importCaller": "https://raw.githubusercontent.com/keycloak/keycloak/26.7.4/server-spi-private/src/main/java/org/keycloak/models/utils/RepresentationToModel.java"
+      }
+    ]
+  },
+  "privateNativeCustody": {
+    "path": "C:/secure/veyviz-w06-recovery-20261007-native-custody.dpapi",
+    "sha256": "1ffc5e91dad08632d7012b03e27d63c7e162cfa2b7accc1ced5abbbeb8c656be",
+    "currentUserDPAPI": true,
+    "newSeparateIntent": true
+  },
+  "originalCredentialCheckpoint": {
+    "file": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-additional-approved-2026-10-05T01-19-16.618Z.human-candidates.dpapi.after-foreign.dpapi",
+    "sha256": "112ab78ee4fb57e3807f12343e9669b096bb9e7ac316933590d7c319030e5b23"
+  },
+  "originalSessionCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766
+  },
+  "fullMainColdRequiredBeforeFeatureAcceptance": true,
+  "genuineAudienceAndViewerRestrictionsRequired": true,
+  "featureAccepted": false,
+  "acceptanceChanged": false,
+  "sealEffects": {
+    "newStarts": 0,
+    "newImports": 0,
+    "newAuthCalls": 0,
+    "newMongoWrites": 0
+  },
+  "helperSHA256": "512ee70d7ce508fd7ac3c5ad6976c5b4306573ac156bb3166fc1f5c9ad45dcd9"
+}

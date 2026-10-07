@@ -1,0 +1,2 @@
+{"phase":"waiting_for_explicit_PTY_request","monitorPid":9496,"mode":"business"}
+{"dockerNativeExit":0,"creationDate":"2026-10-07T12:21:58.7097490Z","parentPid":27876,"pid":13516,"hostFreeMiB":2377,"actualVmFreeMiB":3086,"phase":"exact_PTY_node_ACK"}

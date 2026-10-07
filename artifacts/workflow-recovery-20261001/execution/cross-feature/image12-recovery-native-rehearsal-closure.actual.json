@@ -1,0 +1,87 @@
+{
+  "kind": "C05-image12-recovery-native-rehearsal-independent-no-effect-closure",
+  "at": "2026-10-07T12:18:17.756Z",
+  "qualified": true,
+  "physicalResourcesClosedQualified": true,
+  "sourceReadbackCompleted": true,
+  "independentReadClientsClosed": true,
+  "noDatabaseClientOpened": true,
+  "authFlows": 0,
+  "ownerLaunches": 0,
+  "businessEffects": 0,
+  "remainingOwnedPids": [],
+  "nativePidsIndependentlyAbsent": [
+    11536,
+    29932,
+    29800
+  ],
+  "nativeMonitorIndependentlyAbsent": true,
+  "pidBirthIdentityBound": [
+    {
+      "creationDate": "2026-10-07T12:15:24.5636120Z",
+      "pid": 29800,
+      "name": "conhost.exe",
+      "parentPid": 29932
+    },
+    {
+      "creationDate": "2026-10-07T12:15:24.5563740Z",
+      "pid": 29932,
+      "name": "node.exe",
+      "parentPid": 11536
+    },
+    {
+      "creationDate": "2026-10-07T12:15:21.8383480Z",
+      "pid": 11536,
+      "name": "node.exe",
+      "parentPid": 20164
+    }
+  ],
+  "actualMonitorPassed": true,
+  "actualRootExit": 0,
+  "actualCold128Exit": 0,
+  "actualPtyAndFourStreamsVerified": true,
+  "actualVmFreeMiB": 3088,
+  "hostMinimumSampleMiB": 2602,
+  "peakMeasuredNodeMiB": 72.75,
+  "peakAccountedAggregateMiB": 565.17,
+  "sampleCount": 3,
+  "all1710RehearsalPinsCurrentExact": true,
+  "precedingTypedDataClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run01-independent-preACK-closure.actual.json",
+    "sha256": "e96b20e3224b7bdae746cb959cef90f5881c2b32369e72ccec20d331847d975c"
+  },
+  "precedingDataClosureUnchangedByNoEffectBranch": true,
+  "freshWholeDatabaseEqualityClaimed": false,
+  "noOldPhysicalKeyOrSessionContinuityClaimed": true,
+  "refs": {
+    "monitor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-rehearsal01.monitor.json",
+      "sha256": "36e63737e9baafda3d002f15ee0ec52efe572e867dbcf21cab0e19b151fd518e"
+    },
+    "request": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-rehearsal01.request.json",
+      "sha256": "b169d73619dd6e1031279880acac90f5b52df488e3daacabee56b87f03386e0a"
+    },
+    "ack": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-rehearsal01.ack.json",
+      "sha256": "d43889893ea5bb8e92e704c7cec6ae69eb9e64aa1cc0051980d7dd32e88b4ff6"
+    },
+    "outcome": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-rehearsal01.outcome.json",
+      "sha256": "a2b0024306ab15791665bafc556915a9c7e750e32cf1e94a385625283e43a1f1"
+    },
+    "rootDescriptor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-rehearsal-descriptor-ROOT-ADMITTED.json",
+      "sha256": "4c88d6e7698c588b23c689ac2c2626bf148e05c8dc5200c0f1fb0b72e35319fd"
+    },
+    "wrapper": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-wrapper03.cjs",
+      "sha256": "d354f6dfb3d5c3866ff56e40147dfc62b8d6224104f181a5151598d1be5cd143"
+    },
+    "monitorSource": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-monitor03.ps1",
+      "sha256": "332f3417d7fe8ef986449e8fd6938c9e5c4cf9dd7bf1ca27121efd1521e26209"
+    }
+  },
+  "familyAccepted": false
+}

@@ -1,0 +1,55 @@
+{
+  "kind": "C03-C05-independent-cold",
+  "chain": "C05",
+  "completed": true,
+  "authFlows": 0,
+  "ownerWrites": 0,
+  "familyAccepted": false,
+  "nativeAdmission": {
+    "kind": "image12-actual-cold-native-admission",
+    "coldEntry": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image12-cold.cjs",
+      "sha256": "fae3aec276231a3ba573a9f361390c717d66f566ec077592aaaa1dc51a90a2e1"
+    },
+    "selectedExpressions": {
+      "dbSHA256": "3f5d1919a0fa78597fdd9343fbfe0d79f0d6430522a9ec3e67fbd39959b19538",
+      "storeSHA256": "ffdfdfbe092b1e40d74a6a96e6e28ab2bd8933db8cf38d90425a4e654eb32078",
+      "environmentSHA256": "b67bebea9e955ccdca7dcca45b3e35d096b0ee86ab26f75e6eeb9ef4a0a0614e"
+    },
+    "selectedModules": [
+      {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js",
+        "sha256": "baa173599943f6426a769cf315eb7f7f6ba59cf9cfe87f62c7dc38e10f7cd442"
+      },
+      {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\services\\forensics.store.js",
+        "sha256": "148b95ce887db17499e4b1841459b90235e6f668efb066e129271215c0471f4d"
+      }
+    ],
+    "migrations": false,
+    "sourceAdmissionOnly": true,
+    "owners": 0,
+    "listeners": 0,
+    "authFlows": 0,
+    "protectedCalls": 0,
+    "fixtureWrites": 0,
+    "schemaWrites": 0,
+    "databaseWrites": 0,
+    "phase": "complete",
+    "originalConstructorReadRejected": true,
+    "correctedInitializedSingleReadPassed": true,
+    "readFound": false,
+    "getSearchSQLReads": 1,
+    "nativeStartupSelect1": true,
+    "poolReadOnly": true,
+    "successPoolDestroyed": true,
+    "startupFailureRejected": true,
+    "startupFailure": {
+      "name": "Error",
+      "code": "ECONNREFUSED"
+    },
+    "failurePoolDestroyed": true,
+    "completed": true,
+    "passed": true
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "actualSignedAdminModule": {
+    "receipt": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-iam-admin-extract02.json",
+      "sha256": "3071645e14a3a410df7fdb01ca1efc2da997727c2d07324e5b8276cee79f638a"
+    },
+    "nativePath": "/app/dist/clients/keycloak-admin.service.js",
+    "sha256": "a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e"
+  },
+  "partialDryCheck": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-finite-inverse-check04.json",
+    "sha256": "fce136d4e4e2add44e8c85b3d41c2a83a8154cddf3007dad40c306ef78dc7197"
+  },
+  "beforeCapture": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-client-before04.json",
+    "sha256": "c3f71f5a1fecd093efab17c07645c122838146a56e5f1f9d190c8b2c8593a880"
+  },
+  "conditionalRecoveryIsNotDeploymentPrecondition": true,
+  "payloadContainsOnly": "Changed original mapper whole DTO bodies, proven-created UUID custody and complete endpoint fingerprints; no existing client secret values",
+  "creationCustody": {
+    "sourceLimitation": "ensureClient651-677 reads created UUID internally but emits only resource/outcome; tenant-client-reconcile.main.ts27 emits tenant/actor/success. Neither proves UUID ownership.",
+    "supportedReader": "Signed native KeycloakAdminService.openAdminSession().request (services/iam/src/clients/keycloak-admin.service.ts869)",
+    "conditionalPostHookCapture": "Bind authenticated native JobUID/PodUID/exact IAM image/PodIP/start-finish to one unique successful Keycloak CLIENT CREATE admin event for exact clients/<UUID> and full created-client endpoint fingerprint. Require event time inside that Pod run, authDetails.ipAddress equal exact PodIP and matched native admin principal. If events absent, IP masked/ambiguous, evidence duplicate, or representation differs, DELETE refuses. Native absence needs no delete/proof.",
+    "officialAPI": "https://www.keycloak.org/docs-api/latest/rest-api/index.html#_get_adminrealmsrealmadmin_events",
+    "currentEventAvailabilityQualified": false,
+    "noUUIDInferredFromLookup": true
+  },
+  "kind": "disabled-finite-owner-inverse-helm-recovery-proposal",
+  "completed": true,
+  "rootReviewed": false,
+  "executionAuthorized": false,
+  "chartPath": "C:/secure/acceptance-runtime-c7e7c7a-20261007-beforestate01/gatedcommunity-owner-inverse-helm-DRAFT02",
+  "chartDefaultEnabled": false,
+  "sourceTemplate": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/deploy/helm/veyviz-hub/templates/tenant-client-reconcile-job.yaml",
+    "sha256": "e87ad152c4a39a1b552e9890b7d1f1cbc10aa167dab3e87b2f07cfbedabfa90e"
+  },
+  "nativeRenderedJob": {
+    "path": "C:/secure/acceptance-runtime-c7e7c7a-20261007-final05/native-final-c7-hub01.yaml",
+    "sha256": "48ded0facb257e22b34158e74edf158002c79301fce717e58875e7b256270872"
+  },
+  "inverse": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-finite-inverse04.cjs",
+    "sha256": "d0b0d4365829aa43ed6ef4b52b2f029052864f59ff79a5582ad1d5c6cb3dbcea"
+  },
+  "runner": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-finite-inverse-helm-runner02.cjs",
+    "sha256": "01c06c2c696ab46a4d6154ec01d40f811fbd9ad7de34010c65d64f49a3fb0bd7"
+  },
+  "chartFiles": [
+    {
+      "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\gatedcommunity-owner-inverse-helm-DRAFT02\\Chart.yaml",
+      "sha256": "b05d79baf7c9e6f5375af8ee5bea1c23edbd9d155c60f4b27299d9567ef243d6"
+    },
+    {
+      "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\gatedcommunity-owner-inverse-helm-DRAFT02\\values.yaml",
+      "sha256": "9b3a45eb1753f4a95f275d22680155bc2277c7160c663684d9eb969aa2bf369e"
+    },
+    {
+      "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\gatedcommunity-owner-inverse-helm-DRAFT02\\templates\\recovery.yaml",
+      "sha256": "c8d829bfbdcbf2466dda9fc891bd7270b5d02e728b981b1bc5ca599b215c1f7f"
+    },
+    {
+      "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\gatedcommunity-owner-inverse-helm-DRAFT02\\files\\inverse.cjs",
+      "sha256": "d0b0d4365829aa43ed6ef4b52b2f029052864f59ff79a5582ad1d5c6cb3dbcea"
+    },
+    {
+      "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\gatedcommunity-owner-inverse-helm-DRAFT02\\files\\runner.cjs",
+      "sha256": "01c06c2c696ab46a4d6154ec01d40f811fbd9ad7de34010c65d64f49a3fb0bd7"
+    }
+  ],
+  "wholeNativePodContractPreservedExceptReviewedAdditions": true,
+  "proposedOwnResources": [
+    "ConfigMap/gatedcommunity-owner-inverse-c7-02-code",
+    "Secret/gatedcommunity-owner-inverse-c7-02-payload",
+    "Job/gatedcommunity-owner-inverse-c7-02"
+  ],
+  "existingIAMServiceAccountOrGrantChanges": 0,
+  "existingServingResourceChanges": 0,
+  "liveCalls": 0,
+  "mapperPUTBudget": 8,
+  "mapperPUTsOnlyIfChanged": true,
+  "newClientDELETEBudget": 1,
+  "newClientDELETEOnlyIfProvenCreatedAndPresent": true,
+  "networkRetryBudget": 0,
+  "pending": [
+    "ROOT adopts this bounded conditional recovery effect/source contract",
+    "At recovery time only: authenticated actual PARTIAL current state, each mapper exact original or exact native planned after; restore changed only",
+    "Only if native client exists: independent authenticated job-created UUID/admin event and whole actual created state binding; absence requires no delete",
+    "ROOT private secret-free payload hash/execution admission and exact private kubeconfig at recovery time"
+  ],
+  "commandDraft": [
+    "helm",
+    "upgrade",
+    "--install",
+    "veyviz-staging-gc-owner-inverse-c7-01",
+    "C:/secure/acceptance-runtime-c7e7c7a-20261007-beforestate01/gatedcommunity-owner-inverse-helm-DRAFT02",
+    "--namespace",
+    "veyviz-staging",
+    "--kubeconfig",
+    "ROOT_PRIVATE_KUBECONFIG_REQUIRED",
+    "--values",
+    "ROOT_PRIVATE_ACTUAL_POST_PAYLOAD_VALUES_REQUIRED",
+    "--atomic",
+    "--wait",
+    "--wait-for-jobs",
+    "--timeout",
+    "5m"
+  ],
+  "canonicalPath": "Helm only; reuse actual tenant-client-reconcile native IAM Pod/CSI/admin access. The existing controller has no inverse entrypoint: this disabled conditional recovery chart requires explicit ROOT adoption, not an existing automatic rollback claim.",
+  "atomicLimit": "Helm object rollback does not undo IAM REST writes; failed/ambiguous recovery remains stopped for exact owner-state readback, never auto-replayed."
+}

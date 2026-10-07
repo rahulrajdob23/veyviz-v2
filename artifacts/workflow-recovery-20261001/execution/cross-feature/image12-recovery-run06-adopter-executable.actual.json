@@ -1,0 +1,46 @@
+{
+  "kind": "C05-RUN06-exact-ROOT-adopter-execution-receipt",
+  "completed": true,
+  "exitCode": 0,
+  "sourceOnly": true,
+  "rootAdmissionFlag": "approved",
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-FINAL-READY06.json",
+    "sha256": "0465cca6169e2b8509dbb79f491d822710a8bd117df777ce8a5c7c103ae84aa2"
+  },
+  "adopter": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-ROOT-admit06.cjs",
+    "sha256": "163abbf966c089a026e0c242ee8636495f527c63446f0b6bdf02cc1c68fc51b5"
+  },
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-ROOT-ADMITTED06.json",
+    "sha256": "ae9b585e736b1d4fdf97bcf1eb374dd04f4c95fe4317acf12ea33cf3d04836d8"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-ROOT-ADMITTED-command06.ps1",
+    "sha256": "b819ce141c08bd9c1f4fb1fcc9c425da127194f697b6309e87b755b5ad1f49be"
+  },
+  "latestIndependentCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run05-independent-preOwner-closure.actual.json",
+    "sha256": "f84571cb3d73525dca016809a5bd44eae3995a013ddb94de0a8e6efd55eed507"
+  },
+  "all1741PriorSourcePinsUnchanged": true,
+  "sourcePins": 1747,
+  "sameMain": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run05-main.cjs",
+    "sha256": "e241b6773111dbc6762dbe542c17e3045b228aff3c47ed1f27682ed0c0b16b3e"
+  },
+  "sameCold": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run05-cold.cjs",
+    "sha256": "7daf1a8728d84a20e07d157ad785d971ddd8628a452ef438d320c03636d7c479"
+  },
+  "literalOnlyRuntimeDerivativeReversalsPassed": true,
+  "resourceLimitsUnchanged": true,
+  "runtimeLaunched": false,
+  "owners": 0,
+  "authFlows": 0,
+  "rehearsals": 0,
+  "bodyOrCalleeReplays": 0,
+  "mandatoryActualRootToolTTY": true,
+  "waitForAllConcurrentControlsTerminalBeforeActualRuntime": true
+}

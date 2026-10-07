@@ -1,0 +1,13 @@
+{
+  "kind": "focused-advisory-priority-judgment",
+  "model": "typesafe/jev-1.13-20260917",
+  "choice": "local_main_cold",
+  "probability": 0.96,
+  "confidence": 0.95,
+  "conditions": ["qualified logical stores", "qualified genuine Keycloak replacement", "passed actual child control", "current exclusive lease", "fresh unchanged memory floors"],
+  "parallelAction": "permanent IAM creation-receipt source and one affected cloud build",
+  "inputTokens": 680,
+  "outputTokens": 59,
+  "cost": 0.00002856,
+  "acceptanceProof": false
+}

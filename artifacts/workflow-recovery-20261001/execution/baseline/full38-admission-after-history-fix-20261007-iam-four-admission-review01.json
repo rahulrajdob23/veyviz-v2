@@ -1,0 +1,41 @@
+{
+  "kind": "exact-four-key-IAM-current38-preparation-review",
+  "passed": true,
+  "rootReviewed": false,
+  "packet": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-continuation-DRAFT01.json",
+    "sha256": "37fd5053c17cb8b72fa7efd7860f3f5317e25f47b08cce62584eae36f650c841"
+  },
+  "manifest": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-candidate-manifest-DRAFT01.json",
+    "sha256": "ac72558bb9a5cdd22558bd0337d1fa49ce4ba8060df7944af7f6d44553c49f11"
+  },
+  "selectedPlan": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-selected38-plan-DRAFT02.json",
+    "sha256": "880e10bd42bcf8b8141fa23e88505c421dfa10b2597e6bb609df4945b826b64d"
+  },
+  "compatibility": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-compatibility-DRAFT01.json",
+    "sha256": "1751f852f8a940a4e5f43a0a73f525482adca9366e2e18dd1d51e328dcbd2075"
+  },
+  "executorConfigSnapshot": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-executor70-config01.json",
+    "sha256": "918ac9bd4229130aeded8a38d7e44bda56cc48b3ed063850d9246d68fc86161f"
+  },
+  "executorCommit": "70d5675f630d469864e5c4d6fda52b9bd7b2423e",
+  "executorConfigDigest": "sha256:2b72ad27ddba90adc231ac64658bce247ea1279bf8faee8ae09bca3bb459f20a",
+  "original38JobsSemanticExact": true,
+  "current37RecordsSemanticExact": true,
+  "prior7ImportsSemanticExact": true,
+  "retainedThreeKeyEntriesSemanticExact": true,
+  "unchanged37SelectedFullRowsSemanticExact": true,
+  "acceptedNativeSignerConfigs": 10,
+  "configCollectorChangedFiles": [
+    "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1"
+  ],
+  "compiledIamProducerPending": true,
+  "canonicalGateLaunched": false,
+  "newJobs": 0,
+  "newScans": 0,
+  "newApiReads": 0
+}

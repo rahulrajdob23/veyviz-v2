@@ -1,0 +1,23 @@
+{
+  "kind": "N09-source-only-exact-dispatch-predicate-check",
+  "checkedAt": "2026-10-07T13:19:22.940Z",
+  "check": "PASS",
+  "sourceOnly": true,
+  "nativePredicate": "Boolean(options.canonical) || eventTs >= now - INCIDENT_QUIET_PERIOD_MS",
+  "nativeQuietPeriodMs": 120000,
+  "candidateAppServiceSha256": "cf84bc7a80ddaff03ebbfa346594dc416b3fc39f79bf2c23481311cfdee1e9e7",
+  "approval08Sha256": "989efd553b897850fb4c24cdf3f053962962f01e9534e912a540d250465f1acf",
+  "emailWithJpegSha256": "c0737d0a935939faac77e66e0e485a61cef0566ce5383efefef31ee88e5a76a9",
+  "frozenTimestampUtc": "2026-10-07T01:58:46.586Z",
+  "nativeActive": false,
+  "prewriteRefusal": "frozen_timestamp_native_notification_suppressed",
+  "payloadPins": true,
+  "bodyDriftRefused": true,
+  "uncertainAcceptanceStops": true,
+  "networkRequests": 0,
+  "policyWrites": 0,
+  "alertsCreated": 0,
+  "uploads": 0,
+  "sends": 0,
+  "familyAccepted": false
+}

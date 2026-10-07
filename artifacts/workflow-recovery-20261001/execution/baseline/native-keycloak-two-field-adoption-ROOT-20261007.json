@@ -1,0 +1,24 @@
+{
+  "kind": "root-reviewed-native-keycloak-replacement-qualification",
+  "rootReviewed": true,
+  "keycloakVersion": "26.7.4",
+  "imageDigest": "sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+  "diagnosticSHA256": "be3008d05c453a510bd4dced835984a2f9d84414908e285c7098643a7629c356",
+  "controlSHA256": "a68ad5e9bb278a5e5d62824eb6d97158d2f58fd9e91af72aea209b839a08bd22",
+  "onlyAllowedDifferences": [
+    "client.attributes.realm_client absent to literal string false",
+    "existing hub-api-audience config.userinfo.token.claim absent to literal string false, only when existing id.token.claim is literal string false"
+  ],
+  "allOtherFieldsStrict": true,
+  "securityNegativeControlsRefused": 16,
+  "sameThreeUserIdsAndSixBindingsNativeVerified": true,
+  "originalFailureRetained": true,
+  "astraMediumGuidance": "adopt scoped exact-version defaults; require genuine authentication, subject-to-IAM binding, audience and viewer restrictions in full workflow",
+  "jevProbability": 0.99,
+  "jevInputTokens": 742,
+  "jevOutputTokens": 57,
+  "jevCost": 0.000031164,
+  "newImports": 0,
+  "newAuthenticationFlows": 0,
+  "familyAccepted": false
+}

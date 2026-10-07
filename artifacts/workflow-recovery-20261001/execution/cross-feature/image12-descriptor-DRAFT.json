@@ -1686,17 +1686,17 @@
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-drawing.cjs": "25a1b1752d32477f64f5e1c6831b952fb7a3894447abff3be6c3de00554974c9",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-role.cjs": "a6cd7ce75e613e05749d7b5e0c8cd2ee732037e73fea65dd499b1f65cf0d3b17",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-main.cjs": "965afffba4c6e8100c6f19434344cf1912e19df43c6dab34756017f1a60536d9",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-cold.cjs": "3176ee977325ad81db145dbd7842e4f3b1d214369eeeb781f5f3b8fcb8647f13",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-wrapper.cjs": "5e4c652bd59dc8a2a5d811fa4cc6c704f269eeb681ec3fc8e14cf8b82cdd31c1",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-cold.cjs": "fae3aec276231a3ba573a9f361390c717d66f566ec077592aaaa1dc51a90a2e1",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-wrapper.cjs": "42d67216316ce2f28e1b6977ce26bfa9a7ca75f9b3c56f5135128672388b6879",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-launcher.ps1": "52fd27b96ded5dc08c646883766b1acaa7b8e0bc3928e413571eeacbe3be15ca",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-monitor.ps1": "9894848c94759e26d53940fe3c3224112489299674468ed0b5c4c9f1ac046885",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-bootstrap.cjs": "05b44a02147948d5fef05eaf916152aa9d8f9fd7162003e6d559ddcd5d850148",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-assertion-diagnostic.cjs": "a738439f3545837bbd584109921c3e8547d6138ddf9e062fd8a1d8a913316712",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-oracle-control.cjs": "91bf8fdbdfee02925d66065384cd0d249639a9552725e7605df27fa568eef7cd",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-oracle-control.actual.json": "66d74cee9b6eb01d8a1d6bc34618b60e0b6566c6e66ab7d3b675cf3379b16883",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-source-successor.json": "345362699cf0d1316e268578e4f375b2a53624b1d629d8fc33f40f3e49e6567f",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-admission.cjs": "2cb005446689beb4307333d9e0b14f604a4f45b0bd251d09c6a798d942efa96c",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-cold-native-admission.cjs": "bd241fd50c89b65b07ccfbd66ec16708efc37ad3444b0430f63d493761dea88e"
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-source-successor.json": "5e110e53656d348df999c583ca3608892d0d55303c4009d010dd209a9c652ca6",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-admission.cjs": "caf399f5d03cd934c0b35b262d3f09fb02f17faa41e9088c03fcc99552855655",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-cold-native-admission.cjs": "073f2c6f8b4cadaefb0dde6a234e9ec1bee133cecf1c78fc15a39553142ab145"
   },
   "oracle": {
     "artifact": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-oracle-20261006.json",
@@ -1860,11 +1860,11 @@
   },
   "image12ClosureAdmission": {
     "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-admission.cjs",
-    "sha256": "2cb005446689beb4307333d9e0b14f604a4f45b0bd251d09c6a798d942efa96c"
+    "sha256": "caf399f5d03cd934c0b35b262d3f09fb02f17faa41e9088c03fcc99552855655"
   },
   "image12SourceSuccessor": {
     "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-source-successor.json",
-    "sha256": "345362699cf0d1316e268578e4f375b2a53624b1d629d8fc33f40f3e49e6567f"
+    "sha256": "5e110e53656d348df999c583ca3608892d0d55303c4009d010dd209a9c652ca6"
   },
   "image12PreparedSuccessor": {
     "preparedSourceOnly": true,
@@ -1884,5 +1884,29 @@
       "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-oracle-control.actual.json",
       "sha256": "66d74cee9b6eb01d8a1d6bc34618b60e0b6566c6e66ab7d3b675cf3379b16883"
     }
+  },
+  "retainedBaseRecovery": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-base-postboot-logical-qualification-20261007.actual.json",
+    "sha256": "d995b07e9db8c4bfbffc77a4e167d8a79f26c752721948a9c4954e6db192d65d",
+    "currentNativeIdentities": {
+      "mongo": {
+        "pid": 20352,
+        "name": "mongod.exe",
+        "port": 51469,
+        "creationDate": "2026-10-07T11:24:26.1636780Z"
+      },
+      "postgres": {
+        "containerId": "4489186894b44fcc4578611c16af9c973cd1420165d7ac71d8896fefda42718b",
+        "name": "workflow-forensics-pg-20261002",
+        "port": 51470
+      },
+      "redis": {
+        "containerId": "d83f2ca12a44a60d9761aa63208e9e9acfcd21e1c0356702d4e2bed8bed84d41",
+        "name": "workflow-watchlist-redis-20261002",
+        "port": 51471
+      }
+    },
+    "originalContainerIdsClaimed": false,
+    "volumeLinkage": "inferred from sole native startup timing, image volume type and retained filesystem metadata; old containers absent"
   }
 }

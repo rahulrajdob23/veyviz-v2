@@ -1,0 +1,11 @@
+{
+  "key": "iam-service",
+  "id": "f88d7e2c-b04b-4387-875d-6d43059ee3e6",
+  "status": "SUCCESS",
+  "componentRequest": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\component.request.json",
+  "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f\\iam-service\\authenticated-signing-build.json",
+  "capturedObjects": 3,
+  "componentProven": false,
+  "blocker": "canonical_component_validation_pending",
+  "remoteWrites": 0
+}

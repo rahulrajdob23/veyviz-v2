@@ -1,0 +1,36 @@
+{
+  "kind": "C05-image12-RUN04-current-exact-successor-source-admission",
+  "passed": true,
+  "sourceOnly": true,
+  "all1713PredecessorPinsExact": true,
+  "selectedMainColdBodyUnchanged": true,
+  "noRehearsalOrBodyReplay": true,
+  "guardFloorsUnchanged": true,
+  "latestProducerClosureQualified": true,
+  "run03CurrentCleanupQualified": true,
+  "currentPrimaryIndexUnchanged": true,
+  "wrapperMonitorLauncherAllArgvLiteralsMatched": true,
+  "actualPassedRehearsalInterfaceInherited": true,
+  "derivativesReverseBytesExact": 3,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-FINAL-DRAFT04.json",
+    "sha256": "aa7f38c2e85744bb445fc771bd764c876df8be51912b6d884dcb9e9ece6015ea"
+  },
+  "producer": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-870-real-keycloak-launch02.json",
+    "sha256": "e91842854c9622d18c53502b779efe83a5c94aa58bcc2264ef9b0ff96e6170fd"
+  },
+  "run03": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run03-rootclosure-independent.actual.json",
+    "sha256": "839e06d91ee77a0f4bc0b4fe613ef0deed957d99a494dd6037fc532746f5346e"
+  },
+  "currentIndex": {
+    "path": ".git/index",
+    "sha256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024"
+  },
+  "sourcePins": 1721,
+  "owners": 0,
+  "authFlows": 0,
+  "networkCalls": 0,
+  "familyAccepted": false
+}

@@ -1,0 +1,63 @@
+{
+  "kind": "same-ID-recovery-postattempt-independent-closure",
+  "at": "2026-10-07T11:52:49.898Z",
+  "attempt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-keycloak-same-id-recovery-20261007.actual.json",
+    "sha256": "50eeb9727d6a5f0bdb74bf0a0e8c8b4ef343f84f402693f66324889db86d6137",
+    "historicalQualified": false
+  },
+  "physicalResourcesClosedQualified": true,
+  "originalStoresUnchangedQualified": true,
+  "importedOwnerDataQualified": false,
+  "importedRealmUUIDClientRolesReadbackPending": true,
+  "readbackCompleted": true,
+  "independentMongoClientClosed": true,
+  "originalSourcePinsExact": true,
+  "originalCheckpointsUnchanged": true,
+  "all58CollectionsTypedExact": true,
+  "originalSourceNativeSealExact": true,
+  "sixIAMBindingTypedHashesExact": true,
+  "cloneSHA256": "1da648c3af17145356807c03ea6ded52da8ef5c5d94d7b1f63ea9fcbf07cd75e",
+  "originalSourceSHA256": "fdaa6e1330ef16c4f1646bb14f26685f5b7dbc9b1898a5a5f13127a44c37697b",
+  "nativeContainer": {
+    "id": "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e",
+    "name": "/workflow-w06-keycloak-recovery-20261007",
+    "image": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+    "imageId": "sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+    "cmd": [
+      "start-dev",
+      "--http-port=8080",
+      "--http-relative-path=/keycloak"
+    ],
+    "memoryBytes": 805306368,
+    "portBindings": {
+      "8080/tcp": [
+        {
+          "HostIp": "127.0.0.1",
+          "HostPort": "55415"
+        }
+      ]
+    },
+    "envSHA256": "c9fe32d9b3aba753ad28ab31aed3e4ab3937830fef4cc90f4387acc10daecfb6",
+    "mountsSHA256": "1b52978514e1fe76d859445b098a4d2c80e63bd4594f504a2b590ef32d587d63",
+    "mounts": [
+      {
+        "Type": "volume",
+        "Name": "workflow-w06-keycloak-recovery-20261007-data",
+        "Source": "/var/lib/docker/volumes/workflow-w06-keycloak-recovery-20261007-data/_data",
+        "Destination": "/opt/keycloak/data",
+        "Driver": "local",
+        "Mode": "z",
+        "RW": true,
+        "Propagation": ""
+      }
+    ],
+    "stopped": true,
+    "pid": 0,
+    "port55415Refused": true
+  },
+  "acceptanceChanged": false,
+  "dataWrites": 0,
+  "auth": 0,
+  "newStarts": 0
+}

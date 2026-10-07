@@ -1,0 +1,23 @@
+{
+  "kind": "P02-source-only-fresh-native-main-entry-refusal",
+  "exitCode": 1,
+  "args": [
+    "--max-old-space-size=256",
+    "--require",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-run09-recovery-20261007-preload.cjs",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-main04-20261006.cjs",
+    "--entry-only",
+    "--freeze",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-run09-recovery-20261007-source-DRAFT02.json",
+    "--freeze-sha",
+    "d6d5f73737b13a1c987cd337a9af15cea2ce40796d093eef104a828d792f4040"
+  ],
+  "stdoutBytes": 0,
+  "stderrBytes": 129,
+  "stdoutSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSHA256": "733cf2a3bf22b10d6af60a5a7e55dd31b12ad7d77613fd378f5f1b9aa76de803",
+  "sourceFrames": [],
+  "sourceOnly": true,
+  "ownerEffects": 0,
+  "authEffects": 0
+}

@@ -1,0 +1,79 @@
+{
+  "kind": "preservation-current-delta-metadata-only",
+  "observedAt": "2026-10-07T13:41:19.456Z",
+  "priorCheckpoint": "a44c868ff64a2b37ebf20825741bdcc0d1e08c14",
+  "priorReceipt": "artifacts/workflow-recovery-20261001/execution/baseline/preservation-delta-checkpoint-1791370720102-receipt.json",
+  "priorReceiptSha256": "76d4ce1025637829308c7e6df2c2aa805a97a05b697de1006444898a33e8adc1",
+  "integrationRelease": "70d5675f630d469864e5c4d6fda52b9bd7b2423e",
+  "watermark": {
+    "source": "prior receipt filesystem mtime; no deferredSelectionCutoffMtimeMs",
+    "mtime": "2026-10-07T10:58:40.105Z"
+  },
+  "method": {
+    "metadataOnly": true,
+    "contentsReadForCandidates": 0,
+    "bulkContentScanBytes": 0,
+    "historical605MiBRescanned": false,
+    "saverContract": "save-preservation-delta3-checkpoint-20261006.cjs; existing eligibility; 10MiB/file; 128MiB total"
+  },
+  "eligibleSnapshot": {
+    "basis": "prior nonheld metadata plus fresh filesystem metadata only for explicit writer prefixes; no broad walk/content read",
+    "cutoffApplied": "2026-10-07T10:58:40.105Z",
+    "includeClosedPermissions": true,
+    "nonheldLastSnapshot": {
+      "files": 213,
+      "bytes": 6097350
+    },
+    "heldActiveFull38Proof": {
+      "prefix": "artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-authenticated-proof38-01/**",
+      "files": 911,
+      "bytes": 79045327,
+      "reason": "hold IAM proof and current native result/closure until effect/custody seal and writer hold finish"
+    },
+    "heldCurrentAdmission": {
+      "prefix": "artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-authenticated-admission01/**",
+      "files": 57,
+      "bytes": 2159129,
+      "reason": "hold current admission result/closure through terminal"
+    },
+    "heldFull38Runtime": {
+      "prefix": "artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-*",
+      "files": 13,
+      "bytes": 144946,
+      "reason": "native render/effect/custody outputs and signing overlay"
+    },
+    "heldDesktopFull05": {
+      "prefix": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-*",
+      "files": 135,
+      "bytes": 5775204,
+      "reason": "RUN06 cleanup ongoing"
+    },
+    "projectedCoherentDelta": {
+      "files": 1329,
+      "bytes": 93221956,
+      "capBytes": 134217728,
+      "withinCap": true,
+      "remainingBytes": 40995772,
+      "estimateMayMove": true
+    }
+  },
+  "closedPermissionGuard": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-independent-rootclosure-20261007.actual.json",
+    "sha256": "1ea6b36ef2796639372f14a7cab3f317c76911a27028cef21f09db8989404102",
+    "alreadySelectedByPriorReceipt": true,
+    "includeGuardInFutureInvocation": true
+  },
+  "sixHistoricalPrivatePathsRemainHeld": true,
+  "activeWorkerStateExcluded": true,
+  "actualSaveExecuted": false,
+  "pushOrRefMutation": false,
+  "futureOneSaveCommand": "rtk node --max-old-space-size=64 artifacts/workflow-recovery-20261001/execution/baseline/save-preservation-delta3-checkpoint-20261006.cjs --save --release-sha 70d5675f630d469864e5c4d6fda52b9bd7b2423e --include-closed-permissions --closed-custody-path artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-independent-rootclosure-20261007.actual.json --closed-custody-sha 1ea6b36ef2796639372f14a7cab3f317c76911a27028cef21f09db8989404102",
+  "priorPermissionWorkObservation": "P02-run09 source-only is frozen per ROOT; included by exact eligibility under guarded --include-closed-permissions",
+  "currentTaskState": {
+    "asOf": "2026-10-07T13:34Z",
+    "full38": "ROOT session95015 actual PASS; native render PASS; effect/custody seal pending",
+    "desktopImage12": "RUN06 terminal EXIT1/HTTP502; independent cleanup still ongoing",
+    "saveHeldUntil": "cleanup terminal and brief writer hold"
+  },
+  "noIndexOrCommitOrPush": true
+}

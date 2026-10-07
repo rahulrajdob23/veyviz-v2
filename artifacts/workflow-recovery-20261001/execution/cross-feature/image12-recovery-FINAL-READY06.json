@@ -1,0 +1,227 @@
+{
+  "kind": "C05-image12-recovery-FINAL-main-cold-ROOT-READY06",
+  "prepared": true,
+  "rootReviewPending": true,
+  "runtimeLaunched": false,
+  "familyAccepted": false,
+  "remainingByteBarrier": null,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-FINAL-DRAFT06.json",
+    "sha256": "a31330309fca243b007f8887bce0e71bca6716f6667451ef06cfcbd92d30b023"
+  },
+  "binding": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-binding.json",
+    "sha256": "d15f50b305716681ea2f1f5f9e054365fa4ebf1163be370f737744c81420a97d"
+  },
+  "sourcecontrol": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run05-sourcecontrol.actual.json",
+    "sha256": "432e3190e46eb0b0fab401ec7cb824a876c4bee62aad6632109ed414d45dca6c"
+  },
+  "realChildControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-real-child-control.actual.json",
+    "sha256": "e945f83d090265f714384fe4daa4b5be91d6cb9183dd718812e981946ae539a3"
+  },
+  "realChildControlHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-real-child-control.cjs",
+    "sha256": "b253fd92c1b2db004dc167eb9949c23fe63cdcc24712bb148cf6efa5e949ad58"
+  },
+  "monitorEntryControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-monitor-entry-control.actual.json",
+    "sha256": "2f80c5367d970e6d9077676907086fb9c2911f0d5f39b26e04a5938fa7ac81c1"
+  },
+  "launcher": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-launcher06.ps1",
+    "sha256": "b1b833face75d2bbae954593f1b4901b751667eb6d053f19f27942a5ef6a8c81"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-monitor06.ps1",
+    "sha256": "f729529d6270d1e116d535bf9d76291bc7e574eb53ce299cbf125f602153ef68"
+  },
+  "rootAdmission": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-ROOT-admit06.cjs",
+    "sha256": "163abbf966c089a026e0c242ee8636495f527c63446f0b6bdf02cc1c68fc51b5"
+  },
+  "inheritedImage12Ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-READY.json",
+    "sha256": "7af66fee87a1e89b32992d19a9c950322b5b7a813136a5ba991981af566dff19"
+  },
+  "qualifiedRecovery": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-keycloak-same-id-recovery-20261007.ROOT-qualified.json",
+    "sha256": "4bb3fc7a954793b1d57b201838006c3bd44114d61999bff82b4c2421448dbb5c"
+  },
+  "currentRun08Cleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-independent-rootclosure-20261007.actual.json",
+    "sha256": "1ea6b36ef2796639372f14a7cab3f317c76911a27028cef21f09db8989404102"
+  },
+  "recoveredBase": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-base-postboot-logical-qualification-20261007.actual.json",
+    "sha256": "d995b07e9db8c4bfbffc77a4e167d8a79f26c752721948a9c4954e6db192d65d"
+  },
+  "sourcePins": 1747,
+  "derivativeReversal": {
+    "graph": true,
+    "main": true,
+    "cold": true,
+    "wrapper": true,
+    "launcher": true,
+    "monitor": true
+  },
+  "originalMonitorEntryMismatchPreserved": true,
+  "actualPS5CorrectedMonitorEntriesPassed": true,
+  "originalNativeIdPredicateRejectedActualReplacement": true,
+  "actualMainAndColdNativeSelectionPassed": true,
+  "wrongIdMutationRejected": true,
+  "oldPhysicalKeyOrSessionContinuityClaimed": false,
+  "inheritedWireOracleAndForensicsNativeReadProofUnchanged": true,
+  "noPassingRendererOrPGControlReplays": true,
+  "nativeBindings": {
+    "lpr": "7320/sourceD148/signer6290 now directly selected in actual fork child; original physical rejection and fixed native export identity proof pinned",
+    "reports": "15b7/source42bd/signer246f unchanged"
+  },
+  "scope": {
+    "chain": "C05",
+    "fullMainAndIndependentColdRequired": true,
+    "C06": true,
+    "C07": true,
+    "C08": false,
+    "C01C02C03Awarded": false
+  },
+  "runtimeAdmission": {
+    "actualRootPTY": true,
+    "oneUnusedAttempt": "image12-recovery-run06",
+    "startupSeconds": 180,
+    "maximumSeconds": 600,
+    "hostMinimumMiB": 2248,
+    "strictHostMiB": 1800,
+    "startupReserveMiB": 448,
+    "vmMinimumMiB": 1536,
+    "mainHeapMiB": 512,
+    "coldHeapMiB": 128,
+    "exclusiveLocalLeaseRequired": true,
+    "liveReadOnlyCloudGateMustBeIncludedInFreshRAM": true,
+    "actualExecCommandToolTTY": true,
+    "allConcurrentControlsMustBeTerminalBeforeLaunch": true
+  },
+  "effectsSoFar": {
+    "starts": 0,
+    "authFlows": 0,
+    "owners": 0,
+    "fixtureWrites": 0,
+    "schemaWrites": 0,
+    "databaseWrites": 0
+  },
+  "admissionCommand": "$env:ROOT_C05_IMAGE12_RECOVERY_ADMISSION='approved'; & 'C:/Users/rahul/.local/bin/rtk.exe' proxy node artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-ROOT-admit06.cjs <READY_SHA>",
+  "wrapperEntryControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-wrapper-entry-control03.actual.json",
+    "sha256": "cb85a12858c03988566ed6a3657fc72c8b10212be2c68419aec744fca65b8bf4"
+  },
+  "nativeRehearsalClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-native-rehearsal-closure.actual.json",
+    "sha256": "d6bc1f3e49539c9363e9c339a109bbdf406679b450ed927a586722f228907e07"
+  },
+  "latestPhysicalAndTypedClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run05-independent-preOwner-closure.actual.json",
+    "sha256": "f84571cb3d73525dca016809a5bd44eae3995a013ddb94de0a8e6efd55eed507"
+  },
+  "actualNativeBoundaryPassed": true,
+  "actualRootRehearsalExit": 0,
+  "actualRootPTYAndACKAndFourStreamsVerified": true,
+  "actualRehearsalMeasuredBoundsPassed": true,
+  "predecessorFailedPreACKAttemptPreserved": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-ROOT-ADMITTED.json",
+    "sha256": "70fbc8ee083e85d03dea91345ec9d7046cb4c14a9c43d225ec9e850932054a70"
+  },
+  "noMainOrColdOrSixteenNegativeControlReplays": true,
+  "fullBusinessRuntimeStillUnlaunched": true,
+  "derivatives": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run05-source-successor.json",
+    "sha256": "a899fa1d743b1476d744639fec1ddb87b771a868b400e68b4884ab94de95a12b"
+  },
+  "latestProducerTerminalCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-870-real-keycloak-launch02.json",
+    "sha256": "e91842854c9622d18c53502b779efe83a5c94aa58bcc2264ef9b0ff96e6170fd"
+  },
+  "previousRun03Cleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run03-rootclosure-independent.actual.json",
+    "sha256": "839e06d91ee77a0f4bc0b4fe613ef0deed957d99a494dd6037fc532746f5346e"
+  },
+  "currentPrimaryIndex": {
+    "path": ".git/index",
+    "sha256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024"
+  },
+  "run04ClosureAdmission": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run04-admission.cjs",
+    "sha256": "4362c1c78b66c4ef79345e854ac035c552b6f7753a47844ab877beb069c9c1a8"
+  },
+  "precedingRun03FailedMemoryGuardPreserved": true,
+  "discoveryProcessStoppedByRoot": {
+    "pid": 26356,
+    "indexMetadataUnchanged": true
+  },
+  "noRehearsalOrBodyTestsReplayed": true,
+  "sourcecontrolHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run05-sourcecontrol.cjs",
+    "sha256": "1ba4ea62f394a213038739a24244932e467c38595807536b46afecc25777ee27"
+  },
+  "childAdoption": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run05-child-adoption.json",
+    "sha256": "62392715932af5a65700dc5e023ab3b59bc8232a7107458d14e6e518d245be1b"
+  },
+  "childConsumerControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run05-child-consumer-control.actual.json",
+    "sha256": "04ddbf0d978bc85ec73904d03ef6cd5578a29daaf9a0368bdf5d55a1b333723b"
+  },
+  "actualNativeChildControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-lpr-child-binding-check.actual.json",
+    "sha256": "8c968df0b0d1479738c5432745cda272ab113fce5e3dda352c65acbcc174a7fd"
+  },
+  "unchangedOldRUN04Pins": 1720,
+  "exactOneExistingChildPinUpdated": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-lpr-process.cjs",
+    "before": "ccc2c92fbc16220dd83ec866337923584d0b95fda632405c29d626ca08e8062a",
+    "after": "e55c5e803c245ae0ab3905cf14ce487b5c33aa8a25992a993a75b6a1696b0613",
+    "preimage": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-lpr-process-preimage.cjs",
+      "sha256": "ccc2c92fbc16220dd83ec866337923584d0b95fda632405c29d626ca08e8062a"
+    }
+  },
+  "run05ClosureAdmission": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run05-admission.cjs",
+    "sha256": "35bf08477795989b1865ca6404f39c4f81b61d7fcbdfbaeac5434e400339fa3b"
+  },
+  "predecessorFailedRUN04Preserved": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-ROOT-ADMITTED04.json",
+    "sha256": "4656d960dba7f5556dc3e0543e8388ba6137fa7084eb8094d2f276bb6ea1f432"
+  },
+  "noAdditionalNativeForkOrRehearsal": true,
+  "failedAdopterPreserved": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-ROOT-admit05.cjs",
+    "sha256": "d1d6b0cb01a3ba0226a7b124a28a5b4d666e70ed96f8774b5a944d009a80bed1"
+  },
+  "minimumAdopterCorrection": {
+    "from": "./image12-recovery-run05-admission.cjs",
+    "to": "./image12-run05-admission.cjs",
+    "ownerOrAuthEffects": 0,
+    "sourceCalleeProofUnchanged": true,
+    "prefixUnchanged": true
+  },
+  "previousConsumedDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-ROOT-ADMITTED05.json",
+    "sha256": "e79912619d791cc5bdf1a2ae03e6b36b61d6511d39dfe20465f2bfe96b3e6177"
+  },
+  "inheritedSourceDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-FINAL-DRAFT05.json",
+    "sha256": "f885c467e7c0ec203c8bdc05c0bfe4b1749067a0c1f8c8188f84418d400c96ee"
+  },
+  "runtimeDerivatives": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run06-derivatives.json",
+    "sha256": "22cda2a68193ec035402a90ebc8bdf4d2f17adfff96d846404ccefcce5c00f70"
+  },
+  "all1741PriorPinsUnchanged": true,
+  "run06ClosureAdmission": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run06-admission.cjs",
+    "sha256": "d1ae7cc233ca692eadf120a318a2ae0d0ccb90931d67671d3d3118aace5a36b6"
+  },
+  "serializedRetryAdoptedByRoot": true,
+  "actualRuntimeUnlaunched": true
+}

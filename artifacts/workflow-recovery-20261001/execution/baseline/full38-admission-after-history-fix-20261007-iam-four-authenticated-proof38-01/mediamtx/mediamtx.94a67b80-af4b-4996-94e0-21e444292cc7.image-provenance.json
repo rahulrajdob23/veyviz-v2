@@ -1,0 +1,55 @@
+{
+  "builder": {
+    "id": "https://cloudbuild.googleapis.com/projects/veyviz-staging/locations/asia-south1"
+  },
+  "buildType": "https://cloudbuild.googleapis.com/CloudBuild/v1",
+  "invocation": {
+    "configSource": {
+      "uri": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+      "digest": {
+        "gitCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee"
+      },
+      "entryPoint": "cloudbuild.sign-image.yaml"
+    },
+    "parameters": {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mediamtx@sha256:dabf100a445c397c0dc1199591a3f41e806d219939774b40ed7f27443895d342",
+      "classification": "mirrored-support",
+      "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+      "mirroredSource": "docker.io/bluenviron/mediamtx@sha256:54657b8fa8f4db2494ec09fa436a52c3f33e72faa66486a98466f37b208be2de"
+    },
+    "environment": {
+      "project": "veyviz-staging",
+      "region": "asia-south1",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee"
+    }
+  },
+  "metadata": {
+    "buildStartedOn": "2026-10-06T20:00:32.350Z",
+    "completeness": {
+      "parameters": true,
+      "environment": true,
+      "materials": true
+    },
+    "reproducible": false
+  },
+  "materials": [
+    {
+      "uri": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+      "digest": {
+        "gitCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee"
+      }
+    },
+    {
+      "uri": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mediamtx",
+      "digest": {
+        "sha256": "dabf100a445c397c0dc1199591a3f41e806d219939774b40ed7f27443895d342"
+      }
+    },
+    {
+      "uri": "docker.io/bluenviron/mediamtx",
+      "digest": {
+        "sha256": "54657b8fa8f4db2494ec09fa436a52c3f33e72faa66486a98466f37b208be2de"
+      }
+    }
+  ]
+}

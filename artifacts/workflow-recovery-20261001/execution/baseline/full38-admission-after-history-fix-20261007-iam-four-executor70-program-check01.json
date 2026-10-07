@@ -1,0 +1,87 @@
+{
+  "kind": "exact-current-core-security-program-compatibility",
+  "passed": true,
+  "originalCoreSHA256": "33d259cc7c178127d06d1ba0bbf0f7a7b9b263871f10053ea3b464fd70049a38",
+  "currentCoreSHA256": "8d9415db13a4bd2fd4d7556814f69d74d28cb48c24d4e0f0a9134bca639b30f6",
+  "onlyChangedFunctions": [
+    "candidateSelection",
+    "importedSelection"
+  ],
+  "unchangedFunctions": [
+    {
+      "name": "demand",
+      "sha256": "406e4ef70ad2cf20eb83e9d271ef990b647faf212e3ec097255c033012058a4d"
+    },
+    {
+      "name": "hash",
+      "sha256": "d3802c0b430a53d40760c36de774919d47c700ca3fd6b440a35b99bbaaf82fd1"
+    },
+    {
+      "name": "json",
+      "sha256": "2a43c65ba2c072d99f1a887c417bba3299edea36ac03a0f6bb6f18e20d932249"
+    },
+    {
+      "name": "canonical",
+      "sha256": "4c2a94a3466daa010c716c4b42775ffede9a2aa65f465d3abb92876e42c95646"
+    },
+    {
+      "name": "pin",
+      "sha256": "2374d365f573d1805d0ad570490ff860a0685fb56aed5d13bfec600c4c9f95f6"
+    },
+    {
+      "name": "command",
+      "sha256": "b796298edc300cb6baf9720f64aacd751bf8676cef0bb70573cc57a49494d8ca"
+    },
+    {
+      "name": "configs",
+      "sha256": "3e1ef9b2642f324a016e1153f20970d2656c0ee898192eb685215c326cc5eedb"
+    },
+    {
+      "name": "policy",
+      "sha256": "74d09dbf0b2a2c3855242e397dbc32f3e6a997ee132d72b7723bb672c707bdc9"
+    },
+    {
+      "name": "inventory",
+      "sha256": "d4a4b6cba724391b04d88823a03ad922ea22abca739fd497140c20c70452d389"
+    },
+    {
+      "name": "importedLegacySelection",
+      "sha256": "a4ad18cf71c8628b14d55685c62302f824f1135ca5eb0d0f475eec37b0391e62"
+    },
+    {
+      "name": "bindings",
+      "sha256": "bebc681e9baae40e28bc55d9d0ede38c78ebc9ce4bf00bef8bad841784f25295"
+    },
+    {
+      "name": "origin",
+      "sha256": "51724d99fdee8766dcfa66dfdf103a6c2c941e69bec1bcd89194419b43750b1b"
+    },
+    {
+      "name": "objects",
+      "sha256": "1bf1d574d90904f67a65eaff41ab36f003cd329d212b33a3ac4356566952cea9"
+    },
+    {
+      "name": "nativeSecurity",
+      "sha256": "402b461edf4ffb6c92c4535f27414384aedfcd6a684fbc526f1f0519db585d67"
+    },
+    {
+      "name": "compatibility",
+      "sha256": "964b9de01f9a5ae4ce6dc0261320a3370e6cebd073fe1a75e827a04588098dc3"
+    },
+    {
+      "name": "evaluate",
+      "sha256": "aebc4b2632a941b4552c22ba43c640b73df957b55e24eee4acb047bf342a6899"
+    },
+    {
+      "name": "pMetadataOmitted",
+      "sha256": "527a555f0f6a2b11eabcd59bd28a7a9b1cdaaad9599d0c3118f52a3977d9752b"
+    }
+  ],
+  "currentSigningConfigSHA256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+  "sourceChangesRootAdopted": true,
+  "rootCompatibilityAdoptionPending": true,
+  "newJobs": 0,
+  "newScans": 0,
+  "newApiReads": 0,
+  "full38Admission": false
+}

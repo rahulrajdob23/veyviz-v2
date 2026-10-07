@@ -1,0 +1,17 @@
+{
+  "kind": "bounded-secret-scanned-preservation-push",
+  "branch": "codex/acceptance-evidence-checkpoint-20261005",
+  "previousRemote": "cbf3358a82fe7aed217b35ffbd1062083fce0142",
+  "commits": ["81e2559efe260f48b4d7cc48551b62ee0f2bfe3e", "a44c868ff64a2b37ebf20825741bdcc0d1e08c14"],
+  "nativePushExit": 0,
+  "pushed": true,
+  "chunkFileCounts": [911, 810],
+  "chunkScannedBytes": [77779873, 72651254],
+  "newSecretFindings": 0,
+  "maximumChunkBytesUnchanged": 134217728,
+  "sixHistoricalPrivatePathsExcluded": true,
+  "primaryIndexUnchanged": true,
+  "releaseBranchUnchanged": "c7e7c7a235681b5e8f3da07a730035cf073a77ed",
+  "acceptanceCountUnchanged": 111,
+  "noStagingDeploymentOrExternalSend": true
+}

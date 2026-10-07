@@ -1,0 +1,27 @@
+{
+  "kind": "C03-C05-independent-cold",
+  "chain": "C05",
+  "completed": true,
+  "authFlows": 0,
+  "ownerWrites": 0,
+  "familyAccepted": false,
+  "keycloakRecoveryAdmission": {
+    "qualified": true,
+    "replacementProvisioning": true,
+    "preserved": false,
+    "existingContainerId": "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e",
+    "container": "workflow-w06-keycloak-recovery-20261007",
+    "stopped": true,
+    "image": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+    "mountsSHA256": "1b52978514e1fe76d859445b098a4d2c80e63bd4594f504a2b590ef32d587d63",
+    "configEnvSHA256": "c9fe32d9b3aba753ad28ab31aed3e4ab3937830fef4cc90f4387acc10daecfb6",
+    "recoveryReceipt": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-keycloak-same-id-recovery-20261007.ROOT-qualified.json",
+      "sha256": "4bb3fc7a954793b1d57b201838006c3bd44114d61999bff82b4c2421448dbb5c"
+    },
+    "oldPhysicalStoreRestored": false,
+    "oldSigningKeysOrSessionsRestored": false,
+    "authFlows": 0,
+    "owners": 0
+  }
+}

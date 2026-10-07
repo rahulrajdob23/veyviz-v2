@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "kind": "four-key-IAM-runtime-overlay-DRAFT",
+  "rootReviewed": false,
+  "runtimeAuthorized": false,
+  "executorCommit": "70d5675f630d469864e5c4d6fda52b9bd7b2423e",
+  "defaultExecutorConfig": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-executor70-config01.json",
+    "sha256": "918ac9bd4229130aeded8a38d7e44bda56cc48b3ed063850d9246d68fc86161f"
+  },
+  "defaultExecutorConfigDigest": "sha256:2b72ad27ddba90adc231ac64658bce247ea1279bf8faee8ae09bca3bb459f20a",
+  "runtimeExecutorConfig": null,
+  "originalValues": [
+    {
+      "before": {
+        "path": "C:/secure/acceptance-runtime-c7e7c7a-20261007-final05/runtime-current-values-candidate.yaml",
+        "sha256": "ba1f8b79083c287218dfe2fbc8f9258a75b66d9fd02632d34c93b700c38c84f3"
+      },
+      "after": {
+        "path": "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/runtime-current-values-candidate-IAM-DRAFT01.yaml",
+        "sha256": "1958afba22e878baebe4844457f2aa74ee782dd3697d36ee29c66210dadfffd9"
+      },
+      "changedFields": [
+        "images.iam-service.digest",
+        "images.iam-service.originBuildId",
+        "images.iam-service.sourceRevision"
+      ],
+      "allOtherFieldsSemanticEqual": true
+    },
+    {
+      "before": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-final-runtime-image-values-DRAFT01.yaml",
+        "sha256": "9ea8196bfb0c25c34535996e714452281225a2453b42ecc40a6643b1eb47efd9"
+      },
+      "after": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-image-values-DRAFT01.yaml",
+        "sha256": "0a1049e23575c848c7c8b5dc900f3e13adbcaebac9f445f2ce08b6b0038bed02"
+      },
+      "changedFields": [
+        "images.iam-service.digest",
+        "images.iam-service.originBuildId",
+        "images.iam-service.sourceRevision"
+      ],
+      "allOtherFieldsSemanticEqual": true
+    }
+  ],
+  "runtimeFirstParty": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-first-party-DRAFT01.json",
+    "sha256": "946fccf28e9106df2027400b1d7da2a2dc0946b931937ae5e5b7352750074651"
+  },
+  "render": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-native-render-DRAFT01.json",
+    "sha256": "a894aebc7800a2813e8ee0744a6ed90944c923693ded7359fe73c70b82918beb"
+  },
+  "renderExecuted": false,
+  "original38AndCurrent37Preserved": true,
+  "allOtherRuntimeFieldsSemanticEqual": true,
+  "tailRenderArgumentsUnchanged": true,
+  "destructiveHookChanges": 0,
+  "externalCreationReceiptCollector": {
+    "source": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/capture-native-iam-creation-receipts-20261007.cjs",
+      "sha256": "04b50814dc9e70140691c0fb5feb272a938e775554627299851d38c706ffdbf0"
+    },
+    "launchRequiredBeforeHelm": true,
+    "jobName": "tenant-client-reconcile",
+    "targetIAMImage": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:cb84767e400f4b40093d7ad4809becf0c91899e3c7ef71a606f809f44833ed30",
+    "rootPlanStillRequired": true,
+    "requiredGuards": [
+      "newJobUID",
+      "newPodUID",
+      "job-owner-UID",
+      "pod-runtime-imageID-digest",
+      "restartCount0",
+      "raw-safe-creation-lines-external-fsync",
+      "post-stream-same-identity"
+    ],
+    "nativeConsumerExecuted": false
+  },
+  "partialRecoveryStillConditionalOnActualCreationReceipt": true,
+  "compiledProducerQualified": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-870-real-keycloak-launch02.json",
+    "sha256": "e91842854c9622d18c53502b779efe83a5c94aa58bcc2264ef9b0ff96e6170fd"
+  },
+  "remainingGates": [
+    "ROOT launch exact four-key canonical Admission+Proof38",
+    "ROOT adopt native server render and whole-resource IAM-only field comparison",
+    "ROOT seal external collector plan and conditional partial recovery custody",
+    "pure Runtime config derive after exact custody/value pins",
+    "mandatory canonical Runtime read-only38 guard and atomicwait rollout by ROOT"
+  ],
+  "newCloudJobs": 0,
+  "newScans": 0,
+  "liveWrites": 0,
+  "correctsPriorDraftJobNameOnly": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-overlay-DRAFT01.json",
+    "sha256": "0bb37ee948eb017ef0da53d066c7e23895709324dca7cad7a953e2b24b9e3d97"
+  }
+}

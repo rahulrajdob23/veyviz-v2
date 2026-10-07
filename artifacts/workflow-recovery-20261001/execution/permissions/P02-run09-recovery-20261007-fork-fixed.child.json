@@ -1,0 +1,25 @@
+{
+  "kind": "P02-actual-cold-fork-reconstructed-Keycloak-binding-before-effects",
+  "sourceOnly": true,
+  "pid": 28772,
+  "caller": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-recovery-20261007-caller.cjs",
+  "callerSHA256": "fcf7dbdcc340bac0a0c548c4b7c1c3abf7e108c714f9dce3b6f9bf3fecb755c0",
+  "argv": [
+    "--cold-ipc"
+  ],
+  "execArgv": [
+    "--max-old-space-size=128"
+  ],
+  "selectedNativeRecoveryBindingBeforeMongo": true,
+  "selectedModuleFilename": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-run09-recovery-20261007-keycloak.cjs",
+  "bindingPath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-recovery-20261007-keycloak.cjs",
+  "bindingSHA256": "06515f2a0f7afd84cfb4ca2b46f5aa04aeae670bc155c1104ed121ca5fe8da78",
+  "actualColdAdmissionReached": true,
+  "noOwnerOrAuthResponseSubstitution": true,
+  "mongoImported": false,
+  "mongoConstructors": 0,
+  "ownerStarts": 0,
+  "authCalls": 0,
+  "networkRequests": 0,
+  "dataWrites": 0
+}

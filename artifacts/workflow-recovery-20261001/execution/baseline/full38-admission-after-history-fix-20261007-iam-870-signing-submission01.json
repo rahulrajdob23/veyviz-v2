@@ -1,0 +1,51 @@
+{
+  "kind": "one-genuine-native-initial-iam-signer-submitted",
+  "id": "f88d7e2c-b04b-4387-875d-6d43059ee3e6",
+  "capturedStatus": "QUEUED",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:cb84767e400f4b40093d7ad4809becf0c91899e3c7ef71a606f809f44833ed30",
+  "sourceCommit": "870cd5bf5a05a77c23a130f42edde2c62bcd5f67",
+  "originBuildId": "00b0e5b9-e9fe-4388-b3f8-ee2a227b4dec",
+  "releaseConfigDigest": "sha256:dfef36d77e7dd80d13dd544b0d620901db824dfeca92b9c60c18c077ad364e9e",
+  "evidencePrefix": "release-evidence/acceptance-iam-receipt-870cd5bf5-20261007-build01/continuations/iam-receipt-initial-sign01/iam-service",
+  "nativeSteps": 14,
+  "submissionBudget": 1,
+  "paidSubmissionCount": 1,
+  "retries": 0,
+  "proofEligible": false,
+  "terminalSecurityAndGen3Pending": true,
+  "actualProducerNative26Pending": true,
+  "custody": [
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-iam-receipt-870cd5bf5-20261007-build01\\image-signing-builds\\continuations\\iam-receipt-initial-sign01\\admission.json",
+      "sha256": "a75a51ab7dfc463e967eeb32492be3e8fea00f8e2a2d0e02acd06d3218275914"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-iam-receipt-870cd5bf5-20261007-build01\\image-signing-builds\\continuations\\iam-receipt-initial-sign01\\iam-service.planned.json",
+      "sha256": "3616c09f80a1c71e9fdaaa585dfc5a1aef1f0fe154c347b3a4731bc3cfafe156"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-iam-receipt-870cd5bf5-20261007-build01\\image-signing-builds\\continuations\\iam-receipt-initial-sign01\\iam-service.submitted.json",
+      "sha256": "2988bb684c529e6116d576ba74c617b4c43156f6c5d92caecacdbd048fd3e622"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-iam-receipt-870cd5bf5-20261007-build01\\image-signing-builds\\continuations\\iam-receipt-initial-sign01\\iam-service.native-submit.json",
+      "sha256": "50dde52614b8287961f1b8e5481abb16c1cbb94d76ba5f54ae7a959dfedc4a39"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-iam-receipt-870cd5bf5-20261007-build01\\image-signing-builds\\continuations\\iam-receipt-initial-sign01\\authenticated-project.json",
+      "sha256": "2cd65c9163a463f5bc774f247ecd8275235dcf8e078056ba444dfa756d908e79"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-iam-receipt-870cd5bf5-20261007-build01\\image-signing-builds\\continuations\\iam-receipt-initial-sign01\\authenticated-kms-key.json",
+      "sha256": "01e9f2654ed33f77b7a3b386eae3caa67f3fb3365b936facf77caca3fb490807"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-iam-receipt-870cd5bf5-20261007-build01\\image-signing-builds\\continuations\\iam-receipt-initial-sign01\\authenticated-origin.json",
+      "sha256": "a97c0bdaca0ad0ac096fda9499623028e7b95ab055252947ce984fea23d4d262"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-iam-receipt-870cd5bf5-20261007-build01\\image-signing-builds\\continuations\\iam-receipt-initial-sign01\\authenticated-registry.json",
+      "sha256": "57e6aad035501150e70c6c823b43f70c9d876aadbc4565a942ad8471da79658e"
+    }
+  ]
+}

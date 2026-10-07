@@ -1,0 +1,46 @@
+{
+  "kind": "C05-image12-recovery-actual-wrapper-entry-source-control03",
+  "passed": true,
+  "sourceOnly": true,
+  "originalActualRootDescriptorRejected": true,
+  "exactOriginalRawPrefixFaultReproduced": true,
+  "correctedBusinessDescriptorGuardPassed": true,
+  "correctedRehearsalDescriptorGuardPassed": true,
+  "wrongModeNegativeRejected": true,
+  "allSelectedDescriptorAndArgvLiteralsMatched": true,
+  "nativeWindowsPrefixesDistinctAndUnused": true,
+  "canonicalW06OwnerFreeRehearsalBodyExact": true,
+  "rehearsalAfterActualSharedACKAndPinsBeforeGraph": true,
+  "actualTTYACKControlStillRequired": true,
+  "actualBoundaryPassed": false,
+  "inputs": {
+    "original": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-ROOT-ADMITTED.json",
+      "sha256": "70fbc8ee083e85d03dea91345ec9d7046cb4c14a9c43d225ec9e850932054a70"
+    },
+    "full": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-DRAFT03.json",
+      "sha256": "d4129804484b501873700a594d6806c543f92d5a32adeca68e5b5f095163f811"
+    },
+    "rehearsal": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-rehearsal-descriptor-DRAFT.json",
+      "sha256": "3ec48e3f2fe1d4dc32fe214eddeba7b4347d408442af39879a8a84e5b00d17d2"
+    },
+    "wrapper": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-wrapper03.cjs",
+      "sha256": "d354f6dfb3d5c3866ff56e40147dfc62b8d6224104f181a5151598d1be5cd143"
+    },
+    "monitor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-monitor03.ps1",
+      "sha256": "332f3417d7fe8ef986449e8fd6938c9e5c4cf9dd7bf1ca27121efd1521e26209"
+    },
+    "launcher": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-launcher03.ps1",
+      "sha256": "0f3c0b0e96234a56a604c4de784a41a0270bbe203a779447f161f6ce456e5d87"
+    }
+  },
+  "owners": 0,
+  "authFlows": 0,
+  "dockerCalls": 0,
+  "familyAccepted": false
+}

@@ -1,0 +1,101 @@
+{
+  "kind": "C05-RUN06-minimal-serialized-same-body-runtime-successor",
+  "derivatives": [
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-wrapper05.cjs",
+        "sha256": "ccf86779017d1f4c6ad5285e56daf3b40c4f65db394af0157dfd28668a5d2c17"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-wrapper06.cjs",
+        "sha256": "797e00e00280316b5a217a53722a80048946cacb35ba43be9acf183d7a3c7be8"
+      },
+      "literalChanges": [
+        {
+          "from": "image12-recovery-monitor05.ps1",
+          "to": "image12-recovery-monitor06.ps1"
+        },
+        {
+          "from": "image12-recovery-launcher05.ps1",
+          "to": "image12-recovery-launcher06.ps1"
+        },
+        {
+          "from": "image12-recovery-run05",
+          "to": "image12-recovery-run06"
+        },
+        {
+          "from": "function validateDescriptor(d,prefix,mode='business'){",
+          "to": "function validateDescriptor(d,prefix,mode='business'){assert.equal(d.run06ClosureAdmission.path,'artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run06-admission.cjs');assert.equal(sha(fs.readFileSync(path.resolve(root,d.run06ClosureAdmission.path))),d.run06ClosureAdmission.sha256);require(path.resolve(root,d.run06ClosureAdmission.path)).current(d);"
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-monitor05.ps1",
+        "sha256": "6b68e2a10bd0ec89e2201a536008d4838c51677a3c8054cdda77afcbd7ec08ff"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-monitor06.ps1",
+        "sha256": "f729529d6270d1e116d535bf9d76291bc7e574eb53ce299cbf125f602153ef68"
+      },
+      "literalChanges": [
+        {
+          "from": "image12-recovery-wrapper05.cjs",
+          "to": "image12-recovery-wrapper06.cjs"
+        },
+        {
+          "from": "image12-recovery-monitor05.ps1",
+          "to": "image12-recovery-monitor06.ps1"
+        },
+        {
+          "from": "image12-recovery-launcher05.ps1",
+          "to": "image12-recovery-launcher06.ps1"
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-launcher05.ps1",
+        "sha256": "9fd0f879871f0eeb318b12e51cb1ffd5d34416bc718c275e8c3244aaa55b4a0f"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-launcher06.ps1",
+        "sha256": "b1b833face75d2bbae954593f1b4901b751667eb6d053f19f27942a5ef6a8c81"
+      },
+      "literalChanges": [
+        {
+          "from": "image12-recovery-wrapper05.cjs",
+          "to": "image12-recovery-wrapper06.cjs"
+        },
+        {
+          "from": "image12-recovery-monitor05.ps1",
+          "to": "image12-recovery-monitor06.ps1"
+        },
+        {
+          "from": "image12-recovery-descriptor-DRAFT05.json",
+          "to": "image12-recovery-descriptor-DRAFT06.json"
+        }
+      ]
+    }
+  ],
+  "sameMain": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run05-main.cjs",
+    "sha256": "e241b6773111dbc6762dbe542c17e3045b228aff3c47ed1f27682ed0c0b16b3e"
+  },
+  "sameCold": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run05-cold.cjs",
+    "sha256": "7daf1a8728d84a20e07d157ad785d971ddd8628a452ef438d320c03636d7c479"
+  },
+  "sameSourceSuccessor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run05-source-successor.json",
+    "sha256": "a899fa1d743b1476d744639fec1ddb87b771a868b400e68b4884ab94de95a12b"
+  },
+  "latestCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run05-independent-preOwner-closure.actual.json",
+    "sha256": "f84571cb3d73525dca016809a5bd44eae3995a013ddb94de0a8e6efd55eed507"
+  },
+  "all1741RUN05SourcePinsUnchanged": true,
+  "noRehearsalOrBodyOrCalleeControlReplay": true,
+  "resourceGatesUnchanged": true,
+  "C08Attachment": false
+}

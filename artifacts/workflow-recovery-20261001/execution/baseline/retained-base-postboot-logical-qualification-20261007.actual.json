@@ -1,0 +1,59 @@
+{
+  "kind": "retained-base-postboot-native-logical-qualification",
+  "at": "2026-10-07T11:33:46.450Z",
+  "completed": true,
+  "readOnly": true,
+  "authFlows": 0,
+  "ownerWorkflows": 0,
+  "dataWrites": 0,
+  "reseeded": false,
+  "newIdentities": 0,
+  "originalContainerIdsClaimed": false,
+  "originalVolumeLinkage": "inferred from sole native startup timing, image volume type and retained filesystem metadata; old containers absent",
+  "refs": {
+    "ready": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-ready.json",
+      "sha256": "36f65a498444752ccea30f5376d7edb859de8c4d1e7ca325341ff6462de420be"
+    },
+    "state": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-audit-v2-20261007-run08-main.state.json",
+      "sha256": "5671b52cb9587021df02a3cd3194005298340ac0769d7f818fd860493c06abd7"
+    },
+    "cleanup": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-independent-rootclosure-20261007.actual.json",
+      "sha256": "1ea6b36ef2796639372f14a7cab3f317c76911a27028cef21f09db8989404102"
+    }
+  },
+  "mongo": {
+    "primary": true,
+    "replicaSet": "workflowRecoveryLocal",
+    "port": 51469,
+    "collections": 58,
+    "allCollectionsTypedBSONExact": true,
+    "cloneSHA256": "1da648c3af17145356807c03ea6ded52da8ef5c5d94d7b1f63ea9fcbf07cd75e",
+    "originalSourceRecordedNativeJSONSealExact": true,
+    "originalSourceSHA256": "fdaa6e1330ef16c4f1646bb14f26685f5b7dbc9b1898a5a5f13127a44c37697b",
+    "sourceWholeTypedBSONClaimed": false,
+    "privateDPAPIPreimageExact": true
+  },
+  "postgres": {
+    "port": 51470,
+    "originalCompleteNativeForensicsTablesExact": true,
+    "tables": 18,
+    "rawNativeRowJSONSHA256": "84f9cb0f841e27a035c910afe932831ed712e6d0ed0fe908354b4f001f2f71d9",
+    "recordedNativeInverseBeforeSHA256": "84f9cb0f841e27a035c910afe932831ed712e6d0ed0fe908354b4f001f2f71d9",
+    "wholeServerAllDatabasesClaimed": false
+  },
+  "redis": {
+    "port": 51471,
+    "all16DatabasesEmpty": true,
+    "originalRecordedAll16BaselineExact": true,
+    "db15Empty": true,
+    "originalAuthSHA256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "persistenceDisabledOriginalContract": true
+  },
+  "independentReadClientsClosed": true,
+  "readbackCompleted": true,
+  "familyAccepted": false,
+  "helperSHA256": "3d8703bcde0e61ff7e389a379c05fbdedb75c5883efd96c2388140042dfb3f72"
+}

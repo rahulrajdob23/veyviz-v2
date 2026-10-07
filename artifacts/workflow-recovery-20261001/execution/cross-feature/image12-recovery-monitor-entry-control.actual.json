@@ -1,0 +1,16 @@
+{
+    "kind":  "C05-image12-recovery-actual-PS5-monitor-entry-control",
+    "passed":  true,
+    "actualGuardLoadedFromSource":  true,
+    "originalEntryMismatchRejected":  true,
+    "correctedExactEntriesPassed":  true,
+    "wrongMainMutationRejected":  true,
+    "descriptorSHA256":  "5587c4a99f73166d89a74a37df9609b02851c2aa0ccef5cf83a341e283122055",
+    "originalMonitorSHA256":  "9894848c94759e26d53940fe3c3224112489299674468ed0b5c4c9f1ac046885",
+    "correctedMonitorSHA256":  "e64925223129f7b1634b64f660d6be2ba4ebea46abe09354f05e81b45ff942a6",
+    "nativeHost":  "5.1.26100.9444",
+    "owners":  0,
+    "authFlows":  0,
+    "runtimeLaunched":  false,
+    "qualified":  false
+}

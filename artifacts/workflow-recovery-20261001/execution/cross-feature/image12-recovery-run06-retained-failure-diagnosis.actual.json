@@ -1,0 +1,72 @@
+{
+  "kind": "C05-RUN06-bounded-retained-native-failure-diagnosis",
+  "readOnly": true,
+  "failedState": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run06.state.json",
+    "sha256": "3e3afc426a10b93fc7e06b44e804d933bfb0f456332224ae1ea243a06db28c38"
+  },
+  "failedDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-ROOT-ADMITTED06.json",
+    "sha256": "ae9b585e736b1d4fdf97bcf1eb374dd04f4c95fe4317acf12ea33cf3d04836d8"
+  },
+  "independentCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run06-rootclosure-independent.actual.json",
+    "sha256": "8b1c9f7555b2fb632d0f91069a8f4ccecb5c9a6b82e8623a0c35d074b61c73ee"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run06.monitor.json",
+    "sha256": "dd04740646869cee635787bd65541ea779ca45f931c673a30c22b5d725b16a1c"
+  },
+  "nativeHttpLog": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-http-2026-10-07T13-32-42.347Z.log",
+    "sha256": "b8abfeb0ca704c6e50acec58d2f8558652c0d3d99f51e96c33779db7f3218a92"
+  },
+  "failedPredicate": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-http.cjs",
+    "line": 36,
+    "actualStatus": 502,
+    "expectedStatus": 200,
+    "route": "/api/legal/public/current",
+    "caller": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-graph.cjs:30",
+    "nativeGatewayWarmBeforeWebSucceeded": true,
+    "nextReadyObserved": true,
+    "genuineHumanApiProof": false
+  },
+  "servedPublicLegalRoute": {
+    "path": "apps/web/.next/server/app/api/legal/public/current/route.js",
+    "sha256": "6bfe9a242c085b7308aeb255f07eae74423bb6190d5f67d78f982bb2133a1362",
+    "forwardsActualUpstreamStatus": true,
+    "own502Branch": false
+  },
+  "memory": {
+    "samples": 75,
+    "minHostMiB": 1322,
+    "peakNodeAggregateMiB": 555,
+    "peakAccountedMiB": 1003.09,
+    "minVMMiB": 2227.01953125,
+    "monitorAbort": null,
+    "nativeResourceGuardFailure": null,
+    "memoryGuardTriggered": false
+  },
+  "capturedLogFailureTokens": {
+    "ECONN": false,
+    "heapFatal": false,
+    "legalRpcFailure": false
+  },
+  "causeQualified": false,
+  "exactMissingRetainedFields": [
+    "transparentProxy.upstreamError.code",
+    "publicLegal.responseBodySHA256",
+    "publicLegal.safeProblemCode"
+  ],
+  "distinctUnresolvedOrigins": [
+    "transparent proxy failed to reach actual Web child",
+    "actual Web route forwarded upstream Gateway status502"
+  ],
+  "smallestNextSeam": "Retain safe native proxy error code and publicLegal response body SHA/problem code before the unchanged status200 predicate. No asserted cause or product fix.",
+  "newWorkflowReplays": 0,
+  "newAuthFlows": 0,
+  "newOwners": 0,
+  "allHistoricalFailuresImmutable": true,
+  "featureAccepted": false
+}

@@ -1,0 +1,49 @@
+{
+  "builder": {
+    "id": "https://cloudbuild.googleapis.com/projects/veyviz-staging/locations/asia-south1"
+  },
+  "buildType": "https://cloudbuild.googleapis.com/CloudBuild/v1",
+  "invocation": {
+    "configSource": {
+      "uri": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+      "digest": {
+        "gitCommit": "d16ff265daa5317733ec487808b2bea3f306296e"
+      },
+      "entryPoint": "cloudbuild.sign-image.yaml"
+    },
+    "parameters": {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service@sha256:72cede96621459af7e6ee2b6433ab7cc6819ececd54130410b7cc7c99912cbd8",
+      "classification": "first-party",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "mirroredSource": "NONE"
+    },
+    "environment": {
+      "project": "veyviz-staging",
+      "region": "asia-south1",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e"
+    }
+  },
+  "metadata": {
+    "buildStartedOn": "2026-10-06T16:56:55.794Z",
+    "completeness": {
+      "parameters": true,
+      "environment": true,
+      "materials": true
+    },
+    "reproducible": false
+  },
+  "materials": [
+    {
+      "uri": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+      "digest": {
+        "gitCommit": "d16ff265daa5317733ec487808b2bea3f306296e"
+      }
+    },
+    {
+      "uri": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service",
+      "digest": {
+        "sha256": "72cede96621459af7e6ee2b6433ab7cc6819ececd54130410b7cc7c99912cbd8"
+      }
+    }
+  ]
+}

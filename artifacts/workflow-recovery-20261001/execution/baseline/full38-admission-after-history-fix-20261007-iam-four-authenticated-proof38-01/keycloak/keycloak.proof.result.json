@@ -1,0 +1,49 @@
+{
+  "valid": true,
+  "proof": {
+    "key": "keycloak",
+    "buildId": "0d9c924d-60aa-48fa-8618-91e8de4d1b87",
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+    "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+    "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+    "currentPolicySHA256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+    "objects": [
+      {
+        "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/keycloak/image-sbom.cdx.json",
+        "generation": "1791304249485092",
+        "sha256": "e643711d09e4578111b0d4d1091d7b1a504303ab9e8897598e15ef56af42a360",
+        "md5": "KVAnizeXjxcNDEyRcDMW3Q=="
+      },
+      {
+        "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/keycloak/image-provenance.json",
+        "generation": "1791304257216455",
+        "sha256": "0a1867fcdc1bf497fa1eac5bd2543ee7e69900ef8eb380388fe373eef3e61ebe",
+        "md5": "3qQhWFA3LkkT8F9f68tq3Q=="
+      },
+      {
+        "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/keycloak/image-vulnerabilities.json",
+        "generation": "1791304264998337",
+        "sha256": "137600d43f59c9dbfef4c83b82c4eb5abb6ff6884121d2595324fa72b2054a50",
+        "md5": "AEfKsPxC4zUibXc85Ud8pg=="
+      }
+    ],
+    "security": {
+      "nativeBuildId": "0d9c924d-60aa-48fa-8618-91e8de4d1b87",
+      "scannerImage": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+      "scannerVersion": "0.112.0",
+      "scanTimestamp": "2026-10-06T16:29:52.281990805Z",
+      "databaseBuilt": "2026-10-06T06:32:14Z",
+      "databaseArchiveSHA256": "sha256:1535cef8f13c12f3b7cdfc652722bb59d99fab934d0ac80d810a0462466d97cb",
+      "maximumDatabaseAgeNanoseconds": 432000000000000,
+      "expiresAt": "2026-10-11T06:32:14Z",
+      "criticalActive": 0,
+      "newScanPerformed": false
+    },
+    "kmsVerification": {
+      "nativeBuildId": "0d9c924d-60aa-48fa-8618-91e8de4d1b87",
+      "atBuildTime": true,
+      "newLocalVerification": false
+    },
+    "provenanceBuildIdOmitted": true
+  }
+}

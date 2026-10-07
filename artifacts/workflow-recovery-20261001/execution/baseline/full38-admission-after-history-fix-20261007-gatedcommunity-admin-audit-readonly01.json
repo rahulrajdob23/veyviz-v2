@@ -1,0 +1,43 @@
+{
+  "kind": "gated-community-existing-admin-audit-readonly-availability",
+  "startedUtc": "2026-10-07T11:16:47.881Z",
+  "completed": true,
+  "realm": "gated-community",
+  "settingsWrites": 0,
+  "ownerWrites": 0,
+  "userOrGrantReads": 0,
+  "bodyOrCredentialsPrinted": false,
+  "reads": [
+    {
+      "scope": "audit-settings-GET",
+      "status": 200,
+      "bodySHA256": "8a11b93835dc7dab50e76c1d05fa4e67d7cb4a935aa97c8857b9d7b9e4947287"
+    },
+    {
+      "scope": "client-create-audit-route-GET",
+      "status": 200,
+      "bodySHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "signedAdmin": {
+    "extraction": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-iam-admin-extract02.json",
+      "sha256": "3071645e14a3a410df7fdb01ca1efc2da997727c2d07324e5b8276cee79f638a"
+    },
+    "sha256": "a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e"
+  },
+  "adminEventsEnabled": false,
+  "adminEventsDetailsEnabled": false,
+  "eventProviderConfigSHA256": "8a11b93835dc7dab50e76c1d05fa4e67d7cb4a935aa97c8857b9d7b9e4947287",
+  "clientCreateRouteAvailable": true,
+  "availableFilteredEventCount": 0,
+  "eventMetadata": [],
+  "creationAuditConditionallyUsable": false,
+  "credentialEnvironmentRestored": true,
+  "privateResponses": {
+    "path": "C:/secure/acceptance-runtime-c7e7c7a-20261007-beforestate01/gatedcommunity-admin-audit-readonly01.dpapi.json",
+    "sha256": "a39bcc2384a700310b6083a6cf122d72246d8c3b6c64566a22094b8450813e7d",
+    "DPAPI": true
+  },
+  "finishedUtc": "2026-10-07T11:16:59.358Z"
+}

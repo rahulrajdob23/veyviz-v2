@@ -1,0 +1,95 @@
+{
+  "kind": "image12-recovery-run01-ROOT-independent-preACK-closure",
+  "at": "2026-10-07T12:11:38.058Z",
+  "qualified": true,
+  "completed": true,
+  "physicalResourcesClosedQualified": true,
+  "ownerDataClosureQualified": true,
+  "readbackCompleted": true,
+  "independentReadClientsClosed": true,
+  "refs": {
+    "failedDescriptor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-ROOT-ADMITTED.json",
+      "sha256": "70fbc8ee083e85d03dea91345ec9d7046cb4c14a9c43d225ec9e850932054a70"
+    },
+    "qualifiedKeycloak": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-keycloak-same-id-recovery-20261007.ROOT-qualified.json",
+      "sha256": "4bb3fc7a954793b1d57b201838006c3bd44114d61999bff82b4c2421448dbb5c"
+    },
+    "retainedBase": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-base-postboot-logical-qualification-20261007.actual.json",
+      "sha256": "d995b07e9db8c4bfbffc77a4e167d8a79f26c752721948a9c4954e6db192d65d"
+    }
+  },
+  "failureRetained": "wrapper descriptor raw forward-slash prefix differs from Windows path.join; stopped before ACK/native graph import",
+  "rootReportedTerminal": {
+    "session": 25227,
+    "exitCode": 1,
+    "graphImportsBeforeACK": 0,
+    "monitorPid": 25384,
+    "parentPid": 29184,
+    "monitorCreationDate": "2026-10-07T12:05:19.6488680Z"
+  },
+  "independentProcesses": [
+    {
+      "pid": 25384,
+      "exists": false,
+      "creationDate": null
+    },
+    {
+      "pid": 29184,
+      "exists": false,
+      "creationDate": null
+    }
+  ],
+  "remainingOwnedPids": [],
+  "graphImports": 0,
+  "PIDReuseHandling": "native queried identities absent; any extant numeric PID would refuse rather than kill or assume ownership",
+  "nativeOwnerArtifactsAbsent": [
+    ".request.json",
+    ".ack.json",
+    ".state.json",
+    ".runner.stdout.log",
+    ".runner.stderr.log"
+  ],
+  "monitorFiles": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run01.monitor.stdout.log",
+      "bytes": 83,
+      "sha256": "27bb88d092dd7b5372fa5f79c460a83f388d0d076ab079cccba24f998be6488a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run01.monitor.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "sourcePinsExact": 1701,
+  "originalCheckpointsUnchanged": true,
+  "retainedKeycloak": {
+    "id": "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e",
+    "stopped": true,
+    "pid": 0,
+    "port55415Refused": true,
+    "image": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+    "imageId": "sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+    "envSHA256": "c9fe32d9b3aba753ad28ab31aed3e4ab3937830fef4cc90f4387acc10daecfb6",
+    "mountsSHA256": "1b52978514e1fe76d859445b098a4d2c80e63bd4594f504a2b590ef32d587d63"
+  },
+  "mongoPrimary": true,
+  "all58CloneCollectionsTypedExact": true,
+  "sourceNativeSealExact": true,
+  "sixOriginalIAMBindingsTypedExact": true,
+  "forensicsOriginalNativeDurableSealExact": true,
+  "all16RedisDatabasesEmpty": true,
+  "cloneSHA256": "1da648c3af17145356807c03ea6ded52da8ef5c5d94d7b1f63ea9fcbf07cd75e",
+  "originalSourceSHA256": "fdaa6e1330ef16c4f1646bb14f26685f5b7dbc9b1898a5a5f13127a44c37697b",
+  "forensicsSHA256": "84f9cb0f841e27a035c910afe932831ed712e6d0ed0fe908354b4f001f2f71d9",
+  "authFlows": 0,
+  "nativeOwnerLaunches": 0,
+  "dbWrites": 0,
+  "featureAccepted": false,
+  "wholePGServerEqualityClaimed": false,
+  "originalSourceTypedBSONClaimed": false,
+  "helperSHA256": "583b4fdaa5b2b99cbbd06f5e18f49c269ea7c1c9b9355d0611c522261bd70a12"
+}

@@ -1,0 +1,87 @@
+{
+  "kind": "C05-image12-RUN04-minimal-entry-literal-successor",
+  "derivatives": [
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-wrapper03.cjs",
+        "sha256": "d354f6dfb3d5c3866ff56e40147dfc62b8d6224104f181a5151598d1be5cd143"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-wrapper04.cjs",
+        "sha256": "81f7dbb2431912da755f5bd85f383bc943daf9376d3a086fda379a2d949cb5c5"
+      },
+      "literalChanges": [
+        {
+          "from": "image12-recovery-launcher03.ps1",
+          "to": "image12-recovery-launcher04.ps1"
+        },
+        {
+          "from": "image12-recovery-monitor03.ps1",
+          "to": "image12-recovery-monitor04.ps1"
+        },
+        {
+          "from": "image12-recovery-run03",
+          "to": "image12-recovery-run04"
+        },
+        {
+          "from": "assert.equal(d.runtimeMode,mode);",
+          "to": "assert.equal(d.runtimeMode,mode);assert.equal(d.run04ClosureAdmission.path,'artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run04-admission.cjs');assert.equal(sha(fs.readFileSync(path.resolve(root,d.run04ClosureAdmission.path))),d.run04ClosureAdmission.sha256);require(path.resolve(root,d.run04ClosureAdmission.path)).current(d);"
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-monitor03.ps1",
+        "sha256": "332f3417d7fe8ef986449e8fd6938c9e5c4cf9dd7bf1ca27121efd1521e26209"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-monitor04.ps1",
+        "sha256": "1aab54684603c3dc4f0d5f01d7fc85f21fb79f16cde3665cf733fb61ca2be57b"
+      },
+      "literalChanges": [
+        {
+          "from": "image12-recovery-wrapper03.cjs",
+          "to": "image12-recovery-wrapper04.cjs"
+        },
+        {
+          "from": "image12-recovery-monitor03.ps1",
+          "to": "image12-recovery-monitor04.ps1"
+        },
+        {
+          "from": "image12-recovery-launcher03.ps1",
+          "to": "image12-recovery-launcher04.ps1"
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-launcher03.ps1",
+        "sha256": "0f3c0b0e96234a56a604c4de784a41a0270bbe203a779447f161f6ce456e5d87"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-launcher04.ps1",
+        "sha256": "5b52dcad1942810687c7be2bbcafcd26d790b1401ee1f051b78f9d317592d013"
+      },
+      "literalChanges": [
+        {
+          "from": "image12-recovery-wrapper03.cjs",
+          "to": "image12-recovery-wrapper04.cjs"
+        },
+        {
+          "from": "image12-recovery-monitor03.ps1",
+          "to": "image12-recovery-monitor04.ps1"
+        },
+        {
+          "from": "image12-recovery-descriptor-DRAFT03.json",
+          "to": "image12-recovery-descriptor-DRAFT04.json"
+        }
+      ]
+    }
+  ],
+  "predecessorPins": 1713,
+  "allPredecessorPinsRetained": true,
+  "mainColdReplays": 0,
+  "rehearsalReplays": 0,
+  "guardFloorsUnchanged": true,
+  "producerTerminalAdmissionPending": true
+}

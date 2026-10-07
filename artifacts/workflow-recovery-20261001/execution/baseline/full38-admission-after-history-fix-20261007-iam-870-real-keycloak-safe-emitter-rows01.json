@@ -1,0 +1,150 @@
+{
+  "kind": "genuine-signed-IAM-emitter-observed-row-wire-form-derivative",
+  "passed": true,
+  "launch": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-real-keycloak-launch02.json",
+    "sha256": "e91842854c9622d18c53502b779efe83a5c94aa58bcc2264ef9b0ff96e6170fd"
+  },
+  "nativeProducer": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-real-keycloak-producer-e6921f2d-a5b3-4aeb-82d8-0262e4518c89.json",
+    "sha256": "cc5ff7780f1386c3860a1a42c68e4afd9f622346cab7c7018a217421fc4aca5f"
+  },
+  "collectorParser": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\capture-native-iam-creation-receipts-20261007.cjs",
+    "sha256": "04b50814dc9e70140691c0fb5feb272a938e775554627299851d38c706ffdbf0"
+  },
+  "collectorParserBodySHA256": "dc27c8da108a41dd8f5bd9238081291b5f7b2e428ca3747d7e623c7cd8933d49",
+  "signedHookModuleSHA256": "cd8e2f7e60a68cfe8327ef9e47111dbf3895cb7d5461c938fafcffcced3788ef",
+  "sourceEmissionIsJsonStringify": true,
+  "rowsObservedDuringNativeOwnerExecution": true,
+  "originalCallbackRawStringsSeparatelyPersisted": false,
+  "wireFormDerivedByNativeJsonStringifyReplay": true,
+  "rawCaptureClaim": false,
+  "rows": [
+    {
+      "phase": "native201-five",
+      "row": {
+        "event": "tenant_client_created",
+        "tenantId": "native-receipt-e6921f2d",
+        "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+        "realm": "native-receipt-e6921f2d",
+        "clientId": "hub-api",
+        "clientUuid": "b1c79ac0-97c0-4415-8f8f-2e987b1ace8f",
+        "invocationId": "2330a853-d555-41e0-bbaf-0fb7fcd0fb24"
+      },
+      "signedNativeJsonStringifyWireForm": "{\"event\":\"tenant_client_created\",\"tenantId\":\"native-receipt-e6921f2d\",\"actorId\":\"b0febaf3-5ea8-4002-99c8-906052e05617\",\"realm\":\"native-receipt-e6921f2d\",\"clientId\":\"hub-api\",\"clientUuid\":\"b1c79ac0-97c0-4415-8f8f-2e987b1ace8f\",\"invocationId\":\"2330a853-d555-41e0-bbaf-0fb7fcd0fb24\"}",
+      "utf8Bytes": 280,
+      "wireFormSHA256": "6134a28e0c98c1da132b6d46f11c7930595001883320232ad22eddf24b1eb67e"
+    },
+    {
+      "phase": "native201-five",
+      "row": {
+        "event": "tenant_client_created",
+        "tenantId": "native-receipt-e6921f2d",
+        "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+        "realm": "native-receipt-e6921f2d",
+        "clientId": "hub-web",
+        "clientUuid": "89169f97-eb25-4de6-a91d-a835c7656a54",
+        "invocationId": "2330a853-d555-41e0-bbaf-0fb7fcd0fb24"
+      },
+      "signedNativeJsonStringifyWireForm": "{\"event\":\"tenant_client_created\",\"tenantId\":\"native-receipt-e6921f2d\",\"actorId\":\"b0febaf3-5ea8-4002-99c8-906052e05617\",\"realm\":\"native-receipt-e6921f2d\",\"clientId\":\"hub-web\",\"clientUuid\":\"89169f97-eb25-4de6-a91d-a835c7656a54\",\"invocationId\":\"2330a853-d555-41e0-bbaf-0fb7fcd0fb24\"}",
+      "utf8Bytes": 280,
+      "wireFormSHA256": "6e00085ba24778ff36b00856edfb0b42a3548faadfc5b0f1c65b8f71979c8e62"
+    },
+    {
+      "phase": "native201-five",
+      "row": {
+        "event": "tenant_client_created",
+        "tenantId": "native-receipt-e6921f2d",
+        "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+        "realm": "native-receipt-e6921f2d",
+        "clientId": "hub-mobile",
+        "clientUuid": "aad1b83d-38ff-46e3-a761-f8c43c53fce9",
+        "invocationId": "2330a853-d555-41e0-bbaf-0fb7fcd0fb24"
+      },
+      "signedNativeJsonStringifyWireForm": "{\"event\":\"tenant_client_created\",\"tenantId\":\"native-receipt-e6921f2d\",\"actorId\":\"b0febaf3-5ea8-4002-99c8-906052e05617\",\"realm\":\"native-receipt-e6921f2d\",\"clientId\":\"hub-mobile\",\"clientUuid\":\"aad1b83d-38ff-46e3-a761-f8c43c53fce9\",\"invocationId\":\"2330a853-d555-41e0-bbaf-0fb7fcd0fb24\"}",
+      "utf8Bytes": 283,
+      "wireFormSHA256": "f0bef5d026687bb2ee10f89651a4866d786bb1ff569d57d945980935a9c38a96"
+    },
+    {
+      "phase": "native201-five",
+      "row": {
+        "event": "tenant_client_created",
+        "tenantId": "native-receipt-e6921f2d",
+        "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+        "realm": "native-receipt-e6921f2d",
+        "clientId": "hub-bridge",
+        "clientUuid": "64254eb6-3ade-4e26-adec-502f95fa5ebc",
+        "invocationId": "2330a853-d555-41e0-bbaf-0fb7fcd0fb24"
+      },
+      "signedNativeJsonStringifyWireForm": "{\"event\":\"tenant_client_created\",\"tenantId\":\"native-receipt-e6921f2d\",\"actorId\":\"b0febaf3-5ea8-4002-99c8-906052e05617\",\"realm\":\"native-receipt-e6921f2d\",\"clientId\":\"hub-bridge\",\"clientUuid\":\"64254eb6-3ade-4e26-adec-502f95fa5ebc\",\"invocationId\":\"2330a853-d555-41e0-bbaf-0fb7fcd0fb24\"}",
+      "utf8Bytes": 283,
+      "wireFormSHA256": "21f350319d4d16f0658b0bb47af800195a57a9bfcb247e74061ccb154d6f7105"
+    },
+    {
+      "phase": "native201-five",
+      "row": {
+        "event": "tenant_client_created",
+        "tenantId": "native-receipt-e6921f2d",
+        "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+        "realm": "native-receipt-e6921f2d",
+        "clientId": "hub-mobile-native-direct",
+        "clientUuid": "5f443f2c-16a6-4e9b-b960-60fd426f2082",
+        "invocationId": "2330a853-d555-41e0-bbaf-0fb7fcd0fb24"
+      },
+      "signedNativeJsonStringifyWireForm": "{\"event\":\"tenant_client_created\",\"tenantId\":\"native-receipt-e6921f2d\",\"actorId\":\"b0febaf3-5ea8-4002-99c8-906052e05617\",\"realm\":\"native-receipt-e6921f2d\",\"clientId\":\"hub-mobile-native-direct\",\"clientUuid\":\"5f443f2c-16a6-4e9b-b960-60fd426f2082\",\"invocationId\":\"2330a853-d555-41e0-bbaf-0fb7fcd0fb24\"}",
+      "utf8Bytes": 297,
+      "wireFormSHA256": "e9e677510caf6a889e055632c9fae96db0627b75939f0afe6a1b9f0e9cec63e4"
+    },
+    {
+      "phase": "native409-partial-three",
+      "row": {
+        "event": "tenant_client_created",
+        "tenantId": "native-receipt-e6921f2d",
+        "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+        "realm": "native-receipt-e6921f2d",
+        "clientId": "hub-api",
+        "clientUuid": "6b3a907f-483c-47df-92c9-93ec39f964bd",
+        "invocationId": "86ebcb4d-433d-4436-9885-40c6a30c3125"
+      },
+      "signedNativeJsonStringifyWireForm": "{\"event\":\"tenant_client_created\",\"tenantId\":\"native-receipt-e6921f2d\",\"actorId\":\"b0febaf3-5ea8-4002-99c8-906052e05617\",\"realm\":\"native-receipt-e6921f2d\",\"clientId\":\"hub-api\",\"clientUuid\":\"6b3a907f-483c-47df-92c9-93ec39f964bd\",\"invocationId\":\"86ebcb4d-433d-4436-9885-40c6a30c3125\"}",
+      "utf8Bytes": 280,
+      "wireFormSHA256": "b905d19827e5a5e4d983c7b979c346496cb7845ee6a4fe6957e28959de7e9237"
+    },
+    {
+      "phase": "native409-partial-three",
+      "row": {
+        "event": "tenant_client_created",
+        "tenantId": "native-receipt-e6921f2d",
+        "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+        "realm": "native-receipt-e6921f2d",
+        "clientId": "hub-web",
+        "clientUuid": "6f80d141-a509-4845-9d10-625ac343e56f",
+        "invocationId": "86ebcb4d-433d-4436-9885-40c6a30c3125"
+      },
+      "signedNativeJsonStringifyWireForm": "{\"event\":\"tenant_client_created\",\"tenantId\":\"native-receipt-e6921f2d\",\"actorId\":\"b0febaf3-5ea8-4002-99c8-906052e05617\",\"realm\":\"native-receipt-e6921f2d\",\"clientId\":\"hub-web\",\"clientUuid\":\"6f80d141-a509-4845-9d10-625ac343e56f\",\"invocationId\":\"86ebcb4d-433d-4436-9885-40c6a30c3125\"}",
+      "utf8Bytes": 280,
+      "wireFormSHA256": "b1a307f52a84725ae4591cd9a6c74b0539d73673adf45c411afe99398501e2c3"
+    },
+    {
+      "phase": "native409-partial-three",
+      "row": {
+        "event": "tenant_client_created",
+        "tenantId": "native-receipt-e6921f2d",
+        "actorId": "b0febaf3-5ea8-4002-99c8-906052e05617",
+        "realm": "native-receipt-e6921f2d",
+        "clientId": "hub-mobile",
+        "clientUuid": "59a074fd-16ea-4c89-95dc-f0105ac53164",
+        "invocationId": "86ebcb4d-433d-4436-9885-40c6a30c3125"
+      },
+      "signedNativeJsonStringifyWireForm": "{\"event\":\"tenant_client_created\",\"tenantId\":\"native-receipt-e6921f2d\",\"actorId\":\"b0febaf3-5ea8-4002-99c8-906052e05617\",\"realm\":\"native-receipt-e6921f2d\",\"clientId\":\"hub-mobile\",\"clientUuid\":\"59a074fd-16ea-4c89-95dc-f0105ac53164\",\"invocationId\":\"86ebcb4d-433d-4436-9885-40c6a30c3125\"}",
+      "utf8Bytes": 283,
+      "wireFormSHA256": "4113f35493639d6da5d8b7fd1466191fc7291d1c092271ebdae5f639a0206c95"
+    }
+  ],
+  "existingCollectorParserAcceptedAllEight": true,
+  "nativeHelmJobConsumerExecuted": false,
+  "newOwnerCalls": 0,
+  "newApiReads": 0,
+  "newJobs": 0
+}

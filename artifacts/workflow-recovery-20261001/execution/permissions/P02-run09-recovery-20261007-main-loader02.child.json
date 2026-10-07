@@ -1,0 +1,17 @@
+{
+  "kind": "fresh-native-P02-main-entry-recovery-selection",
+  "sourceOnly": true,
+  "actualEntry": true,
+  "physicalGraphAliasSelected": true,
+  "selectedGraph": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-recovery-20261007-graph.cjs",
+    "sha256": "c809381bd0e57ba5c788b7823c4c75f7e803b127b313bcab1f839618a1174ac9"
+  },
+  "selectedCaller": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-recovery-20261007-caller.cjs",
+    "sha256": "fcf7dbdcc340bac0a0c548c4b7c1c3abf7e108c714f9dce3b6f9bf3fecb755c0"
+  },
+  "noOwnerOrAuthResponseSubstitution": true,
+  "ownersStarted": 0,
+  "authFlows": 0
+}

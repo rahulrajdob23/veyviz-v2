@@ -1,0 +1,25 @@
+{
+  "kind": "C05-RUN05-full-selected-main-cold-source-admission",
+  "passed": true,
+  "sourceOnly": true,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-FINAL-DRAFT05.json",
+    "sha256": "f885c467e7c0ec203c8bdc05c0bfe4b1749067a0c1f8c8188f84418d400c96ee"
+  },
+  "sourcePins": 1741,
+  "oldRUN04Pins": 1721,
+  "unchangedOldPins": 1720,
+  "oneExistingChildPinChanged": true,
+  "oldChildPreimageRetained": true,
+  "selectedFullCalleeChainPassed": true,
+  "selectedMainColdBodyUnchanged": true,
+  "actualColdForkInheritsSelectedEnvironment": true,
+  "latestRUN04PreACKCleanupQualified": true,
+  "latestProducerClosureQualified": true,
+  "literalDerivativeReversal": true,
+  "noRehearsalOrBodyReplay": true,
+  "owners": 0,
+  "authFlows": 0,
+  "databaseClients": 0,
+  "familyAccepted": false
+}

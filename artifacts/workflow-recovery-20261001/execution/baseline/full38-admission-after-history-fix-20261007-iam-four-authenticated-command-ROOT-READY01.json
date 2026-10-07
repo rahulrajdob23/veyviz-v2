@@ -1,0 +1,100 @@
+{
+  "kind": "ROOT-ready-one-four-key-current-authenticated-admission-and-selected-proof38",
+  "executorCommit": "70d5675f630d469864e5c4d6fda52b9bd7b2423e",
+  "packet": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-continuation-ROOT-READY01.json",
+    "sha256": "6180d33bfe4daffdb32be2741a89790a77389bebb66a7ac57772971aad719f70"
+  },
+  "compatibility": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-compatibility-ROOT-READY01.json",
+    "sha256": "eb95ccb3970782edcf527dce806e0bfe6eed2e834b669a63267a3b46e9aff4d5"
+  },
+  "executorConfigSnapshot": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-executor70-config01.json",
+    "sha256": "918ac9bd4229130aeded8a38d7e44bda56cc48b3ed063850d9246d68fc86161f"
+  },
+  "sourcePins": {
+    "executor": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "281c4b0a3d76a93208bb915b06da5efbe5837b5f8a3203cb5f67208963871f94"
+    },
+    "wrapper": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+      "sha256": "eabaec7c0a4378791acd6efc331328635b7b8d4d5aa0a4c06014e3d03ca42126"
+    },
+    "core": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.cjs",
+      "sha256": "8d9415db13a4bd2fd4d7556814f69d74d28cb48c24d4e0f0a9134bca639b30f6"
+    }
+  },
+  "selectedPlan": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-selected38-plan-ROOT-READY01.json",
+    "sha256": "6e4071cf9e7ad0db7c420ebf6a7540be0bf0977e0e34f31172d8905c8896f6f3"
+  },
+  "acceptedSigningConfigDigests": [
+    "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+    "sha256:927843febed208e40982c48b4a7aec74f8f9108132d7d3dfd74317c881949296",
+    "sha256:67fd124f9b7fb1f22d0942c2e52b19384fe3789330227e6be385e479cb245182",
+    "sha256:1bd804c82a5281e152e945defbe58832533f4caeb4d8e251538b9d057080ef3a",
+    "sha256:162050bb8f91a769f1d72a37cec0ed73229be1ae39f83238b9d5e2b015ba9c07",
+    "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+    "sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39",
+    "sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e",
+    "sha256:1c54b550f56996800a28b7b29ac81ddf283134ed2bf7489f8011eb1745b171a1",
+    "sha256:dfef36d77e7dd80d13dd544b0d620901db824dfeca92b9c60c18c077ad364e9e"
+  ],
+  "executorDigestIsNotAdditionalSignerAdmission": true,
+  "rootFinalAdoptionPending": false,
+  "command": {
+    "filePath": "C:/Users/rahul/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe",
+    "arguments": [
+      "-NoProfile",
+      "-File",
+      "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-authenticated-readonly01.ps1",
+      "-ReadyCommandPath",
+      "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-authenticated-command-ROOT-READY01.json"
+    ],
+    "reviewedReadySHA256MustBeBoundAtInvocation": true
+  },
+  "admissionDirectory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-authenticated-admission01",
+  "proofRootDirectory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-authenticated-proof38-01",
+  "submissionBudget": 0,
+  "newJobs": 0,
+  "newScans": 0,
+  "retries": [],
+  "formalGateExecuted": false,
+  "sourceCommit": "70d5675f630d469864e5c4d6fda52b9bd7b2423e",
+  "executorConfigDigest": "sha256:2b72ad27ddba90adc231ac64658bce247ea1279bf8faee8ae09bca3bb459f20a",
+  "acceptedSignerConfigCount": 10,
+  "readOnly": true,
+  "rootAuthorized": true,
+  "rootReviewed": true,
+  "rootExactPacketAdoptionPending": false,
+  "manifest": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-candidate-manifest-ROOT-READY01.json",
+    "sha256": "2cfceb7b2ad89f303ca3a0c3fb37e78deef4e7b62d7131a96c8e658a86076843"
+  },
+  "runner": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-authenticated-readonly01.ps1",
+    "sha256": "b0eb713f38af542a7d0405936d2d877f1864fd379e6ba733bf8965aaf42d8f64"
+  },
+  "futureRootDerivativeOnly": false,
+  "reportsSecurityDisclosure": {
+    "activeCritical": 0,
+    "ignoredCritical": 65,
+    "predecessorIgnoredCritical": 64,
+    "allIgnoredFixState": "unknown",
+    "canonicalOnlyFixedUnchanged": true,
+    "allCriticalZeroClaimed": false
+  },
+  "actualCompiledIamProducerQualified": true,
+  "runtimeAuthorized": false,
+  "compiledIamProducer": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-real-keycloak-producer-e6921f2d-a5b3-4aeb-82d8-0262e4518c89.json",
+    "sha256": "cc5ff7780f1386c3860a1a42c68e4afd9f622346cab7c7018a217421fc4aca5f"
+  },
+  "qualifiedCompiledIamProducerAndCleanup": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-real-keycloak-launch02.json",
+    "sha256": "e91842854c9622d18c53502b779efe83a5c94aa58bcc2264ef9b0ff96e6170fd"
+  }
+}

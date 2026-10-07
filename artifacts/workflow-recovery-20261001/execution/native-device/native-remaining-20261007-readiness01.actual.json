@@ -1,0 +1,146 @@
+﻿{
+    "schema":  "native.remaining.runtime-readiness.v1",
+    "capturedAt":  "2026-10-07T12:30:10.4163170Z",
+    "acceptanceFamilyAwarded":  false,
+    "device":  {
+                   "serial":  "RZ8RB02EZ6B",
+                   "model":  "SM-E225F",
+                   "android":  "13",
+                   "package":  "ai.veyviz.mobile.v1",
+                   "metadata":  [
+                                    "versionCode=1 minSdk=24 targetSdk=36",
+                                    "versionName=0.1.0",
+                                    "flags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]",
+                                    "lastUpdateTime=2026-08-20 22:11:17",
+                                    "pkgFlags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]",
+                                    "firstInstallTime=2026-07-27 16:42:49"
+                                ],
+                   "pid":  "30645",
+                   "display":  "Physical size: 720x1600",
+                   "enabledAccessibilityServices":  "null"
+               },
+    "actualColdLaunch":  {
+                             "command":  "rtk proxy adb -s RZ8RB02EZ6B shell am start -W -n ai.veyviz.mobile.v1/.MainActivity",
+                             "toolChunk":  "e91f7c",
+                             "status":  "ok",
+                             "launchState":  "COLD",
+                             "activity":  "ai.veyviz.mobile.v1/.MainActivity",
+                             "totalTimeMs":  1642,
+                             "waitTimeMs":  1649,
+                             "qualification":  "Transcribed from actual command output, before these read-only captures."
+                         },
+    "actualRuntime":  {
+                          "visibleNativeError":  "Unable to load script.\n\nMake sure you\u0027re running Metro or that your bundle \u0027index.android.bundle\u0027 is packaged correctly for release.\n\nThe device must either be USB connected (with bundler set to \"localhost:8081\") or be on the same Wi-Fi network as your computer (with bundler set to your computer IP) to connect to Metro.\n\nIf you\u0027re using USB on a physical device, make sure you also run this command:\n  adb reverse tcp:8081 tcp:8081",
+                          "metroListeners":  [
+
+                                             ],
+                          "adbReverse":  "",
+                          "savedWorkspaceBindings":  [
+                                                         {
+                                                             "relative":  "apps/mobile/App.tsx",
+                                                             "originalSha256":  "bfd0362f7f39f938f207601b21c949120582f0f16df85a2e2b14a6c2502ee76a",
+                                                             "savedWorkspaceExists":  true,
+                                                             "savedWorkspaceSha256":  "bfd0362f7f39f938f207601b21c949120582f0f16df85a2e2b14a6c2502ee76a",
+                                                             "exactBytesMatch":  true
+                                                         },
+                                                         {
+                                                             "relative":  "apps/mobile/metro.config.js",
+                                                             "originalSha256":  "88f6be0bfd7edab131e388690c13370158467cf86717afa6e58f1191b265a5a4",
+                                                             "savedWorkspaceExists":  true,
+                                                             "savedWorkspaceSha256":  "88f6be0bfd7edab131e388690c13370158467cf86717afa6e58f1191b265a5a4",
+                                                             "exactBytesMatch":  true
+                                                         },
+                                                         {
+                                                             "relative":  "apps/mobile/src/redesign-v2/auth/AuthNavigator.tsx",
+                                                             "originalSha256":  "b206f42b927fb0526539b5e226455e94210435048da85ed6adc10423b1d7c4b7",
+                                                             "savedWorkspaceExists":  true,
+                                                             "savedWorkspaceSha256":  "b206f42b927fb0526539b5e226455e94210435048da85ed6adc10423b1d7c4b7",
+                                                             "exactBytesMatch":  true
+                                                         },
+                                                         {
+                                                             "relative":  "apps/mobile/src/redesign-v2/auth/AccountDiscoveryScreen.tsx",
+                                                             "originalSha256":  "01b75de67382cc474041d6194e63f070b4c3cae0f777ef7ab5844299ccdee72d",
+                                                             "savedWorkspaceExists":  true,
+                                                             "savedWorkspaceSha256":  "01b75de67382cc474041d6194e63f070b4c3cae0f777ef7ab5844299ccdee72d",
+                                                             "exactBytesMatch":  true
+                                                         },
+                                                         {
+                                                             "relative":  "apps/mobile/src/redesign-v2/auth/PasswordLoginScreen.tsx",
+                                                             "originalSha256":  "3e1f0502314a8ea6b7f1cd9b025d0a345b109b4024a002c809f3234db3f0bdfa",
+                                                             "savedWorkspaceExists":  true,
+                                                             "savedWorkspaceSha256":  "3e1f0502314a8ea6b7f1cd9b025d0a345b109b4024a002c809f3234db3f0bdfa",
+                                                             "exactBytesMatch":  true
+                                                         },
+                                                         {
+                                                             "relative":  "apps/mobile/src/redesign-v2/auth/useAuthController.ts",
+                                                             "originalSha256":  "4301bc9cbd179df01b24b871120ca09d5932e20fd9dd6c28a96e1e61623d7745",
+                                                             "savedWorkspaceExists":  true,
+                                                             "savedWorkspaceSha256":  "4301bc9cbd179df01b24b871120ca09d5932e20fd9dd6c28a96e1e61623d7745",
+                                                             "exactBytesMatch":  true
+                                                         },
+                                                         {
+                                                             "relative":  "apps/mobile/src/services/mobileApiClient.ts",
+                                                             "originalSha256":  "a616006cb1e782c4d444a61633ebcaf4cbc286f81d1cbc787942e163ee3aaa7f",
+                                                             "savedWorkspaceExists":  true,
+                                                             "savedWorkspaceSha256":  "a616006cb1e782c4d444a61633ebcaf4cbc286f81d1cbc787942e163ee3aaa7f",
+                                                             "exactBytesMatch":  true
+                                                         },
+                                                         {
+                                                             "relative":  "apps/mobile/src/services/mobileServerEndpoints.ts",
+                                                             "originalSha256":  "02828bb253ede0a9029c25cd92239c370a92a19b04121c730c15bd0fc4bbaf32",
+                                                             "savedWorkspaceExists":  true,
+                                                             "savedWorkspaceSha256":  "02828bb253ede0a9029c25cd92239c370a92a19b04121c730c15bd0fc4bbaf32",
+                                                             "exactBytesMatch":  true
+                                                         },
+                                                         {
+                                                             "relative":  "apps/mobile/src/native/media/nativeLiveGridPlaybackPool.ts",
+                                                             "originalSha256":  "b85d27e8a039052fab542984adcc508013064e7c45fcef1993b22ec7d328b096",
+                                                             "savedWorkspaceExists":  true,
+                                                             "savedWorkspaceSha256":  "b85d27e8a039052fab542984adcc508013064e7c45fcef1993b22ec7d328b096",
+                                                             "exactBytesMatch":  true
+                                                         },
+                                                         {
+                                                             "relative":  "libs/shared/src/media/recent-routes.ts",
+                                                             "originalSha256":  "11550b8e699fb7686ecef87605280cb85d02ce26bc347ad585819119b067e243",
+                                                             "savedWorkspaceExists":  true,
+                                                             "savedWorkspaceSha256":  "11550b8e699fb7686ecef87605280cb85d02ce26bc347ad585819119b067e243",
+                                                             "exactBytesMatch":  true
+                                                         }
+                                                     ],
+                          "qualification":  "Saved source hashes establish file custody only. No loaded current JavaScript bundle exists at this failed launch."
+                      },
+    "artifacts":  {
+                      "screenshot":  null,
+                      "ui":  "native-remaining-20261007-readiness01.ui.xml",
+                      "screenshotFailure":  {
+                                                "exitCode":  1,
+                                                "toolChunk":  "1c01f1",
+                                                "fileBytes":  0,
+                                                "qualification":  "Actual capture failed without diagnostic output. Device was Awake with MainActivity focused on independent readback; no screenshot proof is claimed.",
+                                                "command":  "rtk proxy adb -s RZ8RB02EZ6B shell screencap -p /sdcard/native-remaining-20261007-readiness01.png",
+                                                "stdoutBytes":  0,
+                                                "awakeReadbackChunk":  "56319d"
+                                            }
+                  },
+    "blockedRows":  [
+                        "V02",
+                        "V05",
+                        "V08",
+                        "P05",
+                        "P06"
+                    ],
+    "nextAction":  "After root releases the exclusive local workflow and admits fresh RAM, restart the existing saved-workspace Metro with staging config, add serial-scoped reverse8081, use observed Reload, and verify loaded Hermes/runtime binding. Wait for confirmed permanent IAM rollout before native sign-in.",
+    "preservation":  {
+                         "hostServiceLaunches":  0,
+                         "buildOrInstall":  0,
+                         "passwordSubmissions":  0,
+                         "authProviderRetries":  0,
+                         "sourceEdits":  0,
+                         "ledgerEdits":  0,
+                         "localFixtureWrites":  0,
+                         "externalMessages":  0,
+                         "chromeUsed":  false,
+                         "keyguardBypassed":  false,
+                         "nativeAcceptanceAwarded":  false
+                     }
+}

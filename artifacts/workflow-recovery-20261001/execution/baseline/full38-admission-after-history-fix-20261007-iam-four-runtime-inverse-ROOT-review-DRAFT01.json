@@ -1,0 +1,154 @@
+{
+  "actualSignedAdminModule": {
+    "receipt": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-870-producer-extract01.json",
+      "sha256": "95cf2c13d71c46b0c3156bc031ab95aaa8610d0c1c334f250ef0cda09fda5025"
+    },
+    "nativePath": "/app/dist/clients/keycloak-admin.service.js",
+    "sha256": "a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e",
+    "nativeSecurity": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-authenticated-proof38-01/iam-service/report.json",
+      "sha256": "a9fe9afcb65b9c60dda3e5b52e002bbf927d51b018621629fe131d337f3ebe88"
+    },
+    "compiledOwnerProducer": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-870-real-keycloak-producer-e6921f2d-a5b3-4aeb-82d8-0262e4518c89.json",
+      "sha256": "cc5ff7780f1386c3860a1a42c68e4afd9f622346cab7c7018a217421fc4aca5f"
+    },
+    "physicalDataQualification": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-870-real-keycloak-launch02.json",
+      "sha256": "e91842854c9622d18c53502b779efe83a5c94aa58bcc2264ef9b0ff96e6170fd"
+    }
+  },
+  "partialDryCheck": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-finite-inverse-check04.json",
+    "sha256": "fce136d4e4e2add44e8c85b3d41c2a83a8154cddf3007dad40c306ef78dc7197"
+  },
+  "beforeCapture": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-client-before04.json",
+    "sha256": "c3f71f5a1fecd093efab17c07645c122838146a56e5f1f9d190c8b2c8593a880"
+  },
+  "conditionalRecoveryIsNotDeploymentPrecondition": true,
+  "payloadContainsOnly": "Changed original mapper whole DTO bodies, proven-created UUID custody and complete endpoint fingerprints; no existing client secret values",
+  "creationCustody": {
+    "kind": "permanent-native-owner-successful-POST201-only-creation-receipt",
+    "producerSourceCommit": "870cd5bf5a05a77c23a130f42edde2c62bcd5f67",
+    "actualProducer": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-870-real-keycloak-producer-e6921f2d-a5b3-4aeb-82d8-0262e4518c89.json",
+      "sha256": "cc5ff7780f1386c3860a1a42c68e4afd9f622346cab7c7018a217421fc4aca5f"
+    },
+    "externalCollectorSource": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/capture-native-iam-creation-receipts-20261007.cjs",
+      "sha256": "04b50814dc9e70140691c0fb5feb272a938e775554627299851d38c706ffdbf0"
+    },
+    "externalCollectorPlanDraft": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-creation-collector-70d5675f-ROOT-DRAFT02.json",
+      "sha256": "b7797960d73309e0501669d6a13f4750c93ef128078c875152e737401dea4e05"
+    },
+    "rootCollectorAdoptionAndPreHelmStartStillRequired": true,
+    "conditionalPostHookBinding": "Exact raw safe creation event realm/clientId/clientUuid/invocationId/tenantId/actorId; authenticated new JobUID and owner PodUID; cb847 runtime imageID/restart0; external fsync line bytes SHA; original native-direct absence; full current owner field fingerprint. No existing-lookup or failed-create inferred receipt.",
+    "receiptMissingOrForeignDriftRefusesRecovery": true,
+    "nativeConsumerExecuted": false,
+    "temporaryPreloadOrConfigMapInstrumentation": false,
+    "adminAuditSettingsMutation": false
+  },
+  "kind": "current70-permanent-creation-receipt-conditional-finite-inverse-DRAFT",
+  "completed": true,
+  "rootReviewed": false,
+  "executionAuthorized": false,
+  "chartPath": "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/gatedcommunity-owner-inverse-helm-DRAFT04",
+  "chartDefaultEnabled": false,
+  "sourceTemplate": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/deploy/helm/veyviz-hub/templates/tenant-client-reconcile-job.yaml",
+    "sha256": "e87ad152c4a39a1b552e9890b7d1f1cbc10aa167dab3e87b2f07cfbedabfa90e"
+  },
+  "nativeRenderedJob": {
+    "sha256": "d360cfc0fb38562abfb03939229c4a619be9bbbb40ac8814f579adacce533599",
+    "path": "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/native-final70-iam-hub01.yaml"
+  },
+  "inverse": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-finite-inverse04.cjs",
+    "sha256": "d0b0d4365829aa43ed6ef4b52b2f029052864f59ff79a5582ad1d5c6cb3dbcea"
+  },
+  "runner": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-finite-inverse-helm-runner02.cjs",
+    "sha256": "01c06c2c696ab46a4d6154ec01d40f811fbd9ad7de34010c65d64f49a3fb0bd7"
+  },
+  "chartFiles": [
+    {
+      "path": "C:\\secure\\acceptance-runtime-70d5675f-20261007-iam06\\gatedcommunity-owner-inverse-helm-DRAFT04\\Chart.yaml",
+      "sha256": "b05d79baf7c9e6f5375af8ee5bea1c23edbd9d155c60f4b27299d9567ef243d6"
+    },
+    {
+      "path": "C:\\secure\\acceptance-runtime-70d5675f-20261007-iam06\\gatedcommunity-owner-inverse-helm-DRAFT04\\values.yaml",
+      "sha256": "9b3a45eb1753f4a95f275d22680155bc2277c7160c663684d9eb969aa2bf369e"
+    },
+    {
+      "path": "C:\\secure\\acceptance-runtime-70d5675f-20261007-iam06\\gatedcommunity-owner-inverse-helm-DRAFT04\\templates\\recovery.yaml",
+      "sha256": "194274aa31fd65bd307ff94d38db838baf832d0854feae73b548e604e2a50a71"
+    },
+    {
+      "path": "C:\\secure\\acceptance-runtime-70d5675f-20261007-iam06\\gatedcommunity-owner-inverse-helm-DRAFT04\\files\\inverse.cjs",
+      "sha256": "d0b0d4365829aa43ed6ef4b52b2f029052864f59ff79a5582ad1d5c6cb3dbcea"
+    },
+    {
+      "path": "C:\\secure\\acceptance-runtime-70d5675f-20261007-iam06\\gatedcommunity-owner-inverse-helm-DRAFT04\\files\\runner.cjs",
+      "sha256": "01c06c2c696ab46a4d6154ec01d40f811fbd9ad7de34010c65d64f49a3fb0bd7"
+    }
+  ],
+  "wholeNativePodContractPreservedExceptReviewedAdditions": true,
+  "proposedOwnResources": [
+    "ConfigMap/gatedcommunity-owner-inverse-c7-02-code",
+    "Secret/gatedcommunity-owner-inverse-c7-02-payload",
+    "Job/gatedcommunity-owner-inverse-c7-02"
+  ],
+  "existingIAMServiceAccountOrGrantChanges": 0,
+  "existingServingResourceChanges": 0,
+  "liveCalls": 0,
+  "mapperPUTBudget": 8,
+  "mapperPUTsOnlyIfChanged": true,
+  "newClientDELETEBudget": 1,
+  "newClientDELETEOnlyIfProvenCreatedAndPresent": true,
+  "networkRetryBudget": 0,
+  "pending": [
+    "ROOT adopt exact disabled recovery contract and external collector plan; start read-only collector before Helm",
+    "Conditional after actual hook only: qualify current partial state against original/planned8mapper DTOs plus all unrelated whole endpoint fields",
+    "If native-direct exists: bind actual successful POST201 UUID raw creation event to authenticated Job/Pod runtime identity and exact owned current native state",
+    "If recovery needed: ROOT seal secret-free finite payload and exact canonical Helm execution; no automatic replay"
+  ],
+  "commandDraft": [
+    "helm",
+    "upgrade",
+    "--install",
+    "veyviz-staging-gc-owner-inverse-70-01",
+    "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/gatedcommunity-owner-inverse-helm-DRAFT04",
+    "--namespace",
+    "veyviz-staging",
+    "--kubeconfig",
+    "ROOT_PRIVATE_KUBECONFIG_REQUIRED",
+    "--values",
+    "ROOT_PRIVATE_ACTUAL_POST_PAYLOAD_VALUES_REQUIRED",
+    "--atomic",
+    "--wait",
+    "--wait-for-jobs",
+    "--timeout",
+    "5m"
+  ],
+  "canonicalPath": "Helm only; reuse actual tenant-client-reconcile native IAM Pod/CSI/admin access. The existing controller has no inverse entrypoint: this disabled conditional recovery chart requires explicit ROOT adoption, not an existing automatic rollback claim.",
+  "atomicLimit": "Helm object rollback does not undo IAM REST writes; failed/ambiguous recovery remains stopped for exact owner-state readback, never auto-replayed.",
+  "noAuditSettingsMutation": true,
+  "clientSecretsCopied": false,
+  "futureStateNotPreDeploymentRequirement": true,
+  "priorRecoveryReview": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-gatedcommunity-inverse-ROOT-review-DRAFT03.json",
+    "sha256": "0d9ee02e5d8098b8ce66ecd3a8f42ad3b63dd674f8112368cc739a273c870a3b"
+  },
+  "chartChangesOnly": [
+    "exact qualified IAM image digest"
+  ],
+  "existingUsersAndGrantsUntouched": true,
+  "partialInverseAlgorithmUnchanged": true,
+  "unchangedPartialDryCheck": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-finite-inverse-check04.json",
+    "sha256": "fce136d4e4e2add44e8c85b3d41c2a83a8154cddf3007dad40c306ef78dc7197"
+  }
+}

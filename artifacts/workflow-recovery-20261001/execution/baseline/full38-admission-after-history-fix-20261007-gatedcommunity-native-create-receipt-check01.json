@@ -1,0 +1,18 @@
+{
+  "kind": "offline-native-POST201-Location-custody-wrapper-check",
+  "completed": true,
+  "helper": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-native-create-receipt-DRAFT01.cjs",
+    "sha256": "1d1763c9f099964c410b516610a159576b6495b146df3499a97411659a59fd61"
+  },
+  "nativeRequestArgumentsAndBodyIdentityPreserved": true,
+  "nativeResponseIdentityPreserved": true,
+  "createdUUIDOnlyFromExactPOST201Location": true,
+  "noProofOnMissingLocationOr409OrAmbiguousThrow": true,
+  "clientSecretsOrTokenPrinted": false,
+  "jobScopeRefused": true,
+  "simulationOnly": true,
+  "helperLoadedIntoLiveHook": false,
+  "ownerOrNetworkExecutions": 0,
+  "checks": 6
+}

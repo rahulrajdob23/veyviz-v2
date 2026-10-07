@@ -1,0 +1,23 @@
+{
+  "kind": "C05-image12-recovery-source-only-draft-control",
+  "passed": true,
+  "predecessorPinsExact": 1686,
+  "derivativesReverseBytesExact": 6,
+  "sourceParsersPassed": 6,
+  "failedReceiptRejectedBeforeDocker": true,
+  "runtimeLaunchReady": false,
+  "qualified": false,
+  "owners": 0,
+  "authFlows": 0,
+  "dockerCalls": 0,
+  "fullRuntimeLaunched": false,
+  "familyAccepted": false,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-prequalification-descriptor.json",
+    "sha256": "5587c4a99f73166d89a74a37df9609b02851c2aa0ccef5cf83a341e283122055"
+  },
+  "binding": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-prequalification-binding.json",
+    "sha256": "65f0475f7427afd3931f52701f127508c09edd23cec61d979ccb1ce4b98854f5"
+  }
+}

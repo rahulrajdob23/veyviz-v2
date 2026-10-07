@@ -1,0 +1,24 @@
+{
+  "kind": "P02-actual-cold-fork-reconstructed-Keycloak-binding-before-effects",
+  "sourceOnly": true,
+  "pid": 4340,
+  "caller": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-20261007-caller.cjs",
+  "callerSHA256": "8654bf303a8e33732a9eb2171a16fa6978a573b8e70e7e438d521b0a5757c08b",
+  "argv": [
+    "--cold-ipc"
+  ],
+  "execArgv": [
+    "--max-old-space-size=128"
+  ],
+  "selectedNativeRecoveryBindingBeforeMongo": false,
+  "bindingPath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-recovery-20261007-keycloak.cjs",
+  "bindingSHA256": "f085f531a1ac94b62f50b0af23c4c1dbda3c67c781a9d893f9cfb55b8558e996",
+  "actualColdAdmissionReached": true,
+  "noOwnerOrAuthResponseSubstitution": true,
+  "mongoImported": false,
+  "mongoConstructors": 0,
+  "ownerStarts": 0,
+  "authCalls": 0,
+  "networkRequests": 0,
+  "dataWrites": 0
+}

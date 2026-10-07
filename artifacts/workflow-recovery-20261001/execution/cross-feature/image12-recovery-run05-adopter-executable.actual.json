@@ -1,0 +1,35 @@
+{
+  "kind": "C05-RUN05-exact-ROOT-adopter-execution-receipt",
+  "completed": true,
+  "exitCode": 0,
+  "sourceOnly": true,
+  "rootAdmissionFlag": "approved",
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-FINAL-READY05b.json",
+    "sha256": "cd709d96bbd4890ef172f16dd2a6824e55da9fc291f8ecd28e8162bee815d2e5"
+  },
+  "adopter": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-ROOT-admit05b.cjs",
+    "sha256": "df7b0c7bd8f30100fa162b47ed24c061096bdb49808adef8fef62052dac1813f"
+  },
+  "failedOriginalAdopter": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-ROOT-admit05.cjs",
+    "sha256": "d1d6b0cb01a3ba0226a7b124a28a5b4d666e70ed96f8774b5a944d009a80bed1"
+  },
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-ROOT-ADMITTED05.json",
+    "sha256": "e79912619d791cc5bdf1a2ae03e6b36b61d6511d39dfe20465f2bfe96b3e6177"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-ROOT-ADMITTED-command05.ps1",
+    "sha256": "f1904b471b72d269491a0d503cdab2ab6fe31817f41c9af8f67b72e9bbb57770"
+  },
+  "oneExistingRequirePathCorrected": true,
+  "allOriginalSourceProofsUnchanged": true,
+  "sourcePins": 1741,
+  "runtimeLaunched": false,
+  "owners": 0,
+  "authFlows": 0,
+  "mandatoryActualRootToolTTY": true,
+  "invocationGuardRefusedIncorrectReadyHashBeforeEffects": true
+}

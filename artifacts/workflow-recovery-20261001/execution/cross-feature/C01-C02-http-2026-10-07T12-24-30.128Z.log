@@ -1,0 +1,246 @@
+[Nest] 25520  - 07/10/2026, 5:54:32 pm   ERROR [I18nService] No resolvers provided! nestjs-i18n won't work properly, please follow the quick-start guide: https://nestjs-i18n.com/quick-start
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [NestFactory] Starting Nest application... +290ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [CamerasService] cameras service forwarding enabled
+[Nest] 25520  - 07/10/2026, 5:54:33 pm    WARN [RtspAuthService] RTSP_PUBLISH_JWT_PRIVATE_KEY_PEM not set; generated ephemeral RTSP signing key
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [InstanceLoader] I18nModule dependencies initialized +17ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [InstanceLoader] ApplyingHumanNativeGatewayModule dependencies initialized +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] IamController {/api/iam}: +751ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/me, GET} route +3ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/roles, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/roles, POST} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/roles/:roleId, PUT} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/roles/seed-built-in, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/roles/:roleId, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/roles/migrate-legacy-permissions, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/permissions, GET} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/permissions, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/permissions/:permissionId, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/bindings, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/principals/users, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/principals/users/:userId/sessions, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/principals/users/:userId/session-history, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/account/sessions, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/account/session-history, GET} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/account/sessions/logout, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/principals/users/:userId/sessions/logout, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/principals/users/:userId/disable, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/principals/users/:userId, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/sessions/logout-all, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/bindings, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/bindings/:bindingId, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/revocations, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/revocations, POST} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/iam/audit, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] LegalController {/api/legal}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/legal/public/current, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/legal/current, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/legal/me, GET} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/legal/accept, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/legal/admin/acceptances, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] AlertsController {/api/alerts}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/alerts/provider-delivery-callbacks/v1, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/alerts, GET} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/alerts/taxonomy, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/alerts/notification-routing, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/alerts/notification-routing, PUT} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/alerts/stats, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/alerts/incidents/:incidentId, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/alerts/:alertId/deliveries, GET} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/alerts, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] SitesController {/api/sites}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/sites, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/sites/:id/operator-facts, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/sites/:id/operator-facts, PUT} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/sites, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/sites/:id, PUT} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/sites/:id, DELETE} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] CamerasController {/api/cameras}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/cameras, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/cameras/registry, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/cameras/:id/ai-hd-clients, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/cameras/register, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/cameras/:id, DELETE} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/cameras/:id/stream-policy/history, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/cameras/:id/stream-policy, PATCH} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] AgentsController {/api}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/agents, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/agents/:id, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/agents/register, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/health/agents, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] ZonesController {/api/zones}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/zones, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/zones, POST} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/zones/:id, PUT} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/zones/:id, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] WsTicketController {/api/ws}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/ws/ticket, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] CameraCalibrationsController {/api/topology/cameras}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/calibration, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/calibration, PUT} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/calibration/publish, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/calibration, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] CameraCalibrationFramesController {/api/topology/cameras}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/calibration-frame, GET} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/calibration-frame, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/calibration-frame/image, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] CameraCalibrationReadinessController {/api/topology}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/calibration-readiness, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/calibration-readiness, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] DrawingRevisionsController {/api/topology/cameras}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/drawing-geometry, GET} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/drawing-geometry, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/measurement-bindings, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/measurement-bindings, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/measurement-bindings/:measurementBindingId/deactivate, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/drawing-rules, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/drawing-rules/:ruleId/revisions, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/drawing-rules, POST} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/drawing-rules/:ruleId/deactivate, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/drawing-rules/:ruleId, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/measurement-config-projection, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] AiRuleCriteriaController {/api/topology/cameras}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/ai-rule-criteria, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/ai-rule-criteria/active/:calibrationVersion, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/cameras/:registryId/ai-rule-criteria, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] TopologySyncController {/api/topology}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/snapshot, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/changes, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] AiSyncController {/api/topology/ai-sync}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/ai-sync/association, GET} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/ai-sync/applied, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/ai-sync/readiness, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] AiRuleMeasurementsController {/api/topology}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/ai-rule-measurements, POST} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/topology/measurement-frames/v2, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] MediaController {/api/media}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/media/forensics/:searchId/evidence, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/media/alerts/:alertId/preview, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/media/alerts/:alertId/download, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/media/alerts/:alertId/clip, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/media/recordings/:recordingId/clip, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/media/recordings/:recordingId/thumbnail, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/media/lpr/visits/:visitId/snapshot, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/media/recordings, POST} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/media/alerts, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/media/alerts/upload-url, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/media/recordings/upload-url, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] RecordingsController {/api/recordings}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/recordings, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/recordings/:id/signed-url, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/recordings/:id, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/recordings/:id, GET} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] AnalyticsController {/api/analytics}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/operator-facts/correction, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/operator-facts/correction, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/operator-facts, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/perimeters, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/history, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/kpis, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/global-kpis, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/units/:id/history, GET} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/camera-analytics/:cameraId, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/trends, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/floor-traffic, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/infrastructure, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/queue-breaches, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/leaderboards, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/hot-cold-zones, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/conversion, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/directory, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/lnpr-events, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/lnpr-stats, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/lpr-visit-sessions, GET} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/lpr-visit-sessions/:id, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/lpr-visit-summary, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/perimeters/:id, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/analytics/reset/:cameraId, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] ForensicsController {/api/forensics}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/forensics/searches, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/forensics/searches/:id, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/forensics/searches/:id/cancel, POST} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/forensics/searches/:id/retry, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/forensics/webhook, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/forensics/callbacks/search-results, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] WatchlistController {/api/watchlist}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/watchlist, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/watchlist/alert-policy, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/watchlist/alert-policy, PUT} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/watchlist/snapshot, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/watchlist/changes, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/watchlist, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/watchlist/:id, GET} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/watchlist/:id, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/watchlist/:id, PATCH} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] LprController {/api/lpr}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/lpr/recognitions, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/lpr/lnpr-events, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/lpr/lnpr-stats, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/lpr/visit-sessions, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/lpr/visit-summary, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/lpr/visit-sessions/:id, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/lpr/vehicle-policies, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/lpr/vehicle-policies, POST} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/lpr/vehicle-policies/:id, PUT} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/lpr/vehicle-policies/:id, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/lpr/purposes, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/lpr/purposes, PUT} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/lpr/visit-sessions/rebuild, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/lpr/visit-sessions/:id/visitor-log, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/lpr/visit-sessions/:id/authority-flag, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/lpr/visit-sessions/:id/decision, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] AlertTypesController {/api/alert-types}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/alert-types, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/alert-types, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/alert-types/load-defaults, POST} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/alert-types/:id, PATCH} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/alert-types/:id, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] ReportsController {/api/reports}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/reports/history, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/reports/:reportId/artifact, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/reports/:reportId/artifact/refresh, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/reports/provider-delivery-callbacks/v1, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/reports/run, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/reports/summary, POST} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/reports/upload, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/reports/template-data, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/reports/template-data, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/reports/template-html, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/reports/template-html, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/reports/recipients, GET} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/reports/:reportId/deliveries, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/reports/:reportId/deliveries/retry, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/reports/recipients, PUT} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] LiveController {/api/live}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/cameras, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/stream-access, GET} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/ai-sessions, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/ai-sessions/:sessionId, PATCH} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/ai-sessions/:sessionId, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/connector-access, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/rtsp-access, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/rtsp-access, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/hd, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/hd-leases, POST} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/hd-leases/:leaseId, PATCH} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/hd-leases/:leaseId, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/sd-h264-leases, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/sd-h264-leases/:leaseId, PATCH} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/sd-h264-leases/:leaseId, DELETE} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/sd-demand-leases, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/sd-demand-leases/:leaseId, PATCH} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/sd-demand-leases/:leaseId, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/hd-status, GET} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/live/ptz, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RoutesResolver] PolygonsController {/api/polygons}: +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/polygons, GET} route +1ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/polygons, PUT} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/polygons, POST} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:33 pm     LOG [RouterExplorer] Mapped {/api/polygons, DELETE} route +0ms
+[Nest] 25520  - 07/10/2026, 5:54:34 pm     LOG [NestApplication] Nest application successfully started +35ms
+[Nest] 25520  - 07/10/2026, 5:54:34 pm     LOG API running at http://127.0.0.1:3001
+[Nest] 25520  - 07/10/2026, 5:54:34 pm     LOG Swagger docs disabled (API_DOCS_ENABLED=false)
+[Nest] 25520  - 07/10/2026, 5:54:34 pm     LOG [api-gateway] startup: route groups: core,alerts; instance: default
+[Nest] 25520  - 07/10/2026, 5:54:34 pm     LOG [api-gateway] listening on http://localhost:3001  |  WS alerts: /ws/alerts
+{"ts":"2026-10-07T12:24:34.982Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"a33cd569-5a5c-4b90-a451-220b7fef330a","tenantId":"applying-01e1801c","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":475.619}
+{"ts":"2026-10-07T12:24:34.983Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"a33cd569-5a5c-4b90-a451-220b7fef330a","tenantId":"applying-01e1801c","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":474.658}
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 76

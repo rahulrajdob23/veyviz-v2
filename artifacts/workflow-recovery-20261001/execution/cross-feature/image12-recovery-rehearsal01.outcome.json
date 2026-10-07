@@ -1,0 +1,12 @@
+{
+  "type": "w06_business_rehearsal_final",
+  "completed": true,
+  "nativeExit": 0,
+  "businessEffects": 0,
+  "authOwnersStarted": false,
+  "noopColdExit": 0,
+  "pid": 11536,
+  "childPid": 29932,
+  "actualPty": true,
+  "supervisionBeforeEffects": true
+}

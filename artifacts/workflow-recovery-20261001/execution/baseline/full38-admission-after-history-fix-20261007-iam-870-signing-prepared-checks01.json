@@ -1,0 +1,29 @@
+{
+  "kind": "one-native-initial-iam-signing-prepared-checks",
+  "packet": {
+    "path": "artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-signing-ROOT-ADMITTED01.json",
+    "sha256": "f8e6c9f328776d52e004947ad4deb7ce2e89fd8742c89bd7d4c66865258621a8"
+  },
+  "executor": {
+    "path": "artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-signing-executor01.ps1",
+    "sha256": "564f117f0ca3b2479f5cd371a40ba9187486258386c5d240cefde69693a24fe8"
+  },
+  "nativeOriginStepCustodyPass": true,
+  "actualSourceConfigCollectorPass": true,
+  "configFiles": 123,
+  "unchangedSigningPolicySHA256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+  "originId": "00b0e5b9-e9fe-4388-b3f8-ee2a227b4dec",
+  "imageDigest": "sha256:cb84767e400f4b40093d7ad4809becf0c91899e3c7ef71a606f809f44833ed30",
+  "sourceCommit": "870cd5bf5a05a77c23a130f42edde2c62bcd5f67",
+  "configDigest": "sha256:dfef36d77e7dd80d13dd544b0d620901db824dfeca92b9c60c18c077ad364e9e",
+  "initialPreparationFailure": {
+    "reason": "packet_pin_mismatch",
+    "incorrectCommandPin": "ce6f8849144811bb9d23a8efde0aabeb28aeafc0d1b37fe4cd18e9bd78f5a9e1",
+    "refusedBeforeSourceOrApiCalls": true,
+    "paidSubmissions": 0,
+    "correctedExactPinPreparationExitCode": 0
+  },
+  "executorPreparedOnlyPass": true,
+  "full38ReleaseChainStillRequired": true,
+  "actualCompiledProducerKeycloak26Pending": true
+}

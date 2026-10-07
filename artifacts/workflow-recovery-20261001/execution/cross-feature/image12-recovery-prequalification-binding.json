@@ -1,0 +1,183 @@
+{
+  "kind": "C05-image12-selected-native-Keycloak-replacement-binding",
+  "qualified": false,
+  "rootReviewPending": true,
+  "recoveryReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-keycloak-same-id-recovery-20261007.actual.json",
+    "sha256": "50eeb9727d6a5f0bdb74bf0a0e8c8b4ef343f84f402693f66324889db86d6137"
+  },
+  "nativeExpected": {
+    "id": "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e",
+    "name": "workflow-w06-keycloak-recovery-20261007",
+    "image": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+    "imageId": null,
+    "memoryBytes": 805306368,
+    "command": [
+      "start-dev",
+      "--http-port=8080",
+      "--http-relative-path=/keycloak"
+    ],
+    "portBindings": null,
+    "mountsSHA256": null,
+    "configEnvSHA256": null
+  },
+  "derivatives": [
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-graph.cjs",
+        "sha256": "b030ce2ee01d9120a4712e345ddfd3a0931ebd6c4a4ede3fa0b2724612574778"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-graph.cjs",
+        "sha256": "4071c634a298da3df11dfa8a2d0ebd696260624cb063f9e68110732a9b0b452b"
+      },
+      "changes": [
+        {
+          "from": "require('../applying-human/Applying-human-keycloak.cjs')",
+          "to": "require('./image12-recovery-keycloak.cjs')"
+        },
+        {
+          "from": "module.exports = { prepare };",
+          "to": "module.exports = { prepare, keycloakAdmission:()=>require('./image12-recovery-keycloak.cjs').admit() };"
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-main.cjs",
+        "sha256": "965afffba4c6e8100c6f19434344cf1912e19df43c6dab34756017f1a60536d9"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-main.cjs",
+        "sha256": "1d21d9f1ab2f1428b685824638c884fd56bca1684c4f522146fc6de3be9e9c06"
+      },
+      "changes": [
+        {
+          "from": "require('./image12-bootstrap.cjs')",
+          "to": "require('./image12-recovery-bootstrap.cjs')"
+        },
+        {
+          "from": "require('./image11-graph.cjs')",
+          "to": "require('./image12-recovery-graph.cjs')"
+        },
+        {
+          "from": "'image12-cold.cjs'",
+          "to": "'image12-recovery-cold.cjs'"
+        },
+        {
+          "from": "async function main(){assert.equal",
+          "to": "async function main(){if(process.argv[2]==='--keycloak-recovery-admission'){assert.equal(process.env.C05_IMAGE12_RECOVERY_SOURCE_ADMISSION,'approved');admit();const selected=await require('./image12-recovery-graph.cjs').keycloakAdmission();console.log(JSON.stringify({kind:'C05-image12-main-selected-native-Keycloak-admission',...require('./image12-recovery-keycloak.cjs').safeAdmission(selected)}));return;}assert.equal"
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-cold.cjs",
+        "sha256": "fae3aec276231a3ba573a9f361390c717d66f566ec077592aaaa1dc51a90a2e1"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-cold.cjs",
+        "sha256": "e6bd43a6886a118f3084234437d3da30cc41083ab685125ce11a180a1a2e3007"
+      },
+      "changes": [
+        {
+          "from": "require('./image12-bootstrap.cjs')",
+          "to": "require('./image12-recovery-bootstrap.cjs')"
+        },
+        {
+          "from": "effectiveFreeze();if(input.sourceAdmission",
+          "to": "effectiveFreeze();if(input.sourceAdmission==='image12-keycloak-recovery-admission'){assert.equal(process.env.C05_IMAGE12_RECOVERY_SOURCE_ADMISSION,'approved');assert.equal(input.chain,'C05');assert.deepEqual(Object.keys(input).sort(),['chain','freeze','sourceAdmission']);const selected=require('./image12-recovery-keycloak.cjs').admit();receipt.keycloakRecoveryAdmission=require('./image12-recovery-keycloak.cjs').safeAdmission(selected);receipt.completed=true;return;}if(input.sourceAdmission"
+        },
+        {
+          "from": "'image12-cold-'",
+          "to": "'image12-recovery-cold-'"
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-wrapper.cjs",
+        "sha256": "42d67216316ce2f28e1b6977ce26bfa9a7ca75f9b3c56f5135128672388b6879"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-wrapper.cjs",
+        "sha256": "0bca22ec7f579c91138f1eebf8a9968cfefa7574f928c2b218dc66c5ed93e12e"
+      },
+      "changes": [
+        {
+          "from": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-main.cjs",
+          "to": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-main.cjs"
+        },
+        {
+          "from": "path.join(__dirname,'image12-run01')",
+          "to": "path.join(__dirname,'image12-recovery-run01')"
+        },
+        {
+          "from": "process.env.C05_IMAGE12_SUCCESSOR_SHA=d.image12SourceSuccessor.sha256;require('./image12-bootstrap.cjs').effectiveFreeze();",
+          "to": "process.env.C05_IMAGE12_SUCCESSOR_SHA=d.image12SourceSuccessor.sha256;process.env.C05_IMAGE12_RECOVERY_SHA=d.selectedNativeKeycloakRecovery.sha256;require('./image12-recovery-bootstrap.cjs').effectiveFreeze();"
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-launcher.ps1",
+        "sha256": "52fd27b96ded5dc08c646883766b1acaa7b8e0bc3928e413571eeacbe3be15ca"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-launcher.ps1",
+        "sha256": "3ab971f7ab7f3263765e932a3b933852e826dab537a383fc87e3a67a96c8c177"
+      },
+      "changes": [
+        {
+          "from": "'image12-descriptor-DRAFT.json'",
+          "to": "'image12-recovery-descriptor-DRAFT.json'"
+        },
+        {
+          "from": "'image12-monitor.ps1'",
+          "to": "'image12-recovery-monitor.ps1'"
+        },
+        {
+          "from": "'image12-wrapper.cjs'",
+          "to": "'image12-recovery-wrapper.cjs'"
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-monitor.ps1",
+        "sha256": "9894848c94759e26d53940fe3c3224112489299674468ed0b5c4c9f1ac046885"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-monitor.ps1",
+        "sha256": "e64925223129f7b1634b64f660d6be2ba4ebea46abe09354f05e81b45ff942a6"
+      },
+      "changes": [
+        {
+          "from": "image12-wrapper.cjs",
+          "to": "image12-recovery-wrapper.cjs"
+        },
+        {
+          "from": "image11-main.cjs",
+          "to": "image12-recovery-main.cjs"
+        },
+        {
+          "from": "image11-monitor.ps1",
+          "to": "image12-recovery-monitor.ps1"
+        }
+      ]
+    }
+  ],
+  "addedPins": {
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-keycloak.cjs": "0cb4fa569057b110506041a90960c8a9e3f51957024eb8c5f9760f730fdcf2b6",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-bootstrap.cjs": "cdaa2af188d97516f6d67fc560e6b8bfbbfcba910a3d2d9cc5584ce8b8b42268",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-graph.cjs": "4071c634a298da3df11dfa8a2d0ebd696260624cb063f9e68110732a9b0b452b",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-main.cjs": "1d21d9f1ab2f1428b685824638c884fd56bca1684c4f522146fc6de3be9e9c06",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-cold.cjs": "e6bd43a6886a118f3084234437d3da30cc41083ab685125ce11a180a1a2e3007",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-wrapper.cjs": "0bca22ec7f579c91138f1eebf8a9968cfefa7574f928c2b218dc66c5ed93e12e",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-launcher.ps1": "3ab971f7ab7f3263765e932a3b933852e826dab537a383fc87e3a67a96c8c177",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-monitor.ps1": "e64925223129f7b1634b64f660d6be2ba4ebea46abe09354f05e81b45ff942a6"
+  },
+  "oldPhysicalStoreRestored": false,
+  "oldSigningKeysOrSessionsRestored": false,
+  "familyAccepted": false
+}

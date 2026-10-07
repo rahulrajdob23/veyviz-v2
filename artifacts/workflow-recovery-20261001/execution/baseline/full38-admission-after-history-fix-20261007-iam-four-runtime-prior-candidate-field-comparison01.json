@@ -1,0 +1,73 @@
+{
+  "kind": "actual-four-key-IAM-successor-versus-qualified-three-key-whole-resource-comparison",
+  "rootReviewed": false,
+  "actualRender": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-native-render-result01.json",
+    "sha256": "a08e89e9680c956d523dc07cf5141b84cb70079280fc34e1ca7832649d84ed50"
+  },
+  "priorRender": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-final-runtime-native-render-result01.json",
+    "sha256": "3f5b5a5f20bf7dad43d191401c96be9ee3683700970e4deb1364d01e9339ab27"
+  },
+  "allResourceIdentitiesAndCopiesPreserved": true,
+  "exactOnlyIAMImageFieldsChanged": true,
+  "allOtherFieldsFullSemanticEqual": true,
+  "result": [
+    {
+      "scope": "hub",
+      "priorCandidate": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-final05\\native-final-c7-hub01.yaml",
+        "sha256": "48ded0facb257e22b34158e74edf158002c79301fce717e58875e7b256270872"
+      },
+      "currentCandidate": {
+        "sha256": "d360cfc0fb38562abfb03939229c4a619be9bbbb40ac8814f579adacce533599",
+        "path": "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/native-final70-iam-hub01.yaml"
+      },
+      "currentResourceHash": "047c065ecfad31b28c7fb9da7e456e8cea42e0989521ed8e00f6f52d3884326c",
+      "changed": [
+        {
+          "resource": "apps/v1/Deployment//iam-service",
+          "fields": [
+            "0.spec.template.spec.containers.0.image"
+          ],
+          "values": [
+            {
+              "path": "0.spec.template.spec.containers.0.image",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:4c7e85c77c1dbdbca4f28e424c5c74d8f8fbacf7ef741fe01b4af1fe777ef0d0",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:cb84767e400f4b40093d7ad4809becf0c91899e3c7ef71a606f809f44833ed30"
+            }
+          ]
+        },
+        {
+          "resource": "batch/v1/Job//tenant-client-reconcile",
+          "fields": [
+            "0.spec.template.spec.containers.0.image"
+          ],
+          "values": [
+            {
+              "path": "0.spec.template.spec.containers.0.image",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:4c7e85c77c1dbdbca4f28e424c5c74d8f8fbacf7ef741fe01b4af1fe777ef0d0",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:cb84767e400f4b40093d7ad4809becf0c91899e3c7ef71a606f809f44833ed30"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scope": "tailscale",
+      "priorCandidate": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-final05\\native-final-c7-tailscale01.yaml",
+        "sha256": "22006e8be1ec34188a822e13cb8b3e027361b8ebe8bf12c76a4f034c665dfd85"
+      },
+      "currentCandidate": {
+        "sha256": "22006e8be1ec34188a822e13cb8b3e027361b8ebe8bf12c76a4f034c665dfd85",
+        "path": "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/native-final70-iam-tailscale01.yaml"
+      },
+      "currentResourceHash": "22545e26e6855846ea2cfbfa831b1b43fb97c0d2f69fbe267b72b488e329162a",
+      "changed": []
+    }
+  ],
+  "newJobs": 0,
+  "newScans": 0,
+  "remoteWrites": 0
+}

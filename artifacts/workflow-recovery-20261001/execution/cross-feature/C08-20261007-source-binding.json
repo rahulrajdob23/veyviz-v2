@@ -1,0 +1,79 @@
+{
+  "kind": "C08-existing-soak-image-source-custody",
+  "sourceOnly": true,
+  "runtimeLaunches": 0,
+  "familyAccepted": false,
+  "originalSLO": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-SLO-DRAFT.json",
+    "sha256": "989373b6750b8f086b82038adac743093bf2ea08dacd44be72e2734fcbdc38ae"
+  },
+  "bindingHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-binding-20261007.cjs",
+    "sha256": "362885c96717b2fcfc5dabf590308d0e581357079c3e66340f23d99ff03665bd"
+  },
+  "realMongo14": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-real-mongo-20261007.actual.json",
+    "sha256": "e5bbd1882c8568b83dce7a050224431ecb8f8869607ba96e7e8a4db57f52b087"
+  },
+  "independentFinalCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-final-custody-20261007.actual.json",
+    "sha256": "0b676559d6f01da45314b53a04e16064d66ce01c1e40130b3f2d4962ae7c8f34"
+  },
+  "formattingCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-lpr-commit-format-custody-20261007.json",
+    "sha256": "417e7999097ea569e6c78e2fc256afbc5d4a243e0098041318c15ba34cb2f7dd"
+  },
+  "provenance": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-objects02\\image-provenance.json",
+    "sha256": "39b0f81348ca15c6486d9979066832cdeb4f95e952fa80ddcac2480f5109a5e4",
+    "generation": "1791358387697128"
+  },
+  "imageBoundSource": {
+    "sourceCommit": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:7320aeb8d89324a6db8611a876ac87df3c6ed8b8455f978e8095b0caefe99000",
+    "buildGitBlob": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-d148-authority.ts",
+      "sha256": "2810efdd59b84ab08492a1504df56a010cacecc59c34d0e1e82913fb85da8f74"
+    },
+    "nativeAuthority": {
+      "path": "C:/secure/acceptance-lpr-7320aeb8-compiled-20261007-extract01/lpr/domains/lpr-authority.service.js",
+      "sha256": "ac5c962614b3375aa48313f59abdf18006370f9ca84b2b18df3741d8399524be"
+    },
+    "extraction": {
+      "path": "C:/secure/acceptance-lpr-7320aeb8-compiled-20261007-extract01/extraction-receipt.json",
+      "sha256": "c291ad1feb00fbb4addc66ddaa651b3c8dcf9810e8297ecbd9d809135103f6f6"
+    },
+    "security": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-lpr-d148-native-security-component01.json",
+      "sha256": "f974dcd6da03aa4355944c9c6f91441fc6a38875e35935d8bebd910789503ec9"
+    }
+  },
+  "physicalSource": {
+    "path": "services/lpr/src/domains/lpr-authority.service.ts",
+    "sha256": "c9891bf99b6fb914ebf480a789417990ddb73030da405af62bc13bb70b1dec47"
+  },
+  "physicalSourceIsBuildGitBlob": false,
+  "physicalSyntaxCustody": {
+    "file": "services/lpr/src/domains/lpr-authority.service.ts",
+    "testedSourceSHA256": "c9891bf99b6fb914ebf480a789417990ddb73030da405af62bc13bb70b1dec47",
+    "committedSourceSHA256": "2810efdd59b84ab08492a1504df56a010cacecc59c34d0e1e82913fb85da8f74",
+    "allSyntaxNodesAndLiteralsExact": true,
+    "syntaxSHA256": "83c2da667f923c704230465e96c313fc5e5b7930f007ec2bb8b40a28d1070d37"
+  },
+  "sourceDelta": [
+    {
+      "path": "services/lpr/src/domains/lpr-authority.service.ts",
+      "sha256": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-lpr-process.cjs",
+      "sha256": "ccc2c92fbc16220dd83ec866337923584d0b95fda632405c29d626ca08e8062a"
+    }
+  ],
+  "currentReplacementChild": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-lpr-child-binding-check.actual.json",
+    "sha256": "8c968df0b0d1479738c5432745cda272ab113fce5e3dda352c65acbcc174a7fd"
+  },
+  "limitsUnchanged": true,
+  "originalSLOModified": false
+}

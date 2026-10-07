@@ -1,0 +1,34 @@
+'use strict';
+// Exactly two Gated Community metadata GETs through the existing signed native admin reader.
+require('reflect-metadata');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{execFileSync}=require('node:child_process');
+const custody=require('../permissions/P02-native-graph-inverse-custody20-20261006.cjs'),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+const stem=path.join(__dirname,'full38-admission-after-history-fix-20261007-'),outPath=stem+'gatedcommunity-admin-audit-readonly01.json';
+const privateFile='C:/secure/acceptance-runtime-c7e7c7a-20261007-beforestate01/gatedcommunity-admin-audit-readonly01.dpapi.json';
+const result={kind:'gated-community-existing-admin-audit-readonly-availability',startedUtc:new Date().toISOString(),completed:false,realm:'gated-community',settingsWrites:0,ownerWrites:0,userOrGrantReads:0,bodyOrCredentialsPrinted:false,reads:[]};
+const names=['KEYCLOAK_BASE_URL','KEYCLOAK_ADMIN','KEYCLOAK_ADMIN_PASSWORD','KEYCLOAK_ADMIN_REALM','IAM_KEYCLOAK_RETRIES','IAM_KEYCLOAK_TIMEOUT_MS','GOOGLE_APPLICATION_CREDENTIALS','CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE'];
+async function main(){assert.equal(process.env.ROOT_GATEDCOMMUNITY_AUDIT_READONLY,'approved');assert(!fs.existsSync(outPath)&&!fs.existsSync(privateFile));const envBefore=Object.fromEntries(names.map(k=>[k,process.env[k]]));const raw={realm:'gated-community',responses:[]};let stage='native-custody';
+try{
+ const capture=JSON.parse(fs.readFileSync(stem+'gatedcommunity-client-before04.json'));const encrypted=fs.readFileSync(capture.privateBefore.path);assert.equal(sha(encrypted),capture.privateBefore.sha256);const clear=custody.protect(Buffer.from(JSON.parse(encrypted).protectedBase64,'base64'),true);let before;try{before=JSON.parse(clear);}finally{clear.fill(0);}
+ const extractionPath=stem+'gatedcommunity-iam-admin-extract02.json',extractionBytes=fs.readFileSync(extractionPath);assert.equal(sha(extractionBytes),'3071645e14a3a410df7fdb01ca1efc2da997727c2d07324e5b8276cee79f638a');const extraction=JSON.parse(extractionBytes);assert(extraction.completed&&extraction.containerStarts===0);
+ const actualModule=fs.readFileSync(extraction.copied[0].path);assert.equal(sha(actualModule),'a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e');assert.equal(sha(fs.readFileSync(capture.loadedNativePrograms.admin.path)),sha(actualModule));
+ result.signedAdmin={extraction:{path:extractionPath,sha256:sha(extractionBytes)},sha256:sha(actualModule)};
+ process.env.GOOGLE_APPLICATION_CREDENTIALS=envBefore.GOOGLE_APPLICATION_CREDENTIALS||'C:/secure/veyviz-staging-terraform-sa.json';process.env.CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE=process.env.GOOGLE_APPLICATION_CREDENTIALS;
+ const ps='C:/Users/rahul/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe';
+ for(const [key,secret]of [['KEYCLOAK_ADMIN','veyviz-staging-premium-cell-keycloak-admin-username'],['KEYCLOAK_ADMIN_PASSWORD','veyviz-staging-premium-cell-keycloak-admin-password']])if(!process.env[key]){stage='native-private-credential';process.env[key]=execFileSync(ps,['-NoProfile','-NonInteractive','-File',stem+'native-private-secret-read01.ps1','-SecretName',secret],{encoding:'utf8',windowsHide:true,stdio:['ignore','pipe','pipe'],timeout:25000,maxBuffer:65536}).trim();assert(process.env[key]);}
+ Object.assign(process.env,{KEYCLOAK_BASE_URL:before.nativePrivateAdminBase,KEYCLOAK_ADMIN_REALM:'master',IAM_KEYCLOAK_RETRIES:'0',IAM_KEYCLOAK_TIMEOUT_MS:'10000'});
+ stage='native-admin-session';const {KeycloakAdminService}=require(capture.loadedNativePrograms.admin.path),session=await new KeycloakAdminService().openAdminSession();
+ for(const route of ['realms/gated-community/events/config','realms/gated-community/admin-events?operationTypes=CREATE&resourceTypes=CLIENT&max=1']){
+  stage=route.includes('events/config')?'audit-settings-GET':'client-create-audit-route-GET';const response=await session.request(route),text=await response.text();assert(Buffer.byteLength(text)<262144);raw.responses.push({route,status:response.status,raw:text});result.reads.push({scope:stage,status:response.status,bodySHA256:sha(text)});
+  if(response.status!==200)continue;const body=JSON.parse(text);
+  if(stage==='audit-settings-GET'){result.adminEventsEnabled=body.adminEventsEnabled===true;result.adminEventsDetailsEnabled=body.adminEventsDetailsEnabled===true;result.eventProviderConfigSHA256=sha(text);}
+  else{assert(Array.isArray(body));result.clientCreateRouteAvailable=true;result.availableFilteredEventCount=body.length;result.eventMetadata=body.map(event=>({idSHA256:event.id?sha(event.id):null,time:event.time??null,operationType:event.operationType??null,resourceType:event.resourceType??null,resourcePathSHA256:event.resourcePath?sha(event.resourcePath):null,sourcePrincipalPresent:!!event.authDetails?.userId,sourcePrincipalSHA256:event.authDetails?.userId?sha(event.authDetails.userId):null,sourceIPPresent:!!event.authDetails?.ipAddress,sourceIPSHA256:event.authDetails?.ipAddress?sha(event.authDetails.ipAddress):null,authClientSHA256:event.authDetails?.clientId?sha(event.authDetails.clientId):null,authRealmSHA256:event.authDetails?.realmId?sha(event.authDetails.realmId):null,errorPresent:!!event.error,representationStored:typeof event.representation==='string'}));}
+ }
+ result.completed=true;result.creationAuditConditionallyUsable=result.adminEventsEnabled===true&&result.clientCreateRouteAvailable===true;
+}catch(error){result.failure={stage,name:error.name,code:error.code??null,messageSHA256:sha(String(error.message))};process.exitCode=1;}
+finally{
+ for(const[key,value]of Object.entries(envBefore)){if(value===undefined)delete process.env[key];else process.env[key]=value;}result.credentialEnvironmentRestored=true;
+ const bytes=Buffer.from(JSON.stringify(raw));try{const encrypted=custody.protect(bytes),file=Buffer.from(JSON.stringify({kind:'gated-community-admin-audit-metadata-full-response',protection:'DPAPI-CurrentUser',protectedBase64:encrypted.toString('base64')})+'\n');fs.writeFileSync(privateFile,file,{flag:'wx',mode:0o600});result.privateResponses={path:privateFile,sha256:sha(file),DPAPI:true};}finally{bytes.fill(0);}
+ result.finishedUtc=new Date().toISOString();const bytesOut=Buffer.from(JSON.stringify(result,null,2)+'\n');fs.writeFileSync(outPath,bytesOut,{flag:'wx'});console.log(JSON.stringify({path:outPath,sha256:sha(bytesOut),completed:result.completed,adminEventsEnabled:result.adminEventsEnabled??null,adminEventsDetailsEnabled:result.adminEventsDetailsEnabled??null,clientCreateRouteAvailable:result.clientCreateRouteAvailable??false,availableFilteredEventCount:result.availableFilteredEventCount??null,settingsWrites:0,ownerWrites:0,failure:result.failure??null}));
+}}
+main().catch(error=>{console.error(JSON.stringify({name:error.name,messageSHA256:sha(String(error.message))}));process.exitCode=1;});

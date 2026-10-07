@@ -1,0 +1,73 @@
+{
+  "kind": "one-signed-IAM-producer-exclusive-local-native-launch",
+  "qualified": true,
+  "producerPassed": true,
+  "startedUtc": "2026-10-07T12:43:15.098Z",
+  "nativeContainerId": "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e",
+  "endpoint": "http://127.0.0.1:55415/keycloak",
+  "qualifiedContainer": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-keycloak-same-id-recovery-20261007.ROOT-qualified.json",
+    "sha256": "4bb3fc7a954793b1d57b201838006c3bd44114d61999bff82b4c2421448dbb5c"
+  },
+  "producerHelper": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-real-keycloak-producer02.cjs",
+    "sha256": "4c6c51b33b20b59ea1e596407044e5ee33889e2b0be67b21e7356623589a10d3"
+  },
+  "startArguments": [
+    "--context",
+    "desktop-linux",
+    "start",
+    "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e"
+  ],
+  "stopArguments": [
+    "--context",
+    "desktop-linux",
+    "stop",
+    "--time",
+    "10",
+    "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e"
+  ],
+  "nativeStarts": 1,
+  "ownerExecutions": 1,
+  "stagingWrites": 0,
+  "newJobs": 0,
+  "newScans": 0,
+  "resourceAdmission": {
+    "hostAvailableBytes": 2410786816,
+    "memoryBytes": 805306368,
+    "javaHeap": "-Xms384m -Xmx384m",
+    "dockerVmAvailableBytes": 3196366848,
+    "vmReadExitCode": 0
+  },
+  "nativeReady": true,
+  "originalDataBeforeSHA256": "6c2bbf6682929aa2ba7c6a743860a62b90fa678079dd6bce1a6f6fa19296c6d6",
+  "privateBefore": {
+    "path": "C:/secure/acceptance-iam-cb84767e-20261007-producer-extract01/qualification-before.dpapi",
+    "sha256": "3e4601605526dc0c948734a1242403c991210a34932cf00c6d54b5dd5d5eecfe"
+  },
+  "producerPid": 29288,
+  "producerExitCode": 0,
+  "producerStderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "producerReceipt": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-real-keycloak-producer-e6921f2d-a5b3-4aeb-82d8-0262e4518c89.json",
+    "sha256": "cc5ff7780f1386c3860a1a42c68e4afd9f622346cab7c7018a217421fc4aca5f"
+  },
+  "originalDataAfterSHA256": "6c2bbf6682929aa2ba7c6a743860a62b90fa678079dd6bce1a6f6fa19296c6d6",
+  "privateAfter": {
+    "path": "C:/secure/acceptance-iam-cb84767e-20261007-producer-extract01/qualification-after.dpapi",
+    "sha256": "e4e8ab119093949a97801299edd5f35da31f54bcf6cd8e919bebcafac95f995a"
+  },
+  "originalDataUnchanged": true,
+  "physicalClosed": {
+    "sameId": true,
+    "stopped": true,
+    "pid": 0,
+    "portRefused": true,
+    "configEnvAndMountsUnchanged": true
+  },
+  "finishedUtc": "2026-10-07T12:43:36.288Z",
+  "launcher": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-real-keycloak-launch02.cjs",
+    "sha256": "cc868afb856e8095a439df09eafab6314fe37d8d6dfb5adfc93fb399fd465666"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "kind": "native-Keycloak-realm-import-payload-construction-control",
+  "at": "2026-10-07T11:46:23.486Z",
+  "actualNativeProductMethod": "KeycloakProvisionerService.ensureRealm",
+  "nativeCompiled": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\iam\\dist\\domain\\keycloak-provisioner.service.js",
+    "sha256": "6117a4758403ea44b055fbe753d1934b2b5738d9f70e8a39f6469b2878d2d810"
+  },
+  "nativeCallsExecuted": 0,
+  "constructionOnly": true,
+  "recordingSeam": "converge/call/write replaced only to record first native DTO and stop before transport; not runtime/owner proof",
+  "realmImportBase": [
+    {
+      "resource": "realm:f06-8c48a3cf",
+      "route": "realms",
+      "verb": "POST",
+      "expectedStatuses": [
+        201
+      ],
+      "representation": {
+        "realm": "f06-8c48a3cf",
+        "enabled": true,
+        "displayName": "W06 isolated f06-8c48a3cf",
+        "loginTheme": "keycloak",
+        "loginWithEmailAllowed": true,
+        "registrationAllowed": false,
+        "resetPasswordAllowed": true,
+        "verifyEmail": false,
+        "revokeRefreshToken": true,
+        "accessTokenLifespan": 900,
+        "ssoSessionIdleTimeout": 28800,
+        "ssoSessionMaxLifespan": 28800,
+        "bruteForceProtected": true,
+        "permanentLockout": false,
+        "maxFailureWaitSeconds": 900,
+        "minimumQuickLoginWaitSeconds": 60,
+        "waitIncrementSeconds": 60,
+        "failureFactor": 10,
+        "passwordPolicy": "length(15) and maxLength(128) and notUsername(undefined)"
+      }
+    },
+    {
+      "resource": "realm:w06-foreign-26ad8a14",
+      "route": "realms",
+      "verb": "POST",
+      "expectedStatuses": [
+        201
+      ],
+      "representation": {
+        "realm": "w06-foreign-26ad8a14",
+        "enabled": true,
+        "displayName": "W06 isolated w06-foreign-26ad8a14",
+        "loginTheme": "keycloak",
+        "loginWithEmailAllowed": true,
+        "registrationAllowed": false,
+        "resetPasswordAllowed": true,
+        "verifyEmail": false,
+        "revokeRefreshToken": true,
+        "accessTokenLifespan": 900,
+        "ssoSessionIdleTimeout": 28800,
+        "ssoSessionMaxLifespan": 28800,
+        "bruteForceProtected": true,
+        "permanentLockout": false,
+        "maxFailureWaitSeconds": 900,
+        "minimumQuickLoginWaitSeconds": 60,
+        "waitIncrementSeconds": 60,
+        "failureFactor": 10,
+        "passwordPolicy": "length(15) and maxLength(128) and notUsername(undefined)"
+      }
+    }
+  ],
+  "payloadSourceSHA256": "4267a6fb01ad8241caa8b1490d726981e538b575992e129891bf2605bcef57ba",
+  "originalPacketSHA256": "bf8f86def4dfa2e6187638581e9f5a7a0f89bcccee015dad1eef07216088e9ef",
+  "noMockAcceptance": true
+}

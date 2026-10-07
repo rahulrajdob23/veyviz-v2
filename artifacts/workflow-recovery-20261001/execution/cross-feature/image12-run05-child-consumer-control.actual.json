@@ -1,0 +1,20 @@
+{
+  "kind": "C07-RUN05-exact-child-consumer-source-control",
+  "passed": true,
+  "sourceOnly": true,
+  "originalPinnedChildRefused": true,
+  "exactReviewedNativeChildAccepted": true,
+  "wrongChildHashRefused": true,
+  "oneExactPacketHashSubstitution": true,
+  "allOtherOriginalPacketFieldsUnchanged": true,
+  "oldPacketUnmodifiedSHA256": "1eaae107c2cdef9f13a536ea170e96b21f42de5f70579ce3083ffadfe64a7b5c",
+  "oldBootstrapUnmodifiedSHA256": "d540dbeca1dabe1e0b390fd5f20871298811d11657fab7207d6b354cb85e790c",
+  "selectedBootstrapSHA256": "ea29e4f11df4a64e1ee87ea4cc720ba8f3e3ec76ca87633b5bf014b1cf151bc6",
+  "childBeforeSHA256": "ccc2c92fbc16220dd83ec866337923584d0b95fda632405c29d626ca08e8062a",
+  "childAfterSHA256": "e55c5e803c245ae0ab3905cf14ce487b5c33aa8a25992a993a75b6a1696b0613",
+  "owners": 0,
+  "authFlows": 0,
+  "databaseClients": 0,
+  "actualNativeForksReplayed": 0,
+  "familyAccepted": false
+}

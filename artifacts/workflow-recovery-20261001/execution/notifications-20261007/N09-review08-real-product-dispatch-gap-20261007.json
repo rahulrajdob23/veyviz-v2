@@ -1,0 +1,46 @@
+{
+  "kind": "N09-reviewed-additional-line-real-product-source-contract",
+  "supersedes": "N09-delivery-handoff-20261007.md email-line approval blocker only; historical preview and review07 remain unchanged",
+  "approval08Sha256": "989efd553b897850fb4c24cdf3f053962962f01e9534e912a540d250465f1acf",
+  "approvedEmailWithNeutralJpegSha256": "c0737d0a935939faac77e66e0e485a61cef0566ce5383efefef31ee88e5a76a9",
+  "unchangedWhatsappBodySha256": "382905446783b0723cc2b37dbdc411d84be0a2c4baf85060bb7358b86d3e5293",
+  "sourceOnly": true,
+  "dispatchReady": false,
+  "remainingPrewriteBlocker": "frozen_timestamp_native_notification_suppressed",
+  "realTimestampTrace": [
+    "Public Gateway AlertCreateSchema is shared AlertSchema. ts is an integer and the Gateway passes the body through alerts.create.",
+    "AppService.create constructs the persisted Alert model from ...dto, retaining the frozen ts unchanged.",
+    "linkAlertToIncident evaluates eventTs = Number(alert.ts), and firstSeenAt/lastSeenAt of a new incident are eventTs.",
+    "For a public noncanonical create, native active = eventTs >= Date.now() - INCIDENT_QUIET_PERIOD_MS. The pinned native value is 120000 milliseconds.",
+    "Frozen reviewed ts 2026-10-07T01:58:46.586Z is outside that native window. New incident is closed and shouldNotify is false.",
+    "create passes notify: incident.shouldNotify to handleAlert. handleAlert calls notifier.notify only when options.notify !== false, so this payload persists but dispatches neither channel.",
+    "toAlertEvent sets createdAt = new Date(alert.ts).toISOString(). withIncidentSummary does not replace createdAt; formatter uses it with Asia/Kolkata. There is no firstSeenAt/current-clock formatter substitution.",
+    "Runner executes the exact expression selected from the extracted d022 native AppService, with noncanonical options, and refuses the stale frozen DTO before root gate, authentication, policy write, upload or alert create. This is a source-expression check, not an actual owner workflow."
+  ],
+  "realJpegAndHeaderTrace": [
+    "Frozen fixture SHA256 d5b7410fdec77ffc1fb37b50822059a4a5f62076e73947cbcb9063c103443875 is encoded only as payload.snapshotUrl data:image/jpeg;base64. No public top-level snapshotUrl is set.",
+    "AppService.create recognizes inline data, requires GCS_ALERTS_BUCKET and enabled storage, then calls uploadDataUrl under tenants/:tenant/alerts/:approvedId and replaces payload.snapshotUrl with the returned URL.",
+    "StorageService.uploadDataUrl decodes the original base64 to Buffer, infers jpg, saves those bytes with contentType image/jpeg, gzip false and public false, then builds a configured public URL or private signed read URL. No image transcoding occurs.",
+    "toAlertEvent resolves media and passes the resulting HTTP(S) snapshotUrl to NotificationService; inline data URLs themselves are refused by looksLikeUrl.",
+    "Native email fetches that URL and uses successful fetched bytes as the attachment. hasAttachment adds the now-approved final Snapshot attached. line to both email formatting paths.",
+    "Native Meta adapter requires ATTACH_IMAGE true, safe HTTP(S) URL, nonredirect fetch, image/jpeg, FF D8 FF signature and at most 5 MiB. It uploads fetched bytes as image/jpeg, then uses returned mediaId in a template header parameter of type image. It preserves the five reviewed body parameters.",
+    "Storage upload/sign failure is caught by AppService and can leave inline data. The Meta adapter then refuses its non-HTTP(S) image. Therefore source support is conditional and cannot claim runtime signing/fetch/upload success. Current staging/provider/media gates remain mandatory; no upload or signed URL was created by this check.",
+    "Registered Meta IMAGE template/header remains unqualified after the retained denied error-200 lookup. No lookup was repeated."
+  ],
+  "selectedOriginalSourcePins": {
+    "services/alerts/src/app.service.ts": "30f895741e3c536a418b3dd35883ae7b735dace6403153c3cf42b2931adbc0d6",
+    "services/alerts/src/services/storage.service.ts": "88fd4b640dfd0a2d4a22eb3ee5b090fa56f58bb6c8a1dfa2fa2ea484c95dd037",
+    "services/alerts/src/notification.service.ts": "130fda99bfd742c331ad1c633bd8852a407b836ce49471999479908341577330",
+    "C:/secure/acceptance-alerts-d022-compiled-20261007-extract01/alerts/app.service.js": "cf84bc7a80ddaff03ebbfa346594dc416b3fc39f79bf2c23481311cfdee1e9e7"
+  },
+  "actualChecks": {
+    "runnerCheck": "EXIT 0: approved additional email line permitted; changed body refused; exact native dispatch expression negative/positive boundary and frozen-time refusal passed; unknown/indeterminate acceptance stop passed",
+    "runnerSendPrewriteRefusal": "EXIT 1 before ROOT gate/authentication/write: exact frozen payload failed native dispatchable-time assertion",
+    "receipt": "N09-source-dispatch-predicate-20261007.actual.json",
+    "noNativePreviewEventUsedAsDispatchEvidence": true,
+    "ownerWorkflowExecuted": false
+  },
+  "effects": { "authentication": 0, "policyWrites": 0, "alertsCreated": 0, "uploads": 0, "providerRequests": 0, "sends": 0, "sourceEdits": 0, "contextOrLedgerEdits": 0 },
+  "nextDecision": "ROOT resolves frozen historical timestamp versus native public create's recent-event notification contract. Do not silently refresh ts, invent a canonical rule episode, bypass the product sender, or change product code without assigned ownership. Release and runtime/security/auth/provider qualification remain held independently.",
+  "familyAccepted": false
+}

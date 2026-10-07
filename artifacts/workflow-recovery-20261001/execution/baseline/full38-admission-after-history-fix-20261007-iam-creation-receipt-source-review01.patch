@@ -1,0 +1,255 @@
+diff --git a/services/iam/src/domain/keycloak-provisioner.service.spec.ts b/services/iam/src/domain/keycloak-provisioner.service.spec.ts
+index 01706b457..6d3376749 100644
+--- a/services/iam/src/domain/keycloak-provisioner.service.spec.ts
++++ b/services/iam/src/domain/keycloak-provisioner.service.spec.ts
+@@ -28,6 +28,8 @@ function fakeKeycloak() {
+   const failures: Array<{ match: RegExp; method: string; status: number }> = [];
+   const transportFailures: Array<{ match: RegExp; method: string }> = [];
+   const truncatedBodies: Array<{ match: RegExp; method: string }> = [];
++  let clientLocation = (realm: string, uuid: string): string | undefined =>
++    `http://keycloak.test/admin/realms/${realm}/clients/${uuid}`;
+ 
+   /**
+    * The client scopes the deployed Keycloak **26** realm ships with. Named rather than stubbed to one
+@@ -164,10 +166,11 @@ function fakeKeycloak() {
+     ],
+   });
+ 
+-  function respond(status: number, body?: unknown) {
++  function respond(status: number, body?: unknown, location?: string) {
+     return {
+       ok: status >= 200 && status < 300,
+       status,
++      headers: new Headers(location ? { Location: location } : {}),
+       json: async () => body,
+       text: async () => JSON.stringify(body ?? ''),
+     } as Response;
+@@ -285,7 +288,7 @@ function fakeKeycloak() {
+       }
+       if (segments.length === 3 && method === 'POST') {
+         const key = `${realm}/${String(body?.clientId)}`;
+-        const uuid = `uuid-${clientUuids.size + 1}`;
++        const uuid = `00000000-0000-4000-8000-${String(clientUuids.size + 1).padStart(12, '0')}`;
+         clients.set(key, { ...body });
+         clientUuids.set(uuid, key);
+         // Keycloak materializes what the create representation carries: the client's own
+@@ -309,7 +312,7 @@ function fakeKeycloak() {
+             new Set(named.filter((name) => realmClientScopes.some((scope) => scope.name === name))),
+           );
+         }
+-        return respond(201);
++        return respond(201, undefined, clientLocation(realm, uuid));
+       }
+       const uuid = segments.length >= 4 ? decodeURIComponent(segments[3]) : '';
+       const key = clientUuids.get(uuid);
+@@ -400,6 +403,7 @@ function fakeKeycloak() {
+       failures.push({ match, method, status }),
+     dropConnectionOn: (match: RegExp, method: string) => transportFailures.push({ match, method }),
+     truncateBodyOn: (match: RegExp, method: string) => truncatedBodies.push({ match, method }),
++    clientLocation: (value: typeof clientLocation) => { clientLocation = value; },
+     uuidOf: (realm: string, clientId: string) =>
+       [...clientUuids].find(([, value]) => value === `${realm}/${clientId}`)?.[0] as string,
+     mappersOf: (uuid: string) => mappers.get(uuid) ?? [],
+@@ -747,6 +751,14 @@ describe('KeycloakProvisionerService (pack 03 WI-2)', () => {
+ 
+     const first = await world.service.ensureClients({ tenantId: 'acme' });
+     expect(first.success).toBe(true);
++    expect(first.clientCreationReceipts).toHaveLength(4);
++    expect(new Set(first.clientCreationReceipts?.map(receipt => receipt.invocationId)).size).toBe(1);
++    for (const receipt of first.clientCreationReceipts ?? []) {
++      expect(receipt).toEqual({ realm: 'acme', clientId: receipt.clientId,
++        clientUuid: world.uuidOf('acme', receipt.clientId), invocationId: expect.any(String) });
++      expect(receipt.invocationId).toMatch(/^[0-9a-f-]{36}$/);
++    }
++    expect(JSON.stringify(first.clientCreationReceipts)).not.toMatch(/secret|password|token/i);
+     expect(first.results.filter((row) => row.resource.startsWith('client:hub-'))).toEqual(
+       expect.arrayContaining([
+         { resource: 'client:hub-api', outcome: 'created' },
+@@ -761,6 +773,39 @@ describe('KeycloakProvisionerService (pack 03 WI-2)', () => {
+ 
+     expect(second.results.every((row) => row.outcome === 'unchanged')).toBe(true);
+     expect(world.writes()).toHaveLength(writesAfterCreate);
++    expect(second.clientCreationReceipts).toBeUndefined();
++  });
++
++  it.each([undefined, 'http://keycloak.test/admin/realms/other/clients/00000000-0000-4000-8000-000000000001',
++    'http://keycloak.test/admin/realms/acme/clients/not-a-uuid'])('refuses an unqualified native creation Location %s', async location => {
++    const world = fakeKeycloak();
++    world.clientLocation(() => location);
++    const result = await world.service.ensureClients({ tenantId: 'acme' });
++    expect(result).toMatchObject({ success: false, reason: 'client_creation_receipt_missing' });
++    expect(result.clientCreationReceipts).toBeUndefined();
++    expect(world.writes()).toHaveLength(1);
++  });
++
++  it('retains the native creation acknowledgement when readback fails, but never for a refused POST', async () => {
++    const partial = fakeKeycloak();
++    partial.truncateBodyOn(/clients\?clientId=hub-api$/, 'GET');
++    // The initial lookup must succeed; fail only the subsequent readback.
++    const session = await (partial.service as any).keycloak.openAdminSession();
++    const request = session.request;
++    let lookups = 0;
++    (partial.service as any).keycloak.openAdminSession = async () => ({ request: async (path: string, init: RequestInit) => {
++      if (path.endsWith('clients?clientId=hub-api') && ++lookups === 1) return new Response('[]');
++      return request(path, init);
++    } });
++    const result = await partial.service.ensureClients({ tenantId: 'acme' });
++    expect(result.success).toBe(false);
++    expect(result.clientCreationReceipts).toEqual([expect.objectContaining({
++      realm: 'acme', clientId: 'hub-api', clientUuid: partial.uuidOf('acme', 'hub-api'),
++    })]);
++    const refused = fakeKeycloak();
++    refused.failOn(/clients$/, 'POST', 409);
++    expect(await refused.service.ensureClients({ tenantId: 'acme' })).toMatchObject({ success: false, reason: 'write_failed_post_409' });
++    expect((await refused.service.ensureClients({ tenantId: 'acme' })).clientCreationReceipts).toBeUndefined();
+   });
+ 
+   it('reports the client sub-resources it converges, not just the client', async () => {
+@@ -1239,9 +1284,9 @@ describe('KeycloakProvisionerService (pack 03 WI-2)', () => {
+ 
+   it('keeps the client that landed when its mappers fail mid-converge', async () => {
+     const world = fakeKeycloak();
+-    // hub-api is converged first, so it is `uuid-1`; its mapper listing is the first call
++    // hub-api is converged first; its mapper listing is the first call
+     // after the client itself has already been written.
+-    world.dropConnectionOn(/uuid-1\/protocol-mappers\/models$/, 'GET');
++    world.dropConnectionOn(/00000000-0000-4000-8000-000000000001\/protocol-mappers\/models$/, 'GET');
+ 
+     const result = await world.service.ensureClients({ tenantId: 'acme' });
+ 
+diff --git a/services/iam/src/domain/keycloak-provisioner.service.ts b/services/iam/src/domain/keycloak-provisioner.service.ts
+index c26874647..a33f04bbd 100644
+--- a/services/iam/src/domain/keycloak-provisioner.service.ts
++++ b/services/iam/src/domain/keycloak-provisioner.service.ts
+@@ -1,5 +1,5 @@
+ import { Injectable } from '@nestjs/common';
+-import { createHmac } from 'node:crypto';
++import { createHmac, randomUUID } from 'node:crypto';
+ import { isDeepStrictEqual } from 'node:util';
+ import {
+   deleteAlreadyGone,
+@@ -84,6 +84,13 @@ export type KeycloakConvergeResult = {
+   realm: string;
+   /** Outcomes for every resource that completed, including on a partial failure. */
+   results: KeycloakResourceResult[];
++  /** Native POST acknowledgements, retained even if later reconciliation fails. */
++  clientCreationReceipts?: Array<{
++    realm: string;
++    clientId: string;
++    clientUuid: string;
++    invocationId: string;
++  }>;
+   /** Present only when `success` is false: the resource the converge died on. */
+   failedResource?: string;
+   /** Present only when `success` is false. Operator-safe code, never a payload or secret. */
+@@ -563,12 +570,15 @@ export class KeycloakProvisionerService {
+     const plans = this.clientPlans(Boolean(input.nativeCredentialLoginEnabled));
+     const appHost = this.assertClientConfig(plans);
+ 
+-    return this.converge(realm, async (session, results) => {
++    const invocationId = randomUUID();
++    const receipts: NonNullable<KeycloakConvergeResult['clientCreationReceipts']> = [];
++    const result = await this.converge(realm, async (session, results) => {
+       for (const plan of plans) {
+-        await this.ensureClient(session, realm, appHost, plan, results);
++        await this.ensureClient(session, realm, appHost, plan, results, receipts, invocationId);
+       }
+       return {};
+     });
++    return receipts.length ? { ...result, clientCreationReceipts: receipts } : result;
+   }
+ 
+   /**
+@@ -654,6 +664,8 @@ export class KeycloakProvisionerService {
+     appHost: string,
+     plan: ClientPlan,
+     results: KeycloakResourceResult[],
++    receipts: NonNullable<KeycloakConvergeResult['clientCreationReceipts']>,
++    invocationId: string,
+   ): Promise<void> {
+     const resource = `client:${plan.clientId}`;
+     const representation = this.clientRepresentation(plan, appHost);
+@@ -663,7 +675,7 @@ export class KeycloakProvisionerService {
+ 
+     let clientUuid: string;
+     if (!existingId) {
+-      await this.write(
++      const response = await this.write(
+         session,
+         resource,
+         `realms/${encodeURIComponent(realm)}/clients`,
+@@ -671,9 +683,25 @@ export class KeycloakProvisionerService {
+         representation,
+         [201],
+       );
++      const location = response.headers.get('Location');
++      let acknowledgedId: string | undefined;
++      if (location) {
++        try {
++          const url = new URL(location, 'http://keycloak.invalid');
++          const prefix = `/admin/realms/${encodeURIComponent(realm)}/clients/`;
++          const offset = url.pathname.lastIndexOf(prefix);
++          const id = offset >= 0 ? url.pathname.slice(offset + prefix.length) : '';
++          if (!url.search && !url.hash && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
++            acknowledgedId = id;
++          }
++        } catch { /* An invalid Location cannot prove which client was created. */ }
++      }
++      if (!acknowledgedId) throw new ConvergeFailure(resource, 'client_creation_receipt_missing');
++      receipts.push({ realm, clientId: plan.clientId, clientUuid: acknowledgedId, invocationId });
+       const created = await this.readJson(session, resource, listPath);
+       const createdId = Array.isArray(created) ? (created[0] as { id?: string })?.id : undefined;
+       if (!createdId) throw new ConvergeFailure(resource, 'client_read_back_failed');
++      if (createdId !== acknowledgedId) throw new ConvergeFailure(resource, 'client_creation_read_back_mismatch');
+       results.push({ resource, outcome: 'created' });
+       clientUuid = createdId;
+     } else {
+diff --git a/services/iam/src/tenant-client-reconcile.main.spec.ts b/services/iam/src/tenant-client-reconcile.main.spec.ts
+index 6fe5e7b5d..7ab3caeeb 100644
+--- a/services/iam/src/tenant-client-reconcile.main.spec.ts
++++ b/services/iam/src/tenant-client-reconcile.main.spec.ts
+@@ -22,8 +22,24 @@ it.each(['master', 'platform-operators'])('rejects system realm %s before owner
+   await expect(reconcileTenantClients(owner, { ...env, IAM_CLIENT_RECONCILE_TENANTS: JSON.stringify([tenant]), PLATFORM_OPERATOR_REALM: 'platform-operators', MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED: 'true' }, jest.fn())).rejects.toThrow();
+   expect(owner.ensureClients).not.toHaveBeenCalled();
+ });
+-it('preserves explicitly allowlisted native credential behavior and fails the hook on refusal', async () => {
++it('preserves explicitly allowlisted native credential behavior and fails the hook on refusal', async () => {
+   const owner = { ensureClients: jest.fn().mockResolvedValue({ success: false }) };
+   await expect(reconcileTenantClients(owner, { ...env, MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS: 'test-an' }, jest.fn())).rejects.toThrow('refused');
+   expect(owner.ensureClients).toHaveBeenCalledWith({ tenantId: 'test-an', nativeCredentialLoginEnabled: true });
+-});
++});
++
++it.each([true, false])('emits only native creation receipt fields before a result with success=%s', async success => {
++  const receipt = { realm: 'test-an', clientId: 'hub-mobile-native-direct',
++    clientUuid: '00000000-0000-4000-8000-000000000001', invocationId: 'invocation-1', secret: 'must-not-log' };
++  const owner = { ensureClients: jest.fn().mockResolvedValue({ success, clientCreationReceipts: [receipt] }) };
++  const lines: string[] = [];
++  const run = reconcileTenantClients(owner, env, line => lines.push(line));
++  if (success) await run;
++  else await expect(run).rejects.toThrow('refused');
++  expect(lines.map(line => JSON.parse(line))).toEqual([
++    { event: 'tenant_client_created', tenantId: 'test-an', actorId: 'operator',
++      realm: receipt.realm, clientId: receipt.clientId, clientUuid: receipt.clientUuid, invocationId: receipt.invocationId },
++    { event: 'tenant_client_reconcile', tenantId: 'test-an', actorId: 'operator', success },
++  ]);
++  expect(lines.join('')).not.toContain('must-not-log');
++});
+diff --git a/services/iam/src/tenant-client-reconcile.main.ts b/services/iam/src/tenant-client-reconcile.main.ts
+index fe0cb75e7..2777bb84d 100644
+--- a/services/iam/src/tenant-client-reconcile.main.ts
++++ b/services/iam/src/tenant-client-reconcile.main.ts
+@@ -23,7 +23,12 @@ export async function reconcileTenantClients(
+   const { tenants, actorId } = reconciliationTargets(env);
+   const nativeEnabled = new Set((env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS ?? '').split(',').map(value => value.trim()).filter(Boolean));
+   for (const tenantId of tenants) {
+-    const result = await owner.ensureClients({ tenantId, nativeCredentialLoginEnabled: env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED === 'true' || nativeEnabled.has(tenantId) });
++    const result = await owner.ensureClients({ tenantId, nativeCredentialLoginEnabled: env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED === 'true' || nativeEnabled.has(tenantId) });
++    for (const receipt of result.clientCreationReceipts ?? []) {
++      emit(JSON.stringify({ event: 'tenant_client_created', tenantId, actorId,
++        realm: receipt.realm, clientId: receipt.clientId, clientUuid: receipt.clientUuid,
++        invocationId: receipt.invocationId }));
++    }
+     emit(JSON.stringify({ event: 'tenant_client_reconcile', tenantId, actorId, success: result.success }));
+     if (!result.success) throw new Error('Tenant client reconciliation was refused');
+   }

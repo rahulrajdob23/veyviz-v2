@@ -1,0 +1,59 @@
+{
+  "kind": "iam-native-client-creation-receipt-source-review",
+  "rootReviewed": false,
+  "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2",
+  "branch": "codex/iam-native-creation-receipt",
+  "baseCommit": "c7e7c7a235681b5e8f3da07a730035cf073a77ed",
+  "files": [
+    {
+      "path": "services/iam/src/domain/keycloak-provisioner.service.ts",
+      "sha256": "8a39cea131a45b0d71a1e45b9afdcb393fb41b83b8d9600e82045b773c2b1f94"
+    },
+    {
+      "path": "services/iam/src/domain/keycloak-provisioner.service.spec.ts",
+      "sha256": "a0173821d9c0e698ef976ccbbe2495d498b09ccc9e305274a183dc7136f362a7"
+    },
+    {
+      "path": "services/iam/src/tenant-client-reconcile.main.ts",
+      "sha256": "5656630f58f082c1aaa3f4f772491a0c28bfdd1af5fd7e3071a8cec4cef6293a"
+    },
+    {
+      "path": "services/iam/src/tenant-client-reconcile.main.spec.ts",
+      "sha256": "6c994ee01b9c6fc8c5c13bb52ed5b145ddf95690817e5e8c6d180278f77f5edb"
+    }
+  ],
+  "patch": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-creation-receipt-source-review01.patch",
+    "sha256": "99d4e230aee21d85248cc588f6b781051a3c9ddbc863dc7a2990cc1167e89641"
+  },
+  "focusedChecks": {
+    "command": "rtk proxy pnpm --filter @veyviz/iam exec jest --runInBand domain/keycloak-provisioner.service.spec.ts tenant-client-reconcile.main.spec.ts",
+    "exitCode": 0,
+    "suitesPassed": 2,
+    "testsPassed": 66,
+    "diffCheckExitCode": 0,
+    "realKeycloakNewCodeExecuted": false
+  },
+  "nativeReceiptShape": {
+    "event": "tenant_client_created",
+    "tenantId": "gated-community",
+    "actorId": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+    "realm": "gated-community",
+    "clientId": "hub-mobile-native-direct",
+    "clientUuid": "native POST201 Location UUID",
+    "invocationId": "owner-generated per-invocation UUID"
+  },
+  "consumerRequirements": [
+    "Start read-only job/pod UID plus log collector before canonical Helm. Persist external captured native Job/Pod metadata and timestamped logs even on Helm failure.",
+    "Bind newly observed Job UID distinct from prior job, Pod owner-reference Job UID, actual qualified IAM digest, exact tenant and actor, actual runtime interval.",
+    "Receipt is accepted only for genuine successful POST201; reject duplicate or conflicting receipts, existing lookup, malformed Location and unrelated realm/client/invocation.",
+    "Read-only evidence capture does not invoke IAM owner or recovery; future actual partial-state admission still required."
+  ],
+  "effects": {
+    "cloudCalls": 0,
+    "iamWrites": 0,
+    "builds": 0,
+    "signers": 0,
+    "helm": 0
+  }
+}
