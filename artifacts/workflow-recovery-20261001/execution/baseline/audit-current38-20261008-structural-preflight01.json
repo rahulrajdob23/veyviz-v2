@@ -1,0 +1,29 @@
+{
+  "kind": "actual-current-canonical-inventory-structural-preflight",
+  "passed": true,
+  "sourceCommit": "540d98b63a8749969184e3119529cb4bf6bcc2ad",
+  "executorConfigDigest": "sha256:c10948c267aaf0f3fed35b847df62bdf39879f91d7d6c7d0effef362488652f6",
+  "core": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+    "sha256": "e88c80ab9b085f79acb141a1e5404f7589733fc0e3f8dc345f5c621a77200e90"
+  },
+  "packet": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-current38-20261008-continuation-READY01.json",
+    "sha256": "e87282fbf26b843252bde0d3d33de74c490ad17c6d99514b1a26dfd5198d1b45"
+  },
+  "manifest": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-current38-20261008-manifest-READY01.json",
+    "sha256": "639a4fdd82249d2432c176ffeab48a6bde755dced60cefb20071512eb32cc834"
+  },
+  "selectedPlan": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-current38-20261008-selected-plan-READY01.json",
+    "sha256": "2abdc04b7637ec36955c97d1f52f2bc7ced97674d27e5de1895d77e5790a55a1"
+  },
+  "exactOriginal38": true,
+  "current37AndRetainedSevenSemanticEquality": true,
+  "oldEightPreservedInCompletedPredecessor": true,
+  "cachedAuthenticatedTransportEntries": 63,
+  "newCloudJobs": 0,
+  "cloudCalls": 0,
+  "freshCanonicalAdmissionStillRequired": true
+}

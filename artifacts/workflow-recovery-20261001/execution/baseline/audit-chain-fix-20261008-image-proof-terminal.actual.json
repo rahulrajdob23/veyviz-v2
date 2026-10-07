@@ -1,0 +1,10 @@
+{
+    "originalTableWrites":  0,
+    "cleanupQualified":  false,
+    "compiledOwnerProof":  true,
+    "database":  "workflow_forensics_root",
+    "maximumPoolConnections":  4,
+    "nativeExit":  0,
+    "heapMaximumMiB":  384,
+    "hostFreeMiB":  2227
+}

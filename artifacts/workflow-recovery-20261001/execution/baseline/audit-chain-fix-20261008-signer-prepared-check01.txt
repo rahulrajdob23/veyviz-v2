@@ -1,0 +1,34 @@
+Target: veyviz-staging (the only deployment target).
+Build source: projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2
+{
+  "preparedOnly": true,
+  "record": {
+    "key": "policy-audit-service",
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6",
+    "sourceRevision": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
+    "releaseConfigDigest": "sha256:7a8572ac780ebce7a04a2277b4e870bf76ae40752f5e24cb13a1eb29d3e47bc3",
+    "originBuildId": "e49c603d-fe0b-41d4-ad35-ba417b3c496c",
+    "classification": "first-party",
+    "mirroredSource": "NONE"
+  },
+  "actualConfigDigest": "sha256:7a8572ac780ebce7a04a2277b4e870bf76ae40752f5e24cb13a1eb29d3e47bc3",
+  "files": 123,
+  "submissionCount": 1,
+  "arguments": [
+    "builds",
+    "submit",
+    "--no-source",
+    "--project=veyviz-staging",
+    "--region=asia-south1",
+    "--service-account=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+    "--config=C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+    "--substitutions=_IMAGE_REF=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6,_KMS_KEY_REF=gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing,_SOURCE_URI=https://github.com/accumenbridge/veyviz-mobile-app-v2.git,_SOURCE_REVISION=53a72655beb41c7de64c52e8eaa9e12e93a9e23b,_ORIGIN_BUILD_ID=e49c603d-fe0b-41d4-ad35-ba417b3c496c,_IMAGE_CLASSIFICATION=first-party,_MIRRORED_SOURCE=NONE,_RELEASE_SERVICE_ACCOUNT=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com,_RELEASE_CONFIG_DIGEST=sha256:7a8572ac780ebce7a04a2277b4e870bf76ae40752f5e24cb13a1eb29d3e47bc3,_EVIDENCE_BUCKET=veyviz-staging-release-evidence,_EVIDENCE_PREFIX=release-evidence/acceptance-policy-audit-order-53a72655b-20261008-build01/continuations/audit-order-initial-sign01/policy-audit-service",
+    "--async",
+    "--format=json",
+    "--quiet"
+  ],
+  "canonicalSigningPolicyUnchanged": true,
+  "terminalNativeProofRequired": true,
+  "full38ReleaseChainStillRequired": true,
+  "paidSubmissions": 0
+}

@@ -1,0 +1,99 @@
+{
+  "kind": "prospective-minimum-Audit-runtime-handoff-no-execution",
+  "sourceCommit": "540d98b63a8749969184e3119529cb4bf6bcc2ad",
+  "rootReviewed": false,
+  "priorCustody": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-bytecache-cli02-custody-ROOT-PROSPECTIVE02.json",
+    "sha256": "bb1d2831a64506cafe4efce6b43cbcdfb27457ae9e70dd1f9021be20fdc9ac68"
+  },
+  "collectorPlan": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-observer-plan-DRAFT01.json",
+    "sha256": "dad2d97901cd4fe7352e45f50b960fb69517609182d23eed41aa501d7b5661a7"
+  },
+  "collector": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/capture-native-iam-creation-receipts-20261008-cli02.cjs",
+    "sha256": "4fc454a3edfc4d8dacaf10b5df4d9f2a2babb948db7ae0f3e3f96e5a3674e6d9"
+  },
+  "guard": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/assert-native-iam-creation-observer.mjs",
+    "sha256": "29a877d35c94c22168813fbfc51ea7a804726cf03ff803067b3f645902c62d6a"
+  },
+  "custody": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-custody-DRAFT01.json",
+    "sha256": "7e14f26b7e1213b88d79fc97a2ffbdeb19a583cefe3ee7a4b807a9849f556009"
+  },
+  "imageValues": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-image-values-DRAFT01.yaml",
+    "sha256": "217b8506ec4438fb1e0b3ed2885385bb631c01d650fe7adebb889941dfc2a97a"
+  },
+  "privateArguments": {
+    "path": "C:/secure/audit-runtime-540d98-20261008/native-render-arguments-DRAFT01.json",
+    "sha256": "f07c70a3464d6b29fbd0bf1ec5c9cbd90b3dc16a1ce0f30490bc154eea26d4fc"
+  },
+  "unchangedWholePrivateRuntimeValues": {
+    "path": "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/runtime-current-values-candidate-IAM-DRAFT01.yaml",
+    "sha256": "1958afba22e878baebe4844457f2aa74ee782dd3697d36ee29c66210dadfffd9"
+  },
+  "freshCurrent38Ready": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-current38-20261008-command-READY02.json",
+    "sha256": "04f5e61340bf2b77e5205277c578580d0432229b59d1ad68f69960daafbbc443"
+  },
+  "futureFreshCurrent38Result": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-current38-20261008-actual-result02.json",
+    "sha256": null,
+    "completed": null
+  },
+  "historicalSeventeenRetiredLineage": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-retired-lineage-continuation-ROOT-READY01.json",
+    "sha256": "af361dfedd5888585b2afa4135b689ef9352be42c479aaf862ab6e43b6c5cd6f"
+  },
+  "retainedHistoryMatchesOriginalJobsAndCurrent37SevenImports": true,
+  "existingStartSealHelper": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/adopt-signing-byte-reuse-observer-20261008-v06.cjs",
+    "sha256": "00bb287ab8ce03d9c6509bb858a047f2fba73ac5c854cdac9c8599c62d39b7cd"
+  },
+  "collectorLaunch": {
+    "filePath": "node",
+    "arguments": [
+      "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/capture-native-iam-creation-receipts-20261008-cli02.cjs",
+      "--plan",
+      "ROOT_ADOPTED_NEW_PLAN_PATH",
+      "--sha256",
+      "ROOT_ADOPTED_NEW_PLAN_SHA256"
+    ]
+  },
+  "startSealInvocation": [
+    "node",
+    "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/adopt-signing-byte-reuse-observer-20261008-v06.cjs",
+    "--mode",
+    "seal-start",
+    "--instruction",
+    "ROOT_ADOPTED_START_INSTRUCTION",
+    "--sha256",
+    "ROOT_ADOPTED_INSTRUCTION_SHA256"
+  ],
+  "startSealPendingFields": [
+    "actual nativePID",
+    "native birth/executable SHA/full named argv",
+    "immutable single-ready-row byteprefix",
+    "new plan/custody hashes"
+  ],
+  "requiredOrdering": [
+    "actual current38 result02 ROOT qualifies PASS",
+    "ROOT adopts actual Audit-only native server render and whole-resource effect comparison",
+    "ROOT admits prospective new plan/custody",
+    "ROOT starts exactly one observer and seals native start descriptor",
+    "pure canonical Runtime config derives exact final custody, then executor-only continuation",
+    "ROOT invokes canonical atomic Runtime with mandatory fresh signing readback and pre-Helm observer guard"
+  ],
+  "runtimeContinuationRule": "Use current540 five-key request; preserve validated17 historical lineage DTOs from pinned prior Runtime, update only Audit current replacement endpoint. Full85 discovery/batch checks remain required.",
+  "waitForHookSeconds": 3600,
+  "captureSeconds": 1800,
+  "schedulingMarginSeconds": 300,
+  "remoteWrites": 0,
+  "newCloudJobs": 0,
+  "newScans": 0,
+  "observerStarted": false,
+  "runtimeExecuted": false,
+  "secretsInPublicArtifacts": false
+}

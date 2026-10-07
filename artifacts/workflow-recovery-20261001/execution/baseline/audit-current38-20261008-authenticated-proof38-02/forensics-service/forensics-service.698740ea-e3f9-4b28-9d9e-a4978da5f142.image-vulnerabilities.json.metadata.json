@@ -1,0 +1,17 @@
+{
+  "bucket": "veyviz-staging-release-evidence",
+  "content_type": "application/json",
+  "crc32c_hash": "/qhO3Q==",
+  "creation_time": "2026-10-07T01:54:34+05:30",
+  "etag": "CMP20cucppcDEAE=",
+  "generation": "1791318274898755",
+  "md5_hash": "XdZF/mdijxMe0rmeRfPbKg==",
+  "metageneration": 1,
+  "name": "release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/forensics-service/image-vulnerabilities.json",
+  "retention_expiration": "2027-10-07T01:54:34+05:30",
+  "size": 183869,
+  "storage_class": "STANDARD",
+  "storage_class_update_time": "2026-10-07T01:54:34+05:30",
+  "storage_url": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/forensics-service/image-vulnerabilities.json#1791318274898755",
+  "update_time": "2026-10-07T01:54:34+05:30"
+}

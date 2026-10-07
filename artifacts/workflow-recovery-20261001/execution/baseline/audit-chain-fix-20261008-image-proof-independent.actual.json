@@ -1,0 +1,46 @@
+{
+  "kind": "authentic-compiled-image-native-audit-concurrency-proof",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6",
+  "compiledSHA256": {
+    "dist/policy-audit-chain-integrity.js": "ced11fae1f65c13731480a742dc061bda9bae0c131cdbff058140e6393532266",
+    "dist/policy-audit-runtime.service.js": "e8aa3539119979d1fd060b0db28b1c8baa8280895358ae11e386c6c760cb1e7a",
+    "package.json": "1e5e61d5582e7d333843a953a852d794274cd64c421f892d57638292ee10ddf2"
+  },
+  "native": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-chain-fix-20261008-image-proof-native.actual.json",
+    "sha256": "6ed0747369bc3a7f1a30637f7627663c8e3a212fefc47e37d3328b1a54c3e2f1"
+  },
+  "archive": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-chain-fix-20261008-image-proof-native.actual.json.schema-archive.json",
+    "sha256": "c11f5ece6b026b529b82a23f2eb2e91055b649254d1a87370d6d26f85023a3d9"
+  },
+  "extraction": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-chain-fix-20261008-image-proof-extraction.actual.json",
+    "sha256": "4e5239ceb780d90cf37ac51e1862de6ae81091dd8c0c5b884005c6855c4a5524"
+  },
+  "jest": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-chain-fix-20261008-image-proof-jest.actual.json",
+    "sha256": "a0e12e6837864fef9f59f25ee656bcbc57168ca7571c162322f4343ffb6c57a5"
+  },
+  "terminal": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-chain-fix-20261008-image-proof-terminal.actual.json",
+    "sha256": "6b9071db81f6f07559cf7b1a1cf9a36345170356540accde4fa52b9f7a401202"
+  },
+  "nativeConcurrentAppends": 3,
+  "backwardClockAndExpiry365Passed": true,
+  "chain": {
+    "status": "valid",
+    "entriesChecked": 3,
+    "invalidEntries": 0,
+    "lastEntryHash": "25e1228c2ba5251de28e905ab716db460108e9311e5875c2ef373e1612a918a9"
+  },
+  "ownedSchemaAbsent": true,
+  "nativePoolsClosed": true,
+  "independentReadClientClosed": true,
+  "ownedJestProcessesAbsent": true,
+  "extractionContainerAbsent": true,
+  "originalTablesWritten": false,
+  "windowsDependenciesDisclosed": true,
+  "qualified": true,
+  "releaseAdmitted": false
+}

@@ -1,0 +1,86 @@
+{
+  "kind": "bounded-audit-selected-successor-source-review",
+  "schemaVersion": 1,
+  "sourceBase": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
+  "branch": "codex/audit-selected-successor-20261008",
+  "patch": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-selected-successor-20261008-patch01.diff",
+    "sha256": "78b25bd366615e33e9bc994181a4624a00773a8052946ef9a8f7412fa144e433"
+  },
+  "files": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "42e2d6f5018b452cba0330d1f18e3ee0f911bceff7124320574e66580d2e02d1"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "sha256": "1e7a7b69424520c23e1a8f73335c91d37644975df8031f9293f9eda4725bae4b"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+      "sha256": "e88c80ab9b085f79acb141a1e5404f7589733fc0e3f8dc345f5c621a77200e90"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.test.mjs",
+      "sha256": "a57a4613a97d3f3ad0bd9920c7967ebf33abf28e1fc0d0a41b51ac1003bb7f60"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1",
+      "sha256": "48a225a1c9e4e8a1a55bd14938cf5c8ba04f35adff9db1434381b8de5d0a63ee"
+    }
+  ],
+  "checks": [
+    {
+      "command": "node --test tools/deploy/signing-validator-native-20261006.test.mjs",
+      "exitCode": 0,
+      "testsPassed": 5,
+      "durationMs": 4567.8286,
+      "nativeWrapperExactCoreAndMismatchRefusal": true,
+      "newFiveImportsNativeCustodyPass": true
+    },
+    {
+      "command": "node --test --test-name-pattern=\"LPR import changes only\" tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "exitCode": 0,
+      "testsPassed": 1,
+      "nativeSelectorCases": 65,
+      "durationMs": 24942.9305
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "scope": {
+    "newCandidateManifestSchema": 3,
+    "newImportSchema": 1,
+    "currentImportCount": 8,
+    "changedKey": "policy-audit-service",
+    "retainedCurrentRecords": 37,
+    "retainedCurrentImports": 7,
+    "originalJobCount": 38,
+    "oldEightImportsRetainedInPinnedCompletedPredecessor": true,
+    "submissionBudget": 0,
+    "newCloudJobs": 0,
+    "cloudReads": 0,
+    "newScans": 0,
+    "runtimeWrites": 0
+  },
+  "genuineImage": {
+    "sourceCommit": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
+    "releaseConfigDigest": "sha256:7a8572ac780ebce7a04a2277b4e870bf76ae40752f5e24cb13a1eb29d3e47bc3",
+    "originBuildId": "e49c603d-fe0b-41d4-ad35-ba417b3c496c",
+    "digest": "sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6"
+  },
+  "readiness": {
+    "sourceReviewedByRoot": false,
+    "sourceIntegrated": false,
+    "newSignerNativeCaptured": false,
+    "compiledImageNativeConcurrencyQualified": false,
+    "formalCurrent38Passed": false
+  },
+  "notes": [
+    "Future executor configuration is separate from immutable image source53a/config7a.",
+    "Historical authenticated receipts and original wrapper unchanged. Live wrapper changes only exact core pin.",
+    "One initial new fixture material hex mismatch was corrected; no production security assertion changed."
+  ]
+}

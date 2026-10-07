@@ -1,0 +1,57 @@
+{
+  "kind": "actual-five-key-Audit-successor-versus-qualified-four-key-whole-resource-comparison",
+  "rootReviewed": false,
+  "actualRender": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-runtime-20261008-render-actual01.json",
+    "sha256": "54658e29013dd0be201ec5fd431377bcc0f173837567e5ea7ecf241d3e47a5eb"
+  },
+  "priorRender": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-native-render-result01.json",
+    "sha256": "a08e89e9680c956d523dc07cf5141b84cb70079280fc34e1ca7832649d84ed50"
+  },
+  "allResourceIdentitiesAndCopiesPreserved": true,
+  "exactOnlyAuditImageFieldChanged": true,
+  "allOtherFieldsFullSemanticEqual": true,
+  "result": [
+    {
+      "scope": "hub",
+      "priorCandidate": {
+        "sha256": "d360cfc0fb38562abfb03939229c4a619be9bbbb40ac8814f579adacce533599",
+        "path": "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/native-final70-iam-hub01.yaml"
+      },
+      "currentCandidate": {
+        "sha256": "f1dfe536f161a81923cbe548f70d0b31236b5bdf89b9e1f9f19373e540f86a70",
+        "path": "C:/secure/audit-runtime-540d98-20261008/native-hub01.yaml"
+      },
+      "currentResourceHash": "2f8ac6478a3a2ee71e278fb8e84679df70e3d6f9029146e5988d6d434f7569ee",
+      "changed": [
+        {
+          "resource": "apps/v1/Deployment//policy-audit-service",
+          "fields": [
+            {
+              "path": "0.spec.template.spec.containers.0.image",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:bec6a85d90200004f7e835fc3cf7dba13240699532469d8e2be242a9f411b82a",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scope": "tailscale",
+      "priorCandidate": {
+        "sha256": "22006e8be1ec34188a822e13cb8b3e027361b8ebe8bf12c76a4f034c665dfd85",
+        "path": "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/native-final70-iam-tailscale01.yaml"
+      },
+      "currentCandidate": {
+        "sha256": "22006e8be1ec34188a822e13cb8b3e027361b8ebe8bf12c76a4f034c665dfd85",
+        "path": "C:/secure/audit-runtime-540d98-20261008/native-tailscale01.yaml"
+      },
+      "currentResourceHash": "22545e26e6855846ea2cfbfa831b1b43fb97c0d2f69fbe267b72b488e329162a",
+      "changed": []
+    }
+  ],
+  "newJobs": 0,
+  "newScans": 0,
+  "remoteWrites": 0
+}

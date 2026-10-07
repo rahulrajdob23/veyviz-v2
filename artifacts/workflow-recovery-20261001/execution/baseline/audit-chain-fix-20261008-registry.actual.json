@@ -1,0 +1,9 @@
+{
+  "image_summary": {
+    "digest": "sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6",
+    "fully_qualified_digest": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6",
+    "registry": "asia-south1-docker.pkg.dev",
+    "repository": "veyviz",
+    "slsa_build_level": 3
+  }
+}

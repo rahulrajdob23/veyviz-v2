@@ -1,0 +1,58 @@
+{
+  "kind": "actual-current-canonical-authenticated-admission-and-selected-proof38",
+  "executorCommit": "540d98b63a8749969184e3119529cb4bf6bcc2ad",
+  "executorConfigDigest": "sha256:c10948c267aaf0f3fed35b847df62bdf39879f91d7d6c7d0effef362488652f6",
+  "request": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-current38-20261008-continuation-READY01.json",
+    "sha256": "e87282fbf26b843252bde0d3d33de74c490ad17c6d99514b1a26dfd5198d1b45"
+  },
+  "compatibility": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-current38-20261008-compatibility-READY01.json",
+    "sha256": "bc672fbb648567fc53ee4bc75f979ba95145a03e08208725ebe405c5e9dbb1ca"
+  },
+  "executorConfigSnapshot": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-current38-20261008-executor540-config01.json",
+    "sha256": "ca51abe07bf89c1c933007eddc2e8de101e1e48e52f7fca4415898b30c64588f"
+  },
+  "sourcePins": {
+    "executor": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "42e2d6f5018b452cba0330d1f18e3ee0f911bceff7124320574e66580d2e02d1"
+    },
+    "wrapper": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1",
+      "sha256": "48a225a1c9e4e8a1a55bd14938cf5c8ba04f35adff9db1434381b8de5d0a63ee"
+    },
+    "core": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+      "sha256": "e88c80ab9b085f79acb141a1e5404f7589733fc0e3f8dc345f5c621a77200e90"
+    }
+  },
+  "selectedPlan": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-current38-20261008-selected-plan-READY01.json",
+    "sha256": "2abdc04b7637ec36955c97d1f52f2bc7ced97674d27e5de1895d77e5790a55a1"
+  },
+  "readOnly": true,
+  "submissionBudget": 0,
+  "newCloudJobs": 0,
+  "newScans": 0,
+  "retries": 0,
+  "remoteWrites": 0,
+  "startedUtc": "2026-10-07T21:49:10.7364072Z",
+  "admissionPassed": true,
+  "selectedProofsPassed": 0,
+  "selectedProofs": [],
+  "completed": false,
+  "failure": {
+    "stage": "Proof",
+    "key": "alerts-service",
+    "message": "caller_authenticated_byte_custody_mismatch",
+    "position": "At C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-byte-reuse-20261007.ps1:280 char:35\r\n+ … Admitted) { throw ($results|Where-Object{-not $_.admitted}|Select-Obj …\r\n+               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "scriptStackTrace": "at <ScriptBlock>, C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-byte-reuse-20261007.ps1: line 280\r\nat <ScriptBlock>, E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-current38-20261008-authenticated-readonly01.ps1: line 25"
+  },
+  "currentStage": "Proof",
+  "currentKey": "alerts-service",
+  "credentialEnvironmentRestored": true,
+  "admissionDirectory": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-current38-20261008-authenticated-admission01",
+  "finishedUtc": "2026-10-07T21:50:32.5623790Z"
+}

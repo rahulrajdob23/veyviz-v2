@@ -1,0 +1,49 @@
+{
+  "builder": {
+    "id": "https://cloudbuild.googleapis.com/projects/veyviz-staging/locations/asia-south1"
+  },
+  "buildType": "https://cloudbuild.googleapis.com/CloudBuild/v1",
+  "invocation": {
+    "configSource": {
+      "uri": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+      "digest": {
+        "gitCommit": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b"
+      },
+      "entryPoint": "cloudbuild.sign-image.yaml"
+    },
+    "parameters": {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6",
+      "classification": "first-party",
+      "originBuildId": "e49c603d-fe0b-41d4-ad35-ba417b3c496c",
+      "mirroredSource": "NONE"
+    },
+    "environment": {
+      "project": "veyviz-staging",
+      "region": "asia-south1",
+      "sourceRevision": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b"
+    }
+  },
+  "metadata": {
+    "buildStartedOn": "2026-10-07T21:10:34.408Z",
+    "completeness": {
+      "parameters": true,
+      "environment": true,
+      "materials": true
+    },
+    "reproducible": false
+  },
+  "materials": [
+    {
+      "uri": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+      "digest": {
+        "gitCommit": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b"
+      }
+    },
+    {
+      "uri": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service",
+      "digest": {
+        "sha256": "cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6"
+      }
+    }
+  ]
+}

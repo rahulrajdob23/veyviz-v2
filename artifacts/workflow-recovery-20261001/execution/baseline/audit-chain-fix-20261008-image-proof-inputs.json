@@ -1,0 +1,21 @@
+{
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6",
+  "refs": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-native.spec.ts",
+      "sha256": "4ff67436556c427b6647c329724c6d8bdd72aee5ccb29cba06c74db38c04e7cd"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-archive.cjs",
+      "sha256": "5f475f188418e43320d17bbce4501e02a0600e1e7fc3ce7dc4e70f63c106aa76"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-jest.json",
+      "sha256": "50c09e112f3f26d7a0ae90998cb95d89862141e5fbd262004011326d773dfd31"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-signer-guard.cjs",
+      "sha256": "70abba9ad3c0b8175e21d8516c6a25e2b1b5fbd642736b5560173c7f66b40141"
+    }
+  ]
+}

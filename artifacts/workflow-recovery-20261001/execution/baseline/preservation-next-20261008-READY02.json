@@ -1,0 +1,36 @@
+{
+  "kind": "preparation-only-bounded-incremental-evidence-save",
+  "priorCheckpoint": "d1106e8c9cbfc9418696b5261141a742ec83a522",
+  "priorReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/preservation-delta-checkpoint-1791406870468-receipt.json",
+    "sha256": "78d466a27420a39662fc4e59c18918b89c241ee3e23d9d23a6fd66d7b94409ba"
+  },
+  "releaseSHA": "540d98b63a8749969184e3119529cb4bf6bcc2ad",
+  "primaryIndexSHA256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "parentSaver": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/preservation-next-20261008-saver.cjs",
+    "sha256": "102b2e9bbfcc4fe9895862090d578438efde3f007db5b990e14be2567a51178f"
+  },
+  "saver": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/preservation-next-20261008-saver02.cjs",
+    "sha256": "1f167653aa40e321ec0fe2529af8141fc37b8e14d16bfcea86ae1e7edcf332e4"
+  },
+  "rootAdmissionPending": true,
+  "saveExecuted": false,
+  "gitMutations": 0,
+  "privateSecureOutsideGit": true,
+  "activeWritersHeldUntilFinished": [
+    "baseline/audit-runtime-20261008-*",
+    "baseline/audit-current38-20261008-* (actual result02/ROOT30236)"
+  ],
+  "executionCondition": "Wait actual current38 result02 and active signing artifact writers terminal/finished; then brief completed-file-boundary holds/acknowledgements before ROOT --save; release after receipt/index/ref verification.",
+  "delta": [
+    "prior checkpoint/verified prior receipt/release literals",
+    "one exact ROOT primary working-index precondition; original CAS/temp-index/scanner/stability predicates unchanged"
+  ],
+  "scanCapBytes": 134217728,
+  "fileCapBytes": 10485760,
+  "defaultPermissionsExcluded": true,
+  "fullHistoryContentRescan": false,
+  "pushExecuted": false
+}

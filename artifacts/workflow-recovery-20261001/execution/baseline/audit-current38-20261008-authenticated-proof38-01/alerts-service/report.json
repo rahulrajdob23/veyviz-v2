@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "mode": "Proof",
+  "authenticatedReadOnly": true,
+  "originalRecords": 38,
+  "submittedIds": 1,
+  "retainedProofIndex": "",
+  "retainedProofIndexSha256": "",
+  "newNativeIdReads": 1,
+  "nativeSuccesses": 1,
+  "nativeProofEligibleReuses": 0,
+  "admittedReuses": 0,
+  "rootExecutorAdmissionPending": false,
+  "allAdmitted": false,
+  "results": [
+    {
+      "key": "alerts-service",
+      "id": "d93f31d6-6fa3-46e3-a574-d5c7acb96147",
+      "nativeStatus": "SUCCESS",
+      "nativeProofEligible": false,
+      "admitted": false,
+      "blocker": "caller_authenticated_byte_custody_mismatch",
+      "proof": null,
+      "verifiedNativeConditions": null
+    }
+  ],
+  "receiptDirectory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-current38-20261008-authenticated-proof38-01\\alerts-service",
+  "cloudSubmissions": 0,
+  "remoteObjectWrites": 0,
+  "permissionsChanges": 0,
+  "deployments": 0
+}

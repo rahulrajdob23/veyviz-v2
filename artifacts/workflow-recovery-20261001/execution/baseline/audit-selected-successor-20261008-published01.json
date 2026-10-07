@@ -1,0 +1,53 @@
+{
+  "kind": "reviewed-audit-selected-successor-source-published",
+  "commit": "540d98b63a8749969184e3119529cb4bf6bcc2ad",
+  "parent": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
+  "tree": "cf90db2059ccf4cc408435203c7872cd54d1d3c9",
+  "branch": "codex/audit-selected-successor-20261008",
+  "remoteCommit": "540d98b63a8749969184e3119529cb4bf6bcc2ad",
+  "nonForcePush": true,
+  "workingTreeClean": true,
+  "rootReview": "explicit exact five-file authorization received",
+  "astraReview": "exact review01/patch01 GO",
+  "review": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-selected-successor-20261008-review01.json",
+    "sha256": "9467f03aae102185eafb792da1de69bc5970bab9be7d0e87d32d2c2f959a37a9"
+  },
+  "files": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "42e2d6f5018b452cba0330d1f18e3ee0f911bceff7124320574e66580d2e02d1",
+      "relativePath": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "gitBlob": "67479949b69ec6e281b92975cb155b488e7e42be"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "sha256": "1e7a7b69424520c23e1a8f73335c91d37644975df8031f9293f9eda4725bae4b",
+      "relativePath": "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "gitBlob": "86b4b081db785b30c054eca36aeaf1e633e3938a"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+      "sha256": "e88c80ab9b085f79acb141a1e5404f7589733fc0e3f8dc345f5c621a77200e90",
+      "relativePath": "tools/deploy/signing-validator-native-20261006.cjs",
+      "gitBlob": "32674c57d9703c9e52d799b56e04c3d765e19b3c"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.test.mjs",
+      "sha256": "a57a4613a97d3f3ad0bd9920c7967ebf33abf28e1fc0d0a41b51ac1003bb7f60",
+      "relativePath": "tools/deploy/signing-validator-native-20261006.test.mjs",
+      "gitBlob": "713fcc109652d8cdd9bdbeb6e2c89bb348eb78e1"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1",
+      "sha256": "48a225a1c9e4e8a1a55bd14938cf5c8ba04f35adff9db1434381b8de5d0a63ee",
+      "relativePath": "tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1",
+      "gitBlob": "3bfca7cf6e331d2556b1b825337f2acf5df78823"
+    }
+  ],
+  "narrowSecretPatternsFindings": 0,
+  "testsRepeated": false,
+  "integrationChanged": false,
+  "primaryIndexChanged": false,
+  "cloudJobs": 0
+}

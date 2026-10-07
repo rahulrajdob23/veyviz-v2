@@ -1,0 +1,19 @@
+{
+  "rootReviewed": false,
+  "plan": {
+    "path": "ROOT_ADOPTED_PLAN_PATH",
+    "sha256": "ROOT_ADOPTED_PLAN_SHA256"
+  },
+  "custody": {
+    "path": "ROOT_ADOPTED_PROSPECTIVE_CUSTODY_PATH",
+    "sha256": "ROOT_ADOPTED_PROSPECTIVE_CUSTODY_SHA256"
+  },
+  "guard": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/assert-native-iam-creation-observer.mjs",
+    "sha256": "29a877d35c94c22168813fbfc51ea7a804726cf03ff803067b3f645902c62d6a"
+  },
+  "pid": null,
+  "descriptorOutput": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-runtime-20261008-observer-start-ROOT01.actual.json",
+  "custodyOutput": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-runtime-20261008-custody-ROOT-SEALED01.json",
+  "schedulingMarginSeconds": 300
+}

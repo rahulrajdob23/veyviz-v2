@@ -1,0 +1,100 @@
+{
+  "kind": "root-review-authentic-compiled-audit-image-native-proof",
+  "prepared": true,
+  "rootAdmissionPending": true,
+  "runtimeLaunched": false,
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6",
+  "sourceRevision": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
+  "nativeSignerId": "71ec12ee-044d-4498-9d44-4fbb22c2fba5",
+  "signerTerminalPending": false,
+  "refs": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-inputs.json",
+      "sha256": "0579b82561006e3d53c9d19843ff1c0cd07b49a2f78cec5c22bf29c21c852d36"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-signer-guard.cjs",
+      "sha256": "70abba9ad3c0b8175e21d8516c6a25e2b1b5fbd642736b5560173c7f66b40141"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-native.spec.ts",
+      "sha256": "4ff67436556c427b6647c329724c6d8bdd72aee5ccb29cba06c74db38c04e7cd"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-jest.json",
+      "sha256": "50c09e112f3f26d7a0ae90998cb95d89862141e5fbd262004011326d773dfd31"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-archive.cjs",
+      "sha256": "5f475f188418e43320d17bbce4501e02a0600e1e7fc3ce7dc4e70f63c106aa76"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-reader.cjs",
+      "sha256": "fb187b6f404852c51d1959104ca638a3b914a90dfbc7c1471e596f0a32963be5"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-preparation.actual.json",
+      "sha256": "069a11cecf6b2bd148b13061b2434b59611cc8673b48727a15fafc989e939a00"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-command02.ps1",
+      "sha256": "f33304ddaa47e6ff703422966c6bf4b6a162ab5b4558036c147967caad551fca"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-argv-readonly-check.ps1",
+      "sha256": "64ecb75c66a96b2abd84bf86331c7fbae889f3dc71d8194be1534f32a5936602"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-argv-readonly-check.actual.json",
+      "sha256": "d30260386969124bb3d40d583c59f688d8c6adad3d4cd14706d8bee971335e33"
+    }
+  ],
+  "parentNativeSpec": {
+    "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/services/policy-audit/src/policy-audit-append-order.integration.spec.ts",
+    "sha256": "2821f22ae27f20b8c6533ad660526d53633d7f2b97d7cbbf42e5418eadd052e6"
+  },
+  "minimalDelta": [
+    "authentic extracted compiled-JS require through Jest VM; JS excluded from transform",
+    "complete owned PG schema archive/readback before existing exact-schema drop"
+  ],
+  "allNativeAssertionsRetained": true,
+  "hostMinimumMiB": 1536,
+  "heapMaximumMiB": 384,
+  "maximumConnections": 4,
+  "extractNeverStartedContainerMemoryMiB": 128,
+  "containerAdmission": "unique never-started read-only network-none; exactimage guard; remove only own ID; no volumes/images removed",
+  "dbTarget": "127.0.0.1:51470/workflow_forensics_root/user workflow_forensics",
+  "dbScope": "ONE policy_audit_test_randomUUID schema; precreation absence; native 3 delayed concurrent/backward-clock appends; original schema/tables untouched",
+  "cleanup": "complete relations/columns/constraints/indexes/rows/sequences archive before exactschema drop; native class pool and adminclosed; independent absent-schema/readclient/container/Jest closure",
+  "windowsDependencyRuntimeDisclosed": true,
+  "sameImageAppStartupProof": false,
+  "fullReleaseAdmissionRequired": true,
+  "rootExecutionFlags": [
+    "ROOT_AUDIT_IMAGE_PROOF_NATIVE=approved",
+    "SignerTerminalPath and SignerTerminalSha256 exact retained ROOT SUCCESS",
+    "AllowImagePull only if ROOT explicitly admits pull when digest absent"
+  ],
+  "independentReaderFlag": "ROOT_AUDIT_IMAGE_PROOF_READ=approved; AFTER actual terminal only",
+  "preparationIsNotRuntimeProof": true,
+  "signerTerminal": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-signer-terminal.actual.json",
+    "sha256": "46d19156b0ef76c735f724977a0a4459be456128d6d9eb23f7d0ab6b05118b04"
+  },
+  "actualNativeSignerMetadataGuardPassed": true,
+  "nativeSignerMetadataGuardChunk": "6cfab4",
+  "predecessorReady": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-READY.json",
+    "sha256": "8519315ad19dd48cd2a6401a4b0f0123fe5d9ddedde4bd4837335a4d41758fad"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-command02.ps1",
+    "sha256": "f33304ddaa47e6ff703422966c6bf4b6a162ab5b4558036c147967caad551fca"
+  },
+  "wrapperDelta": [
+    "normal string[] parameter plus explicit -TaskArgs array binding at every Docker call",
+    "Continue scoped to native Docker call; immediate actualLASTEXITCODE; restoreStop; realnonzero preserved"
+  ],
+  "actualPS5NativeDockerBoundaryPassed": true,
+  "previousAttemptNativeOutputsExtractContainersAbsent": true,
+  "allOtherTestExtractionArchiveSchemaAssertionsUnchanged": true
+}

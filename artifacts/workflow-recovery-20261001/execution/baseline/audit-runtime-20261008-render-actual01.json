@@ -1,0 +1,49 @@
+{
+  "kind": "actual-exact-final-candidate-native-readonly-server-render",
+  "executorCommit": "540d98b63a8749969184e3119529cb4bf6bcc2ad",
+  "reviewedRender": {
+    "sha256": "8e8e89f463a19878ca0df317464c0c6378ac2b4dbc48d002c1fc3c55813085d8",
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-render-ROOT-READY01.json"
+  },
+  "actualFinal38": {
+    "sha256": "d2c10490ab30eb46ff479893cc7c91a7b70f8bee22c59200a93384dff85c7137",
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-current38-20261008-actual-result02.json"
+  },
+  "startedUtc": "2026-10-07T22:08:26.1717162Z",
+  "completed": true,
+  "outputs": [
+    {
+      "scope": "hub",
+      "candidate": {
+        "sha256": "f1dfe536f161a81923cbe548f70d0b31236b5bdf89b9e1f9f19373e540f86a70",
+        "path": "C:/secure/audit-runtime-540d98-20261008/native-hub01.yaml"
+      },
+      "privateStderr": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "path": "C:/secure/audit-runtime-540d98-20261008/native-hub01.yaml.stderr.txt"
+      },
+      "exitCode": 0
+    },
+    {
+      "scope": "tailscale",
+      "candidate": {
+        "sha256": "22006e8be1ec34188a822e13cb8b3e027361b8ebe8bf12c76a4f034c665dfd85",
+        "path": "C:/secure/audit-runtime-540d98-20261008/native-tailscale01.yaml"
+      },
+      "privateStderr": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "path": "C:/secure/audit-runtime-540d98-20261008/native-tailscale01.yaml.stderr.txt"
+      },
+      "exitCode": 0
+    }
+  ],
+  "failure": null,
+  "remoteWrites": 0,
+  "newJobs": 0,
+  "newScans": 0,
+  "helmMutation": false,
+  "terraformApply": false,
+  "sharedKubeConfigModified": false,
+  "credentialEnvironmentRestored": true,
+  "finishedUtc": "2026-10-07T22:08:32.5133770Z"
+}

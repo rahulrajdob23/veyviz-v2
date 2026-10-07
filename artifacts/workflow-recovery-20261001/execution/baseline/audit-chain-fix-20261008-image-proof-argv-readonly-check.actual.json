@@ -1,0 +1,16 @@
+{
+    "proofContainersAbsent":  true,
+    "imagePulls":  0,
+    "extractAbsent":  true,
+    "containerCreates":  0,
+    "databaseCalls":  0,
+    "kind":  "actual-PS5-native-Docker-argv-boundary",
+    "actualFunctionLoadedFromSelectedCommand":  true,
+    "at":  "2026-10-07T21:21:18.6208561Z",
+    "nativeServerVersion":  "29.3.1",
+    "proofOutputsAbsent":  true,
+    "command02SHA256":  "f33304ddaa47e6ff703422966c6bf4b6a162ab5b4558036c147967caad551fca",
+    "passed":  true,
+    "nativeDockerCalls":  3,
+    "nativeInspectMatchedExactProtectedPGId":  true
+}

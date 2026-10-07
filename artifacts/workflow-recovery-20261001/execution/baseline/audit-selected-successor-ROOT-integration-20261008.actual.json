@@ -1,0 +1,19 @@
+{
+  "fiveReviewedFiles": [
+    "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+    "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+    "tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1",
+    "tools/deploy/signing-validator-native-20261006.cjs",
+    "tools/deploy/signing-validator-native-20261006.test.mjs"
+  ],
+  "sourceParent": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
+  "primaryHEAD": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+  "stagingDeployed": false,
+  "primaryIndexSHA256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "integrationClean": true,
+  "sourceCommit": "540d98b63a8749969184e3119529cb4bf6bcc2ad",
+  "releaseRemoteVerified": true,
+  "imageSourceProvenanceUnchanged": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
+  "reviewSHA256": "9467f03aae102185eafb792da1de69bc5970bab9be7d0e87d32d2c2f959a37a9",
+  "primaryPreserved": true
+}

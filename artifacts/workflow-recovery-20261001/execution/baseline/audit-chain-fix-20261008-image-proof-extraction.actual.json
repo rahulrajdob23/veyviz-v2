@@ -1,0 +1,25 @@
+{
+    "imageId":  "sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6",
+    "volumesRemoved":  0,
+    "extractionContainerMemoryMiB":  128,
+    "imageRef":  "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6",
+    "neverStarted":  true,
+    "containerRemoved":  true,
+    "nativePid":  0,
+    "hostFreeMiB":  2354,
+    "compiledSHA256":  {
+                           "dist/policy-audit-chain-integrity.js":  "ced11fae1f65c13731480a742dc061bda9bae0c131cdbff058140e6393532266",
+                           "dist/policy-audit-runtime.service.js":  "e8aa3539119979d1fd060b0db28b1c8baa8280895358ae11e386c6c760cb1e7a",
+                           "package.json":  "1e5e61d5582e7d333843a953a852d794274cd64c421f892d57638292ee10ddf2"
+                       },
+    "containerId":  "5235d34f834b77202aac43239106d483ef79521826f284205959573d3128aa1e",
+    "imagesRemoved":  0,
+    "appStartup":  false,
+    "containerName":  "audit-image-proof-f9c26d2e09474481b4888e8b3b001500",
+    "repoDigests":  [
+                        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6"
+                    ],
+    "signerTerminalSHA256":  "46d19156b0ef76c735f724977a0a4459be456128d6d9eb23f7d0ab6b05118b04",
+    "windowsDependencyRuntime":  true,
+    "compiledJSTransformed":  false
+}

@@ -1,0 +1,100 @@
+{
+  "kind": "ROOT-admitted-readonly-external-native-iam-creation-receipt-custody-plan",
+  "rootReviewed": false,
+  "namespace": "veyviz-staging",
+  "context": "gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1",
+  "jobName": "tenant-client-reconcile",
+  "tenantId": "gated-community",
+  "actorId": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+  "clientIds": [
+    "hub-api",
+    "hub-web",
+    "hub-mobile",
+    "hub-bridge",
+    "hub-mobile-native-direct"
+  ],
+  "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:cb84767e400f4b40093d7ad4809becf0c91899e3c7ef71a606f809f44833ed30",
+  "maxSeconds": 1800,
+  "output": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-observer01.actual.jsonl",
+  "stopPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-observer01.stop",
+  "collector": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/capture-native-iam-creation-receipts-20261008-cli02.cjs",
+  "sourceCommit": "540d98b63a8749969184e3119529cb4bf6bcc2ad",
+  "actualProducerSHA256": "cc5ff7780f1386c3860a1a42c68e4afd9f622346cab7c7018a217421fc4aca5f",
+  "actualProducerClosureSHA256": "e91842854c9622d18c53502b779efe83a5c94aa58bcc2264ef9b0ff96e6170fd",
+  "actualFull38SHA256": "d2c10490ab30eb46ff479893cc7c91a7b70f8bee22c59200a93384dff85c7137",
+  "actualRenderSHA256": "54658e29013dd0be201ec5fd431377bcc0f173837567e5ea7ecf241d3e47a5eb",
+  "remoteWrites": 0,
+  "heldFor": [
+    "ROOT exact prospective custody/plan adoption and release lease before one observer start"
+  ],
+  "ownershipRule": "Only native acknowledged creation receipts plus current exact fingerprint qualify a newly owned client for inverse; unknown ownership is never inferred.",
+  "collectorSHA256": "4fc454a3edfc4d8dacaf10b5df4d9f2a2babb948db7ae0f3e3f96e5a3674e6d9",
+  "waitForHookSeconds": 3600,
+  "historicalImageProofSourceCommit": "70d5675f630d469864e5c4d6fda52b9bd7b2423e",
+  "priorIdleCollectorStop": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\native-iam-creation-collector-idle-stop-renewal-20261007.json",
+    "sha256": "cab54d8db90a6532c68c1be7373e39289a3a607f60f85ca02a2d560fd6d83789"
+  },
+  "actualCorrectedReaderAdmission": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\runtime-strict-admission-20261007-result01.json",
+    "sha256": "e44b6c2f0fc3e1aaf9c32569ef8c1a307f73778a11d1f68adbe874e50fb17ef9"
+  },
+  "previousRuntimeObserver": {
+    "nativeSession": 74701,
+    "rootWitnessedStoppedViaStopPath": true,
+    "journal": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-creation-collector-6d719c83-renew01.actual.jsonl",
+      "sha256": "8b822f1b72f5a53419ba2ef1fbfd16bc77700a2ef4497af842c823c80ce9ae0f"
+    },
+    "stopPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\native-iam-creation-collector-6d719c83-renew01.stop",
+    "noNativeHookObserved": true
+  },
+  "qualifiedObjectByteReuseCustody": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-authenticated-object-byte-reuse-20261008-cache63-ROOT-qualified01.json",
+    "sha256": "8d21cf0cb23fb2253ff4f471711e5db601bee9a35fdd220807939ccd7d6cc47f"
+  },
+  "priorReadinessOnlyObserver": {
+    "nativeSession": 97779,
+    "pid": 19116,
+    "plan": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-creation-collector-3f0f04f6-ROOT-READY01.json",
+      "sha256": "49b9597be53701d16888cb8d44e8b6aa34ce7f0d96c207e3042a57fbd4262367"
+    },
+    "stopQualificationRequired": true,
+    "stopQualification": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-observer-ROOT-CLI-stop-20261008.actual.json",
+      "sha256": "3a0bb47140f0c741d31447cf03293e1782290ac7b1109564840e16b2ef33a3db"
+    }
+  },
+  "CLIOnlyCompatibility": {
+    "original": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/capture-native-iam-creation-receipts-20261007.cjs",
+      "sha256": "398c60e31c98c01041b14f08530a8a389cb266579b58308b7aec939ba0f6d998"
+    },
+    "actualControls": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-collector-cli02-control-20261008.actual.json",
+      "sha256": "bb25863f17b163f52251c4e6ec8d733e3261e3d306c4a48215d58e8818ebf8d8"
+    },
+    "namedRuntimeArgumentsRequired": true,
+    "originalPositionalCompatibilityRetained": true,
+    "allNativeCustodyWindowReceiptLogicUnchanged": true
+  },
+  "priorHistoricalFull38SHA256": "5463f9362b7437d415f3e60ad729919962a3000c19a4f156d23c11af153930f6",
+  "priorHistoricalRenderSHA256": "a08e89e9680c956d523dc07cf5141b84cb70079280fc34e1ca7832649d84ed50",
+  "priorStoppedObserver": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/native-iam-observer-ROOT-audit-hold-stop-20261008.actual.json",
+    "sha256": "73c901494a33c5d44eb18ebf45173f54ab0f161c945ddbb3ad08fc080b69ef0e"
+  },
+  "actualCurrent38Qualification": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-current38-20261008-ROOT-qualified02.json",
+    "sha256": "2591e6628389ffd7f5b46c6ef9ed6f94b0f06e4d62da51419980203d9b6806d3"
+  },
+  "actualEffectReview": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-runtime-20261008-effect-review-DRAFT01.json",
+    "sha256": "21cbefd109b20caa71d3d16335af8de34345db9e5ef63a6631a5d5e3763b3168"
+  },
+  "wholePriorCandidateComparison": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-runtime-20261008-prior-candidate-field-comparison01.json",
+    "sha256": "f1b7553c03d11a5781846ed5aff9496aa3a916eab486a50ff8f95c0d79c53af4"
+  }
+}

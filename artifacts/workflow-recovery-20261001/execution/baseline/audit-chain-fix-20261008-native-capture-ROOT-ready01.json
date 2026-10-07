@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "kind": "one-retained-initial-Audit-signer-generation-locked-native-read-only-capture",
+  "rootAuthorizedReadOnly": true,
+  "noBuildListAllowed": true,
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "map": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-signer-ROOT-admitted01.json",
+    "sha256": "23c29ad1b44e29163dc14a0df884b4947b76dbdac164f806b702749c7c688c78"
+  },
+  "core": {
+    "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+    "sha256": "e88c80ab9b085f79acb141a1e5404f7589733fc0e3f8dc345f5c621a77200e90"
+  },
+  "wrapper": {
+    "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1",
+    "sha256": "48a225a1c9e4e8a1a55bd14938cf5c8ba04f35adff9db1434381b8de5d0a63ee"
+  },
+  "componentLoader": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-v2-signing-20261007-terminal-component-proof.cjs",
+    "sha256": "6a46079738a0f6abef45dd3b98b6d8673b30db540450d8077c377a16da92c98f"
+  },
+  "signingConfig": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+    "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+  },
+  "priorAdmission": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-signer-ROOT-admitted01.json",
+    "sha256": "23c29ad1b44e29163dc14a0df884b4947b76dbdac164f806b702749c7c688c78"
+  },
+  "reader": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-native-capture-reader01.ps1",
+    "sha256": "327040008db351e8fe15640cd4cc14fa057482c54b22622427e81f8db86d2788"
+  },
+  "componentAdapter": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-native-component-entry01.cjs",
+    "sha256": "182c1735b3a608d272fa4bb3a22650e42991f6c79c79ed4f4ad3d8b5ce80bd5b"
+  },
+  "nativeTerminal": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-signer-terminal.actual.json",
+    "sha256": "46d19156b0ef76c735f724977a0a4459be456128d6d9eb23f7d0ab6b05118b04"
+  },
+  "jobs": [
+    {
+      "key": "policy-audit-service",
+      "id": "71ec12ee-044d-4498-9d44-4fbb22c2fba5",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6",
+      "expectedOriginBuildId": "e49c603d-fe0b-41d4-ad35-ba417b3c496c",
+      "admission": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-signer-ROOT-admitted01.json",
+        "sha256": "23c29ad1b44e29163dc14a0df884b4947b76dbdac164f806b702749c7c688c78"
+      },
+      "submitted": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-policy-audit-order-53a72655b-20261008-build01/image-signing-builds/continuations/audit-order-initial-sign01/policy-audit-service.submitted.json",
+        "sha256": "00f6845c5ec9a5c6287fd3d5b7654b8b5509aee5242138721a7197b224dcff0b"
+      },
+      "planned": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-policy-audit-order-53a72655b-20261008-build01/image-signing-builds/continuations/audit-order-initial-sign01/policy-audit-service.planned.json",
+        "sha256": "980644dd7700953099d99d95b916daa38c65ab300fabc055fe3a42fe9444d9bf"
+      },
+      "nativeSubmit": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-policy-audit-order-53a72655b-20261008-build01/image-signing-builds/continuations/audit-order-initial-sign01/policy-audit-service.native-submit.json",
+        "sha256": "f674afbb1419e4d4a9df2b81d5cd23028dd3fa205908a185cddc6d9b24be2996"
+      },
+      "authenticatedProject": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-policy-audit-order-53a72655b-20261008-build01/image-signing-builds/continuations/audit-order-initial-sign01/authenticated-project.json",
+        "sha256": "2cd65c9163a463f5bc774f247ecd8275235dcf8e078056ba444dfa756d908e79"
+      },
+      "authenticatedOrigin": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-policy-audit-order-53a72655b-20261008-build01/image-signing-builds/continuations/audit-order-initial-sign01/authenticated-origin.json",
+        "sha256": "ab7e39276a1012217be109cfbea744c619f0a6c94c2f65e190fb914f93e6f5c1"
+      },
+      "signingConfig": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+        "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+      },
+      "sourceRun": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-build-ROOT-admitted.json",
+        "sha256": "d678b1f66d54fd72b8e8e39371b3c61d4e77b957ec295d92d1695f47ff9cad94"
+      },
+      "configSnapshot": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-build-config.json",
+        "sha256": "6e6d1fc3c53d449b6e0777db48cd9f0ebc0a6089196782f356e8d8c62edc82fd"
+      }
+    }
+  ],
+  "submissions": 0,
+  "newScans": 0,
+  "runtimeAuthorized": false,
+  "executorSourceCommit": "540d98b63a8749969184e3119529cb4bf6bcc2ad",
+  "immutableImageSourceCommit": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
+  "compiledImageNativePgQualified": false,
+  "canonicalFull38AdmissionRequired": true
+}

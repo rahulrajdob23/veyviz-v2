@@ -1,0 +1,164 @@
+{
+  "artifacts": {
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service:acceptance-lpr-scope-d148e5c8f-20261007-build01"
+    ]
+  },
+  "createTime": "2026-10-07T07:05:20.835837149Z",
+  "finishTime": "2026-10-07T07:08:53.235532Z",
+  "id": "1edca25d-16c4-4b8e-af1f-898adde0cc1b",
+  "images": [
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service:acceptance-lpr-scope-d148e5c8f-20261007-build01"
+  ],
+  "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/1edca25d-16c4-4b8e-af1f-898adde0cc1b?project=687844045024",
+  "name": "projects/687844045024/locations/asia-south1/builds/1edca25d-16c4-4b8e-af1f-898adde0cc1b",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY",
+    "pool": {},
+    "requestedVerifyOption": "VERIFIED"
+  },
+  "projectId": "veyviz-staging",
+  "queueTtl": "3600s",
+  "results": {
+    "buildStepImages": [
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee"
+    ],
+    "buildStepOutputs": [
+      "",
+      "",
+      ""
+    ],
+    "buildStepResults": {
+      "buildx-init": {},
+      "lpr-service": {},
+      "verify-release-provenance": {}
+    },
+    "images": [
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/lpr-service/versions/sha256:7320aeb8d89324a6db8611a876ac87df3c6ed8b8455f978e8095b0caefe99000",
+        "digest": "sha256:7320aeb8d89324a6db8611a876ac87df3c6ed8b8455f978e8095b0caefe99000",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service:acceptance-lpr-scope-d148e5c8f-20261007-build01",
+        "pushTiming": {
+          "endTime": "2026-10-07T07:08:52.449872723Z",
+          "startTime": "2026-10-07T07:08:41.354598025Z"
+        }
+      }
+    ]
+  },
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "source": {
+    "connectedRepository": {
+      "repository": "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+      "revision": "d148e5c8fd449c0a8f38e26d0b68541c28281135"
+    }
+  },
+  "sourceProvenance": {},
+  "startTime": "2026-10-07T07:05:22.674168676Z",
+  "status": "SUCCESS",
+  "steps": [
+    {
+      "args": [
+        "-ceu",
+        "test \"d148e5c8fd449c0a8f38e26d0b68541c28281135\" != \"REQUIRED_SOURCE_REVISION\"\ntest \"sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e\" != \"REQUIRED_RELEASE_CONFIG_DIGEST\"\ncase \"projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com\" in\n  projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;\n  *) echo \"release service account must belong to veyviz-staging\" >&2; exit 2 ;;\nesac\n"
+      ],
+      "entrypoint": "bash",
+      "id": "verify-release-provenance",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-07T07:06:18.225291747Z",
+        "startTime": "2026-10-07T07:05:47.784212190Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-07T07:06:18.915962174Z",
+        "startTime": "2026-10-07T07:05:47.784212190Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "create",
+        "--name",
+        "veyviz",
+        "--driver",
+        "docker-container",
+        "--driver-opt",
+        "image=moby/buildkit@sha256:de10faf919fc71ba4eb1dd7bd6449566d012b0c9436b1c61bfee21d621b009aa",
+        "--use",
+        "--bootstrap"
+      ],
+      "id": "buildx-init",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-07T07:06:18.917593201Z",
+        "startTime": "2026-10-07T07:06:18.916180897Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-07T07:06:27.686053343Z",
+        "startTime": "2026-10-07T07:06:18.916180897Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/lpr/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service:acceptance-lpr-scope-d148e5c8f-20261007-build01",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "lpr-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-07T07:06:27.687845453Z",
+        "startTime": "2026-10-07T07:06:27.686405404Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-07T07:08:41.329180509Z",
+        "startTime": "2026-10-07T07:06:27.686405404Z"
+      }
+    }
+  ],
+  "substitutions": {
+    "_CACHE_TAG": "buildcache",
+    "_REGISTRY": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz",
+    "_RELEASE_CONFIG_DIGEST": "sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e",
+    "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+    "_SOURCE_REVISION": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+    "_TAG": "acceptance-lpr-scope-d148e5c8f-20261007-build01"
+  },
+  "timeout": "7200s",
+  "timing": {
+    "BUILD": {
+      "endTime": "2026-10-07T07:08:41.354445282Z",
+      "startTime": "2026-10-07T07:05:47.197077976Z"
+    },
+    "FETCHSOURCE": {
+      "endTime": "2026-10-07T07:05:47.196837744Z",
+      "startTime": "2026-10-07T07:05:22.059538306Z"
+    },
+    "GIT_SOURCE": {
+      "endTime": "2026-10-07T07:05:47.196837744Z",
+      "startTime": "2026-10-07T07:05:22.059538306Z"
+    },
+    "PUSH": {
+      "endTime": "2026-10-07T07:08:52.449980663Z",
+      "startTime": "2026-10-07T07:08:41.354597053Z"
+    }
+  }
+}

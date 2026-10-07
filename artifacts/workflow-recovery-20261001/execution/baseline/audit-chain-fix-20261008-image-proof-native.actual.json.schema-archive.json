@@ -1,0 +1,355 @@
+{
+  "kind": "complete-owned-audit-schema-archive",
+  "complete": true,
+  "emptyObjectsIncluded": true,
+  "target": {
+    "database": "workflow_forensics_root",
+    "username": "workflow_forensics"
+  },
+  "namespace": [
+    {
+      "nspname": "policy_audit_test_c9477e6f9be24c4891d705b3ae8c87b2",
+      "owner": "workflow_forensics"
+    }
+  ],
+  "relations": [
+    {
+      "oid": "99315",
+      "relname": "policy_audit_entries",
+      "relkind": "r"
+    },
+    {
+      "oid": "99314",
+      "relname": "policy_audit_entries_id_seq",
+      "relkind": "S"
+    },
+    {
+      "oid": "99326",
+      "relname": "policy_audit_entries_pkey",
+      "relkind": "i"
+    },
+    {
+      "oid": "99329",
+      "relname": "policy_audit_entries_tenant_action_idx",
+      "relkind": "i"
+    },
+    {
+      "oid": "99328",
+      "relname": "policy_audit_entries_tenant_created_idx",
+      "relkind": "i"
+    }
+  ],
+  "columns": [
+    {
+      "relname": "policy_audit_entries",
+      "attname": "id",
+      "attnum": 1,
+      "type": "bigint",
+      "attnotnull": true,
+      "default_expr": "nextval('policy_audit_test_c9477e6f9be24c4891d705b3ae8c87b2.policy_audit_entries_id_seq'::regclass)"
+    },
+    {
+      "relname": "policy_audit_entries",
+      "attname": "tenant_id",
+      "attnum": 2,
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries",
+      "attname": "actor_id",
+      "attnum": 3,
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries",
+      "attname": "action",
+      "attnum": 4,
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries",
+      "attname": "decision",
+      "attnum": 5,
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries",
+      "attname": "reason",
+      "attnum": 6,
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries",
+      "attname": "context_json",
+      "attnum": 7,
+      "type": "jsonb",
+      "attnotnull": true,
+      "default_expr": "'{}'::jsonb"
+    },
+    {
+      "relname": "policy_audit_entries",
+      "attname": "write_source",
+      "attnum": 8,
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries",
+      "attname": "request_id",
+      "attnum": 9,
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries",
+      "attname": "source_ip",
+      "attnum": 10,
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries",
+      "attname": "user_agent",
+      "attnum": 11,
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries",
+      "attname": "prev_hash",
+      "attnum": 12,
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries",
+      "attname": "entry_hash",
+      "attnum": 13,
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries",
+      "attname": "entry_hash_version",
+      "attnum": 14,
+      "type": "smallint",
+      "attnotnull": true,
+      "default_expr": "1"
+    },
+    {
+      "relname": "policy_audit_entries",
+      "attname": "expires_at",
+      "attnum": 15,
+      "type": "timestamp with time zone",
+      "attnotnull": true,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries",
+      "attname": "created_at",
+      "attnum": 16,
+      "type": "timestamp with time zone",
+      "attnotnull": true,
+      "default_expr": "now()"
+    },
+    {
+      "relname": "policy_audit_entries_id_seq",
+      "attname": "last_value",
+      "attnum": 1,
+      "type": "bigint",
+      "attnotnull": true,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries_id_seq",
+      "attname": "log_cnt",
+      "attnum": 2,
+      "type": "bigint",
+      "attnotnull": true,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries_id_seq",
+      "attname": "is_called",
+      "attnum": 3,
+      "type": "boolean",
+      "attnotnull": true,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries_pkey",
+      "attname": "id",
+      "attnum": 1,
+      "type": "bigint",
+      "attnotnull": false,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries_tenant_action_idx",
+      "attname": "tenant_id",
+      "attnum": 1,
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries_tenant_action_idx",
+      "attname": "action",
+      "attnum": 2,
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries_tenant_action_idx",
+      "attname": "created_at",
+      "attnum": 3,
+      "type": "timestamp with time zone",
+      "attnotnull": false,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries_tenant_created_idx",
+      "attname": "tenant_id",
+      "attnum": 1,
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries_tenant_created_idx",
+      "attname": "created_at",
+      "attnum": 2,
+      "type": "timestamp with time zone",
+      "attnotnull": false,
+      "default_expr": null
+    },
+    {
+      "relname": "policy_audit_entries_tenant_created_idx",
+      "attname": "id",
+      "attnum": 3,
+      "type": "bigint",
+      "attnotnull": false,
+      "default_expr": null
+    }
+  ],
+  "constraints": [
+    {
+      "conname": "policy_audit_entries_decision_check",
+      "definition": "CHECK ((decision = ANY (ARRAY['allow'::text, 'deny'::text])))"
+    },
+    {
+      "conname": "policy_audit_entries_entry_hash_version_check",
+      "definition": "CHECK ((entry_hash_version = ANY (ARRAY[1, 2])))"
+    },
+    {
+      "conname": "policy_audit_entries_pkey",
+      "definition": "PRIMARY KEY (id)"
+    }
+  ],
+  "indexes": [
+    {
+      "indexname": "policy_audit_entries_pkey",
+      "indexdef": "CREATE UNIQUE INDEX policy_audit_entries_pkey ON policy_audit_test_c9477e6f9be24c4891d705b3ae8c87b2.policy_audit_entries USING btree (id)"
+    },
+    {
+      "indexname": "policy_audit_entries_tenant_action_idx",
+      "indexdef": "CREATE INDEX policy_audit_entries_tenant_action_idx ON policy_audit_test_c9477e6f9be24c4891d705b3ae8c87b2.policy_audit_entries USING btree (tenant_id, action, created_at DESC)"
+    },
+    {
+      "indexname": "policy_audit_entries_tenant_created_idx",
+      "indexdef": "CREATE INDEX policy_audit_entries_tenant_created_idx ON policy_audit_test_c9477e6f9be24c4891d705b3ae8c87b2.policy_audit_entries USING btree (tenant_id, created_at DESC, id DESC)"
+    }
+  ],
+  "rows": [
+    {
+      "id": "1",
+      "tenant_id": "owned-concurrency",
+      "actor_id": "synthetic-test",
+      "action": "test.append",
+      "decision": "allow",
+      "reason": null,
+      "context_json": {},
+      "write_source": "policy-audit-service",
+      "request_id": "later-first",
+      "source_ip": null,
+      "user_agent": null,
+      "prev_hash": null,
+      "entry_hash": "cd3b6bb3eebfde8633d3117446a9cff462da1c36e5e6702873e0d8df6470eae3",
+      "entry_hash_version": 2,
+      "expires_at": "2027-10-08T00:00:00.013Z",
+      "created_at": "2026-10-08T00:00:00.013Z"
+    },
+    {
+      "id": "2",
+      "tenant_id": "owned-concurrency",
+      "actor_id": "synthetic-test",
+      "action": "test.append",
+      "decision": "allow",
+      "reason": null,
+      "context_json": {},
+      "write_source": "policy-audit-service",
+      "request_id": "delayed",
+      "source_ip": null,
+      "user_agent": null,
+      "prev_hash": "cd3b6bb3eebfde8633d3117446a9cff462da1c36e5e6702873e0d8df6470eae3",
+      "entry_hash": "6ddbf1b71e00706501765c422b98acf1ff21419ea39fd7fed9d14609e9011852",
+      "entry_hash_version": 2,
+      "expires_at": "2027-10-08T00:00:00.014Z",
+      "created_at": "2026-10-08T00:00:00.014Z"
+    },
+    {
+      "id": "3",
+      "tenant_id": "owned-concurrency",
+      "actor_id": "synthetic-test",
+      "action": "test.append",
+      "decision": "allow",
+      "reason": null,
+      "context_json": {},
+      "write_source": "policy-audit-service",
+      "request_id": "backward-clock",
+      "source_ip": null,
+      "user_agent": null,
+      "prev_hash": "6ddbf1b71e00706501765c422b98acf1ff21419ea39fd7fed9d14609e9011852",
+      "entry_hash": "25e1228c2ba5251de28e905ab716db460108e9311e5875c2ef373e1612a918a9",
+      "entry_hash_version": 2,
+      "expires_at": "2027-10-08T00:00:00.015Z",
+      "created_at": "2026-10-08T00:00:00.015Z"
+    }
+  ],
+  "sequences": [
+    {
+      "schemaname": "policy_audit_test_c9477e6f9be24c4891d705b3ae8c87b2",
+      "sequencename": "policy_audit_entries_id_seq",
+      "start_value": "1",
+      "min_value": "1",
+      "max_value": "9223372036854775807",
+      "increment_by": "1",
+      "cycle": false,
+      "cache_size": "1",
+      "last_value": "3"
+    }
+  ],
+  "sequenceState": [
+    {
+      "last_value": "3",
+      "is_called": true
+    }
+  ]
+}

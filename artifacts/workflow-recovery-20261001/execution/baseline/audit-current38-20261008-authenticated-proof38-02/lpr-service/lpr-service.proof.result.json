@@ -1,0 +1,49 @@
+{
+  "valid": true,
+  "proof": {
+    "key": "lpr-service",
+    "buildId": "6290ac85-2219-4e2e-836b-3aeede232e6c",
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:7320aeb8d89324a6db8611a876ac87df3c6ed8b8455f978e8095b0caefe99000",
+    "originBuildId": "1edca25d-16c4-4b8e-af1f-898adde0cc1b",
+    "signingConfigDigest": "sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e",
+    "currentPolicySHA256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+    "objects": [
+      {
+        "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-lpr-scope-d148e5c8f-20261007-build01/continuations/lpr-scope-sign01/lpr-service/image-sbom.cdx.json",
+        "generation": "1791358380637073",
+        "sha256": "ad2dc1a6cbfa88dd118c3f2f7a27b3a6fd785da71fc59d10acb332c5cfa5e9ed",
+        "md5": "4cilAD8icrOhhZoT3UP+6w=="
+      },
+      {
+        "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-lpr-scope-d148e5c8f-20261007-build01/continuations/lpr-scope-sign01/lpr-service/image-provenance.json",
+        "generation": "1791358387697128",
+        "sha256": "39b0f81348ca15c6486d9979066832cdeb4f95e952fa80ddcac2480f5109a5e4",
+        "md5": "L941nORqs7u2AJwYVkDyZA=="
+      },
+      {
+        "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-lpr-scope-d148e5c8f-20261007-build01/continuations/lpr-scope-sign01/lpr-service/image-vulnerabilities.json",
+        "generation": "1791358394785089",
+        "sha256": "4d705dd9d9352d37c4308e7d7f218842d705941db6949ab83048faff75786ebd",
+        "md5": "ftS5zUPnquorbucD0TU1oQ=="
+      }
+    ],
+    "security": {
+      "nativeBuildId": "6290ac85-2219-4e2e-836b-3aeede232e6c",
+      "scannerImage": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+      "scannerVersion": "0.112.0",
+      "scanTimestamp": "2026-10-07T07:31:54.561232694Z",
+      "databaseBuilt": "2026-10-07T06:31:48Z",
+      "databaseArchiveSHA256": "sha256:008449eb30e10988569b3bd54eb46158f33187211ba723f41ed9326ccfa1e174",
+      "maximumDatabaseAgeNanoseconds": 432000000000000,
+      "expiresAt": "2026-10-12T06:31:48Z",
+      "criticalActive": 0,
+      "newScanPerformed": false
+    },
+    "kmsVerification": {
+      "nativeBuildId": "6290ac85-2219-4e2e-836b-3aeede232e6c",
+      "atBuildTime": true,
+      "newLocalVerification": false
+    },
+    "provenanceBuildIdOmitted": true
+  }
+}

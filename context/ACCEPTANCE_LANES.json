@@ -1,29 +1,30 @@
 {
   "schema": 1,
-  "updatedUtc": "2026-10-07T20:59:25.5457547Z",
+  "updatedUtc": "2026-10-07T22:16:40.8444358Z",
   "verified": 111,
   "total": 133,
-  "policy": "After every terminal result, consume its evidence and record or dispatch the next concrete task. A sent message is not proof of running work. Poll live chats with compact cursor snapshots at most five minutes apart during active orchestration; a terminal wake may contain only one target, so inspect every target. No repeated tests without a named failure or regression. Dependency holds must name the exact release, access or lease condition.",
+  "policy": "After every terminal result, consume its evidence and record or dispatch the next concrete task. A sent message is not proof of running work. Poll live chats with compact cursor snapshots at most five minutes apart during active orchestration; a terminal wake may contain only one target, so inspect every target. No repeated tests without a named failure or regression. Dependency holds must name the exact release, access or lease condition. For subagents, use list_agents after dispatch and every terminal. send_message does NOT restart a completed agent: use followup_task, then verify running. Waiting without a running agent is not execution; record it and correct immediately.",
   "lanes": [
     {
       "id": "local-cross-feature",
       "agent": "/root/signing_history_fix",
-      "status": "fixed_tested_committed_integrated_53a72655",
+      "status": "source_fix_proved_and_published_540d98",
       "actualRun": "C08-20261007-fresh-isolate-parent05",
       "nativeSession": 6604,
       "result": "Shared writer root fix passed native concurrency+7unit cases, exact3files committed/pushed reviewbranch53a and ROOT integrated/CASpushed release-v2 53a; primaryHEAD/index preserved, receipt a4f6d245. No staging deployment or acceptance count change.",
-      "next": "Worker prepares minimal new53a signer/five-key continuation only; ROOT handles single build submission."
+      "next": "Full main/cold workflow remains open; require fresh RAM admission and corrected Audit runtime. No repeated source/component tests."
     },
     {
       "id": "canonical-release",
       "agent": "/root",
-      "status": "single_policy_audit_cloud_build_WORKING",
-      "nativeSession": 84995,
+      "status": "actual38_render_effects_PASS_root_adopted",
+      "nativeSession": 30236,
       "planSha256": "4d9c286ba37560ac2e3d2b1a488ceff24b517f1aaac3bfcea34a07f17fbaf610",
-      "result": "Native84995 EXIT0 submitted exactly one PolicyAudit build e49c603d-fe0b-41d4-ad35-ba417b3c496c; authenticated native describe WORKING. No signing/Runtime/Helm.",
-      "next": "Retain native Cloud Build ID from one admitted submission; poll existing job, no duplicate. Then current signer+five-key candidate custody.",
-      "sourceCommit": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
-      "cloudBuildId": "e49c603d-fe0b-41d4-ad35-ba417b3c496c"
+      "result": "Actual30236 EXIT0/all38proofs/admissionPASS; resultd2c10490ab30eb46ff479893cc7c91a7b70f8bee22c59200a93384dff85c7137, ROOT2591e6628389ffd7f5b46c6ef9ed6f94b0f06e4d62da51419980203d9b6806d3 independently rechecks exact38/reportpins. No acceptance count change.",
+      "next": "Worker FINAL consumed/hold acknowledged. ROOT checkpoint then ONE observer/custody seal/config/Runtime. No rollout yet.",
+      "sourceCommit": "540d98b63a8749969184e3119529cb4bf6bcc2ad",
+      "cloudBuildId": "e49c603d-fe0b-41d4-ad35-ba417b3c496c",
+      "signerBuildId": "71ec12ee-044d-4498-9d44-4fbb22c2fba5"
     },
     {
       "id": "reports-pdf",
@@ -31,8 +32,8 @@
       "cursor": "25843104-a82b-4b78-8930-fd46b921845c:19",
       "status": "memory_and_exclusive_lease_hold",
       "result": "Consumed actual2page historicalPDFKit inspection; no tags/language/bookmarks, orphanheading/matchfactomission. Does not qualify currentChromium or closeR18/P05/P06.",
-      "next": "Actual saved-row summary export is ready; ROOT runs once when fresh3072MiB gate admits and exclusive lease is free, then current native Chromium render. LatestRAM2632MiB.",
-      "lastCheckedUtc": "2026-10-07T20:59:25.5457547Z",
+      "next": "Actual saved-row summary export READY; run once when fresh3072MiB gate admits and exclusive lease free. Fresh host2252MiB, no query/render execution.",
+      "lastCheckedUtc": "2026-10-07T22:10:33.7753352Z",
       "releaseCondition": "Fresh host RAM >=3072MiB and exclusive local runtime lease free; ROOT owns admission/follow-up."
     },
     {
@@ -42,7 +43,7 @@
       "status": "confirmed_release_dependency_hold",
       "result": "Consumed terminal27: NO encrypted session checkpoint saved. Initial carrier cleared after failed runner; later checkpoint attempt stopped at memory gate. No setup/admin writes/sign-in in this continuation. Status receipt10bcfa7feedfd3e924181c971fb67c9559293dd7d80c4979f3f555b79081005f.",
       "next": "After corrected PolicyAudit image is deployed and native runtime checks pass, resume prepared genuine sign-in/checkpoint once, then existing isolated machine setup. No repeated preparation while release condition unchanged.",
-      "lastCheckedUtc": "2026-10-07T20:59:25.5457547Z",
+      "lastCheckedUtc": "2026-10-07T22:10:33.7753352Z",
       "releaseCondition": "Corrected PolicyAudit actual deployed digest plus passing runtime verification; ROOT owns notification/follow-up."
     },
     {
@@ -56,6 +57,13 @@
       "status": "dependency_hold",
       "dependency": "Confirmed candidate Alerts release and provider/runtime custody",
       "next": "Execute exact approved synthetic messages with actual event time and unknown-acceptance retry stop; qualify provider and recipient receipt."
+    },
+    {
+      "id": "incremental-preservation",
+      "agent": "/root/desktop_accessibility_finish",
+      "status": "completed_preparation_writer_boundary_hold",
+      "result": "Consumed FINAL: saver02 1f167653aa40e321ec0fe2529af8141fc37b8e14d16bfcea86ae1e7edcf332e4/READY02 f382e6b978481e4bb1d14d2a0d5b9a6ada82ef0a3c8af52409a43d2f33850161; no Git mutation.",
+      "next": "ROOT executes once at acknowledged active-writer boundary, preserves primary index, then nonforcepush and remoteverify."
     }
   ]
 }

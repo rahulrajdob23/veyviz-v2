@@ -1,0 +1,113 @@
+{
+  "kind": "prepared-native-Audit-capture-no-execution",
+  "rootAdoptionRequired": "derive new READY request changing only rootAuthorizedReadOnly to true; preserve DRAFT",
+  "engine": "pwsh7.6.5/en-IN",
+  "capture": {
+    "script": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-native-capture-reader01.ps1",
+      "sha256": "327040008db351e8fe15640cd4cc14fa057482c54b22622427e81f8db86d2788"
+    },
+    "args": [
+      "-RequestPath",
+      "ROOT_READY_REQUEST_PATH",
+      "-RequestSha256",
+      "ROOT_READY_REQUEST_SHA256",
+      "-Keys",
+      "policy-audit-service"
+    ]
+  },
+  "component": {
+    "script": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-native-component-entry01.cjs",
+      "sha256": "182c1735b3a608d272fa4bb3a22650e42991f6c79c79ed4f4ad3d8b5ce80bd5b"
+    },
+    "args": [
+      "PRIVATE_CAPTURE_DIRECTORY/policy-audit-service/component.request.json",
+      "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-native-security-component01.json",
+      "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-native-schema1-entry01.json"
+    ]
+  },
+  "dependencies": [
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-signer-ROOT-admitted01.json",
+      "sha256": "23c29ad1b44e29163dc14a0df884b4947b76dbdac164f806b702749c7c688c78"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+      "sha256": "e88c80ab9b085f79acb141a1e5404f7589733fc0e3f8dc345f5c621a77200e90"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1",
+      "sha256": "48a225a1c9e4e8a1a55bd14938cf5c8ba04f35adff9db1434381b8de5d0a63ee"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-v2-signing-20261007-terminal-component-proof.cjs",
+      "sha256": "6a46079738a0f6abef45dd3b98b6d8673b30db540450d8077c377a16da92c98f"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+      "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-signer-ROOT-admitted01.json",
+      "sha256": "23c29ad1b44e29163dc14a0df884b4947b76dbdac164f806b702749c7c688c78"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-native-capture-reader01.ps1",
+      "sha256": "327040008db351e8fe15640cd4cc14fa057482c54b22622427e81f8db86d2788"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-native-component-entry01.cjs",
+      "sha256": "182c1735b3a608d272fa4bb3a22650e42991f6c79c79ed4f4ad3d8b5ce80bd5b"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-signer-terminal.actual.json",
+      "sha256": "46d19156b0ef76c735f724977a0a4459be456128d6d9eb23f7d0ab6b05118b04"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-signer-ROOT-admitted01.json",
+      "sha256": "23c29ad1b44e29163dc14a0df884b4947b76dbdac164f806b702749c7c688c78"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-policy-audit-order-53a72655b-20261008-build01/image-signing-builds/continuations/audit-order-initial-sign01/policy-audit-service.submitted.json",
+      "sha256": "00f6845c5ec9a5c6287fd3d5b7654b8b5509aee5242138721a7197b224dcff0b"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-policy-audit-order-53a72655b-20261008-build01/image-signing-builds/continuations/audit-order-initial-sign01/policy-audit-service.planned.json",
+      "sha256": "980644dd7700953099d99d95b916daa38c65ab300fabc055fe3a42fe9444d9bf"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-policy-audit-order-53a72655b-20261008-build01/image-signing-builds/continuations/audit-order-initial-sign01/policy-audit-service.native-submit.json",
+      "sha256": "f674afbb1419e4d4a9df2b81d5cd23028dd3fa205908a185cddc6d9b24be2996"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-policy-audit-order-53a72655b-20261008-build01/image-signing-builds/continuations/audit-order-initial-sign01/authenticated-project.json",
+      "sha256": "2cd65c9163a463f5bc774f247ecd8275235dcf8e078056ba444dfa756d908e79"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-policy-audit-order-53a72655b-20261008-build01/image-signing-builds/continuations/audit-order-initial-sign01/authenticated-origin.json",
+      "sha256": "ab7e39276a1012217be109cfbea744c619f0a6c94c2f65e190fb914f93e6f5c1"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+      "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-build-ROOT-admitted.json",
+      "sha256": "d678b1f66d54fd72b8e8e39371b3c61d4e77b957ec295d92d1695f47ff9cad94"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-build-config.json",
+      "sha256": "6e6d1fc3c53d449b6e0777db48cd9f0ebc0a6089196782f356e8d8c62edc82fd"
+    }
+  ],
+  "draft": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-native-capture-DRAFT01.json",
+    "sha256": "9b70beac8dbc04f868c7e1aa4098786740ab9ffd9eb12b62f5ccb4d3980e2411"
+  },
+  "newCloudJobs": 0,
+  "newScans": 0,
+  "cloudReadsNotExecuted": true,
+  "rawCloudPayloads": "private C:/secure unique capture directory",
+  "remaining": "ROOT capture, component validation, compiled-image native PG proof, current-executor full38 admission"
+}

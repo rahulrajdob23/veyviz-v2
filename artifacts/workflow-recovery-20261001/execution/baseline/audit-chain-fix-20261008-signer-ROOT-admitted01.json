@@ -1,0 +1,103 @@
+{
+  "kind": "one-native-Audit-signing-root-review",
+  "schemaVersion": 1,
+  "importedSelectionSchema": 1,
+  "rootExecutorAdmissionPending": false,
+  "submissionBudget": 1,
+  "scope": "ONE genuine first-time corrected PolicyAudit signer; no retries, retained images, Terraform, or Helm",
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "projectNumber": "687844045024",
+  "repoRoot": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2",
+  "sourceCommit": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
+  "releaseConfigDigest": "sha256:7a8572ac780ebce7a04a2277b4e870bf76ae40752f5e24cb13a1eb29d3e47bc3",
+  "runId": "acceptance-policy-audit-order-53a72655b-20261008-build01",
+  "signingAttemptId": "audit-order-initial-sign01",
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "sourceUri": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+  "kmsKey": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+  "evidenceBucket": "veyviz-staging-release-evidence",
+  "record": {
+    "key": "policy-audit-service",
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6",
+    "sourceRevision": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
+    "releaseConfigDigest": "sha256:7a8572ac780ebce7a04a2277b4e870bf76ae40752f5e24cb13a1eb29d3e47bc3",
+    "originBuildId": "e49c603d-fe0b-41d4-ad35-ba417b3c496c",
+    "classification": "first-party",
+    "mirroredSource": "NONE"
+  },
+  "buildAdmission": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-build-ROOT-admitted.json",
+    "sha256": "d678b1f66d54fd72b8e8e39371b3c61d4e77b957ec295d92d1695f47ff9cad94"
+  },
+  "nativeSubmission": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-policy-audit-order-53a72655b-20261008-build01/submit-native.json",
+    "sha256": "1d583e210b037c5006e8b25feb88b22ffaa34e8e024c1ab5a712e097ec7493d3"
+  },
+  "originBuild": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-build-terminal.actual.json",
+    "sha256": "ab7e39276a1012217be109cfbea744c619f0a6c94c2f65e190fb914f93e6f5c1"
+  },
+  "registryReadback": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-registry.actual.json",
+    "sha256": "711715741311984fa7c13d772ba6cc9c01560334a497264cef60efde62a8d4e2"
+  },
+  "configSnapshot": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-build-config.json",
+    "sha256": "6e6d1fc3c53d449b6e0777db48cd9f0ebc0a6089196782f356e8d8c62edc82fd"
+  },
+  "signingConfig": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+    "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+  },
+  "configCollector": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-build-collect.ps1",
+    "sha256": "376a7a38913c9b39cf0c35ff7f64a78f9c8f1641a10cca31b72d32592dc64f67"
+  },
+  "nativeReadbackHelper": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-signer-native-readback01.cjs",
+    "sha256": "9e18c7ba40e709145ff0fdbb8db455ea1f4350038a33d78352dccb75f2c4b3d3"
+  },
+  "executor": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-signer-executor01.ps1",
+    "sha256": "9f232388612d77ac9acb1c20a2c97abef6431ae04b531c9eccc2ba0ad58d1697"
+  },
+  "priorSelection": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-continuation-ROOT-READY01.json",
+    "sha256": "6180d33bfe4daffdb32be2741a89790a77389bebb66a7ac57772971aad719f70"
+  },
+  "sourcePins": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/policy-audit/src/policy-audit-runtime.service.ts",
+      "sha256": "b44184d7139882ee98ae401499fc94162842086c1f3db358c6b4776914ee9100"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/policy-audit/src/policy-audit-runtime.service.spec.ts",
+      "sha256": "47d1eecc00ed05c53935d0381566c1850212071c3bc0cae2d37f227fbb5176c6"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/policy-audit/src/policy-audit-append-order.integration.spec.ts",
+      "sha256": "2821f22ae27f20b8c6533ad660526d53633d7f2b97d7cbbf42e5418eadd052e6"
+    }
+  ],
+  "terminalAuthenticatedProofRequired": true,
+  "full38ReleaseChainStillRequired": true,
+  "runtimeAuthorized": false,
+  "rootAuthorization": "ROOT reviewed exact first-time corrected Audit native signer; one submission only, current native14/Critical0/generation/KMS and full38 runtime custody unchanged. No rollout authorized by this packet.",
+  "postTerminalCustody": {
+    "evidencePrefix": "release-evidence/acceptance-policy-audit-order-53a72655b-20261008-build01/continuations/audit-order-initial-sign01/policy-audit-service",
+    "files": [
+      "image-sbom.cdx.json",
+      "image-provenance.json",
+      "image-vulnerabilities.json"
+    ],
+    "requireNativeAll14StepsSuccess": true,
+    "requireNativeCosignVerifications": true,
+    "requireActiveCriticalZero": true,
+    "requireGenerationLockedGcsEvidence": true,
+    "requireActualCompiledAuditOwnerNativePg": true
+  },
+  "nativeSourceProvenanceUntouched": true,
+  "newJobsOtherThanThisSigner": 0,
+  "retries": 0
+}

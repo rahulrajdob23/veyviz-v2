@@ -1,0 +1,101 @@
+{
+  "kind": "exact-sequenced-Audit-runtime-render-observer-config-commands",
+  "rootReviewed": false,
+  "currentSourceCommit": "540d98b63a8749969184e3119529cb4bf6bcc2ad",
+  "readOnlyRender": {
+    "runner": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-render-readonly01.ps1",
+      "sha256": "97673254894af64b1618cdb7e57b1818989c688f6c0a7fabf4d2debe307df626"
+    },
+    "reviewInput": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-render-DRAFT01.json",
+      "sha256": "13d3545ff7885f4f88fd77d28d1ec432e9a4fdf84d45037ef5f008e6ab1e6cec"
+    },
+    "arguments": [
+      "-ReviewedRenderPath",
+      "ROOT_ADOPTED_RENDER_PATH",
+      "-ReviewedRenderSHA256",
+      "ROOT_ADOPTED_RENDER_SHA256",
+      "-Final38ResultPath",
+      "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-current38-20261008-actual-result02.json",
+      "-Final38ResultSHA256",
+      "ROOT_QUALIFIED_ACTUAL_CURRENT38_RESULT_SHA256"
+    ]
+  },
+  "renderGuardPreserved": true,
+  "prospectiveObserverPlan": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-observer-plan-DRAFT01.json",
+    "sha256": "dad2d97901cd4fe7352e45f50b960fb69517609182d23eed41aa501d7b5661a7"
+  },
+  "observerNamedArgv": {
+    "filePath": "node",
+    "arguments": [
+      "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/capture-native-iam-creation-receipts-20261008-cli02.cjs",
+      "--plan",
+      "ROOT_ADOPTED_NEW_PLAN_PATH",
+      "--sha256",
+      "ROOT_ADOPTED_NEW_PLAN_SHA256"
+    ]
+  },
+  "startSeal": [
+    "node",
+    "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/adopt-signing-byte-reuse-observer-20261008-v06.cjs",
+    "--mode",
+    "seal-start",
+    "--instruction",
+    "ROOT_ADOPTED_START_INSTRUCTION",
+    "--sha256",
+    "ROOT_ADOPTED_INSTRUCTION_SHA256"
+  ],
+  "existingPureConfigCollector": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-config-collect08.ps1",
+    "sha256": "5da9e56758515e36185350deec931249930f0c6700c264a0fedf00d0bb944541"
+  },
+  "pureConfigDerivationPendingActualFinalCustodyAndSource540LiteralSuccessor": true,
+  "runtimeContinuationDraft": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-continuation-DRAFT01.json",
+    "sha256": "1c6a619a41bb0576c89a0816102686b2cdd06cfb0c4e76806c8f5fa80825bad3"
+  },
+  "canonicalRuntime": {
+    "filePath": "C:/Users/rahul/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe",
+    "arguments": [
+      "-NoProfile",
+      "-File",
+      "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-staging-deploy.ps1",
+      "-Phase",
+      "Runtime",
+      "-RunId",
+      "acceptance-d16ff265d-20261006-builds03",
+      "-ConfirmBackupMode",
+      "snapshot",
+      "-PrivateConfigPath",
+      "C:/secure/veyviz-staging-greenfield.private.json",
+      "-GoogleCredentialsPath",
+      "C:/secure/veyviz-staging-terraform-sa.json",
+      "-RuntimeValuesPath",
+      "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/runtime-current-values-candidate-IAM-DRAFT01.yaml",
+      "-ReviewedRuntimeCustodyPath",
+      "ROOT_ADOPTED_FINAL_CUSTODY_PATH",
+      "-ReviewedRuntimeCustodySHA256",
+      "ROOT_ADOPTED_FINAL_CUSTODY_SHA256",
+      "-SigningContinuationPath",
+      "ROOT_ADOPTED_RUNTIME17_CONTINUATION_PATH",
+      "-SigningContinuationSHA256",
+      "ROOT_ADOPTED_RUNTIME17_CONTINUATION_SHA256",
+      "-SigningAttemptId",
+      "audit-runtime-540-current85-01",
+      "-Execute"
+    ]
+  },
+  "wrapperDerivesExplicitTarget": "veyviz-staging /asia-south1-b /veyviz-staging-gke-asia-south1 /namespaceveyviz-staging",
+  "runtime17HistoryPreserved": true,
+  "uniqueNative85DiscoveryAndFreshProofMandatory": true,
+  "preHelmSingleReadyNativePIDBirthArgvGuardMandatory": true,
+  "normalAtomicRollback": true,
+  "observerStarted": false,
+  "renderExecuted": false,
+  "runtimeExecuted": false,
+  "newCloudJobs": 0,
+  "newScans": 0,
+  "cloudCalls": 0
+}
