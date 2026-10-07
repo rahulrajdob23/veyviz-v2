@@ -3037,6 +3037,38 @@ $failure=$null;try { ${source.slice(argsStart, argsEnd)} ${source.slice(stateSta
   }
 });
 
+test('signing record equality ignores object key order and preserves every value and JSON type', () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'veyviz-signing-record-equality-'));
+  const fixture = path.join(directory, 'records.json');
+  const record = { key: 'image', imageRef: 'image@sha256:exact', originBuildId: 'origin', sourceRevision: 'source', classification: 'first-party', releaseConfigDigest: 'config', metadata: { enabled: true, value: 1, absent: null, nested: [[], [null], [{ a: 1, b: 2 }]] } };
+  const reordered = { metadata: { nested: [[], [null], [{ b: 2, a: 1 }]], absent: null, value: 1, enabled: true }, releaseConfigDigest: 'config', classification: 'first-party', sourceRevision: 'source', originBuildId: 'origin', imageRef: record.imageRef, key: 'image' };
+  const cases = [{ name: 'reordered', record: reordered, equal: true }];
+  for (const field of ['key', 'imageRef', 'originBuildId', 'sourceRevision', 'classification', 'releaseConfigDigest']) cases.push({ name: field, record: { ...record, [field]: 'changed' }, equal: false });
+  for (const [name, change] of [
+    ['added', r => { r.added = null; }],
+    ['missing', r => { delete r.metadata.absent; }],
+    ['booleanType', r => { r.metadata.enabled = 'true'; }],
+    ['numberType', r => { r.metadata.value = '1'; }],
+    ['nullType', r => { r.metadata.absent = ''; }],
+    ['arrayOrder', r => { r.metadata.nested.reverse(); }],
+    ['arrayShape', r => { r.metadata.nested[1] = null; }],
+    ['keyCase', r => { r.metadata.Enabled = r.metadata.enabled; delete r.metadata.enabled; }],
+  ]) { const changed = structuredClone(record); change(changed); cases.push({ name, record: changed, equal: false }); }
+  try {
+    writeFileSync(fixture, JSON.stringify({ record, cases }));
+    const before = readFileSync(fixture);
+    const expression = `$ErrorActionPreference='Stop';Set-StrictMode -Version 2.0
+$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors)
+$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -CEQ 'ConvertTo-SigningContinuationCanonicalJson');Set-Item -LiteralPath Function:ConvertTo-SigningContinuationCanonicalJson -Value $fn[0].Body.GetScriptBlock()
+$f=Get-Content -LiteralPath '${fixture.replaceAll("'", "''")}' -Raw|ConvertFrom-Json;$original=ConvertTo-SigningContinuationCanonicalJson $f.record
+@($f.cases|ForEach-Object{@{name=$_.name;equal=((ConvertTo-SigningContinuationCanonicalJson $_.record) -ceq $original)}})|ConvertTo-Json -Compress`;
+    const result = spawnSync('powershell', ['-NoProfile', '-Command', expression], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), cases.map(({ name, equal }) => ({ name, equal })));
+    assert.deepEqual(readFileSync(fixture), before);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
 test('ordinary signing packets permit absent retirement history under native StrictMode', () => {
   const result = spawnSync('powershell', ['-NoProfile', '-Command', `
 $ErrorActionPreference='Stop';Set-StrictMode -Version 2.0
@@ -3191,7 +3223,7 @@ test('retired signing terminal history requires exact custody and never provides
     const expression = `$ErrorActionPreference='Stop';$RunId='${runId}';$project='veyviz-staging';$region='asia-south1';$gcloudCommand='unused';$f=Get-Content -LiteralPath '${fixturePath.replaceAll("'", "''")}' -Raw|ConvertFrom-Json
 . '${path.resolve('tools/deploy/operator-assertion-rotation.ps1').replaceAll("'", "''")}'
 $tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors)
-foreach($name in @('Get-SigningContinuationHash','Get-SigningContinuationRetiredSubmission','Assert-SigningContinuationJob','Invoke-SigningContinuationReadback')){$fn=@($ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath "Function:$name" -Value $fn[0].Body.GetScriptBlock()}
+foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Get-SigningContinuationRetiredSubmission','Assert-SigningContinuationJob','Invoke-SigningContinuationReadback')){$fn=@($ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath "Function:$name" -Value $fn[0].Body.GetScriptBlock()}
 function Invoke-NativeCapture {param($Stage,$FilePath,$Arguments,$OutputPath) [IO.File]::WriteAllText($OutputPath,($script:native|ConvertTo-Json -Depth 30))}
 $cases=@('valid','validExpired','validQueuedExpired','validSuccess','validSameDigestFailure','validSameDigestSuccess','id','duplicate','pin','priorPin','nativePin','submittedPin','source','origin','config','unknown','replacement','pending','queued','unknownStatus','effective','sameProvenance','steps','nativeSource','nativeOrigin','nativeConfig','successIncomplete','successExitCode','expiredEqualOnly','expiredShortQueue','expiredNoFinish','expiredStarted','expiredStatus','expiredUnknownStep','expiredTiming','expiredPullTiming','expiredExitCode','expiredOutputs','expiredResults','expiredBuildTiming');$results=@()
 $cases+=@('validExpiredNoStart','validSameDigestSourceSuccess','metadataOnly','successMissingStatus','expiredZeroTtl','expiredInvalidTime')
@@ -3306,7 +3338,7 @@ test('selective signing retries defer incomplete records, cap effects and exhaus
       `$ErrorActionPreference='Stop'
 $tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors)
 if(@($errors).Count){throw 'controller parse error'}
-foreach($name in @('Get-SigningContinuationHash','Write-SigningContinuationImmutable','Assert-SigningContinuationBatch','Get-SigningContinuationRetiredSubmission','Assert-SigningContinuationJob','Invoke-SigningContinuation','Assert-SigningContinuationRuntimeImages')){
+foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Write-SigningContinuationImmutable','Assert-SigningContinuationBatch','Get-SigningContinuationRetiredSubmission','Assert-SigningContinuationJob','Invoke-SigningContinuation','Assert-SigningContinuationRuntimeImages')){
 $fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);if($fn.Count -ne 1){throw 'function missing'};Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}
 . '${path.resolve('tools/deploy/operator-assertion-rotation.ps1').replaceAll("'", "''")}'
 $RunId='${runId}';$project='veyviz-staging';$region='asia-south1';$gcloudCommand='gcloud';$signingCloudBuildConfigPath='signing.yaml';$SigningContinuationPath='sealed-test';$SigningContinuationSha256='sealed-sha';$SigningRetainedProofIndexPath=$null;$SigningRetainedProofIndexSha256=$null

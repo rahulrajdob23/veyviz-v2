@@ -2123,6 +2123,24 @@ function Get-SigningContinuationHash {
   try { return ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($stream))).Replace('-', '').ToLowerInvariant() }
   finally { $stream.Dispose() }
 }
+function ConvertTo-SigningContinuationCanonicalJson {
+  param($Value)
+  function ConvertTo-CanonicalValue {
+    param($Item)
+    if ($Item -is [array]) { return ,@(foreach ($entry in $Item) { ,(ConvertTo-CanonicalValue $entry) }) }
+    if ($Item -is [Collections.IDictionary] -or $Item -is [pscustomobject]) {
+      $ordered = [Collections.Generic.SortedDictionary[string,object]]::new([StringComparer]::Ordinal)
+      $keys = if ($Item -is [Collections.IDictionary]) { @($Item.Keys) } else { @($Item.PSObject.Properties.Name) }
+      foreach ($key in $keys) {
+        $entry = if ($Item -is [Collections.IDictionary]) { $Item[$key] } else { $Item.PSObject.Properties[$key].Value }
+        $ordered.Add($key, (ConvertTo-CanonicalValue $entry))
+      }
+      return ,$ordered
+    }
+    return ,$Item
+  }
+  return ConvertTo-Json -InputObject (ConvertTo-CanonicalValue $Value) -Compress -Depth 100
+}
 function Assert-ReviewedRuntimeCustody {
   if (-not $ReviewedRuntimeCustodyPath) { return }
   $arguments = @((Join-Path $repoRoot 'tools\deploy\assert-reviewed-runtime-custody.mjs'),
@@ -2157,11 +2175,11 @@ function Read-SigningContinuation {
     $effective = @($c.effectiveRecords | Where-Object { $_.key -ceq $old.key })
     $replacement = @($c.replacements | Where-Object { $_.key -ceq $old.key })
     if ($effective.Count -ne 1 -or $replacement.Count -gt 1) { throw 'Signing continuation record set mismatch.' }
-    $oldJson = $old | ConvertTo-Json -Compress -Depth 20
+    $oldJson = ConvertTo-SigningContinuationCanonicalJson $old
     if ($replacement.Count -eq 1) {
-      if (($replacement[0].original | ConvertTo-Json -Compress -Depth 20) -cne $oldJson -or
-          ($replacement[0].effective | ConvertTo-Json -Compress -Depth 20) -cne ($effective[0] | ConvertTo-Json -Compress -Depth 20)) { throw 'Signing replacement does not bind original/effective record.' }
-    } elseif (($effective[0] | ConvertTo-Json -Compress -Depth 20) -cne $oldJson) { throw 'Unapproved signing record replacement.' }
+      if ((ConvertTo-SigningContinuationCanonicalJson $replacement[0].original) -cne $oldJson -or
+          (ConvertTo-SigningContinuationCanonicalJson $replacement[0].effective) -cne (ConvertTo-SigningContinuationCanonicalJson $effective[0])) { throw 'Signing replacement does not bind original/effective record.' }
+    } elseif ((ConvertTo-SigningContinuationCanonicalJson $effective[0]) -cne $oldJson) { throw 'Unapproved signing record replacement.' }
     if ($effective[0].imageRef -notmatch '@sha256:[a-f0-9]{64}$' -or -not $effective[0].originBuildId) { throw 'Signing requires immutable image and actual origin.' }
   }
   if (@($c.jobs | ForEach-Object { $_.id } | Sort-Object -Unique).Count -ne @($c.jobs).Count) { throw 'Duplicate signing Cloud Build id.' }
@@ -2204,7 +2222,7 @@ function Assert-SigningContinuationBatch {
     $record = @($Continuation.effectiveRecords | Where-Object key -CEQ $key)
     $prior = @($Jobs | Where-Object { $_.key -ceq $key -and $_.id -cin $retryIds })
     if ($record.Count -ne 1 -or $prior.Count -ne 1 -or
-        ($record[0] | ConvertTo-Json -Compress -Depth 20) -cne ($prior[0].record | ConvertTo-Json -Compress -Depth 20)) { throw 'Signing selective retry must preserve the exact prior image/source/origin record.' }
+        (ConvertTo-SigningContinuationCanonicalJson $record[0]) -cne (ConvertTo-SigningContinuationCanonicalJson $prior[0].record)) { throw 'Signing selective retry must preserve the exact prior image/source/origin record.' }
     Assert-SigningContinuationJob $Continuation $prior[0]
   }
 }
@@ -2230,12 +2248,12 @@ function Get-SigningContinuationRetiredSubmission {
       $prior.original.run.sha256 -cne $Continuation.original.run.sha256 -or $prior.original.manifest.sha256 -cne $Continuation.original.manifest.sha256 -or
       $retired.key -cne $Job.key -or $native.id -cne $Job.id -or $submitted.id -cne $Job.id -or $old.Count -ne 1 -or $effective.Count -ne 1 -or
       $prior.executorConfigDigest -cne $Job.signingConfigDigest -or $Job.signingConfigDigest -notin $Continuation.acceptedSigningConfigDigests -or
-      ($retired.job | ConvertTo-Json -Compress -Depth 30) -cne ($Job | ConvertTo-Json -Compress -Depth 30) -or
-      ($planned | ConvertTo-Json -Compress -Depth 30) -cne ($submitted | ConvertTo-Json -Compress -Depth 30) -or
-      ($submitted | ConvertTo-Json -Compress -Depth 30) -cne ($Job | ConvertTo-Json -Compress -Depth 30) -or
-      ($old[0] | ConvertTo-Json -Compress -Depth 20) -cne ($Job.record | ConvertTo-Json -Compress -Depth 20) -or
-      ($retired.replacement.original | ConvertTo-Json -Compress -Depth 20) -cne ($Job.record | ConvertTo-Json -Compress -Depth 20) -or
-      ($retired.replacement.effective | ConvertTo-Json -Compress -Depth 20) -cne ($effective[0] | ConvertTo-Json -Compress -Depth 20) -or
+      (ConvertTo-SigningContinuationCanonicalJson $retired.job) -cne (ConvertTo-SigningContinuationCanonicalJson $Job) -or
+      (ConvertTo-SigningContinuationCanonicalJson $planned) -cne (ConvertTo-SigningContinuationCanonicalJson $submitted) -or
+      (ConvertTo-SigningContinuationCanonicalJson $submitted) -cne (ConvertTo-SigningContinuationCanonicalJson $Job) -or
+      (ConvertTo-SigningContinuationCanonicalJson $old[0]) -cne (ConvertTo-SigningContinuationCanonicalJson $Job.record) -or
+      (ConvertTo-SigningContinuationCanonicalJson $retired.replacement.original) -cne (ConvertTo-SigningContinuationCanonicalJson $Job.record) -or
+      (ConvertTo-SigningContinuationCanonicalJson $retired.replacement.effective) -cne (ConvertTo-SigningContinuationCanonicalJson $effective[0]) -or
       ($effective[0].imageRef -ceq $Job.record.imageRef -and $effective[0].originBuildId -ceq $Job.record.originBuildId -and
        (Resolve-RecordSourceRevision -RunSourceRevision $Continuation.originalSourceCommit -Record $effective[0]) -ceq
        (Resolve-RecordSourceRevision -RunSourceRevision $Continuation.originalSourceCommit -Record $Job.record))) { throw 'Retired signing submission is outside the exact reviewed replacement.' }
@@ -2245,7 +2263,7 @@ function Assert-SigningContinuationJob {
   param($Continuation, $Job)
   if (-not $Job.id -or $Job.key -cne $Job.record.key -or $Job.signingConfigDigest -notin $Continuation.acceptedSigningConfigDigests) { throw 'Signing job binding missing.' }
   $old = Get-Content -LiteralPath $Continuation.original.manifest.path -Raw | ConvertFrom-Json
-  $record = @(@($old.records) + @($Continuation.effectiveRecords) | Where-Object { ($_.key -ceq $Job.key) -and (($_ | ConvertTo-Json -Compress -Depth 20) -ceq ($Job.record | ConvertTo-Json -Compress -Depth 20)) })
+  $record = @(@($old.records) + @($Continuation.effectiveRecords) | Where-Object { ($_.key -ceq $Job.key) -and ((ConvertTo-SigningContinuationCanonicalJson $_) -ceq (ConvertTo-SigningContinuationCanonicalJson $Job.record)) })
   $retired = Get-SigningContinuationRetiredSubmission $Continuation $Job
   if (-not $record.Count -and -not $retired) { throw 'Signing Cloud Build record is outside admitted original/effective records.' }
   $revision = Resolve-RecordSourceRevision -RunSourceRevision $Continuation.originalSourceCommit -Record $Job.record
@@ -2361,8 +2379,8 @@ function Invoke-SigningContinuation {
     Assert-SigningContinuationJob $c $job
     $known = @($jobs | Where-Object { $_.id -ceq $job.id })
     if ($known.Count -gt 1 -or ($known.Count -eq 1 -and ($known[0].key -cne $job.key -or
-        ($known[0].record | ConvertTo-Json -Compress -Depth 20) -cne ($job.record | ConvertTo-Json -Compress -Depth 20) -or
-        ($known[0].substitutions | ConvertTo-Json -Compress -Depth 20) -cne ($job.substitutions | ConvertTo-Json -Compress -Depth 20) -or
+        (ConvertTo-SigningContinuationCanonicalJson $known[0].record) -cne (ConvertTo-SigningContinuationCanonicalJson $job.record) -or
+        (ConvertTo-SigningContinuationCanonicalJson $known[0].substitutions) -cne (ConvertTo-SigningContinuationCanonicalJson $job.substitutions) -or
         $known[0].signingConfigDigest -cne $job.signingConfigDigest))) { throw 'Signing discovered native ID has inconsistent prior submission bindings.' }
     if ($known.Count -eq 0) { $jobs += $job }
   }
@@ -2388,7 +2406,7 @@ function Invoke-SigningContinuation {
       $matched = @($c.jobs | Where-Object { $_.id -ceq $row.id -and $_.key -ceq $row.key })
       $requestPath = Join-Path $checkDirectory "$($row.key).proof.request.json"
       $request = Get-Content -LiteralPath $requestPath -Raw | ConvertFrom-Json
-      if ($matched.Count -ne 1 -or $row.nativeStatus -cne 'SUCCESS' -or $row.nativeProofEligible -ne $true -or $row.proof.buildId -cne $row.id -or $row.proof.imageRef -cne $matched[0].record.imageRef -or $row.proof.originBuildId -cne $matched[0].record.originBuildId -or $row.proof.signingConfigDigest -cne $matched[0].signingConfigDigest -or $row.proof.currentPolicySHA256 -cne $c.currentSecurityPolicy.sha256 -or [DateTimeOffset]$row.proof.security.expiresAt -le [DateTimeOffset]::UtcNow -or $row.proof.kmsVerification.nativeBuildId -cne $row.id -or $row.proof.kmsVerification.atBuildTime -ne $true -or ($request.continuation | ConvertTo-Json -Depth 100 -Compress) -cne ($c | ConvertTo-Json -Depth 100 -Compress) -or ($request.job | ConvertTo-Json -Depth 100 -Compress) -cne ($matched[0] | ConvertTo-Json -Depth 100 -Compress) -or @($request.objects).Count -ne 3 -or @($row.proof.objects).Count -ne 3) { throw 'Signing retained proof native record/current admission binding mismatch.' }
+      if ($matched.Count -ne 1 -or $row.nativeStatus -cne 'SUCCESS' -or $row.nativeProofEligible -ne $true -or $row.proof.buildId -cne $row.id -or $row.proof.imageRef -cne $matched[0].record.imageRef -or $row.proof.originBuildId -cne $matched[0].record.originBuildId -or $row.proof.signingConfigDigest -cne $matched[0].signingConfigDigest -or $row.proof.currentPolicySHA256 -cne $c.currentSecurityPolicy.sha256 -or [DateTimeOffset]$row.proof.security.expiresAt -le [DateTimeOffset]::UtcNow -or $row.proof.kmsVerification.nativeBuildId -cne $row.id -or $row.proof.kmsVerification.atBuildTime -ne $true -or (ConvertTo-SigningContinuationCanonicalJson $request.continuation) -cne (ConvertTo-SigningContinuationCanonicalJson $c) -or (ConvertTo-SigningContinuationCanonicalJson $request.job) -cne (ConvertTo-SigningContinuationCanonicalJson $matched[0]) -or @($request.objects).Count -ne 3 -or @($row.proof.objects).Count -ne 3) { throw 'Signing retained proof native record/current admission binding mismatch.' }
       foreach ($object in @($request.objects)) {
         $proofObject = @($row.proof.objects | Where-Object { $_.uri -ceq $object.uri })
         if ($proofObject.Count -ne 1 -or $proofObject[0].generation -cne $object.generation -or $proofObject[0].sha256 -cne $object.sha256 -or $proofObject[0].md5 -cne $object.md5 -or (Get-SigningContinuationHash $object.contentPath) -cne $object.sha256) { throw 'Signing retained authenticated object binding mismatch.' }
@@ -2408,7 +2426,7 @@ function Invoke-SigningContinuation {
   $proofs = @(); $pending = @(); $toSubmit = @()
   $selectiveBatch = $null -ne $c.PSObject.Properties['deferredKeys']
   foreach ($record in @($c.effectiveRecords)) {
-    $same = @($jobs | Where-Object { ($_.record | ConvertTo-Json -Compress -Depth 20) -ceq ($record | ConvertTo-Json -Compress -Depth 20) })
+    $same = @($jobs | Where-Object { (ConvertTo-SigningContinuationCanonicalJson $_.record) -ceq (ConvertTo-SigningContinuationCanonicalJson $record) })
     $sameIds = @($same | ForEach-Object { $_.id })
     $successful = @($readbacks | Where-Object { $_.status -eq 'SUCCESS' -and $_.buildId -in $sameIds })
     if ($successful.Count) { $proofs += $successful[-1]; continue }
@@ -2448,7 +2466,7 @@ function Invoke-SigningContinuation {
 function Assert-SigningContinuationRuntimeImages {
   param($Continuation, $Proof)
   if (-not $Proof.completed -or $Proof.admissionSha256 -cne $SigningContinuationSha256 -or
-      ($Proof.effectiveRecords | ConvertTo-Json -Compress -Depth 20) -cne ($Continuation.effectiveRecords | ConvertTo-Json -Compress -Depth 20)) { throw 'Runtime signing continuation record set mismatch.' }
+      (ConvertTo-SigningContinuationCanonicalJson $Proof.effectiveRecords) -cne (ConvertTo-SigningContinuationCanonicalJson $Continuation.effectiveRecords)) { throw 'Runtime signing continuation record set mismatch.' }
   foreach ($pin in @($Continuation.runtimeInputs.firstPartyBuild, $Continuation.runtimeInputs.externalBuild, $Continuation.runtimeInputs.externalEvidence)) {
     if ($pin.sha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $pin.path) -cne $pin.sha256) { throw 'Runtime effective native origin/build input missing or mismatched.' }
   }
