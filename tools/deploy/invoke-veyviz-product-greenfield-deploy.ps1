@@ -2154,16 +2154,41 @@ function Assert-ReviewedRuntimeCustody {
   if ($result.ExitCode -ne 0) { throw 'Reviewed runtime custody admission refused.' }
   return ($result.Output -join [Environment]::NewLine) | ConvertFrom-Json
 }
+$script:runtimeSigningProofComplete = $false
+$script:runtimeObserverStart = $null
+function Start-ReviewedRuntimeObserver {
+  if ($preview -or -not $ReviewedRuntimeCustodyPath) { return }
+  $null = Assert-ReviewedRuntimeCustody
+  $custody = Get-Content -LiteralPath $ReviewedRuntimeCustodyPath -Raw | ConvertFrom-Json
+  $observer = $custody.PSObject.Properties['externalCreationReceiptCollector']
+  if (-not $observer -or -not $observer.Value.PSObject.Properties['lateStart']) { return }
+  if (-not $script:runtimeSigningProofComplete -or $script:runtimeObserverStart) {
+    throw 'Late runtime observer requires this invocation completed signing proof and one start.'
+  }
+  $result = Invoke-NativeProcess -FilePath 'node' -Arguments @(
+    (Join-Path $repoRoot 'tools\deploy\assert-native-iam-creation-observer.mjs'), '--start',
+    '--custody', $ReviewedRuntimeCustodyPath, '--sha256', $ReviewedRuntimeCustodySha256,
+    '--runtime-config-digest', $script:releaseConfigSnapshot.digest, '--run-id', $RunId)
+  if ($result.ExitCode -ne 0) { throw 'Canonical late runtime observer startup refused.' }
+  $script:runtimeObserverStart = ($result.Output -join [Environment]::NewLine) | ConvertFrom-Json
+}
 function Assert-ReviewedRuntimeObserver {
   param([int]$MinimumWaitSeconds)
   if (-not $ReviewedRuntimeCustodyPath) { return }
   $null = Assert-ReviewedRuntimeCustody
   $custody = Get-Content -LiteralPath $ReviewedRuntimeCustodyPath -Raw | ConvertFrom-Json
   if (-not $custody.PSObject.Properties['externalCreationReceiptCollector']) { return }
-  Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
+  $arguments = @(
     (Join-Path $repoRoot 'tools\deploy\assert-native-iam-creation-observer.mjs'),
     '--custody', $ReviewedRuntimeCustodyPath, '--sha256', $ReviewedRuntimeCustodySha256,
     '--minimum-wait-seconds', [string]$MinimumWaitSeconds)
+  if ($custody.externalCreationReceiptCollector.PSObject.Properties['lateStart']) {
+    if (-not $script:runtimeObserverStart) { throw 'Canonical late runtime observer was not started.' }
+    $arguments += @('--descriptor', $script:runtimeObserverStart.descriptor.path,
+      '--descriptor-sha256', $script:runtimeObserverStart.descriptor.sha256,
+      '--runtime-config-digest', $script:releaseConfigSnapshot.digest)
+  }
+  Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments $arguments
 }
 function Write-SigningContinuationImmutable {
   param([string]$Path, $Document)
@@ -2858,11 +2883,13 @@ function Invoke-ReleaseImageSigning {
 }
 
 function Assert-ReleaseImageSigningEvidence {
+  $script:runtimeSigningProofComplete = $false
   if ($SigningContinuationPath) {
     if ($preview) { return }
     $continuation = Read-SigningContinuation $SigningContinuationPath $SigningContinuationSha256
     $proof = Invoke-SigningContinuation -ReadOnly
     Assert-SigningContinuationRuntimeImages -Continuation $continuation -Proof $proof
+    $script:runtimeSigningProofComplete = $true
     return
   }
   Assert-Artifact -Path $signingManifestPath -Description 'image signing manifest'
@@ -3490,6 +3517,9 @@ foreach ($currentPhase in $selectedPhases) {
           if ($PreserveAdminRuntime) { $reviewedCheckArguments += '--preserve-admin' }
           Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments $reviewedCheckArguments
         }
+        # The immutable launch policy is config-bound; start the live observer only after
+        # this invocation's fresh signing proof and exact render have both succeeded.
+        Start-ReviewedRuntimeObserver
         # Observer failure must escape the deferred Tailscale catch and block hub effects.
         Assert-ReviewedRuntimeObserver -MinimumWaitSeconds $(if ($PreserveAdminRuntime) { 1800 } else { 1200 })
         # DEFERRED on purpose: a dead tailscale operator shuts the admin door and touches

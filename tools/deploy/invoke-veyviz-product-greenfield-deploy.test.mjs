@@ -3898,3 +3898,77 @@ test('reviewed observer guard binds native live process and refuses lost custody
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+
+test('canonical late observer starts after proof and render, with fresh native custody and no early effects', async () => {
+  const { verifyObserver, nativeProcess, startObserver } = await import('./assert-native-iam-creation-observer.mjs');
+  const directory = mkdtempSync(path.join(tmpdir(), 'runtime-late-observer-'));
+  const hash = p => crypto.createHash('sha256').update(readFileSync(p)).digest('hex'), pin = p => ({ path:p, sha256:hash(p) });
+  const helper=path.join(directory,'observer.cjs'), planPath=path.join(directory,'plan.json'), custodyPath=path.join(directory,'custody.json');
+  const journal=path.join(directory,'journal.jsonl'), stopPath=path.join(directory,'stop'), descriptorPath=path.join(directory,'start.json');
+  writeFileSync(helper, String.raw`const fs=require('fs');const p=JSON.parse(fs.readFileSync(process.argv[3]));fs.writeFileSync(p.output,JSON.stringify({event:'collector_ready',startedAt:new Date().toISOString(),planSHA256:process.argv[5],pid:process.pid,remoteWrites:0})+'\n',{flag:'wx'});setInterval(()=>{if(fs.existsSync(p.stopPath))process.exit(0);},100);`);
+  const plan={rootReviewed:true,remoteWrites:0,namespace:'veyviz-staging',context:'gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1',jobName:'tenant-client-reconcile',tenantId:'gated-community',sourceCommit:'a'.repeat(40),collector:helper,collectorSHA256:hash(helper),output:journal,stopPath,waitForHookSeconds:3600,maxSeconds:1800};
+  writeFileSync(planPath,JSON.stringify(plan));
+  const custody={rootReviewed:true,project:'veyviz-staging',namespace:'veyviz-staging',runId:'native-order-control',currentExecutorCommit:plan.sourceCommit,externalCreationReceiptCollector:{source:pin(helper),plan:pin(planPath),schedulingMarginSeconds:300,lateStart:{mode:'canonical-after-proof-render',executable:pin(process.execPath),descriptorPath,startupTimeoutSeconds:20}}};
+  writeFileSync(custodyPath,JSON.stringify(custody));
+  let descriptor;
+  try {
+    const ps=String.raw`$ErrorActionPreference='Stop'
+Set-StrictMode -Version Latest
+$tokens=$null;$errors=$null
+$ast=[Management.Automation.Language.Parser]::ParseFile($env:LATE_CONTROLLER,[ref]$tokens,[ref]$errors)
+if(@($errors).Count){throw 'parse failed'}
+$functions=@($ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -ceq 'Start-ReviewedRuntimeObserver'},$true))
+if($functions.Count -ne 1){throw 'late start boundary missing'}
+. ([scriptblock]::Create($functions[0].Extent.Text))
+function Assert-ReviewedRuntimeCustody { return $true }
+function Invoke-NativeProcess { param($FilePath,$Arguments) $output=@(& $FilePath @Arguments);return [pscustomobject]@{ExitCode=$LASTEXITCODE;Output=$output} }
+$preview=$false;$ReviewedRuntimeCustodyPath=$env:LATE_CUSTODY;$ReviewedRuntimeCustodySha256=$env:LATE_CUSTODY_SHA
+$repoRoot=$env:LATE_REPO;$RunId='native-order-control';$script:releaseConfigSnapshot=[pscustomobject]@{digest='sha256:'+('b'*64)}
+$script:runtimeObserverStart=$null;$script:runtimeSigningProofComplete=$false
+$proof=@($ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -ceq 'Assert-ReleaseImageSigningEvidence'},$true))
+$render=@($ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.Extent.Text -cmatch 'Invoke-NativeCommand.*\$reviewedCheckArguments$'},$true))
+$start=@($ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -ceq 'Start-ReviewedRuntimeObserver'},$true))
+if($proof.Count -ne 1 -or $render.Count -ne 1 -or $start.Count -ne 1 -or $proof[0].Extent.StartOffset -ge $render[0].Extent.StartOffset -or $render[0].Extent.StartOffset -ge $start[0].Extent.StartOffset){throw 'actual Runtime ordering changed'}
+$script:failProof=$false;$script:failRender=$false;$currentPhase='Runtime';$reviewedCheckArguments=@()
+function Assert-ReleaseImageSigningEvidence { if($script:failProof){throw 'proof refused'};$script:runtimeSigningProofComplete=$true }
+function Invoke-NativeCommand { if($script:failRender){throw 'render refused'} }
+$sequence=@($proof[0],$render[0],$start[0])
+foreach($failed in @('proof','render')){
+ $script:failProof=$failed -ceq 'proof';$script:failRender=$failed -ceq 'render';$script:runtimeSigningProofComplete=$false
+ $refused=$false;try{foreach($statement in $sequence){. ([scriptblock]::Create($statement.Extent.Text))}}catch{$refused=$true}
+ if(-not $refused -or (Test-Path -LiteralPath $env:LATE_JOURNAL) -or $script:runtimeObserverStart){throw 'failed preflight started observer'}
+}
+$script:runtimeSigningProofComplete=$false;$refused=$false;try{Start-ReviewedRuntimeObserver}catch{$refused=$true}
+if(-not $refused -or (Test-Path -LiteralPath $env:LATE_JOURNAL)){throw 'missing proof admitted observer'}
+$script:failProof=$false;$script:failRender=$false
+foreach($statement in $sequence){. ([scriptblock]::Create($statement.Extent.Text))}
+$script:runtimeObserverStart|ConvertTo-Json -Depth 20 -Compress
+`;
+    const engine='C:/Users/rahul/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe';
+    const result=spawnSync(engine,['-NoProfile','-Command',ps],{encoding:'utf8',windowsHide:true,timeout:60000,maxBuffer:16384,env:{...process.env,LATE_CONTROLLER:path.resolve(scriptPath),LATE_CUSTODY:custodyPath,LATE_CUSTODY_SHA:hash(custodyPath),LATE_REPO:process.cwd(),LATE_JOURNAL:journal}});
+    assert.equal(result.status,0,result.stderr);const runtimeStart=JSON.parse(result.stdout.trim());
+    descriptor=JSON.parse(readFileSync(descriptorPath));const actual=nativeProcess(descriptor.pid),ready=readFileSync(journal);
+    assert.equal(verifyObserver(custody,1800,actual,Date.now(),runtimeStart).observerAlive,true);
+    const early=structuredClone(custody);delete early.externalCreationReceiptCollector.lateStart;early.externalCreationReceiptCollector.startDescriptor=pin(descriptorPath);
+    assert.throws(()=>verifyObserver(early,1800,actual,Date.parse(JSON.parse(ready).startedAt)+1950*1000),/budget_insufficient/,'old ordering loses the hub timeout after long proof');
+    const bad=structuredClone(runtimeStart);bad.descriptor.sha256='0'.repeat(64);assert.throws(()=>verifyObserver(custody,1800,actual,Date.now(),bad),/pin_changed/);
+    assert.throws(()=>verifyObserver(custody,1800,actual,Date.now()),/pin_missing/,'no external descriptor fallback');
+    writeFileSync(journal,Buffer.concat([ready,Buffer.from('{"event":"native_hook_selected"}\n')]));assert.throws(()=>verifyObserver(custody,1800,actual,Date.now(),runtimeStart),/already_consumed/);writeFileSync(journal,ready);
+    await assert.rejects(startObserver(pin(custodyPath),'sha256:'+'b'.repeat(64),custody.runId),/output_exists/,'cannot restart a consumed prefix');
+    writeFileSync(stopPath,'stop valid test observer\n');
+    const closeDeadline=Date.now()+15000;while(nativeProcess(descriptor.pid)!==null && Date.now()<closeDeadline)await new Promise(resolve=>setTimeout(resolve,100));assert.equal(nativeProcess(descriptor.pid),null);
+    const failedHelper=path.join(directory,'failed-observer.cjs'),failedPlanPath=path.join(directory,'failed-plan.json'),failedCustodyPath=path.join(directory,'failed-custody.json');
+    writeFileSync(failedHelper,readFileSync(helper,'utf8').replace('planSHA256:process.argv[5]',"planSHA256:'0'.repeat(64)"));
+    const failedPlan={...plan,collector:failedHelper,collectorSHA256:hash(failedHelper),output:path.join(directory,'failed-journal.jsonl'),stopPath:path.join(directory,'failed-stop')};writeFileSync(failedPlanPath,JSON.stringify(failedPlan));
+    const failedCustody=structuredClone(custody);Object.assign(failedCustody.externalCreationReceiptCollector,{source:pin(failedHelper),plan:pin(failedPlanPath)});failedCustody.externalCreationReceiptCollector.lateStart.descriptorPath=path.join(directory,'failed-start.json');writeFileSync(failedCustodyPath,JSON.stringify(failedCustody));
+    await assert.rejects(startObserver(pin(failedCustodyPath),'sha256:'+'b'.repeat(64),custody.runId),/readiness_changed/);
+    const failure=JSON.parse(readFileSync(failedCustody.externalCreationReceiptCollector.lateStart.descriptorPath+'.failed.json'));assert.equal(failure.processAbsent,true,'failed startup exact spawned observer closed');assert.equal(nativeProcess(failure.pid),null);
+    console.log(JSON.stringify({lateObserver:'PASS',nativePowerShell:true,actualNativeProcess:true,failedProofAndRenderLaunches:0,oldLongProofRefused:true,failedStartupClosed:true,cloudCalls:0,helmEffects:0}));
+  } finally {
+    writeFileSync(stopPath,'test owned stop\n');
+    if(!descriptor){try{descriptor=JSON.parse(readFileSync(descriptorPath));}catch{}}
+    if(descriptor){const deadline=Date.now()+15000;while(nativeProcess(descriptor.pid)!==null && Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,100));assert.equal(nativeProcess(descriptor.pid),null,'exact test observer stopped');}
+    rmSync(directory,{recursive:true,force:true});
+  }
+});
