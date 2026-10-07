@@ -2273,7 +2273,27 @@ function Assert-SigningContinuationJob {
     $actual = $Job.substitutions.PSObject.Properties[$entry.Key]
     if ($null -eq $actual -or [string]$actual.Value -cne [string]$entry.Value) { throw "Signing admitted job substitution mismatch: $($entry.Key)." }
   }
-  if ($Job.substitutions._EVIDENCE_PREFIX -notmatch "^release-evidence/$([regex]::Escape($RunId))/(?:continuations/[A-Za-z0-9_-]+/)?$([regex]::Escape($Job.key))$") { throw 'Signing admitted job evidence prefix mismatch.' }
+  $imported = Get-SigningContinuationImportedSelection $Continuation $Job
+  $evidenceRun = if ($imported) { $imported.runId } else { $RunId }
+  if ($Job.substitutions._EVIDENCE_PREFIX -notmatch "^release-evidence/$([regex]::Escape($evidenceRun))/(?:continuations/[A-Za-z0-9_-]+/)?$([regex]::Escape($Job.key))$") { throw 'Signing admitted job evidence prefix mismatch.' }
+}
+function Get-SigningContinuationImportedSelection {
+  param($Continuation, $Job)
+  $property = $Continuation.PSObject.Properties['importedSelectedProofs']
+  if (-not $property -or -not @($property.Value).Count) { return $null }
+  $entries = @($property.Value)
+  if ($entries.Count -ne 1 -or $entries[0].schema -ne 1 -or $entries[0].key -cne 'policy-audit-service' -or
+      $entries[0].job.key -cne $entries[0].key -or @($Continuation.jobs | Where-Object id -CEQ $entries[0].job.id).Count -or
+      $Continuation.submissionBudget -ne 0 -or @($Continuation.newEligibleKeys).Count -or @($Continuation.retryBuildIds).Count) { throw 'Imported signing selection requires one exact read-only Audit job and zero retry/submission budget.' }
+  $selection = $entries[0]
+  if ($Job.id -cne $selection.job.id) { return $null }
+  if ((ConvertTo-SigningContinuationCanonicalJson $Job) -cne (ConvertTo-SigningContinuationCanonicalJson $selection.job)) { throw 'Imported signing job changed.' }
+  if ((Get-SigningContinuationHash $selection.admission.path) -cne $selection.admission.sha256) { throw 'Imported signing root admission pin changed.' }
+  $admission = Get-Content -LiteralPath $selection.admission.path -Raw | ConvertFrom-Json
+  if ($admission.rootExecutorAdmissionPending -ne $false -or $admission.runId -ceq $Continuation.runId -or
+      $admission.runId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$' -or
+      $Job.substitutions._EVIDENCE_PREFIX -cne "release-evidence/$($admission.runId)/continuations/$($admission.signingAttemptId)/$($selection.key)") { throw 'Imported signing selection requires its genuine reviewed native run.' }
+  return $admission
 }
 function Assert-SigningContinuationResume {
   param($Existing, $CurrentSource, $CurrentConfig)
@@ -2367,6 +2387,14 @@ function Invoke-SigningContinuation {
   New-Item -ItemType Directory -Path $attemptDirectory | Out-Null
   Write-SigningContinuationImmutable (Join-Path $attemptDirectory 'admission.json') $c
   $jobs = @($c.jobs)
+  $imported = $c.PSObject.Properties['importedSelectedProofs']
+  if ($imported) {
+    foreach ($selection in @($imported.Value)) {
+      $null = Get-SigningContinuationImportedSelection $c $selection.job
+      Assert-SigningContinuationJob $c $selection.job
+      $jobs += $selection.job
+    }
+  }
   # Intent is persisted before submit. If native capture returned but the process died
   # before the wrapper was written, recover its ID from that capture; never submit twice.
   foreach ($file in @(Get-ChildItem -LiteralPath $signingEvidenceDir -Filter '*.planned.json' -Recurse -File | Where-Object { $_.FullName.StartsWith((Join-Path $signingEvidenceDir 'continuations')) })) {

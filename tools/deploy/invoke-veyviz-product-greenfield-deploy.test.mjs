@@ -3223,7 +3223,7 @@ test('retired signing terminal history requires exact custody and never provides
     const expression = `$ErrorActionPreference='Stop';$RunId='${runId}';$project='veyviz-staging';$region='asia-south1';$gcloudCommand='unused';$f=Get-Content -LiteralPath '${fixturePath.replaceAll("'", "''")}' -Raw|ConvertFrom-Json
 . '${path.resolve('tools/deploy/operator-assertion-rotation.ps1').replaceAll("'", "''")}'
 $tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors)
-foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Get-SigningContinuationRetiredSubmission','Assert-SigningContinuationJob','Invoke-SigningContinuationReadback')){$fn=@($ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath "Function:$name" -Value $fn[0].Body.GetScriptBlock()}
+foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Get-SigningContinuationRetiredSubmission','Assert-SigningContinuationJob','Get-SigningContinuationImportedSelection','Invoke-SigningContinuationReadback')){$fn=@($ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath "Function:$name" -Value $fn[0].Body.GetScriptBlock()}
 function Invoke-NativeCapture {param($Stage,$FilePath,$Arguments,$OutputPath) [IO.File]::WriteAllText($OutputPath,($script:native|ConvertTo-Json -Depth 30))}
 $cases=@('valid','validExpired','validQueuedExpired','validSuccess','validSameDigestFailure','validSameDigestSuccess','id','duplicate','pin','priorPin','nativePin','submittedPin','source','origin','config','unknown','replacement','pending','queued','unknownStatus','effective','sameProvenance','steps','nativeSource','nativeOrigin','nativeConfig','successIncomplete','successExitCode','expiredEqualOnly','expiredShortQueue','expiredNoFinish','expiredStarted','expiredStatus','expiredUnknownStep','expiredTiming','expiredPullTiming','expiredExitCode','expiredOutputs','expiredResults','expiredBuildTiming');$results=@()
 $cases+=@('validExpiredNoStart','validSameDigestSourceSuccess','metadataOnly','successMissingStatus','expiredZeroTtl','expiredInvalidTime')
@@ -3338,7 +3338,7 @@ test('selective signing retries defer incomplete records, cap effects and exhaus
       `$ErrorActionPreference='Stop'
 $tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors)
 if(@($errors).Count){throw 'controller parse error'}
-foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Write-SigningContinuationImmutable','Assert-SigningContinuationBatch','Get-SigningContinuationRetiredSubmission','Assert-SigningContinuationJob','Invoke-SigningContinuation','Assert-SigningContinuationRuntimeImages')){
+foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Write-SigningContinuationImmutable','Assert-SigningContinuationBatch','Get-SigningContinuationRetiredSubmission','Assert-SigningContinuationJob','Get-SigningContinuationImportedSelection','Invoke-SigningContinuation','Assert-SigningContinuationRuntimeImages')){
 $fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);if($fn.Count -ne 1){throw 'function missing'};Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}
 . '${path.resolve('tools/deploy/operator-assertion-rotation.ps1').replaceAll("'", "''")}'
 $RunId='${runId}';$project='veyviz-staging';$region='asia-south1';$gcloudCommand='gcloud';$signingCloudBuildConfigPath='signing.yaml';$SigningContinuationPath='sealed-test';$SigningContinuationSha256='sealed-sha';$SigningRetainedProofIndexPath=$null;$SigningRetainedProofIndexSha256=$null
@@ -3347,9 +3347,22 @@ function Invoke-SigningContinuationReadback { param($Continuation,$Job,$AttemptD
 function Invoke-NativeCapture { param($Stage,$FilePath,$Arguments,$OutputPath) if($Arguments[0] -cne 'builds' -or $Arguments[1] -cne 'submit'){throw 'unexpected native effect'};$script:submits++;@{id="new-$script:submits"}|ConvertTo-Json|Set-Content -LiteralPath $OutputPath }
 function Invoke-NativeCommand { $script:runtimeEffects++ }
 $results=@()
-foreach($case in @('deferred','historyInventory','exactDuplicate','overflow','partition','pending','ambiguous','exhausted','duplicateBindings','provenance','origin','budgetType','default')){
+foreach($case in @('deferred','historyInventory','exactDuplicate','overflow','partition','pending','ambiguous','exhausted','duplicateBindings','provenance','origin','budgetType','default','imported','importedMissingCoverage','importedRetry','importedRootPin','importedJobChanged')){
 $script:c=Get-Content -LiteralPath '${fixture.replaceAll("'", "''")}' -Raw|ConvertFrom-Json;$script:states=@{};foreach($j in $script:c.jobs){$script:states[$j.id]='SUCCESS'};$script:states['native-0']='EXPIRED';$script:states['native-1']='EXPIRED';$script:states['native-2']='FAILURE';$script:states['native-3']='EXPIRED';$script:submits=0;$script:runtimeEffects=0;$SigningAttemptId="attempt-$case";$signingEvidenceDir=Join-Path '${directory.replaceAll("'", "''")}' $case
 $originalInventory=$script:c.jobs|ConvertTo-Json -Depth 20 -Compress
+if($case.StartsWith('imported')){
+  $script:c.effectiveRecords=$script:c.effectiveRecords|ConvertTo-Json -Depth 20|ConvertFrom-Json
+  $record=$script:c.effectiveRecords[0];$record.key='policy-audit-service';$record.imageRef='registry/policy-audit-service@sha256:${'a'.repeat(64)}'
+  $imported=$script:c.jobs[0]|ConvertTo-Json -Depth 20|ConvertFrom-Json;$imported.key=$record.key;$imported.id='imported-audit';$imported.record=$record;$imported.substitutions._IMAGE_REF=$record.imageRef;$imported.substitutions._EVIDENCE_PREFIX='release-evidence/genuine-audit-run/continuations/signed/policy-audit-service'
+  $rootPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-root.json";Write-SigningContinuationImmutable $rootPath @{rootExecutorAdmissionPending=$false;runId='genuine-audit-run';signingAttemptId='signed'}
+  $script:c|Add-Member importedSelectedProofs @(@{schema=1;key=$record.key;job=$imported;admission=@{path=$rootPath;sha256=(Get-SigningContinuationHash $rootPath)}})
+  $script:c.newEligibleKeys=@();$script:c.retryBuildIds=@();$script:c.submissionBudget=0;$script:c.deferredKeys=@($script:c.effectiveRecords.key)
+  foreach($j in $script:c.jobs){$script:states[$j.id]='SUCCESS'};$script:states[$imported.id]='SUCCESS'
+  if($case -eq 'importedMissingCoverage'){$script:states['native-37']='FAILURE'}
+  if($case -eq 'importedRetry'){$script:c.retryBuildIds=@($imported.id)}
+  if($case -eq 'importedRootPin'){$script:c.importedSelectedProofs[0].admission.sha256='${'f'.repeat(64)}'}
+  if($case -eq 'importedJobChanged'){$imported.substitutions._ORIGIN_BUILD_ID='changed-origin'}
+}
 if($case -eq 'historyInventory'){
 $script:c.effectiveRecords=$script:c.effectiveRecords|ConvertTo-Json -Depth 20|ConvertFrom-Json
 $oldDir=Join-Path $signingEvidenceDir 'continuations/prior';New-Item -ItemType Directory -Path $oldDir -Force|Out-Null
@@ -3369,7 +3382,7 @@ $past=$script:c.jobs[0]|ConvertTo-Json -Depth 20|ConvertFrom-Json;$past.id='';Wr
 if($case -eq 'exhausted'){Write-SigningContinuationImmutable (Join-Path $oldDir 'image-0.native-submit.json') @{id='spent-retry'};$script:states['spent-retry']='EXPIRED'}
 if($case -in @('exactDuplicate','duplicateBindings')){if($case -eq 'duplicateBindings'){$past.substitutions._EVIDENCE_PREFIX='release-evidence/${runId}/continuations/different/image-0';$past|ConvertTo-Json -Depth 20|Set-Content -LiteralPath (Join-Path $oldDir 'image-0.planned.json')};Write-SigningContinuationImmutable (Join-Path $oldDir 'image-0.native-submit.json') @{id='native-0'}}
 }
-$failure=$null;try{Invoke-SigningContinuation -ReadOnly:($case -eq 'default')|Out-Null}catch{$failure=$_.Exception.Message}
+$failure=$null;try{Invoke-SigningContinuation -ReadOnly:($case -eq 'default' -or $case.StartsWith('imported'))|Out-Null}catch{$failure=$_.Exception.Message}
 $resultPath=Join-Path $signingEvidenceDir "continuations/$SigningAttemptId/result.json";$proof=$null;$runtimeRefused=$null
 if(Test-Path -LiteralPath $resultPath){$proof=Get-Content -LiteralPath $resultPath -Raw|ConvertFrom-Json;try{Assert-SigningContinuationRuntimeImages $script:c $proof;$runtimeRefused=$false}catch{$runtimeRefused=$true}}
 $results+=@{case=$case;submits=$script:submits;failure=$failure;proofs=@($proof.proofs).Count;pending=@($proof.pending);completed=$proof.completed;runtimeRefused=$runtimeRefused;runtimeEffects=$script:runtimeEffects;originalInventoryUnchanged=(($script:c.jobs|ConvertTo-Json -Depth 20 -Compress) -ceq $originalInventory);originalInventoryCount=@($script:c.jobs).Count}
@@ -3395,7 +3408,7 @@ $results|ConvertTo-Json -Depth 5 -Compress
     assert.equal(history.completed, false);
     assert.equal(history.runtimeRefused, true);
     for (const row of rows.filter(
-      (r) => !['deferred', 'historyInventory', 'exactDuplicate', 'default'].includes(r.case),
+      (r) => !['deferred', 'historyInventory', 'exactDuplicate', 'default', 'imported'].includes(r.case),
     )) {
       assert.equal(row.submits, 0, row.case);
       assert(row.failure, row.case);
@@ -3423,6 +3436,17 @@ $results|ConvertTo-Json -Depth 5 -Compress
     assert.equal(normal.proofs, 34);
     assert.equal(normal.completed, false);
     assert.equal(normal.runtimeRefused, true);
+    const imported = rows.find((r) => r.case === 'imported');
+    assert.equal(imported.failure, null);
+    assert.equal(imported.submits, 0);
+    assert.equal(imported.originalInventoryCount, 38);
+    assert.equal(imported.originalInventoryUnchanged, true);
+    assert.equal(imported.proofs, 38);
+    assert.equal(imported.completed, true);
+    const missingImportedCoverage = rows.find((r) => r.case === 'importedMissingCoverage');
+    assert.equal(missingImportedCoverage.proofs, 37);
+    assert.equal(missingImportedCoverage.completed, false);
+    assert.equal(missingImportedCoverage.submits, 0);
     assert(rows.every((r) => r.runtimeEffects === 0));
   } finally {
     rmSync(directory, { recursive: true, force: true });

@@ -56,7 +56,48 @@ function inventory(c) {
     demand(prior && /@sha256:[a-f0-9]{64}$/.test(r.imageRef),'effective_immutable_record_required');
     demand(replacement?canonical(replacement.original)===canonical(prior)&&canonical(replacement.effective)===canonical(r):canonical(prior)===canonical(r),'unapproved_record_change:'+r.key);
   }
-  return configs(c);
+  const configuration=configs(c);
+  for(const entry of c.importedSelectedProofs??[]) importedSelection(c,entry.job);
+  return configuration;
+}
+function importedSelection(c,j) {
+  const entries=c.importedSelectedProofs??[];
+  demand(Array.isArray(entries)&&entries.length<=1,'imported_selected_exact_audit_only');
+  if(!entries.length) return null;
+  const s=entries[0];
+  demand(s.schema===1&&s.key==='policy-audit-service'&&s.job?.key===s.key&&s.job.id&&s.job.record?.key===s.key&&!c.jobs.some(x=>x.id===s.job.id),'imported_selected_unknown_or_duplicate');
+  demand(c.submissionBudget===0&&!(c.newEligibleKeys??[]).length&&!(c.retryBuildIds??[]).length,'imported_selected_read_only_nonretry_required');
+  demand(c.effectiveRecords.filter(r=>canonical(r)===canonical(s.job.record)).length===1,'imported_selected_record_mismatch');
+  if(j.id!==s.job.id) return null;
+  demand(canonical(j)===canonical(s.job),'imported_selected_job_mismatch');
+  const p=JSON.parse(pin(s.admission)),run=JSON.parse(pin(s.sourceRun)),planned=JSON.parse(pin(s.planned)),submitted=JSON.parse(pin(s.submitted)),nativeSubmit=JSON.parse(pin(s.nativeSubmit)),terminal=JSON.parse(pin(s.nativeBuild)),nativeOrigin=JSON.parse(pin(s.nativeOrigin)),snapshot=JSON.parse(pin(s.configSnapshot)),project=JSON.parse(pin(s.authenticatedProject));
+  demand(p.kind==='one-native-Audit-signing-root-review'&&p.schemaVersion===1&&p.rootExecutorAdmissionPending===false&&p.runId!==c.runId&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.runId)&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.signingAttemptId),'imported_selected_true_root_run_required');
+  for(const key of ['project','region','sourceUri','kmsKey','serviceAccount','evidenceBucket']) demand(p[key]===c[key],'imported_selected_identity_mismatch:'+key);
+  demand(project.projectId===c.project&&String(project.projectNumber)===PROJECT_NUMBER&&project.lifecycleState==='ACTIVE','imported_selected_project_mapping_mismatch');
+  demand(canonical(p.record)===canonical(s.job.record)&&p.sourceCommit===s.job.record.sourceRevision&&p.releaseConfigDigest===s.job.signingConfigDigest&&s.job.record.releaseConfigDigest===p.releaseConfigDigest,'imported_selected_source_config_record_mismatch');
+  demand(canonical(p.buildAdmission)===canonical(s.sourceRun)&&canonical(p.configSnapshot)===canonical(s.configSnapshot)&&canonical(p.signingConfig)===canonical(s.signingConfig),'imported_selected_root_custody_mismatch');
+  demand(run.runId===p.runId&&run.sourceCommit===p.sourceCommit&&run.project===c.project&&run.region===c.region&&run.serviceAccount===c.serviceAccount&&snapshot.digest===p.releaseConfigDigest&&snapshot.files.some(x=>x.path==='cloudbuild.sign-image.yaml'&&x.sha256==='sha256:'+s.signingConfig.sha256),'imported_selected_run_config_mismatch');
+  demand(hash(pin(s.signingConfig))===hash(pin(c.currentSigningConfig))&&c.acceptedSigningConfigDigests.includes(s.job.signingConfigDigest),'imported_selected_unadmitted_config');
+  demand(planned.key===s.key&&submitted.key===s.key&&submitted.id===s.job.id&&nativeSubmit.id===s.job.id&&canonical(planned.record)===canonical(s.job.record)&&canonical(submitted.record)===canonical(s.job.record)&&planned.signingConfigDigest===s.job.signingConfigDigest&&submitted.signingConfigDigest===s.job.signingConfigDigest&&canonical(planned.arguments)===canonical(submitted.arguments),'imported_selected_submission_custody_mismatch');
+  const args=planned.arguments.filter(x=>x.startsWith('--substitutions='));
+  demand(args.length===1,'imported_selected_submission_substitutions_required');
+  const substitutions=Object.fromEntries(args[0].slice('--substitutions='.length).split(',').map(x=>{const at=x.indexOf('=');demand(at>0,'imported_selected_submission_substitutions_required');return[x.slice(0,at),x.slice(at+1)];}));
+  demand(Object.keys(substitutions).length===args[0].slice('--substitutions='.length).split(',').length&&canonical(s.job)===canonical({key:submitted.key,id:submitted.id,record:submitted.record,signingConfigDigest:submitted.signingConfigDigest,substitutions}),'imported_selected_exact_job_required');
+  demand(s.job.substitutions._EVIDENCE_PREFIX===`release-evidence/${p.runId}/continuations/${p.signingAttemptId}/${s.key}`&&p.postTerminalCustody?.evidencePrefix===s.job.substitutions._EVIDENCE_PREFIX,'imported_selected_prefix_mismatch');
+  demand(terminal.id===s.job.id&&terminal.status==='SUCCESS'&&terminal.steps?.length===14&&terminal.steps.every(x=>x.status==='SUCCESS'),'imported_selected_native_not_success');
+  for(const b of [nativeSubmit,terminal]) {
+    demand(b.projectId===c.project&&b.name===`projects/${PROJECT_NUMBER}/locations/${c.region}/builds/${s.job.id}`&&b.serviceAccount===c.serviceAccount,'imported_selected_native_identity_mismatch');
+    for(const [key,value] of Object.entries(s.job.substitutions)) demand(b.substitutions?.[key]===value,'imported_selected_native_substitution_mismatch:'+key);
+  }
+  demand(nativeSubmit.steps?.length===terminal.steps.length,'imported_selected_submit_step_count_mismatch');
+  nativeSubmit.steps.forEach((step,i)=>{for(const key of ['id','name','args','env','waitFor','entrypoint','dir','secretEnv','script','volumes','timeout','allowExitCodes','allowFailure','automapSubstitutions']) demand(canonical(step[key]??null)===canonical(terminal.steps[i][key]??null),'imported_selected_submit_step_mismatch:'+key);});
+  origin(c,s.job.record,nativeOrigin);
+  const scope={...c,runId:p.runId,importedSelectedProofs:[]},yamlConfig=yaml.load(pin(s.signingConfig).toString('utf8'));
+  bindings(scope,s.job,terminal,yamlConfig);
+  const data=objects(scope,s.job,s.objects,terminal);
+  demand(canonical(policy(yamlConfig,s.job.record).entries)===canonical(policy(yamlConfig,s.job.record,terminal.startTime.slice(0,10)).entries),'imported_selected_policy_mismatch');
+  nativeSecurity(scope,s.job,data,yamlConfig,terminal);
+  return {runId:p.runId,selection:s};
 }
 function bindings(c,j,b,config) {
   const r=j.record,revision=r.sourceRevision||c.originalSourceCommit;
@@ -65,7 +106,8 @@ function bindings(c,j,b,config) {
   demand(b.id===j.id && b.projectId===c.project && b.name===`projects/${PROJECT_NUMBER}/locations/${c.region}/builds/${j.id}` && b.serviceAccount===c.serviceAccount,'native_cloud_id_identity_mismatch');
   demand(c.acceptedSigningConfigDigests.includes(j.signingConfigDigest),'unadmitted_signing_config_digest');
   for(const [k,v] of Object.entries({...j.substitutions,...expect})) demand(b.substitutions[k]===v && j.substitutions[k]===v,'native_substitution_mismatch:'+k);
-  demand(new RegExp('^release-evidence/'+c.runId+'/(?:continuations/[A-Za-z0-9_-]+/)?'+r.key+'$').test(b.substitutions._EVIDENCE_PREFIX),'evidence_prefix_mismatch');
+  const imported=importedSelection(c,j),evidenceRun=imported?.runId??c.runId;
+  demand(new RegExp('^release-evidence/'+evidenceRun+'/(?:continuations/[A-Za-z0-9_-]+/)?'+r.key+'$').test(b.substitutions._EVIDENCE_PREFIX),'evidence_prefix_mismatch');
   demand(/^gcpkms:\/\/projects\/veyviz-staging\/locations\/asia-south1\/keyRings\/veyviz-staging-release-signing\/cryptoKeys\/cosign-release-signing$/.test(c.kmsKey),'canonical_kms_required');
   demand(c.serviceAccount==='projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com','canonical_identity_required');
   demand(b.steps.length===config.steps.length,'resolved_native_step_count_mismatch');
@@ -204,4 +246,4 @@ if(require.main===module) {
   try { console.log(JSON.stringify(evaluate(json(process.argv[2])))); }
   catch(e) { console.log(JSON.stringify({valid:false,blocker:e.message})); process.exitCode=2; }
 }
-module.exports={evaluate,bindings,origin,objects,policy,canonical,hash,demand,inventory};
+module.exports={evaluate,bindings,origin,objects,policy,canonical,hash,demand,inventory,importedSelection};
