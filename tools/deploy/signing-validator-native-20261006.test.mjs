@@ -245,4 +245,71 @@ for (const importedType of ['Audit', 'LPR']) test(`imported ${importedType} sele
   for (const [name, change] of [['critical', x => { x.matches = [{ vulnerability: { severity: 'Critical' } }]; }], ['expired', x => { x.descriptor.db.status.built = new Date(Date.now() - 6 * 86400000).toISOString(); }]]) {
     const changed = structuredClone(c), s = changed.importedSelectedProofs[0], value = structuredClone(scan); change(value); s.objects[2] = object('image-vulnerabilities.json', value); assert.throws(() => importedSelection(changed, s.job), /scan_verdict_or_gate|database_age_expired/, name);
   }
+  if (lpr) {
+    object('image-vulnerabilities.json', scan);
+    const predecessor = structuredClone(c);
+    Object.assign(predecessor, { schema: 1, rootReviewed: true, submissionReady: true, original: { manifest: { path: 'immutable-original' } } });
+    const retainedKeys = ['policy-audit-service', 'analytics-service', 'api-gateway', 'device-identity-service'];
+    const retainedIds = ['audit-retained', '4e5bdc3a-e96d-46a4-b509-3c3de0cb7671', 'a630d0e2-939b-418f-a449-49142d9d6e67', '09823090-ec6d-4f80-a2d3-9ef47e160928'];
+    const retained = retainedKeys.map((key, i) => {
+      const record = { key, imageRef: 'registry/' + key + '@sha256:' + 'a'.repeat(64) };
+      predecessor.effectiveRecords[i + 1] = record;
+      return { schema: i ? 2 : 1, key, job: { key, id: retainedIds[i], record }, immutableCustody: { value: i, blank: '', nullable: null } };
+    });
+    predecessor.effectiveRecords[5] = { key: 'web', imageRef: 'registry/web@sha256:' + 'f'.repeat(64) };
+    predecessor.effectiveRecords[6] = { key: 'reports-service', imageRef: 'registry/reports-service@sha256:' + 'f'.repeat(64) };
+    const old = JSON.parse(fs.readFileSync(selection.priorSelection.path));
+    Object.assign(old, { original: predecessor.original, effectiveRecords: structuredClone(predecessor.effectiveRecords), importedSelectedProofs: retained });
+    old.effectiveRecords[0] = prior.effectiveRecords[0];
+    const oldPin = write('candidate-old-lpr-prior.json', old), p = JSON.parse(fs.readFileSync(selection.admission.path)); p.priorSelection = oldPin;
+    predecessor.importedSelectedProofs = [...retained, { ...structuredClone(selection), priorSelection: oldPin, admission: write('candidate-retained-lpr-admission.json', p) }];
+    const final = structuredClone(predecessor);
+    const newSelections = ['web', 'reports-service'].map(key => {
+      const replace = value => JSON.stringify(value).replaceAll('lpr-service', key).replaceAll(source, 'a'.repeat(40)).replaceAll('audit-signer', key + '-signer').replaceAll(record.originBuildId, 'joint-web-reports-origin').replaceAll('one-native-LPR-signing-root-review', 'one-native-selected-candidate-signing-root-review');
+      const s = JSON.parse(replace(selection)); s.schema = 4; delete s.priorSelection;
+      for (const field of ['admission', 'sourceRun', 'configSnapshot', 'planned', 'submitted', 'nativeSubmit', 'nativeBuild', 'nativeOrigin', 'authenticatedProject']) {
+        const value = JSON.parse(replace(JSON.parse(fs.readFileSync(selection[field].path))));
+        if (field === 'admission') delete value.priorSelection;
+        s[field] = write('candidate-' + key + '-' + field + '.json', value);
+      }
+      s.admission = write('candidate-' + key + '-root-bound.json', { ...JSON.parse(fs.readFileSync(s.admission.path)), buildAdmission: s.sourceRun, configSnapshot: s.configSnapshot, signingConfig: s.signingConfig });
+      s.objects = selection.objects.map((o, i) => {
+        const content = write('candidate-' + key + '-object' + i + '.json', JSON.parse(replace(JSON.parse(fs.readFileSync(o.contentPath)))));
+        const bytes = fs.readFileSync(content.path), metadata = JSON.parse(replace(JSON.parse(fs.readFileSync(o.metadataPath))));
+        metadata.md5_hash = hash(bytes, 'md5'); metadata.size = bytes.length;
+        const pin = write('candidate-' + key + '-metadata' + i + '.json', metadata);
+        return { ...JSON.parse(replace(o)), contentPath: content.path, metadataPath: pin.path, md5: metadata.md5_hash, sha256: content.sha256 };
+      });
+      final.effectiveRecords[final.effectiveRecords.findIndex(r => r.key === key)] = s.job.record;
+      return s;
+    });
+    final.importedSelectedProofs.push(...newSelections);
+    const manifest = { schema: 1, kind: 'three-native-selected-candidate-root-review', rootReviewed: true, submissionBudget: 0, predecessor: write('candidate-predecessor.json', predecessor), selected: [final.importedSelectedProofs.find(s => s.schema === 3), ...newSelections] };
+    final.finalCandidate = write('final-candidate.json', manifest);
+    for (const s of manifest.selected) assert.equal(importedSelection(final, s.job).runId, 'audit-run');
+    for (const [name, change] of [
+      ['noManifest', x => { delete x.finalCandidate; }], ['manifestPin', x => { x.finalCandidate.sha256 = 'f'.repeat(64); }],
+      ['current35', x => { x.effectiveRecords[7].extra = null; }], ['original38', x => { x.jobs[0].extra = false; }],
+      ['retainedLpr', x => { x.importedSelectedProofs.find(s => s.schema === 3).job.id = 'replaced-lpr'; }],
+      ['retainedImport', x => { x.importedSelectedProofs[0].immutableCustody.blank = null; }],
+      ['duplicate', x => { x.importedSelectedProofs.push(x.importedSelectedProofs[5]); }],
+      ['retry', x => { x.retryBuildIds = ['web-signer']; }], ['budget', x => { x.submissionBudget = 1; }],
+    ]) { const x = structuredClone(final); change(x); assert.throws(() => importedSelection(x, x.importedSelectedProofs[5].job), undefined, name); }
+    for (const [name, mutate] of [
+      ['extraKey', m => { m.selected.push(m.selected[0]); }], ['wrongKey', m => { m.selected[1].key = 'unknown'; }],
+      ['rootPending', m => { m.rootReviewed = false; }], ['predecessorPin', m => { m.predecessor.sha256 = 'f'.repeat(64); }],
+    ]) { const x = structuredClone(final), m = structuredClone(manifest); mutate(m); x.finalCandidate = write('candidate-refusal-' + name + '.json', m); assert.throws(() => importedSelection(x, x.importedSelectedProofs[5].job), undefined, name); }
+    for (const [name, field, mutate] of [
+      ['nativePin', 'nativeBuild', s => { s.nativeBuild.sha256 = 'f'.repeat(64); }],
+      ['source', 'job', s => { s.job.record.sourceRevision = 'e'.repeat(40); }],
+      ['config', 'job', s => { s.job.signingConfigDigest = 'sha256:' + 'e'.repeat(64); }],
+      ['generation', 'objects', s => { s.objects[0].generation = '2'; }],
+      ['critical', 'objects', s => { const v = JSON.parse(fs.readFileSync(s.objects[2].contentPath)); v.matches = [{ vulnerability: { severity: 'Critical' } }]; const p = write('candidate-critical.json', v), bytes = fs.readFileSync(p.path), m = JSON.parse(fs.readFileSync(s.objects[2].metadataPath)); m.md5_hash = hash(bytes, 'md5'); m.size = bytes.length; s.objects[2] = { ...s.objects[2], contentPath: p.path, sha256: p.sha256, md5: m.md5_hash, metadataPath: write('candidate-critical-metadata.json', m).path }; }],
+    ]) {
+      const x = structuredClone(final), s = x.importedSelectedProofs[5]; mutate(s);
+      const m = structuredClone(manifest); m.selected[1] = s; x.finalCandidate = write('candidate-native-refusal-' + name + '.json', m);
+      if (field === 'job') x.effectiveRecords[x.effectiveRecords.findIndex(r => r.key === s.key)] = s.job.record;
+      assert.throws(() => importedSelection(x, s.job), undefined, name);
+    }
+  }
 });
