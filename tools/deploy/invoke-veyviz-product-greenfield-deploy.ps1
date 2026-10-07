@@ -413,6 +413,7 @@ if ($Phase -contains 'Signing') {
   if (@($Phase).Count -ne 1 -or -not $SigningContinuationPath) { throw 'Signing is continuation-only and must be selected alone.' }
   $selectedPhases = @('Signing')
 }
+$selectedPhases = @($selectedPhases)
 if ($SigningContinuationPath -and (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -notin @('Signing','Runtime') -or $SkipImageSigning)) {
   throw 'Signing continuation requires Signing or Runtime alone with full signing proof.'
 }
