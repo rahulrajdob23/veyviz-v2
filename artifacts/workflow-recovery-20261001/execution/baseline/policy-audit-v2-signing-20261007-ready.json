@@ -1,0 +1,82 @@
+{
+  "kind": "root-review-one-exact-Audit-native-signing",
+  "packet": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-DRAFT.json",
+    "sha256": "5ad8e23101911af76d5972d817228e400bf2bd3ec3c4ad27040b5f2735009832"
+  },
+  "executor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-executor.ps1",
+    "sha256": "393c9d28ab6299901884fdba0ab8e749853eb4813bbfac32e6f16d68e4519efe"
+  },
+  "nativeReadbackHelper": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-native-readback.cjs",
+    "sha256": "e6d4f71253efc7e57cf14e0ae0c9ecdb0654905fefb84b91a9f19150ee68874f"
+  },
+  "control": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-control.json",
+    "sha256": "a4294b804ae7008816eb6d44ab89924a5e1665518a1c0065a7e08ff3228c826d"
+  },
+  "preparedInvocation": {
+    "exitCode": 0,
+    "log": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-prepared.log",
+      "sha256": "05cc27f3ed715313c8aef71598ca56004a158a48d1f102da293665a3ee4e9ed5"
+    },
+    "execute": false,
+    "paidSubmissions": 0
+  },
+  "record": {
+    "key": "policy-audit-service",
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:bec6a85d90200004f7e835fc3cf7dba13240699532469d8e2be242a9f411b82a",
+    "classification": "first-party",
+    "originBuildId": "36ffa4a1-6b87-4882-a708-4d7e47bba9ef",
+    "sourceRevision": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+    "releaseConfigDigest": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+    "mirroredSource": "NONE"
+  },
+  "canonicalSignConfig": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+    "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+  },
+  "canonical14StepsUnchanged": true,
+  "actualCleanSourceCommit": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+  "actualConfigInputs": 123,
+  "sourceProvenanceEmptyPreserved": true,
+  "existingPostTerminalValidator": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+    "sha256": "e2f51dc3a4b89095656c2e908af5c17ee97d000867bae88ef8e7bdd5286bad6f"
+  },
+  "terminalRequirements": {
+    "requireNativeAll14StepsSuccess": true,
+    "requireNativeCosignVerifications": true,
+    "requireCriticalZero": true,
+    "requireGenerationLockedGcsEvidence": true,
+    "evidencePrefix": "release-evidence/acceptance-policy-audit-v2-74c8fa70f-20261007-build01/continuations/policy-audit-v2-sign01/policy-audit-service",
+    "files": [
+      "image-sbom.cdx.json",
+      "image-provenance.json",
+      "image-vulnerabilities.json"
+    ],
+    "reuseExistingValidator": true
+  },
+  "rootReviewRequired": "Create NEW admitted successor of DRAFT with rootExecutorAdmissionPending=false; pass its exact SHA and the pinned executor SHA. Do not change historical build admission or any prior signing attempt.",
+  "rootInvocationTemplate": {
+    "engine": "C:/Users/rahul/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe",
+    "culture": "en-IN",
+    "credentialEnvironment": "inherited GOOGLE_APPLICATION_CREDENTIALS for existing staging operator",
+    "script": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-executor.ps1",
+    "arguments": [
+      "-PacketPath",
+      "<NEW_ROOT_ADMITTED_PACKET>",
+      "-ApprovedPacketSha256",
+      "<EXACT_ROOT_PACKET_SHA256>",
+      "-ApprovedExecutorSha256",
+      "393c9d28ab6299901884fdba0ab8e749853eb4813bbfac32e6f16d68e4519efe",
+      "-Execute"
+    ]
+  },
+  "noRollout": true,
+  "noRuntime": true,
+  "noFull38Gate": true,
+  "noSubmissionPerformed": true
+}

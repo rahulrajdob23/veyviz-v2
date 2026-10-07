@@ -1,0 +1,146 @@
+{
+  "artifacts": {
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service:acceptance-policy-audit-v2-74c8fa70f-20261007-build01"
+    ]
+  },
+  "createTime": "2026-10-07T02:14:33.978307236Z",
+  "id": "36ffa4a1-6b87-4882-a708-4d7e47bba9ef",
+  "images": [
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service:acceptance-policy-audit-v2-74c8fa70f-20261007-build01"
+  ],
+  "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/36ffa4a1-6b87-4882-a708-4d7e47bba9ef?project=687844045024",
+  "name": "projects/687844045024/locations/asia-south1/builds/36ffa4a1-6b87-4882-a708-4d7e47bba9ef",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY",
+    "pool": {},
+    "requestedVerifyOption": "VERIFIED"
+  },
+  "projectId": "veyviz-staging",
+  "queueTtl": "3600s",
+  "results": {
+    "buildStepImages": [
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      ""
+    ],
+    "buildStepOutputs": [
+      "",
+      "",
+      ""
+    ],
+    "buildStepResults": {
+      "buildx-init": {},
+      "verify-release-provenance": {}
+    }
+  },
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "source": {
+    "connectedRepository": {
+      "repository": "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+      "revision": "74c8fa70f34f6bb5fd96482674dea30d91890846"
+    }
+  },
+  "sourceProvenance": {},
+  "startTime": "2026-10-07T02:14:35.736950826Z",
+  "status": "WORKING",
+  "steps": [
+    {
+      "args": [
+        "-ceu",
+        "test \"74c8fa70f34f6bb5fd96482674dea30d91890846\" != \"REQUIRED_SOURCE_REVISION\"\ntest \"sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6\" != \"REQUIRED_RELEASE_CONFIG_DIGEST\"\ncase \"projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com\" in\n  projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;\n  *) echo \"release service account must belong to veyviz-staging\" >&2; exit 2 ;;\nesac\n"
+      ],
+      "entrypoint": "bash",
+      "id": "verify-release-provenance",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-07T02:15:45.543158848Z",
+        "startTime": "2026-10-07T02:15:10.216217058Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-07T02:15:47.081037748Z",
+        "startTime": "2026-10-07T02:15:10.216217058Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "create",
+        "--name",
+        "veyviz",
+        "--driver",
+        "docker-container",
+        "--driver-opt",
+        "image=moby/buildkit@sha256:de10faf919fc71ba4eb1dd7bd6449566d012b0c9436b1c61bfee21d621b009aa",
+        "--use",
+        "--bootstrap"
+      ],
+      "id": "buildx-init",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-07T02:15:47.084941507Z",
+        "startTime": "2026-10-07T02:15:47.081944111Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-07T02:16:01.574214272Z",
+        "startTime": "2026-10-07T02:15:47.081944111Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/policy-audit/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service:acceptance-policy-audit-v2-74c8fa70f-20261007-build01",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "policy-audit-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-07T02:16:01.578862021Z",
+        "startTime": "2026-10-07T02:16:01.574543765Z"
+      },
+      "status": "WORKING",
+      "timing": {
+        "startTime": "2026-10-07T02:16:01.574543765Z"
+      }
+    }
+  ],
+  "substitutions": {
+    "_CACHE_TAG": "buildcache",
+    "_REGISTRY": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz",
+    "_RELEASE_CONFIG_DIGEST": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+    "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+    "_SOURCE_REVISION": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+    "_TAG": "acceptance-policy-audit-v2-74c8fa70f-20261007-build01"
+  },
+  "timeout": "7200s",
+  "timing": {
+    "BUILD": {
+      "endTime": "2026-10-07T02:18:06.612622179Z",
+      "startTime": "2026-10-07T02:15:09.025372580Z"
+    },
+    "FETCHSOURCE": {
+      "endTime": "2026-10-07T02:15:09.025107564Z",
+      "startTime": "2026-10-07T02:14:36.922185650Z"
+    },
+    "GIT_SOURCE": {
+      "endTime": "2026-10-07T02:15:09.025107564Z",
+      "startTime": "2026-10-07T02:14:36.922185650Z"
+    }
+  }
+}

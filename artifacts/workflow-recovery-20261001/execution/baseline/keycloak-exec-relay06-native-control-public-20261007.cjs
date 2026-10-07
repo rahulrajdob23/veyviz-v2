@@ -1,0 +1,70 @@
+'use strict';
+// ROOT ONLY: bounded public OIDC read on the two exact stopped owners; no fixture/auth/config access.
+const c=require('./keycloak-upgrade-common02-20261007.cjs'),os=require('node:os'),{assert,fs,path,sha,run}=c;
+const {startOwnedRelay}=require('./keycloak-exec-relay05-leaf-20261007.cjs');
+const sourcePins=[
+ {name:'keycloak-exec-relay05-public-20261007.cjs',sha256:'cc0186b5c70014e90660a469538b973c4244761db3ed70c58c655cb203337ffb'},
+ {name:'keycloak-exec-relay05-bash-control-actual-20261007.json',sha256:'becab4c8a9a471dc505b0418eacf94f59ed91ffe28fee44c017e2899811a87a6'},
+ {name:'keycloak-exec-relay05-bash-control-actual02-20261007.json',sha256:'38d2abde3975c6b97e23453ac04a9705a30ac0c6b5e39060a87dbce6887a45ef'},
+ {name:'keycloak-upgrade-readiness05-transport-warm-20261007.cjs',sha256:'80222dfbd7e51d9d5bbdd166f95a3c488a0c1696f202392af0b63b2caf84d303'},
+ {name:'keycloak-upgrade-readiness05-relay-leaf-20261007.cjs',sha256:'2521d1ee626e70e31fa5dc857ef83c67dc335f6e78f633684522b6f31d6ff906'},
+ {name:'keycloak-exec-relay05-leaf-20261007.cjs',sha256:'fc0e74e04e16f8a023ee8c0ae02fbfec8641a1dd1fbb71cdd37432eaa7121e80'},
+ {name:'keycloak-exec-relay05-bash-control-20261007.cjs',sha256:'57a13b63e376e22a56978687c3cfcf75b09d6cf771f656ab2d033f2e6e1cc751'},
+ {name:'keycloak-relay03-leaf-20261007.cjs',sha256:'95f37b256ccbb53581f22f252000ac41c4beb41fd71f0fe4c2200740d5a8a666'},
+ {name:'keycloak-upgrade-readiness05-relay-public02-20261007.cjs',sha256:'d8f3e9f36e70451ea173c1d704ab8dda97779253cecfc2de861154d5b55c3927'},
+ {name:'keycloak-upgrade-common02-20261007.cjs',sha256:'ddbf7bb55509e70afb888ab829e218a1b5d7614aeb79d6165ad50d2899be6e37'},
+ {name:'keycloak-upgrade-readiness05-http-diagnostic-20261007.cjs',sha256:'a1af26e6d9b08023d833d20e91c10d7c99d8f39ff6ae3246f464b574da21d7d0'},
+ {name:'keycloak-upgrade-readiness05-http-diagnostic-actual-20261007.json',sha256:'7c4f5b53e83fb63a53aa7953c839c466791f11c8ba88edf69722e4f96cb0c1e5'},
+ {name:'keycloak-upgrade-readiness05-startup-evidence-20261007.json',sha256:'50c9dc48b79af52a58e4df5f60afb8f4c9d6dae45395afa78b03b8101dca7000'}
+];for(const pin of sourcePins)assert.equal(sha(fs.readFileSync(path.join(__dirname,pin.name))),pin.sha256,'frozen_transport_source_changed');
+const parentFile=path.join(__dirname,'keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-runtime.json'),bytes=fs.readFileSync(parentFile);assert.equal(sha(bytes),'4079d9fd3d46353bd82395848b4e768392277e4ad4b49e09c69c6d5251b8a25d');
+const parent=JSON.parse(bytes),owners=parent.owners,pg=owners.find(o=>o.kind==='postgres'),kc=owners.find(o=>o.kind==='keycloak'),network=parent.network.name,endpoint='/keycloak/realms/master/.well-known/openid-configuration',base='http://127.0.0.1:'+parent.hostPort,expected=base+'/keycloak/realms/master';
+const out=path.join(__dirname,'keycloak-exec-relay06-native-control-actual-20261007.json'),receipt={kind:'keycloak-exec-relay06-existing-owner-native-timeout-control',parent:{path:parentFile,sha256:sha(bytes)},completed:false,ownersFinallyStopped:false,hostSamples:[],sourcePins,transportLimitMs:90000,hostProbeTimeoutMs:8000,authRequests:0,fixtureWriteRequests:0,storeContentCompared:false,configChanges:0,newContainers:0,privateCheckpointReads:0};let relay,admitted=false,closing=false,transportStarted,transportDeadline;
+function remaining(){const left=transportDeadline?transportDeadline-Date.now():20000;assert(left>0,'transport_budget_expired');return left;}
+async function docker(args,options={}){const r=await run('docker',['--context','desktop-linux',...args],{timeout:closing?20000:Math.min(20000,remaining()),...options});assert(!r.expired&&r.code===0,'native_'+args[0]+'_failed');return r;}
+async function inspect(owner){const dto=JSON.parse((await docker(['inspect',owner.id])).out)[0];assert.equal(dto.Id,owner.id);assert.equal(dto.Name,'/'+owner.name);assert.equal(dto.Config.Image,owner.image);assert.equal(dto.Config.Labels['veyviz.keycloak-upgrade.run-id'],parent.runId);assert.equal(dto.Config.Labels['veyviz.keycloak-upgrade.kind'],owner.kind);assert.equal(dto.HostConfig.Memory,(owner.kind==='postgres'?192:768)*1024*1024);assert.equal(Object.keys(dto.NetworkSettings.Networks).length,1);assert(dto.NetworkSettings.Networks[network]);if(owner===kc){assert.equal(dto.HostConfig.PortBindings['8080/tcp'][0].HostIp,'127.0.0.1');assert.equal(Number(dto.HostConfig.PortBindings['8080/tcp'][0].HostPort),parent.hostPort);}return dto;}
+async function guard(){const free=os.freemem();assert(free>=512*1024*1024,'host_memory_below_512');if(free<1536*1024*1024){const r=await run('wsl.exe',['-d','docker-desktop','-e','cat','/proc/meminfo']);const m=/^MemAvailable:\s+(\d+) kB/m.exec(r.out);assert(!r.expired&&r.code===0&&m,'vm_capacity_unavailable');assert(Number(m[1])*1024>=1536*1024*1024,'vm_capacity_below_1536');}}
+function metadata(issuer){return{issuerPresent:typeof issuer==='string',issuerMatchesExpected:issuer===expected,issuerPathMatchesExpected:typeof issuer==='string'&&new URL(issuer).pathname==='/keycloak/realms/master'};}
+async function host(){try{const r=await fetch(base+endpoint,{signal:AbortSignal.timeout(Math.min(8000,remaining()))});return{status:r.status,...(r.status===200?metadata((await r.json()).issuer):{})};}catch(e){const code=e.cause?.code;return{status:null,errorName:e.name,nativeCode:['ECONNREFUSED','ECONNRESET','ETIMEDOUT','UND_ERR_CONNECT_TIMEOUT','UND_ERR_SOCKET'].includes(code)?code:null};}}
+
+const nativeNet=require('node:net');
+const expectedBodyHash='e98ed59f100b1ae295424bfd727f3f13f4ad952bc4c0c8e192b4a9296466a6e8';
+assert.equal(sha(require('./keycloak-exec-relay05-leaf-20261007.cjs').boundedCopyScript()),expectedBodyHash,'unchanged_native_bash_body');
+receipt.nativeBashBodySha256=expectedBodyHash;receipt.nativeControl={payloadLogging:false,timeoutMs:9000,partialHeaderOnly:true};
+const storeCustody=new Map();
+function custody(dto){return {imageId:dto.Image,mountsSha256:sha(JSON.stringify(dto.Mounts)),environmentSha256:sha(JSON.stringify(dto.Config.Env)),hostConfigSha256:sha(JSON.stringify(dto.HostConfig))};}
+async function captureCustody(owner,dto){const image=JSON.parse((await docker(['image','inspect',owner.image])).out)[0];assert.equal(dto.Image,image.Id,'exact_owner_image_id');assert(image.RepoDigests.includes(owner.image),'exact_owner_repo_digest');const value=custody(dto);storeCustody.set(owner.id,value);receipt.ownerStoreCustody??=[];receipt.ownerStoreCustody.push({ownerId:owner.id,imageDigest:owner.image,...value});}
+async function incompleteHeader(){
+ receipt.stage='native_incomplete_header';const index=relay.stats.childTimings.length,start=Date.now();let timer,deadline,socket,clientClosed=false;
+ const observed={heldHeaderOnly:true,payloadLogging:false,elapsedMs:null,hostClientJoined:false,bytesSent:0};receipt.nativeControl.observation=observed;
+ try{
+  socket=new nativeNet.Socket({allowHalfOpen:true});const closed=new Promise(resolve=>socket.once('close',()=>{clientClosed=true;resolve();}));
+  socket.on('error',()=>{});
+  await new Promise((resolve,reject)=>{socket.once('error',reject);socket.connect(parent.hostPort,'127.0.0.1',resolve);});
+  const header='GET '+endpoint+' HTTP/1.1\r\nHost: 127.0.0.1:'+parent.hostPort+'\r\nX-Relay-Control:';
+  socket.write(header);observed.bytesSent=Buffer.byteLength(header);
+  timer=setInterval(()=>{if(!socket.destroyed){socket.write('a');observed.bytesSent++;}},2000);
+  await Promise.race([closed,new Promise((_,reject)=>{deadline=setTimeout(()=>reject(Error('native_control_host_close_deadline')),Math.min(12000,remaining()));})]);
+  observed.elapsedMs=Date.now()-start;observed.hostClientJoined=true;clearTimeout(deadline);clearInterval(timer);
+  const joinDeadline=Date.now()+Math.min(2000,remaining());while(!relay.stats.childTimings[index]?.parentClosed&&Date.now()<joinDeadline)await new Promise(r=>setTimeout(r,25));
+  const sample=relay.stats.childTimings[index];assert(sample,'native_control_child_missing');observed.nativeChild={...sample};
+  assert(sample.parentExited&&sample.parentClosed,'native_control_parent_unjoined');assert.equal(sample.exitCode,124,'native_control_timeout_exit_required');
+  assert(sample.closeMs>=8500&&sample.closeMs<=11500,'native_control_nine_second_timeout');
+  assert.equal(sample.copyJoinObserved,true,'native_control_copier_join_marker_missing');
+  assert(Number.isInteger(sample.copyReaderWaitExit)&&sample.copyReaderWaitExit>=0&&sample.copyReaderWaitExit!==127,'native_control_reader_wait_required');
+  assert(Number.isInteger(sample.copyWriterWaitExit)&&sample.copyWriterWaitExit>=0&&sample.copyWriterWaitExit!==127,'native_control_writer_wait_required');
+  assert.equal(sample.copyInputFdClosed,true,'native_control_fd_cleanup_required');observed.passed=true;
+ }finally{clearInterval(timer);clearTimeout(deadline);if(socket&&!clientClosed){const joined=new Promise(resolve=>socket.once('close',resolve));socket.destroy();await joined;observed.hostClientJoined=true;}observed.elapsedMs??=Date.now()-start;}
+}
+async function listenerPhysicallyClosed(){const s=new nativeNet.Socket(),closed=new Promise(r=>s.once('close',r));try{return await new Promise(resolve=>{s.once('connect',()=>resolve(false));s.once('error',e=>resolve(e.code==='ECONNREFUSED'));s.setTimeout(1000,()=>resolve(false));s.connect(parent.hostPort,'127.0.0.1');});}finally{s.destroy();await closed;}}
+
+async function main(){try{
+ assert.equal(process.env.VYVIZ_NATIVE_KEYCLOAK_RELAY_GATE,'root-reviewed-exact-owners','root_gate');assert.equal(process.env.VYVIZ_NATIVE_KEYCLOAK_RELAY06_LEASE,'exclusive-root-owner-start','exclusive_root_lease');receipt.outerHostFreeBytes=os.freemem();assert(receipt.outerHostFreeBytes>=1856*1024*1024,'outer_host_memory_below_1856');assert(!fs.existsSync(out),'immutable_diagnostic_exists');assert.equal(parent.completed,false);assert.equal(parent.stage,'baseline');assert.equal(owners.length,2);assert(pg&&kc&&owners.every(o=>o.stopped));receipt.startupHostFreeBytes=os.freemem();assert(receipt.startupHostFreeBytes>=1728*1024*1024,'startup_host_memory_below_1728');await guard();
+ for(const owner of owners){const dto=await inspect(owner);assert.equal(dto.State.Running,false);assert.equal(dto.State.OOMKilled,false);await captureCustody(owner,dto);}const net=JSON.parse((await docker(['network','inspect',network])).out)[0];assert.equal(net.Name,network);assert.equal(net.Internal,true);assert.equal(net.Labels['veyviz.keycloak-upgrade.run-id'],parent.runId);receipt.networkInternal=true;receipt.networkId=net.Id;receipt.outerAdmittedHostFreeBytes=os.freemem();assert(receipt.outerAdmittedHostFreeBytes>=1856*1024*1024,'fresh_outer_host_memory_below_1856');admitted=true;
+ transportStarted=Date.now();transportDeadline=transportStarted+90000;await docker(['start',pg.id]);let ready=false;for(let n=0;n<60&&!ready&&remaining()>500;n++){const r=await run('docker',['--context','desktop-linux','exec','-i',pg.id,'psql','--no-psqlrc','--set','ON_ERROR_STOP=1','-U','upgrade_owner','-d','postgres','-At'],{input:'SHOW server_version_num;',timeout:Math.min(30000,remaining())});ready=!r.expired&&r.code===0&&/^16\d{4}\s*$/.test(r.out);if(!ready)await new Promise(resolve=>setTimeout(resolve,500));}assert(ready,'owned_postgres_ready');await guard();await docker(['start',kc.id]);relay=await startOwnedRelay({owner:kc,runId:parent.runId,network,hostPort:parent.hostPort,docker});receipt.transport={...relay.stats};
+ for(let n=0;n<3&&remaining()>0;n++){const dto=await inspect(kc);receipt.activePortPublication=dto.NetworkSettings.Ports?.['8080/tcp']??null;const sample=await host();receipt.hostSamples.push(sample);if(sample.status===200&&sample.issuerMatchesExpected)break;}
+ receipt.hostPublicOIDCReady=receipt.hostSamples.some(r=>r.status===200);receipt.hostExpectedIssuerObserved=receipt.hostSamples.some(r=>r.status===200&&r.issuerMatchesExpected);receipt.transportElapsedMs=Date.now()-transportStarted;assert.equal(receipt.hostExpectedIssuerObserved,true,'exact_host_issuer_required');await incompleteHeader();receipt.completed=true;
+}catch(e){receipt.error={name:e.name,code:e.code??'native_transport_control_failed',assertion:typeof e.message==='string'&&/^[a-z0-9_]+$/.test(e.message)?e.message:null};process.exitCode=1;}finally{
+ closing=true;receipt.transportElapsedMs??=transportStarted?Date.now()-transportStarted:null;if(admitted){receipt.relayFinallyClosed=!relay;try{if(relay){receipt.transport=await relay.close();receipt.relayFinallyClosed=receipt.transport.childrenJoined===true&&receipt.transport.listenerClosed===true&&receipt.transport.childTimings.every(t=>t.parentClosed===true);}}catch(e){receipt.relayCloseError={name:e.name,code:e.code??'relay_join_failed'};receipt.completed=false;process.exitCode=1;}try{receipt.listenerPhysicallyClosed=await listenerPhysicallyClosed();assert(receipt.listenerPhysicallyClosed,'host_listener_physical_closure');}catch(e){receipt.listenerCloseError={name:e.name};receipt.completed=false;process.exitCode=1;}const stopped=[];for(const owner of [...owners].reverse()){try{const dto=await inspect(owner);if(dto.State.Running)await docker(['stop','--time','10',owner.id]);const after=await inspect(owner);assert.equal(after.State.Running,false);assert.deepEqual(custody(after),storeCustody.get(owner.id),'owner_store_custody_changed');stopped.push(owner.id);}catch(e){receipt.stopError={name:e.name,code:e.code??'exact_owner_stop_failed'};receipt.completed=false;process.exitCode=1;}}receipt.ownersFinallyStopped=stopped.length===2;receipt.resourcesFinallyClosed=receipt.relayFinallyClosed===true&&receipt.listenerPhysicallyClosed===true&&receipt.ownersFinallyStopped===true;receipt.ownerStoreCustodyUnchanged=stopped.length===2;if(!receipt.resourcesFinallyClosed){receipt.completed=false;process.exitCode=1;}fs.writeFileSync(out,JSON.stringify(receipt,null,2),{flag:'wx'});console.log(JSON.stringify({completed:receipt.completed,ownersFinallyStopped:receipt.ownersFinallyStopped,receipt:out,sha256:sha(fs.readFileSync(out))}));}
+}}
+if(require.main===module)main();module.exports={main,metadata,sourcePins};

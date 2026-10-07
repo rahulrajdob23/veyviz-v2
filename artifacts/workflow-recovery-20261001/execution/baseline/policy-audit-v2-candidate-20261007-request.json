@@ -1,0 +1,153 @@
+{
+  "kind": "Audit-exact-signed-candidate-existing-stopped-extractor-adapter",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:bec6a85d90200004f7e835fc3cf7dba13240699532469d8e2be242a9f411b82a",
+  "containerName": "policy-audit-v2-bec6-compiled-extract01",
+  "owner": "policy-audit-v2-candidate-20261007",
+  "outputPath": "C:/secure/acceptance-policy-audit-v2-bec6-compiled-20261007-extract01",
+  "extractor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-extract.ps1",
+    "sha256": "2e95370a57b216d1e1d3481ffef277edcec6e9324d48f12b1837de1181b0dddd"
+  },
+  "reusedHelper": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-signed-compiled-extract03-20261007.ps1",
+    "sha256": "f9acb54690c5517789156fdb948feaee34be0f7459fcd5e0e37e5b16b897f926"
+  },
+  "nativeOrigin": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\authenticated-origin-build.json",
+    "sha256": "e6cb975dd36b944e2365faf129de782a7664f2f128ee6a11c3cde50a45f66750"
+  },
+  "nativeSigning": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\authenticated-signing-build.json",
+    "sha256": "b8099afd194f56b1bb020ea815210c189e5abf9bee4042c2c5e7bbe0f859743e"
+  },
+  "nativeSecurity": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\image-vulnerabilities.json",
+    "sha256": "51a7b147a6271782bdf25f20aeb8bd7dabc81420e2597da17ecb6371299abd9a"
+  },
+  "nativeSbom": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\image-sbom.cdx.json",
+    "sha256": "cbe016fdf0dc1048eec9c8ac604725b9fd4e34ea764894d69a35fac4e5a70300"
+  },
+  "componentProof": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\proof.result.json",
+    "sha256": "d1c7ff403ed40b7ead0959034a43ba7f7c415144c04bcc9ea6a2b77b4e9cfb23"
+  },
+  "beforeInventory": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-physical-before.json",
+    "sha256": "95cc727fb4a54adf2f8d645d364c88811fc48c657f5e58672d359490b73aaa3c"
+  },
+  "sourcePins": [
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\policy-audit\\Dockerfile",
+      "sha256": "2e0ad71e79879baaf143160ce1b9c7cc0e06421cc75a77b42588d22811943579"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\policy-audit\\package.json",
+      "sha256": "1e5e61d5582e7d333843a953a852d794274cd64c421f892d57638292ee10ddf2"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\policy-audit\\src\\policy-audit-chain-integrity.ts",
+      "sha256": "b032204de9003c0f0b95648c292cf2e26a5b862003aba2e633ada20052a75be6"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\policy-audit\\src\\policy-audit-runtime.service.ts",
+      "sha256": "0608ce9b27aaae0196a74a7077c9d5d5c788c3708c8a50864629e4cf85a3f359"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\policy-audit\\src\\policy-audit-jsonb.integration.spec.ts",
+      "sha256": "8473988117bddbf97d3645f193bba7ee2b536a776e877fefb361bd8ff3f167c5"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\policy-audit\\tsconfig.build.json",
+      "sha256": "8e41cab6c1fc49f683970b1cbdb343a8b82473a4347ddc8f5f425bcd244c55d9"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\policy-audit\\tsconfig.json",
+      "sha256": "01912d304d81edb9a999864b3c128fba9e558e8d9c041104820ebbba016ed7a3"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tsconfig.base.json",
+      "sha256": "29afd137b591f31e0e75dba73612e0f2dc7053e9fbec411670f9bd458be39da6"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\libs\\contracts\\package.json",
+      "sha256": "140b214729c491a45c96cc3a481ac526a1956f87cd463aedf678e014bdd57b67"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\libs\\shared\\package.json",
+      "sha256": "b1770a3a457915e39747949975e0dbefbab7f954ec38f35298e5dcd71932e3e2"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\pnpm-lock.yaml",
+      "sha256": "b29c919c57c110176d3e8c87092b685497d586494057b4db027833f240839146"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-real-pg-actual01-20261007.json",
+      "sha256": "17741dfe6e2fec843b43d698e26f783af994765bdd8129d7e408f629b53ff9ae"
+    }
+  ],
+  "comparisonRoots": [
+    {
+      "key": "audit",
+      "path": "E:/vw/veyviz-mobile-app-v2/services/policy-audit/dist"
+    },
+    {
+      "key": "contracts",
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/libs/contracts/dist"
+    },
+    {
+      "key": "shared",
+      "path": "E:/vw/veyviz-mobile-app-v2/libs/shared/dist"
+    }
+  ],
+  "packagePins": [
+    {
+      "key": "audit",
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\policy-audit\\package.json",
+      "sha256": "1e5e61d5582e7d333843a953a852d794274cd64c421f892d57638292ee10ddf2"
+    },
+    {
+      "key": "contracts",
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\libs\\contracts\\package.json",
+      "sha256": "140b214729c491a45c96cc3a481ac526a1956f87cd463aedf678e014bdd57b67"
+    },
+    {
+      "key": "shared",
+      "path": "E:/vw/veyviz-mobile-app-v2/libs/shared/package.json",
+      "sha256": "812ec1aaf8f74d8fb96d40795470983b87ed4aaf221df62308b1d52f64ca9450"
+    }
+  ],
+  "copies": [
+    {
+      "source": "/app/dist",
+      "destination": "audit"
+    },
+    {
+      "source": "/app/node_modules/@veyviz/contracts/dist",
+      "destination": "contracts"
+    },
+    {
+      "source": "/app/package.json",
+      "destination": "audit-package.json"
+    },
+    {
+      "source": "/app/node_modules/@veyviz/contracts/package.json",
+      "destination": "contracts-package.json"
+    }
+  ],
+  "sharedScope": "Exact never-started container probes for dist/package; absent image Shared must be reported, not fabricated",
+  "physicalContext": {
+    "source74CompiledAuditBaselineExists": false,
+    "priorPgTestUsedTsJestSource": true,
+    "currentAuditPrimaryMayBeOldSource": true,
+    "source74PinsVerified": true,
+    "noCompiledEqualityClaim": true
+  },
+  "qualificationRequirements": [
+    "ALL raw candidate native JS and packages inventory/delta before alias binding",
+    "Explain every changed/added/removed runtime JS and package field; test-only omissions explicit",
+    "Preserve original distributions and extraction custody",
+    "Third-party actual dependency byte qualification distinct from version/SBOM matching",
+    "Existing real-PG test must select exact candidate runtime/integrity/Contracts bytes"
+  ]
+}

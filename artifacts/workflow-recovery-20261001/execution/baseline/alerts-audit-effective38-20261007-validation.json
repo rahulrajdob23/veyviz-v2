@@ -1,0 +1,50 @@
+{
+  "request": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\alerts-audit-effective38-20261007-root-review-input.json",
+    "sha256": "3a6b51c5bfe78b54dd57f760d69020665b2330f5c3f5d0291bf54bccfbd079b0"
+  },
+  "mergerValid": true,
+  "manifestValid": true,
+  "imageValuesValid": true,
+  "changedImages": 2,
+  "unchangedImages": 36,
+  "preservedAllDeployedOtherImageEntries": true,
+  "render": {
+    "valid": true,
+    "issues": [],
+    "counts": {
+      "BackendConfig": 2,
+      "ConfigMap": 39,
+      "CronJob": 1,
+      "Deployment": 31,
+      "HorizontalPodAutoscaler": 20,
+      "Ingress": 1,
+      "Job": 17,
+      "Namespace": 1,
+      "NetworkPolicy": 39,
+      "PersistentVolume": 1,
+      "PodDisruptionBudget": 7,
+      "PodMonitoring": 1,
+      "Role": 8,
+      "RoleBinding": 8,
+      "Rules": 1,
+      "Secret": 1,
+      "SecretProviderClass": 40,
+      "Service": 41,
+      "ServiceAccount": 42,
+      "StatefulSet": 4,
+      "VerticalPodAutoscaler": 1
+    },
+    "imageCount": 72,
+    "renderSha256": "a08ed32121abd97c31687829f5f6efab15b27f952277cd2b5a29172a8913f80b",
+    "runtimeInput": {
+      "path": "C:/secure/acceptance-runtime-overlay-20261006T1652.yaml",
+      "sha256": "2cec25b0e4afe422ff8c15409b06ead49450f9a74760663b6dacf3f15cab1733"
+    },
+    "canonicalRuntimeGeneratorValid": true,
+    "canonicalRuntimeOverlayExact": true
+  },
+  "paidJobs": 0,
+  "deployments": 0,
+  "releaseAdmitted": false
+}

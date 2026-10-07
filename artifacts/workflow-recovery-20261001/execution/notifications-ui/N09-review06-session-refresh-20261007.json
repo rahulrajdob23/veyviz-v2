@@ -1,0 +1,60 @@
+{
+  "kind": "N09-review06-existing-session-refresh-and-IAM-revalidation",
+  "target": "https://staging.veyviz.com",
+  "tenant": "gated-community",
+  "scopeReceiptSha256": "52a97f79e7cc61b13924cbec6662005dc9207ca56d9eb55c56cd7aa639a94110",
+  "actorReceiptSha256": "29a13dfa11a002277dc42bc3d5587068870a9e69bde5d5bf9a459605148a97f5",
+  "priorCheckpointSha256": "5957dacafab9d9ca984d61468a98469c00863449afbfdc827e37e479929c7716",
+  "loginAttempts": 0,
+  "providerRequests": 0,
+  "policyWrites": 0,
+  "identityChanges": 0,
+  "priorCheckpoint": {
+    "capturedAt": "2026-10-07T01:32:08.866Z",
+    "ageMsAtRefreshStart": 2666324,
+    "freshnessBoundMs": 1800000
+  },
+  "sessionRequest": {
+    "path": "/api/auth/session",
+    "status": 200,
+    "bytes": 1722,
+    "setCookieObserved": true
+  },
+  "iamRequest": {
+    "path": "/web-api/iam/me",
+    "status": 200,
+    "bytes": 2843
+  },
+  "actorBinding": {
+    "humanPrincipal": true,
+    "canonicalSubjectMatchedIAM": true,
+    "emailMatchedIAM": true,
+    "tenantMatched": true,
+    "webAudienceMatched": true
+  },
+  "cookieCheckpoint": {
+    "beforeSha256": "da5163c22ee06869821d844998f4aa954c7a6b66e967ca459d7f484790e177ba",
+    "afterSha256": "a412c0009e4f94c6e2651b4c5c2a28b319ee42c97077ef7bfabe739070fe48c0",
+    "changed": true,
+    "cookieCount": 8,
+    "localStorageOriginCount": 1
+  },
+  "checkpoint": {
+    "created": true,
+    "path": "C:/secure/veyviz-N09-review06-session-refresh-20261007.dpapi",
+    "sha256": "918382d898be92e7b6fa52e7751a1b2a80471d39964a30d55ace24a0c85fa293",
+    "bytes": 22134,
+    "currentUserDPAPI": true,
+    "roundTripVerified": true,
+    "capturedAt": "2026-10-07T02:16:45.554Z",
+    "privatePlaintextFiles": 0,
+    "authority": "NextAuth session GET 200 followed by authenticated IAM GET 200; current returned ID-token claims bound to current IAM principal"
+  },
+  "disposition": "fresh-server-verified-human-session-and-IAM",
+  "effects": {
+    "loginAttempts": 0,
+    "providerRequests": 0,
+    "policyWrites": 0,
+    "identityChanges": 0
+  }
+}

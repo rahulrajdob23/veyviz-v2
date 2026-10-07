@@ -1,0 +1,97 @@
+{
+  "kind": "keycloak-exec-relay07-existing-owner-native-timeout-control",
+  "parent": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-runtime.json",
+    "sha256": "4079d9fd3d46353bd82395848b4e768392277e4ad4b49e09c69c6d5251b8a25d"
+  },
+  "completed": false,
+  "qualified": false,
+  "admitted": false,
+  "ownersStarted": 0,
+  "ownerStartAttempts": 0,
+  "ownersFinallyStopped": false,
+  "hostSamples": [],
+  "sourcePins": [
+    {
+      "name": "keycloak-exec-relay06-native-control-public-20261007.cjs",
+      "sha256": "bcf64b0d2fd5e0c645fa8b37b6da8908d94b5e5006ff6d71a583fde4b95e113e"
+    },
+    {
+      "name": "keycloak-exec-relay05-public-20261007.cjs",
+      "sha256": "cc0186b5c70014e90660a469538b973c4244761db3ed70c58c655cb203337ffb"
+    },
+    {
+      "name": "keycloak-exec-relay05-bash-control-actual-20261007.json",
+      "sha256": "becab4c8a9a471dc505b0418eacf94f59ed91ffe28fee44c017e2899811a87a6"
+    },
+    {
+      "name": "keycloak-exec-relay05-bash-control-actual02-20261007.json",
+      "sha256": "38d2abde3975c6b97e23453ac04a9705a30ac0c6b5e39060a87dbce6887a45ef"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-transport-warm-20261007.cjs",
+      "sha256": "80222dfbd7e51d9d5bbdd166f95a3c488a0c1696f202392af0b63b2caf84d303"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-relay-leaf-20261007.cjs",
+      "sha256": "2521d1ee626e70e31fa5dc857ef83c67dc335f6e78f633684522b6f31d6ff906"
+    },
+    {
+      "name": "keycloak-exec-relay05-leaf-20261007.cjs",
+      "sha256": "fc0e74e04e16f8a023ee8c0ae02fbfec8641a1dd1fbb71cdd37432eaa7121e80"
+    },
+    {
+      "name": "keycloak-exec-relay05-bash-control-20261007.cjs",
+      "sha256": "57a13b63e376e22a56978687c3cfcf75b09d6cf771f656ab2d033f2e6e1cc751"
+    },
+    {
+      "name": "keycloak-relay03-leaf-20261007.cjs",
+      "sha256": "95f37b256ccbb53581f22f252000ac41c4beb41fd71f0fe4c2200740d5a8a666"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-relay-public02-20261007.cjs",
+      "sha256": "d8f3e9f36e70451ea173c1d704ab8dda97779253cecfc2de861154d5b55c3927"
+    },
+    {
+      "name": "keycloak-upgrade-common02-20261007.cjs",
+      "sha256": "ddbf7bb55509e70afb888ab829e218a1b5d7614aeb79d6165ad50d2899be6e37"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-http-diagnostic-20261007.cjs",
+      "sha256": "a1af26e6d9b08023d833d20e91c10d7c99d8f39ff6ae3246f464b574da21d7d0"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-http-diagnostic-actual-20261007.json",
+      "sha256": "7c4f5b53e83fb63a53aa7953c839c466791f11c8ba88edf69722e4f96cb0c1e5"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-startup-evidence-20261007.json",
+      "sha256": "50c9dc48b79af52a58e4df5f60afb8f4c9d6dae45395afa78b03b8101dca7000"
+    }
+  ],
+  "transportLimitMs": 90000,
+  "hostProbeTimeoutMs": 8000,
+  "authRequests": 0,
+  "fixtureWriteRequests": 0,
+  "storeContentCompared": false,
+  "configChanges": 0,
+  "newContainers": 0,
+  "privateCheckpointReads": 0,
+  "nativeBashBodySha256": "e98ed59f100b1ae295424bfd727f3f13f4ad952bc4c0c8e192b4a9296466a6e8",
+  "nativeControl": {
+    "payloadLogging": false,
+    "timeoutMs": 9000,
+    "partialHeaderOnly": true
+  },
+  "outerHostFreeBytes": 2056450048,
+  "startupHostFreeBytes": 2056450048,
+  "error": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "reason": "exact_owner_repo_digest",
+    "actual": false
+  },
+  "hostFreeBytesAtFailure": 2051289088,
+  "transportElapsedMs": null,
+  "ownersPhysicalState": "not-inspected-by-this-attempt"
+}

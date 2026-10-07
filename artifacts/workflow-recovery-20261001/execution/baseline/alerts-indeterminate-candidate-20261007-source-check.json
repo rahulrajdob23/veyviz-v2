@@ -1,0 +1,26 @@
+{
+  "kind": "alerts-indeterminate-source-only-adapter-control",
+  "engine": "pwsh 7.6.5",
+  "actualPreparedOnlyExitCode": 0,
+  "physicalFiles": 310,
+  "DockerCalls": 0,
+  "containerStarts": 0,
+  "guardFileSpecs": 3,
+  "mandatoryCopies": 6,
+  "request": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/alerts-indeterminate-candidate-20261007-request.json",
+    "sha256": "a0caac096afeb62e54f2f5815e231ff4e7e01dbca4e196cb27bad26e69cf1010"
+  },
+  "extractor": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/alerts-indeterminate-candidate-20261007-extract.ps1",
+    "sha256": "05d5dccda687e4f5a044d0fe481ede5f481057f86a1afa17ae5eb56d6a720a48"
+  },
+  "ready": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/alerts-indeterminate-candidate-20261007-ready.json",
+    "sha256": "b1fd767a31b9394386dfc3bd0538f4eba8b5910cba402f68666f0927c24461cb"
+  },
+  "runtimeExecuted": false,
+  "aliasBound": false,
+  "actualExecutedHashes": [],
+  "N09DeliveryAdmitted": false
+}

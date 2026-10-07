@@ -1,0 +1,46 @@
+{
+  "kind": "exact-postgres-repodigest-alias-source-correction",
+  "source": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay08-native-control-public-20261007.cjs",
+    "sha256": "1fc14b9cff242e4d68923cee4bdc12426475a21dcf99628ccd39c6aa6423a6d2"
+  },
+  "leaf": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay08-native-control-leaf-20261007.cjs",
+    "sha256": "d886878f2d319779f59ea7ae3c258b9d936f4438fe2f040f40413f53d91b746d"
+  },
+  "rootFailure": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay07-native-control-actual-20261007.json",
+    "sha256": "dc89d41719c6485ff3c198ee01f370ddee9fed90427328cc439ecf6be72c0bb0",
+    "reason": "exact_owner_repo_digest",
+    "admitted": false,
+    "starts": 0
+  },
+  "nativeReadonlyEvidence": {
+    "postgresConfigImage": "docker.io/library/postgres@sha256:75adc2a65806c96bc0e59030230bfe3f1c1b0d6d8f8181a8913e2b8b53bdc166",
+    "postgresCachedRepoDigests": [
+      "postgres@sha256:75adc2a65806c96bc0e59030230bfe3f1c1b0d6d8f8181a8913e2b8b53bdc166"
+    ],
+    "postgresImageId": "sha256:75adc2a65806c96bc0e59030230bfe3f1c1b0d6d8f8181a8913e2b8b53bdc166",
+    "keycloakRepoDigestMatchesExactly": true
+  },
+  "correction": "Only exact known PostgreSQL Docker Hub shorthand alias; no tag stripping or general normalization",
+  "negativeControls": [
+    {
+      "name": "wrong_namespace",
+      "passed": true
+    },
+    {
+      "name": "wrong_registry",
+      "passed": true
+    },
+    {
+      "name": "wrong_digest",
+      "passed": true
+    }
+  ],
+  "bodySha256": "e98ed59f100b1ae295424bfd727f3f13f4ad952bc4c0c8e192b4a9296466a6e8",
+  "outerMemoryMiB": 1856,
+  "remainingFlowPinsGatesUnchanged": true,
+  "actualExecuted": false,
+  "rootCommand": "$env:VYVIZ_NATIVE_KEYCLOAK_RELAY_GATE=\"root-reviewed-exact-owners\"; $env:VYVIZ_NATIVE_KEYCLOAK_RELAY06_LEASE=\"exclusive-root-owner-start\"; node \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay08-native-control-public-20261007.cjs\""
+}

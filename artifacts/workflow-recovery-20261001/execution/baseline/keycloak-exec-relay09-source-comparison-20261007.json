@@ -1,0 +1,24 @@
+{
+  "kind": "relay09-exact-timeout-instruction-preservation",
+  "baseLeaf": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay08-native-control-leaf-20261007.cjs",
+    "sha256": "d886878f2d319779f59ea7ae3c258b9d936f4438fe2f040f40413f53d91b746d"
+  },
+  "instrumentedLeaf": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay09-native-control-leaf-20261007.cjs",
+    "sha256": "67e094ffc1c0da3127d59cc168e27f9e19a42ab0c8dff56f5e249b890b0bce91"
+  },
+  "baseScriptSha256": "e98ed59f100b1ae295424bfd727f3f13f4ad952bc4c0c8e192b4a9296466a6e8",
+  "instrumentedScriptSha256": "ead3c69a6cb88b4e9c980f9d97f165caed3407416c026feaf8972b04aa357366",
+  "exactInnerBashArgumentSha256": "34c3b4bf151d8184b1f46ea519f500cd935fadb3b091384bf36a8913685da94a",
+  "exactInnerBashArgumentUnchanged": true,
+  "gnuTimeoutArgumentsUnchanged": true,
+  "onlyOuterExecRemovedForClockWrapper": true,
+  "normalCopyInstructionsUnchanged": true,
+  "hostControlsChanged": [
+    "18000ms connection cap",
+    "numeric native start/end/elapsed/exit stderr only",
+    "consume host stream and end writable on EOF"
+  ],
+  "actualExecuted": false
+}

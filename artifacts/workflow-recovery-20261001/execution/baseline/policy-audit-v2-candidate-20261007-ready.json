@@ -1,0 +1,142 @@
+{
+  "kind": "source-prepared-stopped-extraction-plus-existing-real-PG-candidate-binding",
+  "request": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-request.json",
+    "sha256": "368fd657ec06883e54484128276dbd3f6c26134fe21425552a869e21b2912404"
+  },
+  "extractor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-extract.ps1",
+    "sha256": "2e95370a57b216d1e1d3481ffef277edcec6e9324d48f12b1837de1181b0dddd"
+  },
+  "physicalFiles": 256,
+  "test": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\services\\policy-audit\\src\\policy-audit-jsonb.integration.spec.ts",
+    "sha256": "8473988117bddbf97d3645f193bba7ee2b536a776e877fefb361bd8ff3f167c5"
+  },
+  "priorActualPGProof": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-real-pg-actual01-20261007.json",
+    "sha256": "17741dfe6e2fec843b43d698e26f783af994765bdd8129d7e408f629b53ff9ae"
+  },
+  "jestConfig": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-real-pg-jest.json",
+    "sha256": "ed21c194bfb32c13594714ef229d0143857c7d88fbf7a5efb558073ef8538115"
+  },
+  "custodySetup": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-jest-custody.cjs",
+    "sha256": "49d7345e21056e73be843c2b9bbbe70e2105438d1d7b9bdd90419e17b833e7c0"
+  },
+  "hostDirectDependencyPackagePins": [
+    {
+      "name": "@nestjs/common",
+      "version": "10.4.20",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\common\\package.json",
+      "sha256": "0b9a617deaf8f3e309c1ed98ce0e1d312f5323e6062798fc73c965d0e63e98c6"
+    },
+    {
+      "name": "@nestjs/config",
+      "version": "3.3.0",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\config\\package.json",
+      "sha256": "7da5b451fbc7117c47bba2e7f81c7dca69d8abafa6f301bc98307dc8b1b1b820"
+    },
+    {
+      "name": "@nestjs/core",
+      "version": "10.4.20",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\package.json",
+      "sha256": "2233cd6e4c02e812eaa8c23416ad6c25e8cc8b8463a501db30f726ba4ede3e1f"
+    },
+    {
+      "name": "@nestjs/microservices",
+      "version": "10.4.20",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\microservices\\package.json",
+      "sha256": "2d23f95fde505e6698778b22448b013b02934c0e03965c716cef0bfd6529fb57"
+    },
+    {
+      "name": "@nestjs/platform-express",
+      "version": "10.4.20",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\platform-express\\package.json",
+      "sha256": "aab993021859438866d09c0dccf52e57de924227af0368d1f02803f8be0e82b0"
+    },
+    {
+      "name": "pg",
+      "version": "8.20.0",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\pg\\package.json",
+      "sha256": "c7b791217b7b495bf56de329320cd5450d1bcebb6a3475e9d20dedcb37e0edb4"
+    },
+    {
+      "name": "reflect-metadata",
+      "version": "0.2.2",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\reflect-metadata\\package.json",
+      "sha256": "e0f6d5cf809e02e338f501d3030e917fa57e3a10044387de890cbf142b4f4083"
+    },
+    {
+      "name": "rxjs",
+      "version": "7.8.2",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\rxjs\\package.json",
+      "sha256": "2399f5d968d1d693ecd206e7972fd26cb7e3daa45931ecc12202b3a924be38b7"
+    }
+  ],
+  "source74CompiledAuditBaselineExists": false,
+  "existingLoaderConvention": "Jest moduleNameMapper selects exact candidate runtime/integrity/Contracts; only TS test transformed, candidate JS unchanged",
+  "rootExtraction": {
+    "script": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-extract.ps1",
+    "args": [
+      "-RequestPath",
+      "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-request.json",
+      "-RequestSha256",
+      "368fd657ec06883e54484128276dbd3f6c26134fe21425552a869e21b2912404",
+      "-Execute",
+      "-RootByteExtractionLease"
+    ],
+    "env": {
+      "POLICY_AUDIT_V2_BYTE_EXTRACTION_LEASE": "exclusive"
+    },
+    "requiresCachedExactImage": true,
+    "privateOutput": "C:/secure/acceptance-policy-audit-v2-bec6-compiled-20261007-extract01",
+    "preparationPassed": true,
+    "DockerCalls": 0
+  },
+  "rootExistingRealPGTest": {
+    "cwd": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/services/policy-audit",
+    "jestBinary": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\jest\\bin\\jest.js",
+    "args": [
+      "--runInBand",
+      "--config",
+      "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-real-pg-jest.json",
+      "--json",
+      "--outputFile",
+      "<FRESH_JEST_RESULT_JSON>"
+    ],
+    "env": [
+      "POLICY_AUDIT_TEST_DB_URL: inherited root-owned test DB; never audit DB URL",
+      "POLICY_AUDIT_CANDIDATE_RUNTIME_GATE=root-reviewed-candidate-and-owned-db",
+      "POLICY_AUDIT_CANDIDATE_BINDING_PATH=<NEW_POST_EXTRACTION_ROOT_BINDING>",
+      "POLICY_AUDIT_CANDIDATE_EXECUTION_RECEIPT=<FRESH_PRIVATE_EXECUTION_RECEIPT>"
+    ]
+  },
+  "postExtractionRootBinding": {
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:bec6a85d90200004f7e835fc3cf7dba13240699532469d8e2be242a9f411b82a",
+    "sourceCommit": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+    "requestSha256": "368fd657ec06883e54484128276dbd3f6c26134fe21425552a869e21b2912404",
+    "extractedRoot": "C:/secure/acceptance-policy-audit-v2-bec6-compiled-20261007-extract01",
+    "rootReviewedRawDelta": true,
+    "extraction": "receipt path/sha",
+    "inventory": "inventory path/sha",
+    "delta": "raw delta path/sha",
+    "reviewedRuntimeDelta": "FULL exact runtimeJavaScriptDelta array",
+    "deltaExplanations": "ALL path/beforeSHA/imageSHA/reason records",
+    "reviewedPackages": "ALL key/primarySHA/candidateSHA/explanation; preserve parsed field differences"
+  },
+  "actualExtractionExecuted": false,
+  "actualCandidatePgExecuted": false,
+  "remaining": [
+    "ALL candidate raw JS/package extraction and explain deltas before binding",
+    "Source74 compiled Audit baseline absent; no raw compiler equality claimed",
+    "Direct host dependency versions/metadata checked against native SBOM; third-party whole-image bytes unqualified",
+    "Existing real-PG test must PASS exact native ensureSchema/v2/legacy/tamper assertions, loaded source hashes, and cleanup"
+  ],
+  "noStartsBuildsSigningConfigOrDistWrites": true,
+  "sourceQualification": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-source-qualification.json",
+    "sha256": "017b3fb4e1a68845e9d9c326632be12bbacc2d120f0b613a70989dfbdcadcff1"
+  }
+}

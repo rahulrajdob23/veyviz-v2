@@ -1,0 +1,19 @@
+{
+  "kind": "root-only-native-keycloak-transport-source",
+  "source": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay06-native-control-public-20261007.cjs",
+    "sha256": "bcf64b0d2fd5e0c645fa8b37b6da8908d94b5e5006ff6d71a583fde4b95e113e"
+  },
+  "nativeBashBodySha256": "e98ed59f100b1ae295424bfd727f3f13f4ad952bc4c0c8e192b4a9296466a6e8",
+  "outerMemoryMiB": 1856,
+  "exclusiveLease": "VYVIZ_NATIVE_KEYCLOAK_RELAY06_LEASE=exclusive-root-owner-start",
+  "originalInnerMemoryGatesUnchanged": true,
+  "sourceOnly": true,
+  "actualExecuted": false,
+  "normalPublicOidc200ExactIssuerRequired": true,
+  "nativeTimeoutRequiresNumericCopierWaitsAndFdCleanup": true,
+  "noNewContainers": true,
+  "noAuthFixturesConfig": true,
+  "storeProof": "Exact mount/environment/HostConfig and image custody; no store-content inspection or whole-store equality claim",
+  "rootCommand": "$env:VYVIZ_NATIVE_KEYCLOAK_RELAY_GATE=\"root-reviewed-exact-owners\"; $env:VYVIZ_NATIVE_KEYCLOAK_RELAY06_LEASE=\"exclusive-root-owner-start\"; node \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay06-native-control-public-20261007.cjs\""
+}

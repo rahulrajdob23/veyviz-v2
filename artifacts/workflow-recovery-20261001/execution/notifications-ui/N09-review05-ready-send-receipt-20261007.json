@@ -1,0 +1,68 @@
+{
+  "kind": "N09-review05-runtime-and-send-readiness",
+  "capturedAtUtc": "2026-10-07T02:12:20Z",
+  "disposition": "hold-provider-dispatch",
+  "approval": "Human approved the exact review04 synthetic test content, isolated named type, designated recipients, neutral JPEG, and delivery after runtime checks. Do not request approval again.",
+  "approvedPreview": {
+    "path": "N09-review04-concrete-preview-20261007.json",
+    "sha256": "a6bd8b54611a2b125aedade6cc6d76fe026d12583a0d63b4d7b13fac3f91d729",
+    "eventTimestampUtc": "2026-10-07T01:58:46.586Z",
+    "emailBodySha256": "76891287759922abbf4de62fd1499946cd37d8f0657511ec0f2340b98c3f69fc",
+    "whatsappBodySha256": "382905446783b0723cc2b37dbdc411d84be0a2c4baf85060bb7358b86d3e5293",
+    "jpegSha256": "d5b7410fdec77ffc1fb37b50822059a4a5f62076e73947cbcb9063c103443875",
+    "recipients": { "email": "o***@gmail.com", "whatsapp": "+91******6977", "exactPairConfirmedByHuman": true }
+  },
+  "scopeAndPolicy": {
+    "tenant": "gated-community",
+    "camera": "workflow-owner-20261002-fde507d6 synthetic camera",
+    "site": "workflow-owner-20261002-fde507d6 synthetic media site",
+    "type": "n09_delivery_test_fde507d6",
+    "severity": "critical",
+    "policyReadPath": "N09-review04-policy-readonly-20261007.json",
+    "policyReadSha256": "de8a5794dd4f2468f5cf9acdc451368671a9a3f50ec0072794ea5cce0bf2fd70",
+    "policyReadStatus": 200,
+    "matchingPolicyCount": 0,
+    "policyWrite": "not attempted; cached DPAPI checkpoint exceeded the helper's 30-minute write-session freshness bound at capture time; no new login or policy reread",
+    "fixtureShape": { "scope": "only the named synthetic camera", "emailRecipients": 1, "whatsappRecipients": 1, "severityFilter": ["critical"], "schedule": "omitted for immediate test delivery" },
+    "fixtureSchemaCheck": "Local AlertTypeCreateSchema and AlertCreateSchema parsed representative one-recipient fixtures; representative contacts only, not live destinations."
+  },
+  "runtime": {
+    "context": "gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1",
+    "alertsPod": "alerts-service-5cf5b86748-p7sm4",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "imageDigest": "sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a",
+    "config": { "emailEnabled": true, "providerMode": "live", "whatsappProvider": "meta", "attachImage": true, "timezone": "Asia/Kolkata", "signedUrlTtlSec": 300, "gcsPublicRead": false, "deliveryRetentionDays": 180, "deliveryCallbackEnabled": false, "metaWebhookEnabled": false },
+    "mediaPath": "Native service accepts inline JPEG, stores it privately in tenant-scoped GCS, signs the read URL, then uploads media to Meta. No upload or provider request was made."
+  },
+  "deployedRetryContract": {
+    "deliveryOutboxJsSha256": "3707a57a32ad38a59e3205d705c0c1907c187dbc792a430c76e4e98d644251cc",
+    "notificationJsSha256": "69f9104485650399392c15f39fe8840b5ded8f903a22de75a9c6c6cd320bc2b6",
+    "sharedDeliveryHelperSha256": "572adc2635c565f505a24b9886e606c39d4ea6ff3a2bfd65826f0a9120f9c579",
+    "defaultMaxAttempts": 5,
+    "metaMessageTransportError": "retryable=true; no acceptanceIndeterminate flag in deployed NotificationService or DeliveryProviderError",
+    "outboxPredicate": "retryable && attemptNumber < maxAttempts => retry_scheduled; else retry_dead",
+    "consequence": "An ambiguous Meta message POST can be automatically retried up to five total attempts; this conflicts with the no-blind-retry approval condition."
+  },
+  "availableSourceFix": {
+    "commit": "c658e307c783570ce3171026dc72d33a3fa8cf8a",
+    "files": [
+      "services/alerts/src/notification.service.ts",
+      "services/alerts/src/notification.service.spec.ts",
+      "services/alerts/src/services/delivery-outbox.service.ts",
+      "services/alerts/src/services/delivery-outbox.service.spec.ts",
+      "libs/shared/src/domain/delivery-outbox.ts"
+    ],
+    "guard": "isRetryableDeliveryError(error) && (!indeterminate || supportsProviderIdempotency)",
+    "focusedTests": "2 ambiguous-acceptance outbox tests passed; 4 Meta message/unreadable-response classification tests passed.",
+    "nativeImageBuiltOrDeployed": false,
+    "localSourceSha256": {
+      "notification.service.ts": "130fda99bfd742c331ad1c633bd8852a407b836ce49471999479908341577330",
+      "delivery-outbox.service.ts": "887b251fd2d30ed0531d1441bc159a2ef0e1a4f5eb3e25c28a31f874becf7511",
+      "delivery-outbox.ts": "ea02339449df9bc78574577a3567f749e87cc9af6fe6cf65dda57fbfe0f4f4fd"
+    }
+  },
+  "effects": { "policyWrites": 0, "alertsCreated": 0, "mediaUploads": 0, "providerRequests": 0, "externalSends": 0, "identityChanges": 0, "newLogins": 0 },
+  "nextGate": "Deploy/qualify the already-tested non-idempotent indeterminate-acceptance guard through the approved staging release path; then root may run the exact approved N09 workflow once and record per-channel provider acceptance plus recipient confirmation. Provider acceptance alone is not delivery acceptance."
+}

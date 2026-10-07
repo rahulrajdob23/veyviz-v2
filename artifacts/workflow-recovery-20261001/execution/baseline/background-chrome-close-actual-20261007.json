@@ -1,0 +1,12 @@
+{
+  "kind": "authorized-exact-background-Chrome-close",
+  "pid": 14700,
+  "parentPid": 15572,
+  "startUtc": "2026-10-07T00:44:58.8749517Z",
+  "visibleChromeWindows": 0,
+  "mainProcessClosed": true,
+  "freeBeforeMiB": 1666.0,
+  "freeAfterMiB": 1734.0,
+  "dataDeletion": 0,
+  "runtimeGateLowered": false
+}

@@ -1,0 +1,203 @@
+{
+  "kind": "alerts-indeterminate-candidate-existing-extractor-adapter",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:d022a6129982da03d00fd0aaee8cf75c274c21a05e4d09bc836162412a611888",
+  "containerName": "alerts-d022-compiled-extract01",
+  "owner": "alerts-indeterminate-candidate-20261007",
+  "outputPath": "C:/secure/acceptance-alerts-d022-compiled-20261007-extract01",
+  "extractor": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/alerts-indeterminate-candidate-20261007-extract.ps1",
+    "sha256": "05d5dccda687e4f5a044d0fe481ede5f481057f86a1afa17ae5eb56d6a720a48"
+  },
+  "reusedHelper": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-signed-compiled-extract03-20261007.ps1",
+    "sha256": "f9acb54690c5517789156fdb948feaee34be0f7459fcd5e0e37e5b16b897f926"
+  },
+  "nativeOrigin": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/cloudbuild-first-party.json",
+    "sha256": "978cec43cd0414104d7aa712cb1fbdda0bee66cf7e4d635fc9da9471d688431b"
+  },
+  "nativeSigning": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/alerts-service.d93f31d6-6fa3-46e3-a574-d5c7acb96147.describe.json",
+    "sha256": "20b81a9b1530e6c1701f623e915ead1a9122f2645b2f3ddf1a8514aee4872012"
+  },
+  "nativeSecurity": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/alerts-service.d93f31d6-6fa3-46e3-a574-d5c7acb96147.image-vulnerabilities.json",
+    "sha256": "16649c7801ea588309edbd84d5e76e4de1911c292692a6bc921f89147adb49c0"
+  },
+  "nativeSbom": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/alerts-service.d93f31d6-6fa3-46e3-a574-d5c7acb96147.image-sbom.cdx.json",
+    "sha256": "f2a1b7b37142c5729d627b2d62b1a01ebd3edb5dc29bdea4fa2d73309240058e"
+  },
+  "nativeProvenance": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/alerts-service.d93f31d6-6fa3-46e3-a574-d5c7acb96147.image-provenance.json",
+    "sha256": "f99ca8519b89948b63b80d4391f334836768d9d21b028982171892faab959903"
+  },
+  "terminalEvidence": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/alerts-indeterminate-native-readback-20261007-terminal.json",
+    "sha256": "8b3ca2aa5c365d0a9c20ab82ec94bfe1468a76cae8e3fc39308f746cc6f719b3"
+  },
+  "priorRequest": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/alerts-indeterminate-native-readback-20261007-candidate-request.json",
+    "sha256": "95c3d749509dd75c30096bcb72cf75f875ddf5087297a05369a6d73cf62b0a1f"
+  },
+  "beforeInventory": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/alerts-indeterminate-candidate-20261007-physical-before.json",
+    "sha256": "c474ac31899385bc8e92f50588094d141bd22a70ba1c61864ad3ce217a2647c7"
+  },
+  "sourcePins": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/alerts/src/notification.service.ts",
+      "sha256": "130fda99bfd742c331ad1c633bd8852a407b836ce49471999479908341577330"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/alerts/src/notification.service.spec.ts",
+      "sha256": "22225ad1e0183115ac8c12753757176d9bb3b5654cb1c508cc2729e4003b44f2"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/alerts/src/services/delivery-outbox.service.ts",
+      "sha256": "887b251fd2d30ed0531d1441bc159a2ef0e1a4f5eb3e25c28a31f874becf7511"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/alerts/src/services/delivery-outbox.service.spec.ts",
+      "sha256": "5efd8f35cf1cee6331f3490e8bf37e5b58171e512cbc313e2ca14bd6a8b624b9"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/libs/shared/src/domain/delivery-outbox.ts",
+      "sha256": "ea02339449df9bc78574577a3567f749e87cc9af6fe6cf65dda57fbfe0f4f4fd"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/libs/shared/src/delivery-outbox.contract.test.mjs",
+      "sha256": "f12f164d8a5a3206ffa50e21cc91b62e139f772e14a933c3d92a4ff80fac34eb"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/services/alerts/package.json",
+      "sha256": "65fab57470f297c7cc5fcc6b0ce5620282049e8826e6de952c4ca4a786a4efff"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/libs/contracts/package.json",
+      "sha256": "725b9eaf64476cda438ec4f2ea8f0e659e317f83ee708df71850f74fd476ffd1"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/libs/shared/package.json",
+      "sha256": "812ec1aaf8f74d8fb96d40795470983b87ed4aaf221df62308b1d52f64ca9450"
+    }
+  ],
+  "comparisonRoots": [
+    {
+      "key": "alerts",
+      "path": "E:/vw/veyviz-mobile-app-v2/services/alerts/dist"
+    },
+    {
+      "key": "contracts",
+      "path": "E:/vw/veyviz-mobile-app-v2/libs/contracts/dist"
+    },
+    {
+      "key": "shared",
+      "path": "E:/vw/veyviz-mobile-app-v2/libs/shared/dist"
+    }
+  ],
+  "packagePins": [
+    {
+      "key": "alerts",
+      "path": "E:/vw/veyviz-mobile-app-v2/services/alerts/package.json",
+      "sha256": "65fab57470f297c7cc5fcc6b0ce5620282049e8826e6de952c4ca4a786a4efff"
+    },
+    {
+      "key": "contracts",
+      "path": "E:/vw/veyviz-mobile-app-v2/libs/contracts/package.json",
+      "sha256": "725b9eaf64476cda438ec4f2ea8f0e659e317f83ee708df71850f74fd476ffd1"
+    },
+    {
+      "key": "shared",
+      "path": "E:/vw/veyviz-mobile-app-v2/libs/shared/package.json",
+      "sha256": "812ec1aaf8f74d8fb96d40795470983b87ed4aaf221df62308b1d52f64ca9450"
+    }
+  ],
+  "copies": [
+    {
+      "source": "/app/dist",
+      "destination": "alerts"
+    },
+    {
+      "source": "/app/node_modules/@veyviz/contracts/dist",
+      "destination": "contracts"
+    },
+    {
+      "source": "/app/node_modules/@veyviz/shared/dist",
+      "destination": "shared"
+    },
+    {
+      "source": "/app/package.json",
+      "destination": "alerts-package.json"
+    },
+    {
+      "source": "/app/node_modules/@veyviz/contracts/package.json",
+      "destination": "contracts-package.json"
+    },
+    {
+      "source": "/app/node_modules/@veyviz/shared/package.json",
+      "destination": "shared-package.json"
+    }
+  ],
+  "guardFiles": [
+    {
+      "relativePath": "alerts/notification.service.js",
+      "nativePath": "/app/dist/notification.service.js",
+      "predicates": [
+        {
+          "name": "Meta missing receipt",
+          "pattern": "Meta WhatsApp success returned no message ID"
+        },
+        {
+          "name": "Meta ambiguous acceptance on message request",
+          "pattern": "acceptanceIndeterminate:\\s*endpoint === 'messages' && \\(!response \\|\\| response\\.ok\\)"
+        },
+        {
+          "name": "unknown acceptance preserved",
+          "pattern": "acceptanceIndeterminate:\\s*true"
+        }
+      ]
+    },
+    {
+      "relativePath": "alerts/services/delivery-outbox.service.js",
+      "nativePath": "/app/dist/services/delivery-outbox.service.js",
+      "predicates": [
+        {
+          "name": "retry requires determinate acceptance or provider idempotency",
+          "pattern": "&&\\s*\\(!indeterminate\\s*\\|\\|\\s*supportsProviderIdempotency\\)"
+        },
+        {
+          "name": "indeterminate persisted",
+          "pattern": "indeterminate \\? 'indeterminate' : 'rejected'"
+        },
+        {
+          "name": "indeterminate retry mutation excluded",
+          "pattern": "providerAcceptanceState:\\s*\\{\\s*\\$ne:\\s*'indeterminate'\\s*\\}"
+        }
+      ]
+    },
+    {
+      "relativePath": "shared/domain/delivery-outbox.js",
+      "nativePath": "/app/node_modules/@veyviz/shared/dist/domain/delivery-outbox.js",
+      "predicates": [
+        {
+          "name": "error ambiguity flag retained",
+          "pattern": "this\\.acceptanceIndeterminate = options\\.acceptanceIndeterminate \\?\\? false"
+        },
+        {
+          "name": "indeterminate outcome unknown",
+          "pattern": "providerAcceptanceState === 'indeterminate'\\)\\s*return 'unknown'"
+        }
+      ]
+    }
+  ],
+  "proofLimits": {
+    "literalPredicatesAreNotRuntimeProof": true,
+    "actualExecutedHashes": [],
+    "aliasBound": false,
+    "wholeImageProven": false,
+    "thirdPartyFileBytesQualified": false,
+    "N09DeliveryAdmitted": false
+  },
+  "rootRequired": "Pull exact digest separately under root byte extraction lease. Then set ALERTS_BYTE_EXTRACTION_LEASE=exclusive and run qualified pwsh with -Execute -RootByteExtractionLease. No start, signing, alias, primary writes, deployments or provider sends."
+}

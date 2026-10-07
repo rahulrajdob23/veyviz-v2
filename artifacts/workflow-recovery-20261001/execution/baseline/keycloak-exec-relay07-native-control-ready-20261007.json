@@ -1,0 +1,16 @@
+{
+  "source": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay07-native-control-public-20261007.cjs",
+    "sha256": "8f2130b3c520f14bb79721b2f0083d8f52f25fa1b54adc5e6d15827cf6ca89d3"
+  },
+  "priorFlowAndPinsUnchanged": true,
+  "transportBodyUnchanged": true,
+  "outerMemoryMiB": 1856,
+  "actualExecuted": false,
+  "preparationOwnersStoppedReceipt": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay07-native-control-preparation-owners-20261007.json",
+    "sha256": "a9d0bf964be5c50d833ea12727aaf1f08863d5af6a35ab7f6af8b1dc19680fc2"
+  },
+  "relay06Cause": "unclassified-no-receipt-no-rerun",
+  "rootCommand": "$env:VYVIZ_NATIVE_KEYCLOAK_RELAY_GATE=\"root-reviewed-exact-owners\"; $env:VYVIZ_NATIVE_KEYCLOAK_RELAY06_LEASE=\"exclusive-root-owner-start\"; node \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay07-native-control-public-20261007.cjs\""
+}

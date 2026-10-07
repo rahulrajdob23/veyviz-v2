@@ -1,0 +1,159 @@
+{
+  "kind": "actual-alerts-candidate-byte-binding-qualification",
+  "extractionReceipt": {
+    "path": "C:/secure/acceptance-alerts-d022-compiled-20261007-extract01/extraction-receipt.json",
+    "sha256": "7ec62e16107ee1ab3c120663651cdb8d2a9fc56ea1e8db800014d31c98c24b99"
+  },
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:d022a6129982da03d00fd0aaee8cf75c274c21a05e4d09bc836162412a611888",
+  "extractionClosed": true,
+  "roots": {
+    "alerts": {
+      "nativeFiles": 63,
+      "nativeJavaScript": 62,
+      "rawJavaScriptEqual": 61
+    },
+    "contracts": {
+      "nativeFiles": 60,
+      "nativeJavaScript": 30,
+      "rawJavaScriptEqual": 30
+    },
+    "shared": {
+      "nativeFiles": 104,
+      "nativeJavaScript": 52,
+      "rawJavaScriptEqual": 52
+    }
+  },
+  "candidateFiles": 227,
+  "guardBindings": [
+    {
+      "nativePath": "/app/dist/notification.service.js",
+      "candidate": {
+        "path": "C:\\secure\\acceptance-alerts-d022-compiled-20261007-extract01\\alerts\\notification.service.js",
+        "sha256": "6bd86d5311353fa34cd5c5223d65663d0d91d2815b33d7236ea86f12dbd693ff"
+      },
+      "primary": {
+        "path": "E:/vw/veyviz-mobile-app-v2/services/alerts/dist/notification.service.js",
+        "sha256": "6bd86d5311353fa34cd5c5223d65663d0d91d2815b33d7236ea86f12dbd693ff"
+      },
+      "rawEqual": true
+    },
+    {
+      "nativePath": "/app/dist/services/delivery-outbox.service.js",
+      "candidate": {
+        "path": "C:\\secure\\acceptance-alerts-d022-compiled-20261007-extract01\\alerts\\services\\delivery-outbox.service.js",
+        "sha256": "4b2de7abb90f0071f5b6b5ccfbc6568866181099a1c34fe8278f4759ee1b760c"
+      },
+      "primary": {
+        "path": "E:/vw/veyviz-mobile-app-v2/services/alerts/dist/services/delivery-outbox.service.js",
+        "sha256": "4b2de7abb90f0071f5b6b5ccfbc6568866181099a1c34fe8278f4759ee1b760c"
+      },
+      "rawEqual": true
+    },
+    {
+      "nativePath": "/app/node_modules/@veyviz/shared/dist/domain/delivery-outbox.js",
+      "candidate": {
+        "path": "C:\\secure\\acceptance-alerts-d022-compiled-20261007-extract01\\shared\\domain\\delivery-outbox.js",
+        "sha256": "6769514bc359baf875c494a50ee54a9e1501885d60d3a55a772f63805d597f84"
+      },
+      "primary": {
+        "path": "E:/vw/veyviz-mobile-app-v2/libs/shared/dist/domain/delivery-outbox.js",
+        "sha256": "6769514bc359baf875c494a50ee54a9e1501885d60d3a55a772f63805d597f84"
+      },
+      "rawEqual": true
+    }
+  ],
+  "helperIdentity": {
+    "bothCandidateClassesImport": "@veyviz/shared/dist/domain/delivery-outbox",
+    "nativeHelper": {
+      "path": "C:/secure/acceptance-alerts-d022-compiled-20261007-extract01/shared/domain/delivery-outbox.js",
+      "sha256": "6769514bc359baf875c494a50ee54a9e1501885d60d3a55a772f63805d597f84"
+    },
+    "nativeHelperHasNoImports": true,
+    "indexBarrelReexportsSameHelper": true
+  },
+  "runtimeDifferences": [
+    {
+      "path": "alerts/app.service.js",
+      "difference": "Exactly two NotFoundException messages include alert ID or camera ID; all remaining normalized bytes equal",
+      "binding": "Use full actual candidate bytes; do not substitute primary app.service.js"
+    },
+    {
+      "path": "shared/config/secret-env.spec.js",
+      "difference": "Test-only file omitted from native package"
+    }
+  ],
+  "nonRuntimeDifferences": {
+    "omittedDeclarations": 82,
+    "changedBuildMetadata": "alerts/tsconfig.build.tsbuildinfo"
+  },
+  "packageBindings": [
+    {
+      "key": "alerts",
+      "candidate": {
+        "path": "C:/secure/acceptance-alerts-d022-compiled-20261007-extract01/alerts-package.json",
+        "sha256": "8e9b0a997db35fcf5b6b2307680944be8ad03604aa02385ed53fc0fff89c5ea8"
+      },
+      "primary": {
+        "path": "E:/vw/veyviz-mobile-app-v2/services/alerts/package.json",
+        "sha256": "65fab57470f297c7cc5fcc6b0ce5620282049e8826e6de952c4ca4a786a4efff"
+      },
+      "difference": "CRLF only; parsed package values unchanged"
+    },
+    {
+      "key": "contracts",
+      "candidate": {
+        "path": "C:/secure/acceptance-alerts-d022-compiled-20261007-extract01/contracts-package.json",
+        "sha256": "140b214729c491a45c96cc3a481ac526a1956f87cd463aedf678e014bdd57b67"
+      },
+      "primary": {
+        "path": "E:/vw/veyviz-mobile-app-v2/libs/contracts/package.json",
+        "sha256": "725b9eaf64476cda438ec4f2ea8f0e659e317f83ee708df71850f74fd476ffd1"
+      },
+      "difference": "CRLF only; parsed package values unchanged"
+    },
+    {
+      "key": "shared",
+      "candidate": {
+        "path": "C:/secure/acceptance-alerts-d022-compiled-20261007-extract01/shared-package.json",
+        "sha256": "b1770a3a457915e39747949975e0dbefbab7f954ec38f35298e5dcd71932e3e2"
+      },
+      "primary": {
+        "path": "E:/vw/veyviz-mobile-app-v2/libs/shared/package.json",
+        "sha256": "812ec1aaf8f74d8fb96d40795470983b87ed4aaf221df62308b1d52f64ca9450"
+      },
+      "difference": "CRLF only; parsed package values unchanged"
+    }
+  ],
+  "existingFocusedSixSourceReceipt": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-review05-ready-send-receipt-20261007.json",
+    "sha256": "c41dcdd17c98eb8ce4559dcffb63b7998fefda72ed9d04143b1d15565cabb38d"
+  },
+  "focusedSixClassification": "Worker-reported source component tests; not repeated here and not native workflow closure",
+  "limits": {
+    "thirdPartyNativeBytesQualified": false,
+    "nativeNotificationAndOutboxClassesExecuted": false,
+    "wholeImageProven": false,
+    "aliasBound": false,
+    "N09DeliveryAdmitted": false,
+    "deployments": 0
+  },
+  "remaining": "Exact digest-pinned staging Alerts deployment/convergence, native provider/outbox persistence and approved N09 workflow execution; preserve original signing and security evidence",
+  "pureCandidateComponent": {
+    "result": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/alerts-indeterminate-candidate-20261007-qualification-focused-result.json",
+      "sha256": "c8e1bf5422077de3424a40c15722b167f10418668284f768e5a9301f011a7a9e"
+    },
+    "actualExitCode": 0,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "maxRSSMiB": 49.171875,
+    "existingTestUnchangedExceptExactCandidateImport": true,
+    "actualExecutedHashes": [
+      "6769514bc359baf875c494a50ee54a9e1501885d60d3a55a772f63805d597f84"
+    ],
+    "mocked": false,
+    "databaseCalls": 0,
+    "networkCalls": 0
+  }
+}

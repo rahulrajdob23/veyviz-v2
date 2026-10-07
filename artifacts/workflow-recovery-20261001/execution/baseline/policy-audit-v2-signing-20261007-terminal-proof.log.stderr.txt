@@ -1,0 +1,5 @@
+Exception: 
+Line |
+   7 |  … ($exit -ne 0) { throw "authenticated_native_read_failed_exit_$exit" }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | authenticated_native_read_failed_exit_1

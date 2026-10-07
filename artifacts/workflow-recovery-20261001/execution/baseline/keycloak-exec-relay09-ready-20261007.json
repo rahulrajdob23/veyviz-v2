@@ -1,0 +1,34 @@
+{
+  "kind": "root-only-timeout-missing-proof-successor",
+  "source": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay09-native-control-public-20261007.cjs",
+    "sha256": "99a9c5aece3c8bb79f51d3e5f0d3a92cf8afe4639958d04b1367e63db862a90a"
+  },
+  "leaf": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay09-native-control-leaf-20261007.cjs",
+    "sha256": "67e094ffc1c0da3127d59cc168e27f9e19a42ab0c8dff56f5e249b890b0bce91"
+  },
+  "comparison": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay09-source-comparison-20261007.json",
+    "sha256": "54f71d518db7fb9b053b0d6f8be7dbf3a0fdb1e55807e5dec634fbdfa86f3dd8"
+  },
+  "retainedNormalProof": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay08-native-control-actual-20261007.json",
+    "sha256": "8399caf0e405015646ff838a0d4fa3b849f267836d828ca65d0b75665f47a084",
+    "originalCompleted": false,
+    "normalPublic200": true,
+    "exactIssuer": true,
+    "relabelled": false
+  },
+  "nativeTimeoutMs": 9000,
+  "nativeKillAfterMs": 1000,
+  "hostCapMs": 18000,
+  "startupAllowanceMs": 8000,
+  "nativeJoinAllowanceMs": 10000,
+  "outerMemoryMiB": 1856,
+  "gatesOwnerStoreClosureUnchanged": true,
+  "noNewOidcRequest": true,
+  "actualExecuted": false,
+  "rootCommand": "$env:VYVIZ_NATIVE_KEYCLOAK_RELAY_GATE=\"root-reviewed-exact-owners\"; $env:VYVIZ_NATIVE_KEYCLOAK_RELAY06_LEASE=\"exclusive-root-owner-start\"; node \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay09-native-control-public-20261007.cjs\"",
+  "incompleteHeaderPath": "/keycloak/"
+}

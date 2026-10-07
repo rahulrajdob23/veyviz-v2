@@ -1,0 +1,14 @@
+{
+  "indexConfigurationWrites": 0,
+  "rootParent": 34444,
+  "onlyMatchingIdentitiesStopped": [
+    26260
+  ],
+  "kind": "user-authorized-owned-unused-duplicate-Archex-request-close",
+  "rootId": 12688,
+  "originalArchex34212Preserved": true,
+  "freeMiBBefore": 1629.0,
+  "workerConfirmedOwned": true,
+  "previousAttempt": "refused before stops on conhost child; no effects",
+  "freeMiBAfter": 1949.0
+}

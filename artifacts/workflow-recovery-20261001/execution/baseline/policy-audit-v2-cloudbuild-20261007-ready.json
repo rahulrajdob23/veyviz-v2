@@ -1,0 +1,86 @@
+{
+  "kind": "policy-audit-v2-single-canonical-cloudbuild-source-ready",
+  "sourceCommit": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+  "sourceTree": "f5e3984715107d98c10a3cee9b0ae2a81638ad5c",
+  "packet": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-v2-cloudbuild-20261007-PREPARED.json",
+    "sha256": "e3d33930fdf60eeb3dabddcdfddd75e9587244d7133ebbf4c40c8ce12b859ca7"
+  },
+  "command": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-v2-cloudbuild-20261007-command.ps1",
+    "sha256": "74d996a0158a949e57de0d51a1b22e05488c195949b611a5c1aae6f95aa48e9b"
+  },
+  "config": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-cloudbuild-20261007-policy-only.yaml",
+    "sha256": "9279d6a6327a602e74af8598a27d003c72491228248bba8911defe58f25dd5ae"
+  },
+  "releaseConfigDigest": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+  "releaseConfigFiles": 123,
+  "prepare": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-v2-cloudbuild-20261007-prepare.mjs",
+    "sha256": "9ef0afeb50090ef9841c42b16995426cea2c4bc91bf5c4d88c4c1f331b94668e"
+  },
+  "collector": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-v2-cloudbuild-20261007-collect.ps1",
+    "sha256": "c8123ff9f364e74b5566ea9689266007eba1040dce5aa787e59cf44b36056487"
+  },
+  "configSnapshot": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-cloudbuild-20261007-config.json",
+    "sha256": "8d7ea27bc49048240387d8dbf2738b49e46017dc5b99f17463c7db6346d7bb7c"
+  },
+  "canonicalSteps": [
+    "verify-release-provenance",
+    "buildx-init",
+    "policy-audit-service"
+  ],
+  "expectedImage": "policy-audit-service",
+  "connectedRepositoryExactRevision": true,
+  "sourceArchiveCreatedLocally": false,
+  "ignoreExclusionsQualified": true,
+  "exactCleanPushedSourceChecked": true,
+  "canonicalStepEqualityPassed": true,
+  "commandParserAndPurePreflightPassed": true,
+  "invalidPacketGateRefused": true,
+  "rootReviewPending": true,
+  "currentHardGateReferencePending": false,
+  "paidSubmissions": 0,
+  "cloudCalls": 0,
+  "retainedSigningJobsRepeated": 0,
+  "deployments": 0,
+  "deviceCandidateQualificationRetained": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/device-identity-candidate-binding-20261007-qualification.json",
+    "sha256": "bf672f67396152a783feb3dc45a8995deff4eaf8fb4253b31c24640edaf0620b"
+  },
+  "proofLimits": "Fresh root authenticated project/SA/source checks precede exactly one submission; native terminal image digest, fresh image security/provenance, candidate extraction and corrected native PostgreSQL/TCP chain proof remain required. No whole-release signing or rollout admission.",
+  "existingBuildGateCustody": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-signing-nextpair-20261007-ROOT-ADMITTED05.json",
+      "sha256": "c356c5c69ba5fd0da8c828ea201c7ca5ae3cfecfc9aed011cbcbb8326b640f7d"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-summary.json",
+      "sha256": "d29835675f53ae484044f5bf399cc981553a6ad91bf3c11d9de4b8b375d9b1f1"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-manifest.json",
+      "sha256": "2f706e93b74e281c857cefdc99bdcfd7cc5b3431e9943ae00ab20e91bf670eac"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-effective38-20261007-validation02.json",
+      "sha256": "3fb855901ede89061b780e04c98bb033b52c5f7a9b9f655d11c605e82e38499d"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-effective38-20261007-merger-preview.json",
+      "sha256": "e690939ba24aeb3db4371c4d21c89436dbf58b5fb1ebb27bb0408350bc6c9c7b"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-real-pg-actual01-20261007.json",
+      "sha256": "17741dfe6e2fec843b43d698e26f783af994765bdd8129d7e408f629b53ff9ae"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-owned-schema-closure-20261007.json",
+      "sha256": "d5b47522b6ee7716787d5234f43214f2829f9bf4cbe2d34f93420762e528813f"
+    }
+  ],
+  "buildGateInterpretation": "Existing native summary has 38 SUCCESS jobs; retained continuation and valid merger evidence are pinned for build-only custody. No release GO or fresh security validity is inferred; original 38 jobs are preserved."
+}

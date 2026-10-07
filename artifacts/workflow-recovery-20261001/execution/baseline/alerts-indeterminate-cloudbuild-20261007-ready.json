@@ -1,0 +1,85 @@
+{
+  "kind": "alerts-indeterminate-single-canonical-cloudbuild-source-ready",
+  "sourceCommit": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+  "sourceTree": "f5e3984715107d98c10a3cee9b0ae2a81638ad5c",
+  "guardCommit": "c658e307c783570ce3171026dc72d33a3fa8cf8a",
+  "guardAncestorVerified": true,
+  "packet": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/alerts-indeterminate-cloudbuild-20261007-PREPARED.json",
+    "sha256": "84a45ff970b5e31e8e36970419b1510d02948aa36a66afa4d4ba847b37a21a27"
+  },
+  "command": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/alerts-indeterminate-cloudbuild-20261007-command.ps1",
+    "sha256": "ea10602b62f3ef0747780ec2a279dc9c355dc453e14f50036e22d76d655e5588"
+  },
+  "prepare": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/alerts-indeterminate-cloudbuild-20261007-prepare.mjs",
+    "sha256": "644ef2787dc71cb1772427fe52e09cf898be1058918a10fbb6c0711974ec1ee9"
+  },
+  "collector": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/alerts-indeterminate-cloudbuild-20261007-collect.ps1",
+    "sha256": "26bada150dab4642ada80f8b7daff7441b226d4ad259343227bf0775ed6f4fed"
+  },
+  "config": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\alerts-indeterminate-cloudbuild-20261007-alerts-only.yaml",
+    "sha256": "ec366f3dd6048eea2014a40c5391aa2f75d123fd6094804765cab9f8654d42ae"
+  },
+  "configSnapshot": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\alerts-indeterminate-cloudbuild-20261007-config.json",
+    "sha256": "8d7ea27bc49048240387d8dbf2738b49e46017dc5b99f17463c7db6346d7bb7c"
+  },
+  "releaseConfigDigest": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+  "releaseConfigFiles": 123,
+  "canonicalSteps": [
+    "verify-release-provenance",
+    "buildx-init",
+    "alerts-service"
+  ],
+  "sourceGuardFiles": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/alerts/src/notification.service.ts",
+      "sha256": "130fda99bfd742c331ad1c633bd8852a407b836ce49471999479908341577330"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/alerts/src/notification.service.spec.ts",
+      "sha256": "22225ad1e0183115ac8c12753757176d9bb3b5654cb1c508cc2729e4003b44f2"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/alerts/src/services/delivery-outbox.service.ts",
+      "sha256": "887b251fd2d30ed0531d1441bc159a2ef0e1a4f5eb3e25c28a31f874becf7511"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/alerts/src/services/delivery-outbox.service.spec.ts",
+      "sha256": "5efd8f35cf1cee6331f3490e8bf37e5b58171e512cbc313e2ca14bd6a8b624b9"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/libs/shared/src/domain/delivery-outbox.ts",
+      "sha256": "ea02339449df9bc78574577a3567f749e87cc9af6fe6cf65dda57fbfe0f4f4fd"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/libs/shared/src/delivery-outbox.contract.test.mjs",
+      "sha256": "f12f164d8a5a3206ffa50e21cc91b62e139f772e14a933c3d92a4ff80fac34eb"
+    }
+  ],
+  "focusedTestsRepeated": 0,
+  "canonicalStepEqualityPassed": true,
+  "commandParserAndPurePreflightPassed": true,
+  "connectedRepositoryExactRevision": true,
+  "sourceArchiveUploadedLocally": false,
+  "retainedSigningJobsRepeated": 0,
+  "auditSubmissionTouched": false,
+  "cloudCalls": 0,
+  "paidSubmissions": 0,
+  "deployments": 0,
+  "externalMessages": 0,
+  "rootReviewPending": true,
+  "guardCandidateQualified": false,
+  "N09DeliveryAdmitted": false,
+  "familyAccepted": false,
+  "remaining": "Root may dispatch this separate one-image build after review. Terminal digest/security/provenance, extracted compiled guard qualification and deployment are required before actual N09 sends.",
+  "workerReportedActualFocusedSourceCasesPassed": 6,
+  "focusedTestReceipt": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\N09-review05-ready-send-receipt-20261007.json",
+    "sha256": "c41dcdd17c98eb8ce4559dcffb63b7998fefda72ed9d04143b1d15565cabb38d"
+  }
+}

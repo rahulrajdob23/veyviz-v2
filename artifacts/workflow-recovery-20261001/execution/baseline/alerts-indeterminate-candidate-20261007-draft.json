@@ -1,0 +1,111 @@
+{
+  "kind": "alerts-indeterminate-candidate-compiled-guard-qualification-request",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:d022a6129982da03d00fd0aaee8cf75c274c21a05e4d09bc836162412a611888",
+  "buildId": "6ffc2322-7c58-4e2e-a999-3db7a73b9f6b",
+  "terminalEvidence": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/alerts-indeterminate-native-readback-20261007-terminal.json",
+    "sha256": "8b3ca2aa5c365d0a9c20ab82ec94bfe1468a76cae8e3fc39308f746cc6f719b3"
+  },
+  "rootExecutionRequired": true,
+  "sourceCommit": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+  "guardCommit": "c658e307c783570ce3171026dc72d33a3fa8cf8a",
+  "focusedTestReceipt": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\N09-review05-ready-send-receipt-20261007.json",
+    "sha256": "c41dcdd17c98eb8ce4559dcffb63b7998fefda72ed9d04143b1d15565cabb38d"
+  },
+  "sourcePins": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/alerts/src/notification.service.ts",
+      "sha256": "130fda99bfd742c331ad1c633bd8852a407b836ce49471999479908341577330"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/alerts/src/notification.service.spec.ts",
+      "sha256": "22225ad1e0183115ac8c12753757176d9bb3b5654cb1c508cc2729e4003b44f2"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/alerts/src/services/delivery-outbox.service.ts",
+      "sha256": "887b251fd2d30ed0531d1441bc159a2ef0e1a4f5eb3e25c28a31f874becf7511"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/alerts/src/services/delivery-outbox.service.spec.ts",
+      "sha256": "5efd8f35cf1cee6331f3490e8bf37e5b58171e512cbc313e2ca14bd6a8b624b9"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/libs/shared/src/domain/delivery-outbox.ts",
+      "sha256": "ea02339449df9bc78574577a3567f749e87cc9af6fe6cf65dda57fbfe0f4f4fd"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/libs/shared/src/delivery-outbox.contract.test.mjs",
+      "sha256": "f12f164d8a5a3206ffa50e21cc91b62e139f772e14a933c3d92a4ff80fac34eb"
+    }
+  ],
+  "candidatePaths": [
+    {
+      "source": "/app/dist/notification.service.js",
+      "physicalPrimary": "E:/vw/veyviz-mobile-app-v2/services/alerts/dist/notification.service.js",
+      "sourceSha256": "130fda99bfd742c331ad1c633bd8852a407b836ce49471999479908341577330",
+      "requiredSemantics": "Meta message POST unreadable/timeout/unknown provider acceptance creates acceptanceIndeterminate; no retry without provider idempotency."
+    },
+    {
+      "source": "/app/dist/services/delivery-outbox.service.js",
+      "physicalPrimary": "E:/vw/veyviz-mobile-app-v2/services/alerts/dist/services/delivery-outbox.service.js",
+      "sourceSha256": "887b251fd2d30ed0531d1441bc159a2ef0e1a4f5eb3e25c28a31f874becf7511",
+      "requiredSemantics": "isRetryableDeliveryError(error) && (!indeterminate || supportsProviderIdempotency), indeterminate state retained and blocked from automatic retry."
+    },
+    {
+      "source": "/app/node_modules/@veyviz/shared/dist/domain/delivery-outbox.js",
+      "physicalPrimary": "E:/vw/veyviz-mobile-app-v2/libs/shared/dist/domain/delivery-outbox.js",
+      "sourceSha256": "ea02339449df9bc78574577a3567f749e87cc9af6fe6cf65dda57fbfe0f4f4fd",
+      "requiredSemantics": "DeliveryProviderError preserves acceptanceIndeterminate; provider status remains unknown."
+    }
+  ],
+  "fullCopyRoots": [
+    "/app/dist",
+    "/app/node_modules/@veyviz/shared/dist",
+    "/app/node_modules/@veyviz/contracts/dist"
+  ],
+  "packages": [
+    "/app/package.json",
+    "/app/node_modules/@veyviz/shared/package.json",
+    "/app/node_modules/@veyviz/contracts/package.json"
+  ],
+  "extractionConstraints": {
+    "onlyAfterExclusiveKCOwnerClosure": true,
+    "stoppedContainerOnly": true,
+    "network": "none",
+    "readOnlyRootfs": true,
+    "mounts": [],
+    "ports": [],
+    "memoryMiB": 128,
+    "containerStarts": 0,
+    "primaryDistWrites": 0,
+    "aliases": 0
+  },
+  "actualExecutedHashes": [],
+  "DockerCalls": 0,
+  "sourceGuardQualified": false,
+  "deployments": 0,
+  "N09DeliveryAdmitted": false,
+  "mappings": [
+    {
+      "key": "alerts",
+      "path": "E:/vw/veyviz-mobile-app-v2/services/alerts/dist"
+    },
+    {
+      "key": "contracts",
+      "path": "E:/vw/veyviz-mobile-app-v2/libs/contracts/dist"
+    },
+    {
+      "key": "shared",
+      "path": "E:/vw/veyviz-mobile-app-v2/libs/shared/dist"
+    }
+  ],
+  "extractor": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/alerts-indeterminate-candidate-20261007-extract.ps1",
+    "sha256": "03e4b816b4651b36ffc5ec454b48e7cb21abd44d577999eeefbe653af779abe0"
+  },
+  "collector": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/alerts-indeterminate-candidate-20261007-collect.ps1",
+    "sha256": "9667c520b2d2f2938422a22d5b5a58d545cbd00afeabc7f6c7a1731d03ff0ad2"
+  }
+}

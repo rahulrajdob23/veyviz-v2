@@ -1,0 +1,44 @@
+{
+  "kind": "source-only-persisted-keycloak-qualified-relay10-ready",
+  "runtime": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-persisted-qualified-relay10-20261007-runtime.cjs",
+    "sha256": "9a1a81ccabe4cbf55bc219d65c2e0f1bc5813491a6d673c2e149cfa17589bb4f"
+  },
+  "baseline": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-persisted-qualified-relay10-20261007-baseline.cjs",
+    "sha256": "eefd26284c36a258adf9f181dcf42c266ae58e2a552f69cd1c2a73c03f97404f"
+  },
+  "checker": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-persisted-qualified-relay10-20261007-check.cjs",
+    "sha256": "d658d84efbf9acd6ec3ddc9cec9db5c68a6054da5f92f13ce9b4b90f63c79fee"
+  },
+  "packet": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-persisted-qualified-relay10-20261007-packet.json",
+    "sha256": "94b75894047dbcc5270c66cb405bd3b299377fca6e67bee4ee182374a19ec43d"
+  },
+  "qualifiedRelay": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay09-native-control-actual-20261007.json",
+    "sha256": "ad7df6917f9571b772dcfbb71b07e6fb651bce91bed45697e17dcffa7d1bd4db"
+  },
+  "retainedRuntime": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-runtime.json",
+    "sha256": "4079d9fd3d46353bd82395848b4e768392277e4ad4b49e09c69c6d5251b8a25d"
+  },
+  "pins": 144,
+  "runId": "51d4c55c-cf36-42c7-9ff8-027048b8da25",
+  "outerHostGateMiB": 1856,
+  "startupHostGateMiB": 1728,
+  "runtimeHostFloorMiB": 512,
+  "runtimeVmGateMiB": 1536,
+  "postgresMiB": 192,
+  "keycloakMiB": 768,
+  "javaHeapMiB": 384,
+  "checkerHeapMiB": 128,
+  "newContainersPlanned": 2,
+  "originalStoresOpened": 0,
+  "timeoutControlsRepeated": 0,
+  "authExecuted": false,
+  "DockerCalls": 0,
+  "privateCheckpointReads": 0,
+  "rootReviewAndExclusiveExecutionRequired": true
+}

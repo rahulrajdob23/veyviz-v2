@@ -1,0 +1,33 @@
+{
+  "kind": "exact-owner-readonly-inspect-after-relay06",
+  "parent": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-runtime.json",
+    "sha256": "4079d9fd3d46353bd82395848b4e768392277e4ad4b49e09c69c6d5251b8a25d"
+  },
+  "bothOwnersStopped": true,
+  "owners": [
+    {
+      "id": "e58096f83d0a377392f0e13afc80f7eadabb2ba2f9909d865aa1ad07d6b9e6e8",
+      "kind": "postgres",
+      "image": "docker.io/library/postgres@sha256:75adc2a65806c96bc0e59030230bfe3f1c1b0d6d8f8181a8913e2b8b53bdc166",
+      "running": false,
+      "oomKilled": false,
+      "status": "exited",
+      "startedAt": "2026-10-07T01:27:48.599533267Z",
+      "finishedAt": "2026-10-07T01:28:33.048367223Z"
+    },
+    {
+      "id": "3f5472cb49cf2b18fa4db3a6c13414f6f3200c35ab99d1f61c365df121672ccf",
+      "kind": "keycloak",
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+      "running": false,
+      "oomKilled": false,
+      "status": "exited",
+      "startedAt": "2026-10-07T01:27:50.452266158Z",
+      "finishedAt": "2026-10-07T01:28:32.28085775Z"
+    }
+  ],
+  "startsPerformed": 0,
+  "relay06FailureCause": "unclassified-no-receipt",
+  "observedAt": "2026-10-07T02:09:39.881Z"
+}

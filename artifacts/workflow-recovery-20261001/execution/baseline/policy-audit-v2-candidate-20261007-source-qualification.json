@@ -1,0 +1,133 @@
+{
+  "kind": "read-only-source74-real-PG-loader-and-dependency-qualification",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:bec6a85d90200004f7e835fc3cf7dba13240699532469d8e2be242a9f411b82a",
+  "request": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-request.json",
+    "sha256": "368fd657ec06883e54484128276dbd3f6c26134fe21425552a869e21b2912404"
+  },
+  "extractor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-extract.ps1",
+    "sha256": "2e95370a57b216d1e1d3481ffef277edcec6e9324d48f12b1837de1181b0dddd"
+  },
+  "preparation": {
+    "exitCode": 0,
+    "physicalFiles": 256,
+    "DockerCalls": 0,
+    "containerStarts": 0
+  },
+  "originalPgSpec": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\services\\policy-audit\\src\\policy-audit-jsonb.integration.spec.ts",
+    "sha256": "8473988117bddbf97d3645f193bba7ee2b536a776e877fefb361bd8ff3f167c5"
+  },
+  "originalPgActual01": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-real-pg-actual01-20261007.json",
+    "sha256": "17741dfe6e2fec843b43d698e26f783af994765bdd8129d7e408f629b53ff9ae"
+  },
+  "relativeImports": [
+    "./policy-audit-chain-integrity",
+    "./policy-audit-runtime.service"
+  ],
+  "existingJestLoaderSupported": true,
+  "candidateJSWillNotBeTransformed": true,
+  "directDependencies": [
+    {
+      "name": "@nestjs/common",
+      "hostVersion": "10.4.20",
+      "nativeImageVersions": [
+        "10.4.20"
+      ],
+      "hostPackage": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\common\\package.json",
+        "sha256": "0b9a617deaf8f3e309c1ed98ce0e1d312f5323e6062798fc73c965d0e63e98c6"
+      }
+    },
+    {
+      "name": "@nestjs/config",
+      "hostVersion": "3.3.0",
+      "nativeImageVersions": [
+        "3.3.0"
+      ],
+      "hostPackage": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\config\\package.json",
+        "sha256": "7da5b451fbc7117c47bba2e7f81c7dca69d8abafa6f301bc98307dc8b1b1b820"
+      }
+    },
+    {
+      "name": "@nestjs/core",
+      "hostVersion": "10.4.20",
+      "nativeImageVersions": [
+        "10.4.20"
+      ],
+      "hostPackage": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\package.json",
+        "sha256": "2233cd6e4c02e812eaa8c23416ad6c25e8cc8b8463a501db30f726ba4ede3e1f"
+      }
+    },
+    {
+      "name": "@nestjs/microservices",
+      "hostVersion": "10.4.20",
+      "nativeImageVersions": [
+        "10.4.20"
+      ],
+      "hostPackage": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\microservices\\package.json",
+        "sha256": "2d23f95fde505e6698778b22448b013b02934c0e03965c716cef0bfd6529fb57"
+      }
+    },
+    {
+      "name": "@nestjs/platform-express",
+      "hostVersion": "10.4.20",
+      "nativeImageVersions": [
+        "10.4.20"
+      ],
+      "hostPackage": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\platform-express\\package.json",
+        "sha256": "aab993021859438866d09c0dccf52e57de924227af0368d1f02803f8be0e82b0"
+      }
+    },
+    {
+      "name": "pg",
+      "hostVersion": "8.20.0",
+      "nativeImageVersions": [
+        "8.20.0"
+      ],
+      "hostPackage": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\pg\\package.json",
+        "sha256": "c7b791217b7b495bf56de329320cd5450d1bcebb6a3475e9d20dedcb37e0edb4"
+      }
+    },
+    {
+      "name": "reflect-metadata",
+      "hostVersion": "0.2.2",
+      "nativeImageVersions": [
+        "0.2.2"
+      ],
+      "hostPackage": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\reflect-metadata\\package.json",
+        "sha256": "e0f6d5cf809e02e338f501d3030e917fa57e3a10044387de890cbf142b4f4083"
+      }
+    },
+    {
+      "name": "rxjs",
+      "hostVersion": "7.8.2",
+      "nativeImageVersions": [
+        "7.8.2"
+      ],
+      "hostPackage": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\rxjs\\package.json",
+        "sha256": "2399f5d968d1d693ecd206e7972fd26cb7e3daa45931ecc12202b3a924be38b7"
+      }
+    }
+  ],
+  "directVersionMatches": true,
+  "wholeThirdPartyContentsQualified": false,
+  "compiledSource74AuditBaselineExists": false,
+  "compiledBaselineAbsenceCheckedAt": [
+    "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/policy-audit/dist",
+    "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/services/policy-audit/dist"
+  ],
+  "candidateExtracted": false,
+  "candidateExecutionProven": false,
+  "rawCompiledEqualityClaimed": false,
+  "originalDistWrites": 0
+}

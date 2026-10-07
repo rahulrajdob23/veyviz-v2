@@ -1,0 +1,190 @@
+{
+  "kind": "Audit-exact-native-signing-canonical-component-security-evidence",
+  "readOnly": true,
+  "jobId": "b9401b23-0aa1-44dd-8237-0f805af537bb",
+  "status": "SUCCESS",
+  "canonicalStepCount": 14,
+  "steps": [
+    {
+      "id": "validate-digest-ref",
+      "status": "SUCCESS",
+      "exitCode": null
+    },
+    {
+      "id": "generate-image-sbom",
+      "status": "SUCCESS",
+      "exitCode": null
+    },
+    {
+      "id": "write-vulnerability-policy",
+      "status": "SUCCESS",
+      "exitCode": null
+    },
+    {
+      "id": "scan-image-vulnerabilities",
+      "status": "SUCCESS",
+      "exitCode": null
+    },
+    {
+      "id": "generate-provenance-predicate",
+      "status": "SUCCESS",
+      "exitCode": null
+    },
+    {
+      "id": "cosign-sign",
+      "status": "SUCCESS",
+      "exitCode": null
+    },
+    {
+      "id": "cosign-attest-sbom",
+      "status": "SUCCESS",
+      "exitCode": null
+    },
+    {
+      "id": "cosign-attest-provenance",
+      "status": "SUCCESS",
+      "exitCode": null
+    },
+    {
+      "id": "export-release-evidence",
+      "status": "SUCCESS",
+      "exitCode": null
+    },
+    {
+      "id": "export-provenance-evidence",
+      "status": "SUCCESS",
+      "exitCode": null
+    },
+    {
+      "id": "export-vulnerability-evidence",
+      "status": "SUCCESS",
+      "exitCode": null
+    },
+    {
+      "id": "cosign-verify",
+      "status": "SUCCESS",
+      "exitCode": null
+    },
+    {
+      "id": "cosign-verify-sbom-attestation",
+      "status": "SUCCESS",
+      "exitCode": null
+    },
+    {
+      "id": "cosign-verify-provenance-attestation",
+      "status": "SUCCESS",
+      "exitCode": null
+    }
+  ],
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:bec6a85d90200004f7e835fc3cf7dba13240699532469d8e2be242a9f411b82a",
+  "sourceCommit": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+  "originBuildId": "36ffa4a1-6b87-4882-a708-4d7e47bba9ef",
+  "releaseConfigDigest": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+  "componentProof": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\proof.result.json",
+    "sha256": "d1c7ff403ed40b7ead0959034a43ba7f7c415144c04bcc9ea6a2b77b4e9cfb23"
+  },
+  "nativeSigningBuild": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\authenticated-signing-build.json",
+    "sha256": "b8099afd194f56b1bb020ea815210c189e5abf9bee4042c2c5e7bbe0f859743e"
+  },
+  "nativeOriginBuild": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\authenticated-origin-build.json",
+    "sha256": "e6cb975dd36b944e2365faf129de782a7664f2f128ee6a11c3cde50a45f66750"
+  },
+  "authenticatedProject": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\authenticated-project.json",
+    "sha256": "dbcd0349dd0cfa8fb3a4b9461e423745923a186c958fc22b4a787a7ae23e3fa3"
+  },
+  "capturedRequest": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\proof.request.json",
+    "sha256": "d925ccfb07398f164d3468e6edad7377c5973f00cf0647035e03269538ebd61d"
+  },
+  "criticalActive": 0,
+  "activeFindings": 27,
+  "ignoredFindings": 4,
+  "ignoredCriticalFindings": 0,
+  "security": {
+    "nativeBuildId": "b9401b23-0aa1-44dd-8237-0f805af537bb",
+    "scannerImage": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+    "scannerVersion": "0.112.0",
+    "scanTimestamp": "2026-10-07T02:33:14.614343987Z",
+    "databaseBuilt": "2026-10-06T06:32:14Z",
+    "databaseArchiveSHA256": "sha256:1535cef8f13c12f3b7cdfc652722bb59d99fab934d0ac80d810a0462466d97cb",
+    "maximumDatabaseAgeNanoseconds": 432000000000000,
+    "expiresAt": "2026-10-11T06:32:14.000Z",
+    "criticalActive": 0,
+    "newScanPerformed": false
+  },
+  "kmsVerification": {
+    "atNativeBuildTime": true,
+    "nativeBuildId": "b9401b23-0aa1-44dd-8237-0f805af537bb",
+    "newLocalVerification": false
+  },
+  "canonicalCoreUnchangedSha256": "4780b30f7accb7da1389fe1ea9aa8d338998c152b29b957591cb671cd3025f91",
+  "objects": [
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-policy-audit-v2-74c8fa70f-20261007-build01/continuations/policy-audit-v2-sign01/policy-audit-service/image-sbom.cdx.json",
+      "generation": "1791340465116526",
+      "md5": "6zFU+O1eSiRe97wey+Avqw==",
+      "sha256": "cbe016fdf0dc1048eec9c8ac604725b9fd4e34ea764894d69a35fac4e5a70300",
+      "metadata": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\image-sbom.cdx.json.metadata.json",
+        "sha256": "ec429328c43cc83b73226f1baee2ebda828f655e7ab52e090ba14c0b7170b430"
+      },
+      "content": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\image-sbom.cdx.json",
+        "sha256": "cbe016fdf0dc1048eec9c8ac604725b9fd4e34ea764894d69a35fac4e5a70300"
+      }
+    },
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-policy-audit-v2-74c8fa70f-20261007-build01/continuations/policy-audit-v2-sign01/policy-audit-service/image-provenance.json",
+      "generation": "1791340472371267",
+      "md5": "mQfNrcXNvAAscZjAhanpmw==",
+      "sha256": "4463a2fe1a0e4d55ac13d424ff6d06a00d09b98313040ea6c0f4918875c91083",
+      "metadata": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\image-provenance.json.metadata.json",
+        "sha256": "6ebaec873fb9596a037a993405fb49e178078edb40bf484ce473bd08e24d1b77"
+      },
+      "content": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\image-provenance.json",
+        "sha256": "4463a2fe1a0e4d55ac13d424ff6d06a00d09b98313040ea6c0f4918875c91083"
+      }
+    },
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-policy-audit-v2-74c8fa70f-20261007-build01/continuations/policy-audit-v2-sign01/policy-audit-service/image-vulnerabilities.json",
+      "generation": "1791340479672273",
+      "md5": "qbB7UBeQU56A1udb5O2vzw==",
+      "sha256": "51a7b147a6271782bdf25f20aeb8bd7dabc81420e2597da17ecb6371299abd9a",
+      "metadata": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\image-vulnerabilities.json.metadata.json",
+        "sha256": "b5ec2a14871cca2bd3c150faa87394bfb68df5b7faf67b170eada9c7a4b4dbce"
+      },
+      "content": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\image-vulnerabilities.json",
+        "sha256": "51a7b147a6271782bdf25f20aeb8bd7dabc81420e2597da17ecb6371299abd9a"
+      }
+    }
+  ],
+  "sourceProvenanceEmpty": true,
+  "sourceArchiveAttestationClaimed": false,
+  "provenanceBuildInvocationIdOmitted": true,
+  "firstReadbackFailure": {
+    "log": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-proof.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "reason": "cloudresourcemanager.googleapis.com DNS NameResolutionError before any artifact capture",
+    "preserved": true
+  },
+  "successfulReadbackLog": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-proof02.log",
+    "sha256": "aaeda784fe44d8612b075b5a350d2ca1815981e29b04ca42ec90270c17ff304e"
+  },
+  "runtimeQualified": false,
+  "effective38Qualified": false,
+  "releaseAdmitted": false,
+  "noNewCloudJobs": true,
+  "newScanPerformed": false,
+  "remoteWrites": 0
+}

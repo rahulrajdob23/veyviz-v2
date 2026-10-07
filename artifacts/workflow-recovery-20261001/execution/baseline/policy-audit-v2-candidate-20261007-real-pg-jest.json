@@ -1,0 +1,21 @@
+{
+  "rootDir": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\services\\policy-audit\\src",
+  "testRegex": "policy-audit-jsonb\\.integration\\.spec\\.ts$",
+  "moduleFileExtensions": [
+    "js",
+    "json",
+    "ts"
+  ],
+  "transform": {
+    "^.+\\.ts$": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\ts-jest\\dist\\index.js"
+  },
+  "testEnvironment": "node",
+  "moduleNameMapper": {
+    "^\\./policy-audit-chain-integrity$": "C:/secure/acceptance-policy-audit-v2-bec6-compiled-20261007-extract01/audit/policy-audit-chain-integrity.js",
+    "^\\./policy-audit-runtime\\.service$": "C:/secure/acceptance-policy-audit-v2-bec6-compiled-20261007-extract01/audit/policy-audit-runtime.service.js",
+    "^@veyviz/contracts$": "C:/secure/acceptance-policy-audit-v2-bec6-compiled-20261007-extract01/contracts/index.js"
+  },
+  "setupFilesAfterEnv": [
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-jest-custody.cjs"
+  ]
+}

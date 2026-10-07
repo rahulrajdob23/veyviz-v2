@@ -1,0 +1,7 @@
+ERROR: gcloud crashed (ConnectionError): HTTPSConnectionPool(host='cloudresourcemanager.googleapis.com', port=443): Max retries exceeded with url: /v1/projects/veyviz-staging?alt=json (Caused by NameResolutionError("HTTPSConnection(host='cloudresourcemanager.googleapis.com', port=443): Failed to resolve 'cloudresourcemanager.googleapis.com' ([Errno 11001] getaddrinfo failed)"))
+
+If you would like to report this issue, please run the following command:
+  gcloud feedback
+
+To check gcloud for common problems, please run the following command:
+  gcloud info --run-diagnostics

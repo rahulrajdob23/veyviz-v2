@@ -1,0 +1,27 @@
+{
+  "toolConfigurationChanges": 0,
+  "freeMiBAfter": 2302.0,
+  "kind": "user-authorized-new-idle-duplicate-ui-tool-bridges-close",
+  "stopped": [
+    {
+      "kind": "playwright",
+      "id": 4380,
+      "started": "2026-10-07T02:46:02.9001060Z"
+    },
+    {
+      "kind": "cua",
+      "id": 35096,
+      "started": "2026-10-07T02:45:20.8340830Z"
+    },
+    {
+      "kind": "cua",
+      "id": 32232,
+      "started": "2026-10-07T02:45:20.9242850Z"
+    }
+  ],
+  "originalArchexQmdAndJevPreserved": true,
+  "freeMiBBefore": 2049.0,
+  "noBrowsersOrChildren": true,
+  "installedLibrariesUntouched": true,
+  "priorAttempts": "refused before effects on timestamp and npm-parent child checks; selected only exact child-free leafs"
+}
