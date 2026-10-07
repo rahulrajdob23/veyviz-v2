@@ -1,4 +1,10 @@
-import { BadRequestException, ConflictException, Controller, Inject, Optional } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Controller,
+  Inject,
+  Optional,
+} from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import type { TenantPurgeRequest, TenantPurgeResult } from '@veyviz/contracts';
 import { createHash } from 'node:crypto';
@@ -143,6 +149,8 @@ export class LprWriteController {
       aggregateType: 'lpr.visit-session',
       aggregateId: (input) => this.firstNonEmpty(input.visitId, input.sessionId, input.id),
     };
+    this.requireInternal(payload);
+    await this.authorityService?.assertVisitSessionAccess(this.omitInternalToken(payload));
     const accepted = await this.enqueue(payload, command);
     const applied = await this.authorityService?.appendVisitorLog(this.omitInternalToken(payload));
     if (applied !== undefined)
@@ -158,6 +166,8 @@ export class LprWriteController {
       aggregateType: 'lpr.visit-session',
       aggregateId: (input) => this.firstNonEmpty(input.visitId, input.sessionId, input.id),
     };
+    this.requireInternal(payload);
+    await this.authorityService?.assertVisitSessionAccess(this.omitInternalToken(payload));
     const accepted = await this.enqueue(payload, command);
     const applied = await this.authorityService?.flagVisitToAuthorities(
       this.omitInternalToken(payload),
@@ -252,12 +262,7 @@ export class LprWriteController {
       aggregateId,
       idempotencyKey:
         idempotencyKey ??
-        this.resolveIdempotencyKey(
-          payload,
-          command.command,
-          aggregateId,
-          payloadWithoutToken,
-        ),
+        this.resolveIdempotencyKey(payload, command.command, aggregateId, payloadWithoutToken),
       payload: payloadWithoutToken,
       metadata: {
         command: command.command,
@@ -274,23 +279,35 @@ export class LprWriteController {
   private async legacyDecisionKey(payload: LprWritePayload, command: LprOutboxCommand) {
     const aggregateId = command.aggregateId(payload);
     const legacyKey = this.resolveIdempotencyKey(
-      payload, command.command, aggregateId, this.omitInternalToken(payload),
+      payload,
+      command.command,
+      aggregateId,
+      this.omitInternalToken(payload),
     );
     const legacy = await this.outbox.findExistingCommand({
-      tenantId: this.requireTenant(payload), eventType: command.eventType,
-      aggregateType: command.aggregateType, aggregateId, idempotencyKey: legacyKey,
+      tenantId: this.requireTenant(payload),
+      eventType: command.eventType,
+      aggregateType: command.aggregateType,
+      aggregateId,
+      idempotencyKey: legacyKey,
     });
     if (!legacy) return undefined;
     const stored = legacy.payload;
     const principalId = this.optionalNonEmpty(stored?.principalId);
-    const visitRefs = [stored?.visitId, stored?.sessionId, stored?.id]
-      .filter(value => value !== undefined);
-    const visits = visitRefs.map(value => this.optionalNonEmpty(value));
+    const visitRefs = [stored?.visitId, stored?.sessionId, stored?.id].filter(
+      (value) => value !== undefined,
+    );
+    const visits = visitRefs.map((value) => this.optionalNonEmpty(value));
     if (
-      !stored || typeof stored !== 'object' || Array.isArray(stored) ||
+      !stored ||
+      typeof stored !== 'object' ||
+      Array.isArray(stored) ||
       this.optionalNonEmpty(stored.tenantId) !== this.requireTenant(payload) ||
-      !principalId || !visits.length || visits.some(value => !value) ||
-      new Set(visits).size !== 1 || visits[0] !== aggregateId
+      !principalId ||
+      !visits.length ||
+      visits.some((value) => !value) ||
+      new Set(visits).size !== 1 ||
+      visits[0] !== aggregateId
     ) {
       throw new ConflictException('Existing LPR decision association is malformed');
     }
@@ -303,9 +320,13 @@ export class LprWriteController {
       const input = body as Record<string, unknown>;
       const decision = this.optionalNonEmpty(input.decision)?.toLowerCase();
       if (!decision) throw new ConflictException('Existing LPR decision association is malformed');
-      return { decision, note: this.optionalNonEmpty(input.note) ?? this.optionalNonEmpty(input.approvalNote) };
+      return {
+        decision,
+        note: this.optionalNonEmpty(input.note) ?? this.optionalNonEmpty(input.approvalNote),
+      };
     };
-    const oldFacts = decisionFacts(stored), currentFacts = decisionFacts(payload);
+    const oldFacts = decisionFacts(stored),
+      currentFacts = decisionFacts(payload);
     if (oldFacts.decision !== currentFacts.decision || oldFacts.note !== currentFacts.note) {
       if (!this.optionalNonEmpty(payload.idempotencyKey)) return undefined;
       throw new ConflictException('Existing LPR decision association conflicts with replay');

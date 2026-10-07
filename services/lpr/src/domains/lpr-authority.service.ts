@@ -17,7 +17,10 @@ import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { normalizePlateText } from '@veyviz/shared/dist/domain/plate-text';
-import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared/dist/domain/adaptive-poller';
+import {
+  startAdaptivePoller,
+  type AdaptivePoller,
+} from '@veyviz/shared/dist/domain/adaptive-poller';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import {
   LPR_PURPOSE_MODEL,
@@ -97,27 +100,53 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
         id: { $type: 'string', $regex: /^\S(?:.*\S)?$/ },
         $or: this.dueDecisionEffects(now, 'notificationIntent'),
       };
-      const candidates = await this.visitSessionModel.aggregate<LprDoc>([
-        { $match: {
-          tenantId: { $type: 'string', $regex: /^\S(?:.*\S)?$/ },
-          operatorActions: { $elemMatch: actionQuery },
-        } },
-        { $unwind: '$operatorActions' },
-        { $match: {
-          'operatorActions.action': 'visit_decision',
-          'operatorActions.decision': 'escalated',
-          'operatorActions.id': actionQuery.id,
-          $or: this.dueDecisionEffects(now, 'operatorActions.notificationIntent'),
-        } },
-        { $sort: { 'operatorActions.notificationIntent.nextAttemptAt': 1, _id: 1, 'operatorActions.id': 1 } },
-        { $limit: Math.max(1, Math.min(Number.isFinite(limit) ? Math.trunc(limit) : 25, 100)) },
-        { $project: { tenantId: 1, id: 1, cameraId: 1, cameraName: 1, zoneId: 1, zoneName: 1, operatorActions: 1 } },
-      ]).exec();
+      const candidates = await this.visitSessionModel
+        .aggregate<LprDoc>([
+          {
+            $match: {
+              tenantId: { $type: 'string', $regex: /^\S(?:.*\S)?$/ },
+              operatorActions: { $elemMatch: actionQuery },
+            },
+          },
+          { $unwind: '$operatorActions' },
+          {
+            $match: {
+              'operatorActions.action': 'visit_decision',
+              'operatorActions.decision': 'escalated',
+              'operatorActions.id': actionQuery.id,
+              $or: this.dueDecisionEffects(now, 'operatorActions.notificationIntent'),
+            },
+          },
+          {
+            $sort: {
+              'operatorActions.notificationIntent.nextAttemptAt': 1,
+              _id: 1,
+              'operatorActions.id': 1,
+            },
+          },
+          { $limit: Math.max(1, Math.min(Number.isFinite(limit) ? Math.trunc(limit) : 25, 100)) },
+          {
+            $project: {
+              tenantId: 1,
+              id: 1,
+              cameraId: 1,
+              cameraName: 1,
+              zoneId: 1,
+              zoneName: 1,
+              operatorActions: 1,
+            },
+          },
+        ])
+        .exec();
       for (const session of candidates) {
         const tenantId = this.nonEmpty(session.tenantId)!;
         const sessionId = this.nonEmpty(session.id) ?? String(session._id);
         await this.tryDeliverDecisionEffects(
-          tenantId, session, session.operatorActions as LprDoc, sessionId, true,
+          tenantId,
+          session,
+          session.operatorActions as LprDoc,
+          sessionId,
+          true,
         );
       }
       return { selected: candidates.length, skipped: false };
@@ -135,19 +164,26 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException('plateText is required');
     }
     const existing = await this.vehiclePolicyModel
-      .findOne(id ? { tenantId, $or: this.buildIdOr(id) } : {
-        tenantId, normalizedPlateText: normalizePlateText(requestedPlateText!),
-      })
+      .findOne(
+        id
+          ? { tenantId, $or: this.buildIdOr(id) }
+          : {
+              tenantId,
+              normalizedPlateText: normalizePlateText(requestedPlateText!),
+            },
+      )
       .lean();
-    const input = { ...existing, ...Object.fromEntries(
-      Object.entries(supplied).filter(([, value]) => value !== undefined),
-    ) };
+    const input = {
+      ...existing,
+      ...Object.fromEntries(Object.entries(supplied).filter(([, value]) => value !== undefined)),
+    };
     const plateText = this.nonEmpty(input.plateText)?.toUpperCase();
     if (!plateText) throw new BadRequestException('plateText is required');
     const normalizedPlateText = normalizePlateText(plateText);
     const toggles = this.resolvePolicyToggleState(supplied, existing);
-    const policyChanged = ['mode', 'alertOnDetection', 'automateGateAccess', 'restrictEntry']
-      .some((field) => supplied[field] !== undefined);
+    const policyChanged = ['mode', 'alertOnDetection', 'automateGateAccess', 'restrictEntry'].some(
+      (field) => supplied[field] !== undefined,
+    );
     const mode = this.deriveLegacyPolicyMode(toggles);
     const actorDisplayName = this.nonEmpty(input.actorDisplayName);
     const update = {
@@ -169,8 +205,12 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
             : undefined),
       severity: this.nonEmpty(input.severity)?.toLowerCase(),
       notes: this.nonEmpty(input.notes),
-      expiresAt: supplied.expiresAt === undefined ? existing?.expiresAt
-        : supplied.expiresAt ? Date.parse(String(supplied.expiresAt)) : undefined,
+      expiresAt:
+        supplied.expiresAt === undefined
+          ? existing?.expiresAt
+          : supplied.expiresAt
+            ? Date.parse(String(supplied.expiresAt))
+            : undefined,
       updatedBy: actorDisplayName,
     };
 
@@ -368,6 +408,10 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
     return this.loadUpdatedSession(tenantId, session._id, sessionId);
   }
 
+  async assertVisitSessionAccess(payload: LprAuthorityPayload): Promise<void> {
+    await this.loadSession(payload);
+  }
+
   private async loadSession(payload: LprAuthorityPayload) {
     const tenantId = this.requireTenant(payload);
     const sessionId =
@@ -489,7 +533,10 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
       try {
         await this.notifyEscalatedDecision(tenantId, session, action, sessionId);
         if (await this.markDecisionEffect(tenantId, session._id, actionId, claimId, 'emitted')) {
-          action.notificationIntent = { ...(action.notificationIntent as LprDoc), status: 'emitted' };
+          action.notificationIntent = {
+            ...(action.notificationIntent as LprDoc),
+            status: 'emitted',
+          };
         }
       } catch (error) {
         await this.markDecisionEffect(tenantId, session._id, actionId, claimId, 'pending');
@@ -500,16 +547,24 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
 
   private dueDecisionEffects(now: number, prefix: string) {
     return [
-      { [`${prefix}.status`]: 'pending', $or: [
-        { [`${prefix}.nextAttemptAt`]: { $lte: now } },
-        { [`${prefix}.nextAttemptAt`]: { $exists: false } },
-      ] },
+      {
+        [`${prefix}.status`]: 'pending',
+        $or: [
+          { [`${prefix}.nextAttemptAt`]: { $lte: now } },
+          { [`${prefix}.nextAttemptAt`]: { $exists: false } },
+        ],
+      },
       { [`${prefix}.status`]: 'processing', [`${prefix}.claimedAt`]: { $lte: now - 30_000 } },
       { [`${prefix}.status`]: 'processing', [`${prefix}.claimedAt`]: { $exists: false } },
     ];
   }
 
-  private async claimDecisionEffect(tenantId: string, sessionObjectId: unknown, actionId: string, automatic = false) {
+  private async claimDecisionEffect(
+    tenantId: string,
+    sessionObjectId: unknown,
+    actionId: string,
+    automatic = false,
+  ) {
     const effect = 'notificationIntent';
     const claimId = randomUUID();
     const result = await this.visitSessionModel.updateOne(
@@ -519,14 +574,19 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
         operatorActions: {
           $elemMatch: {
             id: actionId,
-            $or: automatic ? this.dueDecisionEffects(Date.now(), effect) : [
-              { [`${effect}.status`]: 'pending' },
-              {
-                [`${effect}.status`]: 'processing',
-                [`${effect}.claimedAt`]: { $lte: Date.now() - 30_000 },
-              },
-              { [`${effect}.status`]: 'processing', [`${effect}.claimedAt`]: { $exists: false } },
-            ],
+            $or: automatic
+              ? this.dueDecisionEffects(Date.now(), effect)
+              : [
+                  { [`${effect}.status`]: 'pending' },
+                  {
+                    [`${effect}.status`]: 'processing',
+                    [`${effect}.claimedAt`]: { $lte: Date.now() - 30_000 },
+                  },
+                  {
+                    [`${effect}.status`]: 'processing',
+                    [`${effect}.claimedAt`]: { $exists: false },
+                  },
+                ],
           },
         },
       },
