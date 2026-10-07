@@ -66,12 +66,13 @@ function inventory(c) {
 function candidateSelection(c) {
   if(!Object.hasOwn(c,'finalCandidate')) return null;
   const m=JSON.parse(pin(c.finalCandidate)),keys=['lpr-service','reports-service','web'],prior=JSON.parse(pin(m.predecessor));
-  if(m.schema===2) {
-    const successorKeys=[...keys,'iam-service'];
-    demand(m.kind==='four-native-selected-candidate-root-review'&&m.rootReviewed===true&&m.submissionBudget===0&&Array.isArray(m.selected)&&m.selected.length===4&&canonical(m.selected.map(s=>s.key).sort())===canonical(successorKeys.sort()),'iam_candidate_exact_four_required');
+  if(m.schema===2||m.schema===3) {
+    const auditSuccessor=m.schema===3,changedKey=auditSuccessor?'policy-audit-service':'iam-service',predecessorSchema=auditSuccessor?2:1;
+    const successorKeys=[...keys,'iam-service',...(auditSuccessor?['policy-audit-service']:[])];
+    demand(m.kind===(auditSuccessor?'five-native-selected-candidate-root-review':'four-native-selected-candidate-root-review')&&m.rootReviewed===true&&m.submissionBudget===0&&Array.isArray(m.selected)&&m.selected.length===successorKeys.length&&canonical(m.selected.map(s=>s.key).sort())===canonical(successorKeys.sort()),'iam_candidate_exact_four_required');
     demand(prior.schema===1&&prior.rootReviewed===true&&prior.submissionReady===true&&prior.submissionBudget===0&&!(prior.newEligibleKeys??[]).length&&!(prior.retryBuildIds??[]).length,'iam_candidate_predecessor_required');
     const qualified=candidateSelection(prior);
-    demand(qualified?.manifest.schema===1,'iam_candidate_three_key_predecessor_required');
+    demand(qualified?.manifest.schema===predecessorSchema,'iam_candidate_three_key_predecessor_required');
     const completed=JSON.parse(pin(m.predecessorProof)),plan=JSON.parse(pin(completed.selectedPlan));
     demand(completed.kind==='actual-current-canonical-authenticated-admission-and-selected-proof38'&&completed.completed===true&&completed.admissionPassed===true&&completed.selectedProofsPassed===38&&completed.failure===null&&completed.readOnly===true&&completed.submissionBudget===0&&completed.newCloudJobs===0&&completed.newScans===0&&completed.retries===0&&completed.remoteWrites===0&&canonical(completed.request)===canonical(m.predecessor)&&canonical(plan.packet)===canonical(m.predecessor)&&canonical(plan.selectedRecords)===canonical(prior.effectiveRecords),'iam_candidate_completed_predecessor_required');
     demand(plan.selected?.length===38&&new Set(plan.selected.map(s=>s.key)).size===38&&completed.selectedProofs?.length===38&&new Set(completed.selectedProofs.map(s=>s.key)).size===38,'iam_candidate_exact_predecessor_coverage_required');
@@ -80,9 +81,9 @@ function candidateSelection(c) {
       demand(captured?.passed===true&&captured.jobId===selected.job.id&&canonical(selected.job.record)===canonical(prior.effectiveRecords.find(r=>r.key===selected.key))&&report.mode==='Proof'&&report.authenticatedReadOnly===true&&report.allAdmitted===true&&report.results.length===1&&row.admitted===true&&row.nativeProofEligible===true&&row.id===selected.job.id&&row.proof?.imageRef===selected.job.record.imageRef&&row.proof.originBuildId===selected.job.record.originBuildId&&row.proof.signingConfigDigest===selected.job.signingConfigDigest,'iam_candidate_predecessor_report_mismatch');
     }
     for(const field of ['original','jobs','runId','originalSourceCommit','originalConfigDigest','project','region','sourceUri','kmsKey','serviceAccount','evidenceBucket']) demand(canonical(prior[field])===canonical(c[field]),'iam_candidate_original_custody_changed:'+field);
-    demand(prior.jobs.length===38&&prior.effectiveRecords.length===38&&new Set(prior.effectiveRecords.map(r=>r.key)).size===38&&c.effectiveRecords.length===38&&new Set(c.effectiveRecords.map(r=>r.key)).size===38&&canonical(prior.effectiveRecords.filter(r=>r.key!=='iam-service'))===canonical(c.effectiveRecords.filter(r=>r.key!=='iam-service')),'iam_candidate_current37_changed');
-    demand(prior.importedSelectedProofs.length===7&&c.importedSelectedProofs.length===8&&canonical(prior.importedSelectedProofs)===canonical(c.importedSelectedProofs.filter(s=>s.schema!==5))&&prior.acceptedSigningConfigDigests.every(x=>c.acceptedSigningConfigDigests.includes(x)),'iam_candidate_retained_imports_changed');
-    for(const s of m.selected) demand(canonical(s)===canonical(c.importedSelectedProofs.find(x=>x.key===s.key))&&(s.key==='iam-service'?s.schema===5:canonical(s)===canonical(qualified.manifest.selected.find(x=>x.key===s.key)))&&s.job.record.classification==='first-party'&&s.job.record.mirroredSource==='NONE'&&new RegExp('^asia-south1-docker\\.pkg\\.dev/veyviz-staging/veyviz/'+s.key+'@sha256:[a-f0-9]{64}$').test(s.job.record.imageRef),'iam_candidate_selected_custody_mismatch');
+    demand(prior.jobs.length===38&&prior.effectiveRecords.length===38&&new Set(prior.effectiveRecords.map(r=>r.key)).size===38&&c.effectiveRecords.length===38&&new Set(c.effectiveRecords.map(r=>r.key)).size===38&&canonical(prior.effectiveRecords.filter(r=>r.key!==changedKey))===canonical(c.effectiveRecords.filter(r=>r.key!==changedKey)),'iam_candidate_current37_changed');
+    demand(prior.importedSelectedProofs.length===(auditSuccessor?8:7)&&c.importedSelectedProofs.length===8&&canonical(auditSuccessor?prior.importedSelectedProofs.filter(s=>s.key!==changedKey):prior.importedSelectedProofs)===canonical(c.importedSelectedProofs.filter(s=>auditSuccessor?s.key!==changedKey:s.schema!==5))&&prior.acceptedSigningConfigDigests.every(x=>c.acceptedSigningConfigDigests.includes(x)),'iam_candidate_retained_imports_changed');
+    for(const s of m.selected) demand(canonical(s)===canonical(c.importedSelectedProofs.find(x=>x.key===s.key))&&(s.key===changedKey?s.schema===(auditSuccessor?1:5):canonical(s)===canonical(qualified.manifest.selected.find(x=>x.key===s.key)))&&s.job.record.classification==='first-party'&&s.job.record.mirroredSource==='NONE'&&new RegExp('^asia-south1-docker\\.pkg\\.dev/veyviz-staging/veyviz/'+s.key+'@sha256:[a-f0-9]{64}$').test(s.job.record.imageRef),'iam_candidate_selected_custody_mismatch');
     return {manifest:m,prior:qualified.prior};
   }
   demand(m.schema===1&&m.kind==='three-native-selected-candidate-root-review'&&m.rootReviewed===true&&m.submissionBudget===0&&Array.isArray(m.selected)&&m.selected.length===3&&canonical(m.selected.map(s=>s.key).sort())===canonical(keys),'final_candidate_exact_three_required');
@@ -101,10 +102,10 @@ function candidateSelection(c) {
 function importedSelection(c,j) {
   const candidate=candidateSelection(c);
   const entries=c.importedSelectedProofs??[];
-  demand(Array.isArray(entries)&&entries.length<=(candidate?.manifest.schema===2?8:candidate?7:5)&&new Set(entries.map(s=>s.key)).size===entries.length&&new Set(entries.map(s=>s.job?.id)).size===entries.length,'imported_selected_exact_audit_legacy_three_or_lpr_only');
+  demand(Array.isArray(entries)&&entries.length<=([2,3].includes(candidate?.manifest.schema)?8:candidate?7:5)&&new Set(entries.map(s=>s.key)).size===entries.length&&new Set(entries.map(s=>s.job?.id)).size===entries.length,'imported_selected_exact_audit_legacy_three_or_lpr_only');
   if(!entries.length) return null;
   for(const s of entries) {
-    demand((s.schema===1&&s.key==='policy-audit-service'||s.schema===2&&LEGACY_SELECTED_IDS[s.key]===s.job?.id||s.schema===3&&s.key==='lpr-service'||candidate&&s.schema===4&&['web','reports-service'].includes(s.key)||candidate?.manifest.schema===2&&s.schema===5&&s.key==='iam-service')&&s.job?.key===s.key&&s.job.id&&s.job.record?.key===s.key&&!c.jobs.some(x=>x.id===s.job.id),'imported_selected_unknown_or_duplicate');
+    demand((s.schema===1&&s.key==='policy-audit-service'||s.schema===2&&LEGACY_SELECTED_IDS[s.key]===s.job?.id||s.schema===3&&s.key==='lpr-service'||candidate&&s.schema===4&&['web','reports-service'].includes(s.key)||[2,3].includes(candidate?.manifest.schema)&&s.schema===5&&s.key==='iam-service')&&s.job?.key===s.key&&s.job.id&&s.job.record?.key===s.key&&!c.jobs.some(x=>x.id===s.job.id),'imported_selected_unknown_or_duplicate');
     demand(c.effectiveRecords.filter(r=>canonical(r)===canonical(s.job.record)).length===1,'imported_selected_record_mismatch');
   }
   demand(c.submissionBudget===0&&!(c.newEligibleKeys??[]).length&&!(c.retryBuildIds??[]).length,'imported_selected_read_only_nonretry_required');
@@ -114,6 +115,7 @@ function importedSelection(c,j) {
   if(s.schema===2) return importedLegacySelection(c,s);
   const p=JSON.parse(pin(s.admission)),run=JSON.parse(pin(s.sourceRun)),planned=JSON.parse(pin(s.planned)),submitted=JSON.parse(pin(s.submitted)),nativeSubmit=JSON.parse(pin(s.nativeSubmit)),terminal=JSON.parse(pin(s.nativeBuild)),nativeOrigin=JSON.parse(pin(s.nativeOrigin)),snapshot=JSON.parse(pin(s.configSnapshot)),project=JSON.parse(pin(s.authenticatedProject));
   demand(p.kind===(s.schema===3?'one-native-LPR-signing-root-review':s.schema===4||s.schema===5?'one-native-selected-candidate-signing-root-review':'one-native-Audit-signing-root-review')&&p.schemaVersion===1&&p.rootExecutorAdmissionPending===false&&p.runId!==c.runId&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.runId)&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.signingAttemptId),'imported_selected_true_root_run_required');
+  if(candidate?.manifest.schema===3&&s.key==='policy-audit-service') demand(p.importedSelectionSchema===1&&p.submissionBudget===1&&p.sourceCommit==='53a72655beb41c7de64c52e8eaa9e12e93a9e23b'&&p.releaseConfigDigest==='sha256:7a8572ac780ebce7a04a2277b4e870bf76ae40752f5e24cb13a1eb29d3e47bc3'&&s.job.record.originBuildId==='e49c603d-fe0b-41d4-ad35-ba417b3c496c'&&s.job.record.imageRef==='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6','imported_audit_successor_exact_source_origin_config_required');
   if(s.schema===5) demand(p.importedSelectionSchema===5&&p.submissionBudget===1&&p.sourceCommit==='870cd5bf5a05a77c23a130f42edde2c62bcd5f67'&&p.releaseConfigDigest==='sha256:dfef36d77e7dd80d13dd544b0d620901db824dfeca92b9c60c18c077ad364e9e'&&s.job.record.originBuildId==='00b0e5b9-e9fe-4388-b3f8-ee2a227b4dec','imported_iam_exact_source_origin_config_required');
   if(s.schema===3) {
     const retained=candidate?candidate.prior:c,retainedEntries=retained.importedSelectedProofs;

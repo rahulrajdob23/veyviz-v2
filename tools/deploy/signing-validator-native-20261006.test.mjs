@@ -14,7 +14,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 test('authenticated wrapper accepts the exact core pin and refuses changed bytes', (t) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'signing-wrapper-pin-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
-  const wrapper = fs.readFileSync(path.join(repo, 'tools/deploy/signing-validator-authenticated-20261006.ps1'), 'utf8');
+  const wrapper = fs.readFileSync(path.join(repo, 'tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1'), 'utf8');
   const corePath = path.join(repo, 'tools/deploy/signing-validator-native-20261006.cjs');
   const changedPath = path.join(directory, 'changed.cjs');
   fs.writeFileSync(changedPath, Buffer.concat([fs.readFileSync(corePath), Buffer.from('\n// changed\n')]));
@@ -353,6 +353,49 @@ for (const importedType of ['Audit', 'LPR']) test(`imported ${importedType} sele
     const fourManifest = { schema: 2, kind: 'four-native-selected-candidate-root-review', rootReviewed: true, submissionBudget: 0, predecessor: predecessorPin, predecessorProof: write('iam-predecessor-complete38.json', completion), selected: [...threeManifest.selected, iam] };
     successor.finalCandidate = write('iam-four-manifest.json', fourManifest);
     for (const s of fourManifest.selected) assert.equal(importedSelection(successor, s.job).runId, 'audit-run');
+    const auditSource = '53a72655beb41c7de64c52e8eaa9e12e93a9e23b', auditConfig = 'sha256:7a8572ac780ebce7a04a2277b4e870bf76ae40752f5e24cb13a1eb29d3e47bc3';
+    const replaceAudit = value => JSON.stringify(value).replaceAll('lpr-service', 'policy-audit-service').replaceAll(source, auditSource).replaceAll(record.originBuildId, 'e49c603d-fe0b-41d4-ad35-ba417b3c496c').replaceAll('audit-signer', 'new-audit-signer').replaceAll(releaseConfig, auditConfig).replaceAll(record.imageRef.split('@')[1].slice(7), 'cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6').replaceAll('one-native-LPR-signing-root-review', 'one-native-Audit-signing-root-review');
+    const audit = JSON.parse(replaceAudit(selection)); audit.schema = 1; delete audit.priorSelection;
+    for (const field of ['admission', 'sourceRun', 'configSnapshot', 'planned', 'submitted', 'nativeSubmit', 'nativeBuild', 'nativeOrigin', 'authenticatedProject']) {
+      const value = JSON.parse(replaceAudit(JSON.parse(fs.readFileSync(selection[field].path))));
+      if (field === 'admission') { delete value.priorSelection; value.importedSelectionSchema = 1; value.submissionBudget = 1; }
+      audit[field] = write('audit-successor-' + field + '.json', value);
+    }
+    audit.admission = write('audit-successor-root-bound.json', { ...JSON.parse(fs.readFileSync(audit.admission.path)), buildAdmission: audit.sourceRun, configSnapshot: audit.configSnapshot, signingConfig: audit.signingConfig });
+    audit.objects = selection.objects.map((o, i) => {
+      const content = write('audit-successor-object-' + i + '.json', JSON.parse(replaceAudit(JSON.parse(fs.readFileSync(o.contentPath))))), bytes = fs.readFileSync(content.path);
+      const metadata = JSON.parse(replaceAudit(JSON.parse(fs.readFileSync(o.metadataPath)))); metadata.md5_hash = hash(bytes, 'md5'); metadata.size = bytes.length;
+      return { ...JSON.parse(replaceAudit(o)), contentPath: content.path, metadataPath: write('audit-successor-metadata-' + i + '.json', metadata).path, md5: metadata.md5_hash, sha256: content.sha256 };
+    });
+    const fourPin = write('audit-qualified-four-predecessor.json', successor);
+    const fourJobs = successor.effectiveRecords.map((r, i) => ({ key: r.key, job: successor.importedSelectedProofs.find(s => s.key === r.key)?.job ?? { key: r.key, id: 'qualified-four-' + i, record: r, signingConfigDigest: releaseConfig } }));
+    const fourCompletion = { ...completion, request: fourPin, selectedPlan: write('audit-four-selected38.json', { packet: fourPin, selectedRecords: successor.effectiveRecords, selected: fourJobs }), selectedProofs: fourJobs.map(({key,job}, i) => ({ key, jobId: job.id, passed: true, report: write('audit-four-proof-' + i + '.json', { mode: 'Proof', authenticatedReadOnly: true, allAdmitted: true, results: [{ admitted: true, nativeProofEligible: true, id: job.id, proof: { imageRef: job.record.imageRef, originBuildId: job.record.originBuildId, signingConfigDigest: job.signingConfigDigest } }] }) })) };
+    const auditSuccessor = structuredClone(successor);
+    const auditIndex = auditSuccessor.importedSelectedProofs.findIndex(s => s.key === 'policy-audit-service');
+    auditSuccessor.importedSelectedProofs[auditIndex] = audit;
+    auditSuccessor.effectiveRecords = auditSuccessor.effectiveRecords.map(r => r.key === 'policy-audit-service' ? audit.job.record : r);
+    auditSuccessor.acceptedSigningConfigDigests.push(auditConfig);
+    const fiveManifest = { schema: 3, kind: 'five-native-selected-candidate-root-review', rootReviewed: true, submissionBudget: 0, predecessor: fourPin, predecessorProof: write('audit-four-complete38.json', fourCompletion), selected: [...fourManifest.selected, audit] };
+    auditSuccessor.finalCandidate = write('audit-five-manifest.json', fiveManifest);
+    for (const selected of fiveManifest.selected) assert.equal(importedSelection(auditSuccessor, selected.job).runId, 'audit-run');
+    assert.equal(JSON.parse(fs.readFileSync(fourPin.path)).importedSelectedProofs.length, 8);
+    for (const [name, change] of [
+      ['oldFour', x => { x.finalCandidate = successor.finalCandidate; }], ['current37', x => { x.effectiveRecords[8].extra = null; }],
+      ['retainedIam', x => { x.importedSelectedProofs[7].job.record.extra = false; }], ['original38', x => { x.jobs[0].context.generation = '1'; }],
+      ['oldAuditAppended', x => { x.importedSelectedProofs.push(successor.importedSelectedProofs[0]); }], ['retry', x => { x.retryBuildIds = ['new-audit-signer']; }], ['budget', x => { x.submissionBudget = 1; }],
+    ]) { const x = structuredClone(auditSuccessor); change(x); assert.throws(() => importedSelection(x, x.importedSelectedProofs[auditIndex].job), undefined, 'audit-' + name); }
+    for (const [name, change] of [
+      ['fiveExtra', m => { m.selected.push(m.selected[0]); }], ['fourInsteadOfFive', m => { m.selected.pop(); }],
+      ['predecessorPin', m => { m.predecessor.sha256 = 'f'.repeat(64); }], ['completionPin', m => { m.predecessorProof.sha256 = 'f'.repeat(64); }],
+      ['incomplete', m => { m.predecessorProof = write('audit-incomplete.json', { ...fourCompletion, selectedProofsPassed: 37 }); }],
+      ['reportJob', m => { const proof = structuredClone(fourCompletion); proof.selectedProofs[0].jobId = 'other-job'; m.predecessorProof = write('audit-report-job.json', proof); }],
+    ]) { const x = structuredClone(auditSuccessor), m = structuredClone(fiveManifest); change(m); x.finalCandidate = write('audit-manifest-refusal-' + name + '.json', m); assert.throws(() => importedSelection(x, x.importedSelectedProofs[auditIndex].job), undefined, name); }
+    for (const [name, mutate] of [
+      ['source', s => { s.job.record.sourceRevision = 'e'.repeat(40); }], ['config', s => { s.job.signingConfigDigest = 'sha256:' + 'e'.repeat(64); }],
+      ['origin', s => { s.job.record.originBuildId = 'other-origin'; }], ['nativePin', s => { s.nativeBuild.sha256 = 'f'.repeat(64); }],
+      ['generation', s => { s.objects[0].generation = '2'; }], ['missingObject', s => { s.objects.pop(); }],
+      ['critical', s => { const v = JSON.parse(fs.readFileSync(s.objects[2].contentPath)); v.matches = [{ vulnerability: { severity: 'Critical' } }]; const content = write('audit-critical.json', v), bytes = fs.readFileSync(content.path), metadata = JSON.parse(fs.readFileSync(s.objects[2].metadataPath)); metadata.md5_hash = hash(bytes, 'md5'); metadata.size = bytes.length; s.objects[2] = { ...s.objects[2], contentPath: content.path, sha256: content.sha256, md5: metadata.md5_hash, metadataPath: write('audit-critical-metadata.json', metadata).path }; }],
+    ]) { const x = structuredClone(auditSuccessor), selected = x.importedSelectedProofs[auditIndex]; mutate(selected); x.effectiveRecords = x.effectiveRecords.map(r => r.key === 'policy-audit-service' ? selected.job.record : r); const m = structuredClone(fiveManifest); m.selected[4] = selected; x.finalCandidate = write('audit-native-refusal-' + name + '.json', m); assert.throws(() => importedSelection(x, selected.job), undefined, name); }
     for (const [name, change] of [
       ['noFourManifest', x => { x.finalCandidate = completedPrior.finalCandidate; }],
       ['current37Null', x => { x.effectiveRecords[8].extra = null; }], ['retainedWeb', x => { x.importedSelectedProofs[5].job.record.extra = false; }],
