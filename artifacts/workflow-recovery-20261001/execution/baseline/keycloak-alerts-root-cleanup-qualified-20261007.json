@@ -1,0 +1,35 @@
+{
+  "kind": "root-independent-post-workflow-cleanup",
+  "completed": true,
+  "alertsReceiptSHA256": "1dfb78d71c9bf8cbce59cecd1c653d8d73245305a2f37a8742d9db2657ce75d7",
+  "keycloakReceiptSHA256": "39d856efc6c636a4e147fd676eaf21580eb722b6a89c90484cd1cbf0fce176ba",
+  "ownedAlertsDatabasesAbsent": 6,
+  "ownedListenersClosed": [
+    50927,
+    57352,
+    57368,
+    57378,
+    57385,
+    57396,
+    57403
+  ],
+  "owners": [
+    {
+      "id": "e58096f83d0a377392f0e13afc80f7eadabb2ba2f9909d865aa1ad07d6b9e6e8",
+      "stopped": true
+    },
+    {
+      "id": "3f5472cb49cf2b18fa4db3a6c13414f6f3200c35ab99d1f61c365df121672ccf",
+      "stopped": true
+    },
+    {
+      "id": "2be6b00af5c307cef434d316d942abd0ad052d55e84b3f507d13320f5d7af3f6",
+      "stopped": true
+    },
+    {
+      "id": "42be63247af2a0fe141e8a0c2779653855f6d7b5c7ebb8f07189ebfc4961f73b",
+      "stopped": true
+    }
+  ],
+  "acceptanceFamilyAwarded": false
+}

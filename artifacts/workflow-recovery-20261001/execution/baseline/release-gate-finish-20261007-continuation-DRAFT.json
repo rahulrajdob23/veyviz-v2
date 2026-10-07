@@ -1,0 +1,2902 @@
+{
+  "schema": 1,
+  "runId": "acceptance-d16ff265d-20261006-builds03",
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "original": {
+    "run": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\release-run.json",
+      "sha256": "4200a8b88ff5295190d06b58ccd3816d81b4d067829c1d538326b32d07962875"
+    },
+    "manifest": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-manifest.json",
+      "sha256": "2f706e93b74e281c857cefdc99bdcfd7cc5b3431e9943ae00ab20e91bf670eac"
+    },
+    "submissionDirectory": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds"
+  },
+  "originalSourceCommit": "d16ff265daa5317733ec487808b2bea3f306296e",
+  "originalConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+  "sourceUri": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+  "executorCommit": "7814f3c384f27589d5336a8167245b84d18500ed",
+  "executorConfigDigest": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+  "currentSigningConfig": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+    "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+  },
+  "currentSecurityPolicy": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+    "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+  },
+  "validator": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+    "sha256": "e2f51dc3a4b89095656c2e908af5c17ee97d000867bae88ef8e7bdd5286bad6f"
+  },
+  "derivedSupportBuildConfig": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.tailscale-derived.yaml",
+    "sha256": "63e4995ccb0c1fff1602bd7d5df87afb52d7f46d805f8bd6dbbe896536d42bf2"
+  },
+  "kmsKey": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "evidenceBucket": "veyviz-staging-release-evidence",
+  "acceptedSigningConfigDigests": [
+    "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+    "sha256:927843febed208e40982c48b4a7aec74f8f9108132d7d3dfd74317c881949296",
+    "sha256:67fd124f9b7fb1f22d0942c2e52b19384fe3789330227e6be385e479cb245182",
+    "sha256:1bd804c82a5281e152e945defbe58832533f4caeb4d8e251538b9d057080ef3a",
+    "sha256:162050bb8f91a769f1d72a37cec0ed73229be1ae39f83238b9d5e2b015ba9c07",
+    "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6"
+  ],
+  "effectiveRecords": [
+    {
+      "key": "alerts-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:d022a6129982da03d00fd0aaee8cf75c274c21a05e4d09bc836162412a611888",
+      "classification": "first-party",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "analytics-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:9c0b4929b07a367675656e3f8e07a73186c4182e5b0888137f5bb09e9274a55c",
+      "classification": "first-party",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "releaseConfigDigest": "",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "api-gateway",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+      "classification": "first-party",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "releaseConfigDigest": "",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "clamav",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav@sha256:745104894cac4d72b6e60d20f1c3e49eb30ca18a4b2d01fd386d6e7f82bb6ac3",
+      "classification": "mirrored-support",
+      "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "mirroredSource": "docker.io/clamav/clamav@sha256:1fdfd24c6f0a0fb60788481487459a6d4eda8a9b448641594e04db8410d34422"
+    },
+    {
+      "key": "cloud-processor",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor@sha256:4e9102922ef9ad8a1e7fbf8705a0249161d8737574604e8ea15a6570b607d402",
+      "classification": "first-party",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "releaseConfigDigest": "",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "cloud-sdk",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sdk@sha256:fcdcd857e3a785ffe1488152a573b2d5c710385f9851af1ff0a419ae1ff4c4da",
+      "classification": "mirrored-support",
+      "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "mirroredSource": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:ba47c55f528e44cda6c6d8c3a6e37e7e81d0724fd6c628009951c3313c515138"
+    },
+    {
+      "key": "cloud-sql-proxy",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy@sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+      "classification": "mirrored-support",
+      "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "mirroredSource": "gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:48db501efb291f48f26f1d2cdb341e847a6264da9c29fa4187eb2e50e4ef43bd"
+    },
+    {
+      "key": "coturn",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d",
+      "classification": "mirrored-support",
+      "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "mirroredSource": "docker.io/coturn/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d"
+    },
+    {
+      "key": "device-identity-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:974575df1399620ff258e9628ef3fbef1ed0b8fc39dcf2d64f5d43c86f7b3091",
+      "classification": "first-party",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "releaseConfigDigest": "",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "forensics-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service@sha256:64c1e48137ff99089fbeda23738a0f4c0ee6df2d77fcb204e47cd29c54476292",
+      "classification": "first-party",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "releaseConfigDigest": "",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "haproxy",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+      "classification": "mirrored-support",
+      "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "mirroredSource": "docker.io/library/haproxy@sha256:560d1d5cc8edfff2536ac4c8d4ae6807371c07213b3cc7372bcba3cf61b506a4"
+    },
+    {
+      "key": "iam-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:4c7e85c77c1dbdbca4f28e424c5c74d8f8fbacf7ef741fe01b4af1fe777ef0d0",
+      "classification": "first-party",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "integration-dispatcher",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher@sha256:11c5a4e130bd187a8fa282dcbbfc926834651db37ace5fdf272c59dcafbf249b",
+      "classification": "first-party",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "releaseConfigDigest": "",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "keycloak",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+      "classification": "first-party",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "kubectl",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl@sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89",
+      "classification": "mirrored-support",
+      "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "mirroredSource": "registry.k8s.io/kubectl@sha256:3aa73a9c4cf5a830a02ee108238011b7f8d9084b9b88432b7851e489420bacc6"
+    },
+    {
+      "key": "legal-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea",
+      "classification": "first-party",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "live-transcoder",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder@sha256:1fd8bcbf87531794318aa05777c4b2a8a08a9b30691b23ffaf30bf02c628939e",
+      "classification": "first-party",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "releaseConfigDigest": "",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "lpr-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:9591d7b1029cf3f08d53936ad21c05879eb443ccabdeeb1856cef45a158b191a",
+      "classification": "first-party",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "mediamtx",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mediamtx@sha256:dabf100a445c397c0dc1199591a3f41e806d219939774b40ed7f27443895d342",
+      "classification": "mirrored-support",
+      "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "mirroredSource": "docker.io/bluenviron/mediamtx@sha256:54657b8fa8f4db2494ec09fa436a52c3f33e72faa66486a98466f37b208be2de"
+    },
+    {
+      "key": "mobile-experience-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@sha256:06fb9930b03f3386afdd69bb8af7af6b97ad633861d8acbe3ca10ad0cfe5c33f",
+      "classification": "first-party",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "mongodb",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb@sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6",
+      "classification": "mirrored-support",
+      "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "mirroredSource": "docker.io/library/mongo@sha256:62a4bb399b36c7eb8477d855ca59d0424957dbffb446644fbec16862fce04243"
+    },
+    {
+      "key": "mqtt-bridge",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge@sha256:89a4cba385eeb25eb907597df378399227599851f527bbeb582da88a89ca7fb3",
+      "classification": "first-party",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "releaseConfigDigest": "",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "operations-ledger-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service@sha256:72cede96621459af7e6ee2b6433ab7cc6819ececd54130410b7cc7c99912cbd8",
+      "classification": "first-party",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "policy-audit-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:bec6a85d90200004f7e835fc3cf7dba13240699532469d8e2be242a9f411b82a",
+      "classification": "first-party",
+      "originBuildId": "36ffa4a1-6b87-4882-a708-4d7e47bba9ef",
+      "sourceRevision": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+      "releaseConfigDigest": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "recordings-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:f14136dee0f57763153148cf1e63f9335a638d4a99a17151ce9b5aba61e4b952",
+      "classification": "first-party",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "redis-publisher-bridge",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:5354d630416fc2c30fc3e4ac3001ef8461462cc000a2377248cc7bcd1d0f8bbf",
+      "classification": "first-party",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "redis-publisher-gateway",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-gateway@sha256:2f4092145274cb2189d42a19cc62dd67997ba4ddbdafc5c34b0029f98b0fd9fd",
+      "classification": "mirrored-support",
+      "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "mirroredSource": "docker.io/library/redis@sha256:bd999b5cfee25fb24b8320a31fddbd69f462df44c8138c66e369582937beebc0"
+    },
+    {
+      "key": "redis-publisher-lifecycle-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service@sha256:763078e807fd826242581b259348521e3eca78ab70b3c7955b2596695a1e35e4",
+      "classification": "first-party",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "reports-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:66012b16fdbc691034075d291dbe1882e2afa0f4fe99d4fc5bf7a31213a34dfd",
+      "classification": "first-party",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "runtime-config-controller",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:864646c0025361f1207618e19e9550966b5582fa5e4bba7f1f9ee13f5cab7f95",
+      "classification": "first-party",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "releaseConfigDigest": "",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "signaling",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling@sha256:9fddf5261170289fb1e15d69c380283a5f38a5ec392c28cb22b175a8fc6bb4a1",
+      "classification": "first-party",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "tailscale-operator",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator@sha256:3df954d19c149a35c5baa053c0b862b54aa263b43d0a09fed23dce3b951ba453",
+      "classification": "derived-support",
+      "originBuildId": "c03b7810-c045-4315-884c-df72fcabae28",
+      "sourceRevision": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a",
+      "releaseConfigDigest": "sha256:0bbe011cb154e6ae02fdbd5a0255eae13a4e68a6e734732e264bde163b1ea1d6",
+      "baseImageRef": "docker.io/tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "tailscale-proxy",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy@sha256:8eca28dec26b553ef0ba5cc8401ff52433c8428b0362a580d3736d4afcd3a541",
+      "classification": "derived-support",
+      "originBuildId": "c03b7810-c045-4315-884c-df72fcabae28",
+      "sourceRevision": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a",
+      "releaseConfigDigest": "sha256:0bbe011cb154e6ae02fdbd5a0255eae13a4e68a6e734732e264bde163b1ea1d6",
+      "baseImageRef": "docker.io/tailscale/tailscale:v1.102.4@sha256:9482efa70e5e37180a74ad17e01fb0a43ec4b629cdde1a28a9fb79597bca63e2",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "tenancy-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:1fef870d8739612c89b24c091fcce9f3f236653ff4a0386d04232d0606ecfad6",
+      "classification": "first-party",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "topology-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service@sha256:64aea4aef0bf0d188f3a90347054008ed0cc6fbb17110e0f7dcd6b25808475e9",
+      "classification": "first-party",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "vernemq",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq@sha256:89b02cdecacd59cf276052de7770c380bcf56f8fb0d99ddb33009f0c8107ff54",
+      "classification": "first-party",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "releaseConfigDigest": "",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "watchlist-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service@sha256:c95e4289e01fe2c4b3a1bb059aa0b5d7c8f015d36b19820bc02e2917cc044d1c",
+      "classification": "first-party",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "releaseConfigDigest": "",
+      "mirroredSource": "NONE"
+    },
+    {
+      "key": "web",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web@sha256:a3471d637f4a2b2d0c261b9228760321fbc627eb29d682f561a97d7cc53cf754",
+      "classification": "first-party",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "releaseConfigDigest": "",
+      "mirroredSource": "NONE"
+    }
+  ],
+  "replacements": [
+    {
+      "key": "alerts-service",
+      "original": {
+        "key": "alerts-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:d022a6129982da03d00fd0aaee8cf75c274c21a05e4d09bc836162412a611888",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "alerts-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:d022a6129982da03d00fd0aaee8cf75c274c21a05e4d09bc836162412a611888",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\topology-service\\authenticated-origin-build.json",
+        "sha256": "9c96199379c40b892e6bae0c4702744f36d991980735ba5bb6c23d08f847ca0c"
+      }
+    },
+    {
+      "key": "analytics-service",
+      "original": {
+        "key": "analytics-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:e7f90b881a7a868b399dc78787edea34149cbef4edde89535f2fead9a8137703",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "analytics-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:9c0b4929b07a367675656e3f8e07a73186c4182e5b0888137f5bb09e9274a55c",
+        "classification": "first-party",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\retained-original\\cloudbuild-first-party.json",
+        "sha256": "5caaf2f88b04e168f6477a7b46ec732902022c0fea8748d888d9a6cd93f1a3bc"
+      }
+    },
+    {
+      "key": "api-gateway",
+      "original": {
+        "key": "api-gateway",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:75d87aa52b5d7b97eb89a880b2275444035a9ccb79a83b7433b741b83e635e8f",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "api-gateway",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+        "classification": "first-party",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\retained-original\\cloudbuild-first-party.json",
+        "sha256": "5caaf2f88b04e168f6477a7b46ec732902022c0fea8748d888d9a6cd93f1a3bc"
+      }
+    },
+    {
+      "key": "clamav",
+      "original": {
+        "key": "clamav",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav@sha256:745104894cac4d72b6e60d20f1c3e49eb30ca18a4b2d01fd386d6e7f82bb6ac3",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "docker.io/clamav/clamav@sha256:1fdfd24c6f0a0fb60788481487459a6d4eda8a9b448641594e04db8410d34422"
+      },
+      "effective": {
+        "key": "clamav",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav@sha256:745104894cac4d72b6e60d20f1c3e49eb30ca18a4b2d01fd386d6e7f82bb6ac3",
+        "classification": "mirrored-support",
+        "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "mirroredSource": "docker.io/clamav/clamav@sha256:1fdfd24c6f0a0fb60788481487459a6d4eda8a9b448641594e04db8410d34422"
+      },
+      "originEvidence": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/retained-original/cloudbuild-external.json",
+        "sha256": "9be33788cdb4e2623fc77178aa8d2282f95d56751b74a4ab2bd11344610f799a"
+      }
+    },
+    {
+      "key": "cloud-processor",
+      "original": {
+        "key": "cloud-processor",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor@sha256:4e9102922ef9ad8a1e7fbf8705a0249161d8737574604e8ea15a6570b607d402",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "cloud-processor",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor@sha256:4e9102922ef9ad8a1e7fbf8705a0249161d8737574604e8ea15a6570b607d402",
+        "classification": "first-party",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\retained-original\\cloudbuild-first-party.json",
+        "sha256": "5caaf2f88b04e168f6477a7b46ec732902022c0fea8748d888d9a6cd93f1a3bc"
+      }
+    },
+    {
+      "key": "cloud-sdk",
+      "original": {
+        "key": "cloud-sdk",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sdk@sha256:fcdcd857e3a785ffe1488152a573b2d5c710385f9851af1ff0a419ae1ff4c4da",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:ba47c55f528e44cda6c6d8c3a6e37e7e81d0724fd6c628009951c3313c515138"
+      },
+      "effective": {
+        "key": "cloud-sdk",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sdk@sha256:fcdcd857e3a785ffe1488152a573b2d5c710385f9851af1ff0a419ae1ff4c4da",
+        "classification": "mirrored-support",
+        "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "mirroredSource": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:ba47c55f528e44cda6c6d8c3a6e37e7e81d0724fd6c628009951c3313c515138"
+      },
+      "originEvidence": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/retained-original/cloudbuild-external.json",
+        "sha256": "9be33788cdb4e2623fc77178aa8d2282f95d56751b74a4ab2bd11344610f799a"
+      }
+    },
+    {
+      "key": "cloud-sql-proxy",
+      "original": {
+        "key": "cloud-sql-proxy",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy@sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:48db501efb291f48f26f1d2cdb341e847a6264da9c29fa4187eb2e50e4ef43bd"
+      },
+      "effective": {
+        "key": "cloud-sql-proxy",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy@sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+        "classification": "mirrored-support",
+        "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "mirroredSource": "gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:48db501efb291f48f26f1d2cdb341e847a6264da9c29fa4187eb2e50e4ef43bd"
+      },
+      "originEvidence": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/retained-original/cloudbuild-external.json",
+        "sha256": "9be33788cdb4e2623fc77178aa8d2282f95d56751b74a4ab2bd11344610f799a"
+      }
+    },
+    {
+      "key": "coturn",
+      "original": {
+        "key": "coturn",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "docker.io/coturn/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d"
+      },
+      "effective": {
+        "key": "coturn",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d",
+        "classification": "mirrored-support",
+        "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "mirroredSource": "docker.io/coturn/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d"
+      },
+      "originEvidence": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/retained-original/cloudbuild-external.json",
+        "sha256": "9be33788cdb4e2623fc77178aa8d2282f95d56751b74a4ab2bd11344610f799a"
+      }
+    },
+    {
+      "key": "device-identity-service",
+      "original": {
+        "key": "device-identity-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:6e242bedcbeb71b6bb16aec3c9de691eefc8f54408a36581503fbbce52116383",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "device-identity-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:974575df1399620ff258e9628ef3fbef1ed0b8fc39dcf2d64f5d43c86f7b3091",
+        "classification": "first-party",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\retained-original\\cloudbuild-first-party.json",
+        "sha256": "5caaf2f88b04e168f6477a7b46ec732902022c0fea8748d888d9a6cd93f1a3bc"
+      }
+    },
+    {
+      "key": "forensics-service",
+      "original": {
+        "key": "forensics-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service@sha256:9583abf450fb17570a0f8b839c0cfe3b8e34bdfe4db9c3cdd45fdc2d1fda006c",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "forensics-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service@sha256:64c1e48137ff99089fbeda23738a0f4c0ee6df2d77fcb204e47cd29c54476292",
+        "classification": "first-party",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\retained-original\\cloudbuild-first-party.json",
+        "sha256": "5caaf2f88b04e168f6477a7b46ec732902022c0fea8748d888d9a6cd93f1a3bc"
+      }
+    },
+    {
+      "key": "haproxy",
+      "original": {
+        "key": "haproxy",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "docker.io/library/haproxy@sha256:560d1d5cc8edfff2536ac4c8d4ae6807371c07213b3cc7372bcba3cf61b506a4"
+      },
+      "effective": {
+        "key": "haproxy",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+        "classification": "mirrored-support",
+        "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "mirroredSource": "docker.io/library/haproxy@sha256:560d1d5cc8edfff2536ac4c8d4ae6807371c07213b3cc7372bcba3cf61b506a4"
+      },
+      "originEvidence": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/retained-original/cloudbuild-external.json",
+        "sha256": "9be33788cdb4e2623fc77178aa8d2282f95d56751b74a4ab2bd11344610f799a"
+      }
+    },
+    {
+      "key": "iam-service",
+      "original": {
+        "key": "iam-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:4c7e85c77c1dbdbca4f28e424c5c74d8f8fbacf7ef741fe01b4af1fe777ef0d0",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "iam-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:4c7e85c77c1dbdbca4f28e424c5c74d8f8fbacf7ef741fe01b4af1fe777ef0d0",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\topology-service\\authenticated-origin-build.json",
+        "sha256": "9c96199379c40b892e6bae0c4702744f36d991980735ba5bb6c23d08f847ca0c"
+      }
+    },
+    {
+      "key": "integration-dispatcher",
+      "original": {
+        "key": "integration-dispatcher",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher@sha256:952d91be65ecdf9748d96c8f862d49e1b5441a4d8bf2fc8ce0b0a8ecf9e38207",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "integration-dispatcher",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher@sha256:11c5a4e130bd187a8fa282dcbbfc926834651db37ace5fdf272c59dcafbf249b",
+        "classification": "first-party",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\retained-original\\cloudbuild-first-party.json",
+        "sha256": "5caaf2f88b04e168f6477a7b46ec732902022c0fea8748d888d9a6cd93f1a3bc"
+      }
+    },
+    {
+      "key": "keycloak",
+      "original": {
+        "key": "keycloak",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "keycloak",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\topology-service\\authenticated-origin-build.json",
+        "sha256": "9c96199379c40b892e6bae0c4702744f36d991980735ba5bb6c23d08f847ca0c"
+      }
+    },
+    {
+      "key": "kubectl",
+      "original": {
+        "key": "kubectl",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl@sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "registry.k8s.io/kubectl@sha256:3aa73a9c4cf5a830a02ee108238011b7f8d9084b9b88432b7851e489420bacc6"
+      },
+      "effective": {
+        "key": "kubectl",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl@sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89",
+        "classification": "mirrored-support",
+        "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "mirroredSource": "registry.k8s.io/kubectl@sha256:3aa73a9c4cf5a830a02ee108238011b7f8d9084b9b88432b7851e489420bacc6"
+      },
+      "originEvidence": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/retained-original/cloudbuild-external.json",
+        "sha256": "9be33788cdb4e2623fc77178aa8d2282f95d56751b74a4ab2bd11344610f799a"
+      }
+    },
+    {
+      "key": "legal-service",
+      "original": {
+        "key": "legal-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "legal-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\topology-service\\authenticated-origin-build.json",
+        "sha256": "9c96199379c40b892e6bae0c4702744f36d991980735ba5bb6c23d08f847ca0c"
+      }
+    },
+    {
+      "key": "live-transcoder",
+      "original": {
+        "key": "live-transcoder",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder@sha256:1fd8bcbf87531794318aa05777c4b2a8a08a9b30691b23ffaf30bf02c628939e",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "live-transcoder",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder@sha256:1fd8bcbf87531794318aa05777c4b2a8a08a9b30691b23ffaf30bf02c628939e",
+        "classification": "first-party",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\retained-original\\cloudbuild-first-party.json",
+        "sha256": "5caaf2f88b04e168f6477a7b46ec732902022c0fea8748d888d9a6cd93f1a3bc"
+      }
+    },
+    {
+      "key": "lpr-service",
+      "original": {
+        "key": "lpr-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:9591d7b1029cf3f08d53936ad21c05879eb443ccabdeeb1856cef45a158b191a",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "lpr-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:9591d7b1029cf3f08d53936ad21c05879eb443ccabdeeb1856cef45a158b191a",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\topology-service\\authenticated-origin-build.json",
+        "sha256": "9c96199379c40b892e6bae0c4702744f36d991980735ba5bb6c23d08f847ca0c"
+      }
+    },
+    {
+      "key": "mediamtx",
+      "original": {
+        "key": "mediamtx",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mediamtx@sha256:dabf100a445c397c0dc1199591a3f41e806d219939774b40ed7f27443895d342",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "docker.io/bluenviron/mediamtx@sha256:54657b8fa8f4db2494ec09fa436a52c3f33e72faa66486a98466f37b208be2de"
+      },
+      "effective": {
+        "key": "mediamtx",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mediamtx@sha256:dabf100a445c397c0dc1199591a3f41e806d219939774b40ed7f27443895d342",
+        "classification": "mirrored-support",
+        "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "mirroredSource": "docker.io/bluenviron/mediamtx@sha256:54657b8fa8f4db2494ec09fa436a52c3f33e72faa66486a98466f37b208be2de"
+      },
+      "originEvidence": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/retained-original/cloudbuild-external.json",
+        "sha256": "9be33788cdb4e2623fc77178aa8d2282f95d56751b74a4ab2bd11344610f799a"
+      }
+    },
+    {
+      "key": "mobile-experience-service",
+      "original": {
+        "key": "mobile-experience-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@sha256:06fb9930b03f3386afdd69bb8af7af6b97ad633861d8acbe3ca10ad0cfe5c33f",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "mobile-experience-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@sha256:06fb9930b03f3386afdd69bb8af7af6b97ad633861d8acbe3ca10ad0cfe5c33f",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\topology-service\\authenticated-origin-build.json",
+        "sha256": "9c96199379c40b892e6bae0c4702744f36d991980735ba5bb6c23d08f847ca0c"
+      }
+    },
+    {
+      "key": "mongodb",
+      "original": {
+        "key": "mongodb",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb@sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "docker.io/library/mongo@sha256:62a4bb399b36c7eb8477d855ca59d0424957dbffb446644fbec16862fce04243"
+      },
+      "effective": {
+        "key": "mongodb",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb@sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6",
+        "classification": "mirrored-support",
+        "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "mirroredSource": "docker.io/library/mongo@sha256:62a4bb399b36c7eb8477d855ca59d0424957dbffb446644fbec16862fce04243"
+      },
+      "originEvidence": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/retained-original/cloudbuild-external.json",
+        "sha256": "9be33788cdb4e2623fc77178aa8d2282f95d56751b74a4ab2bd11344610f799a"
+      }
+    },
+    {
+      "key": "mqtt-bridge",
+      "original": {
+        "key": "mqtt-bridge",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge@sha256:644642975e69b409284a38c3923d83e5c4b06d0fe8942d7f108884293177a867",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "mqtt-bridge",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge@sha256:89a4cba385eeb25eb907597df378399227599851f527bbeb582da88a89ca7fb3",
+        "classification": "first-party",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\retained-original\\cloudbuild-first-party.json",
+        "sha256": "5caaf2f88b04e168f6477a7b46ec732902022c0fea8748d888d9a6cd93f1a3bc"
+      }
+    },
+    {
+      "key": "operations-ledger-service",
+      "original": {
+        "key": "operations-ledger-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service@sha256:72cede96621459af7e6ee2b6433ab7cc6819ececd54130410b7cc7c99912cbd8",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "operations-ledger-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service@sha256:72cede96621459af7e6ee2b6433ab7cc6819ececd54130410b7cc7c99912cbd8",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\topology-service\\authenticated-origin-build.json",
+        "sha256": "9c96199379c40b892e6bae0c4702744f36d991980735ba5bb6c23d08f847ca0c"
+      }
+    },
+    {
+      "key": "policy-audit-service",
+      "original": {
+        "key": "policy-audit-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:ce6750a050e583b424d911a4870a5254e48b09bf1014df6494baed6dc4276dfd",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "policy-audit-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:bec6a85d90200004f7e835fc3cf7dba13240699532469d8e2be242a9f411b82a",
+        "classification": "first-party",
+        "originBuildId": "36ffa4a1-6b87-4882-a708-4d7e47bba9ef",
+        "sourceRevision": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+        "releaseConfigDigest": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\authenticated-origin-build.json",
+        "sha256": "e6cb975dd36b944e2365faf129de782a7664f2f128ee6a11c3cde50a45f66750"
+      }
+    },
+    {
+      "key": "recordings-service",
+      "original": {
+        "key": "recordings-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:f14136dee0f57763153148cf1e63f9335a638d4a99a17151ce9b5aba61e4b952",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "recordings-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:f14136dee0f57763153148cf1e63f9335a638d4a99a17151ce9b5aba61e4b952",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\topology-service\\authenticated-origin-build.json",
+        "sha256": "9c96199379c40b892e6bae0c4702744f36d991980735ba5bb6c23d08f847ca0c"
+      }
+    },
+    {
+      "key": "redis-publisher-bridge",
+      "original": {
+        "key": "redis-publisher-bridge",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:5354d630416fc2c30fc3e4ac3001ef8461462cc000a2377248cc7bcd1d0f8bbf",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "redis-publisher-bridge",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:5354d630416fc2c30fc3e4ac3001ef8461462cc000a2377248cc7bcd1d0f8bbf",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\topology-service\\authenticated-origin-build.json",
+        "sha256": "9c96199379c40b892e6bae0c4702744f36d991980735ba5bb6c23d08f847ca0c"
+      }
+    },
+    {
+      "key": "redis-publisher-gateway",
+      "original": {
+        "key": "redis-publisher-gateway",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-gateway@sha256:2f4092145274cb2189d42a19cc62dd67997ba4ddbdafc5c34b0029f98b0fd9fd",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "docker.io/library/redis@sha256:bd999b5cfee25fb24b8320a31fddbd69f462df44c8138c66e369582937beebc0"
+      },
+      "effective": {
+        "key": "redis-publisher-gateway",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-gateway@sha256:2f4092145274cb2189d42a19cc62dd67997ba4ddbdafc5c34b0029f98b0fd9fd",
+        "classification": "mirrored-support",
+        "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "mirroredSource": "docker.io/library/redis@sha256:bd999b5cfee25fb24b8320a31fddbd69f462df44c8138c66e369582937beebc0"
+      },
+      "originEvidence": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/retained-original/cloudbuild-external.json",
+        "sha256": "9be33788cdb4e2623fc77178aa8d2282f95d56751b74a4ab2bd11344610f799a"
+      }
+    },
+    {
+      "key": "redis-publisher-lifecycle-service",
+      "original": {
+        "key": "redis-publisher-lifecycle-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service@sha256:763078e807fd826242581b259348521e3eca78ab70b3c7955b2596695a1e35e4",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "redis-publisher-lifecycle-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service@sha256:763078e807fd826242581b259348521e3eca78ab70b3c7955b2596695a1e35e4",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\topology-service\\authenticated-origin-build.json",
+        "sha256": "9c96199379c40b892e6bae0c4702744f36d991980735ba5bb6c23d08f847ca0c"
+      }
+    },
+    {
+      "key": "reports-service",
+      "original": {
+        "key": "reports-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:66012b16fdbc691034075d291dbe1882e2afa0f4fe99d4fc5bf7a31213a34dfd",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "reports-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:66012b16fdbc691034075d291dbe1882e2afa0f4fe99d4fc5bf7a31213a34dfd",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\topology-service\\authenticated-origin-build.json",
+        "sha256": "9c96199379c40b892e6bae0c4702744f36d991980735ba5bb6c23d08f847ca0c"
+      }
+    },
+    {
+      "key": "runtime-config-controller",
+      "original": {
+        "key": "runtime-config-controller",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:4e7f8343aead2f88ae9f5e81ed445cfea7e6bb7031aadd4a7a2ced18d7bdc799",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "runtime-config-controller",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:864646c0025361f1207618e19e9550966b5582fa5e4bba7f1f9ee13f5cab7f95",
+        "classification": "first-party",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\retained-original\\cloudbuild-first-party.json",
+        "sha256": "5caaf2f88b04e168f6477a7b46ec732902022c0fea8748d888d9a6cd93f1a3bc"
+      }
+    },
+    {
+      "key": "signaling",
+      "original": {
+        "key": "signaling",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling@sha256:9fddf5261170289fb1e15d69c380283a5f38a5ec392c28cb22b175a8fc6bb4a1",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "signaling",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling@sha256:9fddf5261170289fb1e15d69c380283a5f38a5ec392c28cb22b175a8fc6bb4a1",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\topology-service\\authenticated-origin-build.json",
+        "sha256": "9c96199379c40b892e6bae0c4702744f36d991980735ba5bb6c23d08f847ca0c"
+      }
+    },
+    {
+      "key": "tenancy-service",
+      "original": {
+        "key": "tenancy-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:1fef870d8739612c89b24c091fcce9f3f236653ff4a0386d04232d0606ecfad6",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "tenancy-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:1fef870d8739612c89b24c091fcce9f3f236653ff4a0386d04232d0606ecfad6",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\topology-service\\authenticated-origin-build.json",
+        "sha256": "9c96199379c40b892e6bae0c4702744f36d991980735ba5bb6c23d08f847ca0c"
+      }
+    },
+    {
+      "key": "topology-service",
+      "original": {
+        "key": "topology-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service@sha256:64aea4aef0bf0d188f3a90347054008ed0cc6fbb17110e0f7dcd6b25808475e9",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "topology-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service@sha256:64aea4aef0bf0d188f3a90347054008ed0cc6fbb17110e0f7dcd6b25808475e9",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\topology-service\\authenticated-origin-build.json",
+        "sha256": "9c96199379c40b892e6bae0c4702744f36d991980735ba5bb6c23d08f847ca0c"
+      }
+    },
+    {
+      "key": "vernemq",
+      "original": {
+        "key": "vernemq",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq@sha256:89b02cdecacd59cf276052de7770c380bcf56f8fb0d99ddb33009f0c8107ff54",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "vernemq",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq@sha256:89b02cdecacd59cf276052de7770c380bcf56f8fb0d99ddb33009f0c8107ff54",
+        "classification": "first-party",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\retained-original\\cloudbuild-first-party.json",
+        "sha256": "5caaf2f88b04e168f6477a7b46ec732902022c0fea8748d888d9a6cd93f1a3bc"
+      }
+    },
+    {
+      "key": "watchlist-service",
+      "original": {
+        "key": "watchlist-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service@sha256:7628bbc43812f62013add63a4343bf88ca78121e5458b2887a9d10765df4d612",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "watchlist-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service@sha256:c95e4289e01fe2c4b3a1bb059aa0b5d7c8f015d36b19820bc02e2917cc044d1c",
+        "classification": "first-party",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\retained-original\\cloudbuild-first-party.json",
+        "sha256": "5caaf2f88b04e168f6477a7b46ec732902022c0fea8748d888d9a6cd93f1a3bc"
+      }
+    },
+    {
+      "key": "web",
+      "original": {
+        "key": "web",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web@sha256:ca079b3adc14f8928b7378681f85e4592fbd8f5e2f055cc33dad9c5843feab7c",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "effective": {
+        "key": "web",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web@sha256:a3471d637f4a2b2d0c261b9228760321fbc627eb29d682f561a97d7cc53cf754",
+        "classification": "first-party",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\effective-retained35-20261006\\retained-original\\cloudbuild-first-party.json",
+        "sha256": "5caaf2f88b04e168f6477a7b46ec732902022c0fea8748d888d9a6cd93f1a3bc"
+      }
+    }
+  ],
+  "runtimeInputs": {
+    "firstPartyBuild": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\release-gate-finish-20261007-runtime-first-party.json",
+      "sha256": "293bc5d42f36d2be1d4e475a947374f57c2904d89689c57b309ef7fe14f629dd"
+    },
+    "externalBuild": {
+      "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/retained-original/cloudbuild-external.json",
+      "sha256": "9be33788cdb4e2623fc77178aa8d2282f95d56751b74a4ab2bd11344610f799a"
+    },
+    "externalEvidence": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\release-gate-finish-20261007-runtime-external-evidence.json",
+      "sha256": "643dcd15a6f91c7f232e4dcb7411cad00cb7f9deefda3bcaba1646c2ded8db32"
+    }
+  },
+  "jobs": [
+    {
+      "key": "alerts-service",
+      "id": "d93f31d6-6fa3-46e3-a574-d5c7acb96147",
+      "record": {
+        "key": "alerts-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:d022a6129982da03d00fd0aaee8cf75c274c21a05e4d09bc836162412a611888",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/alerts-service",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:d022a6129982da03d00fd0aaee8cf75c274c21a05e4d09bc836162412a611888",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\alerts-service.submitted.json",
+        "sha256": "2fd4ceb9c0a154a4169f4e561ba661f97fda7b4e4beacbc4a2382a7754a0dca8"
+      }
+    },
+    {
+      "key": "analytics-service",
+      "id": "aaa4f849-dc4f-4ee7-9819-4810db806e3f",
+      "record": {
+        "key": "analytics-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:e7f90b881a7a868b399dc78787edea34149cbef4edde89535f2fead9a8137703",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/analytics-service",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:e7f90b881a7a868b399dc78787edea34149cbef4edde89535f2fead9a8137703",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\analytics-service.submitted.json",
+        "sha256": "b6d6636826e8985909b3c63b40a7f6e392316a456fb359e9955e1c3bf4d64a93"
+      }
+    },
+    {
+      "key": "api-gateway",
+      "id": "507a8b65-4bed-423f-9679-8c8565b4fd7c",
+      "record": {
+        "key": "api-gateway",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:75d87aa52b5d7b97eb89a880b2275444035a9ccb79a83b7433b741b83e635e8f",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/api-gateway",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:75d87aa52b5d7b97eb89a880b2275444035a9ccb79a83b7433b741b83e635e8f",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\api-gateway.submitted.json",
+        "sha256": "72d653b24c5a3525c67ab3e43a71ecda7b75f2e7fb7014e0f95fafd072b4ea39"
+      }
+    },
+    {
+      "key": "clamav",
+      "id": "d6fce163-2f8f-471c-97f4-f479852c223a",
+      "record": {
+        "key": "clamav",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav@sha256:745104894cac4d72b6e60d20f1c3e49eb30ca18a4b2d01fd386d6e7f82bb6ac3",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "docker.io/clamav/clamav@sha256:1fdfd24c6f0a0fb60788481487459a6d4eda8a9b448641594e04db8410d34422"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/clamav",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "mirrored-support",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav@sha256:745104894cac4d72b6e60d20f1c3e49eb30ca18a4b2d01fd386d6e7f82bb6ac3",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "docker.io/clamav/clamav@sha256:1fdfd24c6f0a0fb60788481487459a6d4eda8a9b448641594e04db8410d34422",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\clamav.submitted.json",
+        "sha256": "2a0e8ab4d6f484ef5168bd019dd301fcc40183ba72cbfd787adf60a37d50d257"
+      }
+    },
+    {
+      "key": "cloud-processor",
+      "id": "6c88c9b0-c2ed-4334-a27f-2ce06b91b6a8",
+      "record": {
+        "key": "cloud-processor",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor@sha256:4e9102922ef9ad8a1e7fbf8705a0249161d8737574604e8ea15a6570b607d402",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-processor",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor@sha256:4e9102922ef9ad8a1e7fbf8705a0249161d8737574604e8ea15a6570b607d402",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\cloud-processor.submitted.json",
+        "sha256": "59233c96a2e1f64a311584989e79b096f5f98d670e1d5975217fb6d4ec210234"
+      }
+    },
+    {
+      "key": "cloud-sdk",
+      "id": "9567005e-470d-43db-a166-e3191a9a5fe4",
+      "record": {
+        "key": "cloud-sdk",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sdk@sha256:fcdcd857e3a785ffe1488152a573b2d5c710385f9851af1ff0a419ae1ff4c4da",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:ba47c55f528e44cda6c6d8c3a6e37e7e81d0724fd6c628009951c3313c515138"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-sdk",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "mirrored-support",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sdk@sha256:fcdcd857e3a785ffe1488152a573b2d5c710385f9851af1ff0a419ae1ff4c4da",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:ba47c55f528e44cda6c6d8c3a6e37e7e81d0724fd6c628009951c3313c515138",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\cloud-sdk.submitted.json",
+        "sha256": "ff91eedac9a1f4d4f46ed94a0f0e347ddcd65a29e9c82e5ada9e4b4e9ea6560c"
+      }
+    },
+    {
+      "key": "cloud-sql-proxy",
+      "id": "214d03ec-c994-4b01-915d-2fe69e8cb032",
+      "record": {
+        "key": "cloud-sql-proxy",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy@sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:48db501efb291f48f26f1d2cdb341e847a6264da9c29fa4187eb2e50e4ef43bd"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-sql-proxy",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "mirrored-support",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy@sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:48db501efb291f48f26f1d2cdb341e847a6264da9c29fa4187eb2e50e4ef43bd",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\cloud-sql-proxy.submitted.json",
+        "sha256": "020682fa8e4558263dea027468b78908abce2efa946e9cd1fba7e2dbd47a1872"
+      }
+    },
+    {
+      "key": "coturn",
+      "id": "ccf82882-a32d-4340-afea-6cd9955e35f7",
+      "record": {
+        "key": "coturn",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "docker.io/coturn/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/coturn",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "mirrored-support",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "docker.io/coturn/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\coturn.submitted.json",
+        "sha256": "c479b29b1d0fc858f74cfde0ab6e0bca2f2860aea4d6e533ea22a9310f79111b"
+      }
+    },
+    {
+      "key": "device-identity-service",
+      "id": "d73ea101-2ad1-49cd-8361-dadbea7f5297",
+      "record": {
+        "key": "device-identity-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:6e242bedcbeb71b6bb16aec3c9de691eefc8f54408a36581503fbbce52116383",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/device-identity-service",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:6e242bedcbeb71b6bb16aec3c9de691eefc8f54408a36581503fbbce52116383",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\device-identity-service.submitted.json",
+        "sha256": "f28ba0d312b12c69b0c2258ccd226920aa88efb3f6589c1fbd4b844bf26ce8fb"
+      }
+    },
+    {
+      "key": "forensics-service",
+      "id": "f9b074ec-0760-4bb5-93be-794fc894ad34",
+      "record": {
+        "key": "forensics-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service@sha256:9583abf450fb17570a0f8b839c0cfe3b8e34bdfe4db9c3cdd45fdc2d1fda006c",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/forensics-service",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service@sha256:9583abf450fb17570a0f8b839c0cfe3b8e34bdfe4db9c3cdd45fdc2d1fda006c",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\forensics-service.submitted.json",
+        "sha256": "b12314d85508852deef0ea755e146f3f97ffcfa1e03f0ba985b06cff932753d5"
+      }
+    },
+    {
+      "key": "haproxy",
+      "id": "f85ecb12-cfe7-482b-a995-063e67984d60",
+      "record": {
+        "key": "haproxy",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "docker.io/library/haproxy@sha256:560d1d5cc8edfff2536ac4c8d4ae6807371c07213b3cc7372bcba3cf61b506a4"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/haproxy",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "mirrored-support",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "docker.io/library/haproxy@sha256:560d1d5cc8edfff2536ac4c8d4ae6807371c07213b3cc7372bcba3cf61b506a4",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\haproxy.submitted.json",
+        "sha256": "784038b22d83fd1f3c41eda802895f2be9ea2e882661f183cfa4948702c82ef6"
+      }
+    },
+    {
+      "key": "iam-service",
+      "id": "677f3843-67eb-4253-9108-8839903332a0",
+      "record": {
+        "key": "iam-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:4c7e85c77c1dbdbca4f28e424c5c74d8f8fbacf7ef741fe01b4af1fe777ef0d0",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/iam-service",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:4c7e85c77c1dbdbca4f28e424c5c74d8f8fbacf7ef741fe01b4af1fe777ef0d0",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\iam-service.submitted.json",
+        "sha256": "e7e106fcc487d2931d5d5f2e4d569bd968fb8c8579b8e4882c0c6be319be88db"
+      }
+    },
+    {
+      "key": "integration-dispatcher",
+      "id": "37e7d0ce-9e3c-4ae9-8064-39cbe3d2c645",
+      "record": {
+        "key": "integration-dispatcher",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher@sha256:952d91be65ecdf9748d96c8f862d49e1b5441a4d8bf2fc8ce0b0a8ecf9e38207",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/integration-dispatcher",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher@sha256:952d91be65ecdf9748d96c8f862d49e1b5441a4d8bf2fc8ce0b0a8ecf9e38207",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\integration-dispatcher.submitted.json",
+        "sha256": "51751847627f8e6a4ca90e7afc5e77dfb192f716c7e3cea281af8f1a732793d4"
+      }
+    },
+    {
+      "key": "keycloak",
+      "id": "0d9c924d-60aa-48fa-8618-91e8de4d1b87",
+      "record": {
+        "key": "keycloak",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/keycloak",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\keycloak.submitted.json",
+        "sha256": "0bd233351d4ee35ff813ba2892af3cbf315fac2f185608e87ac2e7591f11a3f1"
+      }
+    },
+    {
+      "key": "kubectl",
+      "id": "47f87afc-62df-49e2-85e2-a26a18d01781",
+      "record": {
+        "key": "kubectl",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl@sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "registry.k8s.io/kubectl@sha256:3aa73a9c4cf5a830a02ee108238011b7f8d9084b9b88432b7851e489420bacc6"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/kubectl",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "mirrored-support",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl@sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "registry.k8s.io/kubectl@sha256:3aa73a9c4cf5a830a02ee108238011b7f8d9084b9b88432b7851e489420bacc6",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\kubectl.submitted.json",
+        "sha256": "94862e76d81bc1250f69e88199d7bb192f911e08ab94c6e965b5361932e4a840"
+      }
+    },
+    {
+      "key": "legal-service",
+      "id": "e8bf10b5-0905-41a3-9865-09536e857693",
+      "record": {
+        "key": "legal-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/legal-service",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\legal-service.submitted.json",
+        "sha256": "8a2bc8347bfc94de12936dc315d8b6e1af8fb631b24e4615f9351a75cb9395fd"
+      }
+    },
+    {
+      "key": "live-transcoder",
+      "id": "90a578b3-4306-49d5-bad4-64b45c43acf6",
+      "record": {
+        "key": "live-transcoder",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder@sha256:1fd8bcbf87531794318aa05777c4b2a8a08a9b30691b23ffaf30bf02c628939e",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/live-transcoder",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder@sha256:1fd8bcbf87531794318aa05777c4b2a8a08a9b30691b23ffaf30bf02c628939e",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\live-transcoder.submitted.json",
+        "sha256": "dfac669ee4dfebff13639d604da5a565125639e82086b6d8f3f321e49a55f285"
+      }
+    },
+    {
+      "key": "lpr-service",
+      "id": "9d465822-2784-42f0-a2cb-a406c7de1ada",
+      "record": {
+        "key": "lpr-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:9591d7b1029cf3f08d53936ad21c05879eb443ccabdeeb1856cef45a158b191a",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/lpr-service",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:9591d7b1029cf3f08d53936ad21c05879eb443ccabdeeb1856cef45a158b191a",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\lpr-service.submitted.json",
+        "sha256": "8fa08ee31d438e889df79ddc420e84552c9e9e21fe3f4f27d63230e23b13bf1b"
+      }
+    },
+    {
+      "key": "mediamtx",
+      "id": "b08d9143-69d7-4b62-aac5-b68d76dad2d8",
+      "record": {
+        "key": "mediamtx",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mediamtx@sha256:dabf100a445c397c0dc1199591a3f41e806d219939774b40ed7f27443895d342",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "docker.io/bluenviron/mediamtx@sha256:54657b8fa8f4db2494ec09fa436a52c3f33e72faa66486a98466f37b208be2de"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/mediamtx",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "mirrored-support",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mediamtx@sha256:dabf100a445c397c0dc1199591a3f41e806d219939774b40ed7f27443895d342",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "docker.io/bluenviron/mediamtx@sha256:54657b8fa8f4db2494ec09fa436a52c3f33e72faa66486a98466f37b208be2de",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\mediamtx.submitted.json",
+        "sha256": "644d3d9a24c9cd32b297d70cf96525bcedf47dc77e2cf16dcb742f5f2863777f"
+      }
+    },
+    {
+      "key": "mobile-experience-service",
+      "id": "f7ae67d4-35d9-4a19-b11f-5d5a3dbcb679",
+      "record": {
+        "key": "mobile-experience-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@sha256:06fb9930b03f3386afdd69bb8af7af6b97ad633861d8acbe3ca10ad0cfe5c33f",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/mobile-experience-service",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@sha256:06fb9930b03f3386afdd69bb8af7af6b97ad633861d8acbe3ca10ad0cfe5c33f",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\mobile-experience-service.submitted.json",
+        "sha256": "591917e9a9065b94afe233d8fa8b1ef69df8c166c1a77028e6937e8dc93ab779"
+      }
+    },
+    {
+      "key": "mongodb",
+      "id": "bbf9bbf2-7877-405a-a2a9-08c07ce6f492",
+      "record": {
+        "key": "mongodb",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb@sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "docker.io/library/mongo@sha256:62a4bb399b36c7eb8477d855ca59d0424957dbffb446644fbec16862fce04243"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/mongodb",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "mirrored-support",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb@sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "docker.io/library/mongo@sha256:62a4bb399b36c7eb8477d855ca59d0424957dbffb446644fbec16862fce04243",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\mongodb.submitted.json",
+        "sha256": "8a29ae1fbecd3ed85b9442aa36cbc708376658d7b5c3ddbc2961e1d2cb1887e5"
+      }
+    },
+    {
+      "key": "mqtt-bridge",
+      "id": "f226b186-4ee6-405e-b911-a26025437f86",
+      "record": {
+        "key": "mqtt-bridge",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge@sha256:644642975e69b409284a38c3923d83e5c4b06d0fe8942d7f108884293177a867",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/mqtt-bridge",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge@sha256:644642975e69b409284a38c3923d83e5c4b06d0fe8942d7f108884293177a867",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\mqtt-bridge.submitted.json",
+        "sha256": "de691310f385525880c227f472369c6b4b2478c39ae8c09e0fbdea6f286320d8"
+      }
+    },
+    {
+      "key": "operations-ledger-service",
+      "id": "905ca48c-a9db-43b6-a3c3-ff46624cf0cf",
+      "record": {
+        "key": "operations-ledger-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service@sha256:72cede96621459af7e6ee2b6433ab7cc6819ececd54130410b7cc7c99912cbd8",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/operations-ledger-service",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service@sha256:72cede96621459af7e6ee2b6433ab7cc6819ececd54130410b7cc7c99912cbd8",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\operations-ledger-service.submitted.json",
+        "sha256": "604d7dc0ca42f1d4e5c94061526c6f28d52ad1105a6d59c43b2c7c1bfcaa8f89"
+      }
+    },
+    {
+      "key": "policy-audit-service",
+      "id": "82b685cd-f851-44df-bf03-d43f44ac79f8",
+      "record": {
+        "key": "policy-audit-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:ce6750a050e583b424d911a4870a5254e48b09bf1014df6494baed6dc4276dfd",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/policy-audit-service",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:ce6750a050e583b424d911a4870a5254e48b09bf1014df6494baed6dc4276dfd",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\policy-audit-service.submitted.json",
+        "sha256": "14b6074c7c5c8f8d4583bba64aac64ed52efc8fc14c2b18b8c4822c5279fd03c"
+      }
+    },
+    {
+      "key": "recordings-service",
+      "id": "0c66a3a5-dc1e-44a1-8313-4fe7ac8bf18b",
+      "record": {
+        "key": "recordings-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:f14136dee0f57763153148cf1e63f9335a638d4a99a17151ce9b5aba61e4b952",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/recordings-service",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:f14136dee0f57763153148cf1e63f9335a638d4a99a17151ce9b5aba61e4b952",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\recordings-service.submitted.json",
+        "sha256": "51768af5cd936488fdbba965cdf54da024ee65bd38387deb6d395ace68811db0"
+      }
+    },
+    {
+      "key": "redis-publisher-bridge",
+      "id": "3173ee59-0df3-4e08-9ba7-d38c86af70f9",
+      "record": {
+        "key": "redis-publisher-bridge",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:5354d630416fc2c30fc3e4ac3001ef8461462cc000a2377248cc7bcd1d0f8bbf",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/redis-publisher-bridge",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:5354d630416fc2c30fc3e4ac3001ef8461462cc000a2377248cc7bcd1d0f8bbf",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\redis-publisher-bridge.submitted.json",
+        "sha256": "e3549d685a7a26579d0c2b291811c542f1948b4efb7f8fb7d562862e647fa7ec"
+      }
+    },
+    {
+      "key": "redis-publisher-gateway",
+      "id": "d7246397-2b0c-4295-be55-4bbc6ae7c226",
+      "record": {
+        "key": "redis-publisher-gateway",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-gateway@sha256:2f4092145274cb2189d42a19cc62dd67997ba4ddbdafc5c34b0029f98b0fd9fd",
+        "classification": "mirrored-support",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "mirroredSource": "docker.io/library/redis@sha256:bd999b5cfee25fb24b8320a31fddbd69f462df44c8138c66e369582937beebc0"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/redis-publisher-gateway",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "mirrored-support",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-gateway@sha256:2f4092145274cb2189d42a19cc62dd67997ba4ddbdafc5c34b0029f98b0fd9fd",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "docker.io/library/redis@sha256:bd999b5cfee25fb24b8320a31fddbd69f462df44c8138c66e369582937beebc0",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\redis-publisher-gateway.submitted.json",
+        "sha256": "bd2252e59a2dc7e0ae68b7d5edc6db920ee17ce9d2b4a5153218074355b1001c"
+      }
+    },
+    {
+      "key": "redis-publisher-lifecycle-service",
+      "id": "7db7d19f-0d54-48ed-b14b-9376b8bb847b",
+      "record": {
+        "key": "redis-publisher-lifecycle-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service@sha256:763078e807fd826242581b259348521e3eca78ab70b3c7955b2596695a1e35e4",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/redis-publisher-lifecycle-service",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service@sha256:763078e807fd826242581b259348521e3eca78ab70b3c7955b2596695a1e35e4",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\redis-publisher-lifecycle-service.submitted.json",
+        "sha256": "1348693c145521eae8b713dbc3101248aaaba4e342eb8b75ab6fcd4cb027d1eb"
+      }
+    },
+    {
+      "key": "reports-service",
+      "id": "2552f0cf-653e-40ea-9512-7e2d1581cda9",
+      "record": {
+        "key": "reports-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:66012b16fdbc691034075d291dbe1882e2afa0f4fe99d4fc5bf7a31213a34dfd",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/reports-service",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:66012b16fdbc691034075d291dbe1882e2afa0f4fe99d4fc5bf7a31213a34dfd",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\reports-service.submitted.json",
+        "sha256": "fe484854768741acebacc8cb0bd8b96c313dddaae4d1df1df6de93e3f92ff6a2"
+      }
+    },
+    {
+      "key": "runtime-config-controller",
+      "id": "225529ea-50ec-43d6-8750-d5d1805a5533",
+      "record": {
+        "key": "runtime-config-controller",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:4e7f8343aead2f88ae9f5e81ed445cfea7e6bb7031aadd4a7a2ced18d7bdc799",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/runtime-config-controller",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:4e7f8343aead2f88ae9f5e81ed445cfea7e6bb7031aadd4a7a2ced18d7bdc799",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\runtime-config-controller.submitted.json",
+        "sha256": "445ce823d1ab9420028b5d8205b0d60331b16c69daf1cca6917c2dbe09eca1cc"
+      }
+    },
+    {
+      "key": "signaling",
+      "id": "bec089bb-b965-4e02-8290-ffaecda26a60",
+      "record": {
+        "key": "signaling",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling@sha256:9fddf5261170289fb1e15d69c380283a5f38a5ec392c28cb22b175a8fc6bb4a1",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/signaling",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling@sha256:9fddf5261170289fb1e15d69c380283a5f38a5ec392c28cb22b175a8fc6bb4a1",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\signaling.submitted.json",
+        "sha256": "a9a952d3760728540023d5728d26cfbe02b0879faa87ca71a242e2c295536e23"
+      }
+    },
+    {
+      "key": "tailscale-operator",
+      "id": "4711b134-4d5e-473f-afd8-7422e0d46203",
+      "record": {
+        "key": "tailscale-operator",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator@sha256:3df954d19c149a35c5baa053c0b862b54aa263b43d0a09fed23dce3b951ba453",
+        "classification": "derived-support",
+        "originBuildId": "c03b7810-c045-4315-884c-df72fcabae28",
+        "sourceRevision": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a",
+        "releaseConfigDigest": "sha256:0bbe011cb154e6ae02fdbd5a0255eae13a4e68a6e734732e264bde163b1ea1d6",
+        "baseImageRef": "docker.io/tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "docker.io/tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/tailscale-operator",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "derived-support",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator@sha256:3df954d19c149a35c5baa053c0b862b54aa263b43d0a09fed23dce3b951ba453",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "c03b7810-c045-4315-884c-df72fcabae28",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "sha256:0bbe011cb154e6ae02fdbd5a0255eae13a4e68a6e734732e264bde163b1ea1d6",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\tailscale-operator.submitted.json",
+        "sha256": "d150a7622103211d294a8773af55e9486449113dd31eeac11713007e01e2478a"
+      }
+    },
+    {
+      "key": "tailscale-proxy",
+      "id": "be6aa939-7ed9-4df4-adf7-0fa92be974a3",
+      "record": {
+        "key": "tailscale-proxy",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy@sha256:8eca28dec26b553ef0ba5cc8401ff52433c8428b0362a580d3736d4afcd3a541",
+        "classification": "derived-support",
+        "originBuildId": "c03b7810-c045-4315-884c-df72fcabae28",
+        "sourceRevision": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a",
+        "releaseConfigDigest": "sha256:0bbe011cb154e6ae02fdbd5a0255eae13a4e68a6e734732e264bde163b1ea1d6",
+        "baseImageRef": "docker.io/tailscale/tailscale:v1.102.4@sha256:9482efa70e5e37180a74ad17e01fb0a43ec4b629cdde1a28a9fb79597bca63e2",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "docker.io/tailscale/tailscale:v1.102.4@sha256:9482efa70e5e37180a74ad17e01fb0a43ec4b629cdde1a28a9fb79597bca63e2",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/tailscale-proxy",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "derived-support",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy@sha256:8eca28dec26b553ef0ba5cc8401ff52433c8428b0362a580d3736d4afcd3a541",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "c03b7810-c045-4315-884c-df72fcabae28",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "sha256:0bbe011cb154e6ae02fdbd5a0255eae13a4e68a6e734732e264bde163b1ea1d6",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\tailscale-proxy.submitted.json",
+        "sha256": "9fd02fa1daca8017b817bc9278726617bfcb256ac707a7c8f91493456db35bec"
+      }
+    },
+    {
+      "key": "tenancy-service",
+      "id": "189d0f66-bfa6-4dbc-930f-bfaf53bdcf2a",
+      "record": {
+        "key": "tenancy-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:1fef870d8739612c89b24c091fcce9f3f236653ff4a0386d04232d0606ecfad6",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/tenancy-service",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:1fef870d8739612c89b24c091fcce9f3f236653ff4a0386d04232d0606ecfad6",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\tenancy-service.submitted.json",
+        "sha256": "03fe6f05dd113b88b4f964ddeeb1f68c8240c72794d73b362fb08d65ac36a1d8"
+      }
+    },
+    {
+      "key": "topology-service",
+      "id": "658a659d-a095-41aa-9412-6ad800162d70",
+      "record": {
+        "key": "topology-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service@sha256:64aea4aef0bf0d188f3a90347054008ed0cc6fbb17110e0f7dcd6b25808475e9",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/topology-service",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service@sha256:64aea4aef0bf0d188f3a90347054008ed0cc6fbb17110e0f7dcd6b25808475e9",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\topology-service.submitted.json",
+        "sha256": "610144b1510d8a77b93ef8eae2cf253c926f61eec7e06aada2aafbd873ed7589"
+      }
+    },
+    {
+      "key": "vernemq",
+      "id": "6b0fe90a-6abe-4339-8d70-a75d1d271d83",
+      "record": {
+        "key": "vernemq",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq@sha256:89b02cdecacd59cf276052de7770c380bcf56f8fb0d99ddb33009f0c8107ff54",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/vernemq",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq@sha256:89b02cdecacd59cf276052de7770c380bcf56f8fb0d99ddb33009f0c8107ff54",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\vernemq.submitted.json",
+        "sha256": "133a3263b4cedee05202031fcd9bd3342b0099c9d5498d206ff8fa2141caa7ac"
+      }
+    },
+    {
+      "key": "watchlist-service",
+      "id": "fbe61ddd-005a-430b-9327-4b4f96bb7dd9",
+      "record": {
+        "key": "watchlist-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service@sha256:7628bbc43812f62013add63a4343bf88ca78121e5458b2887a9d10765df4d612",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/watchlist-service",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service@sha256:7628bbc43812f62013add63a4343bf88ca78121e5458b2887a9d10765df4d612",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\watchlist-service.submitted.json",
+        "sha256": "898aec3a3870b68adaee1de934919b35fb97505ac54538af69da5045cb969250"
+      }
+    },
+    {
+      "key": "web",
+      "id": "aafedd93-3575-403c-b8e5-5c52350e7737",
+      "record": {
+        "key": "web",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web@sha256:ca079b3adc14f8928b7378681f85e4592fbd8f5e2f055cc33dad9c5843feab7c",
+        "classification": "first-party",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "substitutions": {
+        "_BASE_IMAGE_REF": "NONE",
+        "_CLOUD_SDK_IMAGE": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+        "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/web",
+        "_GRYPE_IMAGE": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web@sha256:ca079b3adc14f8928b7378681f85e4592fbd8f5e2f055cc33dad9c5843feab7c",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_MIRRORED_SOURCE": "NONE",
+        "_NODE_IMAGE": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "_ORIGIN_BUILD_ID": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "_ORIGIN_RELEASE_CONFIG_DIGEST": "NONE",
+        "_PROVENANCE_PREDICATE": "/workspace/image-provenance.json",
+        "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_SBOM_PREDICATE": "/workspace/image-sbom.cdx.json",
+        "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SYFT_IMAGE": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+        "_VULNERABILITY_POLICY": "/workspace/grype-policy.yaml",
+        "_VULNERABILITY_REPORT": "/workspace/image-vulnerabilities.json"
+      },
+      "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "originalSubmitted": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\web.submitted.json",
+        "sha256": "c063a737965a2e05c2245eeb4b66aeeb9b7e973f0c169deaa85776b93ab2899f"
+      }
+    }
+  ],
+  "newEligibleKeys": [],
+  "retryBuildIds": [],
+  "rootReviewed": false,
+  "submissionReady": false,
+  "deferredKeys": [
+    "alerts-service",
+    "analytics-service",
+    "api-gateway",
+    "clamav",
+    "cloud-processor",
+    "cloud-sdk",
+    "cloud-sql-proxy",
+    "coturn",
+    "device-identity-service",
+    "forensics-service",
+    "haproxy",
+    "iam-service",
+    "integration-dispatcher",
+    "keycloak",
+    "kubectl",
+    "legal-service",
+    "live-transcoder",
+    "lpr-service",
+    "mediamtx",
+    "mobile-experience-service",
+    "mongodb",
+    "mqtt-bridge",
+    "operations-ledger-service",
+    "policy-audit-service",
+    "recordings-service",
+    "redis-publisher-bridge",
+    "redis-publisher-gateway",
+    "redis-publisher-lifecycle-service",
+    "reports-service",
+    "runtime-config-controller",
+    "signaling",
+    "tailscale-operator",
+    "tailscale-proxy",
+    "tenancy-service",
+    "topology-service",
+    "vernemq",
+    "watchlist-service",
+    "web"
+  ],
+  "submissionBudget": 0
+}

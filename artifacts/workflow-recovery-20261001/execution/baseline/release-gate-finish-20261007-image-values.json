@@ -1,0 +1,217 @@
+{
+  "imagePolicy": {
+    "requireDigestImages": true
+  },
+  "images": {
+    "alerts-service": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service",
+      "digest": "sha256:d022a6129982da03d00fd0aaee8cf75c274c21a05e4d09bc836162412a611888",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e"
+    },
+    "analytics-service": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service",
+      "digest": "sha256:9c0b4929b07a367675656e3f8e07a73186c4182e5b0888137f5bb09e9274a55c",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    "api-gateway": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway",
+      "digest": "sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    "cloud-processor": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor",
+      "digest": "sha256:4e9102922ef9ad8a1e7fbf8705a0249161d8737574604e8ea15a6570b607d402",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    "device-identity-service": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service",
+      "digest": "sha256:974575df1399620ff258e9628ef3fbef1ed0b8fc39dcf2d64f5d43c86f7b3091",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    "forensics-service": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service",
+      "digest": "sha256:64c1e48137ff99089fbeda23738a0f4c0ee6df2d77fcb204e47cd29c54476292",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    "integration-dispatcher": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher",
+      "digest": "sha256:11c5a4e130bd187a8fa282dcbbfc926834651db37ace5fdf272c59dcafbf249b",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    "iam-service": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service",
+      "digest": "sha256:4c7e85c77c1dbdbca4f28e424c5c74d8f8fbacf7ef741fe01b4af1fe777ef0d0",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e"
+    },
+    "keycloak": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak",
+      "digest": "sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e"
+    },
+    "lpr-service": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service",
+      "digest": "sha256:9591d7b1029cf3f08d53936ad21c05879eb443ccabdeeb1856cef45a158b191a",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e"
+    },
+    "legal-service": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service",
+      "digest": "sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e"
+    },
+    "policy-audit-service": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service",
+      "digest": "sha256:bec6a85d90200004f7e835fc3cf7dba13240699532469d8e2be242a9f411b82a",
+      "sourceRevision": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+      "originBuildId": "36ffa4a1-6b87-4882-a708-4d7e47bba9ef"
+    },
+    "live-transcoder": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder",
+      "digest": "sha256:1fd8bcbf87531794318aa05777c4b2a8a08a9b30691b23ffaf30bf02c628939e",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    "mqtt-bridge": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge",
+      "digest": "sha256:89a4cba385eeb25eb907597df378399227599851f527bbeb582da88a89ca7fb3",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    "operations-ledger-service": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service",
+      "digest": "sha256:72cede96621459af7e6ee2b6433ab7cc6819ececd54130410b7cc7c99912cbd8",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e"
+    },
+    "mobile-experience-service": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service",
+      "digest": "sha256:06fb9930b03f3386afdd69bb8af7af6b97ad633861d8acbe3ca10ad0cfe5c33f",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e"
+    },
+    "recordings-service": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service",
+      "digest": "sha256:f14136dee0f57763153148cf1e63f9335a638d4a99a17151ce9b5aba61e4b952",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e"
+    },
+    "redis-publisher-bridge": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge",
+      "digest": "sha256:5354d630416fc2c30fc3e4ac3001ef8461462cc000a2377248cc7bcd1d0f8bbf",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e"
+    },
+    "redis-publisher-lifecycle-service": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service",
+      "digest": "sha256:763078e807fd826242581b259348521e3eca78ab70b3c7955b2596695a1e35e4",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e"
+    },
+    "reports-service": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service",
+      "digest": "sha256:66012b16fdbc691034075d291dbe1882e2afa0f4fe99d4fc5bf7a31213a34dfd",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e"
+    },
+    "runtime-config-controller": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller",
+      "digest": "sha256:864646c0025361f1207618e19e9550966b5582fa5e4bba7f1f9ee13f5cab7f95",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    "signaling": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling",
+      "digest": "sha256:9fddf5261170289fb1e15d69c380283a5f38a5ec392c28cb22b175a8fc6bb4a1",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e"
+    },
+    "tenancy-service": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service",
+      "digest": "sha256:1fef870d8739612c89b24c091fcce9f3f236653ff4a0386d04232d0606ecfad6",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e"
+    },
+    "topology-service": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service",
+      "digest": "sha256:64aea4aef0bf0d188f3a90347054008ed0cc6fbb17110e0f7dcd6b25808475e9",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e"
+    },
+    "vernemq": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq",
+      "digest": "sha256:89b02cdecacd59cf276052de7770c380bcf56f8fb0d99ddb33009f0c8107ff54",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    "watchlist-service": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service",
+      "digest": "sha256:c95e4289e01fe2c4b3a1bb059aa0b5d7c8f015d36b19820bc02e2917cc044d1c",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    "web": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web",
+      "digest": "sha256:a3471d637f4a2b2d0c261b9228760321fbc627eb29d682f561a97d7cc53cf754",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3"
+    },
+    "clamav": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav",
+      "digest": "sha256:745104894cac4d72b6e60d20f1c3e49eb30ca18a4b2d01fd386d6e7f82bb6ac3"
+    },
+    "cloud-sdk": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sdk",
+      "digest": "sha256:fcdcd857e3a785ffe1488152a573b2d5c710385f9851af1ff0a419ae1ff4c4da"
+    },
+    "cloud-sql-proxy": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy",
+      "digest": "sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814"
+    },
+    "coturn": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn",
+      "digest": "sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d"
+    },
+    "haproxy": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy",
+      "digest": "sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80"
+    },
+    "kubectl": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl",
+      "digest": "sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89"
+    },
+    "mediamtx": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mediamtx",
+      "digest": "sha256:dabf100a445c397c0dc1199591a3f41e806d219939774b40ed7f27443895d342"
+    },
+    "mongodb": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb",
+      "digest": "sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6"
+    },
+    "redis-publisher-gateway": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-gateway",
+      "digest": "sha256:2f4092145274cb2189d42a19cc62dd67997ba4ddbdafc5c34b0029f98b0fd9fd"
+    },
+    "tailscale-operator": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator",
+      "digest": "sha256:3df954d19c149a35c5baa053c0b862b54aa263b43d0a09fed23dce3b951ba453",
+      "sourceRevision": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a",
+      "originBuildId": "c03b7810-c045-4315-884c-df72fcabae28"
+    },
+    "tailscale-proxy": {
+      "repository": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy",
+      "digest": "sha256:8eca28dec26b553ef0ba5cc8401ff52433c8428b0362a580d3736d4afcd3a541",
+      "sourceRevision": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a",
+      "originBuildId": "c03b7810-c045-4315-884c-df72fcabae28"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "kind": "source-only-qualified-relay11-control",
+  "passed": true,
+  "originalFrozenPins": 118,
+  "allPins": 159,
+  "syntaxFiles": 3,
+  "exactDnsPreimageControlsPassed": 2,
+  "unrelatedMutationRefusalControlsPassed": 8,
+  "rawCurrentCleanupCustodyUnchanged": true,
+  "baselineAuthSemanticsUnchanged": true,
+  "coldGenuineRefreshAdded": true,
+  "freshLogoutSeparateSignedSidRequired": true,
+  "actualRefreshChainPrivatelySealed": true,
+  "rollbackOriginalSnapshotCheckpoint": true,
+  "transportControlsRepeated": 0,
+  "oldSourcesRewritten": 0,
+  "DockerCalls": 0,
+  "authRequests": 0,
+  "privateCheckpointReads": 1,
+  "sourceControlPrivateReadWasSealedNativeCaptureOnly": true,
+  "DockerWrites": 0,
+  "packet": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-restart-custody-20261007-relay11-packet.json",
+    "sha256": "45d78e94065a066cafb3ac24df0de06edad9a498963c5bb4053adb94b46e1119"
+  },
+  "runtime": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-restart-custody-20261007-relay11-runtime.cjs",
+    "sha256": "dee6b11cc7615ce9f24855d9c56d1a2640dc49e5232204d815f9c92bcfd8f604"
+  },
+  "rootActualRequired": true
+}

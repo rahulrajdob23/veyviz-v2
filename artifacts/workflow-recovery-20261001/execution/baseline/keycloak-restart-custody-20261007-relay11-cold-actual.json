@@ -1,0 +1,29 @@
+{
+  "kind": "keycloak-persisted-upgrade-cold",
+  "status": "pass",
+  "phase": "cold",
+  "runId": "51d4c55c-cf36-42c7-9ff8-027048b8da25",
+  "checks": [
+    {
+      "name": "old genuine signed session refreshes with same issuer/subject/SID/client before any fresh login or provisioning",
+      "passed": true
+    },
+    {
+      "name": "persisted realm/client/role/signing-key/user-count snapshot equals old image baseline",
+      "passed": true
+    }
+  ],
+  "retainedRefreshBeforeFreshLogin": true,
+  "privateBaselineSHA256": "c82b9d508edd40a53dd4664276aa5e78f6e255af6c2c2d6ec5f57497cad1ea29",
+  "writes": 0,
+  "keycloakVersion": "26.7.5",
+  "snapshotSHA256": "83f0aad1e76acd1d9ccf0ca116e6200e0d065a36cf28461986d4d4f4fb889b61",
+  "privateSuccessor": {
+    "path": "C:\\secure\\veyviz-keycloak-upgrade-00849385-566e-495c-9af4-6238de91b52d-baseline.dpapi",
+    "sha256": "8bbcd03a537d80ab3ddb213123309ce2d92f867fe77e69c91f1d1182be2629f2",
+    "bytes": 5542,
+    "currentUserDPAPI": true,
+    "plaintextFiles": 0
+  },
+  "refreshChainFromActualResponse": true
+}

@@ -1,0 +1,56 @@
+diff --git a/services/recordings/src/domains/recordings/recordings.service.ts b/services/recordings/src/domains/recordings/recordings.service.ts
+index 61bf9cecf..012b8f6d6 100644
+--- a/services/recordings/src/domains/recordings/recordings.service.ts
++++ b/services/recordings/src/domains/recordings/recordings.service.ts
+@@ -39,6 +39,7 @@ type RecordingsGetMessage = InternalMessage & {
+ type RecordingsMediaMetadataMessage = InternalMessage & {
+   id: string;
+   allowedCameraIds?: string[];
++  includeAvailability?: boolean;
+ };
+ 
+ type RecordingsDeleteMessage = InternalMessage & {
+@@ -132,6 +133,7 @@ export class RecordingsDomainService {
+       payload.id,
+       tenantId,
+       Array.isArray(payload.allowedCameraIds) ? payload.allowedCameraIds : undefined,
++      payload.includeAvailability === true,
+     );
+   }
+ 
+diff --git a/services/recordings/src/services/recordings.service.ts b/services/recordings/src/services/recordings.service.ts
+index c01c64235..3d923f3bc 100644
+--- a/services/recordings/src/services/recordings.service.ts
++++ b/services/recordings/src/services/recordings.service.ts
+@@ -335,7 +335,7 @@ export class RecordingsService {
+     };
+   }
+ 
+-  async getMediaMetadata(id: string, tenantId?: string, allowedCameraIds?: string[]) {
++  async getMediaMetadata(id: string, tenantId?: string, allowedCameraIds?: string[], includeAvailability = false) {
+     const { normalizedTenantId, record } = await this.loadScopedRecording(
+       id,
+       tenantId,
+@@ -360,6 +360,14 @@ export class RecordingsService {
+     if (!objectKey) {
+       throw new BadRequestException(`Recording ${record.id ?? id} does not have media object key`);
+     }
++    let availability: 'available' | 'missing' | 'unknown' = 'unknown';
++    if (includeAvailability) {
++      let timer: ReturnType<typeof setTimeout> | undefined;
++      try {
++        availability = await Promise.race([this.storage.inspectObjectAvailability(bucket, objectKey),
++          new Promise<'unknown'>((resolve) => { timer = setTimeout(() => resolve('unknown'), 500); })]);
++      } catch { availability = 'unknown'; } finally { if (timer) clearTimeout(timer); }
++    }
+     const canonicalId = record.id ?? (record._id ? record._id.toString() : id);
+     return {
+       id: canonicalId,
+@@ -369,6 +377,7 @@ export class RecordingsService {
+       objectKey,
+       contentType: 'video/mp4',
+       fileName: this.fileNameFromObjectKey(objectKey, `${canonicalId}.mp4`),
++      ...(includeAvailability ? { availability } : {}),
+     };
+   }
+ 

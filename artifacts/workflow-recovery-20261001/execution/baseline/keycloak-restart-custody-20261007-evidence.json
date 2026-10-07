@@ -1,0 +1,87 @@
+{
+  "kind": "keycloak-restart-exact-hostconfig-preimage-custody",
+  "runId": "51d4c55c-cf36-42c7-9ff8-027048b8da25",
+  "capturedAt": "2026-10-07T03:59:03.505Z",
+  "qualifiedRelay": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay09-native-control-actual-20261007.json",
+    "sha256": "ad7df6917f9571b772dcfbb71b07e6fb651bce91bed45697e17dcffa7d1bd4db"
+  },
+  "retainedRuntime": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-runtime.json",
+    "sha256": "4079d9fd3d46353bd82395848b4e768392277e4ad4b49e09c69c6d5251b8a25d"
+  },
+  "failedPredecessor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-persisted-qualified-relay10-20261007-actual.json",
+    "sha256": "4f41093d6551a1abe90198efa7805757bb8a65c0dca2c68a2e35c6c8f6064166"
+  },
+  "source": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-restart-custody-20261007-moby-container.go",
+    "sha256": "b724a98caf0c23e447c2a77e0acea4dfb969da7afe1bab7f50286aba087d9155",
+    "url": "https://raw.githubusercontent.com/moby/moby/docker-v29.3.1/daemon/container/container.go",
+    "readHostConfigCallsInitDNSHostConfig": true,
+    "sourceLines": {
+      "readHostConfig": [
+        224,
+        250
+      ],
+      "InitDNSHostConfig": [
+        571,
+        592
+      ]
+    }
+  },
+  "nativeEngine": {
+    "version": "29.3.1",
+    "gitCommit": "f78c987",
+    "apiVersion": "1.54"
+  },
+  "privateCapture": {
+    "path": "C:\\secure\\veyviz-keycloak-upgrade-8a1e390e-fc72-4c75-b761-d2c413ea5dd0-runtime.dpapi",
+    "sha256": "910434326073c981fc7f3f71f89068766a431baefe1385252396c2e8c96d2c17",
+    "bytes": 4790,
+    "currentUserDPAPI": true,
+    "plaintextFiles": 0
+  },
+  "owners": [
+    {
+      "ownerId": "e58096f83d0a377392f0e13afc80f7eadabb2ba2f9909d865aa1ad07d6b9e6e8",
+      "kind": "postgres",
+      "field": "HostConfig.Dns",
+      "before": null,
+      "after": [],
+      "historicalHostConfigSha256": "2b037cfdaa46e759acbb0fe9eabc6e24ca3821a4e22115eab1c806c93b989324",
+      "currentHostConfigSha256": "7dc6093904249d0334dc2dd4d6af0bc2793f95098bbc776458dc47cc35f7a6ef",
+      "historicalExactPreimageVerified": true,
+      "imageId": "sha256:75adc2a65806c96bc0e59030230bfe3f1c1b0d6d8f8181a8913e2b8b53bdc166",
+      "mountsSha256": "fd495de9578164a843c0529a2f4021323cc9a5a2a2c96bb5f944d4a1cb4ed2bd",
+      "environmentSha256": "ef5341575727f729de8e720bdd018385b5b61a218ee02b9423cec4ac57fffe1f",
+      "stopped": true,
+      "securityAndResourceFieldsByteExact": true
+    },
+    {
+      "ownerId": "3f5472cb49cf2b18fa4db3a6c13414f6f3200c35ab99d1f61c365df121672ccf",
+      "kind": "keycloak",
+      "field": "HostConfig.Dns",
+      "before": null,
+      "after": [],
+      "historicalHostConfigSha256": "71949dd2f841b78daffb23d58281ac9ad8c703dd8b3034cb257830f4069500c0",
+      "currentHostConfigSha256": "ea7ace10497877d71c4462050ffc11902abd56b86b0412bbb7b8a570e78a3405",
+      "historicalExactPreimageVerified": true,
+      "imageId": "sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+      "mountsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "environmentSha256": "9a258e23f6fbfa8c2b522d3675775df867596ced52e723865889479ff5ba0841",
+      "stopped": true,
+      "securityAndResourceFieldsByteExact": true
+    }
+  ],
+  "allowedRepresentationChangeOnly": "HostConfig.Dns: null -> []",
+  "originalDTOFileWasNotRetained": true,
+  "historicalHostConfigRecoveredOnlyByExactPreimageMatch": true,
+  "DockerCalls": 3,
+  "ownersStarted": 0,
+  "authRequests": 0,
+  "databaseWrites": 0,
+  "DNSMutations": 0,
+  "transportControlsRepeated": 0,
+  "plaintextFiles": 0
+}

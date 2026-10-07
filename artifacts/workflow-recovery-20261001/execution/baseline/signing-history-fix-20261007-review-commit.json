@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "local-signing-history-source-review",
+  "branch": "codex/signing-history-classification",
+  "commit": "0824dd23e9d703a6878682f5cabd346b51932d2f",
+  "baseCommit": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+  "worktree": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2",
+  "worktreeCleanAfterCommit": true,
+  "files": [
+    { "path": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1", "sha256": "2094c65951aa236905ccc0baf4fe1c5409f563c2cc0ffa930a1e0b738ae4f409" },
+    { "path": "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs", "sha256": "b12d8b9b95ed03f103fc92d4a7384e54a317fca96b0cafaf956ebf44228693ad" }
+  ],
+  "tests": { "command": "rtk proxy node --test --test-name-pattern 'retired signing terminal history|ordinary signing packets|selective signing retries' tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs", "exitCode": 0, "passed": 3, "failed": 0, "skipped": 0, "durationMs": 13976.5651, "gitDiffCheckExitCode": 0 },
+  "report": "signing-history-fix-20261007-focused-checks.md",
+  "nativeExecutionPerformed": false,
+  "cloudCalls": 0,
+  "builds": 0,
+  "signingJobs": 0,
+  "pushed": false,
+  "rollout": false,
+  "selected38AdmissionClaimed": false,
+  "integrationPendingWithRoot": true
+}

@@ -1,0 +1,99 @@
+{
+  "kind": "fresh-existing-candidate-readonly-canonical-native-security",
+  "rootAuthorizedReadOnly": true,
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "map": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\alerts-audit-effective38-20261007-security-disposition02.json",
+    "sha256": "9dc0a58935a3649f3631cf870fceed053fe6cfd205696979c1f2b9b947057fd7"
+  },
+  "core": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+    "sha256": "4780b30f7accb7da1389fe1ea9aa8d338998c152b29b957591cb671cd3025f91"
+  },
+  "wrapper": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-20261006.ps1",
+    "sha256": "e2f51dc3a4b89095656c2e908af5c17ee97d000867bae88ef8e7bdd5286bad6f"
+  },
+  "componentLoader": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-component-proof.cjs",
+    "sha256": "6a46079738a0f6abef45dd3b98b6d8673b30db540450d8077c377a16da92c98f"
+  },
+  "signingConfig": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/cloudbuild.sign-image.yaml",
+    "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+  },
+  "priorAdmission": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-signing-nextpair-20261007-ROOT-ADMITTED05.json",
+    "sha256": "c356c5c69ba5fd0da8c828ea201c7ca5ae3cfecfc9aed011cbcbb8326b640f7d"
+  },
+  "jobs": [
+    {
+      "key": "iam-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:4c7e85c77c1dbdbca4f28e424c5c74d8f8fbacf7ef741fe01b4af1fe777ef0d0",
+      "liveOriginBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "id": "677f3843-67eb-4253-9108-8839903332a0"
+    },
+    {
+      "key": "redis-publisher-lifecycle-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service@sha256:763078e807fd826242581b259348521e3eca78ab70b3c7955b2596695a1e35e4",
+      "liveOriginBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "id": "7db7d19f-0d54-48ed-b14b-9376b8bb847b"
+    },
+    {
+      "key": "tailscale-operator",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator@sha256:3df954d19c149a35c5baa053c0b862b54aa263b43d0a09fed23dce3b951ba453",
+      "liveOriginBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+      "id": "4711b134-4d5e-473f-afd8-7422e0d46203"
+    },
+    {
+      "key": "tenancy-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:1fef870d8739612c89b24c091fcce9f3f236653ff4a0386d04232d0606ecfad6",
+      "liveOriginBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "id": "189d0f66-bfa6-4dbc-930f-bfaf53bdcf2a"
+    },
+    {
+      "key": "topology-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service@sha256:64aea4aef0bf0d188f3a90347054008ed0cc6fbb17110e0f7dcd6b25808475e9",
+      "liveOriginBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "id": "658a659d-a095-41aa-9412-6ad800162d70"
+    }
+  ],
+  "excludedCompletedKeys": [
+    "alerts-service",
+    "analytics-service",
+    "api-gateway",
+    "clamav",
+    "cloud-processor",
+    "cloud-sdk",
+    "cloud-sql-proxy",
+    "coturn",
+    "device-identity-service",
+    "forensics-service",
+    "haproxy",
+    "integration-dispatcher",
+    "live-transcoder",
+    "mediamtx",
+    "mongodb",
+    "mqtt-bridge",
+    "policy-audit-service",
+    "redis-publisher-gateway",
+    "runtime-config-controller",
+    "vernemq",
+    "watchlist-service",
+    "web"
+  ],
+  "excludedCriticalKeys": [
+    "legal-service",
+    "recordings-service",
+    "redis-publisher-bridge"
+  ],
+  "cloudSubmissions": 0,
+  "remoteWrites": 0,
+  "releaseAdmitted": false,
+  "priorReadRequest": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-live38-readback-20261007-request.json",
+    "sha256": "0faa36d60377724f5cffac794afc9b9f315a917589c349ec81b0af50494274e2"
+  },
+  "noBuildListAllowed": true
+}

@@ -1,0 +1,11 @@
+Decision: permit narrowly typed historical retirement; current executor is legitimately blocked until patched and checked. Review inspected integration executor functions at lines 2211–2326, coverage selection at 2385–2393, and retired-history test at 3088. No execution or rollout performed.
+
+Minimum patch:
+1. Preserve every existing custody, source, substitution, config and native-step-input check. Replace digest-inequality alone with exact reviewed record supersession: same digest may have a distinct authenticated origin/source record. Continue refusing retirement of the identical effective record. Do not invent replacement records merely to pass this condition.
+2. Extend historical readback to authenticated native FAILURE, EXPIRED and SUCCESS, returning distinct RETIRED_FAILURE, RETIRED_EXPIRED and RETIRED_SUCCESS plus nativeStatus, describe path/hash, proof=null, proofEligible=false and retryEligible=false. Never return ordinary SUCCESS for historical-only jobs: coverage currently selects that status.
+3. EXPIRED requires native queue-expiration evidence and no step execution: no executed step statuses, timing, exit codes or outputs. Equal start/finish timestamps alone are insufficient. Preserve immutable inputs and same-run custody. Database/policy expiry is unrelated and cannot qualify.
+4. Superseded Alerts SUCCESS remains true historical SUCCESS; require complete successful native steps and exact historical inputs. Its old artifacts need not satisfy today's selected-image policy because it supplies zero selected coverage. Never relabel it FAILURE.
+
+Required checks: retained FAILURE unchanged; proven queue EXPIRED and superseded SUCCESS accepted only as history; pending/unknown states, ambiguous execution, changed pins/steps/source, duplicate IDs and identical-effective retirement refused. Check same-digest/different-origin supersession explicitly. History alone must leave coverage incomplete; 38 independently admitted current proofs must still be required. Existing retry and submission-budget gates remain unchanged; no duplicate jobs.
+
+If any historical binding or nonexecution evidence is missing, preserve the blocker. Inventory PASS is not executor admission or deployment proof.

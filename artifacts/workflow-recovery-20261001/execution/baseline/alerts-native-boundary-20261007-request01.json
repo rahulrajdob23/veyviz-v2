@@ -1,0 +1,128 @@
+{
+  "kind": "alerts-native-real-boundary-prepared-request",
+  "rootReviewed": false,
+  "minimumHostMiB": 1536,
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:d022a6129982da03d00fd0aaee8cf75c274c21a05e4d09bc836162412a611888",
+  "mongoUri": "mongodb://127.0.0.1:51469/?replicaSet=workflowRecoveryLocal",
+  "protectedOriginalDatabases": [
+    "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+    "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+    "workflow_w06_26ad8a1446c443b1aafeb17999870e63"
+  ],
+  "outputPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\alerts-native-boundary-20261007-actual01.json",
+  "extractedRoot": "C:/secure/acceptance-alerts-d022-compiled-20261007-extract01",
+  "extraction": {
+    "path": "C:\\secure\\acceptance-alerts-d022-compiled-20261007-extract01\\extraction-receipt.json",
+    "sha256": "7ec62e16107ee1ab3c120663651cdb8d2a9fc56ea1e8db800014d31c98c24b99"
+  },
+  "inventory": {
+    "path": "C:\\secure\\acceptance-alerts-d022-compiled-20261007-extract01\\compiled-image-inventory.json",
+    "sha256": "bcb0039b719083c6972705dfa7cc8d5d4bf94191f3a16211a7f563d19659eb31"
+  },
+  "binding": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\alerts-indeterminate-candidate-20261007-request.json",
+    "sha256": "a0caac096afeb62e54f2f5815e231ff4e7e01dbca4e196cb27bad26e69cf1010"
+  },
+  "qualification": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\alerts-indeterminate-candidate-20261007-qualification.json",
+    "sha256": "798a6cccae5b9b31615be9483fb30f8d0bb37424fa6c97d6cfd92d00b67fe5bb"
+  },
+  "dependencyPackages": [
+    {
+      "name": "@google-cloud/storage",
+      "version": "7.19.0",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@google-cloud\\storage\\package.json",
+      "sha256": "00e8483c2c98209a2f054ee3f67fb9d4666921e6175e47f675baee32f19a9a00"
+    },
+    {
+      "name": "@nestjs/common",
+      "version": "10.4.20",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\common\\package.json",
+      "sha256": "0b9a617deaf8f3e309c1ed98ce0e1d312f5323e6062798fc73c965d0e63e98c6"
+    },
+    {
+      "name": "@nestjs/config",
+      "version": "3.3.0",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\config\\package.json",
+      "sha256": "7da5b451fbc7117c47bba2e7f81c7dca69d8abafa6f301bc98307dc8b1b1b820"
+    },
+    {
+      "name": "@nestjs/core",
+      "version": "10.4.20",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\package.json",
+      "sha256": "2233cd6e4c02e812eaa8c23416ad6c25e8cc8b8463a501db30f726ba4ede3e1f"
+    },
+    {
+      "name": "@nestjs/microservices",
+      "version": "10.4.20",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\microservices\\package.json",
+      "sha256": "2d23f95fde505e6698778b22448b013b02934c0e03965c716cef0bfd6529fb57"
+    },
+    {
+      "name": "@nestjs/mongoose",
+      "version": "10.1.0",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\mongoose\\package.json",
+      "sha256": "4d62a2303b3a4a9171147c7c729faff2c46ec885e427832a4efda0524ec50ec7"
+    },
+    {
+      "name": "ioredis",
+      "version": "5.8.2",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\ioredis\\package.json",
+      "sha256": "cbe14b14a734258a139b53695e5c5e85ac5c6d3cd69543a40e99d59349f57004"
+    },
+    {
+      "name": "mongoose",
+      "version": "8.19.1",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\mongoose\\package.json",
+      "sha256": "e4041f72b233cf25cde6ef43bffd11778d554b66f2c5983b0f4a12ef347fb51c"
+    },
+    {
+      "name": "nodemailer",
+      "version": "8.0.3",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\nodemailer\\package.json",
+      "sha256": "343335a786468607a8e86bcf7e17ee83db5f3f9b9a0871911ca36540ebebbea1"
+    },
+    {
+      "name": "reflect-metadata",
+      "version": "0.2.2",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\reflect-metadata\\package.json",
+      "sha256": "e0f6d5cf809e02e338f501d3030e917fa57e3a10044387de890cbf142b4f4083"
+    },
+    {
+      "name": "rxjs",
+      "version": "7.8.2",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\rxjs\\package.json",
+      "sha256": "2399f5d968d1d693ecd206e7972fd26cb7e3daa45931ecc12202b3a924be38b7"
+    },
+    {
+      "name": "twilio",
+      "version": "5.13.0",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\twilio\\package.json",
+      "sha256": "8d163d58f909bc482c53618d09a692138070e668713ec851a01880cdb79ae979"
+    },
+    {
+      "name": "zod",
+      "version": "3.25.76",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\zod\\package.json",
+      "sha256": "70eedbe34fd52385a4ae2f3e5759b19682189f0118ea73a6e7c32c677f61668e"
+    }
+  ],
+  "pins": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\alerts-native-boundary-20261007-runner01.cjs",
+      "sha256": "3102cb96a8f0cc9e8bc93049981e4acb36d14e840d1cc11ba876ee0405123674"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\alerts\\src\\services\\delivery-outbox.mongo.spec.ts",
+      "sha256": "e7bcffad7fc1f01e50ec4755b165e73b7ab36d32a3854baacf107695b574e202"
+    }
+  ],
+  "authorization": {
+    "authority": "root must review and produce a new ROOT request before execution",
+    "scope": "six synthetic real Mongo + loopback HTTP/SMTP component cases only; random owned DBs dropped; all original stores read only",
+    "externalSends": 0,
+    "deployments": 0,
+    "dbStartup": false,
+    "wholeImageRuntimeClaim": false
+  }
+}

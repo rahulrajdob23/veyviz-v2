@@ -1,0 +1,35 @@
+{
+  "key": "iam-service",
+  "requestedImageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:4c7e85c77c1dbdbca4f28e424c5c74d8f8fbacf7ef741fe01b4af1fe777ef0d0",
+  "liveOriginBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+  "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\iam-service\\authenticated-signing-build.json",
+  "originPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\iam-service\\authenticated-origin-build.json",
+  "projectPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\authenticated-project.json",
+  "objects": [
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/iam-service/image-sbom.cdx.json",
+      "generation": "1791303615560348",
+      "md5": "Ytub4tk2dj9I0e/VonPcSg==",
+      "sha256": "e73517c896b9058bb3833e4e513ce5feb0bdd613096ef4674400c6585612117c",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\iam-service\\image-sbom.cdx.json.metadata.json",
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\iam-service\\image-sbom.cdx.json"
+    },
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/iam-service/image-provenance.json",
+      "generation": "1791303632700023",
+      "md5": "FyDzzvcDtwL6L0QQ1Lqrnw==",
+      "sha256": "17f754f38b4031e5cd221ce77ca0b61f74a7bada9dbcfce89c1a7478d7c14e11",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\iam-service\\image-provenance.json.metadata.json",
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\iam-service\\image-provenance.json"
+    },
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/iam-service/image-vulnerabilities.json",
+      "generation": "1791303641110706",
+      "md5": "Loux1NZxN+LTso47AENssw==",
+      "sha256": "378344774730049abe98947c29290b2d560295fab2c766087cf3c39878d7d4eb",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\iam-service\\image-vulnerabilities.json.metadata.json",
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\iam-service\\image-vulnerabilities.json"
+    }
+  ],
+  "requestPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/fresh-candidate-native-signin38-20261007-request.json"
+}

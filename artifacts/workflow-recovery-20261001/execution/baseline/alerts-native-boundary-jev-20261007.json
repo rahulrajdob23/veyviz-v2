@@ -1,0 +1,12 @@
+{
+  "generatedAtUtc": "2026-10-07T03:37:31.449Z",
+  "scope": "Advisory only; no test/security/family waiver.",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"model\":\"typesafe/jev-1.13-20260917\",\"answers\":{\"next\":{\"type\":\"choice\",\"choice\":\"existing_real_boundary\",\"probabilities\":{\"existing_real_boundary\":1,\"whole_rebuild\":0,\"insufficient\":0,\"repeat_pure\":0},\"confidence\":1}},\"usage\":{\"input_tokens\":695,\"output_tokens\":57,\"cost\":0.00002919},\"id\":\"gen-dec-1791344247-fAwWd5AmOuZwAIkPp0Z0\",\"provider\":\"TypeSafe\"}"
+      }
+    ]
+  }
+}

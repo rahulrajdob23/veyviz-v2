@@ -1,0 +1,594 @@
+{
+  "kind": "readonly-native-signin-already-integrated-source-qualification",
+  "refs": {
+    "published": "3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+    "release": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+    "D16": "d16ff265daa5317733ec487808b2bea3f306296e"
+  },
+  "commits": {
+    "reviewedSix": "9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9",
+    "manifestPropagationTwo": "67885b8f3d33d7762a4c85ec07b0dfe820c724f9",
+    "optionalBuildSetGuard": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae"
+  },
+  "trackedIntegrationClean": true,
+  "ancestry": [
+    {
+      "commit": "9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9",
+      "target": "published",
+      "ref": "3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "ancestor": true,
+      "nativeGitExitCode": 0
+    },
+    {
+      "commit": "9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9",
+      "target": "release",
+      "ref": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+      "ancestor": true,
+      "nativeGitExitCode": 0
+    },
+    {
+      "commit": "9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9",
+      "target": "D16",
+      "ref": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "ancestor": true,
+      "nativeGitExitCode": 0
+    },
+    {
+      "commit": "67885b8f3d33d7762a4c85ec07b0dfe820c724f9",
+      "target": "published",
+      "ref": "3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "ancestor": true,
+      "nativeGitExitCode": 0
+    },
+    {
+      "commit": "67885b8f3d33d7762a4c85ec07b0dfe820c724f9",
+      "target": "release",
+      "ref": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+      "ancestor": true,
+      "nativeGitExitCode": 0
+    },
+    {
+      "commit": "67885b8f3d33d7762a4c85ec07b0dfe820c724f9",
+      "target": "D16",
+      "ref": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "ancestor": true,
+      "nativeGitExitCode": 0
+    },
+    {
+      "commit": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae",
+      "target": "published",
+      "ref": "3193425e415ba03ce0e83fc8248ac70d9fac0e03",
+      "ancestor": true,
+      "nativeGitExitCode": 0
+    },
+    {
+      "commit": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae",
+      "target": "release",
+      "ref": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+      "ancestor": true,
+      "nativeGitExitCode": 0
+    },
+    {
+      "commit": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae",
+      "target": "D16",
+      "ref": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "ancestor": true,
+      "nativeGitExitCode": 0
+    }
+  ],
+  "files": [
+    {
+      "file": "services/tenancy/src/iam-identity-provisioner.ts",
+      "published": {
+        "gitBlob": "4969e2396514832209272945e2b6bc4cd9dc0f2f",
+        "sha256": "0fdfca89b680bf181013873d4ff89a95a85b9a12fc591cebb5e2b4ca5ad03f50",
+        "bytes": 49445,
+        "checks": [
+          {
+            "predicate": "nativeCredentialLoginEnabled: process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED === 'true'",
+            "present": true
+          }
+        ]
+      },
+      "release": {
+        "gitBlob": "019a23875ffda147d4b6b3d7eebcb837761aba23",
+        "sha256": "ca877ffde9349075238d8007dbceaa6b4c81f100bf4b4db480fbe6f98710da92",
+        "bytes": 50431,
+        "checks": [
+          {
+            "predicate": "nativeCredentialLoginEnabled: process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED === 'true'",
+            "present": true
+          }
+        ]
+      },
+      "D16": {
+        "gitBlob": "019a23875ffda147d4b6b3d7eebcb837761aba23",
+        "sha256": "ca877ffde9349075238d8007dbceaa6b4c81f100bf4b4db480fbe6f98710da92",
+        "bytes": 50431,
+        "checks": [
+          {
+            "predicate": "nativeCredentialLoginEnabled: process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED === 'true'",
+            "present": true
+          }
+        ]
+      },
+      "releaseByteEqualPublished": false,
+      "D16ByteEqualPublished": false,
+      "releaseByteEqualD16": true,
+      "nativeFixPresentInAll": true
+    },
+    {
+      "file": "services/tenancy/src/iam-identity-provisioner.spec.ts",
+      "published": {
+        "gitBlob": "0c50990313c0962b63ab499671700d09704c85b0",
+        "sha256": "769f1cfd9505d5fa66851c39408453031ecda9fe7c54fd45077d5db0fc0f2f90",
+        "bytes": 55172,
+        "checks": [
+          {
+            "predicate": "MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          },
+          {
+            "predicate": "nativeCredentialLoginEnabled",
+            "present": true
+          }
+        ]
+      },
+      "release": {
+        "gitBlob": "68504281c75b5dd27747b68b82eacbc49579a030",
+        "sha256": "8085adb04af29c2d1f8423d8573cb1bf14b81a6ade5d9f2799b223b5ed967f1a",
+        "bytes": 56391,
+        "checks": [
+          {
+            "predicate": "MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          },
+          {
+            "predicate": "nativeCredentialLoginEnabled",
+            "present": true
+          }
+        ]
+      },
+      "D16": {
+        "gitBlob": "68504281c75b5dd27747b68b82eacbc49579a030",
+        "sha256": "8085adb04af29c2d1f8423d8573cb1bf14b81a6ade5d9f2799b223b5ed967f1a",
+        "bytes": 56391,
+        "checks": [
+          {
+            "predicate": "MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          },
+          {
+            "predicate": "nativeCredentialLoginEnabled",
+            "present": true
+          }
+        ]
+      },
+      "releaseByteEqualPublished": false,
+      "D16ByteEqualPublished": false,
+      "releaseByteEqualD16": true,
+      "nativeFixPresentInAll": true
+    },
+    {
+      "file": "services/iam/src/tenant-client-reconcile.main.ts",
+      "published": {
+        "gitBlob": "f00a98fee4927dfa40cb7d025c47d937bd7d5979",
+        "sha256": "207380ea176fc2835fb8c147323fa36a4ba57d80f359d8ade5d6100493a7bab0",
+        "bytes": 2378,
+        "checks": [
+          {
+            "predicate": "env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED === 'true' || nativeEnabled.has(tenantId)",
+            "present": true
+          },
+          {
+            "predicate": "value === 'master' || value === env.PLATFORM_OPERATOR_REALM?.trim()",
+            "present": true
+          }
+        ]
+      },
+      "release": {
+        "gitBlob": "fe0cb75e7910ac29000013d14bab4048489233db",
+        "sha256": "d4060ae16e362787bb321564918ca1b9cf99942adfd1984c572e534d414c8787",
+        "bytes": 2425,
+        "checks": [
+          {
+            "predicate": "env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED === 'true' || nativeEnabled.has(tenantId)",
+            "present": true
+          },
+          {
+            "predicate": "value === 'master' || value === env.PLATFORM_OPERATOR_REALM?.trim()",
+            "present": true
+          }
+        ]
+      },
+      "D16": {
+        "gitBlob": "fe0cb75e7910ac29000013d14bab4048489233db",
+        "sha256": "d4060ae16e362787bb321564918ca1b9cf99942adfd1984c572e534d414c8787",
+        "bytes": 2425,
+        "checks": [
+          {
+            "predicate": "env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED === 'true' || nativeEnabled.has(tenantId)",
+            "present": true
+          },
+          {
+            "predicate": "value === 'master' || value === env.PLATFORM_OPERATOR_REALM?.trim()",
+            "present": true
+          }
+        ]
+      },
+      "releaseByteEqualPublished": false,
+      "D16ByteEqualPublished": false,
+      "releaseByteEqualD16": true,
+      "nativeFixPresentInAll": true
+    },
+    {
+      "file": "services/iam/src/tenant-client-reconcile.main.spec.ts",
+      "published": {
+        "gitBlob": "33000f092049765d6a1946397c9165803bf34a25",
+        "sha256": "56e5abd4130e41edaed164cbc39b522f16ecd28b755fdfc25173a80d04ab5135",
+        "bytes": 2410,
+        "checks": [
+          {
+            "predicate": "MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          },
+          {
+            "predicate": "PLATFORM_OPERATOR_REALM",
+            "present": true
+          }
+        ]
+      },
+      "release": {
+        "gitBlob": "6fe5e7b5df67e2a643d2f254668d7867b67f1b69",
+        "sha256": "d2c593ff1f953553baa7f415ec8f98d3dfbebfc721804a83417105fcb6b322cc",
+        "bytes": 2439,
+        "checks": [
+          {
+            "predicate": "MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          },
+          {
+            "predicate": "PLATFORM_OPERATOR_REALM",
+            "present": true
+          }
+        ]
+      },
+      "D16": {
+        "gitBlob": "6fe5e7b5df67e2a643d2f254668d7867b67f1b69",
+        "sha256": "d2c593ff1f953553baa7f415ec8f98d3dfbebfc721804a83417105fcb6b322cc",
+        "bytes": 2439,
+        "checks": [
+          {
+            "predicate": "MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          },
+          {
+            "predicate": "PLATFORM_OPERATOR_REALM",
+            "present": true
+          }
+        ]
+      },
+      "releaseByteEqualPublished": false,
+      "D16ByteEqualPublished": false,
+      "releaseByteEqualD16": true,
+      "nativeFixPresentInAll": true
+    },
+    {
+      "file": "deploy/helm/veyviz-hub/templates/tenant-client-reconcile-job.yaml",
+      "published": {
+        "gitBlob": "457fb7575a34993bce31e204f8273c38053f5167",
+        "sha256": "3418e7d106b35492a275048eed30609138fc293c077415175c7fdd74b7a61256",
+        "bytes": 3767,
+        "checks": [
+          {
+            "predicate": "MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          },
+          {
+            "predicate": "PLATFORM_OPERATOR_REALM",
+            "present": true
+          },
+          {
+            "predicate": "MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS",
+            "present": true
+          }
+        ]
+      },
+      "release": {
+        "gitBlob": "9110b672caf34dcebe81fe80f6a90175ec2b223e",
+        "sha256": "e87ad152c4a39a1b552e9890b7d1f1cbc10aa167dab3e87b2f07cfbedabfa90e",
+        "bytes": 3852,
+        "checks": [
+          {
+            "predicate": "MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          },
+          {
+            "predicate": "PLATFORM_OPERATOR_REALM",
+            "present": true
+          },
+          {
+            "predicate": "MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS",
+            "present": true
+          }
+        ]
+      },
+      "D16": {
+        "gitBlob": "9110b672caf34dcebe81fe80f6a90175ec2b223e",
+        "sha256": "e87ad152c4a39a1b552e9890b7d1f1cbc10aa167dab3e87b2f07cfbedabfa90e",
+        "bytes": 3852,
+        "checks": [
+          {
+            "predicate": "MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          },
+          {
+            "predicate": "PLATFORM_OPERATOR_REALM",
+            "present": true
+          },
+          {
+            "predicate": "MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS",
+            "present": true
+          }
+        ]
+      },
+      "releaseByteEqualPublished": false,
+      "D16ByteEqualPublished": false,
+      "releaseByteEqualD16": true,
+      "nativeFixPresentInAll": true
+    },
+    {
+      "file": "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml",
+      "published": {
+        "gitBlob": "4f65f7bf64c48df104adf6c04484522bcb1f0898",
+        "sha256": "d6ba5631f17c6229ccb01a6064245037998b966da5eac116db331a84c03eb534",
+        "bytes": 519863,
+        "checks": [
+          {
+            "predicate": "- name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          },
+          {
+            "predicate": "(.Values.mobileApi.nativeCredentialLoginEnabled | default false)",
+            "present": true
+          }
+        ]
+      },
+      "release": {
+        "gitBlob": "9a9b3d41b350318a3fe60cb833fcdd8e32337233",
+        "sha256": "1c0f077a93e8d0705725ecb224e024d851c7697257e60d8bdd984207f04a01ea",
+        "bytes": 521758,
+        "checks": [
+          {
+            "predicate": "- name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          },
+          {
+            "predicate": "(.Values.mobileApi.nativeCredentialLoginEnabled | default false)",
+            "present": true
+          }
+        ]
+      },
+      "D16": {
+        "gitBlob": "9a9b3d41b350318a3fe60cb833fcdd8e32337233",
+        "sha256": "1c0f077a93e8d0705725ecb224e024d851c7697257e60d8bdd984207f04a01ea",
+        "bytes": 521758,
+        "checks": [
+          {
+            "predicate": "- name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          },
+          {
+            "predicate": "(.Values.mobileApi.nativeCredentialLoginEnabled | default false)",
+            "present": true
+          }
+        ]
+      },
+      "releaseByteEqualPublished": false,
+      "D16ByteEqualPublished": false,
+      "releaseByteEqualD16": true,
+      "nativeFixPresentInAll": true
+    },
+    {
+      "file": "deploy/helm/veyviz-hub/templates/runtime-bundle.yaml",
+      "published": {
+        "gitBlob": "8b4f25e032116efa478dfab610165444acf97609",
+        "sha256": "6a1d9c456bd292151bc564ca8b05dd53468123c72600e62252c992d8c4ce0c01",
+        "bytes": 512950,
+        "checks": [
+          {
+            "predicate": "- name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          },
+          {
+            "predicate": "(.Values.mobileApi.nativeCredentialLoginEnabled | default false)",
+            "present": true
+          }
+        ]
+      },
+      "release": {
+        "gitBlob": "bc6eda94e7ba2e3d1b76db280a3dc0e38134d870",
+        "sha256": "5baf4a581973527f475ebe4a3c428c47197b1e082611a4640e127ac00a46fcc0",
+        "bytes": 514845,
+        "checks": [
+          {
+            "predicate": "- name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          },
+          {
+            "predicate": "(.Values.mobileApi.nativeCredentialLoginEnabled | default false)",
+            "present": true
+          }
+        ]
+      },
+      "D16": {
+        "gitBlob": "bc6eda94e7ba2e3d1b76db280a3dc0e38134d870",
+        "sha256": "5baf4a581973527f475ebe4a3c428c47197b1e082611a4640e127ac00a46fcc0",
+        "bytes": 514845,
+        "checks": [
+          {
+            "predicate": "- name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          },
+          {
+            "predicate": "(.Values.mobileApi.nativeCredentialLoginEnabled | default false)",
+            "present": true
+          }
+        ]
+      },
+      "releaseByteEqualPublished": false,
+      "D16ByteEqualPublished": false,
+      "releaseByteEqualD16": true,
+      "nativeFixPresentInAll": true
+    },
+    {
+      "file": "deploy/k8s/base/platform-core/tenancy/deployment.yaml",
+      "published": {
+        "gitBlob": "ed96707e6f25e22cd7acd3346e3deb38faf0ffcb",
+        "sha256": "bb0efae7347e9fb0749c4301695391dc3cbde03417d742fc912ad4cadb85401d",
+        "bytes": 5801,
+        "checks": [
+          {
+            "predicate": "- name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          }
+        ]
+      },
+      "release": {
+        "gitBlob": "ed96707e6f25e22cd7acd3346e3deb38faf0ffcb",
+        "sha256": "bb0efae7347e9fb0749c4301695391dc3cbde03417d742fc912ad4cadb85401d",
+        "bytes": 5801,
+        "checks": [
+          {
+            "predicate": "- name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          }
+        ]
+      },
+      "D16": {
+        "gitBlob": "ed96707e6f25e22cd7acd3346e3deb38faf0ffcb",
+        "sha256": "bb0efae7347e9fb0749c4301695391dc3cbde03417d742fc912ad4cadb85401d",
+        "bytes": 5801,
+        "checks": [
+          {
+            "predicate": "- name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+            "present": true
+          }
+        ]
+      },
+      "releaseByteEqualPublished": true,
+      "D16ByteEqualPublished": true,
+      "releaseByteEqualD16": true,
+      "nativeFixPresentInAll": true
+    }
+  ],
+  "eightFileDiffNumstatPublishedToRelease": "27\t6\tdeploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml\n27\t6\tdeploy/helm/veyviz-hub/templates/runtime-bundle.yaml\n85\t85\tdeploy/helm/veyviz-hub/templates/tenant-client-reconcile-job.yaml\n29\t29\tservices/iam/src/tenant-client-reconcile.main.spec.ts\n47\t47\tservices/iam/src/tenant-client-reconcile.main.ts\n1219\t1219\tservices/tenancy/src/iam-identity-provisioner.spec.ts\n986\t986\tservices/tenancy/src/iam-identity-provisioner.ts",
+  "allNativeFixPredicatesPresent": true,
+  "wholePublishedFilesByteEqualRelease": false,
+  "releaseD16FileEquality": true,
+  "missingNativeSigninChanges": [],
+  "affectedImagesIfAbsent": [
+    "iam-service",
+    "tenancy-service"
+  ],
+  "newImagesRequiredForTheseEightChanges": [],
+  "mergeRequired": false,
+  "smallestMergeCommand": "None. Both reviewed native-signin commits and optional guard are ancestors of release74 and D16. Do not merge the older published branch or replace evolved release files.",
+  "reusedProofs": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\native-device\\native-policy-review-worktree.json",
+      "sha256": "47e801b6cc0cccda9aa708ccfaf2adc02fa6591f3af1dd5c70a85e1135543062",
+      "status": null,
+      "keycloakVersion": null,
+      "checks": null,
+      "limits": null,
+      "proofClass": "historical source/publication custody"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\native-device\\customer-native-manifest-publication.json",
+      "sha256": "c30a4122e10b9a78bf1b86b4f5081d272526d194681677f12a1d0beb6f6ad3fb",
+      "status": "approved_source_publication",
+      "keycloakVersion": null,
+      "checks": null,
+      "limits": null,
+      "proofClass": "historical source/publication custody"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\native-device\\customer-native-source-followup-readiness.json",
+      "sha256": "9541192fbf3ecdf0f8a0f19541ac0a876696c130d402750ef4fc2d42a7ac2e0c",
+      "status": "source_followup_ready",
+      "keycloakVersion": null,
+      "checks": null,
+      "limits": null,
+      "proofClass": "historical source/publication custody"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\native-device\\customer-native-policy-render-check.json",
+      "sha256": "93c55845828daeb8ba9556c6f6473bbfd40668a88bbe5be82e07c336c532aff4",
+      "status": "pass",
+      "keycloakVersion": null,
+      "checks": 4,
+      "limits": null,
+      "proofClass": "historical render/source component, not deployment"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\native-device\\customer-native-canonical-render-check.json",
+      "sha256": "34432764115e9eea32598da7c7c4b729d945367db3ea77bf575b143d2c0dc48d",
+      "status": "pass",
+      "keycloakVersion": null,
+      "checks": 5,
+      "limits": null,
+      "proofClass": "historical render/source component, not deployment"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\customer-native-policy-keycloak-2026-10-06T08-01-41.327Z-e9f1312e-9ead-4cd3-a597-8464ea8f81a8.json",
+      "sha256": "7ba9b5965ac7161b458dded8342ef398846d9d4e2afdaeb0d738c745823eeb8e",
+      "status": "pass",
+      "keycloakVersion": null,
+      "checks": 5,
+      "limits": [
+        "Real repository Tenancy customer adapter, IAM command methods and Keycloak admin/client convergence against the isolated immutable Cloud Build Keycloak26.7.5 candidate; digest and source are bound by its parent runtime packet.",
+        "Generated local credential/user inputs only; no invitation/email, existing tenant mutation, complete Web tenant saga, Gateway native session, Android workflow, or staging acceptance claim."
+      ],
+      "proofClass": "actual local native component, not staging/native installed workflow"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\customer-native-policy-keycloak-cold-2026-10-06T08-01-58.318Z-e9f1312e-9ead-4cd3-a597-8464ea8f81a8.json",
+      "sha256": "73f91f3a80dd31df7e86c3f395f0a0f544ef0dc3735967f78f13dce994b8115d",
+      "status": "pass",
+      "keycloakVersion": null,
+      "checks": 2,
+      "limits": null,
+      "proofClass": "actual local native component, not staging/native installed workflow"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\customer-native-policy-keycloak-2026-10-06T20-11-43.584Z-9c798acf-145b-4528-b9c4-e2c39284d0f8.json",
+      "sha256": "847ec9ff4dbcfbb75574aab9bdfa896a2483c5543cbfbddde2b33e74ba689a8a",
+      "status": "pass",
+      "keycloakVersion": null,
+      "checks": 5,
+      "limits": [
+        "Real repository Tenancy customer adapter, IAM command methods and Keycloak admin/client convergence against the isolated immutable Cloud Build Keycloak26.7.5 candidate; digest and source are bound by its parent runtime packet.",
+        "Generated local credential/user inputs only; no invitation/email, existing tenant mutation, complete Web tenant saga, Gateway native session, Android workflow, or staging acceptance claim."
+      ],
+      "proofClass": "actual local native component, not staging/native installed workflow"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\customer-native-policy-keycloak-cold-2026-10-06T20-11-51.659Z-9c798acf-145b-4528-b9c4-e2c39284d0f8.json",
+      "sha256": "3ad9eb2c6754d0ce135fa1f1a4b3df9102292ed1713677c371a85a5014694815",
+      "status": "pass",
+      "keycloakVersion": null,
+      "checks": 2,
+      "limits": null,
+      "proofClass": "actual local native component, not staging/native installed workflow"
+    }
+  ],
+  "remaining": "Existing source integration does not establish deployed IAM/Tenancy digests, deployed native policy propagation, tenant client convergence or installed human sign-in. Read-only staging/native candidate binding is the next distinction; invalid_client remains open.",
+  "cloudCalls": 0,
+  "paidJobs": 0,
+  "newTests": 0,
+  "deviceAttempts": 0,
+  "configMutations": 0,
+  "sourceEdits": 0,
+  "indexEdits": 0
+}

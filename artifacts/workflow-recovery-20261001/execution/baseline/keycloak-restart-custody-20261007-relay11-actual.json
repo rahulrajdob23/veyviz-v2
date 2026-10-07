@@ -1,0 +1,793 @@
+{
+  "kind": "keycloak-persisted-qualified-relay11-retained-runtime",
+  "runId": "51d4c55c-cf36-42c7-9ff8-027048b8da25",
+  "completed": true,
+  "stage": "complete_all_owners_stopped",
+  "images": {
+    "baseline": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+    "candidate": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+    "postgres": "docker.io/library/postgres@sha256:75adc2a65806c96bc0e59030230bfe3f1c1b0d6d8f8181a8913e2b8b53bdc166"
+  },
+  "limits": {
+    "outerHostGateMiB": 1856,
+    "postgresMiB": 192,
+    "keycloakMiB": 768,
+    "combinedDockerMiB": 960,
+    "javaHeapMiB": 384,
+    "checkerHeapMiB": 128,
+    "startupHostGateMiB": 1728,
+    "runtimeHostFloorMiB": 512,
+    "runtimeVmGateMiB": 1536
+  },
+  "owners": [
+    {
+      "kind": "postgres",
+      "image": "docker.io/library/postgres@sha256:75adc2a65806c96bc0e59030230bfe3f1c1b0d6d8f8181a8913e2b8b53bdc166",
+      "name": "workflow-keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-postgres",
+      "id": "e58096f83d0a377392f0e13afc80f7eadabb2ba2f9909d865aa1ad07d6b9e6e8",
+      "createAttempted": true,
+      "stopped": true
+    },
+    {
+      "kind": "keycloak",
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+      "name": "workflow-keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-baseline",
+      "id": "3f5472cb49cf2b18fa4db3a6c13414f6f3200c35ab99d1f61c365df121672ccf",
+      "createAttempted": true,
+      "stopped": true
+    },
+    {
+      "kind": "keycloak",
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+      "name": "workflow-keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-relay11-candidate",
+      "id": "2be6b00af5c307cef434d316d942abd0ad052d55e84b3f507d13320f5d7af3f6",
+      "createAttempted": true,
+      "stopped": true
+    },
+    {
+      "kind": "keycloak",
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+      "name": "workflow-keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-relay11-rollback",
+      "id": "42be63247af2a0fe141e8a0c2779653855f6d7b5c7ebb8f07189ebfc4961f73b",
+      "createAttempted": true,
+      "stopped": true
+    }
+  ],
+  "phases": [
+    {
+      "phase": "baseline",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-restart-custody-20261007-relay11-baseline-actual.json",
+      "sha256": "c89ef334b5f83f7f035cd1c12ae5269e2be01fdda44477f1806b2b7f1b303ebc",
+      "checks": 5
+    },
+    {
+      "phase": "candidate",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-restart-custody-20261007-relay11-candidate-actual.json",
+      "sha256": "a9eb1cc9f3a25919ef3016b09ebaa3cb49022b128bfdd7a158aaaed2161474a8",
+      "checks": 4
+    },
+    {
+      "phase": "cold",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-restart-custody-20261007-relay11-cold-actual.json",
+      "sha256": "28033746dd7b5873726bcb154142ef6c54f0d1f53fb2a327ddf0ab4807304b21",
+      "checks": 2
+    },
+    {
+      "phase": "rollback",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-restart-custody-20261007-relay11-rollback-actual.json",
+      "sha256": "bfa511f66af0ca6bd47d1c191d7b2001bf48ca13334ec8916af0f062070882f8",
+      "checks": 2
+    }
+  ],
+  "cleanup": [
+    {
+      "id": "3f5472cb49cf2b18fa4db3a6c13414f6f3200c35ab99d1f61c365df121672ccf",
+      "kind": "keycloak",
+      "stopped": true,
+      "removed": false
+    },
+    {
+      "id": "2be6b00af5c307cef434d316d942abd0ad052d55e84b3f507d13320f5d7af3f6",
+      "kind": "keycloak",
+      "stopped": true,
+      "removed": false
+    },
+    {
+      "id": "2be6b00af5c307cef434d316d942abd0ad052d55e84b3f507d13320f5d7af3f6",
+      "kind": "keycloak",
+      "stopped": true,
+      "removed": false
+    },
+    {
+      "id": "42be63247af2a0fe141e8a0c2779653855f6d7b5c7ebb8f07189ebfc4961f73b",
+      "kind": "keycloak",
+      "stopped": true,
+      "removed": false
+    },
+    {
+      "id": "42be63247af2a0fe141e8a0c2779653855f6d7b5c7ebb8f07189ebfc4961f73b",
+      "kind": "keycloak",
+      "stopped": true,
+      "removed": false
+    },
+    {
+      "id": "2be6b00af5c307cef434d316d942abd0ad052d55e84b3f507d13320f5d7af3f6",
+      "kind": "keycloak",
+      "stopped": true,
+      "removed": false
+    },
+    {
+      "id": "3f5472cb49cf2b18fa4db3a6c13414f6f3200c35ab99d1f61c365df121672ccf",
+      "kind": "keycloak",
+      "stopped": true,
+      "removed": false
+    },
+    {
+      "id": "e58096f83d0a377392f0e13afc80f7eadabb2ba2f9909d865aa1ad07d6b9e6e8",
+      "kind": "postgres",
+      "stopped": true,
+      "removed": false
+    }
+  ],
+  "writesToProtectedOriginalStores": 0,
+  "ownedPersistedDatabaseWritesPlanned": true,
+  "phaseReadinessOnly": true,
+  "cloudMutations": 0,
+  "stagingAcceptance": false,
+  "packet": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-restart-custody-20261007-relay11-packet.json",
+    "sha256": "45d78e94065a066cafb3ac24df0de06edad9a498963c5bb4053adb94b46e1119"
+  },
+  "qualifiedRelay": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay09-native-control-actual-20261007.json",
+    "sha256": "ad7df6917f9571b772dcfbb71b07e6fb651bce91bed45697e17dcffa7d1bd4db"
+  },
+  "retainedRuntime": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-runtime.json",
+    "sha256": "4079d9fd3d46353bd82395848b4e768392277e4ad4b49e09c69c6d5251b8a25d"
+  },
+  "phaseAttempts": [
+    {
+      "phase": "baseline",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-restart-custody-20261007-relay11-baseline-actual.json",
+      "sha256": "c89ef334b5f83f7f035cd1c12ae5269e2be01fdda44477f1806b2b7f1b303ebc",
+      "exitCode": 0,
+      "expired": false
+    },
+    {
+      "phase": "candidate",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-restart-custody-20261007-relay11-candidate-actual.json",
+      "sha256": "a9eb1cc9f3a25919ef3016b09ebaa3cb49022b128bfdd7a158aaaed2161474a8",
+      "exitCode": 0,
+      "expired": false
+    },
+    {
+      "phase": "cold",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-restart-custody-20261007-relay11-cold-actual.json",
+      "sha256": "28033746dd7b5873726bcb154142ef6c54f0d1f53fb2a327ddf0ab4807304b21",
+      "exitCode": 0,
+      "expired": false
+    },
+    {
+      "phase": "rollback",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-restart-custody-20261007-relay11-rollback-actual.json",
+      "sha256": "bfa511f66af0ca6bd47d1c191d7b2001bf48ca13334ec8916af0f062070882f8",
+      "exitCode": 0,
+      "expired": false
+    }
+  ],
+  "privateRefreshChain": [
+    {
+      "phase": "candidate",
+      "from": {
+        "path": "C:/secure/veyviz-keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-baseline.dpapi",
+        "sha256": "e727bd2352aecf80f898f3a450ea79643abd3065b331ad8959b5cf13708e4320"
+      },
+      "to": {
+        "path": "C:\\secure\\veyviz-keycloak-upgrade-22cda551-e577-4c9c-90ec-44d8d01a88f3-baseline.dpapi",
+        "sha256": "c82b9d508edd40a53dd4664276aa5e78f6e255af6c2c2d6ec5f57497cad1ea29",
+        "bytes": 5542,
+        "currentUserDPAPI": true,
+        "plaintextFiles": 0
+      },
+      "fromActualRefreshResponse": true
+    },
+    {
+      "phase": "cold",
+      "from": {
+        "path": "C:/secure/veyviz-keycloak-upgrade-22cda551-e577-4c9c-90ec-44d8d01a88f3-baseline.dpapi",
+        "sha256": "c82b9d508edd40a53dd4664276aa5e78f6e255af6c2c2d6ec5f57497cad1ea29"
+      },
+      "to": {
+        "path": "C:\\secure\\veyviz-keycloak-upgrade-00849385-566e-495c-9af4-6238de91b52d-baseline.dpapi",
+        "sha256": "8bbcd03a537d80ab3ddb213123309ce2d92f867fe77e69c91f1d1182be2629f2",
+        "bytes": 5542,
+        "currentUserDPAPI": true,
+        "plaintextFiles": 0
+      },
+      "fromActualRefreshResponse": true
+    }
+  ],
+  "outerHostFreeBytes": 3054198784,
+  "startupHostFreeBytes": 3054198784,
+  "hostFreeBytes": 2642771968,
+  "restartCustody": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-restart-custody-20261007-evidence.json",
+    "sha256": "eeddd620d0082a159e553b97fe9e9f0b1b902d414711f37b3916cb2c0ae670ec"
+  },
+  "failedPredecessor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-persisted-qualified-relay10-20261007-actual.json",
+    "sha256": "4f41093d6551a1abe90198efa7805757bb8a65c0dca2c68a2e35c6c8f6064166"
+  },
+  "hostConfigRepresentationProofs": [
+    {
+      "ownerId": "e58096f83d0a377392f0e13afc80f7eadabb2ba2f9909d865aa1ad07d6b9e6e8",
+      "field": "HostConfig.Dns",
+      "before": null,
+      "after": [],
+      "historicalSha256": "2b037cfdaa46e759acbb0fe9eabc6e24ca3821a4e22115eab1c806c93b989324",
+      "currentSha256": "7dc6093904249d0334dc2dd4d6af0bc2793f95098bbc776458dc47cc35f7a6ef"
+    },
+    {
+      "ownerId": "3f5472cb49cf2b18fa4db3a6c13414f6f3200c35ab99d1f61c365df121672ccf",
+      "field": "HostConfig.Dns",
+      "before": null,
+      "after": [],
+      "historicalSha256": "71949dd2f841b78daffb23d58281ac9ad8c703dd8b3034cb257830f4069500c0",
+      "currentSha256": "ea7ace10497877d71c4462050ffc11902abd56b86b0412bbb7b8a570e78a3405"
+    }
+  ],
+  "freshOuterHostFreeBytes": 3067699200,
+  "privateRuntime": {
+    "path": "C:\\secure\\veyviz-keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-runtime.dpapi",
+    "sha256": "af0e8016595bbf3f9be89603e888f94fc4d3821bfc393d26136eb25ba937bc87",
+    "bytes": 886,
+    "currentUserDPAPI": true,
+    "plaintextFiles": 0,
+    "readPrivately": true
+  },
+  "transportComponentRepeated": false,
+  "newContainersPlanned": 2,
+  "preStartHostFreeBytes": 3064451072,
+  "postgresVerified": {
+    "major": 16,
+    "ssl": "off",
+    "customDeployedDatabaseFlags": []
+  },
+  "postgresDNS": {
+    "alias": "postgres",
+    "ownedNetwork": "workflow-keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25",
+    "nativeResolutionVerified": true
+  },
+  "baselineSnapshotSHA256": "83f0aad1e76acd1d9ccf0ca116e6200e0d065a36cf28461986d4d4f4fb889b61",
+  "privateBaseline": {
+    "path": "C:/secure/veyviz-keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-baseline.dpapi",
+    "sha256": "e727bd2352aecf80f898f3a450ea79643abd3065b331ad8959b5cf13708e4320",
+    "currentUserDPAPI": true
+  },
+  "relays": [
+    {
+      "kind": "loopback-raw-docker-exec-i-bash-test-transport",
+      "dockerPublicationRepaired": false,
+      "host": "127.0.0.1",
+      "port": 50927,
+      "ownerId": "3f5472cb49cf2b18fa4db3a6c13414f6f3200c35ab99d1f61c365df121672ccf",
+      "imageDigest": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+      "networkId": "62b7122923eee109840ad1339b087c62216e0619d1b035d0f1ad9ef71d3e296d",
+      "ip": "172.20.0.3",
+      "maximumConnections": 4,
+      "idleMs": 5000,
+      "connectionMs": 18000,
+      "startupAllowanceMs": 8000,
+      "nativeJoinAllowanceMs": 10000,
+      "childDeadlineMs": 9000,
+      "accepted": 7,
+      "rejected": 0,
+      "childFailures": 7,
+      "childTimings": [
+        {
+          "spawnMs": 8,
+          "firstByteMs": null,
+          "exitCode": 111,
+          "closeMs": 3284,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": false,
+          "copyReaderWaitExit": null,
+          "copyWriterWaitExit": null,
+          "copyInputFdClosed": false,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 0,
+          "nativeClockElapsed": 0,
+          "nativeClockExit": 111,
+          "nativeStartHostMs": 3162
+        },
+        {
+          "spawnMs": 6,
+          "firstByteMs": 3587,
+          "exitCode": 124,
+          "closeMs": 12331,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": true,
+          "copyReaderWaitExit": 143,
+          "copyWriterWaitExit": 0,
+          "copyInputFdClosed": true,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 9,
+          "nativeClockElapsed": 9,
+          "nativeClockExit": 124,
+          "nativeStartHostMs": 3211
+        },
+        {
+          "spawnMs": 5,
+          "firstByteMs": 3769,
+          "exitCode": 124,
+          "closeMs": 12306,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": true,
+          "copyReaderWaitExit": 143,
+          "copyWriterWaitExit": 0,
+          "copyInputFdClosed": true,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 9,
+          "nativeClockElapsed": 9,
+          "nativeClockExit": 124,
+          "nativeStartHostMs": 3193
+        },
+        {
+          "spawnMs": 4,
+          "firstByteMs": 4623,
+          "exitCode": 124,
+          "closeMs": 12262,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": true,
+          "copyReaderWaitExit": 143,
+          "copyWriterWaitExit": 143,
+          "copyInputFdClosed": true,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 9,
+          "nativeClockElapsed": 9,
+          "nativeClockExit": 124,
+          "nativeStartHostMs": 3148
+        },
+        {
+          "spawnMs": 5,
+          "firstByteMs": 3242,
+          "exitCode": 124,
+          "closeMs": 12273,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": true,
+          "copyReaderWaitExit": 143,
+          "copyWriterWaitExit": 143,
+          "copyInputFdClosed": true,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 9,
+          "nativeClockElapsed": 9,
+          "nativeClockExit": 124,
+          "nativeStartHostMs": 3187
+        },
+        {
+          "spawnMs": 5,
+          "firstByteMs": 3146,
+          "exitCode": 124,
+          "closeMs": 12242,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": true,
+          "copyReaderWaitExit": 143,
+          "copyWriterWaitExit": 0,
+          "copyInputFdClosed": true,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 9,
+          "nativeClockElapsed": 9,
+          "nativeClockExit": 124,
+          "nativeStartHostMs": 3129
+        },
+        {
+          "spawnMs": 7,
+          "firstByteMs": 3280,
+          "exitCode": 124,
+          "closeMs": 12321,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": true,
+          "copyReaderWaitExit": 143,
+          "copyWriterWaitExit": 0,
+          "copyInputFdClosed": true,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 9,
+          "nativeClockElapsed": 9,
+          "nativeClockExit": 124,
+          "nativeStartHostMs": 3205
+        }
+      ],
+      "childrenJoined": true,
+      "listenerClosed": true
+    },
+    {
+      "kind": "loopback-raw-docker-exec-i-bash-test-transport",
+      "dockerPublicationRepaired": false,
+      "host": "127.0.0.1",
+      "port": 50927,
+      "ownerId": "2be6b00af5c307cef434d316d942abd0ad052d55e84b3f507d13320f5d7af3f6",
+      "imageDigest": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+      "networkId": "62b7122923eee109840ad1339b087c62216e0619d1b035d0f1ad9ef71d3e296d",
+      "ip": "172.20.0.3",
+      "maximumConnections": 4,
+      "idleMs": 5000,
+      "connectionMs": 18000,
+      "startupAllowanceMs": 8000,
+      "nativeJoinAllowanceMs": 10000,
+      "childDeadlineMs": 9000,
+      "accepted": 7,
+      "rejected": 0,
+      "childFailures": 7,
+      "childTimings": [
+        {
+          "spawnMs": 10,
+          "firstByteMs": null,
+          "exitCode": 111,
+          "closeMs": 3356,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": false,
+          "copyReaderWaitExit": null,
+          "copyWriterWaitExit": null,
+          "copyInputFdClosed": false,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 0,
+          "nativeClockElapsed": 0,
+          "nativeClockExit": 111,
+          "nativeStartHostMs": 3236
+        },
+        {
+          "spawnMs": 7,
+          "firstByteMs": null,
+          "exitCode": 111,
+          "closeMs": 3368,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": false,
+          "copyReaderWaitExit": null,
+          "copyWriterWaitExit": null,
+          "copyInputFdClosed": false,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 0,
+          "nativeClockElapsed": 0,
+          "nativeClockExit": 111,
+          "nativeStartHostMs": 3243
+        },
+        {
+          "spawnMs": 6,
+          "firstByteMs": null,
+          "exitCode": 111,
+          "closeMs": 3259,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": false,
+          "copyReaderWaitExit": null,
+          "copyWriterWaitExit": null,
+          "copyInputFdClosed": false,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 0,
+          "nativeClockElapsed": 0,
+          "nativeClockExit": 111,
+          "nativeStartHostMs": 3145
+        },
+        {
+          "spawnMs": 5,
+          "firstByteMs": null,
+          "exitCode": 111,
+          "closeMs": 3259,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": false,
+          "copyReaderWaitExit": null,
+          "copyWriterWaitExit": null,
+          "copyInputFdClosed": false,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 0,
+          "nativeClockElapsed": 0,
+          "nativeClockExit": 111,
+          "nativeStartHostMs": 3145
+        },
+        {
+          "spawnMs": 12,
+          "firstByteMs": 3328,
+          "exitCode": 124,
+          "closeMs": 12305,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": true,
+          "copyReaderWaitExit": 143,
+          "copyWriterWaitExit": 0,
+          "copyInputFdClosed": true,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 9,
+          "nativeClockElapsed": 9,
+          "nativeClockExit": 124,
+          "nativeStartHostMs": 3180
+        },
+        {
+          "spawnMs": 5,
+          "firstByteMs": 3806,
+          "exitCode": 124,
+          "closeMs": 12283,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": true,
+          "copyReaderWaitExit": 143,
+          "copyWriterWaitExit": 0,
+          "copyInputFdClosed": true,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 9,
+          "nativeClockElapsed": 9,
+          "nativeClockExit": 124,
+          "nativeStartHostMs": 3164
+        },
+        {
+          "spawnMs": 8,
+          "firstByteMs": 3238,
+          "exitCode": 124,
+          "closeMs": 12299,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": true,
+          "copyReaderWaitExit": 143,
+          "copyWriterWaitExit": 0,
+          "copyInputFdClosed": true,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 9,
+          "nativeClockElapsed": 9,
+          "nativeClockExit": 124,
+          "nativeStartHostMs": 3178
+        }
+      ],
+      "childrenJoined": true,
+      "listenerClosed": true
+    },
+    {
+      "kind": "loopback-raw-docker-exec-i-bash-test-transport",
+      "dockerPublicationRepaired": false,
+      "host": "127.0.0.1",
+      "port": 50927,
+      "ownerId": "2be6b00af5c307cef434d316d942abd0ad052d55e84b3f507d13320f5d7af3f6",
+      "imageDigest": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+      "networkId": "62b7122923eee109840ad1339b087c62216e0619d1b035d0f1ad9ef71d3e296d",
+      "ip": "172.20.0.3",
+      "maximumConnections": 4,
+      "idleMs": 5000,
+      "connectionMs": 18000,
+      "startupAllowanceMs": 8000,
+      "nativeJoinAllowanceMs": 10000,
+      "childDeadlineMs": 9000,
+      "accepted": 3,
+      "rejected": 0,
+      "childFailures": 3,
+      "childTimings": [
+        {
+          "spawnMs": 5,
+          "firstByteMs": 3253,
+          "exitCode": 124,
+          "closeMs": 12260,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": true,
+          "copyReaderWaitExit": 143,
+          "copyWriterWaitExit": 0,
+          "copyInputFdClosed": true,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 9,
+          "nativeClockElapsed": 9,
+          "nativeClockExit": 124,
+          "nativeStartHostMs": 3145
+        },
+        {
+          "spawnMs": 5,
+          "firstByteMs": 3655,
+          "exitCode": 124,
+          "closeMs": 12263,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": true,
+          "copyReaderWaitExit": 143,
+          "copyWriterWaitExit": 0,
+          "copyInputFdClosed": true,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 9,
+          "nativeClockElapsed": 9,
+          "nativeClockExit": 124,
+          "nativeStartHostMs": 3150
+        },
+        {
+          "spawnMs": 4,
+          "firstByteMs": 3170,
+          "exitCode": 124,
+          "closeMs": 12247,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": true,
+          "copyReaderWaitExit": 143,
+          "copyWriterWaitExit": 0,
+          "copyInputFdClosed": true,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 9,
+          "nativeClockElapsed": 9,
+          "nativeClockExit": 124,
+          "nativeStartHostMs": 3122
+        }
+      ],
+      "childrenJoined": true,
+      "listenerClosed": true
+    },
+    {
+      "kind": "loopback-raw-docker-exec-i-bash-test-transport",
+      "dockerPublicationRepaired": false,
+      "host": "127.0.0.1",
+      "port": 50927,
+      "ownerId": "42be63247af2a0fe141e8a0c2779653855f6d7b5c7ebb8f07189ebfc4961f73b",
+      "imageDigest": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+      "networkId": "62b7122923eee109840ad1339b087c62216e0619d1b035d0f1ad9ef71d3e296d",
+      "ip": "172.20.0.3",
+      "maximumConnections": 4,
+      "idleMs": 5000,
+      "connectionMs": 18000,
+      "startupAllowanceMs": 8000,
+      "nativeJoinAllowanceMs": 10000,
+      "childDeadlineMs": 9000,
+      "accepted": 7,
+      "rejected": 0,
+      "childFailures": 7,
+      "childTimings": [
+        {
+          "spawnMs": 6,
+          "firstByteMs": null,
+          "exitCode": 111,
+          "closeMs": 3271,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": false,
+          "copyReaderWaitExit": null,
+          "copyWriterWaitExit": null,
+          "copyInputFdClosed": false,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 0,
+          "nativeClockElapsed": 0,
+          "nativeClockExit": 111,
+          "nativeStartHostMs": 3150
+        },
+        {
+          "spawnMs": 8,
+          "firstByteMs": null,
+          "exitCode": 111,
+          "closeMs": 3304,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": false,
+          "copyReaderWaitExit": null,
+          "copyWriterWaitExit": null,
+          "copyInputFdClosed": false,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 0,
+          "nativeClockElapsed": 0,
+          "nativeClockExit": 111,
+          "nativeStartHostMs": 3180
+        },
+        {
+          "spawnMs": 5,
+          "firstByteMs": null,
+          "exitCode": 111,
+          "closeMs": 3269,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": false,
+          "copyReaderWaitExit": null,
+          "copyWriterWaitExit": null,
+          "copyInputFdClosed": false,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 0,
+          "nativeClockElapsed": 0,
+          "nativeClockExit": 111,
+          "nativeStartHostMs": 3155
+        },
+        {
+          "spawnMs": 4,
+          "firstByteMs": null,
+          "exitCode": 111,
+          "closeMs": 3284,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": false,
+          "copyReaderWaitExit": null,
+          "copyWriterWaitExit": null,
+          "copyInputFdClosed": false,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 0,
+          "nativeClockElapsed": 0,
+          "nativeClockExit": 111,
+          "nativeStartHostMs": 3169
+        },
+        {
+          "spawnMs": 5,
+          "firstByteMs": 3470,
+          "exitCode": 124,
+          "closeMs": 12289,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": true,
+          "copyReaderWaitExit": 143,
+          "copyWriterWaitExit": 0,
+          "copyInputFdClosed": true,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 9,
+          "nativeClockElapsed": 9,
+          "nativeClockExit": 124,
+          "nativeStartHostMs": 3173
+        },
+        {
+          "spawnMs": 5,
+          "firstByteMs": 3681,
+          "exitCode": 124,
+          "closeMs": 12275,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": true,
+          "copyReaderWaitExit": 143,
+          "copyWriterWaitExit": 0,
+          "copyInputFdClosed": true,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 9,
+          "nativeClockElapsed": 9,
+          "nativeClockExit": 124,
+          "nativeStartHostMs": 3156
+        },
+        {
+          "spawnMs": 6,
+          "firstByteMs": 3241,
+          "exitCode": 124,
+          "closeMs": 12287,
+          "parentExited": true,
+          "parentClosed": true,
+          "copyJoinObserved": true,
+          "copyReaderWaitExit": 143,
+          "copyWriterWaitExit": 0,
+          "copyInputFdClosed": true,
+          "nativeClockStart": 0,
+          "nativeClockEnd": 9,
+          "nativeClockElapsed": 9,
+          "nativeClockExit": 124,
+          "nativeStartHostMs": 3179
+        }
+      ],
+      "childrenJoined": true,
+      "listenerClosed": true
+    }
+  ],
+  "snapshot": {
+    "nativeDatabaseTemplateClone": true,
+    "source": "keycloak",
+    "database": "preupgrade_snapshot",
+    "keycloakStopped": true,
+    "connectionsDisabled": true,
+    "databaseConfigSHA256": "85d325f864e775a6fba37084ad284897e971c2931d34afb979e3be4aa0a724d2",
+    "noDatabaseLevelACLOrSettingsOmitted": true
+  },
+  "rollback": {
+    "restoredPreUpgradeSnapshot": true,
+    "separateDatabase": "rollback_clone",
+    "migratedDatabaseNeverDowngraded": true
+  },
+  "network": {
+    "name": "workflow-keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25",
+    "created": false,
+    "retained": true
+  },
+  "ownersFinallyStopped": true,
+  "listenerPhysicallyClosed": true,
+  "resourcesFinallyClosed": true,
+  "admitted": true
+}

@@ -1,0 +1,100 @@
+{
+  "capturedUtc": "2026-10-07T03:24:34.822Z",
+  "helmRevision": 139,
+  "mobileApi": {
+    "nativeCredentialLoginEnabled": true,
+    "nativeCredentialLoginAllowedTenants": [
+      "kgf-studio",
+      "pukalakkatt-builders",
+      "sparemate"
+    ]
+  },
+  "configMaps": [
+    {
+      "kind": "ConfigMap",
+      "name": "api-gateway-core-config",
+      "watchedKeys": {
+        "MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED": "true",
+        "MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS": "kgf-studio,pukalakkatt-builders,sparemate"
+      }
+    },
+    {
+      "kind": "ConfigMap",
+      "name": "tenancy-config",
+      "watchedKeys": {}
+    }
+  ],
+  "workloadControls": [
+    {
+      "kind": "Deployment",
+      "name": "api-gateway-alerts",
+      "containers": [
+        {
+          "name": "api-gateway-alerts",
+          "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+          "watchedEnv": [],
+          "envFrom": [
+            {
+              "configMapRef": {
+                "name": "api-gateway-alerts-config"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Deployment",
+      "name": "api-gateway-core",
+      "containers": [
+        {
+          "name": "api-gateway-core",
+          "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+          "watchedEnv": [
+            {
+              "name": "PLATFORM_OPERATOR_REALM",
+              "valueFrom": {
+                "configMapKeyRef": {
+                  "key": "realm",
+                  "name": "platform-operator-realm",
+                  "optional": true
+                }
+              }
+            }
+          ],
+          "envFrom": [
+            {
+              "configMapRef": {
+                "name": "api-gateway-core-config"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Deployment",
+      "name": "tenancy-service",
+      "containers": [
+        {
+          "name": "tenancy-service",
+          "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:cf60101a1f4cd84edc5c9a8d1356396e7d4d228ec5fb26e8d34276551db2028f",
+          "watchedEnv": [],
+          "envFrom": [
+            {
+              "configMapRef": {
+                "name": "tenancy-config"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "readOnly": true,
+  "watched": [
+    "MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED",
+    "MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS",
+    "PLATFORM_OPERATOR_REALM"
+  ]
+}

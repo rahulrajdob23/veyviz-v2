@@ -1,0 +1,33 @@
+{
+  "kind": "deterministic-canonical-helper-source-gates",
+  "authenticatedAdmissionRun": false,
+  "remoteCalls": 0,
+  "cloudSubmissions": 0,
+  "rootReviewed": false,
+  "submissionReady": false,
+  "submissionBudget": 0,
+  "originalInventory": {
+    "passed": true,
+    "originalRecords": 38,
+    "originalJobs": 38
+  },
+  "auditOrigin": {
+    "passed": true,
+    "id": "36ffa4a1-6b87-4882-a708-4d7e47bba9ef",
+    "connectedRepositoryRevision": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+    "sourceProvenanceEmpty": true
+  },
+  "auditBindings": {
+    "passed": false,
+    "blocker": "evidence_prefix_mismatch",
+    "selectedRunId": "acceptance-d16ff265d-20261006-builds03",
+    "actualEvidencePrefix": "release-evidence/acceptance-policy-audit-v2-74c8fa70f-20261007-build01/continuations/policy-audit-v2-sign01/policy-audit-service",
+    "exactSelectedRecordCanonicalMatch": true,
+    "actualSignerBuildId": "b9401b23-0aa1-44dd-8237-0f805af537bb",
+    "originalJobForKey": "82b685cd-f851-44df-bf03-d43f44ac79f8"
+  },
+  "canonicalCore": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+    "sha256": "4780b30f7accb7da1389fe1ea9aa8d338998c152b29b957591cb671cd3025f91"
+  }
+}

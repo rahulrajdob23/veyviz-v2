@@ -1,0 +1,8 @@
+{
+  "kind": "authorized-normal-launcher-window-close",
+  "pid": 18000,
+  "requested": true,
+  "forceKilled": false,
+  "beforeMiB": 2265.0,
+  "closedAtUtc": "2026-10-07T03:59:53.0157078Z"
+}

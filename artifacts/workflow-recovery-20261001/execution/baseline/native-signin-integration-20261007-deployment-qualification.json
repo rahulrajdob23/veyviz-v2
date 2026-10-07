@@ -1,0 +1,180 @@
+{
+  "kind": "readonly-existing-D16-native-signin-delivery-custody",
+  "sourceQualification": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\native-signin-integration-20261007-qualification.json",
+    "sha256": "84af5d64e95bbd3c5bdbbde5acd6ae45492a4fafe31d29694339d9b97e2c794e"
+  },
+  "nativeOrigin": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/cloudbuild-first-party.json",
+    "sha256": "978cec43cd0414104d7aa712cb1fbdda0bee66cf7e4d635fc9da9471d688431b"
+  },
+  "nativeSigningSummary": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-summary.json",
+    "sha256": "d29835675f53ae484044f5bf399cc981553a6ad91bf3c11d9de4b8b375d9b1f1"
+  },
+  "candidates": [
+    {
+      "key": "iam-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:4c7e85c77c1dbdbca4f28e424c5c74d8f8fbacf7ef741fe01b4af1fe777ef0d0",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "signingBuildId": "677f3843-67eb-4253-9108-8839903332a0",
+      "status": "SUCCESS",
+      "successfulSigningSteps": 14,
+      "finishTime": "2026-10-06T16:20:42.418737Z",
+      "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "criticalPrimaryMatches": 0,
+      "severityPrimaryMatches": {
+        "High": 11,
+        "Medium": 16,
+        "Low": 2
+      },
+      "ignoredMatches": 4,
+      "proofRefs": {
+        "signing": {
+          "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/iam-service.677f3843-67eb-4253-9108-8839903332a0.describe.json",
+          "sha256": "9c76d7a4e57b56bcbcdf3c6683a00f29f0ae82f8f118bff55c6cf6c774232562"
+        },
+        "vulnerabilities": {
+          "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/iam-service.677f3843-67eb-4253-9108-8839903332a0.image-vulnerabilities.json",
+          "sha256": "378344774730049abe98947c29290b2d560295fab2c766087cf3c39878d7d4eb"
+        },
+        "sbom": {
+          "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/iam-service.677f3843-67eb-4253-9108-8839903332a0.image-sbom.cdx.json",
+          "sha256": "e73517c896b9058bb3833e4e513ce5feb0bdd613096ef4674400c6585612117c"
+        },
+        "provenance": {
+          "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/iam-service.677f3843-67eb-4253-9108-8839903332a0.image-provenance.json",
+          "sha256": "17f754f38b4031e5cd221ce77ca0b61f74a7bada9dbcfce89c1a7478d7c14e11"
+        }
+      },
+      "compiledCandidateByteBindingPending": true,
+      "canonicalFreshPolicyValidationPending": true
+    },
+    {
+      "key": "tenancy-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:1fef870d8739612c89b24c091fcce9f3f236653ff4a0386d04232d0606ecfad6",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "signingBuildId": "189d0f66-bfa6-4dbc-930f-bfaf53bdcf2a",
+      "status": "SUCCESS",
+      "successfulSigningSteps": 14,
+      "finishTime": "2026-10-06T17:35:14.127986Z",
+      "releaseConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+      "criticalPrimaryMatches": 0,
+      "severityPrimaryMatches": {
+        "High": 10,
+        "Medium": 15,
+        "Low": 2
+      },
+      "ignoredMatches": 4,
+      "proofRefs": {
+        "signing": {
+          "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/tenancy-service.189d0f66-bfa6-4dbc-930f-bfaf53bdcf2a.describe.json",
+          "sha256": "980fe44da006083d56bf7a3096d10320aa82f1a4331ba42fda4367444e39739d"
+        },
+        "vulnerabilities": {
+          "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/tenancy-service.189d0f66-bfa6-4dbc-930f-bfaf53bdcf2a.image-vulnerabilities.json",
+          "sha256": "a73f64d3a13e3379121cbc957173a575e958924a4e486604725bc11d01564a0c"
+        },
+        "sbom": {
+          "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/tenancy-service.189d0f66-bfa6-4dbc-930f-bfaf53bdcf2a.image-sbom.cdx.json",
+          "sha256": "6372cac4d72c984f84f4f122bce918c26e1a1b0115ccc90518167ba13673a7ec"
+        },
+        "provenance": {
+          "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/tenancy-service.189d0f66-bfa6-4dbc-930f-bfaf53bdcf2a.image-provenance.json",
+          "sha256": "b7f2e7a162820df461d37f28b74476d725ec67eb33d815290da9a62e8572ceaa"
+        }
+      },
+      "compiledCandidateByteBindingPending": true,
+      "canonicalFreshPolicyValidationPending": true
+    }
+  ],
+  "retainedHelm139": {
+    "source": {
+      "path": "C:/secure/acceptance-helm-release-139-20261006.json",
+      "sha256": "cd5381f059f0bacd998dc1a2281fafdc8b48d2d1c4d11cf8a112064cc62e7181"
+    },
+    "name": "veyviz-staging",
+    "namespace": "veyviz-staging",
+    "revision": 139,
+    "status": "deployed",
+    "capturedArtifactOnly": true,
+    "newLiveApiRead": false
+  },
+  "policies": {
+    "requiredGlobalFlag": true,
+    "requiredPropagatedEnvironment": {
+      "MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED": "true"
+    },
+    "why": "Future customer creation uses global flag. Existing repair enables native client for global true OR explicit allowlist; three-tenant allowlist does not bound global true.",
+    "retainedHelmValues": {
+      "nativeCredentialLoginEnabled": true,
+      "nativeCredentialLoginAllowedTenants": [
+        "kgf-studio",
+        "pukalakkatt-builders",
+        "sparemate"
+      ]
+    },
+    "renderedResources": [
+      {
+        "kind": "ConfigMap",
+        "name": "api-gateway-core-config",
+        "nativeCredentialLoginEnabled": "true"
+      },
+      {
+        "kind": "Deployment",
+        "name": "iam-service",
+        "container": "iam-service",
+        "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:ffc731e37635903363c4d02c92d519b5ea998685fea517475242c7fbc21f16ad",
+        "nativeFlag": [],
+        "envFrom": [
+          {
+            "configMapRef": {
+              "name": "iam-service-config"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "Deployment",
+        "name": "iam-service",
+        "container": "topology-tls-client",
+        "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+        "nativeFlag": [],
+        "envFrom": []
+      },
+      {
+        "kind": "Deployment",
+        "name": "tenancy-service",
+        "container": "tenancy-service",
+        "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:cf60101a1f4cd84edc5c9a8d1356396e7d4d228ec5fb26e8d34276551db2028f",
+        "nativeFlag": [],
+        "envFrom": [
+          {
+            "configMapRef": {
+              "name": "tenancy-config"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "newSourceMergeRequired": false,
+  "newIamTenancyBuildRequiredForTheseEightFiles": false,
+  "doNotSignObsoletePreFixDigests": true,
+  "doNotDuplicateD16Signing": true,
+  "limitations": [
+    "Cached native signing success and Critical0 are prospective custody; existing canonical fresh policy/admission still required.",
+    "No candidate compiled byte extraction or actual deployed container environment observation performed.",
+    "Retained Helm139 is a saved deployed manifest/value snapshot, not a fresh live API query.",
+    "Installed native human sign-in still invalid_client; candidate convergence, rollout and installed workflow proof remain open."
+  ],
+  "cloudCalls": 0,
+  "paidJobs": 0,
+  "pulls": 0,
+  "sourceEdits": 0,
+  "configMutations": 0,
+  "deviceAttempts": 0,
+  "stagingAcceptance": false
+}

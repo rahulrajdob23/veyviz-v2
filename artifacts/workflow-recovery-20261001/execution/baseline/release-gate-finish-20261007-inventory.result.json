@@ -1,0 +1,13 @@
+{
+  "valid": true,
+  "originalRecords": 38,
+  "submittedIds": 38,
+  "canonicalCore": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+    "sha256": "4780b30f7accb7da1389fe1ea9aa8d338998c152b29b957591cb671cd3025f91"
+  },
+  "request": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\release-gate-finish-20261007-inventory.request.json",
+    "sha256": "0c41b12699ed5cc835cd8788d7475b1a13aa8bfbffbefc76574a6535132ffbcb"
+  }
+}

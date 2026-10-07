@@ -1,0 +1,6 @@
+Remove-Item: C:\Users\rahul\AppData\Local\Google\Cloud SDK\google-cloud-sdk\bin\gcloud.ps1:19
+Line |
+  19 |            foreach-object { remove-item -path ("Env:" + $_.Name); }
+     |                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot find path 'Env:\CLOUDSDK_GSUTIL_PYTHON' because it does not exist.
+

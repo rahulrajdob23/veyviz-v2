@@ -1,0 +1,106 @@
+{
+  "kind": "reports-lpr-native-byte-binding-qualification",
+  "createdUtc": "2026-10-07T04:05:11.6485812Z",
+  "status": "prepared_for_root_review",
+  "scope": "Native bytes and consumed-closure evidence only; no runtime/family qualification, DB/network, Node execution, deployment, or ledger change.",
+  "sourceRequests": [
+    {
+      "sha256": "d78515f2684f58c46b7b91840446a40e1d99aa7bccf25ce93174ec2f869fe3e1",
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/reports-lpr-candidate-reuse-20261007-reports-request.json",
+      "authoritativeSourcePins": true
+    },
+    {
+      "sha256": "a11f897c8ac0542afdd4ee2a46fd943463f4d4f78ff9242b3eb3e0c83d236e69",
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/reports-lpr-candidate-reuse-20261007-lpr-request.json",
+      "authoritativeSourcePins": true
+    }
+  ],
+  "extractionReceipts": [
+    {
+      "imagePulls": 0,
+      "service": "reports",
+      "runtimeExecuted": false,
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:66012b16fdbc691034075d291dbe1882e2afa0f4fe99d4fc5bf7a31213a34dfd",
+      "containerNeverStarted": true,
+      "containerRemoved": true,
+      "receipt": "C:/secure/acceptance-reports-66012b16-compiled-20261007-extract01/extraction-receipt.json",
+      "sha256": "a5c7ece3dc4a4eeb9c6739d1d375da999c569602fcdaaff8d2972a19681a60a4"
+    },
+    {
+      "imagePulls": 0,
+      "service": "lpr",
+      "runtimeExecuted": false,
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:9591d7b1029cf3f08d53936ad21c05879eb443ccabdeeb1856cef45a158b191a",
+      "containerNeverStarted": true,
+      "containerRemoved": true,
+      "receipt": "C:/secure/acceptance-lpr-9591d7b1-compiled-20261007-extract01/extraction-receipt.json",
+      "sha256": "1cd6f92852fb74cefe42494f067caaf90298ecc0557a2c2c732296d8d4db2cc6"
+    }
+  ],
+  "results": [
+    {
+      "pdfkitData": "C04 used REPORT_RENDERER=pdfkit. Candidate PDFKit JS/package bytes are inventoried; prior proof records Helvetica AFM and sRGB ICC paths but historical font/third-party byte hashes are absent.",
+      "service": "reports",
+      "onlyRemovedRuntimeJs": "shared/config/secret-env.spec.js",
+      "priorReceiptSha256": "12a86e9a20c72efc368417be393e34f91e38e1c711bceb30213dd41fcbcbc011",
+      "mismatches": 0,
+      "result": "narrow consumed Reports closure is bindable after root pure metadata assertion; no all-files/whole-image claim.",
+      "semanticMetadataInspection": "data-authority/database-authority.js differs due to other-service authority metadata; Reports entry text is byte-identical to current primary. Root pure assertion is prepared, not run.",
+      "priorReceipt": "C04-ed921b8f-df47-409c-91fe-4acc330295d4-report-only-closure-ejson-main.json",
+      "reportsOwnRuntimeJsChanged": false,
+      "candidateProofSha256": "7e6243c0a76601addc5c94713c2a1d06e12f5e1a2aa2049bda7caaae0823b98a",
+      "historicalPrimaryJs": 58,
+      "currentRawMatches": 58,
+      "packageFindings": "reports, contracts, shared, and data-authority package.json differences are CRLF-only; parsed content and normalized bytes equal. pdfkit package SHA is identical.",
+      "candidateSource": "C04-ed921b8f-qualified-workflow-final-20261005.json"
+    },
+    {
+      "service": "lpr",
+      "result": "LP05 plus LP09 consumed JS closure is bindable for proof reuse; LP09 freeze is custody metadata, not execution.",
+      "proofs": [
+        {
+          "currentRawMatches": 11,
+          "receiptSha256": "d133e668abec17f92e0cb00d786e8f6562601f68d3f93a32fe3e971c2a795170",
+          "priorJs": 11,
+          "family": "LP05",
+          "receipt": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP05-real-time-worker-native-2026-10-03T02-05-11.150Z-6e93c607-7884-4702-a3c3-6ffd0b380e36.json"
+        },
+        {
+          "currentRawMatches": 1,
+          "qualifiedSha256": "103ed7f42d8aa938bc145a04b26bfc8dfbdc724ce20f3e349aebb0f0b93b620f",
+          "qualified": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-root-qualified-proxy-composite-20261006.json",
+          "freeze": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-24-20261006-freeze.json",
+          "freezeSha256": "cb7cde7479b39228c30bda220231ffe13190221f11ea79eed9dcd72700a589f4",
+          "priorJs": 1,
+          "family": "LP09"
+        }
+      ],
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:9591d7b1029cf3f08d53936ad21c05879eb443ccabdeeb1856cef45a158b191a",
+      "delta": "only raw JS delta is removal of unused shared/config/secret-env.spec.js; no LPR-owned runtime JS delta.",
+      "packages": "lpr, contracts, shared package JSON content equal after CRLF normalization; raw differences are line endings only."
+    }
+  ],
+  "consumedClosure": {
+    "lpr": [
+      "LP05 durable decision/outbox/recovery/cold replay; LP09 private proxy/clip/human refresh; candidate LPR/contracts dist; Shared package present but no additional execution inferred."
+    ],
+    "reports": [
+      "C04 owner facts/frozen snapshot/generated PDF; PDFKit renderer; candidate Reports/contracts/shared/data-authority dist and runtime closure; no claim for unconsumed test/declaration files."
+    ]
+  },
+  "remainingGaps": [
+    "Native image runtime was not executed; no current actual-executed hashes.",
+    "Historical Windows Node binary hash is absent; candidate Linux Node 22.23.2 SHA256 f371ff1f3888ed7ce00949104bc39a125888d2ed6f246468b4adc40ce0e19859; current Windows Node 25.9.0 SHA256 98843732431bad6c2c165908bb7dde6fe2a221ddbc491a955d548a2e6ab9ebff. Version equality/metadata does not prove cross-platform or historical-byte equivalence.",
+    "Reports historic PDF font hashes and broader third-party byte hashes are missing.",
+    "Reports data-authority JS semantic difference owns Alerts/Analytics/Topology/Forensics metadata; Reports authority text is equal, but qualify it with root-run assertion before binding."
+  ],
+  "rootPureAssertion": {
+    "executionStatus": "not_run",
+    "candidateModule": "C:/secure/acceptance-reports-66012b16-compiled-20261007-extract01/data-authority/database-authority.js",
+    "note": "Use the root environment for this optional pure assertion; this agent did not execute the candidate or native Node binary.",
+    "primaryModule": "libs/data-authority/dist/database-authority.js",
+    "operation": "Load each existing CommonJS module, compare getServiceDatabaseAuthority(\"reports\") with deepStrictEqual, exit nonzero on mismatch; built-in assert only, no DB/network."
+  },
+  "ledgerPassCountChange": 0,
+  "deploymentOrRuntimeChange": false
+}

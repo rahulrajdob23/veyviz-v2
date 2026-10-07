@@ -1,0 +1,101 @@
+{
+  "kind": "fresh-existing-candidate-exact-authenticated-canonical-component-proof",
+  "valid": true,
+  "componentOnly": true,
+  "releaseAdmitted": false,
+  "full38Executor": false,
+  "runtimeQualified": false,
+  "key": "redis-publisher-lifecycle-service",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service@sha256:763078e807fd826242581b259348521e3eca78ab70b3c7955b2596695a1e35e4",
+  "signedRecord": {
+    "key": "redis-publisher-lifecycle-service",
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service@sha256:763078e807fd826242581b259348521e3eca78ab70b3c7955b2596695a1e35e4",
+    "classification": "first-party",
+    "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+    "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+    "releaseConfigDigest": "",
+    "mirroredSource": "NONE"
+  },
+  "signedOriginBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+  "liveOriginBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+  "liveOriginExact": false,
+  "nativeBuild": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\redis-publisher-lifecycle-service\\authenticated-signing-build.json",
+    "sha256": "9bf435bbef89923a10376908b5d78395b2d4ce31ead9461f10dc6663efb5d148"
+  },
+  "nativeOrigin": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\redis-publisher-lifecycle-service\\authenticated-origin-build.json",
+    "sha256": "9c96199379c40b892e6bae0c4702744f36d991980735ba5bb6c23d08f847ca0c"
+  },
+  "authenticatedProject": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\authenticated-project.json",
+    "sha256": "dbcd0349dd0cfa8fb3a4b9461e423745923a186c958fc22b4a787a7ae23e3fa3"
+  },
+  "security": {
+    "nativeBuildId": "7db7d19f-0d54-48ed-b14b-9376b8bb847b",
+    "scannerImage": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+    "scannerVersion": "0.112.0",
+    "scanTimestamp": "2026-10-06T17:12:35.205788124Z",
+    "databaseBuilt": "2026-10-06T06:32:14Z",
+    "databaseArchiveSHA256": "sha256:1535cef8f13c12f3b7cdfc652722bb59d99fab934d0ac80d810a0462466d97cb",
+    "maximumDatabaseAgeNanoseconds": 432000000000000,
+    "expiresAt": "2026-10-11T06:32:14.000Z",
+    "criticalActive": 0,
+    "newScanPerformed": false
+  },
+  "ignoredCriticalFindings": 0,
+  "historicalSigningConfigBoundToOriginalRun": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\release-run.json",
+    "sha256": "4200a8b88ff5295190d06b58ccd3816d81b4d067829c1d538326b32d07962875"
+  },
+  "currentApplicablePolicy": [],
+  "coreBodySHA256": "4780b30f7accb7da1389fe1ea9aa8d338998c152b29b957591cb671cd3025f91",
+  "canonicalComponentLoaderSHA256": "6a46079738a0f6abef45dd3b98b6d8673b30db540450d8077c377a16da92c98f",
+  "objects": [
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/redis-publisher-lifecycle-service/image-sbom.cdx.json",
+      "generation": "1791306813513283",
+      "md5": "ysV05vR1m/9arhArPAXNew==",
+      "sha256": "ac060dcfab6532d7ff623ce189033bf61236a19cc0b0c615ef5baa61344bf601",
+      "metadata": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\redis-publisher-lifecycle-service\\image-sbom.cdx.json.metadata.json",
+        "sha256": "2d330460cea4c492626eb57c29252764be901195f7499091a604d7b9379c02ff"
+      },
+      "content": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\redis-publisher-lifecycle-service\\image-sbom.cdx.json",
+        "sha256": "ac060dcfab6532d7ff623ce189033bf61236a19cc0b0c615ef5baa61344bf601"
+      }
+    },
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/redis-publisher-lifecycle-service/image-provenance.json",
+      "generation": "1791306820807108",
+      "md5": "P+YD/GYeN++yscnBP5v29w==",
+      "sha256": "b3021b8687d6a1e1e157a2bb76cf0fc27c6fc054fff943de158a8ba805f3776c",
+      "metadata": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\redis-publisher-lifecycle-service\\image-provenance.json.metadata.json",
+        "sha256": "ca8fb55cdb939a4b2c4dcfb69a93240463a8319d9d29e5b635ae40ced0eeb965"
+      },
+      "content": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\redis-publisher-lifecycle-service\\image-provenance.json",
+        "sha256": "b3021b8687d6a1e1e157a2bb76cf0fc27c6fc054fff943de158a8ba805f3776c"
+      }
+    },
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/redis-publisher-lifecycle-service/image-vulnerabilities.json",
+      "generation": "1791306828067830",
+      "md5": "2fk1jShRPq1VJaehKb2oiQ==",
+      "sha256": "aca439b694524ae9d17d1553464cb8411d69d73d512b6f7111d134a33590e4cb",
+      "metadata": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\redis-publisher-lifecycle-service\\image-vulnerabilities.json.metadata.json",
+        "sha256": "055e7a213142403387cc052a468500669c5e3f68940eb0a4e2bc8f28d25d86ec"
+      },
+      "content": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\fresh-candidate-native-signin38-20261007-20261007T032333743Z-c622f32a63ea42869e08c634ab7f0bae\\redis-publisher-lifecycle-service\\image-vulnerabilities.json",
+        "sha256": "aca439b694524ae9d17d1553464cb8411d69d73d512b6f7111d134a33590e4cb"
+      }
+    }
+  ],
+  "sourceProvenance": {},
+  "remoteWrites": 0,
+  "newScanPerformed": false
+}
