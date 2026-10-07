@@ -48,20 +48,24 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
       throw new BadRequestException('decision must be allow|deny');
     }
 
-    const now = new Date();
     const retentionDays = this.retentionDays();
-    const expiresAt = new Date(now.getTime() + retentionDays * 24 * 60 * 60 * 1000);
     const writeSource = input.writeSource?.trim() || 'policy-audit-service';
     const contextJson = JSON.stringify(input.context ?? {});
     const client = await pool.connect();
     try {
       await client.query('begin');
       await this.lockTenantAuditChain(client, tenantId);
-      const previous = await client.query<{ entry_hash: string }>(
-        'select entry_hash from policy_audit_entries where tenant_id = $1 order by created_at desc, id desc limit 1',
+      const previous = await client.query<{ entry_hash: string; created_at: Date }>(
+        'select entry_hash, created_at from policy_audit_entries where tenant_id = $1 order by created_at desc, id desc limit 1',
         [tenantId],
       );
-      const prevHash = previous.rows[0]?.entry_hash || '';
+      const predecessor = previous.rows[0];
+      // Assign time under the tenant lock so lock waiters and clock rollback cannot reorder links.
+      const now = new Date(
+        Math.max(Date.now(), predecessor ? predecessor.created_at.getTime() + 1 : 0),
+      );
+      const expiresAt = new Date(now.getTime() + retentionDays * 24 * 60 * 60 * 1000);
+      const prevHash = predecessor?.entry_hash || '';
       const recordedAt = now.toISOString();
       const entryHash = computePolicyAuditEntryHash(
         {

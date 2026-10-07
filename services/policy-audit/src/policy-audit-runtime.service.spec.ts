@@ -30,7 +30,9 @@ describe('PolicyAuditRuntimeService', () => {
     client.query
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({ rows: [{ entry_hash: 'a'.repeat(64) }] })
+      .mockResolvedValueOnce({
+        rows: [{ entry_hash: 'a'.repeat(64), created_at: new Date('2026-07-05T15:29:59.999Z') }],
+      })
       .mockResolvedValueOnce({ rowCount: 1 })
       .mockResolvedValueOnce({ rows: [] });
 
@@ -46,7 +48,7 @@ describe('PolicyAuditRuntimeService', () => {
     expect(client.query.mock.calls.map(([query]) => query)).toEqual([
       'begin',
       'select pg_advisory_xact_lock(927314, hashtext($1))',
-      'select entry_hash from policy_audit_entries where tenant_id = $1 order by created_at desc, id desc limit 1',
+      'select entry_hash, created_at from policy_audit_entries where tenant_id = $1 order by created_at desc, id desc limit 1',
       expect.stringContaining('insert into policy_audit_entries'),
       'commit',
     ]);
@@ -80,7 +82,7 @@ describe('PolicyAuditRuntimeService', () => {
     expect(client.query.mock.calls.map(([query]) => query)).toEqual([
       'begin',
       'select pg_advisory_xact_lock(927314, hashtext($1))',
-      'select entry_hash from policy_audit_entries where tenant_id = $1 order by created_at desc, id desc limit 1',
+      'select entry_hash, created_at from policy_audit_entries where tenant_id = $1 order by created_at desc, id desc limit 1',
       expect.stringContaining('insert into policy_audit_entries'),
       'rollback',
     ]);
