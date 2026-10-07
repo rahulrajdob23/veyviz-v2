@@ -3661,3 +3661,45 @@ $failure=$null; try { ${chunk} } catch { $failure=$_.Exception.Message }
     );
   }
 });
+
+
+test('imported signing source defaults preserve strict native provenance checks', () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'signing-imported-strict-source-'));
+  try {
+    const fixture = path.join(directory, 'fixture.json'), script = path.join(directory, 'check.ps1');
+    const manifest = path.join(directory, 'manifest.json'), admissionPath = path.join(directory, 'admission.json');
+    const runSource = 'd'.repeat(40), importedSource = 'a'.repeat(40);
+    const record = { key: 'policy-audit-service', imageRef: 'registry/audit@sha256:' + 'a'.repeat(64), originBuildId: 'actual-origin', classification: 'first-party', mirroredSource: 'NONE', sourceRevision: importedSource };
+    const job = { id: 'actual-job', key: record.key, record, signingConfigDigest: 'sha256:config', substitutions: { _IMAGE_REF: record.imageRef, _KMS_KEY_REF: 'kms', _SOURCE_URI: 'source', _SOURCE_REVISION: importedSource, _ORIGIN_BUILD_ID: record.originBuildId, _IMAGE_CLASSIFICATION: record.classification, _MIRRORED_SOURCE: 'NONE', _RELEASE_SERVICE_ACCOUNT: 'account', _RELEASE_CONFIG_DIGEST: 'sha256:config', _EVIDENCE_BUCKET: 'bucket', _EVIDENCE_PREFIX: 'release-evidence/imported-audit/continuations/initial-sign/policy-audit-service' } };
+    writeFileSync(manifest, JSON.stringify({ records: [record] }));
+    writeFileSync(fixture, JSON.stringify({ job, admission: { runId: 'imported-audit', sourceCommit: importedSource, rootExecutorAdmissionPending: false, signingAttemptId: 'initial-sign' }, continuation: { runId: 'current-d16', originalSourceCommit: runSource, original: { manifest: { path: manifest } }, effectiveRecords: [record], jobs: [], submissionBudget: 0, newEligibleKeys: [], retryBuildIds: [], acceptedSigningConfigDigests: ['sha256:config'], kmsKey: 'kms', sourceUri: 'source', serviceAccount: 'account', evidenceBucket: 'bucket' } }));
+    writeFileSync(script, `$ErrorActionPreference='Stop';Set-StrictMode -Version 2.0
+$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors);if(@($errors).Count){throw 'parse failed'}
+foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Get-SigningContinuationFinalCandidate','Get-SigningContinuationImportedSelection','Assert-SigningContinuationJob')){$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}
+. '${path.resolve('tools/deploy/operator-assertion-rotation.ps1').replaceAll("'", "''")}'
+function Get-SigningContinuationRetiredSubmission{return $null}
+$RunId='current-d16';$rows=@()
+foreach($case in @('missingOptional','nullOptional','emptyOptional','importedDefault','changedSource','unknownSource','wrongPrefix')){
+ $f=Get-Content -LiteralPath '${fixture.replaceAll("'", "''")}' -Raw|ConvertFrom-Json;$c=$f.continuation;$j=$f.job;$a=$f.admission
+ if($case -eq 'nullOptional'){$a|Add-Member originalSourceCommit $null};if($case -eq 'emptyOptional'){$a|Add-Member originalSourceCommit ''}
+ if($case -eq 'importedDefault'){$a|Add-Member originalSourceCommit '${importedSource}';$j.record.sourceRevision=''}
+ if($case -eq 'changedSource'){$j.substitutions._SOURCE_REVISION='${'b'.repeat(40)}'}
+ if($case -eq 'unknownSource'){$j.record.PSObject.Properties.Remove('sourceRevision')}
+ if($case -eq 'wrongPrefix'){$j.substitutions._EVIDENCE_PREFIX='release-evidence/current-d16/policy-audit-service'}
+ $c.effectiveRecords=@($j.record);$a|ConvertTo-Json -Depth 20|Set-Content -LiteralPath '${admissionPath.replaceAll("'", "''")}'
+ $c|Add-Member importedSelectedProofs @([pscustomobject]@{schema=1;key=$j.key;job=$j;admission=@{path='${admissionPath.replaceAll("'", "''")}';sha256=(Get-SigningContinuationHash '${admissionPath.replaceAll("'", "''")}')}})
+ $failure=$null;try{Assert-SigningContinuationJob $c $j}catch{$failure=$_.Exception.Message}
+ $rows+=@{case=$case;failure=$failure}
+};$rows|ConvertTo-Json -Depth 4 -Compress`);
+    const result = spawnSync('pwsh', ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true });
+    assert.equal(result.status, 0, result.stderr);
+    const rows = JSON.parse(result.stdout);
+    for (const row of rows) {
+      if (['missingOptional', 'nullOptional', 'emptyOptional', 'importedDefault'].includes(row.case)) assert.equal(row.failure, null, row.case);
+      else if (row.case === 'wrongPrefix') assert.match(row.failure, /genuine reviewed native run/);
+      else assert.match(row.failure, /substitution mismatch: _SOURCE_REVISION/, row.case);
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

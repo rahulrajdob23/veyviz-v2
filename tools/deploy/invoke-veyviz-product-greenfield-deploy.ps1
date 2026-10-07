@@ -2268,7 +2268,7 @@ function Assert-SigningContinuationJob {
   $retired = Get-SigningContinuationRetiredSubmission $Continuation $Job
   if (-not $record.Count -and -not $retired) { throw 'Signing Cloud Build record is outside admitted original/effective records.' }
   $imported = Get-SigningContinuationImportedSelection $Continuation $Job
-  $sourceDefault = if ($imported -and $imported.originalSourceCommit) { $imported.originalSourceCommit } else { $Continuation.originalSourceCommit }
+  $sourceDefault = if ($imported -and $imported.PSObject.Properties['originalSourceCommit'] -and $imported.originalSourceCommit) { $imported.originalSourceCommit } else { $Continuation.originalSourceCommit }
   $revision = Resolve-RecordSourceRevision -RunSourceRevision $sourceDefault -Record $Job.record
   $expected = [ordered]@{_IMAGE_REF=$Job.record.imageRef; _KMS_KEY_REF=$Continuation.kmsKey; _SOURCE_URI=$Continuation.sourceUri; _SOURCE_REVISION=$revision; _ORIGIN_BUILD_ID=$Job.record.originBuildId; _IMAGE_CLASSIFICATION=$Job.record.classification; _MIRRORED_SOURCE=$Job.record.mirroredSource; _RELEASE_SERVICE_ACCOUNT=$Continuation.serviceAccount; _RELEASE_CONFIG_DIGEST=$Job.signingConfigDigest; _EVIDENCE_BUCKET=$Continuation.evidenceBucket}
   if ($Job.record.classification -ceq 'derived-support') { $expected._BASE_IMAGE_REF=$Job.record.baseImageRef; $expected._ORIGIN_RELEASE_CONFIG_DIGEST=$Job.record.releaseConfigDigest }
