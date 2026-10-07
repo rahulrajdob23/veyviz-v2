@@ -24,6 +24,11 @@ export async function reconcileTenantClients(
   const nativeEnabled = new Set((env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS ?? '').split(',').map(value => value.trim()).filter(Boolean));
   for (const tenantId of tenants) {
     const result = await owner.ensureClients({ tenantId, nativeCredentialLoginEnabled: env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED === 'true' || nativeEnabled.has(tenantId) });
+    for (const receipt of result.clientCreationReceipts ?? []) {
+      emit(JSON.stringify({ event: 'tenant_client_created', tenantId, actorId,
+        realm: receipt.realm, clientId: receipt.clientId, clientUuid: receipt.clientUuid,
+        invocationId: receipt.invocationId }));
+    }
     emit(JSON.stringify({ event: 'tenant_client_reconcile', tenantId, actorId, success: result.success }));
     if (!result.success) throw new Error('Tenant client reconciliation was refused');
   }

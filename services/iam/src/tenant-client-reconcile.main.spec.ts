@@ -27,3 +27,19 @@ it('preserves explicitly allowlisted native credential behavior and fails the ho
   await expect(reconcileTenantClients(owner, { ...env, MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS: 'test-an' }, jest.fn())).rejects.toThrow('refused');
   expect(owner.ensureClients).toHaveBeenCalledWith({ tenantId: 'test-an', nativeCredentialLoginEnabled: true });
 });
+
+it.each([true, false])('emits only native creation receipt fields before a result with success=%s', async success => {
+  const receipt = { realm: 'test-an', clientId: 'hub-mobile-native-direct',
+    clientUuid: '00000000-0000-4000-8000-000000000001', invocationId: 'invocation-1', secret: 'must-not-log' };
+  const owner = { ensureClients: jest.fn().mockResolvedValue({ success, clientCreationReceipts: [receipt] }) };
+  const lines: string[] = [];
+  const run = reconcileTenantClients(owner, env, line => lines.push(line));
+  if (success) await run;
+  else await expect(run).rejects.toThrow('refused');
+  expect(lines.map(line => JSON.parse(line))).toEqual([
+    { event: 'tenant_client_created', tenantId: 'test-an', actorId: 'operator',
+      realm: receipt.realm, clientId: receipt.clientId, clientUuid: receipt.clientUuid, invocationId: receipt.invocationId },
+    { event: 'tenant_client_reconcile', tenantId: 'test-an', actorId: 'operator', success },
+  ]);
+  expect(lines.join('')).not.toContain('must-not-log');
+});

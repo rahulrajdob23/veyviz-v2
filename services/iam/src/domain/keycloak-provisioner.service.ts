@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { createHmac } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import {
   deleteAlreadyGone,
@@ -84,6 +84,13 @@ export type KeycloakConvergeResult = {
   realm: string;
   /** Outcomes for every resource that completed, including on a partial failure. */
   results: KeycloakResourceResult[];
+  /** Native POST acknowledgements, retained even if later reconciliation fails. */
+  clientCreationReceipts?: Array<{
+    realm: string;
+    clientId: string;
+    clientUuid: string;
+    invocationId: string;
+  }>;
   /** Present only when `success` is false: the resource the converge died on. */
   failedResource?: string;
   /** Present only when `success` is false. Operator-safe code, never a payload or secret. */
@@ -563,12 +570,15 @@ export class KeycloakProvisionerService {
     const plans = this.clientPlans(Boolean(input.nativeCredentialLoginEnabled));
     const appHost = this.assertClientConfig(plans);
 
-    return this.converge(realm, async (session, results) => {
+    const invocationId = randomUUID();
+    const receipts: NonNullable<KeycloakConvergeResult['clientCreationReceipts']> = [];
+    const result = await this.converge(realm, async (session, results) => {
       for (const plan of plans) {
-        await this.ensureClient(session, realm, appHost, plan, results);
+        await this.ensureClient(session, realm, appHost, plan, results, receipts, invocationId);
       }
       return {};
     });
+    return receipts.length ? { ...result, clientCreationReceipts: receipts } : result;
   }
 
   /**
@@ -654,6 +664,8 @@ export class KeycloakProvisionerService {
     appHost: string,
     plan: ClientPlan,
     results: KeycloakResourceResult[],
+    receipts: NonNullable<KeycloakConvergeResult['clientCreationReceipts']>,
+    invocationId: string,
   ): Promise<void> {
     const resource = `client:${plan.clientId}`;
     const representation = this.clientRepresentation(plan, appHost);
@@ -663,7 +675,7 @@ export class KeycloakProvisionerService {
 
     let clientUuid: string;
     if (!existingId) {
-      await this.write(
+      const response = await this.write(
         session,
         resource,
         `realms/${encodeURIComponent(realm)}/clients`,
@@ -671,9 +683,25 @@ export class KeycloakProvisionerService {
         representation,
         [201],
       );
+      const location = response.headers.get('Location');
+      let acknowledgedId: string | undefined;
+      if (location) {
+        try {
+          const url = new URL(location, 'http://keycloak.invalid');
+          const prefix = `/admin/realms/${encodeURIComponent(realm)}/clients/`;
+          const offset = url.pathname.lastIndexOf(prefix);
+          const id = offset >= 0 ? url.pathname.slice(offset + prefix.length) : '';
+          if (!url.search && !url.hash && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+            acknowledgedId = id;
+          }
+        } catch { /* An invalid Location cannot prove which client was created. */ }
+      }
+      if (!acknowledgedId) throw new ConvergeFailure(resource, 'client_creation_receipt_missing');
+      receipts.push({ realm, clientId: plan.clientId, clientUuid: acknowledgedId, invocationId });
       const created = await this.readJson(session, resource, listPath);
       const createdId = Array.isArray(created) ? (created[0] as { id?: string })?.id : undefined;
       if (!createdId) throw new ConvergeFailure(resource, 'client_read_back_failed');
+      if (createdId !== acknowledgedId) throw new ConvergeFailure(resource, 'client_creation_read_back_mismatch');
       results.push({ resource, outcome: 'created' });
       clientUuid = createdId;
     } else {
