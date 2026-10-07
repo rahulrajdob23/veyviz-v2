@@ -1,0 +1,3 @@
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/tenancy-service/image-provenance.json#1791308105231231 to file://E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\full38-admission-after-history-fix-20261007-final-candidate-authenticated-proof38-01\tenancy-service\tenancy-service.189d0f66-bfa6-4dbc-930f-bfaf53bdcf2a.image-provenance.json
+  
+........................

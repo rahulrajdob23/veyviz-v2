@@ -1,0 +1,204 @@
+{
+  "artifacts": {
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator:customer-native-tailscale-derived-20261006-review04",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy:customer-native-tailscale-derived-20261006-review04"
+    ]
+  },
+  "createTime": "2026-10-06T06:56:18.139932990Z",
+  "finishTime": "2026-10-06T06:57:39.617767Z",
+  "id": "c03b7810-c045-4315-884c-df72fcabae28",
+  "images": [
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator:customer-native-tailscale-derived-20261006-review04",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy:customer-native-tailscale-derived-20261006-review04"
+  ],
+  "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/c03b7810-c045-4315-884c-df72fcabae28?project=687844045024",
+  "name": "projects/687844045024/locations/asia-south1/builds/c03b7810-c045-4315-884c-df72fcabae28",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY",
+    "pool": {},
+    "requestedVerifyOption": "VERIFIED"
+  },
+  "projectId": "veyviz-staging",
+  "queueTtl": "3600s",
+  "results": {
+    "buildStepImages": [
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32"
+    ],
+    "buildStepOutputs": [
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "buildStepResults": {
+      "capture-runtime-config": {},
+      "tailscale-operator": {},
+      "tailscale-proxy": {},
+      "verify-release-provenance": {},
+      "verify-runtime-config": {}
+    },
+    "images": [
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/tailscale-operator/versions/sha256:3df954d19c149a35c5baa053c0b862b54aa263b43d0a09fed23dce3b951ba453",
+        "digest": "sha256:3df954d19c149a35c5baa053c0b862b54aa263b43d0a09fed23dce3b951ba453",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator:customer-native-tailscale-derived-20261006-review04",
+        "pushTiming": {
+          "endTime": "2026-10-06T06:57:31.845662989Z",
+          "startTime": "2026-10-06T06:57:25.161199465Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/tailscale-proxy/versions/sha256:8eca28dec26b553ef0ba5cc8401ff52433c8428b0362a580d3736d4afcd3a541",
+        "digest": "sha256:8eca28dec26b553ef0ba5cc8401ff52433c8428b0362a580d3736d4afcd3a541",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy:customer-native-tailscale-derived-20261006-review04",
+        "pushTiming": {
+          "endTime": "2026-10-06T06:57:39.180114591Z",
+          "startTime": "2026-10-06T06:57:31.845741948Z"
+        }
+      }
+    ]
+  },
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "source": {
+    "connectedRepository": {
+      "repository": "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+      "revision": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a"
+    }
+  },
+  "sourceProvenance": {},
+  "startTime": "2026-10-06T06:56:20.348100168Z",
+  "status": "SUCCESS",
+  "steps": [
+    {
+      "args": [
+        "-ceu",
+        "test \"5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a\" != \"REQUIRED_SOURCE_REVISION\"\ntest \"sha256:0bbe011cb154e6ae02fdbd5a0255eae13a4e68a6e734732e264bde163b1ea1d6\" != \"REQUIRED_RELEASE_CONFIG_DIGEST\"\ntest \"customer-native-tailscale-derived-20261006-review04\" != \"REQUIRED_IMMUTABLE_TAG\"\ncase \"projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com\" in\n  projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;\n  *) exit 2 ;;\nesac\n"
+      ],
+      "entrypoint": "bash",
+      "id": "verify-release-provenance",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T06:56:56.233959167Z",
+        "startTime": "2026-10-06T06:56:27.620645872Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T06:56:57.026891520Z",
+        "startTime": "2026-10-06T06:56:27.620645872Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "--platform=linux/amd64",
+        "-f",
+        "docker/tailscale-operator/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator:customer-native-tailscale-derived-20261006-review04",
+        "."
+      ],
+      "id": "tailscale-operator",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T06:56:57.028570639Z",
+        "startTime": "2026-10-06T06:56:57.027190873Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T06:57:06.679329010Z",
+        "startTime": "2026-10-06T06:56:57.027190873Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "--platform=linux/amd64",
+        "-f",
+        "docker/tailscale-proxy/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy:customer-native-tailscale-derived-20261006-review04",
+        "."
+      ],
+      "id": "tailscale-proxy",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T06:57:06.681376429Z",
+        "startTime": "2026-10-06T06:57:06.679729356Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T06:57:16.402764228Z",
+        "startTime": "2026-10-06T06:57:06.679729356Z"
+      }
+    },
+    {
+      "args": [
+        "-ceu",
+        "docker image inspect --format '{{json .Config}}' 'docker.io/tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87' > /workspace/operator-base.json\ndocker image inspect --format '{{json .Config}}' 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator:customer-native-tailscale-derived-20261006-review04' > /workspace/operator-derived.json\ndocker image inspect --format '{{json .Config}}' 'docker.io/tailscale/tailscale:v1.102.4@sha256:9482efa70e5e37180a74ad17e01fb0a43ec4b629cdde1a28a9fb79597bca63e2' > /workspace/proxy-base.json\ndocker image inspect --format '{{json .Config}}' 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy:customer-native-tailscale-derived-20261006-review04' > /workspace/proxy-derived.json\n"
+      ],
+      "entrypoint": "bash",
+      "id": "capture-runtime-config",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T06:57:16.404599764Z",
+        "startTime": "2026-10-06T06:57:16.403013772Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T06:57:17.290775502Z",
+        "startTime": "2026-10-06T06:57:16.403013772Z"
+      }
+    },
+    {
+      "args": [
+        "--max-old-space-size=128",
+        "-e",
+        "const fs = require('node:fs'), assert = require('node:assert/strict');\nconst fields = ['Cmd','Entrypoint','User','WorkingDir','Env','ExposedPorts','Volumes','StopSignal','Healthcheck','Shell','OnBuild','Labels'];\nfor (const [key,cmd] of [['operator','/usr/local/bin/operator'],['proxy','/usr/local/bin/containerboot']]) {\n  const base = JSON.parse(fs.readFileSync('/workspace/'+key+'-base.json'));\n  const derived = JSON.parse(fs.readFileSync('/workspace/'+key+'-derived.json'));\n  assert.deepEqual(base.Cmd,[cmd]); assert.equal(base.User ?? '', '');\n  assert.equal(base.Entrypoint ?? null,null); assert.equal(base.WorkingDir,'/');\n  for (const field of fields) assert.deepEqual(derived[field] ?? null,base[field] ?? null,key+':'+field);\n}\n"
+      ],
+      "entrypoint": "node",
+      "id": "verify-runtime-config",
+      "name": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "pullTiming": {
+        "endTime": "2026-10-06T06:57:24.289642735Z",
+        "startTime": "2026-10-06T06:57:17.291030307Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T06:57:25.099504720Z",
+        "startTime": "2026-10-06T06:57:17.291030307Z"
+      }
+    }
+  ],
+  "substitutions": {
+    "_REGISTRY": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz",
+    "_RELEASE_CONFIG_DIGEST": "sha256:0bbe011cb154e6ae02fdbd5a0255eae13a4e68a6e734732e264bde163b1ea1d6",
+    "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+    "_SOURCE_REVISION": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a",
+    "_TAG": "customer-native-tailscale-derived-20261006-review04"
+  },
+  "timeout": "3600s",
+  "timing": {
+    "BUILD": {
+      "endTime": "2026-10-06T06:57:25.161036038Z",
+      "startTime": "2026-10-06T06:56:26.991276610Z"
+    },
+    "FETCHSOURCE": {
+      "endTime": "2026-10-06T06:56:26.991036238Z",
+      "startTime": "2026-10-06T06:56:20.771732758Z"
+    },
+    "GIT_SOURCE": {
+      "endTime": "2026-10-06T06:56:26.991036238Z",
+      "startTime": "2026-10-06T06:56:20.771732758Z"
+    },
+    "PUSH": {
+      "endTime": "2026-10-06T06:57:39.180386774Z",
+      "startTime": "2026-10-06T06:57:25.161198095Z"
+    }
+  }
+}

@@ -1,0 +1,5 @@
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/mongodb/image-vulnerabilities.json#1791316616952991 to file://E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\full38-admission-after-history-fix-20261007-final-candidate-authenticated-proof38-01\mongodb\mongodb.6da0401f-1ac6-4008-970e-de014b00b358.image-vulnerabilities.json
+  
+...............................
+
+Average throughput: 3.7MiB/s

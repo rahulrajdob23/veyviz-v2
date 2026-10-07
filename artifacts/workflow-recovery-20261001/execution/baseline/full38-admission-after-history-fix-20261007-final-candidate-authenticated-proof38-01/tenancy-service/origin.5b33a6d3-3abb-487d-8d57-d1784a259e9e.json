@@ -1,0 +1,1363 @@
+{
+  "artifacts": {
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service:acceptance-d16ff265d-20261006-builds03",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web:acceptance-d16ff265d-20261006-builds03"
+    ]
+  },
+  "createTime": "2026-10-06T14:28:29.202384477Z",
+  "finishTime": "2026-10-06T15:31:16.696752Z",
+  "id": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+  "images": [
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service:acceptance-d16ff265d-20261006-builds03",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web:acceptance-d16ff265d-20261006-builds03"
+  ],
+  "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/5b33a6d3-3abb-487d-8d57-d1784a259e9e?project=687844045024",
+  "name": "projects/687844045024/locations/asia-south1/builds/5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY",
+    "pool": {},
+    "requestedVerifyOption": "VERIFIED"
+  },
+  "projectId": "veyviz-staging",
+  "queueTtl": "3600s",
+  "results": {
+    "buildStepImages": [
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee"
+    ],
+    "buildStepOutputs": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "buildStepResults": {
+      "alerts-service": {},
+      "analytics-service": {},
+      "api-gateway": {},
+      "buildx-init": {},
+      "cloud-processor": {},
+      "device-identity-service": {},
+      "forensics-service": {},
+      "iam-service": {},
+      "integration-dispatcher": {},
+      "keycloak": {},
+      "legal-service": {},
+      "live-transcoder": {},
+      "lpr-service": {},
+      "mobile-experience-service": {},
+      "mqtt-bridge": {},
+      "operations-ledger-service": {},
+      "policy-audit-service": {},
+      "recordings-service": {},
+      "redis-publisher-bridge": {},
+      "redis-publisher-lifecycle-service": {},
+      "reports-service": {},
+      "runtime-config-controller": {},
+      "signaling": {},
+      "tenancy-service": {},
+      "topology-service": {},
+      "verify-release-provenance": {},
+      "vernemq": {},
+      "watchlist-service": {},
+      "web": {}
+    },
+    "images": [
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/alerts-service/versions/sha256:d022a6129982da03d00fd0aaee8cf75c274c21a05e4d09bc836162412a611888",
+        "digest": "sha256:d022a6129982da03d00fd0aaee8cf75c274c21a05e4d09bc836162412a611888",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:25:41.816204148Z",
+          "startTime": "2026-10-06T15:25:27.370433677Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/analytics-service/versions/sha256:e7f90b881a7a868b399dc78787edea34149cbef4edde89535f2fead9a8137703",
+        "digest": "sha256:e7f90b881a7a868b399dc78787edea34149cbef4edde89535f2fead9a8137703",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:25:49.561302590Z",
+          "startTime": "2026-10-06T15:25:41.818369583Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/api-gateway/versions/sha256:75d87aa52b5d7b97eb89a880b2275444035a9ccb79a83b7433b741b83e635e8f",
+        "digest": "sha256:75d87aa52b5d7b97eb89a880b2275444035a9ccb79a83b7433b741b83e635e8f",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:26:04.201697149Z",
+          "startTime": "2026-10-06T15:25:49.561408359Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/cloud-processor/versions/sha256:4e9102922ef9ad8a1e7fbf8705a0249161d8737574604e8ea15a6570b607d402",
+        "digest": "sha256:4e9102922ef9ad8a1e7fbf8705a0249161d8737574604e8ea15a6570b607d402",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:27:04.424366958Z",
+          "startTime": "2026-10-06T15:26:04.201865253Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/device-identity-service/versions/sha256:6e242bedcbeb71b6bb16aec3c9de691eefc8f54408a36581503fbbce52116383",
+        "digest": "sha256:6e242bedcbeb71b6bb16aec3c9de691eefc8f54408a36581503fbbce52116383",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:27:11.897294278Z",
+          "startTime": "2026-10-06T15:27:04.424520166Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/forensics-service/versions/sha256:9583abf450fb17570a0f8b839c0cfe3b8e34bdfe4db9c3cdd45fdc2d1fda006c",
+        "digest": "sha256:9583abf450fb17570a0f8b839c0cfe3b8e34bdfe4db9c3cdd45fdc2d1fda006c",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:27:18.159579827Z",
+          "startTime": "2026-10-06T15:27:11.897562298Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/integration-dispatcher/versions/sha256:952d91be65ecdf9748d96c8f862d49e1b5441a4d8bf2fc8ce0b0a8ecf9e38207",
+        "digest": "sha256:952d91be65ecdf9748d96c8f862d49e1b5441a4d8bf2fc8ce0b0a8ecf9e38207",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:27:23.478673339Z",
+          "startTime": "2026-10-06T15:27:18.159702120Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/iam-service/versions/sha256:4c7e85c77c1dbdbca4f28e424c5c74d8f8fbacf7ef741fe01b4af1fe777ef0d0",
+        "digest": "sha256:4c7e85c77c1dbdbca4f28e424c5c74d8f8fbacf7ef741fe01b4af1fe777ef0d0",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:27:32.037979965Z",
+          "startTime": "2026-10-06T15:27:23.478762342Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/keycloak/versions/sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+        "digest": "sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:27:53.994848226Z",
+          "startTime": "2026-10-06T15:27:32.038103949Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/lpr-service/versions/sha256:9591d7b1029cf3f08d53936ad21c05879eb443ccabdeeb1856cef45a158b191a",
+        "digest": "sha256:9591d7b1029cf3f08d53936ad21c05879eb443ccabdeeb1856cef45a158b191a",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:28:05.471463350Z",
+          "startTime": "2026-10-06T15:27:53.994962035Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/legal-service/versions/sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea",
+        "digest": "sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:28:14.608967104Z",
+          "startTime": "2026-10-06T15:28:05.472201944Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/policy-audit-service/versions/sha256:ce6750a050e583b424d911a4870a5254e48b09bf1014df6494baed6dc4276dfd",
+        "digest": "sha256:ce6750a050e583b424d911a4870a5254e48b09bf1014df6494baed6dc4276dfd",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:28:22.543664576Z",
+          "startTime": "2026-10-06T15:28:14.609070621Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/redis-publisher-bridge/versions/sha256:5354d630416fc2c30fc3e4ac3001ef8461462cc000a2377248cc7bcd1d0f8bbf",
+        "digest": "sha256:5354d630416fc2c30fc3e4ac3001ef8461462cc000a2377248cc7bcd1d0f8bbf",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:28:29.536866986Z",
+          "startTime": "2026-10-06T15:28:22.543757371Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/redis-publisher-lifecycle-service/versions/sha256:763078e807fd826242581b259348521e3eca78ab70b3c7955b2596695a1e35e4",
+        "digest": "sha256:763078e807fd826242581b259348521e3eca78ab70b3c7955b2596695a1e35e4",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:28:37.228935441Z",
+          "startTime": "2026-10-06T15:28:29.537039100Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/live-transcoder/versions/sha256:1fd8bcbf87531794318aa05777c4b2a8a08a9b30691b23ffaf30bf02c628939e",
+        "digest": "sha256:1fd8bcbf87531794318aa05777c4b2a8a08a9b30691b23ffaf30bf02c628939e",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:28:52.501818884Z",
+          "startTime": "2026-10-06T15:28:37.229078005Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/mqtt-bridge/versions/sha256:644642975e69b409284a38c3923d83e5c4b06d0fe8942d7f108884293177a867",
+        "digest": "sha256:644642975e69b409284a38c3923d83e5c4b06d0fe8942d7f108884293177a867",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:28:56.794359384Z",
+          "startTime": "2026-10-06T15:28:52.501893731Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/operations-ledger-service/versions/sha256:72cede96621459af7e6ee2b6433ab7cc6819ececd54130410b7cc7c99912cbd8",
+        "digest": "sha256:72cede96621459af7e6ee2b6433ab7cc6819ececd54130410b7cc7c99912cbd8",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:29:04.761198296Z",
+          "startTime": "2026-10-06T15:28:56.794491246Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/mobile-experience-service/versions/sha256:06fb9930b03f3386afdd69bb8af7af6b97ad633861d8acbe3ca10ad0cfe5c33f",
+        "digest": "sha256:06fb9930b03f3386afdd69bb8af7af6b97ad633861d8acbe3ca10ad0cfe5c33f",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:29:13.329446416Z",
+          "startTime": "2026-10-06T15:29:04.761429395Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/recordings-service/versions/sha256:f14136dee0f57763153148cf1e63f9335a638d4a99a17151ce9b5aba61e4b952",
+        "digest": "sha256:f14136dee0f57763153148cf1e63f9335a638d4a99a17151ce9b5aba61e4b952",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:29:24.512447419Z",
+          "startTime": "2026-10-06T15:29:13.329532265Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/reports-service/versions/sha256:66012b16fdbc691034075d291dbe1882e2afa0f4fe99d4fc5bf7a31213a34dfd",
+        "digest": "sha256:66012b16fdbc691034075d291dbe1882e2afa0f4fe99d4fc5bf7a31213a34dfd",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:30:14.952051398Z",
+          "startTime": "2026-10-06T15:29:24.512600211Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/runtime-config-controller/versions/sha256:4e7f8343aead2f88ae9f5e81ed445cfea7e6bb7031aadd4a7a2ced18d7bdc799",
+        "digest": "sha256:4e7f8343aead2f88ae9f5e81ed445cfea7e6bb7031aadd4a7a2ced18d7bdc799",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:30:21.143774056Z",
+          "startTime": "2026-10-06T15:30:14.952204732Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/signaling/versions/sha256:9fddf5261170289fb1e15d69c380283a5f38a5ec392c28cb22b175a8fc6bb4a1",
+        "digest": "sha256:9fddf5261170289fb1e15d69c380283a5f38a5ec392c28cb22b175a8fc6bb4a1",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:30:25.614409923Z",
+          "startTime": "2026-10-06T15:30:21.143894395Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/tenancy-service/versions/sha256:1fef870d8739612c89b24c091fcce9f3f236653ff4a0386d04232d0606ecfad6",
+        "digest": "sha256:1fef870d8739612c89b24c091fcce9f3f236653ff4a0386d04232d0606ecfad6",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:30:34.117640588Z",
+          "startTime": "2026-10-06T15:30:25.614545679Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/topology-service/versions/sha256:64aea4aef0bf0d188f3a90347054008ed0cc6fbb17110e0f7dcd6b25808475e9",
+        "digest": "sha256:64aea4aef0bf0d188f3a90347054008ed0cc6fbb17110e0f7dcd6b25808475e9",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:30:41.772090489Z",
+          "startTime": "2026-10-06T15:30:34.117776236Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/vernemq/versions/sha256:89b02cdecacd59cf276052de7770c380bcf56f8fb0d99ddb33009f0c8107ff54",
+        "digest": "sha256:89b02cdecacd59cf276052de7770c380bcf56f8fb0d99ddb33009f0c8107ff54",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:30:52.052098794Z",
+          "startTime": "2026-10-06T15:30:41.772219532Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/watchlist-service/versions/sha256:7628bbc43812f62013add63a4343bf88ca78121e5458b2887a9d10765df4d612",
+        "digest": "sha256:7628bbc43812f62013add63a4343bf88ca78121e5458b2887a9d10765df4d612",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:30:59.950064376Z",
+          "startTime": "2026-10-06T15:30:52.052220500Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/web/versions/sha256:ca079b3adc14f8928b7378681f85e4592fbd8f5e2f055cc33dad9c5843feab7c",
+        "digest": "sha256:ca079b3adc14f8928b7378681f85e4592fbd8f5e2f055cc33dad9c5843feab7c",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web:acceptance-d16ff265d-20261006-builds03",
+        "pushTiming": {
+          "endTime": "2026-10-06T15:31:06.608217422Z",
+          "startTime": "2026-10-06T15:30:59.950224671Z"
+        }
+      }
+    ]
+  },
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "source": {
+    "connectedRepository": {
+      "repository": "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+      "revision": "d16ff265daa5317733ec487808b2bea3f306296e"
+    }
+  },
+  "sourceProvenance": {},
+  "startTime": "2026-10-06T14:28:30.979848356Z",
+  "status": "SUCCESS",
+  "steps": [
+    {
+      "args": [
+        "-ceu",
+        "test \"d16ff265daa5317733ec487808b2bea3f306296e\" != \"REQUIRED_SOURCE_REVISION\"\ntest \"sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1\" != \"REQUIRED_RELEASE_CONFIG_DIGEST\"\ncase \"projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com\" in\n  projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;\n  *) echo \"release service account must belong to veyviz-staging\" >&2; exit 2 ;;\nesac\n"
+      ],
+      "entrypoint": "bash",
+      "id": "verify-release-provenance",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:29:29.538200124Z",
+        "startTime": "2026-10-06T14:29:00.739633895Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:29:30.368065252Z",
+        "startTime": "2026-10-06T14:29:00.739633895Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "create",
+        "--name",
+        "veyviz",
+        "--driver",
+        "docker-container",
+        "--driver-opt",
+        "image=moby/buildkit@sha256:de10faf919fc71ba4eb1dd7bd6449566d012b0c9436b1c61bfee21d621b009aa",
+        "--use",
+        "--bootstrap"
+      ],
+      "id": "buildx-init",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:29:30.370476142Z",
+        "startTime": "2026-10-06T14:29:30.368422783Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:29:39.089532979Z",
+        "startTime": "2026-10-06T14:29:30.368422783Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/alerts/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "alerts-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:29:39.091279159Z",
+        "startTime": "2026-10-06T14:29:39.089797152Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:32:13.347950087Z",
+        "startTime": "2026-10-06T14:29:39.089797152Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/analytics/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "analytics-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:32:13.350102073Z",
+        "startTime": "2026-10-06T14:32:13.348226744Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:34:26.957293818Z",
+        "startTime": "2026-10-06T14:32:13.348226744Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/api-gateway/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "api-gateway",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:34:26.959545659Z",
+        "startTime": "2026-10-06T14:34:26.957560742Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:38:19.639717195Z",
+        "startTime": "2026-10-06T14:34:26.957560742Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/cloud-processor/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor:acceptance-d16ff265d-20261006-builds03",
+        "services/cloud-processor"
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "cloud-processor",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:38:19.643145065Z",
+        "startTime": "2026-10-06T14:38:19.640472435Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:39:14.911602242Z",
+        "startTime": "2026-10-06T14:38:19.640472435Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/device-identity/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "device-identity-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:39:14.914489833Z",
+        "startTime": "2026-10-06T14:39:14.912023459Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:40:57.994833274Z",
+        "startTime": "2026-10-06T14:39:14.912023459Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/forensics/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "forensics-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:40:57.998040445Z",
+        "startTime": "2026-10-06T14:40:57.995405388Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:43:27.913270513Z",
+        "startTime": "2026-10-06T14:40:57.995405388Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/integration-dispatcher/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "integration-dispatcher",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:43:27.915585342Z",
+        "startTime": "2026-10-06T14:43:27.913619452Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:44:08.479766954Z",
+        "startTime": "2026-10-06T14:43:27.913619452Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/iam/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "iam-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:44:08.483592068Z",
+        "startTime": "2026-10-06T14:44:08.480365529Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:46:56.344277608Z",
+        "startTime": "2026-10-06T14:44:08.480365529Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "--build-arg",
+        "KEYCLOAK_BASE_IMAGE=quay.io/keycloak/keycloak@sha256:37dbaf6f0722c9ec246335f36e1ef8b2e6cb960f7c27e0d8c615121a3d475a85",
+        "-f",
+        "docker/keycloak/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "keycloak",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:46:56.346954340Z",
+        "startTime": "2026-10-06T14:46:56.344651858Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:47:30.541556170Z",
+        "startTime": "2026-10-06T14:46:56.344651858Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/lpr/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "lpr-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:47:30.545899619Z",
+        "startTime": "2026-10-06T14:47:30.542187107Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:50:02.987708339Z",
+        "startTime": "2026-10-06T14:47:30.542187107Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/legal/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "legal-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:50:02.990308494Z",
+        "startTime": "2026-10-06T14:50:02.988261448Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:51:41.945353751Z",
+        "startTime": "2026-10-06T14:50:02.988261448Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/policy-audit/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "policy-audit-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:51:41.947589894Z",
+        "startTime": "2026-10-06T14:51:41.945681037Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:53:45.297065652Z",
+        "startTime": "2026-10-06T14:51:41.945681037Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/redis-publisher-bridge/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "redis-publisher-bridge",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:53:45.299437095Z",
+        "startTime": "2026-10-06T14:53:45.297645449Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:55:17.356483158Z",
+        "startTime": "2026-10-06T14:53:45.297645449Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/redis-publisher-lifecycle/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "redis-publisher-lifecycle-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:55:17.359279641Z",
+        "startTime": "2026-10-06T14:55:17.356968228Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:57:12.927683353Z",
+        "startTime": "2026-10-06T14:55:17.356968228Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/live-transcoder/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder:acceptance-d16ff265d-20261006-builds03",
+        "services/live-transcoder"
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "live-transcoder",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:57:12.930572664Z",
+        "startTime": "2026-10-06T14:57:12.928253609Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:57:53.037286556Z",
+        "startTime": "2026-10-06T14:57:12.928253609Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/mqtt-bridge/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "mqtt-bridge",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:57:53.040032595Z",
+        "startTime": "2026-10-06T14:57:53.037862320Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T14:59:13.261600233Z",
+        "startTime": "2026-10-06T14:57:53.037862320Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/operations-ledger/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "operations-ledger-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T14:59:13.264310212Z",
+        "startTime": "2026-10-06T14:59:13.261960458Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T15:01:30.294280962Z",
+        "startTime": "2026-10-06T14:59:13.261960458Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/tenancy/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "tenancy-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T15:01:30.297722820Z",
+        "startTime": "2026-10-06T15:01:30.294906927Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T15:03:14.628226571Z",
+        "startTime": "2026-10-06T15:01:30.294906927Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/mobile-experience/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "mobile-experience-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T15:03:14.631283613Z",
+        "startTime": "2026-10-06T15:03:14.628702296Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T15:05:30.274615835Z",
+        "startTime": "2026-10-06T15:03:14.628702296Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/recordings/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "recordings-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T15:05:30.277993624Z",
+        "startTime": "2026-10-06T15:05:30.275308313Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T15:07:55.069737329Z",
+        "startTime": "2026-10-06T15:05:30.275308313Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/reports/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "reports-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T15:07:55.072369275Z",
+        "startTime": "2026-10-06T15:07:55.070126580Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T15:11:56.527201132Z",
+        "startTime": "2026-10-06T15:07:55.070126580Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/runtime-config-controller/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "runtime-config-controller",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T15:11:56.529929946Z",
+        "startTime": "2026-10-06T15:11:56.527566424Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T15:13:16.674677200Z",
+        "startTime": "2026-10-06T15:11:56.527566424Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/signaling/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "signaling",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T15:13:16.677227876Z",
+        "startTime": "2026-10-06T15:13:16.675088718Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T15:14:22.131422836Z",
+        "startTime": "2026-10-06T15:13:16.675088718Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/topology/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "topology-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T15:14:22.134263586Z",
+        "startTime": "2026-10-06T15:14:22.131890483Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T15:16:37.798851705Z",
+        "startTime": "2026-10-06T15:14:22.131890483Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/watchlist/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "watchlist-service",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T15:16:37.801878110Z",
+        "startTime": "2026-10-06T15:16:37.799504796Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T15:18:54.314066268Z",
+        "startTime": "2026-10-06T15:16:37.799504796Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "apps/web/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "web",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T15:18:54.317782245Z",
+        "startTime": "2026-10-06T15:18:54.314711561Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T15:25:13.125355099Z",
+        "startTime": "2026-10-06T15:18:54.314711561Z"
+      }
+    },
+    {
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "docker/vernemq/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq:acceptance-d16ff265d-20261006-builds03",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "vernemq",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-06T15:25:13.129136649Z",
+        "startTime": "2026-10-06T15:25:13.126238907Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-06T15:25:26.177745036Z",
+        "startTime": "2026-10-06T15:25:13.126238907Z"
+      }
+    }
+  ],
+  "substitutions": {
+    "_CACHE_TAG": "buildcache",
+    "_KEYCLOAK_BASE_IMAGE": "quay.io/keycloak/keycloak@sha256:37dbaf6f0722c9ec246335f36e1ef8b2e6cb960f7c27e0d8c615121a3d475a85",
+    "_REGISTRY": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz",
+    "_RELEASE_CONFIG_DIGEST": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+    "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+    "_SOURCE_REVISION": "d16ff265daa5317733ec487808b2bea3f306296e",
+    "_TAG": "acceptance-d16ff265d-20261006-builds03"
+  },
+  "timeout": "7200s",
+  "timing": {
+    "BUILD": {
+      "endTime": "2026-10-06T15:25:27.370077860Z",
+      "startTime": "2026-10-06T14:28:59.979563070Z"
+    },
+    "FETCHSOURCE": {
+      "endTime": "2026-10-06T14:28:59.979250965Z",
+      "startTime": "2026-10-06T14:28:33.172780105Z"
+    },
+    "GIT_SOURCE": {
+      "endTime": "2026-10-06T14:28:59.979250965Z",
+      "startTime": "2026-10-06T14:28:33.172780105Z"
+    },
+    "PUSH": {
+      "endTime": "2026-10-06T15:31:06.609483027Z",
+      "startTime": "2026-10-06T15:25:27.370399387Z"
+    }
+  }
+}

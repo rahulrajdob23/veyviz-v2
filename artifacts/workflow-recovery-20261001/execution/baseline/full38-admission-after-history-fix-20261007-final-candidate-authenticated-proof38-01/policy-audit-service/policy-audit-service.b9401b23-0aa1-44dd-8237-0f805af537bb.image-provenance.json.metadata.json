@@ -1,0 +1,17 @@
+{
+  "bucket": "veyviz-staging-release-evidence",
+  "content_type": "application/json",
+  "crc32c_hash": "I0QAsQ==",
+  "creation_time": "2026-10-07T08:04:32+05:30",
+  "etag": "CMOQnKTvppcDEAE=",
+  "generation": "1791340472371267",
+  "md5_hash": "mQfNrcXNvAAscZjAhanpmw==",
+  "metageneration": 1,
+  "name": "release-evidence/acceptance-policy-audit-v2-74c8fa70f-20261007-build01/continuations/policy-audit-v2-sign01/policy-audit-service/image-provenance.json",
+  "retention_expiration": "2027-10-07T08:04:32+05:30",
+  "size": 1541,
+  "storage_class": "STANDARD",
+  "storage_class_update_time": "2026-10-07T08:04:32+05:30",
+  "storage_url": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-policy-audit-v2-74c8fa70f-20261007-build01/continuations/policy-audit-v2-sign01/policy-audit-service/image-provenance.json#1791340472371267",
+  "update_time": "2026-10-07T08:04:32+05:30"
+}

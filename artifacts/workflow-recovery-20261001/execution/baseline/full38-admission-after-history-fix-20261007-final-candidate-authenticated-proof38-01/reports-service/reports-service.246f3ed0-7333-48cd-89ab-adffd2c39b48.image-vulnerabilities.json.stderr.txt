@@ -1,0 +1,5 @@
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-web-reports-42bde703-20261007-build01/continuations/reports-service-initial-sign01/reports-service/image-vulnerabilities.json#1791363409185399 to file://E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\full38-admission-after-history-fix-20261007-final-candidate-authenticated-proof38-01\reports-service\reports-service.246f3ed0-7333-48cd-89ab-adffd2c39b48.image-vulnerabilities.json
+  
+.........................
+
+Average throughput: 5.2MiB/s

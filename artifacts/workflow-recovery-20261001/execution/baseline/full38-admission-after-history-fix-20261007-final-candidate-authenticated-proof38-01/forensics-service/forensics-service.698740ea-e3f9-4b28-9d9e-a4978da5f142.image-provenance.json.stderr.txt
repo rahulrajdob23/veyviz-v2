@@ -1,0 +1,3 @@
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/forensics-service/image-provenance.json#1791318267706829 to file://E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\full38-admission-after-history-fix-20261007-final-candidate-authenticated-proof38-01\forensics-service\forensics-service.698740ea-e3f9-4b28-9d9e-a4978da5f142.image-provenance.json
+  
+........................

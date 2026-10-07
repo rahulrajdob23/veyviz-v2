@@ -1,0 +1,5 @@
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/recordings-service/image-sbom.cdx.json#1791306194721127 to file://E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\full38-admission-after-history-fix-20261007-final-candidate-authenticated-proof38-01\recordings-service\recordings-service.0c66a3a5-dc1e-44a1-8313-4fe7ac8bf18b.image-sbom.cdx.json
+  
+..........................
+
+Average throughput: 23.6MiB/s

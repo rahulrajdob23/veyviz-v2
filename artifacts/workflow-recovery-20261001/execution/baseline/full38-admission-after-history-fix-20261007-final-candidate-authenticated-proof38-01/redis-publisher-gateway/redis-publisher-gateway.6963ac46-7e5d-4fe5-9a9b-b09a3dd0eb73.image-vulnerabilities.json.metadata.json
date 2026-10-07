@@ -1,0 +1,17 @@
+{
+  "bucket": "veyviz-staging-release-evidence",
+  "content_type": "application/json",
+  "crc32c_hash": "AdZR/w==",
+  "creation_time": "2026-10-07T01:05:51+05:30",
+  "etag": "COym3dmRppcDEAE=",
+  "generation": "1791315351655276",
+  "md5_hash": "htC+y/qE2Or5KHPtzbFxaQ==",
+  "metageneration": 1,
+  "name": "release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/redis-publisher-gateway/image-vulnerabilities.json",
+  "retention_expiration": "2027-10-07T01:05:51+05:30",
+  "size": 123559,
+  "storage_class": "STANDARD",
+  "storage_class_update_time": "2026-10-07T01:05:51+05:30",
+  "storage_url": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/redis-publisher-gateway/image-vulnerabilities.json#1791315351655276",
+  "update_time": "2026-10-07T01:05:51+05:30"
+}
