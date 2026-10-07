@@ -2236,7 +2236,9 @@ function Get-SigningContinuationRetiredSubmission {
       ($old[0] | ConvertTo-Json -Compress -Depth 20) -cne ($Job.record | ConvertTo-Json -Compress -Depth 20) -or
       ($retired.replacement.original | ConvertTo-Json -Compress -Depth 20) -cne ($Job.record | ConvertTo-Json -Compress -Depth 20) -or
       ($retired.replacement.effective | ConvertTo-Json -Compress -Depth 20) -cne ($effective[0] | ConvertTo-Json -Compress -Depth 20) -or
-      $effective[0].imageRef -ceq $Job.record.imageRef) { throw 'Retired signing submission is outside the exact reviewed replacement.' }
+      ($effective[0].imageRef -ceq $Job.record.imageRef -and $effective[0].originBuildId -ceq $Job.record.originBuildId -and
+       (Resolve-RecordSourceRevision -RunSourceRevision $Continuation.originalSourceCommit -Record $effective[0]) -ceq
+       (Resolve-RecordSourceRevision -RunSourceRevision $Continuation.originalSourceCommit -Record $Job.record))) { throw 'Retired signing submission is outside the exact reviewed replacement.' }
   return $retired
 }
 function Assert-SigningContinuationJob {
@@ -2289,15 +2291,35 @@ function Invoke-SigningContinuationReadback {
   }
   $retired = Get-SigningContinuationRetiredSubmission $Continuation $Job
   if ($retired) {
-    if ($build.status -cne 'FAILURE') { throw 'Retired signing submission requires authenticated terminal FAILURE.' }
+    if ($build.status -cnotin @('FAILURE','EXPIRED','SUCCESS')) { throw 'Retired signing submission requires authenticated terminal FAILURE, queue-only EXPIRED or superseded SUCCESS.' }
     $submitted = Get-Content -LiteralPath $retired.nativeSubmit.path -Raw | ConvertFrom-Json
     if (@($submitted.steps).Count -eq 0 -or @($build.steps).Count -ne @($submitted.steps).Count) { throw 'Retired signing native step inputs changed.' }
     for ($index = 0; $index -lt @($submitted.steps).Count; $index++) {
       foreach ($field in @('id','name','args','env','entrypoint','waitFor','script','secretEnv','volumes','dir','timeout','allowFailure','allowExitCodes')) {
-        if (($submitted.steps[$index].$field | ConvertTo-Json -Compress -Depth 20) -cne ($build.steps[$index].$field | ConvertTo-Json -Compress -Depth 20)) { throw 'Retired signing native step inputs changed.' }
+        $expectedField = $submitted.steps[$index].PSObject.Properties[$field]; $actualField = $build.steps[$index].PSObject.Properties[$field]
+        $expectedValue = if ($expectedField) { $expectedField.Value } else { $null }
+        $actualValue = if ($actualField) { $actualField.Value } else { $null }
+        if (($expectedValue | ConvertTo-Json -Compress -Depth 20) -cne ($actualValue | ConvertTo-Json -Compress -Depth 20)) { throw 'Retired signing native step inputs changed.' }
       }
     }
-    return [pscustomobject]@{key=$Job.key;buildId=$Job.id;status='RETIRED_FAILURE';proof=$null;proofEligible=$false;retryEligible=$false}
+    if ($build.status -ceq 'SUCCESS' -and @($build.steps | Where-Object { -not $_.PSObject.Properties['status'] -or $_.status -cne 'SUCCESS' -or ($_.PSObject.Properties['exitCode'] -and $null -ne $_.exitCode -and $_.exitCode -ne 0) }).Count) { throw 'Retired signing native successful build has incomplete steps.' }
+    if ($build.status -ceq 'EXPIRED') {
+      $created = [DateTimeOffset]::MinValue; $finished = [DateTimeOffset]::MinValue
+      if ($build.queueTtl -cnotmatch '^([0-9]+(?:\.[0-9]{1,9})?)s$') { throw 'Retired signing EXPIRED requires native queue-expiration evidence.' }
+      $queueSeconds = [decimal]$Matches[1]
+      if ($queueSeconds -le 0 -or -not [DateTimeOffset]::TryParse([string]$build.createTime, [ref]$created) -or
+          -not [DateTimeOffset]::TryParse([string]$build.finishTime, [ref]$finished) -or
+          ($finished - $created).TotalSeconds -lt $queueSeconds -or
+          ($build.PSObject.Properties['startTime'] -and $build.startTime -cne $build.finishTime) -or
+          $build.PSObject.Properties['timing'] -or $build.PSObject.Properties['results']) { throw 'Retired signing EXPIRED requires native queue expiration with no execution.' }
+      foreach ($step in @($build.steps)) {
+        if ($step.PSObject.Properties['status'] -and $step.status -cne 'QUEUED') { throw 'Retired signing EXPIRED has executed or unknown step status.' }
+        foreach ($field in @('timing','pullTiming','exitCode','startTime','finishTime','outputs')) {
+          if ($step.PSObject.Properties[$field]) { throw 'Retired signing EXPIRED has native step execution evidence.' }
+        }
+      }
+    }
+    return [pscustomobject]@{key=$Job.key;buildId=$Job.id;status="RETIRED_$($build.status)";nativeStatus=$build.status;buildPath=$buildPath;buildSHA256=(Get-SigningContinuationHash $buildPath);proof=$null;proofEligible=$false;retryEligible=$false}
   }
   if ($build.status -ne 'SUCCESS') { return [pscustomobject]@{ key=$Job.key; buildId=$Job.id; status=$build.status; proof=$null } }
   if (-not @($build.steps).Count -or @($build.steps | Where-Object { $_.status -ne 'SUCCESS' }).Count) { throw 'Signing native successful build has incomplete steps.' }

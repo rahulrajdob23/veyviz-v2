@@ -3085,7 +3085,7 @@ $failure='';try{& $control -Existing @{source=@{commit='old'};config=@{digest='o
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
-test('retired signing failures require exact custody and never provide effective coverage or retry', () => {
+test('retired signing terminal history requires exact custody and never provides effective coverage or retry', () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'veyviz-retired-signing-'));
   const fixturePath = path.join(directory, 'fixture.json');
   const old = {
@@ -3193,38 +3193,56 @@ test('retired signing failures require exact custody and never provide effective
 $tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors)
 foreach($name in @('Get-SigningContinuationHash','Get-SigningContinuationRetiredSubmission','Assert-SigningContinuationJob','Invoke-SigningContinuationReadback')){$fn=@($ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath "Function:$name" -Value $fn[0].Body.GetScriptBlock()}
 function Invoke-NativeCapture {param($Stage,$FilePath,$Arguments,$OutputPath) [IO.File]::WriteAllText($OutputPath,($script:native|ConvertTo-Json -Depth 30))}
-$cases=@('valid','id','pin','priorPin','nativePin','submittedPin','source','origin','config','unknown','replacement','pending','effective','steps');$results=@()
+$cases=@('valid','validExpired','validQueuedExpired','validSuccess','validSameDigestFailure','validSameDigestSuccess','id','duplicate','pin','priorPin','nativePin','submittedPin','source','origin','config','unknown','replacement','pending','queued','unknownStatus','effective','sameProvenance','steps','nativeSource','nativeOrigin','nativeConfig','successIncomplete','successExitCode','expiredEqualOnly','expiredShortQueue','expiredNoFinish','expiredStarted','expiredStatus','expiredUnknownStep','expiredTiming','expiredPullTiming','expiredExitCode','expiredOutputs','expiredResults','expiredBuildTiming');$results=@()
+$cases+=@('validExpiredNoStart','validSameDigestSourceSuccess','metadataOnly','successMissingStatus','expiredZeroTtl','expiredInvalidTime')
 foreach($case in $cases){$c=$f.continuation|ConvertTo-Json -Depth 40|ConvertFrom-Json;$j=$f.job|ConvertTo-Json -Depth 30|ConvertFrom-Json;$script:native=$f.native|ConvertTo-Json -Depth 30|ConvertFrom-Json
-switch($case){'id'{$c.retiredSubmissions[0].id='different'} 'pin'{$c.retiredSubmissions[0].planned.sha256='${'f'.repeat(64)}'} 'priorPin'{$c.retiredSubmissions[0].priorContinuation.sha256='${'f'.repeat(64)}'} 'nativePin'{$c.retiredSubmissions[0].nativeSubmit.sha256='${'f'.repeat(64)}'} 'submittedPin'{$c.retiredSubmissions[0].submitted.sha256='${'f'.repeat(64)}'} 'source'{$j.record.sourceRevision='${'e'.repeat(40)}'} 'origin'{$j.record.originBuildId='foreign'} 'config'{$j.signingConfigDigest='foreign'} 'unknown'{$j.id='unknown'} 'replacement'{$c.retiredSubmissions[0].replacement=$null} 'pending'{$script:native.status='WORKING'} 'effective'{$c.effectiveRecords=@($j.record)} 'steps'{$script:native.steps[0].args=@('--fail-on','disabled')}}
-$failure=$null;$result=$null;try{$result=Invoke-SigningContinuationReadback $c $j '${directory.replaceAll("'", "''")}'}catch{$failure=$_.Exception.Message};$results+=@{case=$case;refused=($null -ne $failure);status=$result.status;proofEligible=$result.proofEligible;retryEligible=$result.retryEligible;proof=$result.proof}}
-$c=$f.continuation;$c.effectiveRecords=@($f.continuation.effectiveRecords[0]);$jobs=@($f.job);$readbacks=@(@{key=$f.job.key;buildId=$f.job.id;status='RETIRED_FAILURE';proof=$null});$ReadOnly=$true
-for($i=1;$i -le 37;$i++){$record=[pscustomobject]@{key="ordinary-$i";imageRef="image-$i"};$c.effectiveRecords+=$record;$jobs+=@{id="id-$i";record=$record};$readbacks+=@{key=$record.key;buildId="id-$i";status='SUCCESS'}}
+if($case -in @('validSuccess','validSameDigestSuccess','successIncomplete','successExitCode')){$script:native.status='SUCCESS';foreach($step in $script:native.steps){$step|Add-Member status 'SUCCESS'}}
+if($case -in @('validExpired','validQueuedExpired') -or $case.StartsWith('expired')){$script:native.status='EXPIRED';$script:native|Add-Member queueTtl '3600s';$script:native|Add-Member createTime '2026-10-06T19:22:14.089988661Z';$script:native|Add-Member startTime '2026-10-06T20:24:43.492382478Z';$script:native|Add-Member finishTime '2026-10-06T20:24:43.492382478Z'}
+if($case -in @('validSameDigestFailure','validSameDigestSuccess','sameProvenance')){$c.effectiveRecords[0].imageRef=$j.record.imageRef;$c.retiredSubmissions[0].replacement.effective.imageRef=$j.record.imageRef}
+if($case -eq 'validExpiredNoStart'){$script:native.status='EXPIRED';$script:native|Add-Member queueTtl '3600s';$script:native|Add-Member createTime '2026-10-06T19:22:14.089988661Z';$script:native|Add-Member finishTime '2026-10-06T20:24:43.492382478Z'}
+if($case -in @('validSameDigestSourceSuccess','metadataOnly')){$c.effectiveRecords[0].imageRef=$j.record.imageRef;$c.effectiveRecords[0].originBuildId=$j.record.originBuildId;if($case -eq 'metadataOnly'){$c.effectiveRecords[0].sourceRevision=$j.record.sourceRevision;$c.effectiveRecords[0]|Add-Member releaseConfigDigest 'metadata-only'};$c.retiredSubmissions[0].replacement.effective=$c.effectiveRecords[0];$script:native.status='SUCCESS';$script:native.steps[0]|Add-Member status 'SUCCESS'}
+if($case -eq 'successMissingStatus'){$script:native.status='SUCCESS'}
+if($case -eq 'expiredZeroTtl'){$script:native.queueTtl='0s'}
+if($case -eq 'expiredInvalidTime'){$script:native.createTime='invalid'}
+switch($case){'validQueuedExpired'{$script:native.steps[0]|Add-Member status 'QUEUED'} 'id'{$c.retiredSubmissions[0].id='different'} 'duplicate'{$c.retiredSubmissions+=@($c.retiredSubmissions[0])} 'pin'{$c.retiredSubmissions[0].planned.sha256='${'f'.repeat(64)}'} 'priorPin'{$c.retiredSubmissions[0].priorContinuation.sha256='${'f'.repeat(64)}'} 'nativePin'{$c.retiredSubmissions[0].nativeSubmit.sha256='${'f'.repeat(64)}'} 'submittedPin'{$c.retiredSubmissions[0].submitted.sha256='${'f'.repeat(64)}'} 'source'{$j.record.sourceRevision='${'e'.repeat(40)}'} 'origin'{$j.record.originBuildId='foreign'} 'config'{$j.signingConfigDigest='foreign'} 'unknown'{$j.id='unknown'} 'replacement'{$c.retiredSubmissions[0].replacement=$null} 'pending'{$script:native.status='WORKING'} 'queued'{$script:native.status='QUEUED'} 'unknownStatus'{$script:native.status='UNKNOWN'} 'effective'{$c.effectiveRecords=@($j.record)} 'sameProvenance'{$c.effectiveRecords[0].originBuildId=$j.record.originBuildId;$c.effectiveRecords[0].sourceRevision=$j.record.sourceRevision;$c.retiredSubmissions[0].replacement.effective=$c.effectiveRecords[0]} 'steps'{$script:native.steps[0].args=@('--fail-on','disabled')} 'nativeSource'{$script:native.substitutions._SOURCE_REVISION='foreign'} 'nativeOrigin'{$script:native.substitutions._ORIGIN_BUILD_ID='foreign'} 'nativeConfig'{$script:native.substitutions._RELEASE_CONFIG_DIGEST='foreign'} 'successIncomplete'{$script:native.steps[0].status='QUEUED'} 'successExitCode'{$script:native.steps[0]|Add-Member exitCode 1} 'expiredEqualOnly'{$script:native.PSObject.Properties.Remove('queueTtl')} 'expiredShortQueue'{$script:native.createTime=$script:native.finishTime} 'expiredNoFinish'{$script:native.PSObject.Properties.Remove('finishTime')} 'expiredStarted'{$script:native.startTime=$script:native.createTime} 'expiredStatus'{$script:native.steps[0]|Add-Member status 'SUCCESS'} 'expiredUnknownStep'{$script:native.steps[0]|Add-Member status 'UNKNOWN'} 'expiredTiming'{$script:native.steps[0]|Add-Member timing @{startTime=$script:native.createTime}} 'expiredPullTiming'{$script:native.steps[0]|Add-Member pullTiming @{startTime=$script:native.createTime}} 'expiredExitCode'{$script:native.steps[0]|Add-Member exitCode 0} 'expiredOutputs'{$script:native.steps[0]|Add-Member outputs @('output')} 'expiredResults'{$script:native|Add-Member results @{buildStepImages=@('image')}} 'expiredBuildTiming'{$script:native|Add-Member timing @{BUILD=@{startTime=$script:native.createTime}}}}
+$failure=$null;$result=$null;try{Set-StrictMode -Version 2.0;$result=Invoke-SigningContinuationReadback $c $j '${directory.replaceAll("'", "''")}'}catch{$failure=$_.Exception.Message}finally{Set-StrictMode -Off};$results+=@{case=$case;failure=$failure;refused=($null -ne $failure);status=$result.status;nativeStatus=$result.nativeStatus;describePinned=($result.buildPath -and $result.buildSHA256 -ceq (Get-SigningContinuationHash $result.buildPath));proofEligible=$result.proofEligible;retryEligible=$result.retryEligible;proof=$result.proof}}
+$coverage=@();$ReadOnly=$true
+foreach($historicalStatus in @('RETIRED_FAILURE','RETIRED_EXPIRED','RETIRED_SUCCESS')){foreach($scenario in @('historyOnly','missingCurrent','completeSelected')){
+$c=$f.continuation;$c.effectiveRecords=@($f.continuation.effectiveRecords[0]);$jobs=@($f.job);$readbacks=@(@{key=$f.job.key;buildId=$f.job.id;status=$historicalStatus;proof=$null})
+for($i=1;$i -le 37;$i++){$record=[pscustomobject]@{key="ordinary-$i";imageRef="image-$i"};$c.effectiveRecords+=$record;$jobs+=@{id="id-$i";record=$record};$readbacks+=@{key=$record.key;buildId="id-$i";status=$(if($scenario -eq 'historyOnly'){$historicalStatus}else{'SUCCESS'})}}
+if($scenario -eq 'completeSelected'){$jobs+=@{id='selected-current';record=$c.effectiveRecords[0]};$readbacks+=@{key=$f.job.key;buildId='selected-current';status='SUCCESS'}}
 ${source.slice(coverageStart, coverageEnd)}
 ${source.slice(outputStart, outputEnd)}
-@{cases=$results;coverage=@{effective=@($c.effectiveRecords).Count;proofs=@($output.proofs).Count;pending=@($output.pending);completed=$output.completed}}|ConvertTo-Json -Depth 6 -Compress`;
+$coverage+=@{status=$historicalStatus;scenario=$scenario;effective=@($c.effectiveRecords).Count;proofs=@($output.proofs).Count;pending=@($output.pending);completed=$output.completed}}}
+@{cases=$results;coverage=$coverage}|ConvertTo-Json -Depth 6 -Compress`;
     const result = spawnSync('powershell', ['-NoProfile', '-Command', expression], {
       encoding: 'utf8',
     });
     assert.equal(result.status, 0, result.stderr);
     const { cases: rows, coverage } = JSON.parse(result.stdout);
+    assert.equal(rows[0].refused, false, rows[0].failure);
     assert.deepEqual(rows[0], {
       case: 'valid',
+      failure: null,
       refused: false,
       status: 'RETIRED_FAILURE',
+      nativeStatus: 'FAILURE',
+      describePinned: true,
       proofEligible: false,
       retryEligible: false,
       proof: null,
     });
-    assert(
-      rows.slice(1).every((row) => row.refused),
-      JSON.stringify(rows),
-    );
-    assert.deepEqual(coverage, {
-      effective: 38,
-      proofs: 37,
-      pending: ['analytics-service'],
-      completed: false,
-    });
+    for (const row of rows.filter((row) => row.case.startsWith('valid'))) {
+      const nativeStatus = row.case.includes('Expired') ? 'EXPIRED' : row.case.includes('Success') ? 'SUCCESS' : 'FAILURE';
+      assert.deepEqual(row, { case: row.case, failure: null, refused: false, status: `RETIRED_${nativeStatus}`, nativeStatus, describePinned: true, proofEligible: false, retryEligible: false, proof: null });
+    }
+    assert(rows.filter((row) => !row.case.startsWith('valid')).every((row) => row.refused), JSON.stringify(rows));
+    for (const row of coverage) {
+      assert.equal(row.effective, 38);
+      assert.equal(row.proofs, row.scenario === 'historyOnly' ? 0 : row.scenario === 'missingCurrent' ? 37 : 38);
+      assert.equal(row.completed, row.scenario === 'completeSelected');
+      if (row.scenario === 'missingCurrent') assert.deepEqual(row.pending, ['analytics-service']);
+    }
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
