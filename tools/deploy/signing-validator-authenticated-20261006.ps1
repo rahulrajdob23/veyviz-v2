@@ -87,7 +87,7 @@ function Get-ValidatorNativeProof($Candidate,$NativeBuild,[string]$NativeBuildPa
   return Invoke-ValidatorCore ([ordered]@{mode='Proof'; continuation=$script:c; job=$Candidate; buildPath=$NativeBuildPath; originPath=$originPath; objects=$captured; outputDirectory=$proofDirectory}) "$($Candidate.key).proof"
 }
 $corePath=Join-Path $PSScriptRoot 'signing-validator-native-20261006.cjs'
-$expectedCoreSha256='88afeb63d245d0bef5ddf2ac930daf8421ba43342cef634473f95f5c080014d1'
+$expectedCoreSha256='ea9415305d9830c8f411e22c464808eb6770e9af357f2fb0e93f74c1a7ab011e'
 if ((Get-ValidatorHash $corePath) -cne $expectedCoreSha256) { throw 'validator_core_pin_mismatch' }
 $nodeCommand=(Get-Command node.exe -ErrorAction Stop).Source
 $gcloudCommand=(Get-Command gcloud.ps1 -ErrorAction Stop).Source

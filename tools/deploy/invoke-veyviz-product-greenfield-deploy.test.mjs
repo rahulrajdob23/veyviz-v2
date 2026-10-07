@@ -3486,6 +3486,41 @@ foreach($case in @('valid','missingCoverage','rootPin','record','job','duplicate
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
+test('LPR import changes only its selected record and keeps exact original jobs and current37', () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'signing-lpr-selector-'));
+  try {
+    const sourceCommit = 'd148e5c8fd449c0a8f38e26d0b68541c28281135', configDigest = 'sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e';
+    const record = { key: 'lpr-service', imageRef: 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:' + 'b'.repeat(64), sourceRevision: sourceCommit, releaseConfigDigest: configDigest, originBuildId: '1edca25d-16c4-4b8e-af1f-898adde0cc1b', classification: 'first-party', mirroredSource: 'NONE' };
+    const continuation = { schema: 1, runId: 'original-run', rootReviewed: true, submissionReady: true, original: { manifest: { path: 'immutable-original' } }, jobs: Array.from({ length: 38 }, (_, i) => ({ id: 'original-' + i, metadata: { a: 1, b: 2 } })), effectiveRecords: [record, ...Array.from({ length: 37 }, (_, i) => ({ key: 'other-' + i, metadata: { a: '', b: null }, ordered: ['first', 'second'] }))], importedSelectedProofs: [], acceptedSigningConfigDigests: [configDigest], submissionBudget: 0, newEligibleKeys: [], retryBuildIds: [] };
+    const job = { key: record.key, id: 'new-LPR-signer', record, substitutions: { _EVIDENCE_PREFIX: 'release-evidence/lpr-run/continuations/lpr-attempt/lpr-service' } };
+    const fixture = path.join(directory, 'fixture.json'), script = path.join(directory, 'check.ps1');
+    writeFileSync(fixture, JSON.stringify({ continuation, job }));
+    writeFileSync(script, `$ErrorActionPreference='Stop'
+$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors);if(@($errors).Count){throw 'parse failed'}
+foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Get-SigningContinuationImportedSelection')){$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}
+$rows=@()
+foreach($case in @('valid','semanticReorder','current37Value','current37Type','current37NullAbsence','current37ArrayOrder','originalJobs','originalAppend','originalManifest','priorPin','priorRootReview','source','config','origin','prefix','record','duplicate','unknownSchema','retry','budget','eligible')){
+ $f=Get-Content -LiteralPath '${fixture.replaceAll("'", "''")}' -Raw|ConvertFrom-Json;$c=$f.continuation;$job=$f.job
+ $prior=$c|ConvertTo-Json -Depth 30|ConvertFrom-Json;$prior.effectiveRecords[0].imageRef='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:${'f'.repeat(64)}';$prior.effectiveRecords[0].sourceRevision='${'d'.repeat(40)}';$prior.effectiveRecords[0].originBuildId='previous-origin';if($case -eq 'priorRootReview'){$prior.rootReviewed=$false}
+ $priorPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-prior.json";$prior|ConvertTo-Json -Depth 30|Set-Content -LiteralPath $priorPath
+ $priorPin=@{path=$priorPath;sha256=(Get-SigningContinuationHash $priorPath)}|ConvertTo-Json|ConvertFrom-Json
+ $admission=@{kind='one-native-LPR-signing-root-review';rootExecutorAdmissionPending=$false;runId='lpr-run';signingAttemptId='lpr-attempt';sourceCommit='${sourceCommit}';releaseConfigDigest='${configDigest}';priorSelection=$priorPin}
+ if($case -eq 'source'){$admission.sourceCommit='wrong'};if($case -eq 'config'){$admission.releaseConfigDigest='wrong'}
+ $rootPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-root.json";$admission|ConvertTo-Json -Depth 30|Set-Content -LiteralPath $rootPath
+ $entry=@{schema=3;key=$job.key;job=$job;admission=@{path=$rootPath;sha256=(Get-SigningContinuationHash $rootPath)};priorSelection=$priorPin};$c.importedSelectedProofs=@($entry)
+ if($case -eq 'semanticReorder'){$c.jobs[0].metadata=[pscustomobject]@{b=2;a=1}}
+ if($case -eq 'current37Value'){$c.effectiveRecords[1].metadata.a='changed'};if($case -eq 'current37Type'){$c.effectiveRecords[1].metadata.a=0};if($case -eq 'current37NullAbsence'){$c.effectiveRecords[1].metadata.PSObject.Properties.Remove('b')};if($case -eq 'current37ArrayOrder'){$c.effectiveRecords[1].ordered=@('second','first')}
+ if($case -eq 'originalJobs'){$c.jobs[0].metadata.a=0};if($case -eq 'originalAppend'){$c.jobs+=@($job)};if($case -eq 'originalManifest'){$c.original.manifest.path='changed'};if($case -eq 'priorPin'){$entry.priorSelection.sha256='${'f'.repeat(64)}'}
+ if($case -eq 'origin'){$job.record.originBuildId='wrong'};if($case -eq 'prefix'){$job.substitutions._EVIDENCE_PREFIX='release-evidence/original-run/lpr-service'};if($case -eq 'record'){$job.record.releaseConfigDigest='wrong'}
+ if($case -eq 'duplicate'){$c.importedSelectedProofs+=@($entry)};if($case -eq 'unknownSchema'){$entry.schema=4};if($case -eq 'retry'){$c.retryBuildIds=@($job.id)};if($case -eq 'budget'){$c.submissionBudget=1};if($case -eq 'eligible'){$c.newEligibleKeys=@($job.key)}
+ $failure=$null;try{$null=Get-SigningContinuationImportedSelection $c $job}catch{$failure=$_.Exception.Message};$rows+=@{case=$case;failure=$failure}
+};$rows|ConvertTo-Json -Depth 4 -Compress`);
+    const result = spawnSync('pwsh', ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true });
+    assert.equal(result.status, 0, result.stderr);
+    for (const row of JSON.parse(result.stdout)) { if (['valid', 'semanticReorder'].includes(row.case)) assert.equal(row.failure, null, row.case); else assert(row.failure, row.case); }
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
 test('actual build substitution follows the admitted Keycloak Dockerfile and rejects ambiguous bases', () => {
   const start = source.indexOf(
     "      if (-not $imageBuildSet -or @($imageBuildSet.build) -contains 'keycloak') {",

@@ -64,10 +64,10 @@ function inventory(c) {
 }
 function importedSelection(c,j) {
   const entries=c.importedSelectedProofs??[];
-  demand(Array.isArray(entries)&&entries.length<=4&&new Set(entries.map(s=>s.key)).size===entries.length&&new Set(entries.map(s=>s.job?.id)).size===entries.length,'imported_selected_exact_audit_or_legacy_three_only');
+  demand(Array.isArray(entries)&&entries.length<=5&&new Set(entries.map(s=>s.key)).size===entries.length&&new Set(entries.map(s=>s.job?.id)).size===entries.length,'imported_selected_exact_audit_legacy_three_or_lpr_only');
   if(!entries.length) return null;
   for(const s of entries) {
-    demand((s.schema===1&&s.key==='policy-audit-service'||s.schema===2&&LEGACY_SELECTED_IDS[s.key]===s.job?.id)&&s.job?.key===s.key&&s.job.id&&s.job.record?.key===s.key&&!c.jobs.some(x=>x.id===s.job.id),'imported_selected_unknown_or_duplicate');
+    demand((s.schema===1&&s.key==='policy-audit-service'||s.schema===2&&LEGACY_SELECTED_IDS[s.key]===s.job?.id||s.schema===3&&s.key==='lpr-service')&&s.job?.key===s.key&&s.job.id&&s.job.record?.key===s.key&&!c.jobs.some(x=>x.id===s.job.id),'imported_selected_unknown_or_duplicate');
     demand(c.effectiveRecords.filter(r=>canonical(r)===canonical(s.job.record)).length===1,'imported_selected_record_mismatch');
   }
   demand(c.submissionBudget===0&&!(c.newEligibleKeys??[]).length&&!(c.retryBuildIds??[]).length,'imported_selected_read_only_nonretry_required');
@@ -76,7 +76,15 @@ function importedSelection(c,j) {
   demand(canonical(j)===canonical(s.job),'imported_selected_job_mismatch');
   if(s.schema===2) return importedLegacySelection(c,s);
   const p=JSON.parse(pin(s.admission)),run=JSON.parse(pin(s.sourceRun)),planned=JSON.parse(pin(s.planned)),submitted=JSON.parse(pin(s.submitted)),nativeSubmit=JSON.parse(pin(s.nativeSubmit)),terminal=JSON.parse(pin(s.nativeBuild)),nativeOrigin=JSON.parse(pin(s.nativeOrigin)),snapshot=JSON.parse(pin(s.configSnapshot)),project=JSON.parse(pin(s.authenticatedProject));
-  demand(p.kind==='one-native-Audit-signing-root-review'&&p.schemaVersion===1&&p.rootExecutorAdmissionPending===false&&p.runId!==c.runId&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.runId)&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.signingAttemptId),'imported_selected_true_root_run_required');
+  demand(p.kind===(s.schema===3?'one-native-LPR-signing-root-review':'one-native-Audit-signing-root-review')&&p.schemaVersion===1&&p.rootExecutorAdmissionPending===false&&p.runId!==c.runId&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.runId)&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.signingAttemptId),'imported_selected_true_root_run_required');
+  if(s.schema===3) {
+    const prior=JSON.parse(pin(s.priorSelection));
+    demand(canonical(p.priorSelection)===canonical(s.priorSelection)&&prior.schema===1&&prior.rootReviewed===true&&prior.submissionReady===true&&prior.runId===c.runId&&canonical(prior.original)===canonical(c.original),'imported_lpr_prior_admission_mismatch');
+    demand(prior.jobs.length===38&&canonical(prior.jobs)===canonical(c.jobs),'imported_lpr_original_jobs_changed');
+    demand(prior.effectiveRecords.length===38&&new Set(prior.effectiveRecords.map(r=>r.key)).size===38&&c.effectiveRecords.length===38&&new Set(c.effectiveRecords.map(r=>r.key)).size===38&&canonical(prior.effectiveRecords.filter(r=>r.key!=='lpr-service'))===canonical(c.effectiveRecords.filter(r=>r.key!=='lpr-service')),'imported_lpr_current37_changed');
+    demand(canonical(prior.importedSelectedProofs)===canonical(entries.filter(x=>x.schema!==3))&&prior.acceptedSigningConfigDigests.every(x=>c.acceptedSigningConfigDigests.includes(x)),'imported_lpr_retained_custody_changed');
+    demand(p.sourceCommit==='d148e5c8fd449c0a8f38e26d0b68541c28281135'&&p.releaseConfigDigest==='sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e'&&s.job.record.originBuildId==='1edca25d-16c4-4b8e-af1f-898adde0cc1b'&&s.job.record.classification==='first-party'&&s.job.record.mirroredSource==='NONE'&&/^asia-south1-docker\.pkg\.dev\/veyviz-staging\/veyviz\/lpr-service@sha256:[a-f0-9]{64}$/.test(s.job.record.imageRef),'imported_lpr_exact_source_origin_config_required');
+  }
   for(const key of ['project','region','sourceUri','kmsKey','serviceAccount','evidenceBucket']) demand(p[key]===c[key],'imported_selected_identity_mismatch:'+key);
   demand(project.projectId===c.project&&String(project.projectNumber)===PROJECT_NUMBER&&project.lifecycleState==='ACTIVE','imported_selected_project_mapping_mismatch');
   demand(canonical(p.record)===canonical(s.job.record)&&p.sourceCommit===s.job.record.sourceRevision&&p.releaseConfigDigest===s.job.signingConfigDigest&&s.job.record.releaseConfigDigest===p.releaseConfigDigest,'imported_selected_source_config_record_mismatch');

@@ -2284,12 +2284,13 @@ function Get-SigningContinuationImportedSelection {
   if (-not $property -or -not @($property.Value).Count) { return $null }
   $entries = @($property.Value)
   $legacyIds = @{'analytics-service'='4e5bdc3a-e96d-46a4-b509-3c3de0cb7671';'api-gateway'='a630d0e2-939b-418f-a449-49142d9d6e67';'device-identity-service'='09823090-ec6d-4f80-a2d3-9ef47e160928'}
-  if ($entries.Count -gt 4 -or @($entries.key | Sort-Object -Unique).Count -ne $entries.Count -or
+  if ($entries.Count -gt 5 -or @($entries.key | Sort-Object -Unique).Count -ne $entries.Count -or
       @($entries.job.id | Sort-Object -Unique).Count -ne $entries.Count -or $Continuation.submissionBudget -ne 0 -or
       @($Continuation.newEligibleKeys).Count -or @($Continuation.retryBuildIds).Count) { throw 'Imported signing selection requires exact read-only jobs and zero retry/submission budget.' }
   foreach ($entry in $entries) {
     if ((-not ($entry.schema -eq 1 -and $entry.key -ceq 'policy-audit-service') -and
-         -not ($entry.schema -eq 2 -and $legacyIds[$entry.key] -ceq $entry.job.id)) -or $entry.job.key -cne $entry.key -or
+         -not ($entry.schema -eq 2 -and $legacyIds[$entry.key] -ceq $entry.job.id) -and
+         -not ($entry.schema -eq 3 -and $entry.key -ceq 'lpr-service')) -or $entry.job.key -cne $entry.key -or
         @($Continuation.jobs | Where-Object id -CEQ $entry.job.id).Count -or
         @($Continuation.effectiveRecords | Where-Object { (ConvertTo-SigningContinuationCanonicalJson $_) -ceq (ConvertTo-SigningContinuationCanonicalJson $entry.job.record) }).Count -ne 1) { throw 'Imported signing selection key/ID/record is not admitted.' }
   }
@@ -2305,6 +2306,24 @@ function Get-SigningContinuationImportedSelection {
         @($admission.jobs | Where-Object { (ConvertTo-SigningContinuationCanonicalJson $_) -ceq (ConvertTo-SigningContinuationCanonicalJson $Job) }).Count -ne 1 -or
         $Job.substitutions._EVIDENCE_PREFIX -cne "release-evidence/$($admission.runId)/$($selection.key)") { throw 'Imported legacy signing selection requires its exact historical admission/job/run.' }
     return $admission
+  }
+  if ($selection.schema -eq 3) {
+    if ((Get-SigningContinuationHash $selection.priorSelection.path) -cne $selection.priorSelection.sha256) { throw 'Imported LPR prior selection pin changed.' }
+    $prior = Get-Content -LiteralPath $selection.priorSelection.path -Raw | ConvertFrom-Json
+    if ((ConvertTo-SigningContinuationCanonicalJson $admission.priorSelection) -cne (ConvertTo-SigningContinuationCanonicalJson $selection.priorSelection) -or
+        $prior.schema -ne 1 -or -not $prior.rootReviewed -or -not $prior.submissionReady -or $prior.runId -cne $Continuation.runId -or
+        (ConvertTo-SigningContinuationCanonicalJson $prior.original) -cne (ConvertTo-SigningContinuationCanonicalJson $Continuation.original) -or
+        @($prior.jobs).Count -ne 38 -or (ConvertTo-SigningContinuationCanonicalJson $prior.jobs) -cne (ConvertTo-SigningContinuationCanonicalJson $Continuation.jobs)) { throw 'Imported LPR original custody changed.' }
+    if (@($prior.effectiveRecords).Count -ne 38 -or @($prior.effectiveRecords.key | Sort-Object -Unique).Count -ne 38 -or
+        @($Continuation.effectiveRecords).Count -ne 38 -or @($Continuation.effectiveRecords.key | Sort-Object -Unique).Count -ne 38 -or
+        (ConvertTo-SigningContinuationCanonicalJson @($prior.effectiveRecords | Where-Object key -CNE 'lpr-service')) -cne
+        (ConvertTo-SigningContinuationCanonicalJson @($Continuation.effectiveRecords | Where-Object key -CNE 'lpr-service')) -or
+        (ConvertTo-SigningContinuationCanonicalJson $prior.importedSelectedProofs) -cne (ConvertTo-SigningContinuationCanonicalJson @($entries | Where-Object schema -NE 3)) -or
+        @($prior.acceptedSigningConfigDigests | Where-Object { $_ -cnotin $Continuation.acceptedSigningConfigDigests }).Count) { throw 'Imported LPR current37 or retained custody changed.' }
+    if ($admission.kind -cne 'one-native-LPR-signing-root-review' -or $admission.sourceCommit -cne 'd148e5c8fd449c0a8f38e26d0b68541c28281135' -or
+        $admission.releaseConfigDigest -cne 'sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e' -or
+        $Job.record.originBuildId -cne '1edca25d-16c4-4b8e-af1f-898adde0cc1b' -or $Job.record.classification -cne 'first-party' -or $Job.record.mirroredSource -cne 'NONE' -or
+        $Job.record.imageRef -cnotmatch '^asia-south1-docker\.pkg\.dev/veyviz-staging/veyviz/lpr-service@sha256:[a-f0-9]{64}$') { throw 'Imported LPR exact source/origin/config required.' }
   }
   if ($admission.rootExecutorAdmissionPending -ne $false -or $admission.runId -ceq $Continuation.runId -or
       $admission.runId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$' -or
