@@ -1,0 +1,387 @@
+{
+  "kind": "C05-image11-source-preparation-root-review",
+  "schemaVersion": 1,
+  "prepared": true,
+  "runtimeLaunchReady": false,
+  "rootReviewPending": true,
+  "runtimeExecuted": false,
+  "owners": 0,
+  "authFlows": 0,
+  "networkRequests": 0,
+  "newCloudJobs": 0,
+  "familyAccepted": false,
+  "acceptedCountDelta": 0,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-descriptor-DRAFT.json",
+    "sha256": "897a784e572f663aa6cc492b95ee21f15e170085195369e5c273809ef26c57ac"
+  },
+  "admission": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-admission.cjs",
+    "sha256": "16037508a28b875985e2486e5b5e5b1511d52590a8ab459cb4d6a39bdab3c47a"
+  },
+  "sourcecontrol": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-sourcecontrol.actual.json",
+    "sha256": "e89f43d342f5840189fe80567b6c774bb190b1aa5075d6e67968059790a7bfc6"
+  },
+  "IAMColdPredicate": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-IAM-cold-source-predicate.actual.json",
+    "sha256": "e6a9b74b4f28a7e685024fee2079c2d63e1bcda07fef5d7041d6262f297b6ede"
+  },
+  "launcher": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-launcher.ps1",
+    "sha256": "ce7739816425bf8892029baf994d920bbaada7489e3feca5756c68d303b98cf4"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-monitor.ps1",
+    "sha256": "ba3b52206bb53c88418c26416eb2c43fbf34d6f54018bad77411e8c552586775"
+  },
+  "productPinUpdate": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-product-pin-update.json",
+    "sha256": "e60453650adcf7e625f311f6609861955c8c17c8f06dd8052722c1db95e5df3d"
+  },
+  "derivatives": [
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-launcher.ps1",
+        "sha256": "27cd26f63dfddbe8e7be70d5f38c1a41d1a02f8acbdbeb33e7df2bdc1d59fd48"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-launcher.ps1",
+        "sha256": "ce7739816425bf8892029baf994d920bbaada7489e3feca5756c68d303b98cf4"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": true
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-monitor.ps1",
+        "sha256": "b30c485733becc56c5be53485686fe59787e41ad48aff544eb8ad4a1012c8215"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-monitor.ps1",
+        "sha256": "ba3b52206bb53c88418c26416eb2c43fbf34d6f54018bad77411e8c552586775"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-wrapper.cjs",
+        "sha256": "a534f773d4311891eb2934cc3d79d41e6d3c58fcaffb40cd904526ca0cb30400"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-wrapper.cjs",
+        "sha256": "b949aeec2add1ef8c59fa6d5457e9fcfd2d04eacae21d21f3475d5bb7bbaf11a"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": true
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-main.cjs",
+        "sha256": "ff4d9404d2fa7d5c93bb422260efba95ea2e2b69ec634174e960e68fa5e9cea0"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-main.cjs",
+        "sha256": "883f6bd32bf7f5cfd1b90064664f7a3b78b86fe50c29966f81733355f429b8f9"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-graph.cjs",
+        "sha256": "f4d870f20bb2e9ef7f4e32da1511ab1478df769f5b6e47b57d5a1de8f441be58"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-graph.cjs",
+        "sha256": "b030ce2ee01d9120a4712e345ddfd3a0931ebd6c4a4ede3fa0b2724612574778"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-http.cjs",
+        "sha256": "e09e4c01e02fa6784c4e93f29f2215797141e7d42388d8eaab0edadaef528878"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-http.cjs",
+        "sha256": "05557dd58268c173693847e5d9aa060073302f54c9e2df7996412d6025d2d738"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-gateway.cjs",
+        "sha256": "465b2fe63f914cbda6c794fe098907c13e97f2d0c258d7cc00ced69cfa6136d7"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-gateway.cjs",
+        "sha256": "c447a061568ada7410a013a69ee7783d127017b995d0cd8893eee77083b615a6"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-cold.cjs",
+        "sha256": "cfd923d839b31ce07e3ef835093992b98d21ba54202bd843057c0ca2531a68ce"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-cold.cjs",
+        "sha256": "7e11ad2c167a82d1a494c927baa83571312efdc523384020d06caf037ac5ba17"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-gateway.cjs",
+        "sha256": "ce58a180fe61523e16afe6c0b46d6fa3a797c0b0656645fb84c9399df90ccf9b"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-gateway-entry.cjs",
+        "sha256": "c05b1d901b9bc5f210952d569d45ef40e3d26eba17566b05f5451202a6259215"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-reviewed-admission-20261007.cjs",
+        "sha256": "249c0fc295c4cfe855287fd3f9d2950e740cb66788f2d5c7a0a3da11cff576a3"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-reviewed-admission.cjs",
+        "sha256": "84495e6928266ba7d7a46d658238e33a29041b3f5eae64e9c8a90f3cc2996318"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false,
+      "nativeCompiledBindingAddition": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-binding-20261007.cjs",
+        "sha256": "362885c96717b2fcfc5dabf590308d0e581357079c3e66340f23d99ff03665bd",
+        "effects": "Pinned immutable native module resolution only; no owner/auth start"
+      }
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-reviewed-compatibility-overlay-20261006.cjs",
+        "sha256": "ac5513a53e090f4bf6c3896c5adb3f7565a28427017f6d83b990a3b0bfad21ae"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-c12-overlay.cjs",
+        "sha256": "3e9fa625323b3194aed358ed86dc1a6b63a6e12938f675a16dad1aa19084b2e0"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": true,
+      "attemptCheckAddition": false,
+      "historicalCustodyLabelsPreserved": true
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-native-custody-20261006.cjs",
+        "sha256": "a4ffb74f0f301872cdfb37cb18bcc56411216983445aa25f83ea5ee999b4609a"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-c12-custody.cjs",
+        "sha256": "0bd3e414d7a83db691bad7fde992c3205b4870cc42a2dc80e1b9b42d3fdec86b"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-native-entry-20261006.cjs",
+        "sha256": "741f769df042c5b4b392a1a6d4bae4d2315054a0128710b9286e7b47bc1a6518"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-c12-entry.cjs",
+        "sha256": "d052602a079d80a6ac8f872dd016c9b283afc891926fc60db660defdce76effa"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-bootstrap.cjs",
+        "sha256": "fa5315b136408a4ce373b784682f10f29d67970ebac7e3060084cd5ed02373a1"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-bootstrap-06.cjs",
+        "sha256": "d540dbeca1dabe1e0b390fd5f20871298811d11657fab7207d6b354cb85e790c"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image07-bootstrap.cjs",
+        "sha256": "c424f59c166590c63f02706317fb90b4eaf5a542a5093d0ebd6c009bec8a05ac"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-bootstrap-07.cjs",
+        "sha256": "d15f19be7bf3509508771785fb1cd6f1ab68a402c9f677fb3e4d7129fe178d29"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image08-bootstrap.cjs",
+        "sha256": "f3adaf6b2323242b95ee81468b6e5cbdce986217f6554afea7c7a196a4d9e273"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-bootstrap-08.cjs",
+        "sha256": "2db9620ab17a3670712ec3e89786217b7c83dc090074b0741d8dab2d6c455591"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-bootstrap.cjs",
+        "sha256": "e2f8c9f1a3aaee1e37d0a443ea774e43251789ed9d3321ccf5094b01c86fc749"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-bootstrap-09.cjs",
+        "sha256": "01b659469cfb6a5caffb66cf6d8c7092557a7b03042eb760077f65f2d8427d64"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-bootstrap.cjs",
+        "sha256": "e9e036e03689a60dfae5cee5a389fc4624eee6f34c622047bd7c180e5faa2268"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-bootstrap-10.cjs",
+        "sha256": "c9600ff2e203235ccea6e01992d2d6cc2d50c64e6e260c351b4aeb8290c7478b"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-bootstrap.cjs",
+        "sha256": "428c3e7200cb13903ee8ca608faa8581157aa3489dc9b054944a3e5de0c9b29e"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-bootstrap-04.cjs",
+        "sha256": "88452132ab192b541cc36a7891effec00abaecefbb53347a6799286efc4cb700"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false
+    },
+    {
+      "original": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image05-bootstrap.cjs",
+        "sha256": "c6321940d91c3774d4794b89f492057cbb801520c1ad0d851b5671b2056824c3"
+      },
+      "derivative": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-bootstrap-05.cjs",
+        "sha256": "8901d6aacc9677ea5cc67f774b22ca3b164e2322d2b147be8d542544b03828b0"
+      },
+      "mechanicalReferenceAndPrefixChanges": true,
+      "overlayAddition": false,
+      "attemptCheckAddition": false
+    }
+  ],
+  "originalHelpersRemainByteExact": true,
+  "declaredProductChanges": 3,
+  "otherOriginal1562PinsExact": true,
+  "sourceParsers": {
+    "actualNodeCheck": true,
+    "files": 20,
+    "exitCode": 0
+  },
+  "PowerShell5": {
+    "actualRTKInvocation": true,
+    "launcherPreparationPassed": true,
+    "monitor8OfflineChecksPassed": true,
+    "allCommandsAvailable": true,
+    "runtimeLaunched": false
+  },
+  "actualCalleeCredentialContract": {
+    "main": "Applying-human-iam installs IAM-specific token; image11 Gateway inherits environment and native IamService selects IAM_INTERNAL_SERVICE_TOKEN.",
+    "cold": "Actual C05 cold child resumes sealed genuine storageState and reads through main Gateway; no new IAM owner or codeflow. Separate native compiled predicate child passed specific selector and owner guard with inherited synthetic environment.",
+    "noP02GenericTokenPredicateSubstitution": true
+  },
+  "latestCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-independent-rootclosure-20261007.actual.json",
+    "sha256": "06070ee4bb0d072cee5aea6d3b0a523e160d35ac996b3966d857c42440687c90"
+  },
+  "cleanupContract": {
+    "independentPhysicalDataReadbackRequired": true,
+    "historicalResourcesClosed": false,
+    "historicalFullMainColdAccepted": false,
+    "priorAuditActuallyCreated": true,
+    "finalAuditProofUnaccepted": true
+  },
+  "nativeLPRBinding": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-binding-20261007.cjs",
+    "sha256": "362885c96717b2fcfc5dabf590308d0e581357079c3e66340f23d99ff03665bd",
+    "source": "D148",
+    "image": "7320",
+    "signer": "6290",
+    "privateExtractReceipt": {
+      "path": "C:/secure/acceptance-lpr-7320aeb8-compiled-20261007-extract01/extraction-receipt.json",
+      "sha256": "c291ad1feb00fbb4addc66ddaa651b3c8dcf9810e8297ecbd9d809135103f6f6"
+    },
+    "qualifiedNativeCompiledProof": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-final-custody-20261007.actual.json",
+      "sha256": "0b676559d6f01da45314b53a04e16064d66ce01c1e40130b3f2d4962ae7c8f34"
+    }
+  },
+  "remainingPreflight": {
+    "kind": "current-Reports-native-compiled-consumer-binding",
+    "source": {
+      "path": "services/reports/src/services/report-pdf.renderer.ts",
+      "sha256": "5d1c7ebc52319f648900f8d5c0d417337e6b58cc60eed010cfc67ff78463fd12"
+    },
+    "currentConsumedPhysicalDist": {
+      "path": "services/reports/dist/services/reports/src/services/report-pdf.renderer.js",
+      "sha256": "9c14691fd87f0117d926039a36cb2fe4248a74e415b9ba8bf8e72364eacd4620",
+      "taggedImplementationPresent": false,
+      "originalDescriptorByteExact": true
+    },
+    "nativeImageDigest": "sha256:15b7d69368c1f40aec89164d05f9a057744d18a3551ec67160001ccca35d51b4",
+    "initialSignerId": "246f3ed0-7333-48cd-89ab-adffd2c39b48",
+    "required": "Bind the actual Reports owner renderer consumer to immutable current-image compiled bytes, or qualify a source/compiled program-equivalence proof for the exact existing consumer. Current old dist lacks the approved tagged implementation; do not claim current renderer execution from source hashes."
+  },
+  "scope": {
+    "chain": "C05",
+    "C08DefaultDisabled": true,
+    "C08SeparateExplicitBudgetRequired": true,
+    "C01C02C03NotAwarded": true,
+    "fullMainAndSameIdColdAndIndependentTypedCleanupRequired": true,
+    "exclusiveLeaseActualPTY": true,
+    "hostHeadroomMiB": 2248,
+    "vmMinimumMiB": 1536
+  },
+  "custodyCorrection": {
+    "WebOnlyWholeAST": "baseline/Web-Reports-onebuild-20261007-web-format-custody02.json SHA7a0b9167…",
+    "ReportsWholeAST": "reports/R18-independent-20261007-integration-semantic-custody.actual.json SHA7f4b524f…",
+    "LPCompiledFinal": "lpr-effects/LP-d148-compiled-final-custody-20261007.actual.json SHA0b676559…"
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "kind": "P02-run08-ROOT-review-ready-qualified-authorized-resume-boundary",
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-ready.json",
+    "sha256": "36f65a498444752ccea30f5376d7edb859de8c4d1e7ca325341ff6462de420be"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-command.ps1",
+    "sha256": "3a2054dffe5e4434ea842d5a8a072eb5873ff0b244d4607d1b4d8cdf13914d0f"
+  },
+  "sourceControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-source-control-final.actual.json",
+    "sha256": "a0ad5ed78d2ebd8edf03883f3178094d5e212cc89de47c8c9aee00b144761996"
+  },
+  "entryControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-entry-control-final.actual.json",
+    "sha256": "c224958b0f9d08142e96294e4d0e3ec484286985443511d8313a5617250081e1"
+  },
+  "sourceControlHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-source-control-final.cjs",
+    "sha256": "778a93a6f6c8cd72ce57eaf9c369cda4e0d924e2a1db6effef6eb23b6b04fac2"
+  },
+  "entryControlHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-entry-control-final.cjs",
+    "sha256": "ae82ad551a2e6e1fe7c4d225df08fd2a0ec9c0a3051896b89b41300260c6f5a2"
+  },
+  "buildHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-prepare.cjs",
+    "sha256": "b702595352405f868ce3f2492edd41e730884affcf2b1d6d7d8b5a2efafc69d3"
+  },
+  "finalizeHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-candidate-finalize.cjs",
+    "sha256": "00539e0db7620985533fa27c6ef8e64e3deb94c4b2450ea262b2a19fc26601b3"
+  },
+  "finalizationReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-candidate-finalize.json",
+    "sha256": "00ab7a8b2927d9e5fde38e99e4eeffc39b1426feaee96aa1a5450c6ecb4766e1"
+  },
+  "selectedCaller": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-caller.cjs",
+    "sha256": "5b89a8941c5fc50cb83e0092617a838a7fead26ac67462f6662e3bc43eb947d0"
+  },
+  "selectedResume": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-resume.cjs",
+    "sha256": "187d3e22495c06d8e6821680eed83b062d35344aa04517ab6ce38ccbe2d5cfc7"
+  },
+  "selectedBoundary": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-resume-boundary.cjs",
+    "sha256": "21658a1990b709096c0c0f226749205368c4047de8738db12e697482448867fe"
+  },
+  "selectedPreload": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-preload.cjs",
+    "sha256": "aa12acf8ddddad079b4bd9b201aed29a9961fc3d077ca27d0a212dad10f8192d"
+  },
+  "selectedParent": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-parent.cjs",
+    "sha256": "1ef25c4f7c8235b62780804451219b8b43f25ff94e13b41076ea45778a53e3c9"
+  },
+  "guidance": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-astra-jev-boundary-guidance-20261007.json",
+    "sha256": "bdd8e30bf3aa2fbb5db4dad65c54ec62d2ba346c2d729682cf51616341737886"
+  },
+  "latestSharedOwnerClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-rootclosure-independent.actual.json",
+    "sha256": "cb250578d33e274e73b6789b3059b07bcfb94c31c3e2dca0b951bdc83b4fe6cf"
+  },
+  "latestP02Closure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-independent-rootclosure-20261007.actual.json",
+    "sha256": "0b429e616b3e89468402596ee31134345bd020cd76504a6902f30564dfd0d56a"
+  },
+  "focusedNativeMethodProof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-diagnosis-20261007-native-read-materialization.actual.json",
+    "sha256": "ff77027cf3fd3785cc4f2e67130e6d65b7185b9e12cd0a0a2523df4d241f147a"
+  },
+  "focusedNativeMethodClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-diagnosis-20261007-native-read-closure.actual.json",
+    "sha256": "1171875fecb373983352d48c9b5e12a28ed7a94207e4be4378437e3af7c0627b"
+  },
+  "sourceCustody": {
+    "all771PriorPinsExact": true,
+    "currentPins": 792,
+    "currentLegalNativeEntryAndDependencyPins": {
+      "services/legal/dist/legal.service.js": "5fe39fc3e3287f5abba3005afc8047654003f7d2692905e1e266b0600b078e7b",
+      "services/legal/src/legal.service.ts": "8883770ee57395424803481998459d818fdbd03e32feb4190f0ec1df4d394b95",
+      "services/legal/dist/models/legal-acceptance.model.js": "c5402ad9c050f6e4584a75be62ed5707dad8273542f179ea9d7892de7040d280",
+      "services/legal/src/models/legal-acceptance.model.ts": "d72cb2ceff9b73b3587329ce50d7105b8698e04e54247ac503e6418868804ece",
+      "services/legal/dist/models/legal-document.model.js": "3f9cf9e5f395c0b6dd9cb00d749eebd2201bc17f00b678c6ef3db5a943c8fb0c",
+      "services/legal/src/models/legal-document.model.ts": "15ad1e2811a0ee1152ae90ad86555641f69cd51cea0db746b16b435dd29faca7",
+      "services/legal/dist/legal-command.controller.js": "fdc091e813d65cbf33b209d4698137bbe8e3727c23d97eade0360ffdb6bdb267",
+      "services/legal/src/legal-command.controller.ts": "26f6b4b2b1a2b134bb2b799263ee6279278e33d5fe8a153fb8a0d10405a063d1",
+      "services/legal/dist/internal-auth.js": "ea2ff91c8c3a7c44e441e5de71731e23a399dfa637ab634244d833c3ef7a8549",
+      "services/legal/src/internal-auth.ts": "b47d791c91b165c922ab8d408b38eac64c6fedd99c45fa521cb43e93a4705bc7"
+    },
+    "historicalRun07LegalCustodyGapNotRetrofitted": true,
+    "compiledProductBytesTransformed": 0,
+    "newBuilds": 0,
+    "newExtractions": 0,
+    "windowsHostDependencyLimitPreserved": true
+  },
+  "boundary": {
+    "initialSameIdOwnerComparisonUnchanged": true,
+    "genuineAllThreeResumeAndDashboardStatusesRequired": true,
+    "nativeReadPaths": [
+      "/web-api/legal/me",
+      "/web-api/alerts?view=incidents",
+      "/web-api/live/cameras"
+    ],
+    "parkingNativeReadPath": "/api/auth/session",
+    "additionalReadOnlySessionGetNavigations": 3,
+    "sameOriginCookiesRequired": true,
+    "knownOwnerCollectionsOnly": [
+      "legal_documents",
+      "alert_incidents"
+    ],
+    "legalChanges": "0 or all 3 existing rows: only updatedAt, native Date within genuine resume interval",
+    "incidentChanges": "At most 2 existing assigned-site/camera/tenant non-rule stale active incidents: only status and closedAt under existing native scope predicate",
+    "addedRows": 0,
+    "deletedRows": 0,
+    "unknownKeysOrFieldsAllowed": 0,
+    "unrelatedSiteOrTenantChangesAllowed": 0,
+    "ownerKeys": 75,
+    "namedPostResumeBaselineRequired": true,
+    "inputExpectedNeverMutated": true,
+    "everyDeniedReadAndWriteImmediateOwnerComparison": true,
+    "entireProtectedRequestIntervalUnchangedRequired": true,
+    "originalComparatorAndAuditRequirementsPreserved": true
+  },
+  "preservedWorkflow": {
+    "same9CurrentNativePublicPositives": true,
+    "same3CurrentForensicsPositives": true,
+    "mainReads": 50,
+    "coldReads": 30,
+    "mainDeniedWrites": 24,
+    "coldDeniedWrites": 24,
+    "specificIamCredentialRequired": true,
+    "genericFallback": false,
+    "wholeTypedNativeInverses": true,
+    "nativeV2FinalAuditDiagnostics": true,
+    "notificationObserver": true,
+    "existingSameThreeFixtureAccountsAndGrants": true,
+    "newIdentities": 0,
+    "externalMessages": 0,
+    "mainAndIndependentColdAndIndependentCleanupRequired": true
+  },
+  "history": {
+    "run07ColdStillFailed": true,
+    "focusedMechanismDoesNotAttributeOldAggregateHashes": true,
+    "noDroppedDatabaseReconstruction": true,
+    "noAcceptanceChange": true
+  },
+  "resourceAdmission": {
+    "rootMustAdoptExclusiveLeaseAndFreshMemory": true,
+    "minimumRootHostMiB": 2300,
+    "minimumNativeHostMiB": 1800,
+    "existingVmFloorMiB": 1536,
+    "actualPtyRequired": true,
+    "latestQualifiedImage11ClosureRequiredBeforeEffects": true
+  },
+  "exactRootLaunchCommand": "powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-command.ps1 -ReadySHA256 36f65a498444752ccea30f5376d7edb859de8c4d1e7ca325341ff6462de420be -RootAdmissionConfirmed",
+  "rootMustReviewBeforeLaunch": true,
+  "runtimeLaunched": false,
+  "ownersStarted": 0,
+  "authFlows": 0,
+  "dataWrites": 0,
+  "familyAccepted": false
+}

@@ -1,0 +1,70 @@
+{
+  "kind": "native-gated-community-five-planned-clients-before-and-readonly-owner-comparison",
+  "startedUtc": "2026-10-07T10:22:33.538Z",
+  "completed": false,
+  "realm": "gated-community",
+  "plannedClientIds": [
+    "hub-api",
+    "hub-web",
+    "hub-mobile",
+    "hub-bridge",
+    "hub-mobile-native-direct"
+  ],
+  "clientWrites": 0,
+  "mapperWrites": 0,
+  "scopeWrites": 0,
+  "userOrGrantReads": 0,
+  "userOrGrantWrites": 0,
+  "credentialOrDTOPayloadsPrinted": false,
+  "plaintextFiles": 0,
+  "reads": [
+    {
+      "pathClass": "planned-client-lookup",
+      "status": 200
+    },
+    {
+      "pathClass": "client-or-scope-catalogue",
+      "status": 200
+    },
+    {
+      "pathClass": "owned-or-shared-scope-mappers",
+      "status": 200
+    },
+    {
+      "pathClass": "scope-assignments",
+      "status": 200
+    },
+    {
+      "pathClass": "scope-assignments",
+      "status": 200
+    }
+  ],
+  "clients": [],
+  "wholeOwnerInverseImplemented": false,
+  "baselineManifest": {
+    "path": "C:/secure/acceptance-runtime-1369dcfe-20261007-final04/veyviz-staging.manifest.yaml",
+    "sha256": "06335cad2151f51d911abecd09bdfcd7f3e1049fceafaa7806a379eb0a66393d"
+  },
+  "loadedNativePrograms": {
+    "admin": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\iam\\dist\\clients\\keycloak-admin.service.js",
+      "sha256": "a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e"
+    },
+    "owner": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\iam\\dist\\domain\\keycloak-provisioner.service.js",
+      "sha256": "6117a4758403ea44b055fbe753d1934b2b5738d9f70e8a39f6469b2878d2d810"
+    },
+    "source": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\iam\\src\\domain\\keycloak-provisioner.service.ts",
+      "sha256": "c720cfde6066ebfe0d40a93f53adcc4ce67936493dc0f9066128b52a4b1f8a07"
+    }
+  },
+  "failure": {
+    "stage": "native-client-GET",
+    "name": "Error",
+    "code": "keycloak_unreachable",
+    "messageSHA256": "c90dc4ad8a19f1c201431b674be7bda20169ef249fb786923372725225510e00"
+  },
+  "credentialEnvironmentRestored": true,
+  "finishedUtc": "2026-10-07T10:22:56.555Z"
+}

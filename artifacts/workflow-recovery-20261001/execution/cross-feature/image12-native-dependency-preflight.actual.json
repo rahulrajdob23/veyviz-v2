@@ -1,0 +1,33 @@
+{
+  "kind": "image12-native-child-current-dependency-preflight",
+  "at": "2026-10-07T10:55:35.338Z",
+  "prepared": true,
+  "ready": false,
+  "originalColdAdmission": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-cold-1791369766831.json",
+    "sha256": "084b11536c2ee6b8b3dc7c85fa673eab65ffc0b6dd55e757fa6fa8ac3b906e24",
+    "nativeExit": 1,
+    "correctedReadClaimed": false
+  },
+  "matchingMainPreloadApplied": true,
+  "secondChild": {
+    "parentSession": 77528,
+    "exit": 1,
+    "boundSeconds": 20,
+    "finalReceiptAbsent": true,
+    "noRemainingImage12Processes": true,
+    "nativeReadPassClaimed": false
+  },
+  "currentPhysicalReadbacks": {
+    "postgresPort51470Listening": false,
+    "dockerAPIAvailable": false,
+    "dockerAPIPipe": "dockerDesktopLinuxEngine",
+    "nativeError": "OS2 named pipe absent"
+  },
+  "authFlows": 0,
+  "protectedCalls": 0,
+  "fixtureWrites": 0,
+  "schemaWrites": 0,
+  "databaseWrites": 0,
+  "rootBaseDependencyAdmissionNeeded": true
+}

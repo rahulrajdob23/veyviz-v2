@@ -1,0 +1,268 @@
+{
+  "schemaVersion": 1,
+  "kind": "two-genuine-initial-signers-actual-native-preparation-and-isolated-guard-verification",
+  "passed": true,
+  "engine": {
+    "version": "7.6.5",
+    "path": "C:\\Users\\rahul\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\pwsh.exe",
+    "culture": "en-IN"
+  },
+  "cases": [
+    {
+      "case": "reports-service unchanged executed LPR function: Signing-Arguments",
+      "passed": true
+    },
+    {
+      "case": "reports-service unchanged executed LPR function: Native",
+      "passed": true
+    },
+    {
+      "case": "reports-service unchanged executed LPR function: Write-New",
+      "passed": true
+    },
+    {
+      "case": "reports-service actual reviewed native engine preparation",
+      "passed": true
+    },
+    {
+      "case": "reports-service exact123files f9 one signer zero-paid preparation",
+      "passed": true
+    },
+    {
+      "case": "reports-service exact11 canonical first-party substitutions",
+      "passed": true
+    },
+    {
+      "case": "reports-service synthetic isolated exact root guard: valid",
+      "passed": true
+    },
+    {
+      "case": "reports-service synthetic isolated exact root guard: key",
+      "passed": true
+    },
+    {
+      "case": "reports-service synthetic isolated exact root guard: digest",
+      "passed": true
+    },
+    {
+      "case": "reports-service synthetic isolated exact root guard: origin",
+      "passed": true
+    },
+    {
+      "case": "reports-service synthetic isolated exact root guard: source",
+      "passed": true
+    },
+    {
+      "case": "reports-service synthetic isolated exact root guard: config",
+      "passed": true
+    },
+    {
+      "case": "reports-service synthetic isolated exact root guard: kind",
+      "passed": true
+    },
+    {
+      "case": "reports-service synthetic isolated exact root guard: budget",
+      "passed": true
+    },
+    {
+      "case": "reports-service synthetic isolated exact root guard: schema",
+      "passed": true
+    },
+    {
+      "case": "reports-service synthetic isolated exact native-origin guard: valid",
+      "passed": true
+    },
+    {
+      "case": "reports-service synthetic isolated exact native-origin guard: status",
+      "passed": true
+    },
+    {
+      "case": "reports-service synthetic isolated exact native-origin guard: source",
+      "passed": true
+    },
+    {
+      "case": "reports-service synthetic isolated exact native-origin guard: extra-image",
+      "passed": true
+    },
+    {
+      "case": "reports-service root admission pending",
+      "passed": true
+    },
+    {
+      "case": "web unchanged executed LPR function: Signing-Arguments",
+      "passed": true
+    },
+    {
+      "case": "web unchanged executed LPR function: Native",
+      "passed": true
+    },
+    {
+      "case": "web unchanged executed LPR function: Write-New",
+      "passed": true
+    },
+    {
+      "case": "web actual reviewed native engine preparation",
+      "passed": true
+    },
+    {
+      "case": "web exact123files f9 one signer zero-paid preparation",
+      "passed": true
+    },
+    {
+      "case": "web exact11 canonical first-party substitutions",
+      "passed": true
+    },
+    {
+      "case": "web synthetic isolated exact root guard: valid",
+      "passed": true
+    },
+    {
+      "case": "web synthetic isolated exact root guard: key",
+      "passed": true
+    },
+    {
+      "case": "web synthetic isolated exact root guard: digest",
+      "passed": true
+    },
+    {
+      "case": "web synthetic isolated exact root guard: origin",
+      "passed": true
+    },
+    {
+      "case": "web synthetic isolated exact root guard: source",
+      "passed": true
+    },
+    {
+      "case": "web synthetic isolated exact root guard: config",
+      "passed": true
+    },
+    {
+      "case": "web synthetic isolated exact root guard: kind",
+      "passed": true
+    },
+    {
+      "case": "web synthetic isolated exact root guard: budget",
+      "passed": true
+    },
+    {
+      "case": "web synthetic isolated exact root guard: schema",
+      "passed": true
+    },
+    {
+      "case": "web synthetic isolated exact native-origin guard: valid",
+      "passed": true
+    },
+    {
+      "case": "web synthetic isolated exact native-origin guard: status",
+      "passed": true
+    },
+    {
+      "case": "web synthetic isolated exact native-origin guard: source",
+      "passed": true
+    },
+    {
+      "case": "web synthetic isolated exact native-origin guard: extra-image",
+      "passed": true
+    },
+    {
+      "case": "web root admission pending",
+      "passed": true
+    }
+  ],
+  "signers": [
+    {
+      "key": "reports-service",
+      "packet": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\Web-Reports-onebuild-20261007-reports-service-signing-READY01.json",
+        "sha256": "b9e995bce84304da99c4589dcf78220e03d2d297300be147540392180da07824"
+      },
+      "executor": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-reports-service-signing-executor01.ps1",
+        "sha256": "e106eaaddb75da35a7fb6f7c1eb6d4897c751812880624e79ad2be3af1713844"
+      },
+      "actualPreparation": {
+        "preparedOnly": true,
+        "record": {
+          "key": "reports-service",
+          "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:15b7d69368c1f40aec89164d05f9a057744d18a3551ec67160001ccca35d51b4",
+          "classification": "first-party",
+          "originBuildId": "0998dd3c-ed22-47c8-9ae0-f5aeee9d7bdb",
+          "sourceRevision": "42bde70332d7cf44d6a8b80dcdbe2a944c1de106",
+          "releaseConfigDigest": "sha256:1c54b550f56996800a28b7b29ac81ddf283134ed2bf7489f8011eb1745b171a1",
+          "mirroredSource": "NONE"
+        },
+        "actualConfigDigest": "sha256:1c54b550f56996800a28b7b29ac81ddf283134ed2bf7489f8011eb1745b171a1",
+        "files": 123,
+        "submissionCount": 1,
+        "arguments": [
+          "builds",
+          "submit",
+          "--no-source",
+          "--project=veyviz-staging",
+          "--region=asia-south1",
+          "--service-account=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+          "--config=C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/cloudbuild.sign-image.yaml",
+          "--substitutions=_IMAGE_REF=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:15b7d69368c1f40aec89164d05f9a057744d18a3551ec67160001ccca35d51b4,_KMS_KEY_REF=gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing,_SOURCE_URI=https://github.com/accumenbridge/veyviz-mobile-app-v2.git,_SOURCE_REVISION=42bde70332d7cf44d6a8b80dcdbe2a944c1de106,_ORIGIN_BUILD_ID=0998dd3c-ed22-47c8-9ae0-f5aeee9d7bdb,_IMAGE_CLASSIFICATION=first-party,_MIRRORED_SOURCE=NONE,_RELEASE_SERVICE_ACCOUNT=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com,_RELEASE_CONFIG_DIGEST=sha256:1c54b550f56996800a28b7b29ac81ddf283134ed2bf7489f8011eb1745b171a1,_EVIDENCE_BUCKET=veyviz-staging-release-evidence,_EVIDENCE_PREFIX=release-evidence/acceptance-web-reports-42bde703-20261007-build01/continuations/reports-service-initial-sign01/reports-service",
+          "--async",
+          "--format=json",
+          "--quiet"
+        ],
+        "canonicalSigningPolicyUnchanged": true,
+        "terminalNativeProofRequired": true,
+        "full38ReleaseChainStillRequired": true,
+        "paidSubmissions": 0
+      }
+    },
+    {
+      "key": "web",
+      "packet": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\Web-Reports-onebuild-20261007-web-signing-READY01.json",
+        "sha256": "c517fdc7bfee5a08589c901ca90ac029bbbd205239dd9be56e5d4437769f0bbb"
+      },
+      "executor": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-web-signing-executor01.ps1",
+        "sha256": "38bdc31763c1baadb5892a5f10f1ef1850d21f16d4544d755a11f58f1182da90"
+      },
+      "actualPreparation": {
+        "preparedOnly": true,
+        "record": {
+          "key": "web",
+          "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web@sha256:d317e0611a93f57b376d1e4398718446e5436e551423f3e4742e76fc99705544",
+          "classification": "first-party",
+          "originBuildId": "0998dd3c-ed22-47c8-9ae0-f5aeee9d7bdb",
+          "sourceRevision": "42bde70332d7cf44d6a8b80dcdbe2a944c1de106",
+          "releaseConfigDigest": "sha256:1c54b550f56996800a28b7b29ac81ddf283134ed2bf7489f8011eb1745b171a1",
+          "mirroredSource": "NONE"
+        },
+        "actualConfigDigest": "sha256:1c54b550f56996800a28b7b29ac81ddf283134ed2bf7489f8011eb1745b171a1",
+        "files": 123,
+        "submissionCount": 1,
+        "arguments": [
+          "builds",
+          "submit",
+          "--no-source",
+          "--project=veyviz-staging",
+          "--region=asia-south1",
+          "--service-account=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+          "--config=C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/cloudbuild.sign-image.yaml",
+          "--substitutions=_IMAGE_REF=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web@sha256:d317e0611a93f57b376d1e4398718446e5436e551423f3e4742e76fc99705544,_KMS_KEY_REF=gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing,_SOURCE_URI=https://github.com/accumenbridge/veyviz-mobile-app-v2.git,_SOURCE_REVISION=42bde70332d7cf44d6a8b80dcdbe2a944c1de106,_ORIGIN_BUILD_ID=0998dd3c-ed22-47c8-9ae0-f5aeee9d7bdb,_IMAGE_CLASSIFICATION=first-party,_MIRRORED_SOURCE=NONE,_RELEASE_SERVICE_ACCOUNT=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com,_RELEASE_CONFIG_DIGEST=sha256:1c54b550f56996800a28b7b29ac81ddf283134ed2bf7489f8011eb1745b171a1,_EVIDENCE_BUCKET=veyviz-staging-release-evidence,_EVIDENCE_PREFIX=release-evidence/acceptance-web-reports-42bde703-20261007-build01/continuations/web-initial-sign01/web",
+          "--async",
+          "--format=json",
+          "--quiet"
+        ],
+        "canonicalSigningPolicyUnchanged": true,
+        "terminalNativeProofRequired": true,
+        "full38ReleaseChainStillRequired": true,
+        "paidSubmissions": 0
+      }
+    }
+  ],
+  "negativeGuardCasesAreSyntheticAndIsolated": true,
+  "actualBuildOriginIsGenuine": true,
+  "submissionBudgetCurrent": 0,
+  "futureExactlyTwoPerRootAdoption": true,
+  "paidSubmissions": 0,
+  "cloudCalls": 0,
+  "ExecuteInvoked": false,
+  "integrationEdited": false
+}

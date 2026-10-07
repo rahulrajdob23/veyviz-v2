@@ -1,0 +1,17 @@
+{
+  "kind": "root-independent-native-ignored-finding-disposition",
+  "raw": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-native-capture-20261007T085716315Z-7f4be4fd04d84a21afd90ee1258bd468/reports-service/image-vulnerabilities.json",
+    "sha256": "1832db9a144a35b3b3ad80ff01dc43afc1496c6f1bbde3aa03d22cd697bbcb14"
+  },
+  "activeCritical": 0,
+  "ignoredCritical": 65,
+  "package": "chromium",
+  "packageType": "apk",
+  "fixState": "unknown",
+  "fixVersionsEmpty": true,
+  "canonicalPolicyChanged": false,
+  "assertion": "Canonical only-fixed policy excludes these unknown-fix findings; this does not establish harmlessness or zero total Critical findings.",
+  "nativeFinalCandidateAdmissionStillRequired": true,
+  "rolloutAdmission": false
+}

@@ -1,0 +1,14 @@
+{
+  "kind": "C03-C05-independent-cold",
+  "chain": "C05",
+  "completed": false,
+  "authFlows": 0,
+  "ownerWrites": 0,
+  "familyAccepted": false,
+  "error": {
+    "type": "object",
+    "name": "Error",
+    "message": "[unrecognized-message-redacted]",
+    "safeSHA256": "d892271a788842f4195f8c0110280fbd43d5a094c5412e946fc40c674aa094bc"
+  }
+}

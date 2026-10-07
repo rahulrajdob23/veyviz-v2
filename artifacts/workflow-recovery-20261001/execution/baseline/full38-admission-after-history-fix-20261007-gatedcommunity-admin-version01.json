@@ -1,0 +1,14 @@
+{
+  "kind": "native-admin-username-secret-version-metadata-only-access",
+  "completed": true,
+  "payloadReads": 0,
+  "KeycloakAdminCalls": 0,
+  "clientWrites": 0,
+  "failureClass": null,
+  "state": "ENABLED",
+  "capture": {
+    "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\keycloak-admin-username-version-metadata01.json",
+    "sha256": "69ef1494189c18f0314fd6206a9309978363e6e93a0b1ed8d30e85376a5d9072"
+  },
+  "credentialEnvironmentRestored": true
+}

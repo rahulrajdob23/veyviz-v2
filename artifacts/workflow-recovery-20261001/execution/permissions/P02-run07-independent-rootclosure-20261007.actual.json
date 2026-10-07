@@ -1,0 +1,299 @@
+{
+  "kind": "P02-run07-ROOT-independent-closure",
+  "at": "2026-10-07T09:46:35.434Z",
+  "authorizedBy": "root",
+  "rootReviewed": true,
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-ready.json",
+    "sha256": "380887e2c640ace92ea3aa58e749b47a636d45cfb99b45798bb2301aba4daf0b"
+  },
+  "refs": {
+    "state": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-audit-v2-20261007-run07-main.state.json",
+      "sha256": "88cbe3685ebf34bfa816d4b3c2b38f1fba59d74c89a01b7a3c0f0bfe4f0008c4"
+    },
+    "monitor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-audit-v2-20261007-run07-main.monitor.json",
+      "sha256": "4ff307200452f1aca8ceb449a9267d390c1d27db2a13a6a9ef0466d2e451bf27"
+    },
+    "parent": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-audit-v2-20261007-run07-main.parent.json",
+      "sha256": "9e635e0e20c41a33589760e531dd649919bf3bf5a9897bc1443fed98166131d1"
+    },
+    "cold": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-independent-cold-2026-10-07T09-44-16.381Z.json",
+      "sha256": "fbb157e214e2f8f93136daecf4149b42bd6fd4bb4a17efc6680559d925f25226"
+    }
+  },
+  "completed": false,
+  "familyAccepted": false,
+  "runtimeReplay": false,
+  "dataWrites": 0,
+  "authFlows": 0,
+  "externalSends": 0,
+  "originalFailurePreserved": true,
+  "recordedOutcome": {
+    "resourcesClosed": true,
+    "failedNativeInverses": 0,
+    "genuineAuthFlows": 3,
+    "mainAndColdPassed": false,
+    "originalResultOverwritten": false,
+    "finalNativeAuditChainVerified": true
+  },
+  "originalResultPreserved": true,
+  "qualificationBasedOnIndependentCurrentReadbacks": true,
+  "processes": {
+    "recordedIdentities": 24,
+    "remainingOwnedPids": [],
+    "pidAndCreationTimeQualified": true,
+    "reusedPids": [],
+    "parentAndEntryAbsent": true
+  },
+  "listeners": [
+    {
+      "port": 3443,
+      "refused": true
+    },
+    {
+      "port": 54275,
+      "refused": true
+    },
+    {
+      "port": 55431,
+      "refused": true
+    },
+    {
+      "port": 51961,
+      "refused": true
+    },
+    {
+      "port": 51967,
+      "refused": true
+    },
+    {
+      "port": 51979,
+      "refused": true
+    },
+    {
+      "port": 51982,
+      "refused": true
+    },
+    {
+      "port": 51983,
+      "refused": true
+    },
+    {
+      "port": 51986,
+      "refused": true
+    },
+    {
+      "port": 51992,
+      "refused": true
+    },
+    {
+      "port": 55415,
+      "refused": true
+    },
+    {
+      "port": 52017,
+      "refused": true
+    }
+  ],
+  "keycloak": {
+    "id": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+    "name": "/workflow-w06-keycloak-26ad8a14",
+    "running": false
+  },
+  "retainedCheckpointUnchanged": true,
+  "mongo": {
+    "collections": 58,
+    "allCollectionsRawBSONExact": true,
+    "defaultCatalogueRawBSONExact": true,
+    "scopedRolesBindingsRawBSONExact": true,
+    "originalSourceExact": true,
+    "originalSourceProofFormat": "Recorded native W06common.whole JSON summary counts and row-JSON hashes",
+    "originalSourceWholeTypedBSONClaimed": false,
+    "counts": {
+      "watchlist_policies": 2,
+      "occupancy_counts": 0,
+      "iam_principal_bindings": 6,
+      "iam_role_permissions": 25,
+      "camera_live_states": 0,
+      "lnpr_events": 2,
+      "alerts": 7,
+      "perimeters": 10,
+      "alerts_incident_change_cursors": 1,
+      "notification_delivery_jobs": 4,
+      "report_settings": 0,
+      "ai_rule_criteria": 0,
+      "c04_owned_media_objects": 4,
+      "iam_live_reader_security_outbox": 341,
+      "lpr_visit_sessions": 2,
+      "drawing_rule_revisions": 0,
+      "agents": 3,
+      "camera_calibrations": 7,
+      "heartbeats": 0,
+      "alerts_incident_journal": 7,
+      "iam_permissions": 23,
+      "session_revocations": 0,
+      "w06_owned_media_objects": 5,
+      "alerts_daily": 3,
+      "report_scheduled_ticks": 0,
+      "recordings": 1,
+      "topology_sync_events": 4,
+      "watchlist_subscribers": 0,
+      "lpr_outbox_events": 26,
+      "alerts_workflow_outbox": 11,
+      "camera_calibration_readiness": 3,
+      "lpr_purpose_catalog": 0,
+      "notification_delivery_attempts": 4,
+      "lpr_vehicle_policies": 4,
+      "reportRuns": 8,
+      "taxonomy_fences": 1,
+      "site_operator_fact_configurations": 0,
+      "watchlist_sync_configs": 0,
+      "cameras": 4,
+      "alerts_incident_journal_cursors": 1,
+      "iam_destroyed_principals": 0,
+      "report_delivery_event_outbox": 0,
+      "watchlist_matches": 4,
+      "lpr_read_model_projections": 1,
+      "alert_types": 23,
+      "legal_documents": 3,
+      "sync_counters": 1,
+      "lpr_workflow_outbox": 0,
+      "zones": 1,
+      "iam_roles": 6,
+      "sites": 2,
+      "alert_incidents": 6,
+      "live_states": 0,
+      "legal_acceptances": 60,
+      "watchlist_people": 2,
+      "perimeter_events": 12,
+      "alerts_incident_changes": 7,
+      "camera_calibration_frames": 3
+    },
+    "beforeRawSHA256": "1da648c3af17145356807c03ea6ded52da8ef5c5d94d7b1f63ea9fcbf07cd75e",
+    "currentRawSHA256": "1da648c3af17145356807c03ea6ded52da8ef5c5d94d7b1f63ea9fcbf07cd75e",
+    "sourceSHA256": "fdaa6e1330ef16c4f1646bb14f26685f5b7dbc9b1898a5a5f13127a44c37697b"
+  },
+  "retainedNativeSessions": {
+    "allOriginalAuthKeysAndValuesExact": true,
+    "ownAuthKeysAbsent": true,
+    "originalAuthSHA256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+  },
+  "privateGraphCustody": {
+    "cipherSHA256": "d57ffe7812f30e59f44362e90552ebf77a3793711ef3afcbc3623b672409b016",
+    "DPAPIBindingAndRawPreimageExact": true,
+    "plaintextFiles": 0
+  },
+  "newSessionCipherCustody": {
+    "exactRetainedCipher": true,
+    "sha256": "31d4ab3b7d37b7108b46e61b5836ee02c9a83ccab1a3f1d9a0bb70f4ecc32720",
+    "credentialsUsed": false
+  },
+  "audit": {
+    "freshDatabaseAbsent": true,
+    "database": "workflow_p02_v2_20261007_run01_audit",
+    "databaseOID": 82960,
+    "databaseOwnerOID": 10,
+    "recordedOwnerOIDAndZeroClientInverseQualified": true,
+    "mainBeforeCold": {
+      "present": true,
+      "accepted": true,
+      "nativeRows": 97,
+      "validTenantChains": 2
+    },
+    "afterIAMInverse": {
+      "present": true,
+      "accepted": true,
+      "nativeRows": 180,
+      "validTenantChains": 2
+    },
+    "nativeFinalVerificationAttempt": {
+      "phase": "final-inverse",
+      "completed": true,
+      "chains": [
+        {
+          "tenantId": "f06-8c48a3cf",
+          "proof": {
+            "status": "valid",
+            "entriesChecked": 115,
+            "invalidEntries": 0
+          }
+        },
+        {
+          "tenantId": "w06-foreign-26ad8a14",
+          "proof": {
+            "status": "valid",
+            "entriesChecked": 65,
+            "invalidEntries": 0
+          }
+        }
+      ],
+      "rawRowsRetained": false,
+      "nativeRows": 180,
+      "allHashVersion2": true
+    },
+    "proofScope": "Recorded actual native v2 chain proofs; independent database absence readback after owned database drop; retained v1 history unaccepted"
+  },
+  "mainAndColdPassed": false,
+  "independentCold": {
+    "completed": false,
+    "resourcesClosed": true,
+    "ownerReadbackPassed": true,
+    "codeFlows": 0,
+    "ownerReadbackComparison": {
+      "kind": "P02-exact-failed-cold-owner-comparison",
+      "source": "original-AssertionError.actual-and-expected",
+      "changedKeys": [
+        {
+          "key": "alert_incidents",
+          "expected": {
+            "present": true,
+            "rows": 6,
+            "sha256": "2f2201eb960f3e1e22291e6a645aa4ebe5bbc4fdfd3d5a6dbad67da414dbd058"
+          },
+          "actual": {
+            "present": true,
+            "rows": 6,
+            "sha256": "ff7065211083f800f9bc4b4634946a1a4f0eb1d96ff50b17c31e38a4b9a39681"
+          }
+        },
+        {
+          "key": "legal_documents",
+          "expected": {
+            "present": true,
+            "rows": 3,
+            "sha256": "3853aea93d315d88082e966955701b9a0db892c9b97afb5adf0b90d7b93ef200"
+          },
+          "actual": {
+            "present": true,
+            "rows": 3,
+            "sha256": "21561ff665c3abbdcca0322a95b55701a5eaa91443318c7c332a6cfe0e1932a8"
+          }
+        }
+      ],
+      "totalChangedKeys": 2,
+      "omittedChangedKeys": 0,
+      "rawRowsRetained": false,
+      "tokensRetained": false,
+      "urlsRetained": false,
+      "originalPredicateUnchanged": true
+    }
+  },
+  "independentReadClientsClosed": true,
+  "physicalResourcesClosedQualified": true,
+  "ownerDataClosureQualified": true,
+  "readbackCompleted": true,
+  "recordedResourcesClosed": true,
+  "mainAccepted": false,
+  "coldAccepted": false,
+  "featureAcceptanceUnchanged": true,
+  "gaps": [
+    "Audit/private owner ports not recorded are covered by exact owner process birth absence.",
+    "Native chain proofs are immutable recorded execution evidence; the dropped fresh database cannot be independently requeried.",
+    "Keycloak user deletion is recorded native cleanup; the exact shared container is independently stopped."
+  ],
+  "helperSHA256": "9c0b0dee64667168c47190c675c05d46637ce16b9b21edc2f0925c252c3bcc75"
+}

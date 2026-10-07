@@ -1,0 +1,13 @@
+{
+  "kind": "focused-P02-actual-child-loader-guidance",
+  "advisoryOnly": true,
+  "noAcceptanceChange": true,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"model\":\"typesafe/jev-1.13-20260917\",\"answers\":{\"next\":{\"type\":\"choice\",\"choice\":\"loader_control\",\"probabilities\":{\"claim_main\":0,\"loader_control\":1,\"stop_other_lanes\":0,\"none\":0,\"full_retry\":0},\"confidence\":1}},\"usage\":{\"input_tokens\":653,\"output_tokens\":59,\"cost\":0.000027426},\"id\":\"gen-dec-1791369150-P5piPKnHhjjlApoBey4k\",\"provider\":\"TypeSafe\"}"
+      }
+    ]
+  }
+}

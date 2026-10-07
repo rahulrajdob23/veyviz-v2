@@ -1,0 +1,501 @@
+{
+  "kind": "P02-independent-native-cold",
+  "familyAccepted": false,
+  "independentProcess": true,
+  "mainPid": 28088,
+  "pid": 13672,
+  "codeFlows": 0,
+  "http": [
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "rules",
+      "status": 200,
+      "sha256": "07ee7f9eec3e25006bbcca735a8dd5228e62e500ad914bcce2918d52eaba33f7",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "visits",
+      "status": 200,
+      "sha256": "5f2e6918450dd7fd7a038e7198f42b3b583625a9ef064465e96196fbbf83d4cb",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "jobs",
+      "status": 200,
+      "sha256": "6c62c3e2726489600a6cc30e17eba44f4706900088e503c60a7be1a2fc9845ff",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "delivery-jobs",
+      "status": 200,
+      "sha256": "bcd2bf5714de781f46e6fbcc8d5b60c988bfcb912c22be4b102c8cfc48a5c5f6",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "media",
+      "status": 200,
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "reports",
+      "status": 200,
+      "sha256": "db819e8a9d3cc9185302403fdfc1a12ea6b6e4189b2140f0a453f1e2b8a20768",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "visit-list-count",
+      "status": 200,
+      "sha256": "c643ca300b222a28113d690cb6659937a2ea7a6b4f9d594f712b8aff84f54928",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "visit-detection-count",
+      "status": 200,
+      "sha256": "b8fdab2172eab7799b158d6b82ac9bedf0144a54c4a374f2fb6846791253d515",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "recording-list-count",
+      "status": 200,
+      "sha256": "377b8b984d5518bcfce676cb133d358ebea689d23261b3a6c4490c82474fcd74",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "report-history-count",
+      "status": 200,
+      "sha256": "ab9c66a298e9f28f061717ba887aebe304d6521f36fa8e485cb3bdceaa84cf12",
+      "positive": true
+    }
+  ],
+  "independentMongoPool": true,
+  "independentPgPool": true,
+  "independentBrowser": true,
+  "ownerReadbackPassed": true,
+  "ownerHashes": {
+    "agents": {
+      "rows": 3,
+      "sha256": "e903469401c4a2ec42e5add61518ed4ccc3c28333effa3499d64b7c56532be5e"
+    },
+    "ai_rule_criteria": {
+      "rows": 1,
+      "sha256": "22fdf29dac2320434f97aea6ae61f78bc7800efde7b5c23e55d3063ec8374def"
+    },
+    "alert_incidents": {
+      "rows": 6,
+      "sha256": "2f2201eb960f3e1e22291e6a645aa4ebe5bbc4fdfd3d5a6dbad67da414dbd058"
+    },
+    "alert_types": {
+      "rows": 23,
+      "sha256": "50f0e77dfbc35199566b9250f32b1b669fe9fdb76a1ef1ee807bc2d2250a7f5e"
+    },
+    "alerts": {
+      "rows": 7,
+      "sha256": "450b9c231a6a16c4822c7e9a575ea51991a696a1780f13595b9e7de4eacf05f4"
+    },
+    "alerts_daily": {
+      "rows": 3,
+      "sha256": "44afb7b586064898ff603f0212814a975c93b0c93c00943c731606686621e1ed"
+    },
+    "alerts_incident_change_cursors": {
+      "rows": 1,
+      "sha256": "190733c559c940f556557319a4ee1c3573fdb1d0e37354516e4e2b88f90c72a9"
+    },
+    "alerts_incident_changes": {
+      "rows": 7,
+      "sha256": "2060396f91f3d5b282f8f6843c3ec9e2ea512d79a5a34bf51396a10e956c28e4"
+    },
+    "alerts_incident_journal": {
+      "rows": 7,
+      "sha256": "12021fe44d80cfcef5c3f1aba3330287d41022d6c207f5c6ddf0f07e68fb1433"
+    },
+    "alerts_incident_journal_cursors": {
+      "rows": 1,
+      "sha256": "58b24f8cc96e90d901190b7c8b95edd542ab8e7053833c512e3d7c4a5722fb64"
+    },
+    "alerts_workflow_outbox": {
+      "rows": 11,
+      "sha256": "c66ea6e1f4b7ea14cfc3193d9f20c05aba75e77fa907f929d3c8f92a117f5675"
+    },
+    "c04_owned_media_objects": {
+      "rows": 4,
+      "sha256": "6ce82788b3d2b8b603f22daf66ec9e8e4113681a55015abb458d2146caea02ca"
+    },
+    "camera_calibration_frames": {
+      "rows": 3,
+      "sha256": "7ee20137a8eb3b1776c039f5333c4e3d2d89b86b41a5dc0e6c1c7aa1ef790c18"
+    },
+    "camera_calibration_readiness": {
+      "rows": 3,
+      "sha256": "2854512df69141bb0b29a78ffe63641f4ea772fa607c3d82cbdfc2bdb2b530c4"
+    },
+    "camera_calibrations": {
+      "rows": 7,
+      "sha256": "4fb62dbc1180bb4b8ce4b9c4dcbf1f9d1db46bcdd542d672ffb255187d07b650"
+    },
+    "camera_live_states": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "cameras": {
+      "rows": 4,
+      "sha256": "cd8f8449b739892d119bd5cce0bccbc2898c210b31989cb3fc4108b3f32d25cb"
+    },
+    "drawing_rule_revisions": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "heartbeats": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "iam_destroyed_principals": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "iam_live_reader_security_outbox": {
+      "rows": 344,
+      "sha256": "40df77404e083faeae81c72116da0c1519d7a5ef86de851a0a41a51079abe1ba"
+    },
+    "iam_permissions": {
+      "rows": 31,
+      "sha256": "e443ab47bf4bb05110d36b3566acc7ed0e8bda287584cea9872436ce050b94f0"
+    },
+    "iam_principal_bindings": {
+      "rows": 9,
+      "sha256": "2fd744bc9f563f4055956976cb179a36f1894121072fb02ab7bd653c058ac8ca"
+    },
+    "iam_role_permissions": {
+      "rows": 64,
+      "sha256": "81934c0dd94a3ee0777aa2c526549775f4afca73aeec56c16bca7fcca30198aa"
+    },
+    "iam_roles": {
+      "rows": 9,
+      "sha256": "8144bb45d5b6da3e7179ec1f8f249b26d4252406d987cd80f024b4503c199d2c"
+    },
+    "legal_acceptances": {
+      "rows": 69,
+      "sha256": "9d4018e92a1033538d09f7fe302238bb69a2403d8dbd98d6d3ded4a71a4ea865"
+    },
+    "legal_documents": {
+      "rows": 3,
+      "sha256": "8824e8dce65f0f4840e98a5c47455e4278a564d9ce8054ad1561ec63db264f9f"
+    },
+    "live_states": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "lnpr_events": {
+      "rows": 2,
+      "sha256": "ec3ec48eca67241f93776ab1f86f4c1ac4c10c5778e9e934b2302e814e4a0436"
+    },
+    "lpr_outbox_events": {
+      "rows": 32,
+      "sha256": "58e6d8d4a4367f8f34a88ea72abc07922a8440308d4fa61885dbaacf76749b5c"
+    },
+    "lpr_purpose_catalog": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "lpr_read_model_projections": {
+      "rows": 1,
+      "sha256": "9971cce6e08a4eb1cf791db24e3dd4845f22a7a71b95d481e82022ec105400b6"
+    },
+    "lpr_vehicle_policies": {
+      "rows": 4,
+      "sha256": "3d0a6f5146172d13c2dcbc0809089bddf488ec405299d20f9e6bee0faa082497"
+    },
+    "lpr_visit_sessions": {
+      "rows": 2,
+      "sha256": "81b9eb6274da400568d6c6ff62a286ce8b02383f26b81af3bc63cb7e4c5f50bb"
+    },
+    "lpr_workflow_outbox": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "notification_delivery_attempts": {
+      "rows": 4,
+      "sha256": "8f2cee07386d90bc50b73f96ad56d1a9ee483e6bf5f860d77c78be2031c04d9a"
+    },
+    "notification_delivery_jobs": {
+      "rows": 4,
+      "sha256": "5003ca1505cb262aceefb889da530187f0a3984978550c450e9f3cdfff4943cb"
+    },
+    "occupancy_counts": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "perimeter_events": {
+      "rows": 12,
+      "sha256": "f89d7066d96c5267c2d0f2a7e404f228970a0a18b7a3081dd7905e5bd2c40392"
+    },
+    "perimeters": {
+      "rows": 10,
+      "sha256": "bf3cbc98bec1ebaf374139b6eef451c19c3881925114a51c9a94c6341ed6be42"
+    },
+    "recordings": {
+      "rows": 1,
+      "sha256": "904b80b7b08ad971a5bb85936fdfccba60167b0c7cf22073571ecfe81f8c482c"
+    },
+    "report_delivery_event_outbox": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "report_scheduled_ticks": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "report_settings": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "reportRuns": {
+      "rows": 9,
+      "sha256": "6af2111d5539497a439bbf5209cd406ab6be47f8b4bb5b4854126b3379415985"
+    },
+    "session_revocations": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "site_operator_fact_configurations": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "sites": {
+      "rows": 3,
+      "sha256": "52b52da9f4dc37e31f71ddb0b98f4377dcfd98c48762e8662e232618276fe7a6"
+    },
+    "sync_counters": {
+      "rows": 1,
+      "sha256": "16d7a383b476be0524ae1f7ddf37e276febcb4e21bed1302e072b725a01ce646"
+    },
+    "taxonomy_fences": {
+      "rows": 1,
+      "sha256": "9bde8efe5778b6352510263c4d18670677bd9482e9946766ef5261bc04b83908"
+    },
+    "topology_sync_events": {
+      "rows": 5,
+      "sha256": "153d2db6308bc54aa146ca04c076e67e360867996fe2b1b3cd8b1cd48952471f"
+    },
+    "w06_owned_media_objects": {
+      "rows": 7,
+      "sha256": "776b4f16d83cc7f8f6be1895d34b4c800b0f3e1f27672d4bfdcafda3b97ebbca"
+    },
+    "watchlist_matches": {
+      "rows": 4,
+      "sha256": "e7fac7ff3793395b6b79db830a9b9eddf10b2a96aea3c41925528c64afe65c40"
+    },
+    "watchlist_people": {
+      "rows": 2,
+      "sha256": "82a10f9b070f200a81fee572f73894e3070c7bb67512d85794ba4e01aebbbf2b"
+    },
+    "watchlist_policies": {
+      "rows": 2,
+      "sha256": "6888f7b3bdcc8cdeeb68266f8756ed0c85632c87ae199f2eeb58b8ca78bebfd9"
+    },
+    "watchlist_subscribers": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_sync_configs": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "zones": {
+      "rows": 1,
+      "sha256": "c2b76e737adec5bfc42616603b2b6680cf0fcc087078afc212a6059ae9020a5e"
+    },
+    "forensics_ai_execution_configurations": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "forensics_ai_jobs": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "forensics_ai_notices": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "forensics_ai_tenant_fences": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "forensics_audit_entries": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "forensics_callback_events": {
+      "rows": 3,
+      "sha256": "7231175f95cb73dc68a71e8f15fe3a8f5ca07b1e4d85d7b2aec800e841b4197d"
+    },
+    "forensics_dispatch_attempts": {
+      "rows": 2,
+      "sha256": "f8047413c8005592f23d1fb259d4f61fdce7ef0a5416ca428f611e79737accd6"
+    },
+    "forensics_dispatch_outbox": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "forensics_evidence_artifacts": {
+      "rows": 8,
+      "sha256": "faefb92b3b77c5bc92d4b659f9b5b675ac7286ca190d3ee4b5a9ca64563eeea5"
+    },
+    "forensics_results": {
+      "rows": 1,
+      "sha256": "802b3ad89ec2b5a16ee88167ffcc6f4c22b9a42b3437a2aa39e0af63706e3cee"
+    },
+    "forensics_retry_receipts": {
+      "rows": 1,
+      "sha256": "43de7f5928026f739bb59c36ed0bfa716dbfd7f533777064c83f3d512cbcb379"
+    },
+    "forensics_search_people": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "forensics_search_people_snapshot": {
+      "rows": 5,
+      "sha256": "f3bb29782bc68cd75e641c242c07fe7c7f99d3488f960931bf11d09585a62683"
+    },
+    "forensics_search_results": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "forensics_search_source_snapshot": {
+      "rows": 5,
+      "sha256": "09c049c9d4540fc2e73ff794039c612f80a198247f714ea8054ebb2306a6e45c"
+    },
+    "forensics_search_tasks": {
+      "rows": 5,
+      "sha256": "b993b950700e8b33fbecfaa9f170eec58cb47f57682af567f4a4d7f990f3c345"
+    },
+    "forensics_searches": {
+      "rows": 5,
+      "sha256": "2c688605fa0400fafa3cf9855ccffb99b1f9fed3163a0235ade451146d84870e"
+    }
+  },
+  "auth": [
+    {
+      "human": "p02-native-final-20261006-positive",
+      "sub": "bc2d3c41-8d09-4e3a-ab47-f62b1762c6cd",
+      "realm": "f06-8c48a3cf",
+      "authMode": "oidc",
+      "signedAdminRole": true,
+      "algorithm": "RS256",
+      "kid": "v6p9csXmT8-dhp9I0ZPlsqy2c46FzUExeLvsAq5IgMk",
+      "issuer": "http://127.0.0.1:55415/keycloak/realms/f06-8c48a3cf",
+      "audience": [
+        "hub-api",
+        "account"
+      ],
+      "sessionFromNativeCallback": true,
+      "reusedGenuineAuth": true,
+      "codeFlows": 0,
+      "exchangePaths": [
+        {
+          "path": "/keycloak/realms/f06-8c48a3cf/protocol/openid-connect/auth",
+          "status": 200
+        },
+        {
+          "path": "/api/auth/callback/keycloak",
+          "status": 302
+        }
+      ],
+      "nativeRefreshStatus": 200
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "sub": "1e4521e3-ba38-4b75-aec0-29fd70241077",
+      "realm": "f06-8c48a3cf",
+      "authMode": "oidc",
+      "signedAdminRole": true,
+      "algorithm": "RS256",
+      "kid": "v6p9csXmT8-dhp9I0ZPlsqy2c46FzUExeLvsAq5IgMk",
+      "issuer": "http://127.0.0.1:55415/keycloak/realms/f06-8c48a3cf",
+      "audience": [
+        "hub-api",
+        "account"
+      ],
+      "sessionFromNativeCallback": true,
+      "reusedGenuineAuth": true,
+      "codeFlows": 0,
+      "exchangePaths": [
+        {
+          "path": "/keycloak/realms/f06-8c48a3cf/protocol/openid-connect/auth",
+          "status": 200
+        },
+        {
+          "path": "/api/auth/callback/keycloak",
+          "status": 302
+        }
+      ],
+      "nativeRefreshStatus": 200
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "sub": "a85d4258-dca9-46c1-a96e-56dd0a0ca46c",
+      "realm": "w06-foreign-26ad8a14",
+      "authMode": "oidc",
+      "signedAdminRole": true,
+      "algorithm": "RS256",
+      "kid": "jxZoC7ELsiYhJtu6I8rnMemgHCgEQSHLGZ1hYb-Dshs",
+      "issuer": "http://127.0.0.1:55415/keycloak/realms/w06-foreign-26ad8a14",
+      "audience": [
+        "hub-api",
+        "account"
+      ],
+      "sessionFromNativeCallback": true,
+      "reusedGenuineAuth": true,
+      "codeFlows": 0,
+      "exchangePaths": [
+        {
+          "path": "/keycloak/realms/w06-foreign-26ad8a14/protocol/openid-connect/auth",
+          "status": 200
+        },
+        {
+          "path": "/api/auth/callback/keycloak",
+          "status": 302
+        }
+      ],
+      "nativeRefreshStatus": 200
+    }
+  ],
+  "nativeAuthority": [],
+  "error": {
+    "message": "invalid internal token for iam service"
+  },
+  "completed": false,
+  "cleanup": [
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    }
+  ],
+  "resourcesClosed": true
+}

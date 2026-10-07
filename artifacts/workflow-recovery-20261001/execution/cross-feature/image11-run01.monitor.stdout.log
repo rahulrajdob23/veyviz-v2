@@ -1,0 +1,3 @@
+{"phase":"waiting_for_explicit_PTY_request","monitorPid":19772,"mode":"business"}
+{"dockerNativeExit":0,"creationDate":"2026-10-07T10:03:01.1284730Z","parentPid":12380,"pid":27480,"hostFreeMiB":3572,"actualVmFreeMiB":2987,"phase":"exact_PTY_node_ACK"}
+{"passed":false,"receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-run01.monitor.json","nativeExit":1,"abortReason":null,"phase":"final_business_monitor_receipt","closed":true}

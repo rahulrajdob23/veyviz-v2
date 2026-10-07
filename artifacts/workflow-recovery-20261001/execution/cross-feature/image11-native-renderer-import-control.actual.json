@@ -1,0 +1,95 @@
+{
+  "kind": "image11-genuine-Reports-renderer-parent-cold-module-binding",
+  "passed": true,
+  "parent": {
+    "passed": true,
+    "nativeModuleExportsIdentical": true,
+    "physicalOldRendererNotConsumed": true,
+    "nativeDependencyFiles": 11,
+    "proof": {
+      "nativeConsumedBytePins": {
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\i18n\\ar\\report.js": "bbf36ba41852f1c722dc4b342c24384c335dc5f381a33e3fa7e449230a58cd7a",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\i18n\\en\\report.js": "df937dd9b4227e9d9b2fac77a83bb57adbb88ddcf4d4ccd6197fa766899c955c",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\i18n\\report-i18n.js": "3052390cb29e42dfe6015f392942fca148d509697ed9dcca34789b912d6d6cbb",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\services\\report-charts.js": "1bb51778476885ea17883aef67c53f39de7ca26448cd76d51dae7cded896eb87",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\services\\report-enterprise-html.renderer.js": "fd04be0ff8d6d6a3378ced5c1e87e86d6e5804f53d9909d572bcdcca9c5dde49",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\services\\report-forecast-renderer.js": "3475e5b10aa9c7a83d532e8fc92f0a2e66ec4f4aabcbd1f49359240b2f63ece6",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\services\\report-html.renderer.js": "b4d3fb3327ea8b1a78960328c742ae375975945e189e75d84b3b4cbe41abd3aa",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\services\\report-pdf.js": "163739684b7415fefeda621ab03067f695666e47ae3614641900f751f5df7643",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\services\\report-pdf.renderer.js": "792a6d8312583ff2656f183635931634677ef3205e2079a4ce10458b1e908d0e",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\utils\\html.js": "e269312e068f71f166edf81f676120133b38c1efa63fd72d03bc424aa8e0c0fd",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\utils\\sort.js": "9537c73b912d284af4abb2b97857734ddd192a7fa4909741febbb35c97ae3d9b"
+      },
+      "hostDependencyPins": {},
+      "refs": {
+        "extraction": {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\extraction-receipt.json",
+          "sha256": "b729e4521b49147cc3cffacd45b0b37d5120cf5f925703cb29526f23d0ef31a4"
+        },
+        "security": {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\Web-Reports-onebuild-20261007-reports-service-native-security-component02.json",
+          "sha256": "318b23075829bae1238010378f2b255a720e203eb67685d16015f2022ef85859"
+        }
+      },
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:15b7d69368c1f40aec89164d05f9a057744d18a3551ec67160001ccca35d51b4",
+      "sourceCommit": "42bde70332d7cf44d6a8b80dcdbe2a944c1de106",
+      "originBuildId": "0998dd3c-ed22-47c8-9ae0-f5aeee9d7bdb",
+      "signerJobId": "246f3ed0-7333-48cd-89ab-adffd2c39b48",
+      "rendererOnly": true,
+      "node": "v24.19.0",
+      "platform": "win32",
+      "limitation": "Native current-image renderer and its relative first-party dependencies executed with Windows host Node and third-party dependencies; not whole-container execution",
+      "ignoredCritical": 65,
+      "ignoredCriticalDisposition": "Canonical unchanged only-fixed ignores unknown/no-fix findings; not zero all Critical or harmlessness claim"
+    }
+  },
+  "cold": {
+    "passed": true,
+    "nativeModuleExportsIdentical": true,
+    "physicalOldRendererNotConsumed": true,
+    "nativeDependencyFiles": 11,
+    "proof": {
+      "nativeConsumedBytePins": {
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\i18n\\ar\\report.js": "bbf36ba41852f1c722dc4b342c24384c335dc5f381a33e3fa7e449230a58cd7a",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\i18n\\en\\report.js": "df937dd9b4227e9d9b2fac77a83bb57adbb88ddcf4d4ccd6197fa766899c955c",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\i18n\\report-i18n.js": "3052390cb29e42dfe6015f392942fca148d509697ed9dcca34789b912d6d6cbb",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\services\\report-charts.js": "1bb51778476885ea17883aef67c53f39de7ca26448cd76d51dae7cded896eb87",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\services\\report-enterprise-html.renderer.js": "fd04be0ff8d6d6a3378ced5c1e87e86d6e5804f53d9909d572bcdcca9c5dde49",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\services\\report-forecast-renderer.js": "3475e5b10aa9c7a83d532e8fc92f0a2e66ec4f4aabcbd1f49359240b2f63ece6",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\services\\report-html.renderer.js": "b4d3fb3327ea8b1a78960328c742ae375975945e189e75d84b3b4cbe41abd3aa",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\services\\report-pdf.js": "163739684b7415fefeda621ab03067f695666e47ae3614641900f751f5df7643",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\services\\report-pdf.renderer.js": "792a6d8312583ff2656f183635931634677ef3205e2079a4ce10458b1e908d0e",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\utils\\html.js": "e269312e068f71f166edf81f676120133b38c1efa63fd72d03bc424aa8e0c0fd",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\reports\\services\\reports\\src\\utils\\sort.js": "9537c73b912d284af4abb2b97857734ddd192a7fa4909741febbb35c97ae3d9b"
+      },
+      "hostDependencyPins": {},
+      "refs": {
+        "extraction": {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\image11-reports-native-extract\\extraction-receipt.json",
+          "sha256": "b729e4521b49147cc3cffacd45b0b37d5120cf5f925703cb29526f23d0ef31a4"
+        },
+        "security": {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\Web-Reports-onebuild-20261007-reports-service-native-security-component02.json",
+          "sha256": "318b23075829bae1238010378f2b255a720e203eb67685d16015f2022ef85859"
+        }
+      },
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:15b7d69368c1f40aec89164d05f9a057744d18a3551ec67160001ccca35d51b4",
+      "sourceCommit": "42bde70332d7cf44d6a8b80dcdbe2a944c1de106",
+      "originBuildId": "0998dd3c-ed22-47c8-9ae0-f5aeee9d7bdb",
+      "signerJobId": "246f3ed0-7333-48cd-89ab-adffd2c39b48",
+      "rendererOnly": true,
+      "node": "v24.19.0",
+      "platform": "win32",
+      "limitation": "Native current-image renderer and its relative first-party dependencies executed with Windows host Node and third-party dependencies; not whole-container execution",
+      "ignoredCritical": 65,
+      "ignoredCriticalDisposition": "Canonical unchanged only-fixed ignores unknown/no-fix findings; not zero all Critical or harmlessness claim"
+    }
+  },
+  "owners": 0,
+  "authFlows": 0,
+  "databaseWrites": 0,
+  "networkRequests": 0,
+  "renderCalls": 0,
+  "wholeContainerExecution": false,
+  "familyAccepted": false
+}

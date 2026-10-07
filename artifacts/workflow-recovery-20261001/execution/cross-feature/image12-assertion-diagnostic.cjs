@@ -1,0 +1,6 @@
+'use strict';
+const crypto=require('node:crypto'),path=require('node:path'),util=require('node:util');
+const root=path.resolve(__dirname,'../../../..'),sha=value=>crypto.createHash('sha256').update(value).digest('hex');
+function operand(value){const text=util.inspect(value,{depth:8,maxArrayLength:64,maxStringLength:1024,sorted:true,compact:true});const out={type:typeof value,sha256:sha(text),inspectedBytes:Buffer.byteLength(text)};if(value===null||typeof value==='boolean'||typeof value==='number'&&Number.isFinite(value))out.scalar=value;if(value&&typeof value==='object'){out.constructor=value.constructor?.name??null;out.keys=Object.keys(value).slice(0,64);if(Array.isArray(value))out.length=value.length;}return out;}
+function failure(error){const out=require('./image06-failure-20261007-diagnostic.cjs').safeError(error);if(error?.name==='AssertionError'){out.assertion={code:error.code,operator:error.operator,actual:operand(error.actual),expected:operand(error.expected),stackFrames:String(error.stack??'').split('\n').slice(1).map(line=>{const normalized=line.replaceAll('\\','/'),at=normalized.indexOf(root.replaceAll('\\','/')+'/');return at<0?null:normalized.slice(at).replace(root.replaceAll('\\','/')+'/','').replace(/\)$/,'').slice(0,320);}).filter(Boolean).slice(0,8)};}return out;}
+module.exports={failure};

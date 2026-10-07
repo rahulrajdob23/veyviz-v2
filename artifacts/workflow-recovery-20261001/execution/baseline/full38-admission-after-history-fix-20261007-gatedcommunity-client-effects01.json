@@ -1,0 +1,301 @@
+{
+  "kind": "exact-gated-community-native-owner-forward-effects-and-inverse-proposal",
+  "createdUtc": "2026-10-07T10:31:51.341Z",
+  "capture": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-client-before04.json",
+    "sha256": "c3f71f5a1fecd093efab17c07645c122838146a56e5f1f9d190c8b2c8593a880"
+  },
+  "privateBefore": {
+    "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\gatedcommunity-client-before04.dpapi.json",
+    "sha256": "81ff9f70438f8528eae0d462e778a6b75b739c66fc6b72665b29b59873fb0260",
+    "fullDTOsPreserved": true,
+    "arraysAndUnknownPropertiesPreserved": true,
+    "DPAPIRoundtripExact": true
+  },
+  "nativeOwnerProgram": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\iam\\dist\\domain\\keycloak-provisioner.service.js",
+    "sha256": "6117a4758403ea44b055fbe753d1934b2b5738d9f70e8a39f6469b2878d2d810"
+  },
+  "source": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\iam\\src\\domain\\keycloak-provisioner.service.ts",
+    "sha256": "c720cfde6066ebfe0d40a93f53adcc4ce67936493dc0f9066128b52a4b1f8a07"
+  },
+  "clients": [
+    {
+      "clientId": "hub-api",
+      "beforeExists": true,
+      "clientBodyNativeEquivalent": true,
+      "existingClientSecretPreservedByNativeUpdate": true,
+      "ownedMapperPUTs": [
+        {
+          "name": "realm-roles",
+          "beforeExists": true,
+          "nativeEquivalent": false,
+          "changes": [
+            {
+              "field": "config.introspection.token.claim",
+              "oldValue": "true",
+              "newValue": {
+                "absent": true
+              }
+            }
+          ]
+        },
+        {
+          "name": "hub-api-audience",
+          "beforeExists": true,
+          "nativeEquivalent": false,
+          "changes": [
+            {
+              "field": "config.introspection.token.claim",
+              "oldValue": "true",
+              "newValue": {
+                "absent": true
+              }
+            },
+            {
+              "field": "config.userinfo.token.claim",
+              "oldValue": "false",
+              "newValue": {
+                "absent": true
+              }
+            }
+          ]
+        }
+      ],
+      "ownedMapperCreates": [],
+      "ownedMapperDeletes": [],
+      "scopeAssignments": [
+        {
+          "kind": "default",
+          "missing": [],
+          "detach": [],
+          "beforeAssignmentCount": 5,
+          "desiredAssignmentCount": 5
+        },
+        {
+          "kind": "optional",
+          "missing": [],
+          "detach": [],
+          "beforeAssignmentCount": 0,
+          "desiredAssignmentCount": 0
+        }
+      ],
+      "sharedScopeMappersBeforeNotRecaptured": true,
+      "sharedScopeMappersForwardAreReadOnlyFailClosed": true,
+      "inverse": "Existing clients need exact captured mapper and assignment restoration; no client-body or secret rewrite is planned. Restore only changed pre-existing mapper UUIDs, remove verified job-created mapper UUIDs, and reattach/detach only exact changed assignment IDs, after complete post-state/no-foreign-drift checks."
+    },
+    {
+      "clientId": "hub-web",
+      "beforeExists": true,
+      "clientBodyNativeEquivalent": true,
+      "existingClientSecretPreservedByNativeUpdate": true,
+      "ownedMapperPUTs": [
+        {
+          "name": "realm-roles",
+          "beforeExists": true,
+          "nativeEquivalent": false,
+          "changes": [
+            {
+              "field": "config.introspection.token.claim",
+              "oldValue": "true",
+              "newValue": {
+                "absent": true
+              }
+            }
+          ]
+        },
+        {
+          "name": "hub-api-audience",
+          "beforeExists": true,
+          "nativeEquivalent": false,
+          "changes": [
+            {
+              "field": "config.introspection.token.claim",
+              "oldValue": "true",
+              "newValue": {
+                "absent": true
+              }
+            },
+            {
+              "field": "config.userinfo.token.claim",
+              "oldValue": "false",
+              "newValue": {
+                "absent": true
+              }
+            }
+          ]
+        }
+      ],
+      "ownedMapperCreates": [],
+      "ownedMapperDeletes": [],
+      "scopeAssignments": [
+        {
+          "kind": "default",
+          "missing": [],
+          "detach": [],
+          "beforeAssignmentCount": 5,
+          "desiredAssignmentCount": 5
+        },
+        {
+          "kind": "optional",
+          "missing": [],
+          "detach": [],
+          "beforeAssignmentCount": 0,
+          "desiredAssignmentCount": 0
+        }
+      ],
+      "sharedScopeMappersBeforeNotRecaptured": true,
+      "sharedScopeMappersForwardAreReadOnlyFailClosed": true,
+      "inverse": "Existing clients need exact captured mapper and assignment restoration; no client-body or secret rewrite is planned. Restore only changed pre-existing mapper UUIDs, remove verified job-created mapper UUIDs, and reattach/detach only exact changed assignment IDs, after complete post-state/no-foreign-drift checks."
+    },
+    {
+      "clientId": "hub-mobile",
+      "beforeExists": true,
+      "clientBodyNativeEquivalent": true,
+      "existingClientSecretPreservedByNativeUpdate": true,
+      "ownedMapperPUTs": [
+        {
+          "name": "realm-roles",
+          "beforeExists": true,
+          "nativeEquivalent": false,
+          "changes": [
+            {
+              "field": "config.introspection.token.claim",
+              "oldValue": "true",
+              "newValue": {
+                "absent": true
+              }
+            }
+          ]
+        },
+        {
+          "name": "hub-api-audience",
+          "beforeExists": true,
+          "nativeEquivalent": false,
+          "changes": [
+            {
+              "field": "config.introspection.token.claim",
+              "oldValue": "true",
+              "newValue": {
+                "absent": true
+              }
+            },
+            {
+              "field": "config.userinfo.token.claim",
+              "oldValue": "false",
+              "newValue": {
+                "absent": true
+              }
+            }
+          ]
+        }
+      ],
+      "ownedMapperCreates": [],
+      "ownedMapperDeletes": [],
+      "scopeAssignments": [
+        {
+          "kind": "default",
+          "missing": [],
+          "detach": [],
+          "beforeAssignmentCount": 5,
+          "desiredAssignmentCount": 5
+        },
+        {
+          "kind": "optional",
+          "missing": [],
+          "detach": [],
+          "beforeAssignmentCount": 1,
+          "desiredAssignmentCount": 1
+        }
+      ],
+      "sharedScopeMappersBeforeNotRecaptured": true,
+      "sharedScopeMappersForwardAreReadOnlyFailClosed": true,
+      "inverse": "Existing clients need exact captured mapper and assignment restoration; no client-body or secret rewrite is planned. Restore only changed pre-existing mapper UUIDs, remove verified job-created mapper UUIDs, and reattach/detach only exact changed assignment IDs, after complete post-state/no-foreign-drift checks."
+    },
+    {
+      "clientId": "hub-bridge",
+      "beforeExists": true,
+      "clientBodyNativeEquivalent": true,
+      "existingClientSecretPreservedByNativeUpdate": true,
+      "ownedMapperPUTs": [
+        {
+          "name": "realm-roles",
+          "beforeExists": true,
+          "nativeEquivalent": false,
+          "changes": [
+            {
+              "field": "config.introspection.token.claim",
+              "oldValue": "true",
+              "newValue": {
+                "absent": true
+              }
+            }
+          ]
+        },
+        {
+          "name": "hub-api-audience",
+          "beforeExists": true,
+          "nativeEquivalent": false,
+          "changes": [
+            {
+              "field": "config.introspection.token.claim",
+              "oldValue": "true",
+              "newValue": {
+                "absent": true
+              }
+            },
+            {
+              "field": "config.userinfo.token.claim",
+              "oldValue": "false",
+              "newValue": {
+                "absent": true
+              }
+            }
+          ]
+        }
+      ],
+      "ownedMapperCreates": [],
+      "ownedMapperDeletes": [],
+      "scopeAssignments": [
+        {
+          "kind": "default",
+          "missing": [],
+          "detach": [],
+          "beforeAssignmentCount": 5,
+          "desiredAssignmentCount": 5
+        },
+        {
+          "kind": "optional",
+          "missing": [],
+          "detach": [],
+          "beforeAssignmentCount": 0,
+          "desiredAssignmentCount": 0
+        }
+      ],
+      "sharedScopeMappersBeforeNotRecaptured": true,
+      "sharedScopeMappersForwardAreReadOnlyFailClosed": true,
+      "inverse": "Existing clients need exact captured mapper and assignment restoration; no client-body or secret rewrite is planned. Restore only changed pre-existing mapper UUIDs, remove verified job-created mapper UUIDs, and reattach/detach only exact changed assignment IDs, after complete post-state/no-foreign-drift checks."
+    },
+    {
+      "clientId": "hub-mobile-native-direct",
+      "beforeExists": false,
+      "forward": "create-one-confidential-native-client-and-owned-mappers/scopes",
+      "creationSecretSource": "Existing pinned IAM MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE/CSI binding; payload not evaluated or persisted by this local comparison",
+      "inverse": "Delete only the verified job-created exact UUID after post-state custody and no foreign drift; never delete by name alone."
+    }
+  ],
+  "allFourExistingClientBodiesNativeEquivalent": true,
+  "existingClientsWholeByteEquivalent": false,
+  "canonicalWholeOwnerInverseAvailable": false,
+  "existingSupportedPrimitive": "services/iam/src/clients/keycloak-admin.service.ts:869 openAdminSession().request; exact per-resource Keycloak REST PUT/DELETE supported, but no whole-owner inverse command/helper is implemented.",
+  "rollbackProposalReadyForRootReviewOnly": true,
+  "rootReviewed": false,
+  "executionAuthorized": false,
+  "networkRequests": 0,
+  "credentialReads": 0,
+  "clientWrites": 0,
+  "mapperWrites": 0,
+  "scopeWrites": 0,
+  "scope": "Exactly Gated Community five planned clients; no user/grant/shared-scope mutation. Local plan uses only existing-client update/mappers/scopes; omitted create secret is not a credential/admission claim."
+}

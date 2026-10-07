@@ -1,0 +1,38 @@
+{
+  "kind": "P02-run07-source-only-minimal-diagnostics-control",
+  "sourceOnly": true,
+  "completed": true,
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-ready.json",
+    "sha256": "380887e2c640ace92ea3aa58e749b47a636d45cfb99b45798bb2301aba4daf0b"
+  },
+  "all758PriorPinsExact": true,
+  "currentPins": 771,
+  "callerOnlyDiagnosticInstallAdded": true,
+  "originalPrepareAndExportsByteExact": true,
+  "actualSelectedNativeV2VerifierExecuted": true,
+  "syntheticAuditRecords": true,
+  "syntheticSqlAdapter": true,
+  "validResultIdenticalToOriginal": true,
+  "originalAssertionsAndFailureUnchanged": true,
+  "noAdditionalAuditQuery": true,
+  "invalidNativeProofRetainedBeforeThrow": true,
+  "queryErrorSameObjectRethrown": true,
+  "privateQueryMessageNotRetained": true,
+  "wrongVersionStillRefusedBeforeChain": true,
+  "diagnosticJsonRoundTrip": true,
+  "actualOriginalColdComparatorExecuted": true,
+  "originalColdComparisonStillRejectsOneKeyDrift": true,
+  "unchangedComparisonAddsNoDiagnostic": true,
+  "original758BytesUnchanged": true,
+  "ownersStarted": 0,
+  "authFlows": 0,
+  "networkRequests": 0,
+  "realSqlConnections": 0,
+  "dataWrites": 0,
+  "familyAccepted": false,
+  "helper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-source-control.cjs",
+    "sha256": "a81e145c03be65aefb2715c67ce2b82c58a73cba9b790db3327907b82ef5d3ce"
+  }
+}

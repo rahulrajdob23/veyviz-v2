@@ -1,0 +1,12 @@
+'use strict';
+// Retain the actual existing comparison error; no second read, response or predicate change.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{isDeepStrictEqual}=require('node:util');
+const originalPath=path.join(__dirname,'P02-native-attached-checks-20261006.cjs'),originalSHA256='87e09275801b6ab4fde74fb036374f18d7f2a1b6dfab916d551ac24c78b2aab3',sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+function summary(value){if(value===undefined)return{present:false};return{present:true,...(Number.isSafeInteger(value?.rows)&&value.rows>=0&&value.rows<=512?{rows:value.rows}:{rowCountUnavailable:true}),...(/^[a-f0-9]{64}$/.test(value?.sha256??'')?{sha256:value.sha256}:{hashUnavailable:true})};}
+function diagnostic(error){if(error?.name!=='AssertionError'||!String(error.message).startsWith('P02_same_ID_independent_cold_owner_changed')||!error.actual||!error.expected)return;
+ const keys=[...new Set([...Object.keys(error.expected),...Object.keys(error.actual)])].sort().filter(key=>!isDeepStrictEqual(error.expected[key],error.actual[key]));
+ return{kind:'P02-exact-failed-cold-owner-comparison',source:'original-AssertionError.actual-and-expected',changedKeys:keys.slice(0,128).map(key=>({...(/^[A-Za-z0-9_.-]{1,100}$/.test(key)?{key}:{keySHA256:sha(key)}),expected:summary(error.expected[key]),actual:summary(error.actual[key])})),totalChangedKeys:keys.length,omittedChangedKeys:Math.max(0,keys.length-128),rawRowsRetained:false,tokensRetained:false,urlsRetained:false,originalPredicateUnchanged:true};
+}
+function wrap(original){assert.equal(typeof original,'function');return async function(...args){try{return await Reflect.apply(original,this,args);}catch(error){try{const retained=diagnostic(error);if(retained)args[0].receipt.ownerReadbackComparison=retained;}catch{}throw error;}};}
+function install(){assert.equal(sha(fs.readFileSync(originalPath)),originalSHA256,'exact immutable original cold comparison required');const checks=require(originalPath);if(checks.coldReadback.p02ExactOwnerComparisonDiagnostic)return{installed:false,originalPath,originalSHA256};const original=checks.coldReadback,selected=wrap(original);Object.defineProperty(selected,'p02ExactOwnerComparisonDiagnostic',{value:true});checks.coldReadback=selected;return{installed:true,original,selected,originalPath,originalSHA256};}
+module.exports={diagnostic,summary,wrap,install,originalPath,originalSHA256};

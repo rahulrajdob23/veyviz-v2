@@ -1,0 +1,56 @@
+{
+  "kind": "offline-native-owner-finite-inverse-dry-check",
+  "completed": true,
+  "capture": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-client-before04.json",
+    "sha256": "c3f71f5a1fecd093efab17c07645c122838146a56e5f1f9d190c8b2c8593a880"
+  },
+  "privateBefore": {
+    "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\gatedcommunity-client-before04.dpapi.json",
+    "sha256": "81ff9f70438f8528eae0d462e778a6b75b739c66fc6b72665b29b59873fb0260",
+    "fullDTOsPreserved": true,
+    "arraysAndUnknownPropertiesPreserved": true,
+    "DPAPIRoundtripExact": true
+  },
+  "nativePrograms": {
+    "admin": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\iam\\dist\\clients\\keycloak-admin.service.js",
+      "sha256": "a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e"
+    },
+    "owner": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\iam\\dist\\domain\\keycloak-provisioner.service.js",
+      "sha256": "6117a4758403ea44b055fbe753d1934b2b5738d9f70e8a39f6469b2878d2d810"
+    },
+    "source": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\iam\\src\\domain\\keycloak-provisioner.service.ts",
+      "sha256": "c720cfde6066ebfe0d40a93f53adcc4ce67936493dc0f9066128b52a4b1f8a07"
+    }
+  },
+  "inverse": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-finite-inverse01.cjs",
+    "sha256": "76110774f1d77bc7f61433d6eca745416d75abc419b13ce092ba19fd1ed15389"
+  },
+  "simulatedPostStateOnly": true,
+  "actualPostAdmission": false,
+  "restorationFullJSONExact": true,
+  "mapperOriginalWholeDTOPUTs": 8,
+  "provenCreatedClientDELETEs": 1,
+  "refusals": [
+    "unrelated-client-field",
+    "secret-drift",
+    "unknown-mapper-field",
+    "scope-assignment-drift",
+    "existing-client-UUID-drift",
+    "extra-client",
+    "native-client-UUID-swap",
+    "missing-value-vs-null",
+    "array-order-drift",
+    "owned-mapper-value-drift",
+    "ROOT-post-unrelated-drift"
+  ],
+  "allRefusalsBeforeOperations": true,
+  "networkRequests": 0,
+  "liveWrites": 0,
+  "credentialsRead": 0,
+  "bodyOrSecretPrinted": false
+}

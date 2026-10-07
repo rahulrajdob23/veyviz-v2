@@ -1,0 +1,24 @@
+{
+  "kind": "P02-run07-focused-native-read-proof-independent-closure",
+  "completed": true,
+  "at": "2026-10-07T10:00:03.074Z",
+  "proof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-diagnosis-20261007-native-read-materialization.actual.json",
+    "sha256": "ff77027cf3fd3785cc4f2e67130e6d65b7185b9e12cd0a0a2523df4d241f147a"
+  },
+  "exactOwnedDatabaseAbsent": true,
+  "allFocusedOwnedPrefixesRemaining": [],
+  "matchingProbeProcessesAbsent": [],
+  "independentReadClientClosed": true,
+  "nativeConsumedFilesStillExact": true,
+  "recordedNativeAuxiliaryClientClosed": true,
+  "listenerOwnersStarted": 0,
+  "authFlows": 0,
+  "newAccountsOrGrants": 0,
+  "providerEffects": 0,
+  "protectedStoresWrittenByProbe": false,
+  "wholeProtectedStoreEqualityClaimed": false,
+  "run07WorkflowAcceptanceUnchanged": true,
+  "familyAccepted": false,
+  "helperSHA256": "598a20cf9990fb816a4b8ef13af097b8601aefd896e42c48ce38e0dddff2b4b8"
+}

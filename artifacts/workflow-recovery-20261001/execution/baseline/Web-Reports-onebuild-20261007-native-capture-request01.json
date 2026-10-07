@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "kind": "two-retained-initial-signer-generation-locked-native-read-only-capture",
+  "rootAuthorizedReadOnly": true,
+  "noBuildListAllowed": true,
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "map": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-two-initial-signers-READY01.json",
+    "sha256": "b5071ca158fbe8c51081ffad750470427b5bbe428f260b8d8ef6e1ef8fa8e113"
+  },
+  "core": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+    "sha256": "33d259cc7c178127d06d1ba0bbf0f7a7b9b263871f10053ea3b464fd70049a38"
+  },
+  "wrapper": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-20261006.ps1",
+    "sha256": "11bb0eec345bb8e6044338034231b2672963bd12a0c516af9a5a4ec87670ff4c"
+  },
+  "componentLoader": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-v2-signing-20261007-terminal-component-proof.cjs",
+    "sha256": "6a46079738a0f6abef45dd3b98b6d8673b30db540450d8077c377a16da92c98f"
+  },
+  "signingConfig": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/cloudbuild.sign-image.yaml",
+    "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+  },
+  "priorAdmission": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-two-initial-signers-READY01.json",
+    "sha256": "b5071ca158fbe8c51081ffad750470427b5bbe428f260b8d8ef6e1ef8fa8e113"
+  },
+  "reader": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-native-capture-reader01.ps1",
+    "sha256": "6d3933cbd7a5fec7d99a4e2d7f31ed2f2b48e8dc0132af585cdc1043ca507028"
+  },
+  "jobs": [
+    {
+      "key": "reports-service",
+      "id": "246f3ed0-7333-48cd-89ab-adffd2c39b48",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:15b7d69368c1f40aec89164d05f9a057744d18a3551ec67160001ccca35d51b4",
+      "expectedOriginBuildId": "0998dd3c-ed22-47c8-9ae0-f5aeee9d7bdb",
+      "admission": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-reports-service-signing-ROOT-ADMITTED01.json",
+        "sha256": "cb225503428b6a020d521575663ce5c95a6bae247d53d870b3e7f23df01505a6"
+      },
+      "submitted": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-web-reports-42bde703-20261007-build01/image-signing-builds/continuations/reports-service-initial-sign01/reports-service.submitted.json",
+        "sha256": "5bfe3994f1c9409a9d7ead9717f056f4997abf30ab0ff871292c96e39d081c55"
+      },
+      "planned": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-web-reports-42bde703-20261007-build01/image-signing-builds/continuations/reports-service-initial-sign01/reports-service.planned.json",
+        "sha256": "05d072b2aa6c742a49d510afe40cd24d7cedb1dde90d6aaf5acb9f7b67d4a880"
+      },
+      "nativeSubmit": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-web-reports-42bde703-20261007-build01/image-signing-builds/continuations/reports-service-initial-sign01/reports-service.native-submit.json",
+        "sha256": "69a1170cf8f7b312ece2788ffd2b8c255a2023e4fe5ed144be4758ba1bb48e91"
+      },
+      "authenticatedProject": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-web-reports-42bde703-20261007-build01/image-signing-builds/continuations/reports-service-initial-sign01/authenticated-project.json",
+        "sha256": "2cd65c9163a463f5bc774f247ecd8275235dcf8e078056ba444dfa756d908e79"
+      },
+      "authenticatedOrigin": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-web-reports-42bde703-20261007-build01/image-signing-builds/continuations/reports-service-initial-sign01/authenticated-origin.json",
+        "sha256": "b23227bc4868669837b91d7e3d0ba60777d3ce52fc66542735a6aa945508741b"
+      },
+      "signingConfig": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/cloudbuild.sign-image.yaml",
+        "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+      },
+      "sourceRun": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-READY04.json",
+        "sha256": "9a8ccc4ba4b403ee5827dc3db43a8ce429a9719d2468f00b14b5db499a185c56"
+      },
+      "configSnapshot": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\Web-Reports-onebuild-20261007-config.json",
+        "sha256": "460b0941c238b13e38585aec29672898c92bd8b6c4c80cc686ca30239f2478fc"
+      }
+    },
+    {
+      "key": "web",
+      "id": "45719f74-8273-4a5e-933f-8b10cfecf076",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web@sha256:d317e0611a93f57b376d1e4398718446e5436e551423f3e4742e76fc99705544",
+      "expectedOriginBuildId": "0998dd3c-ed22-47c8-9ae0-f5aeee9d7bdb",
+      "admission": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-web-signing-ROOT-ADMITTED01.json",
+        "sha256": "88e321f959f20e7ab715a0293347881f313deb891c05a2ae9962164315965980"
+      },
+      "submitted": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-web-reports-42bde703-20261007-build01/image-signing-builds/continuations/web-initial-sign01/web.submitted.json",
+        "sha256": "cd067998f5c7c1ca2fbe1a25dc6290e413ac9431de2915ef3564d244e87c7f5e"
+      },
+      "planned": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-web-reports-42bde703-20261007-build01/image-signing-builds/continuations/web-initial-sign01/web.planned.json",
+        "sha256": "9aab596940dcf249946875019324aed37739c11f4a87d576f67181c2b7f6d04a"
+      },
+      "nativeSubmit": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-web-reports-42bde703-20261007-build01/image-signing-builds/continuations/web-initial-sign01/web.native-submit.json",
+        "sha256": "9c9b4520c47f31e7fe57c2a577495faf6ad645606dda2291a178be2fa1a5add6"
+      },
+      "authenticatedProject": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-web-reports-42bde703-20261007-build01/image-signing-builds/continuations/web-initial-sign01/authenticated-project.json",
+        "sha256": "2cd65c9163a463f5bc774f247ecd8275235dcf8e078056ba444dfa756d908e79"
+      },
+      "authenticatedOrigin": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-web-reports-42bde703-20261007-build01/image-signing-builds/continuations/web-initial-sign01/authenticated-origin.json",
+        "sha256": "b23227bc4868669837b91d7e3d0ba60777d3ce52fc66542735a6aa945508741b"
+      },
+      "signingConfig": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/cloudbuild.sign-image.yaml",
+        "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+      },
+      "sourceRun": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-READY04.json",
+        "sha256": "9a8ccc4ba4b403ee5827dc3db43a8ce429a9719d2468f00b14b5db499a185c56"
+      },
+      "configSnapshot": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\Web-Reports-onebuild-20261007-config.json",
+        "sha256": "460b0941c238b13e38585aec29672898c92bd8b6c4c80cc686ca30239f2478fc"
+      }
+    }
+  ],
+  "submissions": 0,
+  "newScans": 0,
+  "runtimeAuthorized": false
+}

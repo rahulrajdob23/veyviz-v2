@@ -1,0 +1,1314 @@
+{
+  "kind": "exact-beforestate-139-98-native-registry-ready-imageID-qualification",
+  "createdUtc": "2026-10-07T09:55:26.114Z",
+  "inputs": {
+    "capture": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-rollback-beforestate-cloud-readonly01.json",
+      "sha256": "546cc53a4cdfdd288222d8ac4b2430fad59003dea6ca100f7c9810ded1f9a16e"
+    },
+    "inventory": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-rollback-beforestate-inventory01.json",
+      "sha256": "b1831ddeb68c64d15c040b67bb4e64a509417e365186ab2cd48175e34277af34"
+    }
+  },
+  "registry": {
+    "qualified": 36,
+    "total": 36,
+    "allExactBeforeManifestDigestRefsAvailable": true,
+    "nativePullAttempted": false,
+    "limitation": "Registry metadata plus already-running exact imageIDs; no new native pull, admission or scan claimed."
+  },
+  "beforeManifestControllers": [
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "alerts-service",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 105,
+      "generation": 105,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "alerts-service-5cf5b86748-p7sm4",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "alerts-service",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "analytics-service",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 114,
+      "generation": 114,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "analytics-service-775b8b96d6-8r5hg",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "analytics-service",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:9c0b4929b07a367675656e3f8e07a73186c4182e5b0888137f5bb09e9274a55c",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:9c0b4929b07a367675656e3f8e07a73186c4182e5b0888137f5bb09e9274a55c",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "api-gateway-alerts",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 90,
+      "generation": 90,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "api-gateway-alerts-865b88f464-8r5wx",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "api-gateway-alerts",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "api-gateway-core",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 104,
+      "generation": 104,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "api-gateway-core-6c9579ff6b-c4q5v",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "api-gateway-core",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "clamav",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 3,
+      "generation": 3,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "clamav-5666d7f864-r2jjr",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "clamav",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav@sha256:745104894cac4d72b6e60d20f1c3e49eb30ca18a4b2d01fd386d6e7f82bb6ac3",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav@sha256:745104894cac4d72b6e60d20f1c3e49eb30ca18a4b2d01fd386d6e7f82bb6ac3",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "device-identity-service",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 45,
+      "generation": 45,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "device-identity-service-595dbf6d99-wqjcv",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "device-identity-service",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:974575df1399620ff258e9628ef3fbef1ed0b8fc39dcf2d64f5d43c86f7b3091",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:974575df1399620ff258e9628ef3fbef1ed0b8fc39dcf2d64f5d43c86f7b3091",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "forensics-dependency-facade",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 41,
+      "generation": 41,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "forensics-dependency-facade-84bd5848b7-z5rlz",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "forensics-dependency-facade",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service@sha256:64c1e48137ff99089fbeda23738a0f4c0ee6df2d77fcb204e47cd29c54476292",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service@sha256:64c1e48137ff99089fbeda23738a0f4c0ee6df2d77fcb204e47cd29c54476292",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "forensics-service",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 46,
+      "generation": 46,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "forensics-service-95fc8c57f-sdcm6",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "forensics-service",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service@sha256:64c1e48137ff99089fbeda23738a0f4c0ee6df2d77fcb204e47cd29c54476292",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service@sha256:64c1e48137ff99089fbeda23738a0f4c0ee6df2d77fcb204e47cd29c54476292",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "iam-service",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 105,
+      "generation": 105,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "iam-service-6b8f7fbd8d-9v28z",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "iam-service",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:ffc731e37635903363c4d02c92d519b5ea998685fea517475242c7fbc21f16ad",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:ffc731e37635903363c4d02c92d519b5ea998685fea517475242c7fbc21f16ad",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            },
+            {
+              "container": "topology-tls-client",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "integration-dispatcher",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 96,
+      "generation": 96,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "integration-dispatcher-59b5bcb959-wgnql",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "integration-dispatcher",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher@sha256:11c5a4e130bd187a8fa282dcbbfc926834651db37ace5fdf272c59dcafbf249b",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher@sha256:11c5a4e130bd187a8fa282dcbbfc926834651db37ace5fdf272c59dcafbf249b",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "keycloak",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 26,
+      "generation": 26,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "keycloak-664fccdb4f-xz69x",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "cloud-sql-proxy",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy@sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy@sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            },
+            {
+              "container": "keycloak",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "legal-service",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 91,
+      "generation": 91,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "legal-service-67c444f774-ps9tb",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "legal-service",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:2ff3fb734954df16812d33ef61310739d42e70ab863b48802c6c574533c1e2e7",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:2ff3fb734954df16812d33ef61310739d42e70ab863b48802c6c574533c1e2e7",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "live-transcoder",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 178,
+      "generation": 178,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "live-transcoder-6f7bf49db9-jhj2x",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "live-transcoder",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder@sha256:1fd8bcbf87531794318aa05777c4b2a8a08a9b30691b23ffaf30bf02c628939e",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder@sha256:1fd8bcbf87531794318aa05777c4b2a8a08a9b30691b23ffaf30bf02c628939e",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 1
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "lpr-service",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 92,
+      "generation": 92,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "lpr-service-57969fc947-ch6x5",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "lpr-service",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:e36f13b818d4808fac46ddfc4a68983c0524ed3c286f70a9b8442de7e06434db",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:e36f13b818d4808fac46ddfc4a68983c0524ed3c286f70a9b8442de7e06434db",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "mediamtx",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 23,
+      "generation": 23,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "mediamtx-8588488889-ncxxs",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "mediamtx",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mediamtx@sha256:dabf100a445c397c0dc1199591a3f41e806d219939774b40ed7f27443895d342",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mediamtx@sha256:dabf100a445c397c0dc1199591a3f41e806d219939774b40ed7f27443895d342",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "mobile-experience-service",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 92,
+      "generation": 92,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "mobile-experience-service-54c7f85c6-vl6nm",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "mobile-experience-service",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@sha256:f9166dfec36d3deba6f6b341382bb59dfae0498e8c3cccc8d49728a5b3f665bd",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@sha256:f9166dfec36d3deba6f6b341382bb59dfae0498e8c3cccc8d49728a5b3f665bd",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "mqtt-bridge",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 46,
+      "generation": 46,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "mqtt-bridge-55dbc669dd-rn5s7",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "mqtt-bridge",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge@sha256:89a4cba385eeb25eb907597df378399227599851f527bbeb582da88a89ca7fb3",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge@sha256:89a4cba385eeb25eb907597df378399227599851f527bbeb582da88a89ca7fb3",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "operations-ledger-service",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 92,
+      "generation": 92,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "operations-ledger-service-5d96cb6d69-gfk6r",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "operations-ledger-service",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service@sha256:675445747ac2f785a718717e499c0760153b24954b137d9eaf524d4f7cb342ff",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service@sha256:675445747ac2f785a718717e499c0760153b24954b137d9eaf524d4f7cb342ff",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "policy-audit-service",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 44,
+      "generation": 44,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "policy-audit-service-5d68d47759-7dr4r",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "policy-audit-service",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:5ea721a6aa6fa6d655bc6ca3c6655ef3b10c370a681d2337c512ae571d8df59e",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:5ea721a6aa6fa6d655bc6ca3c6655ef3b10c370a681d2337c512ae571d8df59e",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "recordings-service",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 93,
+      "generation": 93,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "recordings-service-5f876565d6-9z66h",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "recordings-service",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:4f9d3fe477026729ecfe7b8e352d3bb120025fd521fb781d7fb65dbf2de5146c",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:4f9d3fe477026729ecfe7b8e352d3bb120025fd521fb781d7fb65dbf2de5146c",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "redis-publisher-bridge",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 43,
+      "generation": 43,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "redis-publisher-bridge-f448c7f97-jjmzp",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "redis-publisher-bridge",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:ce151c0ea5816cb3a43db028ded1b2ccc442cb4d6fc9fd3c848975532fb12066",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:ce151c0ea5816cb3a43db028ded1b2ccc442cb4d6fc9fd3c848975532fb12066",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "redis-publisher-lifecycle-service",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 92,
+      "generation": 92,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "redis-publisher-lifecycle-service-6fb4ccc8f-t2cvg",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "redis-publisher-lifecycle-service",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service@sha256:9fb6c51ce80d5f46ebe1cf14118eb8322848847c539fcf0b07708e488268577b",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service@sha256:9fb6c51ce80d5f46ebe1cf14118eb8322848847c539fcf0b07708e488268577b",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "reports-service",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 93,
+      "generation": 93,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "reports-service-7f96599b88-kw9zs",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "reports-service",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:558619199abd73736c1f680e17d059f55b8c791ebe985bc2768caf42920c88b7",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:558619199abd73736c1f680e17d059f55b8c791ebe985bc2768caf42920c88b7",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "runtime-config-controller",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 88,
+      "generation": 88,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "runtime-config-controller-7dccdbd8d6-dsfhj",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "runtime-config-controller",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:864646c0025361f1207618e19e9550966b5582fa5e4bba7f1f9ee13f5cab7f95",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:864646c0025361f1207618e19e9550966b5582fa5e4bba7f1f9ee13f5cab7f95",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "signaling",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 45,
+      "generation": 45,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "signaling-7f9b78cfdd-gg79v",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "signaling",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling@sha256:e27ef243a857b5f35fb5d0c6de5f49497a533fbcb59dd0483c2f7a3c3676a5ff",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling@sha256:e27ef243a857b5f35fb5d0c6de5f49497a533fbcb59dd0483c2f7a3c3676a5ff",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "tenancy-service",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 94,
+      "generation": 94,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "tenancy-service-9c6bc5796-8bb59",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "tenancy-service",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:cf60101a1f4cd84edc5c9a8d1356396e7d4d228ec5fb26e8d34276551db2028f",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:cf60101a1f4cd84edc5c9a8d1356396e7d4d228ec5fb26e8d34276551db2028f",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "topology-service",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 97,
+      "generation": 97,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "topology-service-749797cd7d-4mvqs",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "iam-tls-client",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            },
+            {
+              "container": "topology-service",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service@sha256:fb165f2f150b77689e57d1d2e8ab77c498db0e0b940bab5e1af791d4038f8f3a",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service@sha256:fb165f2f150b77689e57d1d2e8ab77c498db0e0b940bab5e1af791d4038f8f3a",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "turn",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 37,
+      "generation": 37,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "turn-6c4ff76f6b-p2khn",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "turn",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "watchlist-service",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 95,
+      "generation": 95,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "watchlist-service-cbcb85f89-v9m48",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "watchlist-service",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service@sha256:c95e4289e01fe2c4b3a1bb059aa0b5d7c8f015d36b19820bc02e2917cc044d1c",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service@sha256:c95e4289e01fe2c4b3a1bb059aa0b5d7c8f015d36b19820bc02e2917cc044d1c",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "web",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 374,
+      "generation": 374,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "web-7548bcd4cd-r4vkf",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "web",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web@sha256:a3471d637f4a2b2d0c261b9228760321fbc627eb29d682f561a97d7cc53cf754",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web@sha256:a3471d637f4a2b2d0c261b9228760321fbc627eb29d682f561a97d7cc53cf754",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "Deployment",
+      "name": "machine-ingress-tcp-gateway",
+      "desired": 2,
+      "ready": 2,
+      "observedGeneration": 4,
+      "generation": 4,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "machine-ingress-tcp-gateway-76c976cd78-ql6fd",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "build-rtsps-server-pem",
+              "init": true,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            },
+            {
+              "container": "haproxy",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        },
+        {
+          "name": "machine-ingress-tcp-gateway-76c976cd78-qvtwx",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "build-rtsps-server-pem",
+              "init": true,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            },
+            {
+              "container": "haproxy",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "StatefulSet",
+      "name": "mongodb",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 6,
+      "generation": 6,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "mongodb-0",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "mongodb",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb@sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb@sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            },
+            {
+              "container": "prepare-keyfile",
+              "init": true,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb@sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb@sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "StatefulSet",
+      "name": "redis-core",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 23,
+      "generation": 23,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "redis-core-0",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "redis",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-gateway@sha256:2f4092145274cb2189d42a19cc62dd67997ba4ddbdafc5c34b0029f98b0fd9fd",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-gateway@sha256:2f4092145274cb2189d42a19cc62dd67997ba4ddbdafc5c34b0029f98b0fd9fd",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "StatefulSet",
+      "name": "redis-publisher-gateway",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 24,
+      "generation": 24,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "redis-publisher-gateway-0",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "redis",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-gateway@sha256:2f4092145274cb2189d42a19cc62dd67997ba4ddbdafc5c34b0029f98b0fd9fd",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-gateway@sha256:2f4092145274cb2189d42a19cc62dd67997ba4ddbdafc5c34b0029f98b0fd9fd",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "veyviz-staging",
+      "kind": "StatefulSet",
+      "name": "vernemq",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 80,
+      "generation": 80,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "vernemq-0",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "build-client-ca-bundle",
+              "init": true,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq@sha256:89b02cdecacd59cf276052de7770c380bcf56f8fb0d99ddb33009f0c8107ff54",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq@sha256:89b02cdecacd59cf276052de7770c380bcf56f8fb0d99ddb33009f0c8107ff54",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            },
+            {
+              "container": "vernemq",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq@sha256:89b02cdecacd59cf276052de7770c380bcf56f8fb0d99ddb33009f0c8107ff54",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq@sha256:89b02cdecacd59cf276052de7770c380bcf56f8fb0d99ddb33009f0c8107ff54",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "tailscale",
+      "kind": "Deployment",
+      "name": "operator",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 14,
+      "generation": 14,
+      "exactBeforeManifest": true,
+      "pods": [
+        {
+          "name": "operator-7778cc6c94-xpk6b",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "operator",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator@sha256:a3a4e96d439e9e304cbe2cbed8288b9e379bcb414cb32a717d13fe2e45d28682",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator@sha256:a3a4e96d439e9e304cbe2cbed8288b9e379bcb414cb32a717d13fe2e45d28682",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    }
+  ],
+  "additionalNativeControllers": [
+    {
+      "namespace": "tailscale",
+      "kind": "StatefulSet",
+      "name": "ts-keycloak-admin-tailscale-jnn4s",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 13,
+      "generation": 13,
+      "exactBeforeManifest": null,
+      "pods": [
+        {
+          "name": "ts-keycloak-admin-tailscale-jnn4s-0",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "tailscale",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy@sha256:6dcea462f3fdd5f15560544287fb9695195c8c867a12ea94afb7fb67889ffae3",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy@sha256:6dcea462f3fdd5f15560544287fb9695195c8c867a12ea94afb7fb67889ffae3",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    },
+    {
+      "namespace": "tailscale",
+      "kind": "StatefulSet",
+      "name": "ts-redis-publisher-gateway-tailnet-f7vl7",
+      "desired": 1,
+      "ready": 1,
+      "observedGeneration": 13,
+      "generation": 13,
+      "exactBeforeManifest": null,
+      "pods": [
+        {
+          "name": "ts-redis-publisher-gateway-tailnet-f7vl7-0",
+          "phase": "Running",
+          "containers": [
+            {
+              "container": "sysctler",
+              "init": true,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy@sha256:6dcea462f3fdd5f15560544287fb9695195c8c867a12ea94afb7fb67889ffae3",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy@sha256:6dcea462f3fdd5f15560544287fb9695195c8c867a12ea94afb7fb67889ffae3",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            },
+            {
+              "container": "tailscale",
+              "init": false,
+              "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy@sha256:6dcea462f3fdd5f15560544287fb9695195c8c867a12ea94afb7fb67889ffae3",
+              "imageID": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy@sha256:6dcea462f3fdd5f15560544287fb9695195c8c867a12ea94afb7fb67889ffae3",
+              "imageIDMatchesExpected": true,
+              "ready": true,
+              "restarts": 0
+            }
+          ],
+          "errors": [],
+          "qualified": true
+        }
+      ],
+      "errors": [],
+      "qualified": true
+    }
+  ],
+  "otherPods": [
+    {
+      "namespace": "veyviz-staging",
+      "name": "mongodb-logical-backup-29855297-qpltq",
+      "phase": "Succeeded",
+      "ownerKinds": [
+        "Job"
+      ],
+      "ready": "False"
+    }
+  ],
+  "qualified": true,
+  "additionalImageRegistryQualificationNotIncluded": [
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy@sha256:6dcea462f3fdd5f15560544287fb9695195c8c867a12ea94afb7fb67889ffae3"
+  ],
+  "effects": {
+    "cloudWrites": 0,
+    "jobs": 0,
+    "scans": 0,
+    "pulls": 0
+  },
+  "sessionContinuity": "Separately recorded; not inferred from registry or ready workloads."
+}

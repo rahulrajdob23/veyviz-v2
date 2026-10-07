@@ -1,0 +1,124 @@
+{
+  "kind": "C05-image11-exact-retained-native-drawing-assertion-trace",
+  "at": "2026-10-07T10:25:44.787Z",
+  "sourceAttempt": {
+    "descriptor": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/image11-descriptor-ROOT-ADMITTED.json",
+      "sha256": "3137e8cc040e5870e4df6a2c9a93664bafd7513c2a7bc8a879c79a19f8e3c34b"
+    },
+    "state": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/image11-run01.state.json",
+      "sha256": "c2ede85d28168232e0e5e8f6cb52fe50029850124bafe0b0fcb45a9e03ae8ac9"
+    },
+    "cleanup": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/image11-rootclosure-independent.actual.json",
+      "sha256": "cb250578d33e274e73b6789b3059b07bcfb94c31c3e2dca0b951bdc83b4fe6cf"
+    }
+  },
+  "actualRuntime": {
+    "originalExit": 1,
+    "accepted": false,
+    "coldRan": false,
+    "warmSucceeded": true,
+    "staleCompositionPhase": "native-C05-empty-camera-warm-before",
+    "failedStage": "C01-real-empty-camera-shared-geometry-two-rules",
+    "calibrationPutNativeAuditObserved": true,
+    "calibrationRuleCount": 2,
+    "geometryCount": 1,
+    "uniqueRuleIds": 2,
+    "uniqueGeometryIds": 1,
+    "thresholds": [
+      11,
+      16
+    ]
+  },
+  "exactSource": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-drawing-20261006.cjs",
+      "sha256": "8ab1ac0fba2dda1fc4f7968dfc5836285470e84d9fa7c0db7b9c628a2b67974c",
+      "admittedSHA256": "8ab1ac0fba2dda1fc4f7968dfc5836285470e84d9fa7c0db7b9c628a2b67974c"
+    },
+    {
+      "path": "services/topology/src/services/topology-sync.utils.ts",
+      "sha256": "13ff880c5f87c2bc6b24c962bc470ae701351f64543ba9cea67201d33593adc6",
+      "admittedSHA256": "13ff880c5f87c2bc6b24c962bc470ae701351f64543ba9cea67201d33593adc6"
+    },
+    {
+      "path": "services/topology/dist/services/topology-sync.utils.js",
+      "sha256": "fc07c3b8bf795908b747755fc1dce71150e810cbba828da93b61796502a68ea9",
+      "admittedSHA256": "fc07c3b8bf795908b747755fc1dce71150e810cbba828da93b61796502a68ea9"
+    },
+    {
+      "path": "services/topology/src/services/camera-calibrations.service.ts",
+      "sha256": "d66ad7178bc13f633cba8d640514d12ee3023721ca0d3931baa52ae88fb7fa1d",
+      "admittedSHA256": "d66ad7178bc13f633cba8d640514d12ee3023721ca0d3931baa52ae88fb7fa1d"
+    },
+    {
+      "path": "services/topology/dist/services/camera-calibrations.service.js",
+      "sha256": "359a8410d9f28bef0101b1883d07efee2104996e1045e0590d99b46855eeee72",
+      "admittedSHA256": "359a8410d9f28bef0101b1883d07efee2104996e1045e0590d99b46855eeee72"
+    }
+  ],
+  "reproducedPredicate": {
+    "file": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-drawing-20261006.cjs",
+    "line": 33,
+    "expression": "assert.deepEqual(payload(body.data),payload(saved.draft))",
+    "nativeMethod": "toTopologySyncCameraCalibration",
+    "undefinedMapperFields": [
+      "frame.crop",
+      "frame.letterbox",
+      "frame.capturedAt"
+    ],
+    "sourceSHA256": "13ff880c5f87c2bc6b24c962bc470ae701351f64543ba9cea67201d33593adc6",
+    "compiledSHA256": "fc07c3b8bf795908b747755fc1dce71150e810cbba828da93b61796502a68ea9",
+    "exactAssertionReproduced": true,
+    "operator": "deepStrictEqual",
+    "actualFrameKeys": [
+      "sourceFrameId",
+      "streamVariant",
+      "width",
+      "height",
+      "rotationDegrees",
+      "mirrored",
+      "frameHash"
+    ],
+    "expectedFrameKeys": [
+      "sourceFrameId",
+      "streamVariant",
+      "width",
+      "height",
+      "rotationDegrees",
+      "mirrored",
+      "crop",
+      "letterbox",
+      "capturedAt",
+      "frameHash"
+    ],
+    "undefinedPaths": [
+      ".frame.crop",
+      ".frame.letterbox",
+      ".frame.capturedAt"
+    ],
+    "JSONnormalizedDeepEqual": true,
+    "counts": {
+      "rules": 2,
+      "geometries": 1
+    },
+    "noWrites": true,
+    "noAuth": true,
+    "originalResponseCaptured": false
+  },
+  "cause": "Helper compares JSON-transport payload to native object with own undefined frame properties; JSON transport removes crop, letterbox and capturedAt. Canonical JSON payloads are equal.",
+  "qualification": "Focused actual retained-row/native-method reproduction, with successful saved geometry/counts and native request witness. Original response status/body/stack/operands were not retained; exact original line32-versus-line33 is not directly recoverable from sanitized error alone.",
+  "scope": {
+    "originalFailureUnchanged": true,
+    "originalFrozenFilesUnchanged": true,
+    "productChangeJustified": false,
+    "fixtureWrites": 0,
+    "databaseWrites": 0,
+    "authFlows": 0,
+    "owners": 0,
+    "fullReplay": false
+  },
+  "readClientsClosed": true
+}

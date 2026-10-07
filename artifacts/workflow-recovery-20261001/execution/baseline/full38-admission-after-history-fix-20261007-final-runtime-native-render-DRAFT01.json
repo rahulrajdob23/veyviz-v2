@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "kind": "exact-final-c7-native-server-render-DRAFT",
+  "rootReviewed": false,
+  "executorCommit": "c7e7c7a235681b5e8f3da07a730035cf073a77ed",
+  "canonicalFinal38MustPass": true,
+  "renderArguments": {
+    "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-final05\\final-native-render-arguments-DRAFT01.json",
+    "sha256": "6e0bbcdd5962f11bda069144aeacbffb98263144376d21176e5f15c3a0fa1e99"
+  },
+  "wholeValuesPins": [
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\deploy\\helm\\veyviz-hub\\values.yaml",
+      "sha256": "0d10a01a35acc209aaf53ad8d5725d193363e4c7f1158b5cd444f79ecd5755bc"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\deploy\\helm\\veyviz-hub\\veyviz-staging-premium-shared-cost.yaml",
+      "sha256": "e88464b025122c2a091cd12a7bd5854dec09a9615d01eae206b1de3fdee66fd7"
+    },
+    {
+      "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-final05\\runtime-current-values-candidate.yaml",
+      "sha256": "ba1f8b79083c287218dfe2fbc8f9258a75b66d9fd02632d34c93b700c38c84f3"
+    },
+    {
+      "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\terraform-runtime.post-apply.values.yaml",
+      "sha256": "2cec25b0e4afe422ff8c15409b06ead49450f9a74760663b6dacf3f15cab1733"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-final-runtime-image-values-DRAFT01.yaml",
+      "sha256": "9ea8196bfb0c25c34535996e714452281225a2453b42ecc40a6643b1eb47efd9"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\deploy\\helm\\tailscale-operator\\values.yaml",
+      "sha256": "372d4f370b5a9a26c1e89505307f55569fa049aa31260a0db09f56b8d92fdac8"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-final-runtime-tailscale-image-values-DRAFT01.yaml",
+      "sha256": "90e44337aaffb0852a8e9805223d71bb0dcb2abd97be00758c9cf9571486b87b"
+    },
+    {
+      "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\tailscale-runtime.post-apply.values.yaml",
+      "sha256": "1e0f69ac41fdd69cf7f6b64f69d8a8b57a75fb2c2cd19cc91f80900822da9832"
+    }
+  ],
+  "sourcePins": {
+    "executor": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "49ba3e59b5138c193165cb1a1236617270df4e4a6f82a229ab24fe81ae2eff2a"
+    },
+    "wrapper": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-20261006.ps1",
+      "sha256": "11bb0eec345bb8e6044338034231b2672963bd12a0c516af9a5a4ec87670ff4c"
+    },
+    "core": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+      "sha256": "33d259cc7c178127d06d1ba0bbf0f7a7b9b263871f10053ea3b464fd70049a38"
+    }
+  },
+  "baseline": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-runtime-fresh-private-baseline04.json",
+    "sha256": "1c93f8f617ebc8fe71aa4b8a492819615e8fa659e8948cbe556b47c6be05406a"
+  },
+  "privateKubeConfig": {
+    "path": "C:\\secure\\acceptance-runtime-1369dcfe-20261007-final04\\staging-adc.kubeconfig.json",
+    "sha256": "10b488c8bfda26b160a4970f8ef5f764091919b8a268c2df27fdffc3cc262b3e"
+  },
+  "credentialPath": "C:/secure/veyviz-staging-terraform-sa.json",
+  "readOnly": true,
+  "helmOperations": [
+    "template --dry-run=server --is-upgrade",
+    "template --dry-run=server --is-upgrade"
+  ],
+  "beforeRevisions": {
+    "hub": 139,
+    "tailscale": 98
+  },
+  "privateOutputs": {
+    "hub": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-final05\\native-final-c7-hub01.yaml",
+    "tailscale": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-final05\\native-final-c7-tailscale01.yaml"
+  },
+  "publicResult": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-final-runtime-native-render-result01.json",
+  "separateTailscaleResourceHashRequired": true,
+  "preserveAdminRuntime": false,
+  "newJobs": 0,
+  "newScans": 0,
+  "terraformApply": false,
+  "helmMutation": false,
+  "sharedKubeConfigMutation": false,
+  "defaultAtomicRollbackPreserved": true,
+  "heldUntilRootExactReadOnlyRenderAdoption": true
+}

@@ -1,0 +1,128 @@
+{
+  "kind": "C05-image12-exact-transport-oracle-successor",
+  "authorizedPreparationBy": "root",
+  "prepared": true,
+  "rootReviewed": false,
+  "familyAccepted": false,
+  "failedOriginal": {
+    "descriptor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-descriptor-ROOT-ADMITTED.json",
+      "sha256": "3137e8cc040e5870e4df6a2c9a93664bafd7513c2a7bc8a879c79a19f8e3c34b"
+    },
+    "state": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-run01.state.json",
+      "sha256": "c2ede85d28168232e0e5e8f6cb52fe50029850124bafe0b0fcb45a9e03ae8ac9"
+    },
+    "cleanup": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-rootclosure-independent.actual.json",
+      "sha256": "cb250578d33e274e73b6789b3059b07bcfb94c31c3e2dca0b951bdc83b4fe6cf"
+    },
+    "fault": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-faulttrace-native-assertion.actual.json",
+      "sha256": "99268a28dfa99ee8a9796e6aff51e6c3a3ed5ea4dbcf3775940c0e9644d8b472"
+    }
+  },
+  "derivatives": [
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-drawing-20261006.cjs",
+        "sha256": "8ab1ac0fba2dda1fc4f7968dfc5836285470e84d9fa7c0db7b9c628a2b67974c"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-drawing.cjs",
+        "sha256": "25a1b1752d32477f64f5e1c6831b952fb7a3894447abff3be6c3de00554974c9"
+      }
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-role.cjs",
+        "sha256": "06c3b1b5a42247154819262b5d8d7a2eaf2521d7cd721f26cc5898afc8054b57"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-role.cjs",
+        "sha256": "a6cd7ce75e613e05749d7b5e0c8cd2ee732037e73fea65dd499b1f65cf0d3b17"
+      }
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-main.cjs",
+        "sha256": "ce087fa8771b6d3e0d657c67197ab62569424ee47a6fb6b8fb5dd12ff5d20257"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-main.cjs",
+        "sha256": "965afffba4c6e8100c6f19434344cf1912e19df43c6dab34756017f1a60536d9"
+      }
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-cold.cjs",
+        "sha256": "5d5626c42b094e8b8630e42987272426d9055aa7f63c823838bc68cb53b51a44"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-cold.cjs",
+        "sha256": "3176ee977325ad81db145dbd7842e4f3b1d214369eeeb781f5f3b8fcb8647f13"
+      }
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-wrapper.cjs",
+        "sha256": "13c3e8f902ea0fc151078c65edbc3f5a6131523b330231473dd85db0011025a5"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-wrapper.cjs",
+        "sha256": "5e4c652bd59dc8a2a5d811fa4cc6c704f269eeb681ec3fc8e14cf8b82cdd31c1"
+      }
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-launcher.ps1",
+        "sha256": "ce7739816425bf8892029baf994d920bbaada7489e3feca5756c68d303b98cf4"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-launcher.ps1",
+        "sha256": "52fd27b96ded5dc08c646883766b1acaa7b8e0bc3928e413571eeacbe3be15ca"
+      }
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-monitor.ps1",
+        "sha256": "ba3b52206bb53c88418c26416eb2c43fbf34d6f54018bad77411e8c552586775"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-monitor.ps1",
+        "sha256": "9894848c94759e26d53940fe3c3224112489299674468ed0b5c4c9f1ac046885"
+      }
+    }
+  ],
+  "addedPins": {
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-drawing.cjs": "25a1b1752d32477f64f5e1c6831b952fb7a3894447abff3be6c3de00554974c9",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-role.cjs": "a6cd7ce75e613e05749d7b5e0c8cd2ee732037e73fea65dd499b1f65cf0d3b17",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-main.cjs": "965afffba4c6e8100c6f19434344cf1912e19df43c6dab34756017f1a60536d9",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-cold.cjs": "3176ee977325ad81db145dbd7842e4f3b1d214369eeeb781f5f3b8fcb8647f13",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-wrapper.cjs": "5e4c652bd59dc8a2a5d811fa4cc6c704f269eeb681ec3fc8e14cf8b82cdd31c1",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-launcher.ps1": "52fd27b96ded5dc08c646883766b1acaa7b8e0bc3928e413571eeacbe3be15ca",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-monitor.ps1": "9894848c94759e26d53940fe3c3224112489299674468ed0b5c4c9f1ac046885",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-bootstrap.cjs": "05b44a02147948d5fef05eaf916152aa9d8f9fd7162003e6d559ddcd5d850148",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-assertion-diagnostic.cjs": "a738439f3545837bbd584109921c3e8547d6138ddf9e062fd8a1d8a913316712",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-oracle-control.cjs": "91bf8fdbdfee02925d66065384cd0d249639a9552725e7605df27fa568eef7cd",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-oracle-control.actual.json": "66d74cee9b6eb01d8a1d6bc34618b60e0b6566c6e66ab7d3b675cf3379b16883",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-cold-native-admission.cjs": "bd241fd50c89b65b07ccfbd66ec16708efc37ad3444b0430f63d493761dea88e"
+  },
+  "control": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-oracle-control.actual.json",
+    "sha256": "66d74cee9b6eb01d8a1d6bc34618b60e0b6566c6e66ab7d3b675cf3379b16883"
+  },
+  "changes": {
+    "productChanges": 0,
+    "oracleNormalization": "Only Drawing line33 JSON/native comparison normalizes native operand via actual JSON wire representation",
+    "allOtherDrawingBytesExact": true,
+    "inheritedNativeBindingsUnchanged": true,
+    "mainColdAssertionsPreserved": true,
+    "errorCustody": "Existing main/cold catch seam adds bounded assertion code/operator/operand hashes/key shapes and repository stack frames",
+    "coldLifecycle": "Native Forensics db.onModuleInit awaited inside existing try/finally; migrations false and onModuleDestroy retained. Explicit approved source admission stops before all recording/report/Mongo/auth/protected calls."
+  },
+  "owners": 0,
+  "authFlows": 0,
+  "externalSends": 0,
+  "runtimeReplay": false
+}

@@ -1,0 +1,1114 @@
+﻿{
+    "mode":  "business",
+    "nativeExit":  1,
+    "signal":  null,
+    "abortReason":  null,
+    "error":  null,
+    "identityEstablished":  true,
+    "rootIdentity":  {
+                         "creationDate":  "2026-10-07T09:43:02.5938520Z",
+                         "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 --require E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-run07-20261007-preload.cjs --require E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-remaining-preload22-20261006.cjs E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-main04-20261006.cjs --freeze artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-ready.json --freeze-sha 380887e2c640ace92ea3aa58e749b47a636d45cfb99b45798bb2301aba4daf0b --prefix E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-audit-v2-20261007-run07-main --execute",
+                         "pid":  12492,
+                         "name":  "node.exe",
+                         "parentPid":  3272
+                     },
+    "owned":  [
+                  {
+                      "creationDate":  "2026-10-07T09:43:32.4344820Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=renderer --headless=old --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --enable-automation --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --disable-gpu-compositing --video-capture-use-gpu-memory-buffer --lang=en-GB --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=6 --time-ticks-at-unix-epoch=-1791344327822009 --launch-time-ticks=21884605075 --field-trial-handle=1456,i,16239995156104760105,4723634541216173368,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708991934122588 --enable-logging=handle --log-file=2728 --mojo-platform-channel-handle=2104 /prefetch:1",
+                      "pid":  24344,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  18080
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:23.8181070Z",
+                      "argv":  "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+                      "pid":  17336,
+                      "name":  "conhost.exe",
+                      "parentPid":  18996
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:54.5342890Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=renderer --headless=old --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --enable-automation --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --video-capture-use-gpu-memory-buffer --lang=en-GB --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --time-ticks-at-unix-epoch=-1791344327822008 --launch-time-ticks=21906706433 --field-trial-handle=1468,i,17291342480103532675,14479577720285002489,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708990997080739 --enable-logging=handle --log-file=2640 --mojo-platform-channel-handle=2632 /prefetch:1",
+                      "pid":  9940,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  18092
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:28.1018150Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=renderer --headless=old --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --enable-automation --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --video-capture-use-gpu-memory-buffer --lang=en-GB --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --time-ticks-at-unix-epoch=-1791344327822009 --launch-time-ticks=21880275041 --field-trial-handle=1456,i,16239995156104760105,4723634541216173368,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708990997080739 --enable-logging=handle --log-file=2672 --mojo-platform-channel-handle=2676 /prefetch:1",
+                      "pid":  16872,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  18080
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:55.6405150Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=renderer --headless=old --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --enable-automation --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --disable-gpu-compositing --video-capture-use-gpu-memory-buffer --lang=en-GB --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=9 --time-ticks-at-unix-epoch=-1791344327822008 --launch-time-ticks=21907809129 --field-trial-handle=1468,i,17291342480103532675,14479577720285002489,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708994745248135 --enable-logging=handle --log-file=2920 --mojo-platform-channel-handle=2916 /prefetch:1",
+                      "pid":  14684,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  18092
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:10.5911540Z",
+                      "argv":  "powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -Command \"Add-Type -AssemblyName System.Security; $taskBytes=[Convert]::FromBase64String([Console]::In.ReadToEnd()); $taskResult=[System.Security.Cryptography.ProtectedData]::Unprotect($taskBytes,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser); [Console]::Out.Write([Convert]::ToBase64String($taskResult))\"",
+                      "pid":  27560,
+                      "name":  "powershell.exe",
+                      "parentPid":  12492
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:02.5938520Z",
+                      "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 --require E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-run07-20261007-preload.cjs --require E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-remaining-preload22-20261006.cjs E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-main04-20261006.cjs --freeze artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-ready.json --freeze-sha 380887e2c640ace92ea3aa58e749b47a636d45cfb99b45798bb2301aba4daf0b --prefix E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-audit-v2-20261007-run07-main --execute",
+                      "pid":  12492,
+                      "name":  "node.exe",
+                      "parentPid":  3272
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:26.3613990Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=renderer --headless=old --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --enable-automation --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --video-capture-use-gpu-memory-buffer --lang=en-GB --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=4 --time-ticks-at-unix-epoch=-1791344327822009 --launch-time-ticks=21878506725 --field-trial-handle=1456,i,16239995156104760105,4723634541216173368,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708990060038890 --enable-logging=handle --log-file=2604 --mojo-platform-channel-handle=2596 /prefetch:1",
+                      "pid":  29224,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  18080
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:53.8789420Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-GB --service-sandbox-type=none --no-sandbox --use-angle=swiftshader-webgl --use-gl=angle --mute-audio --headless=old --field-trial-handle=1468,i,17291342480103532675,14479577720285002489,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708989122997041 --enable-logging=handle --log-file=2152 --mojo-platform-channel-handle=2012 /prefetch:11",
+                      "pid":  20936,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  18092
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:26.0494820Z",
+                      "argv":  "C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --enable-automation --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=C:\\Users\\rahul\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-OLnVgK --remote-debugging-pipe --no-startup-window",
+                      "pid":  18080,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  12492
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:55.0978980Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=renderer --headless=old --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --enable-automation --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --video-capture-use-gpu-memory-buffer --lang=en-GB --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=7 --time-ticks-at-unix-epoch=-1791344327822008 --launch-time-ticks=21907268929 --field-trial-handle=1468,i,17291342480103532675,14479577720285002489,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708992871164437 --enable-logging=handle --log-file=2828 --mojo-platform-channel-handle=2824 /prefetch:1",
+                      "pid":  25228,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  18092
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:08.4563370Z",
+                      "argv":  "powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -Command \"Add-Type -AssemblyName System.Security; $taskBytes=[Convert]::FromBase64String([Console]::In.ReadToEnd()); $taskResult=[System.Security.Cryptography.ProtectedData]::Protect($taskBytes,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser); [Console]::Out.Write([Convert]::ToBase64String($taskResult))\"",
+                      "pid":  18312,
+                      "name":  "powershell.exe",
+                      "parentPid":  12492
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:26.3001030Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-GB --service-sandbox-type=none --no-sandbox --use-angle=swiftshader-webgl --use-gl=angle --mute-audio --headless=old --field-trial-handle=1456,i,16239995156104760105,4723634541216173368,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708989122997041 --enable-logging=handle --log-file=2208 --mojo-platform-channel-handle=2204 /prefetch:11",
+                      "pid":  17224,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  18080
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:52.6368960Z",
+                      "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=128 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-run07-20261007-caller.cjs --cold-ipc",
+                      "pid":  29592,
+                      "name":  "node.exe",
+                      "parentPid":  12492
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:26.2832370Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=gpu-process --no-sandbox --disable-breakpad --headless --use-angle=swiftshader-webgl --enable-unsafe-swiftshader --gpu-preferences=SAAAAAAAAADgAAAEAAAAAAAAAAAAAGAAAQAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAQAAAAAAAAABAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --use-gl=angle --field-trial-handle=1456,i,16239995156104760105,4723634541216173368,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708988185955192 --enable-logging=handle --log-file=1540 --mojo-platform-channel-handle=1448 /prefetch:2",
+                      "pid":  15292,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  18080
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:33.6696990Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=renderer --headless=old --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --enable-automation --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --disable-gpu-compositing --video-capture-use-gpu-memory-buffer --lang=en-GB --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=7 --time-ticks-at-unix-epoch=-1791344327822009 --launch-time-ticks=21885840732 --field-trial-handle=1456,i,16239995156104760105,4723634541216173368,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708992871164437 --enable-logging=handle --log-file=2820 --mojo-platform-channel-handle=2816 /prefetch:1",
+                      "pid":  18536,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  18080
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:53.7609480Z",
+                      "argv":  "C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --enable-automation --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=C:\\Users\\rahul\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-iyz0i3 --remote-debugging-pipe --no-startup-window",
+                      "pid":  18092,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  29592
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:52.6463640Z",
+                      "argv":  "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+                      "pid":  17616,
+                      "name":  "conhost.exe",
+                      "parentPid":  29592
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:23.8049770Z",
+                      "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=384 --require E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\local-upstreams.cjs E:\\vw\\veyviz-mobile-app-v2\\node_modules\\next\\dist\\bin\\next start -p 54275 -H 127.0.0.1",
+                      "pid":  18996,
+                      "name":  "node.exe",
+                      "parentPid":  12492
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:44:19.0402110Z",
+                      "argv":  "docker --context desktop-linux stop --time 10 workflow-w06-keycloak-26ad8a14",
+                      "pid":  16644,
+                      "name":  "docker.exe",
+                      "parentPid":  12492
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:53.8542770Z",
+                      "argv":  "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=gpu-process --no-sandbox --disable-breakpad --headless --use-angle=swiftshader-webgl --enable-unsafe-swiftshader --gpu-preferences=SAAAAAAAAADgAAAEAAAAAAAAAAAAAGAAAQAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAQAAAAAAAAABAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --use-gl=angle --field-trial-handle=1468,i,17291342480103532675,14479577720285002489,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708988185955192 --enable-logging=handle --log-file=1512 --mojo-platform-channel-handle=1464 /prefetch:2",
+                      "pid":  28808,
+                      "name":  "chrome-headless-shell.exe",
+                      "parentPid":  18092
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:44:19.0464990Z",
+                      "argv":  "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+                      "pid":  23708,
+                      "name":  "conhost.exe",
+                      "parentPid":  16644
+                  },
+                  {
+                      "creationDate":  "2026-10-07T09:43:10.6006650Z",
+                      "argv":  "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+                      "pid":  15948,
+                      "name":  "conhost.exe",
+                      "parentPid":  27560
+                  }
+              ],
+    "samples":  [
+                    {
+                        "at":  "2026-10-07T09:43:06.3716041Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  171.44,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492
+                                          ],
+                        "elapsedSeconds":  0.62,
+                        "hostFreeMiB":  3025,
+                        "aggregateNodeMiB":  171.44
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:09.0678805Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  248.73,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18312
+                                          ],
+                        "elapsedSeconds":  3.34,
+                        "hostFreeMiB":  2960,
+                        "aggregateNodeMiB":  248.73
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:11.6791640Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  257.61,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              27560,
+                                              15948
+                                          ],
+                        "elapsedSeconds":  5.95,
+                        "hostFreeMiB":  2867,
+                        "aggregateNodeMiB":  257.61
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:14.1799702Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  211.84,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492
+                                          ],
+                        "elapsedSeconds":  8.46,
+                        "hostFreeMiB":  2836,
+                        "aggregateNodeMiB":  211.84
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:16.6662171Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  212.2,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492
+                                          ],
+                        "elapsedSeconds":  10.94,
+                        "hostFreeMiB":  2673,
+                        "aggregateNodeMiB":  212.2
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:19.1673268Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  212.32,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492
+                                          ],
+                        "elapsedSeconds":  13.44,
+                        "hostFreeMiB":  2448,
+                        "aggregateNodeMiB":  212.32
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:21.7017125Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  144.67,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492
+                                          ],
+                        "elapsedSeconds":  15.98,
+                        "hostFreeMiB":  2432,
+                        "aggregateNodeMiB":  144.67
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:24.2799991Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  201.96,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492
+                                          ],
+                        "elapsedSeconds":  18.56,
+                        "hostFreeMiB":  2313,
+                        "aggregateNodeMiB":  201.96
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:26.8748810Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  318.62,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  217.27,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              29224
+                                          ],
+                        "elapsedSeconds":  21.15,
+                        "hostFreeMiB":  2056,
+                        "aggregateNodeMiB":  535.89
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:29.4765785Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  325.11,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  217.83,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872
+                                          ],
+                        "elapsedSeconds":  23.75,
+                        "hostFreeMiB":  1931,
+                        "aggregateNodeMiB":  542.94
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:32.0220510Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  325.52,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  227.62,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872
+                                          ],
+                        "elapsedSeconds":  26.3,
+                        "hostFreeMiB":  1915,
+                        "aggregateNodeMiB":  553.14
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:34.6162281Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  220.08,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  178.84,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536
+                                          ],
+                        "elapsedSeconds":  28.89,
+                        "hostFreeMiB":  1814,
+                        "aggregateNodeMiB":  398.92
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:37.2675999Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  267.27,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  177.79,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536
+                                          ],
+                        "elapsedSeconds":  31.54,
+                        "hostFreeMiB":  1776,
+                        "aggregateNodeMiB":  445.05999999999995
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:39.9644659Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  361.53,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  188.33,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536
+                                          ],
+                        "elapsedSeconds":  34.24,
+                        "hostFreeMiB":  1635,
+                        "aggregateNodeMiB":  549.86
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:42.6150521Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  395.07,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  196.39,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536
+                                          ],
+                        "elapsedSeconds":  36.89,
+                        "hostFreeMiB":  1581,
+                        "aggregateNodeMiB":  591.46
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:45.1766181Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  399.71,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  196.57,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536
+                                          ],
+                        "elapsedSeconds":  39.45,
+                        "hostFreeMiB":  1625,
+                        "aggregateNodeMiB":  596.28
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:47.6938070Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  385.34,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  191.26,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536
+                                          ],
+                        "elapsedSeconds":  41.97,
+                        "hostFreeMiB":  1647,
+                        "aggregateNodeMiB":  576.59999999999991
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:50.2286145Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  388.11,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  194.65,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536
+                                          ],
+                        "elapsedSeconds":  44.5,
+                        "hostFreeMiB":  1649,
+                        "aggregateNodeMiB":  582.76
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:52.8534119Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  411.9,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  197.63,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536
+                                          ],
+                        "elapsedSeconds":  47.13,
+                        "hostFreeMiB":  1625,
+                        "aggregateNodeMiB":  609.53
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:55.4095964Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  411.96,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  204.17,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  181.07,
+                                          "pid":  29592,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536,
+                                              29592,
+                                              17616,
+                                              18092,
+                                              28808,
+                                              20936,
+                                              9940
+                                          ],
+                        "elapsedSeconds":  49.68,
+                        "hostFreeMiB":  1394,
+                        "aggregateNodeMiB":  797.2
+                    },
+                    {
+                        "at":  "2026-10-07T09:43:57.9945234Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  387.59,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  224.02,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  193.57,
+                                          "pid":  29592,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536,
+                                              29592,
+                                              17616,
+                                              18092,
+                                              28808,
+                                              20936,
+                                              9940,
+                                              25228,
+                                              14684
+                                          ],
+                        "elapsedSeconds":  52.27,
+                        "hostFreeMiB":  1109,
+                        "aggregateNodeMiB":  805.18000000000006
+                    },
+                    {
+                        "at":  "2026-10-07T09:44:00.7412714Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  387.73,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  224.04,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  183.89,
+                                          "pid":  29592,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536,
+                                              29592,
+                                              17616,
+                                              18092,
+                                              28808,
+                                              20936,
+                                              9940,
+                                              25228,
+                                              14684
+                                          ],
+                        "elapsedSeconds":  55.02,
+                        "hostFreeMiB":  1105,
+                        "aggregateNodeMiB":  795.66
+                    },
+                    {
+                        "at":  "2026-10-07T09:44:03.4696818Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  387.68,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  223.68,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  208.61,
+                                          "pid":  29592,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536,
+                                              29592,
+                                              17616,
+                                              18092,
+                                              28808,
+                                              20936,
+                                              9940,
+                                              25228,
+                                              14684
+                                          ],
+                        "elapsedSeconds":  57.74,
+                        "hostFreeMiB":  1082,
+                        "aggregateNodeMiB":  819.97
+                    },
+                    {
+                        "at":  "2026-10-07T09:44:06.0672448Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  387.87,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  223.96,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  183.27,
+                                          "pid":  29592,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536,
+                                              29592,
+                                              17616,
+                                              18092,
+                                              28808,
+                                              20936,
+                                              9940,
+                                              25228,
+                                              14684
+                                          ],
+                        "elapsedSeconds":  60.34,
+                        "hostFreeMiB":  1030,
+                        "aggregateNodeMiB":  795.1
+                    },
+                    {
+                        "at":  "2026-10-07T09:44:08.6236764Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  368.6,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  224.08,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  184,
+                                          "pid":  29592,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536,
+                                              29592,
+                                              17616,
+                                              18092,
+                                              28808,
+                                              20936,
+                                              9940,
+                                              25228,
+                                              14684
+                                          ],
+                        "elapsedSeconds":  62.9,
+                        "hostFreeMiB":  998,
+                        "aggregateNodeMiB":  776.68000000000006
+                    },
+                    {
+                        "at":  "2026-10-07T09:44:11.2115222Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  368.61,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  226.96,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  196.38,
+                                          "pid":  29592,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536,
+                                              29592,
+                                              17616,
+                                              18092,
+                                              28808,
+                                              20936,
+                                              9940,
+                                              25228,
+                                              14684
+                                          ],
+                        "elapsedSeconds":  65.49,
+                        "hostFreeMiB":  1044,
+                        "aggregateNodeMiB":  791.95
+                    },
+                    {
+                        "at":  "2026-10-07T09:44:13.8425797Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  368.61,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  227.86,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  188.98,
+                                          "pid":  29592,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536,
+                                              29592,
+                                              17616,
+                                              18092,
+                                              28808,
+                                              20936,
+                                              9940,
+                                              25228,
+                                              14684
+                                          ],
+                        "elapsedSeconds":  68.12,
+                        "hostFreeMiB":  968,
+                        "aggregateNodeMiB":  785.45
+                    },
+                    {
+                        "at":  "2026-10-07T09:44:16.4432475Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  236.01,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  227.86,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  184.58,
+                                          "pid":  29592,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              18080,
+                                              15292,
+                                              17224,
+                                              16872,
+                                              24344,
+                                              18536,
+                                              29592,
+                                              17616,
+                                              28808
+                                          ],
+                        "elapsedSeconds":  70.72,
+                        "hostFreeMiB":  1499,
+                        "aggregateNodeMiB":  648.45
+                    },
+                    {
+                        "at":  "2026-10-07T09:44:18.9533587Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  287.78,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      },
+                                      {
+                                          "workingSetMiB":  228.29,
+                                          "pid":  18996,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              18996,
+                                              17336,
+                                              15292
+                                          ],
+                        "elapsedSeconds":  73.23,
+                        "hostFreeMiB":  1885,
+                        "aggregateNodeMiB":  516.06999999999994
+                    },
+                    {
+                        "at":  "2026-10-07T09:44:21.4908434Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  286.03,
+                                          "pid":  12492,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              12492,
+                                              16644,
+                                              23708
+                                          ],
+                        "elapsedSeconds":  75.77,
+                        "hostFreeMiB":  1928,
+                        "aggregateNodeMiB":  286.03
+                    },
+                    {
+                        "at":  "2026-10-07T09:44:24.0009709Z",
+                        "nodes":  [
+
+                                  ],
+                        "liveOwnedPids":  [
+                                              null
+                                          ],
+                        "elapsedSeconds":  78.28,
+                        "hostFreeMiB":  2368,
+                        "aggregateNodeMiB":  0
+                    }
+                ],
+    "killedOwned":  [
+
+                    ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "closed":  true,
+    "peakNodeRssMiB":  412,
+    "peakAggregateNodeRssMiB":  820,
+    "freeze":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-run07-20261007-ready.json",
+    "freezeSHA":  "380887e2c640ace92ea3aa58e749b47a636d45cfb99b45798bb2301aba4daf0b",
+    "wrapperSHA":  "8a9ec23e84f6111f2ce939f3a86c2aec6623d368bb024637f3e2acf1881df971",
+    "monitorSHA":  "59c98dabeac29bb9f55cb8c1cba3bf68998fa9c13ad93e0e52327e9d1e13f11e",
+    "request":  {
+                    "mode":  "business",
+                    "pid":  12492,
+                    "parentPid":  3272,
+                    "nonce":  "ed87938b-539c-455d-bb4b-2e53e36bbd91",
+                    "freezePath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-run07-20261007-ready.json",
+                    "freezeSHA":  "380887e2c640ace92ea3aa58e749b47a636d45cfb99b45798bb2301aba4daf0b",
+                    "wrapperSHA":  "8a9ec23e84f6111f2ce939f3a86c2aec6623d368bb024637f3e2acf1881df971",
+                    "stdinTTY":  true,
+                    "stdoutTTY":  false,
+                    "stderrTTY":  false,
+                    "startedAt":  "2026-10-07T09:43:04.915Z",
+                    "streams":  {
+                                    "runnerStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-audit-v2-20261007-run07-main.runner.stdout.log",
+                                    "runnerStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-audit-v2-20261007-run07-main.runner.stderr.log"
+                                }
+                },
+    "runnerSummary":  {
+                          "type":  "w06_business_final",
+                          "artifact":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-actual-1791366261892.json",
+                          "completed":  false,
+                          "phaseComplete":  false,
+                          "resourcesClosed":  true,
+                          "coldExit":  1,
+                          "finalGuardError":  {
+                                                  "name":  "AssertionError",
+                                                  "message":  "P02_independent_cold_exit_zero",
+                                                  "sourceFrames":  [
+                                                                       "    at Object.run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-run07-20261007-caller.cjs:17:90)",
+                                                                       "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+                                                                       "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-main04-20261006.cjs:17:21)"
+                                                                   ]
+                                              },
+                          "fullW06Accepted":  false,
+                          "familyAccepted":  false,
+                          "codeFlows":  3
+                      },
+    "monitorStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-audit-v2-20261007-run07-main.monitor.stdout.log",
+    "monitorStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-audit-v2-20261007-run07-main.monitor.stderr.log",
+    "bounds":  {
+                   "hostConsecutiveSamples":  2,
+                   "aggregateNodeRssMaximumMiB":  1536,
+                   "eachNodeRssMaximumMiB":  850,
+                   "sampleSeconds":  2,
+                   "maximumSeconds":  600,
+                   "hostAbortMiB":  512,
+                   "heapMiB":  512,
+                   "coldHeapMiB":  128,
+                   "vmMinimumMiB":  1536,
+                   "hostMinimumMiB":  1536
+               },
+    "passed":  false
+}

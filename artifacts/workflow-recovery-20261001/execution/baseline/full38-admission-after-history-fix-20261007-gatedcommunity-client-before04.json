@@ -1,0 +1,231 @@
+{
+  "kind": "native-gated-community-five-planned-clients-before-and-readonly-owner-comparison",
+  "startedUtc": "2026-10-07T10:28:16.088Z",
+  "completed": true,
+  "realm": "gated-community",
+  "plannedClientIds": [
+    "hub-api",
+    "hub-web",
+    "hub-mobile",
+    "hub-bridge",
+    "hub-mobile-native-direct"
+  ],
+  "clientWrites": 0,
+  "mapperWrites": 0,
+  "scopeWrites": 0,
+  "userOrGrantReads": 0,
+  "userOrGrantWrites": 0,
+  "credentialOrDTOPayloadsPrinted": false,
+  "plaintextFiles": 0,
+  "reads": [
+    {
+      "pathClass": "planned-client-lookup",
+      "status": 200
+    },
+    {
+      "pathClass": "client-or-scope-catalogue",
+      "status": 200
+    },
+    {
+      "pathClass": "owned-or-shared-scope-mappers",
+      "status": 200
+    },
+    {
+      "pathClass": "scope-assignments",
+      "status": 200
+    },
+    {
+      "pathClass": "scope-assignments",
+      "status": 200
+    },
+    {
+      "pathClass": "planned-client-lookup",
+      "status": 200
+    },
+    {
+      "pathClass": "client-or-scope-catalogue",
+      "status": 200
+    },
+    {
+      "pathClass": "owned-or-shared-scope-mappers",
+      "status": 200
+    },
+    {
+      "pathClass": "scope-assignments",
+      "status": 200
+    },
+    {
+      "pathClass": "scope-assignments",
+      "status": 200
+    },
+    {
+      "pathClass": "planned-client-lookup",
+      "status": 200
+    },
+    {
+      "pathClass": "client-or-scope-catalogue",
+      "status": 200
+    },
+    {
+      "pathClass": "owned-or-shared-scope-mappers",
+      "status": 200
+    },
+    {
+      "pathClass": "scope-assignments",
+      "status": 200
+    },
+    {
+      "pathClass": "scope-assignments",
+      "status": 200
+    },
+    {
+      "pathClass": "planned-client-lookup",
+      "status": 200
+    },
+    {
+      "pathClass": "client-or-scope-catalogue",
+      "status": 200
+    },
+    {
+      "pathClass": "owned-or-shared-scope-mappers",
+      "status": 200
+    },
+    {
+      "pathClass": "scope-assignments",
+      "status": 200
+    },
+    {
+      "pathClass": "scope-assignments",
+      "status": 200
+    },
+    {
+      "pathClass": "planned-client-lookup",
+      "status": 200
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "hub-api",
+      "beforeExists": true,
+      "nativeOwnerWouldWrite": true,
+      "firstMutation": {
+        "method": "PUT",
+        "pathSHA256": "2f4b1f02d1baf1db6a5af194f8edc60de78f513ff20c21191444d8a5506a2c15",
+        "resourceClass": "own-mapper",
+        "bodyFields": [
+          "config",
+          "consentRequired",
+          "id",
+          "name",
+          "protocol",
+          "protocolMapper"
+        ],
+        "remoteHTTPDispatched": false
+      },
+      "nativeMappedLocalRefusalCode": "keycloak_unreachable",
+      "nativeOwnedFieldsMappersAndScopesAlreadyEquivalent": false
+    },
+    {
+      "clientId": "hub-web",
+      "beforeExists": true,
+      "nativeOwnerWouldWrite": true,
+      "firstMutation": {
+        "method": "PUT",
+        "pathSHA256": "3261208eaae7334ad318c805137a9aa837c8fcb3c2177a1caaea35f1413b65d7",
+        "resourceClass": "own-mapper",
+        "bodyFields": [
+          "config",
+          "consentRequired",
+          "id",
+          "name",
+          "protocol",
+          "protocolMapper"
+        ],
+        "remoteHTTPDispatched": false
+      },
+      "nativeMappedLocalRefusalCode": "keycloak_unreachable",
+      "nativeOwnedFieldsMappersAndScopesAlreadyEquivalent": false
+    },
+    {
+      "clientId": "hub-mobile",
+      "beforeExists": true,
+      "nativeOwnerWouldWrite": true,
+      "firstMutation": {
+        "method": "PUT",
+        "pathSHA256": "70f05d60dffe6a28f46342780445f5b25d863c607526a6ac71cb37ad3bfd3b69",
+        "resourceClass": "own-mapper",
+        "bodyFields": [
+          "config",
+          "consentRequired",
+          "id",
+          "name",
+          "protocol",
+          "protocolMapper"
+        ],
+        "remoteHTTPDispatched": false
+      },
+      "nativeMappedLocalRefusalCode": "keycloak_unreachable",
+      "nativeOwnedFieldsMappersAndScopesAlreadyEquivalent": false
+    },
+    {
+      "clientId": "hub-bridge",
+      "beforeExists": true,
+      "nativeOwnerWouldWrite": true,
+      "firstMutation": {
+        "method": "PUT",
+        "pathSHA256": "4238755d2ae5a412b07ec2d14b91824a731d077d2fd564615a28301effc519df",
+        "resourceClass": "own-mapper",
+        "bodyFields": [
+          "config",
+          "consentRequired",
+          "id",
+          "name",
+          "protocol",
+          "protocolMapper"
+        ],
+        "remoteHTTPDispatched": false
+      },
+      "nativeMappedLocalRefusalCode": "keycloak_unreachable",
+      "nativeOwnedFieldsMappersAndScopesAlreadyEquivalent": false
+    },
+    {
+      "clientId": "hub-mobile-native-direct",
+      "beforeExists": false,
+      "nativeOwnerWouldCreate": true,
+      "inverseSupportedByWholeOwner": false
+    }
+  ],
+  "wholeOwnerInverseImplemented": false,
+  "baselineManifest": {
+    "path": "C:/secure/acceptance-runtime-1369dcfe-20261007-final04/veyviz-staging.manifest.yaml",
+    "sha256": "06335cad2151f51d911abecd09bdfcd7f3e1049fceafaa7806a379eb0a66393d"
+  },
+  "loadedNativePrograms": {
+    "admin": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\iam\\dist\\clients\\keycloak-admin.service.js",
+      "sha256": "a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e"
+    },
+    "owner": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\iam\\dist\\domain\\keycloak-provisioner.service.js",
+      "sha256": "6117a4758403ea44b055fbe753d1934b2b5738d9f70e8a39f6469b2878d2d810"
+    },
+    "source": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\iam\\src\\domain\\keycloak-provisioner.service.ts",
+      "sha256": "c720cfde6066ebfe0d40a93f53adcc4ce67936493dc0f9066128b52a4b1f8a07"
+    }
+  },
+  "privateBefore": {
+    "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\gatedcommunity-client-before04.dpapi.json",
+    "sha256": "81ff9f70438f8528eae0d462e778a6b75b739c66fc6b72665b29b59873fb0260",
+    "fullDTOsPreserved": true,
+    "arraysAndUnknownPropertiesPreserved": true,
+    "DPAPIRoundtripExact": true
+  },
+  "allExistingPlansAlreadyEquivalent": false,
+  "absentPlans": [
+    "hub-mobile-native-direct"
+  ],
+  "rollbackContract": "Existing client/mapper/scope changes require explicit ROOT owner inverse; no whole-owner inverse is implemented by ensureClients.",
+  "credentialEnvironmentRestored": true,
+  "finishedUtc": "2026-10-07T10:28:41.116Z"
+}

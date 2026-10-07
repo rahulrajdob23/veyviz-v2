@@ -1,0 +1,9 @@
+{
+  "requestHash": "593f814b97895c6a42aad869d2b0f9ec788f4efe77d11fc1f7fe3ab8cce0e2ee",
+  "id": "e97ed42ef426f06a0cc2caff8c28c91af8da56fed01ca486fdc6c882ddabd505",
+  "imageId": "sha256:15b7d69368c1f40aec89164d05f9a057744d18a3551ec67160001ccca35d51b4",
+  "request": {
+    "containerName": "image11-reports-15b7d693-extract01",
+    "owner": "image11-reports-stopped-extract-20261007"
+  }
+}

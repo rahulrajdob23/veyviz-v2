@@ -1,0 +1,33 @@
+{
+  "kind": "image11-terminal-bounded-observation",
+  "at": "2026-10-07T10:08:05.237Z",
+  "state": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/image11-run01.state.json",
+    "sha256": "c2ede85d28168232e0e5e8f6cb52fe50029850124bafe0b0fcb45a9e03ae8ac9",
+    "stage": "C01-real-empty-camera-shared-geometry-two-rules",
+    "compositionPhase": "native-C05-empty-camera-warm-before",
+    "completed": false,
+    "fullChainComplete": false,
+    "resourcesClosed": true,
+    "authCount": 3,
+    "cleanupPass": 92,
+    "cleanupFail": 0,
+    "error": {
+      "stage": "C01-real-empty-camera-shared-geometry-two-rules",
+      "type": "object",
+      "name": "AssertionError",
+      "message": "[unrecognized-message-redacted]",
+      "safeSHA256": "002b0cf016372fd6a9c8601eb4f4872eb36867993caf0c248124c1b1ce807b6c"
+    }
+  },
+  "monitor": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/image11-run01.monitor.json",
+    "sha256": "0b97a1f568791c605c4c1cfa1839c13a5ed36e77d06a5b66cb9160599fc22581",
+    "nativeExit": 1,
+    "closed": true,
+    "abortReason": null,
+    "remainingOwnedPids": []
+  },
+  "independentCold": null,
+  "familyAccepted": false
+}

@@ -1,0 +1,140 @@
+{
+  "kind": "P02-run06-ROOT-review-ready-strict-native-IAM-cold-credential",
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-20261007-ready.json",
+    "sha256": "5d93c7ade5391f79739aa069f6335ba65eea0936f4ad01fd522ad48592e5cc16"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-20261007-command.ps1",
+    "sha256": "d6e4ceeb4fd0ae9084c5b0bbb6cc3333ec6b927a4096a1b8d162c0e149b96c06"
+  },
+  "sourceControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-20261007-source-control-final.json",
+    "sha256": "c691896c2b4ce0d0e3da8e741ce05329db028a83a2311f7535c10720379dc3c6"
+  },
+  "sourceControlHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-20261007-downstream-controls.cjs",
+    "sha256": "ae7014b636b3c6d5dec223e2d240d1f9ac5e5aab0558813432faf0ab0406df5c"
+  },
+  "selectedPreload": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-20261007-preload.cjs",
+    "sha256": "30bb59a86d8139beed9c3015c797b0d9f586ac858d701d127a942a3252ece0bc"
+  },
+  "latestRun04IndependentClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run04-independent-rootclosure-20261007.actual.json",
+    "sha256": "011f654ed4f0c150ea598b8139284a6ebf492adcc0d017ba12efbbe719e6c150"
+  },
+  "rootMustReviewBeforeLaunch": true,
+  "runtimeLaunched": false,
+  "familyAccepted": false,
+  "all739Run04PinsUnchanged": true,
+  "currentPins": 758,
+  "exactHistoricalProductMapDelta": [
+    {
+      "path": "services/lpr/src/domains/lpr-authority.service.ts",
+      "beforeSha256": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a",
+      "afterSha256": "c9891bf99b6fb914ebf480a789417990ddb73030da405af62bc13bb70b1dec47"
+    },
+    {
+      "path": "services/alerts/src/app.service.ts",
+      "beforeSha256": "0a4011e64cfd0489f698e49f1358db3a60b131c7a9e4aafbf1602c7760483e67",
+      "afterSha256": "30f895741e3c536a418b3dd35883ae7b735dace6403153c3cf42b2931adbc0d6"
+    },
+    {
+      "path": "services/alerts/dist/app.service.js",
+      "beforeSha256": "cf84bc7a80ddaff03ebbfa346594dc416b3fc39f79bf2c23481311cfdee1e9e7",
+      "afterSha256": "791758ebdcf7cc150ffcf06416a730b056efd200fc720b7429efeae1905accb4"
+    }
+  ],
+  "originalPrivacyGuardByteUnchangedAndUnknownDeltaRefusalPassed": true,
+  "historicalChangedLprAnchorsImported": 0,
+  "historicalCurrentClaimsUpgraded": 0,
+  "positiveExecutorSelection": {
+    "original": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-remaining15-20261006.cjs",
+    "originalSHA256": "959bc34f5212cbf41c2272a5e5941fada0269792699b4d8956b7d5334bf82fbf",
+    "selected": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-positive14-20261006.cjs",
+    "selectedSHA256": "21e6bef5181e00b85eeca71e94b65c84a18416bf7a95a2173976a54586786b2c"
+  },
+  "positiveEffects": {
+    "freshPublicPositiveRequests": 9,
+    "freshForensicsPositiveRequests": 3,
+    "additionalCurrentRequests": [
+      "visit-decision",
+      "visitor-log"
+    ],
+    "expectedAdditionalLprOutboxRows": 4,
+    "additionalVisitDecisionOperatorAction": 1,
+    "additionalVisitorLogEntry": 1,
+    "allThreeCurrentLprCommandsAndSummaryFacts": 6,
+    "actualRegisteredWholeTypedInverseUnchanged": true,
+    "exactExistingNativeNotificationObserverRetained": true,
+    "mainForbiddenRequests": 24,
+    "independentColdForbiddenRequests": 24,
+    "sitesFixturesAccountsGrantsUnchanged": true,
+    "externalMessages": 0
+  },
+  "sourceOnlyChecks": {
+    "originalHistoricalGuardRefusalReproduced": true,
+    "actualOriginalPrivacyPredicateWithoutAnchorClaim": true,
+    "actualEffectiveWeb10RunPrefixMapAnd6DeltaPredicates": true,
+    "actualAuditSelectedAdmissionAndW06HumanScopeFullFreeze": true,
+    "actualFiveNodeWholeMaps": true,
+    "actualMonitor193AbsolutePlusRelativeMapAndArgvNegativeControls": true,
+    "actualCompleteNativeOfflineEntry": true,
+    "actualRetainedPositiveCallerSelectsPinnedAll9Executor": true
+  },
+  "productBytesTransformed": 0,
+  "compiled14ProofReusedNotRepeated": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-real-mongo-20261007.actual.json",
+    "sha256": "e5bbd1882c8568b83dce7a050224431ecb8f8869607ba96e7e8a4db57f52b087"
+  },
+  "independentCompiledCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-final-custody-20261007.actual.json",
+    "sha256": "0b676559d6f01da45314b53a04e16064d66ce01c1e40130b3f2d4962ae7c8f34"
+  },
+  "mainAndColdAndIndependentFinalQualificationStillMandatory": true,
+  "commandAfterRootReview": "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-run05-20261007-command.ps1 -ReadySHA256 581c6417a1efe0eedfbce57227b1cfd1930010bb8a595a8f5003677c0664e74a -RootAdmissionConfirmed",
+  "resourceBoundsUnchanged": {
+    "startupFreshHostMiB": 2300,
+    "nativeHostMiB": 1800,
+    "aggregateNodeRSSMiB": 1536,
+    "eachNodeRSSMiB": 850,
+    "mainHeapMiB": 512,
+    "maximumElapsedSeconds": 600,
+    "actualPTYRequired": true,
+    "exclusiveROOTLeaseRequired": true
+  },
+  "freshRAMMustBeReadByRootAtLaunch": true,
+  "prefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-audit-v2-20261007-run05-main",
+  "qualificationScope": "Existing P02 complete backend workflow with current native LPR first-party image bytes and Windows host dependency limitation. Current new Web/Reports source is not deployed or claimed. Source control does not prove actual current positives or effect-dependent owner/auth/cleanup predicates.",
+  "latestRun05IndependentClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run05-independent-rootclosure-20261007.actual.json",
+    "sha256": "f85a34983723d3c5b156db251328e5f8b3461063c252cdf3ddbe0a3e9297b74b"
+  },
+  "nativeCredentialCauseControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run05-cold-iam-token-20261007-source-check.actual.json",
+    "sha256": "00d9446d6b5746f2816375c8e30c20b43fbaec31d2b7ea61137b211a1115db47"
+  },
+  "coldCaller": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-20261007-caller.cjs",
+    "sha256": "c919795931190dc855d59859ec31d61f99a0e7d654cd1bc023f275e5ac7f6565"
+  },
+  "priorRun05": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run05-20261007-ready.json",
+    "sha256": "581c6417a1efe0eedfbce57227b1cfd1930010bb8a595a8f5003677c0664e74a"
+  },
+  "all747Run05PinsUnchanged": true,
+  "coldCredentialOnly": {
+    "capture": "IAM_INTERNAL_SERVICE_TOKEN trimmed once before cold resource acquisition",
+    "genericFallback": false,
+    "wrongMissingEmptyRejected": true,
+    "sharedCallerExportBound": true,
+    "allOtherCallerBytesRestoredExactlyToOriginal": true,
+    "productSourceChanges": 0
+  },
+  "sameRunColdOnlyContinuationSupported": false,
+  "reason": "Run05 owned human identities/IAM grants/native Redis sessions/current positive effects/fresh Audit DB were inversed; cold cookies discarded in memory. Historical main pass remains retained evidence, cannot supply absent current owner effects.",
+  "commandExact": "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-20261007-command.ps1 -ReadySHA256 5d93c7ade5391f79739aa069f6335ba65eea0936f4ad01fd522ad48592e5cc16 -RootAdmissionConfirmed",
+  "effectsComparedWithRun05Unchanged": true,
+  "actualOwnerLaunchPendingRootReviewAndFresh2300MiBActualPTY": true
+}

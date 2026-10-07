@@ -1,0 +1,18 @@
+{
+  "kind": "P02-run08-final-unadmitted-native-session-origin-and-latest-closure-binding",
+  "sourceOnly": true,
+  "beforeReadySHA256": "2a9752a7994191d0a73da98956c0b1912c374c4b6c38687e85a2faff06f14887",
+  "afterReadySHA256": "36f65a498444752ccea30f5376d7edb859de8c4d1e7ca325341ff6462de420be",
+  "commandSHA256": "3a2054dffe5e4434ea842d5a8a072eb5873ff0b244d4607d1b4d8cdf13914d0f",
+  "latestSharedOwnerClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-rootclosure-independent.actual.json",
+    "sha256": "cb250578d33e274e73b6789b3059b07bcfb94c31c3e2dca0b951bdc83b4fe6cf"
+  },
+  "nativeParkingPath": "/api/auth/session",
+  "additionalSessionGetNavigations": 3,
+  "all771HistoricalPinsUnchanged": true,
+  "currentPins": 792,
+  "authFlows": 0,
+  "ownersStarted": 0,
+  "dataWrites": 0
+}

@@ -1,0 +1,46 @@
+{
+  "kind": "image11-exact-three-product-pin-update",
+  "rootReviewPending": true,
+  "changes": [
+    {
+      "path": "services/reports/src/services/report-pdf.renderer.ts",
+      "beforeSHA256": "b633b0994b6d5a333375f61e7d8046f9767d4d45425dcbe754f794828038e70c",
+      "afterSHA256": "5d1c7ebc52319f648900f8d5c0d417337e6b58cc60eed010cfc67ff78463fd12"
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-authority.service.ts",
+      "beforeSHA256": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a",
+      "afterSHA256": "c9891bf99b6fb914ebf480a789417990ddb73030da405af62bc13bb70b1dec47"
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-write.controller.ts",
+      "beforeSHA256": "045ffb5a1c5d58fa7337b16dcb07e057a5bcebfe86cc74247ed5b419ba6c612a",
+      "afterSHA256": "e3d3c97afd6cd113015c801e199e96d99563f8adc5e93319c3e0ab089e5e03fe"
+    }
+  ],
+  "allOtherOriginalPinsPreserved": 1562,
+  "proofs": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/R18-independent-20261007-tagged-native-proof.actual.json",
+      "sha256": "54be883e2472e667b9e9eff24f01d9944eec006b625f85065ba1a46ed8c7a1a8"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/R18-independent-20261007-integration-semantic-custody.actual.json",
+      "sha256": "7f4b524fc1e466c8d4afd3395ff3bea26291826b32bdd80889879de5b5f08231"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-final-custody-20261007.actual.json",
+      "sha256": "0b676559d6f01da45314b53a04e16064d66ce01c1e40130b3f2d4962ae7c8f34"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-binding-20261007.cjs",
+      "sha256": "362885c96717b2fcfc5dabf590308d0e581357079c3e66340f23d99ff03665bd"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-reports-service-native-security-component02.json",
+      "sha256": "318b23075829bae1238010378f2b255a720e203eb67685d16015f2022ef85859"
+    }
+  ],
+  "runtimeExecuted": false,
+  "familyAccepted": false
+}

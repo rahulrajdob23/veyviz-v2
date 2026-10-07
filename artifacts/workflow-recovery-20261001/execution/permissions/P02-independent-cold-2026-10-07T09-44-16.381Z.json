@@ -1,0 +1,1047 @@
+{
+  "kind": "P02-independent-native-cold",
+  "familyAccepted": false,
+  "independentProcess": true,
+  "mainPid": 12492,
+  "pid": 29592,
+  "codeFlows": 0,
+  "http": [
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "rules",
+      "status": 200,
+      "sha256": "67823a42bbc04aea7141229250300a1530443524bfa74aad7a4f82283a4dc40f",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "visits",
+      "status": 200,
+      "sha256": "eb5f420db65e1e0f09a43fd87d6d5e4711919a60ec5a22a5a5bed893eaeba2b5",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "jobs",
+      "status": 200,
+      "sha256": "f36acc0ae31be0fc561c8cdb21a985e4a2726ca73b66a64c98c1bb922810ffb9",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "delivery-jobs",
+      "status": 200,
+      "sha256": "bcd2bf5714de781f46e6fbcc8d5b60c988bfcb912c22be4b102c8cfc48a5c5f6",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "media",
+      "status": 200,
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "reports",
+      "status": 200,
+      "sha256": "db819e8a9d3cc9185302403fdfc1a12ea6b6e4189b2140f0a453f1e2b8a20768",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "visit-list-count",
+      "status": 200,
+      "sha256": "298a37a4f9ed887bd6e998cc771dd7c5d402ad530af39432ca308b6bf4217fdf",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "visit-detection-count",
+      "status": 200,
+      "sha256": "b8fdab2172eab7799b158d6b82ac9bedf0144a54c4a374f2fb6846791253d515",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "recording-list-count",
+      "status": 200,
+      "sha256": "377b8b984d5518bcfce676cb133d358ebea689d23261b3a6c4490c82474fcd74",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-positive",
+      "id": "report-history-count",
+      "status": 200,
+      "sha256": "798f5363911dc38d445d744b822f40f843b712092fde65f0d5226c97ac483d4f",
+      "positive": true
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "rules",
+      "status": 403,
+      "sha256": "ce8528f8260bda81dd3aba82b6287a9d1bde04220282fd584d85c1905f473308",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "visits",
+      "status": 404,
+      "sha256": "c816e2707034c33d4f9507d50188b8b3439e16a635b7859214b240d7d85043c1",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "jobs",
+      "status": 404,
+      "sha256": "d89f4c5b86770f0ed1dfa9b34f75320c25788208710f40267da19705b44b0172",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "delivery-jobs",
+      "status": 404,
+      "sha256": "eaa1b36a36233c45fc7b76ed27d057f745d7f4451a8d40e220a65453f5a852a5",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "media",
+      "status": 404,
+      "sha256": "fcad681116e77c103681d3c9ba2b68cd181071e912d2e6b6343b0546389e6f8d",
+      "cacheControl": "private, no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "reports",
+      "status": 403,
+      "sha256": "00e8e430b73dff69d4fa909766b0c9eb7e3e8daf8d80eb698155ec92aac1c1f7",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "visit-list-count",
+      "status": 403,
+      "sha256": "cc8ef4cd32644ca451770367f477ef317076dd5cff498e742660975b880b734a",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "visit-detection-count",
+      "status": 403,
+      "sha256": "0c570d26411c436c586bfd8d26db0ae39113ac877fe7fee1c069f76bf0da699f",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "recording-list-count",
+      "status": 403,
+      "sha256": "cd6eb6e6e32240e8f25686f4754646e5f9e47cab2aa9ccfe3d992f87a2fd0520",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "report-history-count",
+      "status": 403,
+      "sha256": "844ada225931d8ee31a06e90e21c70d213858f0d7f3ad00338e4deeff1bdfcee",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "rules",
+      "status": 403,
+      "sha256": "ce8528f8260bda81dd3aba82b6287a9d1bde04220282fd584d85c1905f473308",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "visits",
+      "status": 404,
+      "sha256": "c816e2707034c33d4f9507d50188b8b3439e16a635b7859214b240d7d85043c1",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "jobs",
+      "status": 404,
+      "sha256": "d89f4c5b86770f0ed1dfa9b34f75320c25788208710f40267da19705b44b0172",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "delivery-jobs",
+      "status": 404,
+      "sha256": "eaa1b36a36233c45fc7b76ed27d057f745d7f4451a8d40e220a65453f5a852a5",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "media",
+      "status": 404,
+      "sha256": "63fc9cc9643d4c5d9364767d3b48268eb0bb9908f7b9234c9977ca9387c48d04",
+      "cacheControl": "private, no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "reports",
+      "status": 403,
+      "sha256": "00e8e430b73dff69d4fa909766b0c9eb7e3e8daf8d80eb698155ec92aac1c1f7",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "visit-list-count",
+      "status": 403,
+      "sha256": "cc8ef4cd32644ca451770367f477ef317076dd5cff498e742660975b880b734a",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "visit-detection-count",
+      "status": 403,
+      "sha256": "0c570d26411c436c586bfd8d26db0ae39113ac877fe7fee1c069f76bf0da699f",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "recording-list-count",
+      "status": 403,
+      "sha256": "cd6eb6e6e32240e8f25686f4754646e5f9e47cab2aa9ccfe3d992f87a2fd0520",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "report-history-count",
+      "status": 403,
+      "sha256": "844ada225931d8ee31a06e90e21c70d213858f0d7f3ad00338e4deeff1bdfcee",
+      "cacheControl": "no-store",
+      "contentType": "application/problem+json; charset=utf-8"
+    }
+  ],
+  "independentMongoPool": true,
+  "independentPgPool": true,
+  "independentBrowser": true,
+  "ownerReadbackPassed": true,
+  "ownerHashes": {
+    "agents": {
+      "rows": 3,
+      "sha256": "e903469401c4a2ec42e5add61518ed4ccc3c28333effa3499d64b7c56532be5e"
+    },
+    "ai_rule_criteria": {
+      "rows": 1,
+      "sha256": "523dea6e65caa04144a53089256c3f1bc31fe0d2a94c4c6b390ec0aef5ead023"
+    },
+    "alert_incidents": {
+      "rows": 6,
+      "sha256": "2f2201eb960f3e1e22291e6a645aa4ebe5bbc4fdfd3d5a6dbad67da414dbd058"
+    },
+    "alert_types": {
+      "rows": 23,
+      "sha256": "50f0e77dfbc35199566b9250f32b1b669fe9fdb76a1ef1ee807bc2d2250a7f5e"
+    },
+    "alerts": {
+      "rows": 7,
+      "sha256": "450b9c231a6a16c4822c7e9a575ea51991a696a1780f13595b9e7de4eacf05f4"
+    },
+    "alerts_daily": {
+      "rows": 3,
+      "sha256": "44afb7b586064898ff603f0212814a975c93b0c93c00943c731606686621e1ed"
+    },
+    "alerts_incident_change_cursors": {
+      "rows": 1,
+      "sha256": "190733c559c940f556557319a4ee1c3573fdb1d0e37354516e4e2b88f90c72a9"
+    },
+    "alerts_incident_changes": {
+      "rows": 7,
+      "sha256": "2060396f91f3d5b282f8f6843c3ec9e2ea512d79a5a34bf51396a10e956c28e4"
+    },
+    "alerts_incident_journal": {
+      "rows": 7,
+      "sha256": "12021fe44d80cfcef5c3f1aba3330287d41022d6c207f5c6ddf0f07e68fb1433"
+    },
+    "alerts_incident_journal_cursors": {
+      "rows": 1,
+      "sha256": "58b24f8cc96e90d901190b7c8b95edd542ab8e7053833c512e3d7c4a5722fb64"
+    },
+    "alerts_workflow_outbox": {
+      "rows": 11,
+      "sha256": "c66ea6e1f4b7ea14cfc3193d9f20c05aba75e77fa907f929d3c8f92a117f5675"
+    },
+    "c04_owned_media_objects": {
+      "rows": 4,
+      "sha256": "6ce82788b3d2b8b603f22daf66ec9e8e4113681a55015abb458d2146caea02ca"
+    },
+    "camera_calibration_frames": {
+      "rows": 3,
+      "sha256": "7ee20137a8eb3b1776c039f5333c4e3d2d89b86b41a5dc0e6c1c7aa1ef790c18"
+    },
+    "camera_calibration_readiness": {
+      "rows": 3,
+      "sha256": "2854512df69141bb0b29a78ffe63641f4ea772fa607c3d82cbdfc2bdb2b530c4"
+    },
+    "camera_calibrations": {
+      "rows": 7,
+      "sha256": "4fb62dbc1180bb4b8ce4b9c4dcbf1f9d1db46bcdd542d672ffb255187d07b650"
+    },
+    "camera_live_states": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "cameras": {
+      "rows": 4,
+      "sha256": "cd8f8449b739892d119bd5cce0bccbc2898c210b31989cb3fc4108b3f32d25cb"
+    },
+    "drawing_rule_revisions": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "heartbeats": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "iam_destroyed_principals": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "iam_live_reader_security_outbox": {
+      "rows": 344,
+      "sha256": "f7f0cfe368aed69199bbaf9b50cb28538d169508d7a81e9433f058bbde4c1a34"
+    },
+    "iam_permissions": {
+      "rows": 31,
+      "sha256": "aab564d7895da801c26492ab8143eeea13030129e8e8e8232da01a0cdca78d03"
+    },
+    "iam_principal_bindings": {
+      "rows": 9,
+      "sha256": "34ad9ce0f527b95eb115067af70247d231004f88f36a56512d84e00069713d3c"
+    },
+    "iam_role_permissions": {
+      "rows": 64,
+      "sha256": "f1af2e045d91140195b2f20d515b0a1f54104da292ee4d2df94fcc03bbabff12"
+    },
+    "iam_roles": {
+      "rows": 9,
+      "sha256": "c37eb49f076106a0f051d503627d4130e6ee1c3edd7163af7a5d2d7d6af1966b"
+    },
+    "legal_acceptances": {
+      "rows": 69,
+      "sha256": "f407438dea7d01c3801cfb754c9706dea505612149cee77cf51778fa57f84d62"
+    },
+    "legal_documents": {
+      "rows": 3,
+      "sha256": "3853aea93d315d88082e966955701b9a0db892c9b97afb5adf0b90d7b93ef200"
+    },
+    "live_states": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "lnpr_events": {
+      "rows": 2,
+      "sha256": "ec3ec48eca67241f93776ab1f86f4c1ac4c10c5778e9e934b2302e814e4a0436"
+    },
+    "lpr_outbox_events": {
+      "rows": 32,
+      "sha256": "bf8e2d4efb5db0e69fa02811341e15a992c3b778c9d80c94a6b08ebc957e133b"
+    },
+    "lpr_purpose_catalog": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "lpr_read_model_projections": {
+      "rows": 1,
+      "sha256": "9971cce6e08a4eb1cf791db24e3dd4845f22a7a71b95d481e82022ec105400b6"
+    },
+    "lpr_vehicle_policies": {
+      "rows": 4,
+      "sha256": "3d0a6f5146172d13c2dcbc0809089bddf488ec405299d20f9e6bee0faa082497"
+    },
+    "lpr_visit_sessions": {
+      "rows": 2,
+      "sha256": "fc1f142c71dc5bba27ec0488f2a072429c43968dd0c2c5a7c9cb274fa18c07dc"
+    },
+    "lpr_workflow_outbox": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "notification_delivery_attempts": {
+      "rows": 4,
+      "sha256": "8f2cee07386d90bc50b73f96ad56d1a9ee483e6bf5f860d77c78be2031c04d9a"
+    },
+    "notification_delivery_jobs": {
+      "rows": 4,
+      "sha256": "5003ca1505cb262aceefb889da530187f0a3984978550c450e9f3cdfff4943cb"
+    },
+    "occupancy_counts": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "perimeter_events": {
+      "rows": 12,
+      "sha256": "f89d7066d96c5267c2d0f2a7e404f228970a0a18b7a3081dd7905e5bd2c40392"
+    },
+    "perimeters": {
+      "rows": 10,
+      "sha256": "bf3cbc98bec1ebaf374139b6eef451c19c3881925114a51c9a94c6341ed6be42"
+    },
+    "recordings": {
+      "rows": 1,
+      "sha256": "904b80b7b08ad971a5bb85936fdfccba60167b0c7cf22073571ecfe81f8c482c"
+    },
+    "report_delivery_event_outbox": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "report_scheduled_ticks": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "report_settings": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "reportRuns": {
+      "rows": 9,
+      "sha256": "6cf173b80ff2a939615b459f5792af485fd6d8e88df608379862d5a24a124b1d"
+    },
+    "session_revocations": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "site_operator_fact_configurations": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "sites": {
+      "rows": 3,
+      "sha256": "3b785d9be40f3d67138cb750dd1747ec6cd7df5c082afa55a120000d214dd83c"
+    },
+    "sync_counters": {
+      "rows": 1,
+      "sha256": "4194fbbafbafc3455ce8b81ca386082b844f80db6cd440235f0bea6263d81aa4"
+    },
+    "taxonomy_fences": {
+      "rows": 1,
+      "sha256": "9bde8efe5778b6352510263c4d18670677bd9482e9946766ef5261bc04b83908"
+    },
+    "topology_sync_events": {
+      "rows": 5,
+      "sha256": "a31971b21657e6f5af9f6e8eb2a93f0a9751d13d7ed3b71634dafdf04c9718af"
+    },
+    "w06_owned_media_objects": {
+      "rows": 7,
+      "sha256": "8e0f054b6579cc771d14ae57d3bb2e331dfde2fbc7fc9b806359d9f897869b0c"
+    },
+    "watchlist_matches": {
+      "rows": 4,
+      "sha256": "e7fac7ff3793395b6b79db830a9b9eddf10b2a96aea3c41925528c64afe65c40"
+    },
+    "watchlist_people": {
+      "rows": 2,
+      "sha256": "82a10f9b070f200a81fee572f73894e3070c7bb67512d85794ba4e01aebbbf2b"
+    },
+    "watchlist_policies": {
+      "rows": 2,
+      "sha256": "6888f7b3bdcc8cdeeb68266f8756ed0c85632c87ae199f2eeb58b8ca78bebfd9"
+    },
+    "watchlist_subscribers": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_sync_configs": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "zones": {
+      "rows": 1,
+      "sha256": "c2b76e737adec5bfc42616603b2b6680cf0fcc087078afc212a6059ae9020a5e"
+    },
+    "forensics_ai_execution_configurations": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "forensics_ai_jobs": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "forensics_ai_notices": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "forensics_ai_tenant_fences": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "forensics_audit_entries": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "forensics_callback_events": {
+      "rows": 3,
+      "sha256": "7231175f95cb73dc68a71e8f15fe3a8f5ca07b1e4d85d7b2aec800e841b4197d"
+    },
+    "forensics_dispatch_attempts": {
+      "rows": 2,
+      "sha256": "af2c4cae3ac7fcd15537b442d25d7733c8497200227f23c1c7aaa20fc3957001"
+    },
+    "forensics_dispatch_outbox": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "forensics_evidence_artifacts": {
+      "rows": 8,
+      "sha256": "faefb92b3b77c5bc92d4b659f9b5b675ac7286ca190d3ee4b5a9ca64563eeea5"
+    },
+    "forensics_results": {
+      "rows": 1,
+      "sha256": "802b3ad89ec2b5a16ee88167ffcc6f4c22b9a42b3437a2aa39e0af63706e3cee"
+    },
+    "forensics_retry_receipts": {
+      "rows": 1,
+      "sha256": "a7e96e5cd87db0bb608e6a63eb70a7691ab02cd58952a17e4c89c2c13d0c69e5"
+    },
+    "forensics_search_people": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "forensics_search_people_snapshot": {
+      "rows": 5,
+      "sha256": "e12f22baec988deb1d835d64e47fba08cddfb7b66446440500cdfcdad46937a9"
+    },
+    "forensics_search_results": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "forensics_search_source_snapshot": {
+      "rows": 5,
+      "sha256": "9692dd1d27b7bff08f674e9eeb5faa2e9ab8ca1db9f59e153f2cd679b7a97baa"
+    },
+    "forensics_search_tasks": {
+      "rows": 5,
+      "sha256": "6ae0fffc92b34b0deb8232cefa042469e964325209f4d6e52f4d0bdc90d48044"
+    },
+    "forensics_searches": {
+      "rows": 5,
+      "sha256": "8ed7a9a1341e6a61b85f49971a78559153aa816a89c6042f310872a1505775e3"
+    }
+  },
+  "auth": [
+    {
+      "human": "p02-native-final-20261006-positive",
+      "sub": "0f006ff8-64c9-46f3-b59c-fa13edbc2236",
+      "realm": "f06-8c48a3cf",
+      "authMode": "oidc",
+      "signedAdminRole": true,
+      "algorithm": "RS256",
+      "kid": "v6p9csXmT8-dhp9I0ZPlsqy2c46FzUExeLvsAq5IgMk",
+      "issuer": "http://127.0.0.1:55415/keycloak/realms/f06-8c48a3cf",
+      "audience": [
+        "hub-api",
+        "account"
+      ],
+      "sessionFromNativeCallback": true,
+      "reusedGenuineAuth": true,
+      "codeFlows": 0,
+      "exchangePaths": [
+        {
+          "path": "/keycloak/realms/f06-8c48a3cf/protocol/openid-connect/auth",
+          "status": 200
+        },
+        {
+          "path": "/api/auth/callback/keycloak",
+          "status": 302
+        }
+      ],
+      "nativeRefreshStatus": 200
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "sub": "f6b58271-1346-4d81-9982-6ae93603fa78",
+      "realm": "f06-8c48a3cf",
+      "authMode": "oidc",
+      "signedAdminRole": true,
+      "algorithm": "RS256",
+      "kid": "v6p9csXmT8-dhp9I0ZPlsqy2c46FzUExeLvsAq5IgMk",
+      "issuer": "http://127.0.0.1:55415/keycloak/realms/f06-8c48a3cf",
+      "audience": [
+        "hub-api",
+        "account"
+      ],
+      "sessionFromNativeCallback": true,
+      "reusedGenuineAuth": true,
+      "codeFlows": 0,
+      "exchangePaths": [
+        {
+          "path": "/keycloak/realms/f06-8c48a3cf/protocol/openid-connect/auth",
+          "status": 200
+        },
+        {
+          "path": "/api/auth/callback/keycloak",
+          "status": 302
+        }
+      ],
+      "nativeRefreshStatus": 200
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "sub": "3409128c-65ae-4385-84fd-2eaeb8c065fd",
+      "realm": "w06-foreign-26ad8a14",
+      "authMode": "oidc",
+      "signedAdminRole": true,
+      "algorithm": "RS256",
+      "kid": "jxZoC7ELsiYhJtu6I8rnMemgHCgEQSHLGZ1hYb-Dshs",
+      "issuer": "http://127.0.0.1:55415/keycloak/realms/w06-foreign-26ad8a14",
+      "audience": [
+        "hub-api",
+        "account"
+      ],
+      "sessionFromNativeCallback": true,
+      "reusedGenuineAuth": true,
+      "codeFlows": 0,
+      "exchangePaths": [
+        {
+          "path": "/keycloak/realms/w06-foreign-26ad8a14/protocol/openid-connect/auth",
+          "status": 200
+        },
+        {
+          "path": "/api/auth/callback/keycloak",
+          "status": 302
+        }
+      ],
+      "nativeRefreshStatus": 200
+    }
+  ],
+  "nativeAuthority": [
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "tenant": "f06-8c48a3cf",
+      "site": "p02-native-final-20261006-assigned-site",
+      "bindingId": "p02-native-final-20261006-binding-1",
+      "signedAdmin": true,
+      "found": [
+        {
+          "permission": "topology.ai_rule_criteria.read",
+          "cameraIds": []
+        },
+        {
+          "permission": "topology.ai_rule_criteria.write",
+          "cameraIds": []
+        },
+        {
+          "permission": "analytics.lnpr.read",
+          "cameraIds": []
+        },
+        {
+          "permission": "lpr.visits.annotate",
+          "cameraIds": []
+        },
+        {
+          "permission": "lpr.authorities.notify",
+          "cameraIds": []
+        },
+        {
+          "permission": "forensics.searches.read",
+          "cameraIds": []
+        },
+        {
+          "permission": "forensics.searches.execute",
+          "cameraIds": []
+        },
+        {
+          "permission": "alerts.alerts.read",
+          "cameraIds": []
+        },
+        {
+          "permission": "recording.files.read",
+          "cameraIds": []
+        },
+        {
+          "permission": "recording.files.delete",
+          "cameraIds": []
+        },
+        {
+          "permission": "report.summary.read",
+          "cameraIds": []
+        },
+        {
+          "permission": "report.jobs.execute",
+          "cameraIds": []
+        },
+        {
+          "permission": "report.uploads.write",
+          "cameraIds": []
+        }
+      ]
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "tenant": "w06-foreign-26ad8a14",
+      "site": "W06-foreign-site-26ad8a14",
+      "bindingId": "p02-native-final-20261006-binding-2",
+      "signedAdmin": true,
+      "found": [
+        {
+          "permission": "topology.ai_rule_criteria.read",
+          "cameraIds": []
+        },
+        {
+          "permission": "topology.ai_rule_criteria.write",
+          "cameraIds": []
+        },
+        {
+          "permission": "analytics.lnpr.read",
+          "cameraIds": []
+        },
+        {
+          "permission": "lpr.visits.annotate",
+          "cameraIds": []
+        },
+        {
+          "permission": "lpr.authorities.notify",
+          "cameraIds": []
+        },
+        {
+          "permission": "forensics.searches.read",
+          "cameraIds": []
+        },
+        {
+          "permission": "forensics.searches.execute",
+          "cameraIds": []
+        },
+        {
+          "permission": "alerts.alerts.read",
+          "cameraIds": []
+        },
+        {
+          "permission": "recording.files.read",
+          "cameraIds": []
+        },
+        {
+          "permission": "recording.files.delete",
+          "cameraIds": []
+        },
+        {
+          "permission": "report.summary.read",
+          "cameraIds": []
+        },
+        {
+          "permission": "report.jobs.execute",
+          "cameraIds": []
+        },
+        {
+          "permission": "report.uploads.write",
+          "cameraIds": []
+        }
+      ]
+    }
+  ],
+  "writes": [
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "rule-activate",
+      "method": "POST",
+      "route": "topology/cameras/analytics-golden-26ad8a14-camera-one/ai-rule-criteria",
+      "status": 403,
+      "bytes": 196,
+      "sha256": "ce8528f8260bda81dd3aba82b6287a9d1bde04220282fd584d85c1905f473308"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "visit-decision",
+      "method": "POST",
+      "route": "lpr/visit-sessions/analytics-golden-26ad8a14-visit-one/decision",
+      "status": 404,
+      "bytes": 233,
+      "sha256": "63485b8b50d96d639ad4fda7dc9fd920b238e008c3f3d8cbf92b493d628fa6ab"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "visitor-log",
+      "method": "POST",
+      "route": "lpr/visit-sessions/analytics-golden-26ad8a14-visit-one/visitor-log",
+      "status": 404,
+      "bytes": 236,
+      "sha256": "d6982d904196453ee5a5eafbeb95199f8666045c3b4e1a448e445e800bcc24aa"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "authority-flag",
+      "method": "POST",
+      "route": "lpr/visit-sessions/analytics-golden-26ad8a14-visit-one/authority-flag",
+      "status": 404,
+      "bytes": 239,
+      "sha256": "e3359a701f66da4b236890de95511d895445ed181dee5a9189dfac616add18ef"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "job-cancel",
+      "method": "POST",
+      "route": "forensics/searches/b52912e9-87e9-4abb-afca-1780c24f8000/cancel",
+      "status": 403,
+      "bytes": 188,
+      "sha256": "59346244849ce26c19af0369bedf43ae26c7f04ee1e3cfb408bbc80bcae15af2"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "job-retry",
+      "method": "POST",
+      "route": "forensics/searches/b52912e9-87e9-4abb-afca-1780c24f8000/retry",
+      "status": 403,
+      "bytes": 187,
+      "sha256": "fea6aefea07055a627c00f1b3add111442412cd239b86149096cfac272fb28db"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "job-start",
+      "method": "POST",
+      "route": "forensics/searches",
+      "status": 403,
+      "bytes": 144,
+      "sha256": "93d7941510cde109dea09ae549306ea03dc7e00573623d19cfcda447c183758e"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "report-refresh",
+      "method": "POST",
+      "route": "reports/RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906/artifact/refresh",
+      "status": 403,
+      "bytes": 195,
+      "sha256": "199365499315f30a4dabe850c10eb685bc124b239a18292c66be1c6c5c7c06d9"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "report-run",
+      "method": "POST",
+      "route": "reports/run",
+      "status": 403,
+      "bytes": 137,
+      "sha256": "208cb7a934034009155db25865a6ce0c22603532e2efe883d387120665ca79fc"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "report-upload",
+      "method": "POST",
+      "route": "reports/upload",
+      "status": 403,
+      "bytes": 140,
+      "sha256": "76feecf4c8d2b5d8c6365d3ad072b136a2178adfbb7fa9c75bac3399dcd66f2b"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "report-delivery-retry",
+      "method": "POST",
+      "route": "reports/RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906/deliveries/retry",
+      "status": 403,
+      "bytes": 195,
+      "sha256": "1240922ed38f9788620582ff2ec42f9570c3dec71e4ee5823d3e31919ac913d5"
+    },
+    {
+      "human": "p02-native-final-20261006-other-site",
+      "id": "recording-delete",
+      "method": "DELETE",
+      "route": "recordings/owned-recording",
+      "status": 403,
+      "bytes": 152,
+      "sha256": "0af1ebb3e6fc00d831c27f215411d0be7e7fcb0624be4a0fcd186f7d2879100d"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "rule-activate",
+      "method": "POST",
+      "route": "topology/cameras/analytics-golden-26ad8a14-camera-one/ai-rule-criteria",
+      "status": 403,
+      "bytes": 196,
+      "sha256": "ce8528f8260bda81dd3aba82b6287a9d1bde04220282fd584d85c1905f473308"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "visit-decision",
+      "method": "POST",
+      "route": "lpr/visit-sessions/analytics-golden-26ad8a14-visit-one/decision",
+      "status": 404,
+      "bytes": 233,
+      "sha256": "63485b8b50d96d639ad4fda7dc9fd920b238e008c3f3d8cbf92b493d628fa6ab"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "visitor-log",
+      "method": "POST",
+      "route": "lpr/visit-sessions/analytics-golden-26ad8a14-visit-one/visitor-log",
+      "status": 404,
+      "bytes": 236,
+      "sha256": "d6982d904196453ee5a5eafbeb95199f8666045c3b4e1a448e445e800bcc24aa"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "authority-flag",
+      "method": "POST",
+      "route": "lpr/visit-sessions/analytics-golden-26ad8a14-visit-one/authority-flag",
+      "status": 404,
+      "bytes": 239,
+      "sha256": "e3359a701f66da4b236890de95511d895445ed181dee5a9189dfac616add18ef"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "job-cancel",
+      "method": "POST",
+      "route": "forensics/searches/b52912e9-87e9-4abb-afca-1780c24f8000/cancel",
+      "status": 403,
+      "bytes": 188,
+      "sha256": "59346244849ce26c19af0369bedf43ae26c7f04ee1e3cfb408bbc80bcae15af2"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "job-retry",
+      "method": "POST",
+      "route": "forensics/searches/b52912e9-87e9-4abb-afca-1780c24f8000/retry",
+      "status": 403,
+      "bytes": 187,
+      "sha256": "fea6aefea07055a627c00f1b3add111442412cd239b86149096cfac272fb28db"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "job-start",
+      "method": "POST",
+      "route": "forensics/searches",
+      "status": 403,
+      "bytes": 144,
+      "sha256": "93d7941510cde109dea09ae549306ea03dc7e00573623d19cfcda447c183758e"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "report-refresh",
+      "method": "POST",
+      "route": "reports/RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906/artifact/refresh",
+      "status": 403,
+      "bytes": 195,
+      "sha256": "199365499315f30a4dabe850c10eb685bc124b239a18292c66be1c6c5c7c06d9"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "report-run",
+      "method": "POST",
+      "route": "reports/run",
+      "status": 403,
+      "bytes": 137,
+      "sha256": "208cb7a934034009155db25865a6ce0c22603532e2efe883d387120665ca79fc"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "report-upload",
+      "method": "POST",
+      "route": "reports/upload",
+      "status": 403,
+      "bytes": 140,
+      "sha256": "76feecf4c8d2b5d8c6365d3ad072b136a2178adfbb7fa9c75bac3399dcd66f2b"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "report-delivery-retry",
+      "method": "POST",
+      "route": "reports/RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906/deliveries/retry",
+      "status": 403,
+      "bytes": 195,
+      "sha256": "1240922ed38f9788620582ff2ec42f9570c3dec71e4ee5823d3e31919ac913d5"
+    },
+    {
+      "human": "p02-native-final-20261006-foreign",
+      "id": "recording-delete",
+      "method": "DELETE",
+      "route": "recordings/owned-recording",
+      "status": 403,
+      "bytes": 152,
+      "sha256": "0af1ebb3e6fc00d831c27f215411d0be7e7fcb0624be4a0fcd186f7d2879100d"
+    }
+  ],
+  "allTwelveRoutesDeniedForBothGenuineHumans": true,
+  "auditReadback": {
+    "originalRowsRawExact": true,
+    "allowedReadAppends": 1,
+    "afterSHA256": "96cec2f2976e2faeb23099838f8dcec668924c8de12b8fda92bb3c71f7fc7572"
+  },
+  "ownerReadbackComparison": {
+    "kind": "P02-exact-failed-cold-owner-comparison",
+    "source": "original-AssertionError.actual-and-expected",
+    "changedKeys": [
+      {
+        "key": "alert_incidents",
+        "expected": {
+          "present": true,
+          "rows": 6,
+          "sha256": "2f2201eb960f3e1e22291e6a645aa4ebe5bbc4fdfd3d5a6dbad67da414dbd058"
+        },
+        "actual": {
+          "present": true,
+          "rows": 6,
+          "sha256": "ff7065211083f800f9bc4b4634946a1a4f0eb1d96ff50b17c31e38a4b9a39681"
+        }
+      },
+      {
+        "key": "legal_documents",
+        "expected": {
+          "present": true,
+          "rows": 3,
+          "sha256": "3853aea93d315d88082e966955701b9a0db892c9b97afb5adf0b90d7b93ef200"
+        },
+        "actual": {
+          "present": true,
+          "rows": 3,
+          "sha256": "21561ff665c3abbdcca0322a95b55701a5eaa91443318c7c332a6cfe0e1932a8"
+        }
+      }
+    ],
+    "totalChangedKeys": 2,
+    "omittedChangedKeys": 0,
+    "rawRowsRetained": false,
+    "tokensRetained": false,
+    "urlsRetained": false,
+    "originalPredicateUnchanged": true
+  },
+  "error": {
+    "name": "AssertionError",
+    "message": "P02_same_ID_independent_cold_owner_changed"
+  },
+  "completed": false,
+  "cleanup": [
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    }
+  ],
+  "resourcesClosed": true
+}

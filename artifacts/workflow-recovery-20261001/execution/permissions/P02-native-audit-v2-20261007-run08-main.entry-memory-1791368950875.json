@@ -1,0 +1,35 @@
+{
+  "kind": "P02-actual-closed-entry-child-memory-handoff",
+  "parentPid": 22280,
+  "parentBeforeEntryRssMiB": 63.734375,
+  "freshHostBeforeEntryMiB": 2901.77734375,
+  "entryHeapMiB": 128,
+  "mainHeapMiB": 512,
+  "entryChildClosedBeforeMain": true,
+  "entryChild": {
+    "kind": "P02-actual-entry-child-memory",
+    "pid": 28748,
+    "parentPid": 22280,
+    "exitCode": 0,
+    "rssMiB": 169.76953125,
+    "heapUsedMiB": 45.04315948486328,
+    "freshHostFreeMiB": 2798.41796875,
+    "ownersStarted": 0,
+    "authFlows": 0,
+    "requests": 0,
+    "grants": 0,
+    "dataWrites": 0
+  },
+  "entryExit": {
+    "code": 0,
+    "signal": null
+  },
+  "parentAfterEntryRssMiB": 64.38671875,
+  "freshHostAfterEntryMiB": 2925.73046875,
+  "parentNativeModules": 0,
+  "ownersStarted": 0,
+  "requests": 0,
+  "grants": 0,
+  "dataWrites": 0,
+  "authFlows": 0
+}

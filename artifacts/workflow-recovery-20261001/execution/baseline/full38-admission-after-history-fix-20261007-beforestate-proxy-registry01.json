@@ -1,0 +1,16 @@
+{
+  "kind": "exact-native-managed-beforestate-proxy-registry-availability",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy@sha256:6dcea462f3fdd5f15560544287fb9695195c8c867a12ea94afb7fb67889ffae3",
+  "completed": true,
+  "remoteWrites": 0,
+  "jobs": 0,
+  "scans": 0,
+  "pulls": 0,
+  "failure": null,
+  "capture": {
+    "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-tailscale-native-managed-proxy.json",
+    "sha256": "e2777de6680feba809c00dafa72b170f2f0ab771216d0f03d17f3bdf1cecf476"
+  },
+  "credentialEnvironmentRestored": true,
+  "finishedUtc": "2026-10-07T09:58:10.3683970Z"
+}

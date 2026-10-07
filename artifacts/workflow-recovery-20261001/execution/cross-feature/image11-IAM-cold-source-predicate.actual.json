@@ -1,0 +1,40 @@
+{
+  "kind": "image11-native-IAM-specific-and-inherited-cold-source-predicate",
+  "passed": true,
+  "syntheticCredentialValuesNotRecorded": true,
+  "nativeSendSelection": true,
+  "nativeOwnerGuard": true,
+  "cases": 4,
+  "cold": {
+    "specificMatched": true,
+    "genericRejected": true,
+    "missingSpecificRejected": true,
+    "missingFileRefused": true,
+    "nativeOwnerRPCs": 0
+  },
+  "coldUsesInheritedEnvironment": true,
+  "owners": 0,
+  "authFlows": 0,
+  "networkRequests": 0,
+  "databaseWrites": 0,
+  "productResponseMocks": 0,
+  "familyAccepted": false,
+  "pins": [
+    {
+      "path": "services/api-gateway/src/api/iam/iam.service.ts",
+      "sha256": "c88af3c2c91d1c45082ce8f70c27e3b30c532ca4a69f79335d092a1a6dbd5736"
+    },
+    {
+      "path": "services/api-gateway/dist/api/iam/iam.service.js",
+      "sha256": "c37478dc89f65d63a3a48eb42d8e26ed4e807f143dbe23f979ed021887d60fe0"
+    },
+    {
+      "path": "services/iam/src/internal-auth.ts",
+      "sha256": "a532322cadb5849c55fd657984081ded19cbf7bff7e5c0ba6bbf5a727c30a529"
+    },
+    {
+      "path": "services/iam/dist/internal-auth.js",
+      "sha256": "d426c2094cdd9bcc81bef044aa8065df2aa0343f3285ccefe600a73ddf715583"
+    }
+  ]
+}

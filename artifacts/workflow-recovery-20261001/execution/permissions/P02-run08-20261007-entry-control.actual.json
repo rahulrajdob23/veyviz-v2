@@ -1,0 +1,89 @@
+{
+  "kind": "P02-run08-source-only-actual-selected-preload-entry-control",
+  "completed": true,
+  "sourceOnly": true,
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-ready.json",
+    "sha256": "2a9752a7994191d0a73da98956c0b1912c374c4b6c38687e85a2faff06f14887"
+  },
+  "selectedCallerMainAndColdAliasesExact": true,
+  "selectedResumeAliasExact": true,
+  "selectedIamPrepareVerifyAndAnalyticsAliasUnchanged": true,
+  "actualMonitorCommand": {
+    "completed": true,
+    "modeMismatchRejected": true,
+    "checks": 4,
+    "actualMonitorPredicateRead": true,
+    "parentMismatchRejected": true,
+    "actualProcessIdentityClaimed": false,
+    "grants": 0,
+    "runtimeLaunched": false,
+    "dataWrites": 0,
+    "requests": 0,
+    "canonicalPrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-audit-v2-20261007-run08-main",
+    "kind": "P02-actual-monitor-command-prefix-structure-check",
+    "monitorSHA256": "59c98dabeac29bb9f55cb8c1cba3bf68998fa9c13ad93e0e52327e9d1e13f11e",
+    "structureOnly": true,
+    "authFlows": 0,
+    "forwardSlashRejected": true,
+    "ownersStarted": 0,
+    "readySHA256": "2a9752a7994191d0a73da98956c0b1912c374c4b6c38687e85a2faff06f14887"
+  },
+  "actualPSAllPins": {
+    "completed": true,
+    "PGConnections": 0,
+    "runtimeLaunched": false,
+    "missingNativeBytesRejected": true,
+    "driveRelativeRejected": true,
+    "actualPinLoopExecuted": true,
+    "oldJoinedAbsoluteDefectReproduced": true,
+    "relativeEscapeRejected": true,
+    "kind": "P02-actual-PowerShell-monitor-all-pin-resolver-regression",
+    "monitorSHA256": "59c98dabeac29bb9f55cb8c1cba3bf68998fa9c13ad93e0e52327e9d1e13f11e",
+    "allPinsReadAndSHAExact": 791,
+    "relativePins": 598,
+    "authFlows": 0,
+    "sourceOnly": true,
+    "dataWrites": 0,
+    "absoluteNativePins": 193,
+    "readySHA256": "2a9752a7994191d0a73da98956c0b1912c374c4b6c38687e85a2faff06f14887",
+    "changedNativeHashRejected": true
+  },
+  "actualNativeOfflineEntry": {
+    "kind": "P02-complete-composed-offline-entry",
+    "runtimeLaunchReady": true,
+    "connectedAcceptancePending": true,
+    "pins": 791,
+    "nativeWriteSchemas": 12,
+    "positiveExecutorRoutes": 9,
+    "fullForensicsPositiveRoutes": 3,
+    "genuineNewCodeFlowsDeclared": 3,
+    "retainedSessionWritesDeclared": 0,
+    "mainAndIndependentColdAttached": true,
+    "externalMonitorPrepared": true,
+    "ownersStarted": 0,
+    "requests": 0,
+    "grants": 0,
+    "dataWrites": 0,
+    "authFlows": 0,
+    "buildId": "B0F6jUoyWqt3KwiRTOOMD",
+    "familyAccepted": false
+  },
+  "latestRun07Closure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-independent-rootclosure-20261007.actual.json",
+    "sha256": "0b429e616b3e89468402596ee31134345bd020cd76504a6902f30564dfd0d56a"
+  },
+  "focusedReadProofClosed": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-diagnosis-20261007-native-read-closure.actual.json",
+    "sha256": "1171875fecb373983352d48c9b5e12a28ed7a94207e4be4378437e3af7c0627b"
+  },
+  "freshPrefixAndPrivateCiphersUnused": true,
+  "noOwnerRuntime": true,
+  "authFlows": 0,
+  "dataWrites": 0,
+  "familyAccepted": false,
+  "helper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-entry-control.cjs",
+    "sha256": "76b0c322203c8b187705bf70dd7f12d5b6bfae997b5813a3b3f6068032429405"
+  }
+}

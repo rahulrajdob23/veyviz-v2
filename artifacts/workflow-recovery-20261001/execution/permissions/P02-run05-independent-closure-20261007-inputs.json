@@ -1,0 +1,18 @@
+{
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-audit-v2-20261007-run05-main.state.json",
+    "sha256": "3b8a2cfd8df49022c380a80adb9dac6658318bd7a01723ccef4f7a5b2fc8d124"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-audit-v2-20261007-run05-main.monitor.json",
+    "sha256": "0066ec0bca4e9e1f0f79a6b5252dde4be96f3ac31c06c87541e4068475d9d993"
+  },
+  "parent": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-audit-v2-20261007-run05-main.parent.json",
+    "sha256": "f32717e61ff0e0d17b2d64fb7fb8fecf90996b90300ceb6013079c3ce9c8f8ab"
+  },
+  "cold": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-independent-cold-2026-10-07T08-50-32.148Z.json",
+    "sha256": "855072208b0b25db2495618ff0afc9c039dec45405c25a452cc527d7c49f20ca"
+  }
+}

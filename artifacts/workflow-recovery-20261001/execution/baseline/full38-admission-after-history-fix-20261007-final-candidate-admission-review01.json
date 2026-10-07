@@ -1,0 +1,76 @@
+{
+  "kind": "exact-final-three-key-authenticated-gate-preparation",
+  "executorCommit": "c7e7c7a235681b5e8f3da07a730035cf073a77ed",
+  "executorConfigDigest": "sha256:dfef36d77e7dd80d13dd544b0d620901db824dfeca92b9c60c18c077ad364e9e",
+  "rootReviewed": false,
+  "packet": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-final-candidate-continuation-DRAFT02.json",
+    "sha256": "06790e0b840bab6ea2cc6ba99bc9685e163fdb3fa741ba62998009dbf95d7053"
+  },
+  "manifest": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-final-candidate-manifest-DRAFT02.json",
+    "sha256": "39fdb3cdcea9216e70dda7bcdd689945f7b0d61002d692198f346298c4736dd4"
+  },
+  "compatibility": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-final-candidate-compatibility-DRAFT01.json",
+    "sha256": "b88d0189e25098670b0da2fefb93557d04f25ff1ba1d65418a3293b2c6d4a532"
+  },
+  "selectedPlan": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-final-candidate-selected38-plan-DRAFT01.json",
+    "sha256": "1f522514ef90502edf3a4d7516a62f4dc54700f1552f8b29c66fb8a994304a44"
+  },
+  "executorConfigSnapshot": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-final-candidate-default-config01.json",
+    "sha256": "1a33bf9ca15725df9c0d7e5a7ce8f24d2865a22e8db07042072a17a57fa07299"
+  },
+  "sourcePins": {
+    "executor": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "49ba3e59b5138c193165cb1a1236617270df4e4a6f82a229ab24fe81ae2eff2a"
+    },
+    "wrapper": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-20261006.ps1",
+      "sha256": "11bb0eec345bb8e6044338034231b2672963bd12a0c516af9a5a4ec87670ff4c"
+    },
+    "core": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+      "sha256": "33d259cc7c178127d06d1ba0bbf0f7a7b9b263871f10053ea3b464fd70049a38"
+    }
+  },
+  "configCollectorChangedFiles": [
+    "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1"
+  ],
+  "configCollectorDoesNotHashCoreOrAuthenticatedWrapper": true,
+  "securitySourceFilesIndependentlyBytePinned": true,
+  "selected38Unique": true,
+  "original38JobsSemanticExact": true,
+  "current35RecordsSemanticExact": true,
+  "prior5ImportsSemanticExact": true,
+  "lprRecordAndImportedEntrySemanticExact": true,
+  "acceptedSigningConfigs": 9,
+  "importedSelectedProofs": 7,
+  "submissionBudget": 0,
+  "newEligibleKeys": [],
+  "retryBuildIds": [],
+  "reportsSecurityDisclosure": {
+    "activeCritical": 0,
+    "ignoredCritical": 65,
+    "predecessorIgnoredCritical": 64,
+    "allIgnoredFixState": "unknown",
+    "canonicalOnlyFixedUnchanged": true,
+    "allCriticalZeroClaimed": false
+  },
+  "nativeGateLaunched": false,
+  "newJobs": 0,
+  "newScans": 0,
+  "rootAdoptionRequiredForThreeDraftBooleans": true,
+  "preparationFailure": {
+    "script": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-final-candidate-assemble01.cjs",
+      "sha256": "b7173e6986288e76aa8a2f1205c0a4010d35c60c4102dfa36b74e378aa68ee78"
+    },
+    "onlyFailedCondition": "expected three canonical config entries; actual tracked controller-only delta",
+    "noApiCalled": true,
+    "allFrozenDraftsPreserved": true
+  }
+}

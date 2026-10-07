@@ -1,0 +1,155 @@
+{
+  "kind": "P02-run05-all-effective-downstream-custody-predicates-source-only",
+  "completed": true,
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run05-20261007-ready.json",
+    "sha256": "581c6417a1efe0eedfbce57227b1cfd1930010bb8a595a8f5003677c0664e74a"
+  },
+  "all739PriorPinsExact": true,
+  "currentPins": 747,
+  "originalActual10GuardFailureExactlyReproduced": true,
+  "exactHistoricalMapDelta": [
+    {
+      "path": "services/lpr/src/domains/lpr-authority.service.ts",
+      "beforeSha256": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a",
+      "afterSha256": "c9891bf99b6fb914ebf480a789417990ddb73030da405af62bc13bb70b1dec47"
+    },
+    {
+      "path": "services/alerts/src/app.service.ts",
+      "beforeSha256": "0a4011e64cfd0489f698e49f1358db3a60b131c7a9e4aafbf1602c7760483e67",
+      "afterSha256": "30f895741e3c536a418b3dd35883ae7b735dace6403153c3cf42b2931adbc0d6"
+    },
+    {
+      "path": "services/alerts/dist/app.service.js",
+      "beforeSha256": "cf84bc7a80ddaff03ebbfa346594dc416b3fc39f79bf2c23481311cfdee1e9e7",
+      "afterSha256": "791758ebdcf7cc150ffcf06416a730b056efd200fc720b7429efeae1905accb4"
+    }
+  ],
+  "historicalMapDoesNotContainControllerSource": true,
+  "currentDeclaredTwoLprSourceUpdates": {
+    "services/lpr/src/domains/lpr-authority.service.ts": {
+      "before": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a",
+      "after": "c9891bf99b6fb914ebf480a789417990ddb73030da405af62bc13bb70b1dec47"
+    },
+    "services/lpr/src/domains/lpr-write.controller.ts": {
+      "before": "045ffb5a1c5d58fa7337b16dcb07e057a5bcebfe86cc74247ed5b419ba6c612a",
+      "after": "e3d3c97afd6cd113015c801e199e96d99563f8adc5e93319c3e0ab089e5e03fe"
+    }
+  },
+  "originalPrivacyGuardSeparatelyExecutedWithoutAnchorClaims": true,
+  "originalPrivacyUnknownDeltaAndMissingOverlayRejected": true,
+  "originalAnchorPacketsAndGuardBytesUnchanged": true,
+  "selectedExistingPositiveExecutor": {
+    "original": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-remaining15-20261006.cjs",
+    "originalSHA256": "959bc34f5212cbf41c2272a5e5941fada0269792699b4d8956b7d5334bf82fbf",
+    "selected": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-positive14-20261006.cjs",
+    "selectedSHA256": "21e6bef5181e00b85eeca71e94b65c84a18416bf7a95a2173976a54586786b2c"
+  },
+  "all9CurrentPublicPositiveRoutesSelected": true,
+  "historicalChangedHandlerAnchorImports": 0,
+  "currentHumanPositiveClaimStillPending": true,
+  "wholeTypedInverseFunctionByteExact": true,
+  "nativeNotificationObserverUnchanged": true,
+  "actualEffectiveWeb10RunPrefixMapExecuted": true,
+  "Web10All6ExactDeltaControlsAndUnknownDeltaRefusal": true,
+  "selectedAuditAdmissionAndW06WholeFreezeExecuted": true,
+  "W06HumanAndScopeNegativeControlsPreserved": true,
+  "wholeMapControls": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run05-20261007-parent.cjs",
+      "sha256": "08e861d30d73b2714f9501c9c3768e4fc6fcd8cad6c22185b690d5b5f04e78d2",
+      "allPinsExact": 747,
+      "unrelatedWrongHashesRefused": true
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "sha256": "8a9ec23e84f6111f2ce939f3a86c2aec6623d368bb024637f3e2acf1881df971",
+      "allPinsExact": 747,
+      "unrelatedWrongHashesRefused": true
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-contract-entry-20261006.cjs",
+      "sha256": "9a0b547418627c6604959d7754af41acd64172fd603f24a45de4e076b0aed7dc",
+      "allPinsExact": 747,
+      "unrelatedWrongHashesRefused": true
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+      "sha256": "87e09275801b6ab4fde74fb036374f18d7f2a1b6dfab916d551ac24c78b2aab3",
+      "allPinsExact": 747,
+      "unrelatedWrongHashesRefused": true
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-retained-attached-continuation-20261006.cjs",
+      "sha256": "05dd79a330ef19f95cad82de4d00394671c90412eeead897c3d183c0b14868cb",
+      "allPinsExact": 747,
+      "unrelatedWrongHashesRefused": true
+    }
+  ],
+  "actualPSAllPins": {
+    "completed": true,
+    "PGConnections": 0,
+    "runtimeLaunched": false,
+    "missingNativeBytesRejected": true,
+    "driveRelativeRejected": true,
+    "actualPinLoopExecuted": true,
+    "oldJoinedAbsoluteDefectReproduced": true,
+    "relativeEscapeRejected": true,
+    "kind": "P02-actual-PowerShell-monitor-all-pin-resolver-regression",
+    "monitorSHA256": "59c98dabeac29bb9f55cb8c1cba3bf68998fa9c13ad93e0e52327e9d1e13f11e",
+    "allPinsReadAndSHAExact": 747,
+    "relativePins": 554,
+    "authFlows": 0,
+    "sourceOnly": true,
+    "dataWrites": 0,
+    "absoluteNativePins": 193,
+    "readySHA256": "581c6417a1efe0eedfbce57227b1cfd1930010bb8a595a8f5003677c0664e74a",
+    "changedNativeHashRejected": true
+  },
+  "actualMonitorArgv": {
+    "completed": true,
+    "modeMismatchRejected": true,
+    "checks": 4,
+    "actualMonitorPredicateRead": true,
+    "parentMismatchRejected": true,
+    "actualProcessIdentityClaimed": false,
+    "grants": 0,
+    "runtimeLaunched": false,
+    "dataWrites": 0,
+    "requests": 0,
+    "canonicalPrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-audit-v2-20261007-run05-main",
+    "kind": "P02-actual-monitor-command-prefix-structure-check",
+    "monitorSHA256": "59c98dabeac29bb9f55cb8c1cba3bf68998fa9c13ad93e0e52327e9d1e13f11e",
+    "structureOnly": true,
+    "authFlows": 0,
+    "forwardSlashRejected": true,
+    "ownersStarted": 0,
+    "readySHA256": "581c6417a1efe0eedfbce57227b1cfd1930010bb8a595a8f5003677c0664e74a"
+  },
+  "actualNativeOfflineEntry": {
+    "kind": "P02-complete-composed-offline-entry",
+    "runtimeLaunchReady": true,
+    "connectedAcceptancePending": true,
+    "pins": 747,
+    "nativeWriteSchemas": 12,
+    "positiveExecutorRoutes": 9,
+    "fullForensicsPositiveRoutes": 3,
+    "genuineNewCodeFlowsDeclared": 3,
+    "retainedSessionWritesDeclared": 0,
+    "mainAndIndependentColdAttached": true,
+    "externalMonitorPrepared": true,
+    "ownersStarted": 0,
+    "requests": 0,
+    "grants": 0,
+    "dataWrites": 0,
+    "authFlows": 0,
+    "buildId": "B0F6jUoyWqt3KwiRTOOMD",
+    "familyAccepted": false
+  },
+  "effectDependentAuthOwnerRowsAndCurrentPositiveEvidenceRemainActualRuntimeGates": true,
+  "fullMainAndIndependentColdAndPostRunQualificationRequired": true,
+  "noOwnerRuntime": true,
+  "authFlows": 0,
+  "dataWrites": 0,
+  "familyAccepted": false
+}

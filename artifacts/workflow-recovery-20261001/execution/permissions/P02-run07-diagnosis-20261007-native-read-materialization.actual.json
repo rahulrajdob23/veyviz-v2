@@ -1,0 +1,127 @@
+{
+  "kind": "P02-run07-actual-native-authorized-read-materialization",
+  "refs": {
+    "ready": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-ready.json",
+      "sha256": "380887e2c640ace92ea3aa58e749b47a636d45cfb99b45798bb2301aba4daf0b"
+    },
+    "state": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-audit-v2-20261007-run07-main.state.json",
+      "sha256": "88cbe3685ebf34bfa816d4b3c2b38f1fba59d74c89a01b7a3c0f0bfe4f0008c4"
+    },
+    "closure": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-independent-rootclosure-20261007.actual.json",
+      "sha256": "0b429e616b3e89468402596ee31134345bd020cd76504a6902f30564dfd0d56a"
+    }
+  },
+  "nativePins": {
+    "services/legal/src/legal.service.ts": "8883770ee57395424803481998459d818fdbd03e32feb4190f0ec1df4d394b95",
+    "services/legal/dist/legal.service.js": "5fe39fc3e3287f5abba3005afc8047654003f7d2692905e1e266b0600b078e7b",
+    "services/legal/src/models/legal-document.model.ts": "15ad1e2811a0ee1152ae90ad86555641f69cd51cea0db746b16b435dd29faca7",
+    "services/legal/dist/models/legal-document.model.js": "3f9cf9e5f395c0b6dd9cb00d749eebd2201bc17f00b678c6ef3db5a943c8fb0c",
+    "services/legal/dist/models/legal-acceptance.model.js": "c5402ad9c050f6e4584a75be62ed5707dad8273542f179ea9d7892de7040d280",
+    "services/alerts/src/app.service.ts": "30f895741e3c536a418b3dd35883ae7b735dace6403153c3cf42b2931adbc0d6",
+    "services/alerts/dist/app.service.js": "791758ebdcf7cc150ffcf06416a730b056efd200fc720b7429efeae1905accb4",
+    "services/alerts/src/models/alert-incident.model.ts": "adefe8d3d25f38881f7a4406090765c48e3c73b72097c84be991de6dec3fc595",
+    "services/alerts/dist/models/alert-incident.model.js": "b0df5d266a47b266d321676f7ea463c8356308069d18187612102a44f0a64788"
+  },
+  "run07FrozenNativePins": [
+    "services/alerts/src/app.service.ts",
+    "services/alerts/dist/app.service.js"
+  ],
+  "legalNativeFilesAbsentRun07PinMap": true,
+  "wholeContainerCustodyClaimed": false,
+  "actualCompiledMethods": true,
+  "responseMocks": 0,
+  "syntheticProductRows": 0,
+  "copiedExistingSealedRows": 9,
+  "ownersStarted": 0,
+  "authFlows": 0,
+  "newAccountsOrGrants": 0,
+  "externalSends": 0,
+  "database": "p02_r07_read_20261007_a5372bd8d051d852",
+  "completed": true,
+  "familyAccepted": false,
+  "legal": {
+    "nativeMethod": "LegalService.getCurrentRequiredDocuments",
+    "upstreamColdCall": "legal/me -> getUserAcceptanceStatus -> getCurrentRequiredDocuments",
+    "changedRows": 3,
+    "addedRows": 0,
+    "deletedRows": 0,
+    "changedFields": [
+      "updatedAt"
+    ],
+    "contentAndAllOtherFieldsRawExact": true,
+    "changes": [
+      {
+        "idSHA256": "acde730d556b94f08345aba6d22554df036cb9fda24594dceed64cdbed3ae4e6",
+        "fields": [
+          "updatedAt"
+        ],
+        "beforeSHA256": "0a8b133f02826704b94c149fa2220aac656711870f6dcda166ea23646dad4e79",
+        "afterSHA256": "9d60f0c190f26804a72dd243e7a0594536b5d91be8761eef8cdbb9ca8e9ec91a"
+      },
+      {
+        "idSHA256": "53c3f4abd70134d111620a3ad6f89b5676b06b9b659bde18a558aa5ccdd942b2",
+        "fields": [
+          "updatedAt"
+        ],
+        "beforeSHA256": "4647cb21aea293135261861c363359320b1ce60763b80712c3d48bfa22447f36",
+        "afterSHA256": "02d9465171c635d3d192b62289ca58df9c1f3a7d471ea035136de56f7d0cedef"
+      },
+      {
+        "idSHA256": "45bebefaed289250b8a39b4ca9423222b754ef47deeae242937f98ee3ec00574",
+        "fields": [
+          "updatedAt"
+        ],
+        "beforeSHA256": "76d8154697bb0132742fdba60ac91b5b0a75b6e6b5992a931e1c85b3b8777c0a",
+        "afterSHA256": "09adbf930933d6856887d72658e5baef3ac18feaf384d91e7d20b1c28d3d43dd"
+      }
+    ],
+    "beforeSHA256": "749fc23ed87480c3b9f3d786ade204f8f1fee25552a3b7bc53f0e157f29ebbbf",
+    "afterSHA256": "b30e4555266ecb29df057b04a895aab2c3a9867251281fb46f41ed26ff20668a"
+  },
+  "incidents": {
+    "nativeMethod": "AppService.incidentCountsByCamera",
+    "upstreamColdCall": "genuine dashboard resume -> LiveService authorized camera list -> alerts.incidents.camera_counts",
+    "tenantWideMaintenanceInNativeSource": true,
+    "actualChangedRowsInOwnedSite": 2,
+    "otherSiteOrTenantRowsChanged": 0,
+    "emptyCameraSetNoOwnerChange": true,
+    "changedRows": 2,
+    "addedRows": 0,
+    "deletedRows": 0,
+    "changedFields": [
+      "closedAt",
+      "status"
+    ],
+    "allOtherFieldsRawExact": true,
+    "changes": [
+      {
+        "idSHA256": "89194f730708c18209170c3d4813e0ef5a2caaa9b69dd5179193782038ef8d8c",
+        "fields": [
+          "closedAt",
+          "status"
+        ],
+        "beforeSHA256": "366d1668f87f19acc7a0d0b9a9298e0584bbffec0569e0e517a5a506aedbbb48",
+        "afterSHA256": "2d5f91f5b66b18602bb5b86fcf1f5b1abd3822ff3e6849c56d060b74808c1255"
+      },
+      {
+        "idSHA256": "90feb173504564f56f768e972e121a23d35359be484fe0af9d2cfa15742855eb",
+        "fields": [
+          "closedAt",
+          "status"
+        ],
+        "beforeSHA256": "568524b6a8335ad2dc02ea3f3c48c676728784da7c815b23b54ab00db79da8ef",
+        "afterSHA256": "e2ff02c3886f0d480d06bbd7a36164bd18faa67088a91453d1cfb9638feed99b"
+      }
+    ],
+    "beforeSHA256": "2f2201eb960f3e1e22291e6a645aa4ebe5bbc4fdfd3d5a6dbad67da414dbd058",
+    "afterSHA256": "b710214dd86cc4b9d2760421c9c205fbda9541279454d354c73dd975d0160856",
+    "exactAsOfClosedAt": true
+  },
+  "exactOwnedDatabaseRemoved": true,
+  "readClientsClosed": true,
+  "nativeConsumedFilesStillExact": true,
+  "helperSHA256": "39abafef56fdcfdfafc42fe8eb463df6178a4cdc55c8a973adb2e67d36e3f382"
+}

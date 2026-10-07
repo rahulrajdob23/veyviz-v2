@@ -1,0 +1,110 @@
+{
+  "kind": "P02-run05-ROOT-review-ready-current-all9-main-cold",
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run05-20261007-ready.json",
+    "sha256": "581c6417a1efe0eedfbce57227b1cfd1930010bb8a595a8f5003677c0664e74a"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run05-20261007-command.ps1",
+    "sha256": "883c75cbd961fc95f7e6bb6d7b281eea91021fc36ce8253c2bc96cb3a456ad23"
+  },
+  "sourceControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run05-20261007-source-control-final.json",
+    "sha256": "41e520a525aa59bab65ff475f8106ae4593d5e5eca9bc41653508fc48b205c37"
+  },
+  "sourceControlHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run05-20261007-downstream-controls.cjs",
+    "sha256": "ee899671c7b8315715d674ed2df680fc435ab13e6f4ebc17c3f0ff636bb71f90"
+  },
+  "selectedPreload": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run05-20261007-preload.cjs",
+    "sha256": "536e4c9f63b397837eb9b956da883fd9d8b0eb307efa507b3ce8e9b81cf671df"
+  },
+  "latestRun04IndependentClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run04-independent-rootclosure-20261007.actual.json",
+    "sha256": "011f654ed4f0c150ea598b8139284a6ebf492adcc0d017ba12efbbe719e6c150"
+  },
+  "rootMustReviewBeforeLaunch": true,
+  "runtimeLaunched": false,
+  "familyAccepted": false,
+  "all739Run04PinsUnchanged": true,
+  "currentPins": 747,
+  "exactHistoricalProductMapDelta": [
+    {
+      "path": "services/lpr/src/domains/lpr-authority.service.ts",
+      "beforeSha256": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a",
+      "afterSha256": "c9891bf99b6fb914ebf480a789417990ddb73030da405af62bc13bb70b1dec47"
+    },
+    {
+      "path": "services/alerts/src/app.service.ts",
+      "beforeSha256": "0a4011e64cfd0489f698e49f1358db3a60b131c7a9e4aafbf1602c7760483e67",
+      "afterSha256": "30f895741e3c536a418b3dd35883ae7b735dace6403153c3cf42b2931adbc0d6"
+    },
+    {
+      "path": "services/alerts/dist/app.service.js",
+      "beforeSha256": "cf84bc7a80ddaff03ebbfa346594dc416b3fc39f79bf2c23481311cfdee1e9e7",
+      "afterSha256": "791758ebdcf7cc150ffcf06416a730b056efd200fc720b7429efeae1905accb4"
+    }
+  ],
+  "originalPrivacyGuardByteUnchangedAndUnknownDeltaRefusalPassed": true,
+  "historicalChangedLprAnchorsImported": 0,
+  "historicalCurrentClaimsUpgraded": 0,
+  "positiveExecutorSelection": {
+    "original": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-remaining15-20261006.cjs",
+    "originalSHA256": "959bc34f5212cbf41c2272a5e5941fada0269792699b4d8956b7d5334bf82fbf",
+    "selected": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-positive14-20261006.cjs",
+    "selectedSHA256": "21e6bef5181e00b85eeca71e94b65c84a18416bf7a95a2173976a54586786b2c"
+  },
+  "positiveEffects": {
+    "freshPublicPositiveRequests": 9,
+    "freshForensicsPositiveRequests": 3,
+    "additionalCurrentRequests": [
+      "visit-decision",
+      "visitor-log"
+    ],
+    "expectedAdditionalLprOutboxRows": 4,
+    "additionalVisitDecisionOperatorAction": 1,
+    "additionalVisitorLogEntry": 1,
+    "allThreeCurrentLprCommandsAndSummaryFacts": 6,
+    "actualRegisteredWholeTypedInverseUnchanged": true,
+    "exactExistingNativeNotificationObserverRetained": true,
+    "mainForbiddenRequests": 24,
+    "independentColdForbiddenRequests": 24,
+    "sitesFixturesAccountsGrantsUnchanged": true,
+    "externalMessages": 0
+  },
+  "sourceOnlyChecks": {
+    "originalHistoricalGuardRefusalReproduced": true,
+    "actualOriginalPrivacyPredicateWithoutAnchorClaim": true,
+    "actualEffectiveWeb10RunPrefixMapAnd6DeltaPredicates": true,
+    "actualAuditSelectedAdmissionAndW06HumanScopeFullFreeze": true,
+    "actualFiveNodeWholeMaps": true,
+    "actualMonitor193AbsolutePlusRelativeMapAndArgvNegativeControls": true,
+    "actualCompleteNativeOfflineEntry": true,
+    "actualRetainedPositiveCallerSelectsPinnedAll9Executor": true
+  },
+  "productBytesTransformed": 0,
+  "compiled14ProofReusedNotRepeated": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-real-mongo-20261007.actual.json",
+    "sha256": "e5bbd1882c8568b83dce7a050224431ecb8f8869607ba96e7e8a4db57f52b087"
+  },
+  "independentCompiledCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-final-custody-20261007.actual.json",
+    "sha256": "0b676559d6f01da45314b53a04e16064d66ce01c1e40130b3f2d4962ae7c8f34"
+  },
+  "mainAndColdAndIndependentFinalQualificationStillMandatory": true,
+  "commandAfterRootReview": "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-run05-20261007-command.ps1 -ReadySHA256 581c6417a1efe0eedfbce57227b1cfd1930010bb8a595a8f5003677c0664e74a -RootAdmissionConfirmed",
+  "resourceBoundsUnchanged": {
+    "startupFreshHostMiB": 2300,
+    "nativeHostMiB": 1800,
+    "aggregateNodeRSSMiB": 1536,
+    "eachNodeRSSMiB": 850,
+    "mainHeapMiB": 512,
+    "maximumElapsedSeconds": 600,
+    "actualPTYRequired": true,
+    "exclusiveROOTLeaseRequired": true
+  },
+  "freshRAMMustBeReadByRootAtLaunch": true,
+  "prefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-audit-v2-20261007-run05-main",
+  "qualificationScope": "Existing P02 complete backend workflow with current native LPR first-party image bytes and Windows host dependency limitation. Current new Web/Reports source is not deployed or claimed. Source control does not prove actual current positives or effect-dependent owner/auth/cleanup predicates."
+}

@@ -1,0 +1,28 @@
+{
+  "responses": [
+    {
+      "human": "applying-admin",
+      "method": "GET",
+      "route": "legal/me",
+      "status": 200
+    },
+    {
+      "human": "applying-admin",
+      "method": "POST",
+      "route": "legal/accept",
+      "status": 201
+    },
+    {
+      "human": "applying-viewer",
+      "method": "GET",
+      "route": "legal/me",
+      "status": 200
+    },
+    {
+      "human": "applying-viewer",
+      "method": "POST",
+      "route": "legal/accept",
+      "status": 201
+    }
+  ]
+}

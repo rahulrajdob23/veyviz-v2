@@ -1,0 +1,79 @@
+{
+  "kind": "P02-run06-minimum-cold-owner-diagnostic-root-review",
+  "runtimeLaunched": false,
+  "familyAccepted": false,
+  "originalFailurePreserved": true,
+  "helper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-diagnosis-20261007-cold-owner-comparison.cjs",
+    "sha256": "a52ae951178ba865571d5a8ba9e9dc2f49da9243cb6ab720f6eb13943ed56074"
+  },
+  "sourceControlHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-diagnosis-20261007-cold-owner-control.cjs",
+    "sha256": "92ca11c1c57b079064722fea77e2959e55969a902471cce2a874786b5af36c65"
+  },
+  "actualSourceControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-diagnosis-20261007-cold-owner-control.actual.json",
+    "sha256": "a07137fece34bc6ffabc3b225760506586cded7dad7571a702e566378dde6a5e"
+  },
+  "evidenceBoundary": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-diagnosis-20261007-evidence-boundary.json",
+    "sha256": "af6007ab8271d08b64ecaabddebaf94bdb96d65c5b702e2b1acfd1a89383c552"
+  },
+  "independentClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-independent-rootclosure-20261007.actual.json",
+    "sha256": "06070ee4bb0d072cee5aea6d3b0a523e160d35ac996b3966d857c42440687c90"
+  },
+  "selectedSeam": "Actual existing shared checks.coldReadback export only; catch its original AssertionError.actual/expected before unchanged cold cleanup/save. No second snapshot/read.",
+  "minimumFutureAdmittedCallerBinding": "require('./P02-run06-diagnosis-20261007-cold-owner-comparison.cjs').install();",
+  "bindingNotAppliedToFrozenRun06": true,
+  "retainedFields": [
+    "changed collection/table keys (maximum128)",
+    "expected/actual presence,rowcounts,typed snapshot SHA256",
+    "totalChangedKeys,omittedChangedKeys"
+  ],
+  "rawRows": 0,
+  "tokens": 0,
+  "urls": 0,
+  "originalPredicateAndErrorRethrowExact": true,
+  "unchangedComparisonsAddNoDiagnostic": true,
+  "actualAdvancedNodeIpcArtifactPointerControlPassed": true,
+  "observerSubscriptionOrDependency": false,
+  "sourceOnlySnapshotReview": {
+    "collectionOrder": "native listCollections then name.localeCompare; comparison is object-key order independent",
+    "mongoRowOrder": "native find({}).sort({_id:1})",
+    "postgresRowOrder": "native ORDER BY to_jsonb(table)::text",
+    "initialColdMainAll75KeyHashesEqual": true,
+    "deterministicOrderingDefectProven": false,
+    "acceptedAuditAppendTable": "forensics_audit_events (intentionally excluded)",
+    "forensicsIdentityRead": "native getSearch identity updateSearch; saveSearchTx is guarded by isDeepStrictEqual(updated,baseline); native audit event still appended",
+    "forensicsReadOwnerDriftProven": false,
+    "lprReadMethods": [
+      {
+        "name": "getLnprStats",
+        "sourceLine": 230,
+        "directModelMutations": 0
+      },
+      {
+        "name": "getLprVisitSessions",
+        "sourceLine": 294,
+        "directModelMutations": 0
+      },
+      {
+        "name": "getLprVisitSession",
+        "sourceLine": 399,
+        "directModelMutations": 0
+      }
+    ],
+    "analyticsStartupBackfill": "ensureLprVisitSessionBackfill is native startup, skips if existing session count >0; existing run06 initial session count 2",
+    "currentLprSource": {
+      "path": "services/lpr/src/domains/lpr-read.service.ts",
+      "sha256": "5fba91a56bb84ff81ec1d2994b6da5c2f7287ecbe5c3b055babfaf49c3370ec7"
+    }
+  },
+  "unknowns": [
+    "Exact final changed owner/table/typed postimage is unavailable in run06 retained artifacts.",
+    "Final native Audit chain failure cause unavailable: final rows/proof were not retained before dropping owned DB."
+  ],
+  "fullNextReadyPrepared": false,
+  "newAuthOrOwnersAuthorizedByThisPacket": false
+}

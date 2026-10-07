@@ -1,0 +1,85 @@
+{
+  "kind": "disabled-finite-owner-inverse-helm-recovery-proposal",
+  "completed": true,
+  "rootReviewed": false,
+  "executionAuthorized": false,
+  "chartPath": "C:/secure/acceptance-runtime-c7e7c7a-20261007-beforestate01/gatedcommunity-owner-inverse-helm-DRAFT01",
+  "chartDefaultEnabled": false,
+  "sourceTemplate": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/deploy/helm/veyviz-hub/templates/tenant-client-reconcile-job.yaml",
+    "sha256": "e87ad152c4a39a1b552e9890b7d1f1cbc10aa167dab3e87b2f07cfbedabfa90e"
+  },
+  "nativeRenderedJob": {
+    "path": "C:/secure/acceptance-runtime-c7e7c7a-20261007-final05/native-final-c7-hub01.yaml",
+    "sha256": "48ded0facb257e22b34158e74edf158002c79301fce717e58875e7b256270872"
+  },
+  "inverse": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-finite-inverse02.cjs",
+    "sha256": "16ff3b6f9c1a5422817277f79af4465019cc195c2533adf8ae6cec8d42904755"
+  },
+  "runner": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-finite-inverse-helm-runner01.cjs",
+    "sha256": "d5707438cb5422c335c15d563513f272a9a5d9f6009be222b0a001acc0247c64"
+  },
+  "chartFiles": [
+    {
+      "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\gatedcommunity-owner-inverse-helm-DRAFT01\\Chart.yaml",
+      "sha256": "b05d79baf7c9e6f5375af8ee5bea1c23edbd9d155c60f4b27299d9567ef243d6"
+    },
+    {
+      "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\gatedcommunity-owner-inverse-helm-DRAFT01\\values.yaml",
+      "sha256": "9b3a45eb1753f4a95f275d22680155bc2277c7160c663684d9eb969aa2bf369e"
+    },
+    {
+      "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\gatedcommunity-owner-inverse-helm-DRAFT01\\templates\\recovery.yaml",
+      "sha256": "f57d9d8b5bc7a30ae3f8e2fd9ec4bcea38bf5672b3d7c0f0542efaf61717e967"
+    },
+    {
+      "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\gatedcommunity-owner-inverse-helm-DRAFT01\\files\\inverse.cjs",
+      "sha256": "16ff3b6f9c1a5422817277f79af4465019cc195c2533adf8ae6cec8d42904755"
+    },
+    {
+      "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\gatedcommunity-owner-inverse-helm-DRAFT01\\files\\runner.cjs",
+      "sha256": "d5707438cb5422c335c15d563513f272a9a5d9f6009be222b0a001acc0247c64"
+    }
+  ],
+  "wholeNativePodContractPreservedExceptReviewedAdditions": true,
+  "proposedOwnResources": [
+    "ConfigMap/gatedcommunity-owner-inverse-c7-01-code",
+    "Secret/gatedcommunity-owner-inverse-c7-01-payload",
+    "Job/gatedcommunity-owner-inverse-c7-01"
+  ],
+  "existingIAMServiceAccountOrGrantChanges": 0,
+  "existingServingResourceChanges": 0,
+  "liveCalls": 0,
+  "mapperPUTBudget": 8,
+  "newClientDELETEBudget": 1,
+  "networkRetryBudget": 0,
+  "pending": [
+    "ROOT recovery effect/source adoption",
+    "Actual authenticated post-state full DTO receipt and exact newly created native UUID; never simulated",
+    "Private payload review: original client DTOs contain existing client secrets; no payload may enter public logs/repo/values",
+    "Exact signed-image native admin module hash qualification",
+    "ROOT private payload hash/admission and exact private kubeconfig"
+  ],
+  "commandDraft": [
+    "helm",
+    "upgrade",
+    "--install",
+    "veyviz-staging-gc-owner-inverse-c7-01",
+    "C:/secure/acceptance-runtime-c7e7c7a-20261007-beforestate01/gatedcommunity-owner-inverse-helm-DRAFT01",
+    "--namespace",
+    "veyviz-staging",
+    "--kubeconfig",
+    "ROOT_PRIVATE_KUBECONFIG_REQUIRED",
+    "--values",
+    "ROOT_PRIVATE_ACTUAL_POST_PAYLOAD_VALUES_REQUIRED",
+    "--atomic",
+    "--wait",
+    "--wait-for-jobs",
+    "--timeout",
+    "5m"
+  ],
+  "canonicalPath": "Helm only; reuse actual tenant-client-reconcile native IAM Pod/CSI/admin access. The existing controller has no inverse entrypoint: this disabled conditional recovery chart requires explicit ROOT adoption, not an existing automatic rollback claim.",
+  "atomicLimit": "Helm object rollback does not undo IAM REST writes; failed/ambiguous recovery remains stopped for exact owner-state readback, never auto-replayed."
+}

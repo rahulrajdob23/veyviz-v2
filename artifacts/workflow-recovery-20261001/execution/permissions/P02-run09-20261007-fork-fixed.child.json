@@ -1,0 +1,27 @@
+{
+  "kind": "P02-real-cold-fork-before-effect-module-binding",
+  "sourceOnly": true,
+  "pid": 8348,
+  "caller": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run09-20261007-caller.cjs",
+  "callerSHA256": "8654bf303a8e33732a9eb2171a16fa6978a573b8e70e7e438d521b0a5757c08b",
+  "execArgv": [
+    "--max-old-space-size=128"
+  ],
+  "argv": [
+    "--cold-ipc"
+  ],
+  "actualColdEntryAndFrozenPinAdmissionReached": true,
+  "selectedResumeBoundBeforeFirstMongoImport": true,
+  "selectedResumePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-resume.cjs",
+  "selectedResumeSHA256": "187d3e22495c06d8e6821680eed83b062d35344aa04517ab6ce38ccbe2d5cfc7",
+  "selectedModuleFilename": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-run08-20261007-resume.cjs",
+  "originalSharedResumeRequire": false,
+  "nativeModuleExportsFunction": "function",
+  "instrumentation": "NODE_OPTIONS source-only load-stop; no substituted owner or auth response",
+  "mongoImported": false,
+  "mongoConstructors": 0,
+  "authFlows": 0,
+  "ownerStarts": 0,
+  "networkRequests": 0,
+  "dataWrites": 0
+}

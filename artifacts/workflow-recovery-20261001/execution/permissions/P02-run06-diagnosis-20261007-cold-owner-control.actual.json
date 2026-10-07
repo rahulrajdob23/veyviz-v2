@@ -1,0 +1,64 @@
+{
+  "kind": "P02-run06-source-only-real-cold-owner-predicate-diagnostic-control",
+  "sourceOnly": true,
+  "syntheticRecords": true,
+  "actualOriginalPredicateExecuted": true,
+  "oldPredicateStillRefusesOneKeyDrift": true,
+  "installedPredicateStillRefusesOneKeyDrift": true,
+  "exactOriginalErrorObjectRethrown": true,
+  "exactOneKeyExpectedActualRowCountsAndHashesRetained": true,
+  "unchangedComparisonAddsNoDiagnostic": true,
+  "jsonSerializationExact": true,
+  "unrelatedErrorsUnchanged": true,
+  "unsafeKeysAndValuesNotRetained": true,
+  "diagnostic": {
+    "kind": "P02-exact-failed-cold-owner-comparison",
+    "source": "original-AssertionError.actual-and-expected",
+    "changedKeys": [
+      {
+        "key": "synthetic_owner",
+        "expected": {
+          "present": true,
+          "rows": 1,
+          "sha256": "fa9fcb71512dd18c4fb4fc504e7e82322b7dd3cec32fef9525adc4a4e0a5ea1c"
+        },
+        "actual": {
+          "present": true,
+          "rows": 1,
+          "sha256": "e932d9e05139a4ab51f6cffb0b42fc644e235ea4ed8dfc541ce1022d3a56e84b"
+        }
+      }
+    ],
+    "totalChangedKeys": 1,
+    "omittedChangedKeys": 0,
+    "rawRowsRetained": false,
+    "tokensRetained": false,
+    "urlsRetained": false,
+    "originalPredicateUnchanged": true
+  },
+  "original": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+    "sha256": "87e09275801b6ab4fde74fb036374f18d7f2a1b6dfab916d551ac24c78b2aab3"
+  },
+  "helper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-diagnosis-20261007-cold-owner-comparison.cjs",
+    "sha256": "a52ae951178ba865571d5a8ba9e9dc2f49da9243cb6ab720f6eb13943ed56074"
+  },
+  "syntheticMongoAndPgAdapters": true,
+  "realMongoOrPgConnections": 0,
+  "authenticationFlows": 0,
+  "ownersStarted": 0,
+  "networkRequests": 0,
+  "dataWrites": 0,
+  "familyAccepted": false,
+  "childArtifact": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-diagnosis-20261007-cold-owner-child-1048.json",
+    "sha256": "07b750812409db0b148ca5fbbe5f14b3f28eb0686c31ba3e99c6ac3ea8728e9e"
+  },
+  "actualNativeAdvancedIpcArtifactPointerRoundTrip": true,
+  "parentReadsExactPersistedDiagnostic": true,
+  "truncatedObserverNotRequiredForCapture": true,
+  "diagnosticUsesNoObserverSubscription": true,
+  "ipcOnlyChildClosed": true,
+  "controlHelperSHA256": "92ca11c1c57b079064722fea77e2959e55969a902471cce2a874786b5af36c65"
+}

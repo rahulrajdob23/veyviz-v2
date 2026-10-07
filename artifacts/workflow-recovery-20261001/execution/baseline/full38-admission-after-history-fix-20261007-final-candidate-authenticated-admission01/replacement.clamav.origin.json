@@ -1,0 +1,658 @@
+{
+  "artifacts": {
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mediamtx:greenfield-20261001t115537z",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn:greenfield-20261001t115537z",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy:greenfield-20261001t115537z",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sdk:greenfield-20261001t115537z",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl:greenfield-20261001t115537z",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav:greenfield-20261001t115537z",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy:greenfield-20261001t115537z",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb:greenfield-20261001t115537z",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-gateway:greenfield-20261001t115537z",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator:greenfield-20261001t115537z",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy:greenfield-20261001t115537z"
+    ]
+  },
+  "createTime": "2026-10-01T12:44:17.476656821Z",
+  "finishTime": "2026-10-01T12:46:45.664927Z",
+  "id": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+  "images": [
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mediamtx:greenfield-20261001t115537z",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn:greenfield-20261001t115537z",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy:greenfield-20261001t115537z",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sdk:greenfield-20261001t115537z",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl:greenfield-20261001t115537z",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav:greenfield-20261001t115537z",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy:greenfield-20261001t115537z",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb:greenfield-20261001t115537z",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-gateway:greenfield-20261001t115537z",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator:greenfield-20261001t115537z",
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy:greenfield-20261001t115537z"
+  ],
+  "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/502e29c2-34c5-47e1-9481-2c0bb0d0af1d?project=687844045024",
+  "name": "projects/687844045024/locations/asia-south1/builds/502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY",
+    "pool": {},
+    "requestedVerifyOption": "VERIFIED"
+  },
+  "projectId": "veyviz-staging",
+  "queueTtl": "3600s",
+  "results": {
+    "buildStepImages": [
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee"
+    ],
+    "buildStepOutputs": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "buildStepResults": {
+      "pull-clamav": {},
+      "pull-cloud-sdk": {},
+      "pull-cloud-sql-proxy": {},
+      "pull-coturn": {},
+      "pull-haproxy": {},
+      "pull-kubectl": {},
+      "pull-mediamtx": {},
+      "pull-mongodb": {},
+      "pull-redis-publisher-gateway": {},
+      "pull-tailscale-operator": {},
+      "pull-tailscale-proxy": {},
+      "tag-clamav": {},
+      "tag-cloud-sdk": {},
+      "tag-cloud-sql-proxy": {},
+      "tag-coturn": {},
+      "tag-haproxy": {},
+      "tag-kubectl": {},
+      "tag-mediamtx": {},
+      "tag-mongodb": {},
+      "tag-redis-publisher-gateway": {},
+      "tag-tailscale-operator": {},
+      "tag-tailscale-proxy": {},
+      "verify-release-provenance": {}
+    },
+    "images": [
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/mediamtx/versions/sha256:dabf100a445c397c0dc1199591a3f41e806d219939774b40ed7f27443895d342",
+        "digest": "sha256:dabf100a445c397c0dc1199591a3f41e806d219939774b40ed7f27443895d342",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mediamtx:greenfield-20261001t115537z",
+        "pushTiming": {
+          "endTime": "2026-10-01T12:46:11.596881327Z",
+          "startTime": "2026-10-01T12:46:10.663445275Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/coturn/versions/sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d",
+        "digest": "sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn:greenfield-20261001t115537z",
+        "pushTiming": {
+          "endTime": "2026-10-01T12:46:12.514959843Z",
+          "startTime": "2026-10-01T12:46:11.596977029Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/haproxy/versions/sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+        "digest": "sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy:greenfield-20261001t115537z",
+        "pushTiming": {
+          "endTime": "2026-10-01T12:46:13.528243798Z",
+          "startTime": "2026-10-01T12:46:12.515048241Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/cloud-sdk/versions/sha256:fcdcd857e3a785ffe1488152a573b2d5c710385f9851af1ff0a419ae1ff4c4da",
+        "digest": "sha256:fcdcd857e3a785ffe1488152a573b2d5c710385f9851af1ff0a419ae1ff4c4da",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sdk:greenfield-20261001t115537z",
+        "pushTiming": {
+          "endTime": "2026-10-01T12:46:21.128588606Z",
+          "startTime": "2026-10-01T12:46:13.528327576Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/kubectl/versions/sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89",
+        "digest": "sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl:greenfield-20261001t115537z",
+        "pushTiming": {
+          "endTime": "2026-10-01T12:46:22.682141111Z",
+          "startTime": "2026-10-01T12:46:21.128667549Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/clamav/versions/sha256:745104894cac4d72b6e60d20f1c3e49eb30ca18a4b2d01fd386d6e7f82bb6ac3",
+        "digest": "sha256:745104894cac4d72b6e60d20f1c3e49eb30ca18a4b2d01fd386d6e7f82bb6ac3",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav:greenfield-20261001t115537z",
+        "pushTiming": {
+          "endTime": "2026-10-01T12:46:23.639827267Z",
+          "startTime": "2026-10-01T12:46:22.682222378Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/cloud-sql-proxy/versions/sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+        "digest": "sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy:greenfield-20261001t115537z",
+        "pushTiming": {
+          "endTime": "2026-10-01T12:46:25.012127355Z",
+          "startTime": "2026-10-01T12:46:23.639921300Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/mongodb/versions/sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6",
+        "digest": "sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb:greenfield-20261001t115537z",
+        "pushTiming": {
+          "endTime": "2026-10-01T12:46:31.030344540Z",
+          "startTime": "2026-10-01T12:46:25.012202214Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/redis-publisher-gateway/versions/sha256:2f4092145274cb2189d42a19cc62dd67997ba4ddbdafc5c34b0029f98b0fd9fd",
+        "digest": "sha256:2f4092145274cb2189d42a19cc62dd67997ba4ddbdafc5c34b0029f98b0fd9fd",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-gateway:greenfield-20261001t115537z",
+        "pushTiming": {
+          "endTime": "2026-10-01T12:46:31.990621272Z",
+          "startTime": "2026-10-01T12:46:31.030431465Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/tailscale-operator/versions/sha256:a3a4e96d439e9e304cbe2cbed8288b9e379bcb414cb32a717d13fe2e45d28682",
+        "digest": "sha256:a3a4e96d439e9e304cbe2cbed8288b9e379bcb414cb32a717d13fe2e45d28682",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator:greenfield-20261001t115537z",
+        "pushTiming": {
+          "endTime": "2026-10-01T12:46:38.082159207Z",
+          "startTime": "2026-10-01T12:46:31.990703964Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/veyviz-staging/locations/asia-south1/repositories/veyviz/packages/tailscale-proxy/versions/sha256:6dcea462f3fdd5f15560544287fb9695195c8c867a12ea94afb7fb67889ffae3",
+        "digest": "sha256:6dcea462f3fdd5f15560544287fb9695195c8c867a12ea94afb7fb67889ffae3",
+        "name": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy:greenfield-20261001t115537z",
+        "pushTiming": {
+          "endTime": "2026-10-01T12:46:45.005016289Z",
+          "startTime": "2026-10-01T12:46:38.082287903Z"
+        }
+      }
+    ]
+  },
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "sourceProvenance": {},
+  "startTime": "2026-10-01T12:44:19.297236679Z",
+  "status": "SUCCESS",
+  "steps": [
+    {
+      "args": [
+        "-ceu",
+        "test \"b275164d7d41117ce8c6681eca31cb682ec16dee\" != \"REQUIRED_SOURCE_REVISION\"\ntest \"sha256:0db2676670d93ea27f5cee3e14a0db4eb61421ddedaa461793b62b308ba1c632\" != \"REQUIRED_RELEASE_CONFIG_DIGEST\"\ncase \"projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com\" in\n  projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;\n  *) echo \"release service account must belong to veyviz-staging\" >&2; exit 2 ;;\nesac\n"
+      ],
+      "entrypoint": "bash",
+      "id": "verify-release-provenance",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:44:48.446577075Z",
+        "startTime": "2026-10-01T12:44:20.143082450Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:44:49.197511227Z",
+        "startTime": "2026-10-01T12:44:20.143082450Z"
+      }
+    },
+    {
+      "args": [
+        "pull",
+        "--platform=linux/amd64",
+        "docker.io/bluenviron/mediamtx@sha256:54657b8fa8f4db2494ec09fa436a52c3f33e72faa66486a98466f37b208be2de"
+      ],
+      "id": "pull-mediamtx",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:44:49.199244251Z",
+        "startTime": "2026-10-01T12:44:49.197758371Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:44:54.118887883Z",
+        "startTime": "2026-10-01T12:44:49.197758371Z"
+      }
+    },
+    {
+      "args": [
+        "tag",
+        "docker.io/bluenviron/mediamtx@sha256:54657b8fa8f4db2494ec09fa436a52c3f33e72faa66486a98466f37b208be2de",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mediamtx:greenfield-20261001t115537z"
+      ],
+      "id": "tag-mediamtx",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:44:54.120416789Z",
+        "startTime": "2026-10-01T12:44:54.119062662Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:44:54.847499717Z",
+        "startTime": "2026-10-01T12:44:54.119062662Z"
+      }
+    },
+    {
+      "args": [
+        "pull",
+        "--platform=linux/amd64",
+        "docker.io/coturn/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d"
+      ],
+      "id": "pull-coturn",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:44:54.850189501Z",
+        "startTime": "2026-10-01T12:44:54.847781925Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:44:59.554417821Z",
+        "startTime": "2026-10-01T12:44:54.847781925Z"
+      }
+    },
+    {
+      "args": [
+        "tag",
+        "docker.io/coturn/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn:greenfield-20261001t115537z"
+      ],
+      "id": "tag-coturn",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:44:59.556725112Z",
+        "startTime": "2026-10-01T12:44:59.554687891Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:45:00.293976600Z",
+        "startTime": "2026-10-01T12:44:59.554687891Z"
+      }
+    },
+    {
+      "args": [
+        "pull",
+        "--platform=linux/amd64",
+        "docker.io/library/haproxy@sha256:560d1d5cc8edfff2536ac4c8d4ae6807371c07213b3cc7372bcba3cf61b506a4"
+      ],
+      "id": "pull-haproxy",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:45:00.295508637Z",
+        "startTime": "2026-10-01T12:45:00.294150780Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:45:04.980069933Z",
+        "startTime": "2026-10-01T12:45:00.294150780Z"
+      }
+    },
+    {
+      "args": [
+        "tag",
+        "docker.io/library/haproxy@sha256:560d1d5cc8edfff2536ac4c8d4ae6807371c07213b3cc7372bcba3cf61b506a4",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy:greenfield-20261001t115537z"
+      ],
+      "id": "tag-haproxy",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:45:04.981731651Z",
+        "startTime": "2026-10-01T12:45:04.980314514Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:45:05.683465772Z",
+        "startTime": "2026-10-01T12:45:04.980314514Z"
+      }
+    },
+    {
+      "args": [
+        "pull",
+        "--platform=linux/amd64",
+        "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:ba47c55f528e44cda6c6d8c3a6e37e7e81d0724fd6c628009951c3313c515138"
+      ],
+      "id": "pull-cloud-sdk",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:45:05.685207135Z",
+        "startTime": "2026-10-01T12:45:05.683712297Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:45:08.461351359Z",
+        "startTime": "2026-10-01T12:45:05.683712297Z"
+      }
+    },
+    {
+      "args": [
+        "tag",
+        "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:ba47c55f528e44cda6c6d8c3a6e37e7e81d0724fd6c628009951c3313c515138",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sdk:greenfield-20261001t115537z"
+      ],
+      "id": "tag-cloud-sdk",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:45:08.463334959Z",
+        "startTime": "2026-10-01T12:45:08.461609667Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:45:09.178889238Z",
+        "startTime": "2026-10-01T12:45:08.461609667Z"
+      }
+    },
+    {
+      "args": [
+        "pull",
+        "--platform=linux/amd64",
+        "registry.k8s.io/kubectl@sha256:3aa73a9c4cf5a830a02ee108238011b7f8d9084b9b88432b7851e489420bacc6"
+      ],
+      "id": "pull-kubectl",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:45:09.180880867Z",
+        "startTime": "2026-10-01T12:45:09.179164146Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:45:12.961123955Z",
+        "startTime": "2026-10-01T12:45:09.179164146Z"
+      }
+    },
+    {
+      "args": [
+        "tag",
+        "registry.k8s.io/kubectl@sha256:3aa73a9c4cf5a830a02ee108238011b7f8d9084b9b88432b7851e489420bacc6",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl:greenfield-20261001t115537z"
+      ],
+      "id": "tag-kubectl",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:45:12.964050187Z",
+        "startTime": "2026-10-01T12:45:12.961409045Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:45:13.746109821Z",
+        "startTime": "2026-10-01T12:45:12.961409045Z"
+      }
+    },
+    {
+      "args": [
+        "pull",
+        "--platform=linux/amd64",
+        "docker.io/clamav/clamav@sha256:1fdfd24c6f0a0fb60788481487459a6d4eda8a9b448641594e04db8410d34422"
+      ],
+      "id": "pull-clamav",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:45:13.748031452Z",
+        "startTime": "2026-10-01T12:45:13.746495714Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:45:23.113580762Z",
+        "startTime": "2026-10-01T12:45:13.746495714Z"
+      }
+    },
+    {
+      "args": [
+        "tag",
+        "docker.io/clamav/clamav@sha256:1fdfd24c6f0a0fb60788481487459a6d4eda8a9b448641594e04db8410d34422",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav:greenfield-20261001t115537z"
+      ],
+      "id": "tag-clamav",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:45:23.115377932Z",
+        "startTime": "2026-10-01T12:45:23.113828903Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:45:23.870250107Z",
+        "startTime": "2026-10-01T12:45:23.113828903Z"
+      }
+    },
+    {
+      "args": [
+        "pull",
+        "--platform=linux/amd64",
+        "gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:48db501efb291f48f26f1d2cdb341e847a6264da9c29fa4187eb2e50e4ef43bd"
+      ],
+      "id": "pull-cloud-sql-proxy",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:45:23.871955125Z",
+        "startTime": "2026-10-01T12:45:23.870517712Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:45:31.841039170Z",
+        "startTime": "2026-10-01T12:45:23.870517712Z"
+      }
+    },
+    {
+      "args": [
+        "tag",
+        "gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:48db501efb291f48f26f1d2cdb341e847a6264da9c29fa4187eb2e50e4ef43bd",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy:greenfield-20261001t115537z"
+      ],
+      "id": "tag-cloud-sql-proxy",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:45:31.843789047Z",
+        "startTime": "2026-10-01T12:45:31.841653656Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:45:32.538566934Z",
+        "startTime": "2026-10-01T12:45:31.841653656Z"
+      }
+    },
+    {
+      "args": [
+        "pull",
+        "--platform=linux/amd64",
+        "docker.io/library/mongo@sha256:62a4bb399b36c7eb8477d855ca59d0424957dbffb446644fbec16862fce04243"
+      ],
+      "id": "pull-mongodb",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:45:32.540711450Z",
+        "startTime": "2026-10-01T12:45:32.538895262Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:45:51.522473441Z",
+        "startTime": "2026-10-01T12:45:32.538895262Z"
+      }
+    },
+    {
+      "args": [
+        "tag",
+        "docker.io/library/mongo@sha256:62a4bb399b36c7eb8477d855ca59d0424957dbffb446644fbec16862fce04243",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb:greenfield-20261001t115537z"
+      ],
+      "id": "tag-mongodb",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:45:51.524533377Z",
+        "startTime": "2026-10-01T12:45:51.522796635Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:45:52.240407472Z",
+        "startTime": "2026-10-01T12:45:51.522796635Z"
+      }
+    },
+    {
+      "args": [
+        "pull",
+        "--platform=linux/amd64",
+        "docker.io/library/redis@sha256:bd999b5cfee25fb24b8320a31fddbd69f462df44c8138c66e369582937beebc0"
+      ],
+      "id": "pull-redis-publisher-gateway",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:45:52.253301515Z",
+        "startTime": "2026-10-01T12:45:52.242928232Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:45:57.697711562Z",
+        "startTime": "2026-10-01T12:45:52.242928232Z"
+      }
+    },
+    {
+      "args": [
+        "tag",
+        "docker.io/library/redis@sha256:bd999b5cfee25fb24b8320a31fddbd69f462df44c8138c66e369582937beebc0",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-gateway:greenfield-20261001t115537z"
+      ],
+      "id": "tag-redis-publisher-gateway",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:45:57.699319012Z",
+        "startTime": "2026-10-01T12:45:57.697987779Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:45:58.430106970Z",
+        "startTime": "2026-10-01T12:45:57.697987779Z"
+      }
+    },
+    {
+      "args": [
+        "pull",
+        "--platform=linux/amd64",
+        "docker.io/tailscale/k8s-operator:v1.102.4@sha256:3c8958c42fb3c46068e8553e11b944f2133b4671d4f36c86adc11f206746bf34"
+      ],
+      "id": "pull-tailscale-operator",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:45:58.432087982Z",
+        "startTime": "2026-10-01T12:45:58.430391466Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:46:03.584685312Z",
+        "startTime": "2026-10-01T12:45:58.430391466Z"
+      }
+    },
+    {
+      "args": [
+        "tag",
+        "docker.io/tailscale/k8s-operator:v1.102.4@sha256:3c8958c42fb3c46068e8553e11b944f2133b4671d4f36c86adc11f206746bf34",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator:greenfield-20261001t115537z"
+      ],
+      "id": "tag-tailscale-operator",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:46:03.587357803Z",
+        "startTime": "2026-10-01T12:46:03.585070044Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:46:04.286535506Z",
+        "startTime": "2026-10-01T12:46:03.585070044Z"
+      }
+    },
+    {
+      "args": [
+        "pull",
+        "--platform=linux/amd64",
+        "docker.io/tailscale/tailscale:v1.102.4@sha256:2667499ed87ae29218f292556ba062918402dd5e92e93637af14867e4df12dd3"
+      ],
+      "id": "pull-tailscale-proxy",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:46:04.289756203Z",
+        "startTime": "2026-10-01T12:46:04.286875310Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:46:09.613010128Z",
+        "startTime": "2026-10-01T12:46:04.286875310Z"
+      }
+    },
+    {
+      "args": [
+        "tag",
+        "docker.io/tailscale/tailscale:v1.102.4@sha256:2667499ed87ae29218f292556ba062918402dd5e92e93637af14867e4df12dd3",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy:greenfield-20261001t115537z"
+      ],
+      "id": "tag-tailscale-proxy",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "pullTiming": {
+        "endTime": "2026-10-01T12:46:09.614638388Z",
+        "startTime": "2026-10-01T12:46:09.613287287Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-10-01T12:46:10.347220574Z",
+        "startTime": "2026-10-01T12:46:09.613287287Z"
+      }
+    }
+  ],
+  "substitutions": {
+    "_MIRROR_TAG": "greenfield-20261001t115537z",
+    "_REGISTRY": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz",
+    "_RELEASE_CONFIG_DIGEST": "sha256:0db2676670d93ea27f5cee3e14a0db4eb61421ddedaa461793b62b308ba1c632",
+    "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+    "_SOURCE_REVISION": "b275164d7d41117ce8c6681eca31cb682ec16dee"
+  },
+  "timeout": "3600s",
+  "timing": {
+    "BUILD": {
+      "endTime": "2026-10-01T12:46:10.663208115Z",
+      "startTime": "2026-10-01T12:44:19.384876427Z"
+    },
+    "PUSH": {
+      "endTime": "2026-10-01T12:46:45.005106867Z",
+      "startTime": "2026-10-01T12:46:10.663444202Z"
+    }
+  }
+}

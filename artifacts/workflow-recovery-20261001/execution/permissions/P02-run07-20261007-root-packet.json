@@ -1,0 +1,113 @@
+{
+  "kind": "P02-run07-ROOT-review-ready-one-instrumented-connected-attempt",
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-ready.json",
+    "sha256": "380887e2c640ace92ea3aa58e749b47a636d45cfb99b45798bb2301aba4daf0b"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-command.ps1",
+    "sha256": "f8935ee1304810a5f499dc41c21a277713b7bea62504d551efc646a0fe4354a0"
+  },
+  "sourceControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-source-control.actual.json",
+    "sha256": "b4fd125fccdae05998e08e8c298201f17c6812783d026f4fb6cef2f681226f4c"
+  },
+  "entryControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-entry-control.actual.json",
+    "sha256": "5604f422448ebb8e7ef650a556cac579af265b4be7892e5276d5ec7759fd77a6"
+  },
+  "sourceControlHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-source-control.cjs",
+    "sha256": "a81e145c03be65aefb2715c67ce2b82c58a73cba9b790db3327907b82ef5d3ce"
+  },
+  "entryControlHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-entry-control.cjs",
+    "sha256": "c8aa155e2dd81929e46c2c6da74af8cfdd540c48d699cff6c4d5f7eb9f3b08c1"
+  },
+  "buildHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-build.cjs",
+    "sha256": "e2a4122f695ca5b120cf9c19b7afec35f9bcf17ba35321f217ba053cb75c83fb"
+  },
+  "sealHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-seal.cjs",
+    "sha256": "6c9b1ca7d76e358eaf57658b2fc044d21eef418d1aa797886152158fc9c39223"
+  },
+  "selectedCaller": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-caller.cjs",
+    "sha256": "6f2dfad264e649bc055cbb052f3633f2bf6df8728326172f74fabed4a0cf3dd4"
+  },
+  "selectedIam": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-iam.cjs",
+    "sha256": "e6839135f29fc385301f0f7e544a07874b3b238120bb6e9d450b5ab079fbefd6"
+  },
+  "selectedPreload": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-preload.cjs",
+    "sha256": "5d6b70cc7fba555ee1e2a8b82b73275deff780f467413f03fc366ae2c917c125"
+  },
+  "selectedParent": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-parent.cjs",
+    "sha256": "a03f20e93869af079f37c1baa041208667064bb309f3a538a07fbc053c5ff54e"
+  },
+  "latestIndependentClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-independent-rootclosure-20261007.actual.json",
+    "sha256": "06070ee4bb0d072cee5aea6d3b0a523e160d35ac996b3966d857c42440687c90"
+  },
+  "priorReady": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-20261007-ready.json",
+    "sha256": "5d93c7ade5391f79739aa069f6335ba65eea0936f4ad01fd522ad48592e5cc16"
+  },
+  "rootAdvisory": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-jev-allocation-20261007.json",
+    "sha256": "cc6104c4cbb23c652606e3787617d530ffc3dd6a1a3e3119e87ea836872b70a8"
+  },
+  "currentPins": 771,
+  "all758PriorPinsExact": true,
+  "onlyExecutableCauseDeltas": {
+    "coldCaller": "One existing comparator diagnostic install before cold effects; unchanged credential and request code.",
+    "nativeIamHelper": "Original prepare/export bytes exact; same row query/guards/native verifyChain; retain bounded attempt/proof/error category+message hash before original throw and DB inverse.",
+    "preload": "Select these two artifact exports through the existing alias seam before owner construction.",
+    "parent": "Selected preload and fresh run07 descriptor only.",
+    "command": "Fresh prefix and exact qualified run06 closure prerequisite only."
+  },
+  "preservedGates": {
+    "same9CurrentPublicPositives": true,
+    "same3CurrentForensicsPositives": true,
+    "mainReads": 50,
+    "coldReads": 30,
+    "mainDeniedWrites": 24,
+    "coldDeniedWrites": 24,
+    "strictSpecificIamCredential": true,
+    "genericFallback": false,
+    "wholeTypedInversesUnchanged": true,
+    "notificationObserverUnchanged": true,
+    "nativeProductBytesTransformed": 0,
+    "fixtureAccountsSitesGrantsUnchanged": true,
+    "newIdentities": 0,
+    "externalMessages": 0,
+    "mainAndIndependentColdAndIndependentCleanupRequired": true
+  },
+  "diagnosticLimits": {
+    "knownChangedOwnerKey": null,
+    "finalRun06NativeAuditProofUnavailable": true,
+    "run06OwnedAuditDatabaseDropped": true,
+    "noExpectedRefresh": true,
+    "noDroppedDatabaseReconstruction": true,
+    "rawRowsTokensOrUrlsRetained": false,
+    "additionalSnapshotReads": 0,
+    "additionalAuditQueries": 0,
+    "diagnosticsDoNotAwardAcceptance": true
+  },
+  "resourceAdmission": {
+    "rootMustAdoptExclusiveLeaseAndFreshMemory": true,
+    "minimumRootHostMiB": 2300,
+    "minimumNativeHostMiB": 1800,
+    "existingVmFloorMiB": 1536,
+    "actualPtyRequired": true,
+    "noSourceControlOwnerEffects": true
+  },
+  "exactRootLaunchCommand": "powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File artifacts/workflow-recovery-20261001/execution/permissions/P02-run07-20261007-command.ps1 -ReadySHA256 380887e2c640ace92ea3aa58e749b47a636d45cfb99b45798bb2301aba4daf0b -RootAdmissionConfirmed",
+  "rootMustReviewBeforeLaunch": true,
+  "runtimeLaunched": false,
+  "authFlows": 0,
+  "familyAccepted": false
+}

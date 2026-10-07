@@ -1,0 +1,110 @@
+{
+  "kind": "remaining-row-evidence-reconciliation",
+  "capturedAt": "2026-10-07T09:22:43.212Z",
+  "readOnlyReview": true,
+  "executedRuntime": false,
+  "acceptedCountDelta": 0,
+  "totalRows": 133,
+  "acceptedRows": 111,
+  "openRows": [
+    "B01",
+    "B03",
+    "B04",
+    "B05",
+    "LP10",
+    "N09",
+    "V02",
+    "V05",
+    "V08",
+    "R18",
+    "P01",
+    "P02",
+    "P03",
+    "P05",
+    "P06",
+    "C01",
+    "C02",
+    "C03",
+    "C05",
+    "C06",
+    "C07",
+    "C08"
+  ],
+  "originals": {
+    "ledger": {
+      "path": "artifacts/workflow-recovery-20261001/execution/coverage-ledger.json",
+      "sha256": "92297fa0c63e6e2d953db62c68c3809e721eb61d917568574e3fe384af57fa3a"
+    },
+    "descriptor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-normalization-descriptor-DRAFT-20261007.json",
+      "sha256": "1302dfb27c86bc140a02b178fe27ec5bc6e270dad3b978b39634bb10545a5291"
+    },
+    "oracle": {
+      "artifact": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-oracle-20261006.json",
+      "sha256": "21f64abf5fd3f53198db05b320394fb509d4d5ffc1c5f429430549595dc0fca6"
+    }
+  },
+  "shortestExistingCandidate": {
+    "launcher": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-launcher.ps1",
+    "launchReady": false,
+    "rootReviewed": false,
+    "targetChain": "C05",
+    "mainThenSameIdIndependentColdThenIndependentCleanupRequired": true,
+    "optionalC08SeparateRootReviewedDescriptor": true,
+    "doesNotAwardSixFamilies": true,
+    "existingAdmittedCommandAvailable": false,
+    "sourcePinRead": {
+      "pinsCompared": 1565,
+      "missing": [],
+      "mismatches": [
+        {
+          "path": "services/reports/src/services/report-pdf.renderer.ts",
+          "expected": "b633b0994b6d5a333375f61e7d8046f9767d4d45425dcbe754f794828038e70c",
+          "actual": "5d1c7ebc52319f648900f8d5c0d417337e6b58cc60eed010cfc67ff78463fd12"
+        },
+        {
+          "path": "services/lpr/src/domains/lpr-authority.service.ts",
+          "expected": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a",
+          "actual": "c9891bf99b6fb914ebf480a789417990ddb73030da405af62bc13bb70b1dec47"
+        },
+        {
+          "path": "services/lpr/src/domains/lpr-write.controller.ts",
+          "expected": "045ffb5a1c5d58fa7337b16dcb07e057a5bcebfe86cc74247ed5b419ba6c612a",
+          "actual": "e3d3c97afd6cd113015c801e199e96d99563f8adc5e93319c3e0ab089e5e03fe"
+        }
+      ]
+    },
+    "preflightBlockers": [
+      "Three current source hashes differ from descriptor; LPR current source/compiled binding must be reviewed, never blindly rehashed.",
+      "previousP02RuntimeClosure is null. Existing ROOT admission accepts only P02-run02-ROOT-independent-closure and explicitly rejects any P02run03 state; it cannot accept current run06 cleanup unchanged.",
+      "Admission assumes no Audit database at failure boundary, whereas run06 retained main-before-cold native rows and failed final cold audit chain. Keep original failure/resourcesClosed=false unaccepted while binding independent physical/data cleanup.",
+      "No reviewed current admitted descriptor/command; C08 defaults disabled and requires separate explicit admission."
+    ],
+    "freshHeadroom": {
+      "hostMiB": 2248,
+      "vmMiB": 1536,
+      "heapMiB": 512,
+      "coldHeapMiB": 128,
+      "maximumSeconds": 600,
+      "exclusiveLeaseAndActualPTY": true
+    }
+  },
+  "latestQualifiedPhysicalDataClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-independent-rootclosure-20261007.actual.json",
+    "sha256": "06070ee4bb0d072cee5aea6d3b0a523e160d35ac996b3966d857c42440687c90",
+    "kind": "P02-run06-ROOT-independent-closure",
+    "physicalResourcesClosedQualified": true,
+    "ownerDataClosureQualified": true,
+    "readbackCompleted": true,
+    "recordedResourcesClosed": false,
+    "familyAccepted": false
+  },
+  "acceptanceBoundary": {
+    "C01C02": "Full connected revision/event/owner UI/report reconciliation remains open; shared prefix observations alone do not close.",
+    "C03": "Existing separate C03 oracle requires six decisions, durable policy/history/effects, frozen report and same-ID cold proof; C05 image10 invocation does not award C03.",
+    "C05C07": "Existing image10 main/cold path is candidate only after exact root admission and passing whole-chain oracle.",
+    "C08": "Explicit optional attachment and declared SLO/stop/cleanup required; default image10 launch does not award.",
+    "nativePhone": "ADB empty; no unchanged retry or browser-as-native substitute.",
+    "desktopNativeGUI": "GUI pipe OS2 blocked; DOM/axe does not establish native speech."
+  }
+}

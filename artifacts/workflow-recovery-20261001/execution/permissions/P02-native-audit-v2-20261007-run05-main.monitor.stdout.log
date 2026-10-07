@@ -1,0 +1,3 @@
+{"phase":"waiting_for_explicit_PTY_request","monitorPid":21656,"mode":"business"}
+{"dockerNativeExit":0,"creationDate":"2026-10-07T08:49:25.5099010Z","parentPid":17636,"pid":28088,"hostFreeMiB":2908,"actualVmFreeMiB":3000,"phase":"exact_PTY_node_ACK"}
+{"passed":false,"receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-audit-v2-20261007-run05-main.monitor.json","nativeExit":1,"abortReason":null,"phase":"final_business_monitor_receipt","closed":true}

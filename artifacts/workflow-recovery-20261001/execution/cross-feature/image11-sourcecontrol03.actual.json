@@ -1,0 +1,26 @@
+{
+  "kind": "image11-current-source-native-bootstrap-preflight",
+  "passed": true,
+  "sourceOnly": true,
+  "cleanup": {
+    "qualifiedPhysicalAndTypedData": true,
+    "recordedResourcesClosed": true,
+    "historicalFullMainColdUnaccepted": true,
+    "auditCreatedVerifiedThenDropped": true
+  },
+  "declaredProductChanges": 3,
+  "otherOriginalPinsExact": 1562,
+  "descriptorPins": 1672,
+  "nativeBootstrapPins": 1550,
+  "nativeLPRSelected": true,
+  "nativeReportsRendererSelected": true,
+  "owners": 0,
+  "authFlows": 0,
+  "networkRequests": 0,
+  "databaseWrites": 0,
+  "familyAccepted": false,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-descriptor-DRAFT.json",
+    "sha256": "dfb8c26699b9306f0298844ecfe1a222adf929b4bd97276ca4f774c776a65458"
+  }
+}

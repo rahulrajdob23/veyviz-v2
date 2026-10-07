@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "kind": "genuine-postrollout-readonly-checks-preparation",
+  "rootReviewed": false,
+  "executionLaunched": false,
+  "candidateSource": "c7e7c7a235681b5e8f3da07a730035cf073a77ed",
+  "genuineSession": {
+    "path": "C:/secure/desktop-accessibility-20261007-session.dpapi.json",
+    "sha256": "7bbf600a3e34cbdff00b75b3e84a781ed1c62e200f5bbc0bf91f1ad884b0962c"
+  },
+  "existingReaderSource": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R18-independent-20261007-staging-keyboard.cjs",
+    "sha256": "e57d2b73ec6c02bb57437762971dd162c2414dd2c82977b07bacc5d52edf011a"
+  },
+  "existingDpapiReader": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-graph-inverse-custody20-20261006.cjs",
+    "sha256": "844513563811453b0ba17e12b31be0e6979eac56cdfa5165ca78b344b53616d1"
+  },
+  "existingRouteProgram": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\readonly-staging-route-sweep.cjs",
+    "sha256": "563f04f2de02078770955a52cacb354856e4a2f57c2886e8ac3f9220b42b4ac6"
+  },
+  "newRouteReaderOnlyDerivative": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-postrollout-genuine-readonly-routes01.cjs",
+    "sha256": "db482e472c1b28a878ea234509fa6a5c32d2cedc7ce472694835d2122e09e53d"
+  },
+  "canonicalRuntimeSmoke": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\quality\\runtime-slo-security-check.mjs",
+    "sha256": "6132943bea3dd2f2a261fedc3afff385bc816cda18f8837c923ae291075f9ec7"
+  },
+  "environment": {
+    "E2E_WEB_NO_SERVER": "1",
+    "E2E_WEB_BASE_URL": "https://staging.veyviz.com",
+    "E2E_IGNORE_HTTPS_ERRORS": "1",
+    "E2E_DEFAULT_TENANT": "gated-community",
+    "RUNTIME_BASE_URL": "https://staging.veyviz.com",
+    "RUNTIME_GATEWAY_HEALTH_URL": "https://staging.veyviz.com/api/healthz",
+    "RUNTIME_LOGIN_URL": "https://staging.veyviz.com/login",
+    "ROOT_POSTROLLOUT_READONLY": "ROOT sets approved only after actual final runtime custody/convergence"
+  },
+  "executionCommandsAfterRootLaunch": [
+    "node tools/quality/runtime-slo-security-check.mjs",
+    "node E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-postrollout-genuine-readonly-routes01.cjs"
+  ],
+  "credentialValuesIncluded": false,
+  "newSigninFlows": 0,
+  "businessWrites": 0,
+  "sends": 0,
+  "fixtures": 0,
+  "rolesOrSessionsSeeded": 0,
+  "familyMappings": [
+    {
+      "key": "B01",
+      "prepared": "11 genuine protected read routes using full retained storage state after final deployed digest/source custody",
+      "remaining": "Cold/reload affected routes and actual UI/backend release mapping remain to be recorded; simple sweep does not close family"
+    },
+    {
+      "key": "B03",
+      "prepared": "Existing genuine session direct protected navigation/legal admission; actual expiry denial is preserved if session naturally expired",
+      "remaining": "Genuine logout/login destination and natural expiry during read/write recovery need ROOT-authorized actual session flows; no synthetic session replacement"
+    },
+    {
+      "key": "B04",
+      "prepared": "Canonical GET-only runtime smoke plus pinned deployed release/actual restart and browser response comparison",
+      "remaining": "Actual rollout convergence/restart identities/cold comparison and canonical auth-entry/protected matrix must be observed"
+    },
+    {
+      "key": "P01",
+      "prepared": "One existing human principal genuine GET route/IAM response observation under exact gated-community",
+      "remaining": "Full real-role/read-write/direct-URL matrix requires its native principals/scopes; one human session cannot prove all roles"
+    },
+    {
+      "key": "P03",
+      "prepared": "Preserve genuine expired/denied recovery observations without resetting sessions or granting roles",
+      "remaining": "Actual expiry/revocation during edit/save/publish/download/socket with draft preservation and no duplicate action still required"
+    }
+  ],
+  "canonicalTestBoundaries": {
+    "authEntrySourceRegressionUsesRouteFixtures": true,
+    "prodMatrixCanSigninAndPostLegalAcceptance": true,
+    "neitherAutomaticallyCountedAsGenuineFamilyClosure": true,
+    "thoseFlowsRemainRootLaunchControlled": true
+  },
+  "familyAcceptanceClaim": false,
+  "executionHeldUntilActualRuntimeRootAdoptionAndConvergence": true
+}

@@ -1,0 +1,347 @@
+{
+  "kind": "native-beforestate-139-98-readonly-registry-workload-qualification-capture",
+  "executorCommit": "c7e7c7a235681b5e8f3da07a730035cf073a77ed",
+  "inventory": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-rollback-beforestate-inventory01.json",
+    "sha256": "b1831ddeb68c64d15c040b67bb4e64a509417e365186ab2cd48175e34277af34"
+  },
+  "startedUtc": "2026-10-07T09:43:58.4355599Z",
+  "registry": [
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-1.json",
+        "sha256": "18817f3cc2607a79ffa480b60e2dad1b3bd2120cd2f72fdb803cc8b3b45de7fe"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:9c0b4929b07a367675656e3f8e07a73186c4182e5b0888137f5bb09e9274a55c",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-2.json",
+        "sha256": "ce7cd666508baf0a7af81fca765b6d504ec7ee14452edfee21a7e186fcad405c"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-3.json",
+        "sha256": "7b8f9d0708bf93050c56e55e7f20eaa4db8773dedf5c6561998943ea02c435a8"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav@sha256:745104894cac4d72b6e60d20f1c3e49eb30ca18a4b2d01fd386d6e7f82bb6ac3",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-4.json",
+        "sha256": "95a4600a7715a492dd90966a0632831867f7b7453f0e7d8f208982a0d22f5343"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sdk@sha256:fcdcd857e3a785ffe1488152a573b2d5c710385f9851af1ff0a419ae1ff4c4da",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-5.json",
+        "sha256": "8ea79a129e0bc828ea31cd5c0f658d131f1dfb8092cd2b5ee09f68f0e1ebc24c"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy@sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-6.json",
+        "sha256": "d33a5b3c3f54fcb571f57679ead3ba7ed624e6da7c5e53e2c784ab14543af72e"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-7.json",
+        "sha256": "6c67f8ca121669d56016b8d8e634f4a5db9a99c0a25088c906ed92cbb10d5226"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:974575df1399620ff258e9628ef3fbef1ed0b8fc39dcf2d64f5d43c86f7b3091",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-8.json",
+        "sha256": "6a896e610f770123f60cbe06e78b52db072cd2312640d59e7a97c29c817e06e1"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service@sha256:64c1e48137ff99089fbeda23738a0f4c0ee6df2d77fcb204e47cd29c54476292",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-9.json",
+        "sha256": "74ff5a42cb113f27e058206be1957b38d4cbffe773c5df78fa97274f434700cf"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-10.json",
+        "sha256": "343fa1639d552c8bd534a58b9520888d0a25476052edadbb2372772aa1645258"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:ffc731e37635903363c4d02c92d519b5ea998685fea517475242c7fbc21f16ad",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-11.json",
+        "sha256": "adafc56cfa1b3a7ff96106ab00f757345db3c938ed97d786152c1730525dc6f1"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher@sha256:11c5a4e130bd187a8fa282dcbbfc926834651db37ace5fdf272c59dcafbf249b",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-12.json",
+        "sha256": "ba860bc3af3d3d346ae252d01a2d2c4df063dd7c3eaf7f4b8884614b0bb4521a"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-13.json",
+        "sha256": "4712d2293c75d9ebc9b48fd5f409975d13c281b76ca035de9cca4e38edd21513"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl@sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-14.json",
+        "sha256": "4a7eb18d476d6b0ed226309d4980216871ab9118e5fae930a8431d823d498341"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:2ff3fb734954df16812d33ef61310739d42e70ab863b48802c6c574533c1e2e7",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-15.json",
+        "sha256": "3d2d7b04dbe878cdb03122a8ac49cbb6c93d84cb5f2545e02609d4173a4a5546"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder@sha256:1fd8bcbf87531794318aa05777c4b2a8a08a9b30691b23ffaf30bf02c628939e",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-16.json",
+        "sha256": "f6ce0ff95cbd72c61f32a2d9c80d81c989141e9ca2c6e1f4832aa842a638afe9"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:e36f13b818d4808fac46ddfc4a68983c0524ed3c286f70a9b8442de7e06434db",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-17.json",
+        "sha256": "884305d56199f8203bd2ca9b54f92e40b17a2b60303b00895c4efcaf80c48288"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mediamtx@sha256:dabf100a445c397c0dc1199591a3f41e806d219939774b40ed7f27443895d342",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-18.json",
+        "sha256": "889b8688f06fb8f0eab01ae6959ebb76b7f0b96a79a8a3cc231e123dc293fbcc"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@sha256:f9166dfec36d3deba6f6b341382bb59dfae0498e8c3cccc8d49728a5b3f665bd",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-19.json",
+        "sha256": "b72d25db0b90296387c80a33760d6fd538f7435962d0864efa01d3a0dbf3ea2d"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb@sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-20.json",
+        "sha256": "16ec768ff03e304b72dffc7824ca23e11be271121812dfe50ee9702b4f996a2a"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge@sha256:89a4cba385eeb25eb907597df378399227599851f527bbeb582da88a89ca7fb3",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-21.json",
+        "sha256": "f344cbefa1d85cef8baf7c8e36d39240739bfdb7b3b6fbdaa3b6fdbb6b83cea4"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service@sha256:675445747ac2f785a718717e499c0760153b24954b137d9eaf524d4f7cb342ff",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-22.json",
+        "sha256": "18bc4ae90fff61dcfad7e1e1d007f8100ca42f25eaa40854493c634946ee5b14"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:5ea721a6aa6fa6d655bc6ca3c6655ef3b10c370a681d2337c512ae571d8df59e",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-23.json",
+        "sha256": "21ef7f1170ef2d7bc3ee4c8b36db703721d5659006e9576e61e9114500d8a787"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:4f9d3fe477026729ecfe7b8e352d3bb120025fd521fb781d7fb65dbf2de5146c",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-24.json",
+        "sha256": "482183ff1b7d65e5ed9ed23679dde8e6b151fb3bbe2cb599df791a18e99322a1"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:ce151c0ea5816cb3a43db028ded1b2ccc442cb4d6fc9fd3c848975532fb12066",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-25.json",
+        "sha256": "cff4732ad26875d9bf2447020dcc418d23af611e4356db127fba82830fe006a4"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-gateway@sha256:2f4092145274cb2189d42a19cc62dd67997ba4ddbdafc5c34b0029f98b0fd9fd",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-26.json",
+        "sha256": "44b4745c4aa9cf3e53799dde1a1203c7057d977e7fdfe15b5450ce3fbadfbb98"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service@sha256:9fb6c51ce80d5f46ebe1cf14118eb8322848847c539fcf0b07708e488268577b",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-27.json",
+        "sha256": "c78ff149789b0b3b67d8cfeb2a3e91c8326182979c30fa3889d7b9a30767c47e"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:558619199abd73736c1f680e17d059f55b8c791ebe985bc2768caf42920c88b7",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-28.json",
+        "sha256": "1e94dc73301b2e26bc3de2df0514381a6ee1134d1a5337767044869977e6eb80"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:864646c0025361f1207618e19e9550966b5582fa5e4bba7f1f9ee13f5cab7f95",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-29.json",
+        "sha256": "52722c35c8cc1a7c0707a42855d843f8f83e03116c9578008f6129fc1a11909b"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling@sha256:e27ef243a857b5f35fb5d0c6de5f49497a533fbcb59dd0483c2f7a3c3676a5ff",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-30.json",
+        "sha256": "5fefe858f9ff7d82b213a1b518f3c8d0c6a3f720c28f4581ac1bfbf2a8606bad"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator@sha256:a3a4e96d439e9e304cbe2cbed8288b9e379bcb414cb32a717d13fe2e45d28682",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-31.json",
+        "sha256": "70ad7911e5167cd4fde804a741f08b0bcc577d8cf240f72ff6af2c77e510726a"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:cf60101a1f4cd84edc5c9a8d1356396e7d4d228ec5fb26e8d34276551db2028f",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-32.json",
+        "sha256": "9fb513905b1ae4d33ee11751f909424a7937ec0f5f06ff9fea882e5ed707c51e"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service@sha256:fb165f2f150b77689e57d1d2e8ab77c498db0e0b940bab5e1af791d4038f8f3a",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-33.json",
+        "sha256": "1894205c681a502e910c86b938eebe721ac2f786aa1aa362d2619e6946f3b072"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/vernemq@sha256:89b02cdecacd59cf276052de7770c380bcf56f8fb0d99ddb33009f0c8107ff54",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-34.json",
+        "sha256": "05ccadf1b22ea3845d4696b2a4e6f38eec1e2d762cae3acee9068a532e806fe4"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service@sha256:c95e4289e01fe2c4b3a1bb059aa0b5d7c8f015d36b19820bc02e2917cc044d1c",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-35.json",
+        "sha256": "3efe2201cfe00350cdcb46645c4e0282524d6a63483aeab189d8b0046d07ac2b"
+      },
+      "available": true
+    },
+    {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web@sha256:a3471d637f4a2b2d0c261b9228760321fbc627eb29d682f561a97d7cc53cf754",
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\registry-36.json",
+        "sha256": "bb3a3369d8a73806986c46c246926d506da40c08094c53937d0b9e6f632c2a96"
+      },
+      "available": true
+    }
+  ],
+  "workloads": [
+    {
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\veyviz-staging.workloads.json",
+        "sha256": "0aca2f03b9cac26aed42024db326280559cd5af0c19421356a764de702762955"
+      },
+      "release": "veyviz-staging",
+      "namespace": "veyviz-staging"
+    },
+    {
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\tailscale-operator.workloads.json",
+        "sha256": "7d0603c430d261c782e5076c8b778c371fe17a6a491d43bfc5a8b47935e5f6e3"
+      },
+      "release": "tailscale-operator",
+      "namespace": "tailscale"
+    }
+  ],
+  "history": [
+    {
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\veyviz-staging.history.json",
+        "sha256": "ed24e9b581a63b083dac349674ca42f58f8ad245d009755cfb96efffaa8a51c2"
+      },
+      "revision": 139,
+      "release": "veyviz-staging",
+      "namespace": "veyviz-staging"
+    },
+    {
+      "capture": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-beforestate01\\tailscale-operator.history.json",
+        "sha256": "4fe59a319004e561e1e23114dba755c41ccf1e27c14783e998ff8ce1be32c199"
+      },
+      "revision": 98,
+      "release": "tailscale-operator",
+      "namespace": "tailscale"
+    }
+  ],
+  "completed": true,
+  "failure": null,
+  "remoteWrites": 0,
+  "newJobs": 0,
+  "newScans": 0,
+  "newImagePullAttempt": false,
+  "registryAvailabilityIsNotANewNativePull": true,
+  "sharedKubeConfigModified": false,
+  "credentialEnvironmentRestored": true,
+  "finishedUtc": "2026-10-07T09:48:49.9814078Z"
+}

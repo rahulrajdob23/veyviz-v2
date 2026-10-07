@@ -1,0 +1,34 @@
+{
+  "kind": "native-final-versus-prior-reviewed-candidate-field-comparison",
+  "remoteWrites": 0,
+  "rootReviewed": false,
+  "result": [
+    {
+      "scope": "hub",
+      "changed": [
+        {
+          "resource": "apps/v1/Deployment//lpr-service",
+          "fields": [
+            "spec.template.spec.containers.0.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//reports-service",
+          "fields": [
+            "spec.template.spec.containers.0.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//web",
+          "fields": [
+            "spec.template.spec.containers.0.image"
+          ]
+        }
+      ]
+    },
+    {
+      "scope": "tailscale",
+      "changed": []
+    }
+  ]
+}

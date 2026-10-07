@@ -1,0 +1,39 @@
+{
+  "kind": "native-gated-community-five-planned-clients-before-and-readonly-owner-comparison",
+  "startedUtc": "2026-10-07T10:19:31.077Z",
+  "completed": false,
+  "realm": "gated-community",
+  "plannedClientIds": [
+    "hub-api",
+    "hub-web",
+    "hub-mobile",
+    "hub-bridge",
+    "hub-mobile-native-direct"
+  ],
+  "clientWrites": 0,
+  "mapperWrites": 0,
+  "scopeWrites": 0,
+  "userOrGrantReads": 0,
+  "userOrGrantWrites": 0,
+  "credentialOrDTOPayloadsPrinted": false,
+  "plaintextFiles": 0,
+  "reads": [],
+  "clients": [],
+  "wholeOwnerInverseImplemented": false,
+  "baselineManifest": {
+    "path": "C:/secure/acceptance-runtime-1369dcfe-20261007-final04/veyviz-staging.manifest.yaml",
+    "sha256": "06335cad2151f51d911abecd09bdfcd7f3e1049fceafaa7806a379eb0a66393d"
+  },
+  "accessFailure": {
+    "stage": "native-private-secret-read:KEYCLOAK_ADMIN",
+    "classification": "private-secret-native-read-refused"
+  },
+  "failure": {
+    "stage": "native-private-secret-read:KEYCLOAK_ADMIN",
+    "name": "Error",
+    "code": null,
+    "messageSHA256": "ffd78f5574dd81222a00a9eb28bf4127ed5db517936da04c9c6db4b491634871"
+  },
+  "credentialEnvironmentRestored": true,
+  "finishedUtc": "2026-10-07T10:19:39.100Z"
+}

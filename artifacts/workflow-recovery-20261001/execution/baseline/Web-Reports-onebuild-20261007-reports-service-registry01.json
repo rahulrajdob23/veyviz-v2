@@ -1,0 +1,9 @@
+{
+  "image_summary": {
+    "digest": "sha256:15b7d69368c1f40aec89164d05f9a057744d18a3551ec67160001ccca35d51b4",
+    "fully_qualified_digest": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:15b7d69368c1f40aec89164d05f9a057744d18a3551ec67160001ccca35d51b4",
+    "registry": "asia-south1-docker.pkg.dev",
+    "repository": "veyviz",
+    "slsa_build_level": 3
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "P02-run08-unadmitted-source-control-navigation-order-correction",
+  "sourceOnly": true,
+  "beforeReadySHA256": "1eb4ca919320fd16754911b97f10854ee06667af1b35433ead2764db0018f98d",
+  "afterReadySHA256": "2a9752a7994191d0a73da98956c0b1912c374c4b6c38687e85a2faff06f14887",
+  "originCheckBeforeParking": true,
+  "originalSameOriginGuardPreserved": true,
+  "all771HistoricalPinsUnchanged": true,
+  "runtimeLaunched": false,
+  "authFlows": 0
+}

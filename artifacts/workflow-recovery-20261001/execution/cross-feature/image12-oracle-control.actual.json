@@ -1,0 +1,147 @@
+{
+  "kind": "C05-image12-cross-transport-oracle-control",
+  "passed": true,
+  "originalPredicateFailed": true,
+  "correctedPredicatePassed": true,
+  "semanticWidthMutationRejected": true,
+  "onlyComparisonBytesChanged": true,
+  "remainingDrawingAssertionsByteExact": true,
+  "original": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-drawing-20261006.cjs",
+    "sha256": "8ab1ac0fba2dda1fc4f7968dfc5836285470e84d9fa7c0db7b9c628a2b67974c"
+  },
+  "successor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-drawing.cjs",
+    "sha256": "25a1b1752d32477f64f5e1c6831b952fb7a3894447abff3be6c3de00554974c9"
+  },
+  "nativeMapper": {
+    "path": "services/topology/dist/services/topology-sync.utils.js",
+    "sha256": "fc07c3b8bf795908b747755fc1dce71150e810cbba828da93b61796502a68ea9"
+  },
+  "actualRetainedState": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-run01.state.json",
+    "sha256": "c2ede85d28168232e0e5e8f6cb52fe50029850124bafe0b0fcb45a9e03ae8ac9"
+  },
+  "operands": {
+    "actualFrameKeys": [
+      "sourceFrameId",
+      "streamVariant",
+      "width",
+      "height",
+      "rotationDegrees",
+      "mirrored",
+      "frameHash"
+    ],
+    "expectedFrameKeys": [
+      "sourceFrameId",
+      "streamVariant",
+      "width",
+      "height",
+      "rotationDegrees",
+      "mirrored",
+      "crop",
+      "letterbox",
+      "capturedAt",
+      "frameHash"
+    ],
+    "undefinedOmittedFields": [
+      "crop",
+      "letterbox",
+      "capturedAt"
+    ]
+  },
+  "diagnostic": {
+    "type": "object",
+    "name": "AssertionError",
+    "message": "[unrecognized-message-redacted]",
+    "safeSHA256": "002b0cf016372fd6a9c8601eb4f4872eb36867993caf0c248124c1b1ce807b6c",
+    "assertion": {
+      "code": "ERR_ASSERTION",
+      "operator": "deepStrictEqual",
+      "actual": {
+        "type": "object",
+        "sha256": "44219104f14404e536cee0a4b9eb36ec419c73c6ae65dcd138041415c8210076",
+        "inspectedBytes": 397,
+        "constructor": "Object",
+        "keys": [
+          "frame",
+          "entranceLines",
+          "perimeterPolygons",
+          "ignoreRegions",
+          "validationErrors"
+        ]
+      },
+      "expected": {
+        "type": "object",
+        "sha256": "89cb84cb8bb0c3c428aa7f2d1ac05333fc79057319adb1decf04ffbac16bccc7",
+        "inspectedBytes": 474,
+        "constructor": "Object",
+        "keys": [
+          "frame",
+          "entranceLines",
+          "perimeterPolygons",
+          "ignoreRegions",
+          "validationErrors"
+        ]
+      },
+      "stackFrames": [
+        "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-oracle-control.cjs:6:24"
+      ]
+    }
+  },
+  "comparisonInventory": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-drawing-20261006.cjs",
+      "sha256": "8ab1ac0fba2dda1fc4f7968dfc5836285470e84d9fa7c0db7b9c628a2b67974c",
+      "comparisons": [
+        {
+          "line": 33,
+          "expressionSHA256": "263099ce59318bd4368c2f5439277103bfc3d57ed709f3b124dbd1bad379719d"
+        },
+        {
+          "line": 34,
+          "expressionSHA256": "b61e06053144020004f044586e4a53c318a2d7c37a81338a5ec24b914459b1e0"
+        },
+        {
+          "line": 35,
+          "expressionSHA256": "0b551e191b49a427ce658c5e56471aa9a9c12f005a906ec2cf24e4068489a2cd"
+        }
+      ]
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-cold-20261006.cjs",
+      "sha256": "1e3f00f56f30b7359bf38aa3ea3c71adbdfdda41ebf44e15a011cbf51a5c9f10",
+      "comparisons": [
+        {
+          "line": 9,
+          "expressionSHA256": "12d90c93ef4b524a54289a2e00967c035ea816682de427b7db62b5c78e2d504c"
+        }
+      ]
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-cold2-20261006.cjs",
+      "sha256": "afc9c73f17909c857aee9fcfeece1e6c28a807389ad8864ca8794878165e6250",
+      "comparisons": [
+        {
+          "line": 9,
+          "expressionSHA256": "12d90c93ef4b524a54289a2e00967c035ea816682de427b7db62b5c78e2d504c"
+        }
+      ]
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-cold.cjs",
+      "sha256": "5d5626c42b094e8b8630e42987272426d9055aa7f63c823838bc68cb53b51a44",
+      "comparisons": []
+    }
+  ],
+  "trace": "Only the line33 JSON/native payload comparison in selected Drawing helper changes. Reload and publication compare native/native payloads and remain byte exact. Unselected C01 full-cold variants compare IPC/native published data and may need the same treatment if separately admitted; selected C05 cold has no such calibration comparison and remains semantically unchanged.",
+  "sourceOnly": true,
+  "owners": 0,
+  "authFlows": 0,
+  "databaseReads": 0,
+  "databaseWrites": 0,
+  "fixtureWrites": 0,
+  "networkRequests": 0,
+  "runtimeReplay": false,
+  "familyAccepted": false
+}

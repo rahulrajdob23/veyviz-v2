@@ -1,0 +1,38 @@
+{
+  "kind": "native-beforestate-genuine-human-login-protectedGET-continuity",
+  "startedUtc": "2026-10-07T09:57:06.052Z",
+  "completed": false,
+  "tenant": "gated-community",
+  "actorUID": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+  "callbackObserved": false,
+  "requests": [],
+  "blocked": [
+    {
+      "method": "POST",
+      "path": "/api/auth/discovery"
+    }
+  ],
+  "loginAttempts": 1,
+  "businessWrites": 0,
+  "identityGrantClientPasswordChanges": 0,
+  "plaintextFiles": 0,
+  "nativeLoginAndRefreshFlowOnly": true,
+  "independentJWTSignatureClaimed": false,
+  "priorCookieOnlyFailure": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-beforestate-genuine-session01.json",
+    "sha256": "ec2194d3c7a4d214315b2f29fc16be37498ee1287e2aa03a4e56cc456c3062c2",
+    "expirationProven": false
+  },
+  "failure": {
+    "stage": "provider",
+    "name": "TimeoutError",
+    "code": null,
+    "messageSHA256": "af3531a55aca77af15cfe598524d2a87abac2124e3ccb28a1d133d8b887d790b"
+  },
+  "afterFailureLocation": {
+    "sameOrigin": true,
+    "path": "/en/login"
+  },
+  "ownedBrowserClosed": true,
+  "finishedUtc": "2026-10-07T09:57:42.139Z"
+}

@@ -1,0 +1,415 @@
+{
+  "kind": "P02-run06-final-cold-owner-drift-evidence-boundary",
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-audit-v2-20261007-run06-main.state.json",
+    "sha256": "4699fdf82fe9ec1ae64b2ad028faa8827b37d91bcff9e801676f78f505fe2124"
+  },
+  "cold": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-independent-cold-2026-10-07T09-10-22.227Z.json",
+    "sha256": "956c0f08fa0e6db28d8d01e3252d979fd40b4a14cf604d51b1ac4b560bf0aef7"
+  },
+  "independentClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-independent-rootclosure-20261007.actual.json",
+    "sha256": "06070ee4bb0d072cee5aea6d3b0a523e160d35ac996b3966d857c42440687c90"
+  },
+  "originalFailurePreserved": true,
+  "familyAccepted": false,
+  "runtimeReplay": false,
+  "dataWrites": 0,
+  "authFlows": 0,
+  "actualMainPassed": true,
+  "actualFreshPositives": {
+    "public": 9,
+    "forensics": 3
+  },
+  "actualCold": {
+    "auth": 3,
+    "codeFlows": 0,
+    "nativeNegativeScopes": 2,
+    "reads": 30,
+    "forbiddenWrites": 24,
+    "firstOwnerReadbackPassed": true,
+    "finalOwnerReadbackError": {
+      "name": "AssertionError",
+      "message": "P02_same_ID_independent_cold_owner_changed"
+    },
+    "allowedAuditAppends": 1,
+    "originalForensicsAuditRowsExact": true
+  },
+  "comparison": {
+    "expectedSnapshot": {
+      "agents": {
+        "rows": 3,
+        "sha256": "e903469401c4a2ec42e5add61518ed4ccc3c28333effa3499d64b7c56532be5e"
+      },
+      "ai_rule_criteria": {
+        "rows": 1,
+        "sha256": "9e756918cdaf85562fa5415f7fa93b1c54f41a254e50bf33985d0271ea3eb026"
+      },
+      "alert_incidents": {
+        "rows": 6,
+        "sha256": "2f2201eb960f3e1e22291e6a645aa4ebe5bbc4fdfd3d5a6dbad67da414dbd058"
+      },
+      "alert_types": {
+        "rows": 23,
+        "sha256": "50f0e77dfbc35199566b9250f32b1b669fe9fdb76a1ef1ee807bc2d2250a7f5e"
+      },
+      "alerts": {
+        "rows": 7,
+        "sha256": "450b9c231a6a16c4822c7e9a575ea51991a696a1780f13595b9e7de4eacf05f4"
+      },
+      "alerts_daily": {
+        "rows": 3,
+        "sha256": "44afb7b586064898ff603f0212814a975c93b0c93c00943c731606686621e1ed"
+      },
+      "alerts_incident_change_cursors": {
+        "rows": 1,
+        "sha256": "190733c559c940f556557319a4ee1c3573fdb1d0e37354516e4e2b88f90c72a9"
+      },
+      "alerts_incident_changes": {
+        "rows": 7,
+        "sha256": "2060396f91f3d5b282f8f6843c3ec9e2ea512d79a5a34bf51396a10e956c28e4"
+      },
+      "alerts_incident_journal": {
+        "rows": 7,
+        "sha256": "12021fe44d80cfcef5c3f1aba3330287d41022d6c207f5c6ddf0f07e68fb1433"
+      },
+      "alerts_incident_journal_cursors": {
+        "rows": 1,
+        "sha256": "58b24f8cc96e90d901190b7c8b95edd542ab8e7053833c512e3d7c4a5722fb64"
+      },
+      "alerts_workflow_outbox": {
+        "rows": 11,
+        "sha256": "c66ea6e1f4b7ea14cfc3193d9f20c05aba75e77fa907f929d3c8f92a117f5675"
+      },
+      "c04_owned_media_objects": {
+        "rows": 4,
+        "sha256": "6ce82788b3d2b8b603f22daf66ec9e8e4113681a55015abb458d2146caea02ca"
+      },
+      "camera_calibration_frames": {
+        "rows": 3,
+        "sha256": "7ee20137a8eb3b1776c039f5333c4e3d2d89b86b41a5dc0e6c1c7aa1ef790c18"
+      },
+      "camera_calibration_readiness": {
+        "rows": 3,
+        "sha256": "2854512df69141bb0b29a78ffe63641f4ea772fa607c3d82cbdfc2bdb2b530c4"
+      },
+      "camera_calibrations": {
+        "rows": 7,
+        "sha256": "4fb62dbc1180bb4b8ce4b9c4dcbf1f9d1db46bcdd542d672ffb255187d07b650"
+      },
+      "camera_live_states": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "cameras": {
+        "rows": 4,
+        "sha256": "cd8f8449b739892d119bd5cce0bccbc2898c210b31989cb3fc4108b3f32d25cb"
+      },
+      "drawing_rule_revisions": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "heartbeats": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "iam_destroyed_principals": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "iam_live_reader_security_outbox": {
+        "rows": 344,
+        "sha256": "19203b1231ca68bc061cfaf3dd655d00fb30261e7aeba047c8ede1a83422da04"
+      },
+      "iam_permissions": {
+        "rows": 31,
+        "sha256": "0046147c6d2293d2f6df54fabe2ad32466a43258f2231f0bd1d1a44e5b9024cf"
+      },
+      "iam_principal_bindings": {
+        "rows": 9,
+        "sha256": "18f3411648e1d66941174c19d9c7993491a985587d7f064d58a88f1af71be517"
+      },
+      "iam_role_permissions": {
+        "rows": 64,
+        "sha256": "e7946102de486154192f036599a046f936626f86321bd1b42b77f5fe28ae17cc"
+      },
+      "iam_roles": {
+        "rows": 9,
+        "sha256": "763908ac02174f24e2cb662fec555d4b301f9bf4d2a82d88cf6fab90621d90d7"
+      },
+      "legal_acceptances": {
+        "rows": 69,
+        "sha256": "93ce2694bfce9827d4b119c48f1cf3b6d4d429202cf1be2c29d3c38eabff0fb6"
+      },
+      "legal_documents": {
+        "rows": 3,
+        "sha256": "177a993d6b8348524302573042571196450069635c6a347387a8e8275be7a651"
+      },
+      "live_states": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "lnpr_events": {
+        "rows": 2,
+        "sha256": "ec3ec48eca67241f93776ab1f86f4c1ac4c10c5778e9e934b2302e814e4a0436"
+      },
+      "lpr_outbox_events": {
+        "rows": 32,
+        "sha256": "32cae1a2148ece496eaeb9cb9ab465a9d407c91d16a0161ac937f54d8132729c"
+      },
+      "lpr_purpose_catalog": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "lpr_read_model_projections": {
+        "rows": 1,
+        "sha256": "9971cce6e08a4eb1cf791db24e3dd4845f22a7a71b95d481e82022ec105400b6"
+      },
+      "lpr_vehicle_policies": {
+        "rows": 4,
+        "sha256": "3d0a6f5146172d13c2dcbc0809089bddf488ec405299d20f9e6bee0faa082497"
+      },
+      "lpr_visit_sessions": {
+        "rows": 2,
+        "sha256": "ef0473b8c8a863159dd9e288bcd4c81f38cb4a876c50870de257ebedb577516a"
+      },
+      "lpr_workflow_outbox": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "notification_delivery_attempts": {
+        "rows": 4,
+        "sha256": "8f2cee07386d90bc50b73f96ad56d1a9ee483e6bf5f860d77c78be2031c04d9a"
+      },
+      "notification_delivery_jobs": {
+        "rows": 4,
+        "sha256": "5003ca1505cb262aceefb889da530187f0a3984978550c450e9f3cdfff4943cb"
+      },
+      "occupancy_counts": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "perimeter_events": {
+        "rows": 12,
+        "sha256": "f89d7066d96c5267c2d0f2a7e404f228970a0a18b7a3081dd7905e5bd2c40392"
+      },
+      "perimeters": {
+        "rows": 10,
+        "sha256": "bf3cbc98bec1ebaf374139b6eef451c19c3881925114a51c9a94c6341ed6be42"
+      },
+      "recordings": {
+        "rows": 1,
+        "sha256": "904b80b7b08ad971a5bb85936fdfccba60167b0c7cf22073571ecfe81f8c482c"
+      },
+      "report_delivery_event_outbox": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "report_scheduled_ticks": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "report_settings": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "reportRuns": {
+        "rows": 9,
+        "sha256": "375c59832b986ebc5bd52199057535ae18d533827836ba43269a3b8de3bbf36e"
+      },
+      "session_revocations": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "site_operator_fact_configurations": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "sites": {
+        "rows": 3,
+        "sha256": "8527d0b53568dc501d8d62ea097e0b1c7f46f8fb3c43bf6aa824b0921e31878b"
+      },
+      "sync_counters": {
+        "rows": 1,
+        "sha256": "43b8aa0934557b2e71878a42fd83fc33ba39b568a1257d513910bc1e727ad660"
+      },
+      "taxonomy_fences": {
+        "rows": 1,
+        "sha256": "9bde8efe5778b6352510263c4d18670677bd9482e9946766ef5261bc04b83908"
+      },
+      "topology_sync_events": {
+        "rows": 5,
+        "sha256": "b4ae5ddbed9df82cc4620db6d8d7606b446113056f4967c705212835d3772994"
+      },
+      "w06_owned_media_objects": {
+        "rows": 7,
+        "sha256": "c48d5d93aa00fe788264e8fe09a3d37f8788b515652f17cc97f040ef0ab2cb53"
+      },
+      "watchlist_matches": {
+        "rows": 4,
+        "sha256": "e7fac7ff3793395b6b79db830a9b9eddf10b2a96aea3c41925528c64afe65c40"
+      },
+      "watchlist_people": {
+        "rows": 2,
+        "sha256": "82a10f9b070f200a81fee572f73894e3070c7bb67512d85794ba4e01aebbbf2b"
+      },
+      "watchlist_policies": {
+        "rows": 2,
+        "sha256": "6888f7b3bdcc8cdeeb68266f8756ed0c85632c87ae199f2eeb58b8ca78bebfd9"
+      },
+      "watchlist_subscribers": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "watchlist_sync_configs": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "zones": {
+        "rows": 1,
+        "sha256": "c2b76e737adec5bfc42616603b2b6680cf0fcc087078afc212a6059ae9020a5e"
+      },
+      "forensics_ai_execution_configurations": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "forensics_ai_jobs": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "forensics_ai_notices": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "forensics_ai_tenant_fences": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "forensics_audit_entries": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "forensics_callback_events": {
+        "rows": 3,
+        "sha256": "7231175f95cb73dc68a71e8f15fe3a8f5ca07b1e4d85d7b2aec800e841b4197d"
+      },
+      "forensics_dispatch_attempts": {
+        "rows": 2,
+        "sha256": "7464d19f000c311744d697b3be3d31629f0ed76be21ebf551f2aa8eb761c09a0"
+      },
+      "forensics_dispatch_outbox": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "forensics_evidence_artifacts": {
+        "rows": 8,
+        "sha256": "faefb92b3b77c5bc92d4b659f9b5b675ac7286ca190d3ee4b5a9ca64563eeea5"
+      },
+      "forensics_results": {
+        "rows": 1,
+        "sha256": "802b3ad89ec2b5a16ee88167ffcc6f4c22b9a42b3437a2aa39e0af63706e3cee"
+      },
+      "forensics_retry_receipts": {
+        "rows": 1,
+        "sha256": "f5ff750d6167df5cdc1b224394af5f49946d0a2ef5d9ed71c4fc60b76a4c07b3"
+      },
+      "forensics_search_people": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "forensics_search_people_snapshot": {
+        "rows": 5,
+        "sha256": "c32862e663895e21f71cc6096085a57b0db0808f48335dce139e1c1efb19e08f"
+      },
+      "forensics_search_results": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "forensics_search_source_snapshot": {
+        "rows": 5,
+        "sha256": "fa9578bbc6f9d89797bfd089469d001178cb312d7c2f41177308df1e8f209dc9"
+      },
+      "forensics_search_tasks": {
+        "rows": 5,
+        "sha256": "d20eb6e0f66ae44635ae7352f94faacf30d6222bb711b944f72e16de189449fd"
+      },
+      "forensics_searches": {
+        "rows": 5,
+        "sha256": "1dd487e381a5b2ee3675602e09472421002829dce531956c6c2cb9fa750b571f"
+      }
+    },
+    "initialColdSnapshotAll75KeysExact": true,
+    "mainBeforeAfterAll75KeysExact": true,
+    "finalFailedActualSnapshotRetained": false,
+    "failedKeyRetained": false,
+    "failedActualExpectedValuesRetained": false,
+    "afterTypedHashAvailable": false,
+    "exactFailingTableOrCollectionProven": false
+  },
+  "forensicsAuditRelation": {
+    "nativeInsertedTable": "forensics_audit_events",
+    "ownerComparisonExcludesThatTable": true,
+    "oldSeparateAuditEntries": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "identityReadUpdateAlreadyHasNativeDeepEqualityGuard": true,
+    "acceptedAuditAppendAloneDoesNotExplainOwnerDrift": true
+  },
+  "diagnostic": {
+    "ref": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-Forensics-boundary-diagnostic-1791364171210.json",
+      "sha256": "3b3cbc2ecd3b74eefd6c263a520919a5c0d34d15cfabac365dd955d93a40691a",
+      "observedErrors": 6,
+      "familyAccepted": false
+    },
+    "eventsRetained": 96,
+    "truncated": true,
+    "recordsOnlyStagesAndErrors": true,
+    "postimageRecordsRetained": false
+  },
+  "audit": {
+    "main97RowsValid": {
+      "nativeRows": 97,
+      "allHashVersion2": true,
+      "chains": [
+        {
+          "tenantId": "f06-8c48a3cf",
+          "proof": {
+            "status": "valid",
+            "entriesChecked": 63,
+            "invalidEntries": 0
+          }
+        },
+        {
+          "tenantId": "w06-foreign-26ad8a14",
+          "proof": {
+            "status": "valid",
+            "entriesChecked": 34,
+            "invalidEntries": 0
+          }
+        }
+      ]
+    },
+    "finalChainVerified": false,
+    "finalNativeRowsOrInvalidChainReasonRetained": false,
+    "ownedDatabaseDropped": true,
+    "finalNativeChainUnaccepted": true,
+    "reconstructionClaimed": false
+  },
+  "historicalResourcesClosed": false,
+  "independentCurrentPhysicalAndOwnerDataQualified": true,
+  "sourcePins": {
+    "services/forensics/src/domains/forensics/forensics.service.ts": "57ce59e87d9413bf0a3e8ddbad9c2f3d439c6f8e6627faeedc61efe962e58e6e",
+    "services/forensics/dist/domains/forensics/forensics.service.js": "37dc3083a3ddf28ef2f10db185a0b1b2519f1427beac1bd5c85a8572a80b3d51",
+    "services/forensics/src/services/forensics.store.ts": "f5867bf323198b209061213e1398774ae9d59fe81a637470124d736fe1579530",
+    "services/forensics/dist/services/forensics.store.js": "148b95ce887db17499e4b1841459b90235e6f668efb066e129271215c0471f4d",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs": "87e09275801b6ab4fde74fb036374f18d7f2a1b6dfab916d551ac24c78b2aab3",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-run06-20261007-caller.cjs": "c919795931190dc855d59859ec31d61f99a0e7d654cd1bc023f275e5ac7f6565",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-iam.cjs": "0b117168dbb669c51d1ae587fad7b2e8b92a2fb9de23929e68f791815fc1a02d"
+  },
+  "nextPermittedAction": "ROOT review narrow failure-evidence retention in existing comparator/native Audit verifier; no further owner/auth workflow until exact failing postimage can be observed in a separately authorized focused check.",
+  "blanketExpectedUpdate": false,
+  "guessedCauseClaimed": false
+}

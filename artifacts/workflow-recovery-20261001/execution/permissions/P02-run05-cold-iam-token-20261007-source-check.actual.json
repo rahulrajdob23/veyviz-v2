@@ -1,0 +1,36 @@
+{
+  "kind": "P02-run05-cold-IAM-token-native-source-control",
+  "sourceOnly": true,
+  "familyAccepted": false,
+  "sourcePins": {
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-caller15-20261006.cjs": "8708408da1918e45b1ec195dcf52a8fd284714556518908a2d1edb1be06cb619",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs": "3e62cd507581c5c03290e32955b9da853a00441c626fb52d25b4b6eef6f3c3b9",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-iam.cjs": "0b117168dbb669c51d1ae587fad7b2e8b92a2fb9de23929e68f791815fc1a02d",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-business-composition-20261006.cjs": "f474705980b47065e85bff887148456200c540e240a1d3cd9cf2f7821852768b",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/runtime.cjs": "f664789d5ff07294110f4e0eb0eb0629d796ecbb47ffe1fd7318c25576125272",
+    "services/iam/src/internal-auth.ts": "a532322cadb5849c55fd657984081ded19cbf7bff7e5c0ba6bbf5a727c30a529",
+    "services/iam/dist/internal-auth.js": "d426c2094cdd9bcc81bef044aa8065df2aa0343f3285ccefe600a73ddf715583",
+    "services/iam/src/iam.controller.ts": "4bd47f824212e13fe6d4045f3766371165fad5ac80d92cb7d8f06fe812c43fd8",
+    "services/iam/dist/iam.controller.js": "668c6bbbef63ac973e70d44afa48659ba334983b5d0d9438ee764c94d394f3e1"
+  },
+  "closure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run05-independent-rootclosure-20261007.actual.json",
+    "sha256": "f85a34983723d3c5b156db251328e5f8b3461063c252cdf3ddbe0a3e9297b74b"
+  },
+  "actualColdEnvelopeAST": true,
+  "nativeIamControllerConstructed": true,
+  "nativeTcpClientConstructedWithoutConnect": true,
+  "nativeGenericMutationReproduced": true,
+  "iamSpecificUnchanged": true,
+  "originalNativeGuardRefusalExact": true,
+  "correctServiceBoundGuardPassed": true,
+  "wrongMissingEmptyTokensRejected": true,
+  "nativeTrimContractPreserved": true,
+  "capturedCredentialSurvivesLaterGenericMutation": true,
+  "ownersStarted": 0,
+  "authenticationFlows": 0,
+  "networkRequests": 0,
+  "dataWrites": 0,
+  "privateCredentialsRead": 0,
+  "syntheticTokenValuesPrinted": 0
+}

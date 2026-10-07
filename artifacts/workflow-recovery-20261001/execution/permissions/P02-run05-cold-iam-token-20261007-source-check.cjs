@@ -1,0 +1,30 @@
+'use strict';
+// Offline native constructor/authorization check; synthetic credentials stay in memory.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto'),ts=require('typescript');
+const root=path.resolve(__dirname,'../../../..'),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+const caller='artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-caller15-20261006.cjs';
+const files=[caller,'artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs','artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-iam.cjs','artifacts/workflow-recovery-20261001/execution/permissions/P02-native-business-composition-20261006.cjs','artifacts/workflow-recovery-20261001/execution/lpr-effects/runtime.cjs','services/iam/src/internal-auth.ts','services/iam/dist/internal-auth.js','services/iam/src/iam.controller.ts','services/iam/dist/iam.controller.js'];
+const closurePath='artifacts/workflow-recovery-20261001/execution/permissions/P02-run05-independent-rootclosure-20261007.actual.json';
+assert.equal(sha(fs.readFileSync(path.join(root,closurePath))),'f85a34983723d3c5b156db251328e5f8b3461063c252cdf3ddbe0a3e9297b74b');
+const source=fs.readFileSync(path.join(root,caller),'utf8'),ast=ts.createSourceFile(caller,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS),envelopes=[];
+function visit(node){if(ts.isCallExpression(node)&&node.expression.getText(ast)==='client.send')envelopes.push(node.arguments[1].getText(ast));ts.forEachChild(node,visit);}visit(ast);assert.equal(envelopes.length,1);assert(envelopes[0].includes('internalToken:process.env.INTERNAL_SERVICE_TOKEN'));
+const observedEnvelope=new Function('cmd','body','tenantId','return '+envelopes[0]);
+const proposedEnvelope=new Function('cmd','body','tenantId','iamInternalToken','return '+envelopes[0].replace('process.env.INTERNAL_SERVICE_TOKEN','iamInternalToken'));
+const synthetic=crypto.randomBytes(32).toString('hex');process.env.INTERNAL_SERVICE_TOKEN=synthetic;process.env.IAM_INTERNAL_SERVICE_TOKEN=synthetic;
+require('reflect-metadata');require('./P02-audit-v2-20261007-preload.cjs').bindAudit();
+const {IamController}=require(path.join(root,'services/iam/dist/iam.controller.js'));
+const controller=new IamController(null,null,null,null,null,null,null,null,null,null);
+const {ClientProxyFactory,Transport}=require('@nestjs/microservices');const client=ClientProxyFactory.create({transport:Transport.TCP,options:{host:'127.0.0.1',port:1}});
+assert.equal(typeof client.send,'function');client.close();
+const body={principalType:'user',principalId:'source-only-subject',context:{siteId:'source-only-site'}},tenant='source-only-tenant';
+assert.equal(controller.body(observedEnvelope('iam.permissions.resolve',body,tenant)),body);
+// This is the actual reachable first import after native IAM prepare, not an invented token mutation.
+require('../lpr-effects/runtime.cjs');assert.notEqual(process.env.INTERNAL_SERVICE_TOKEN,synthetic);assert.equal(process.env.IAM_INTERNAL_SERVICE_TOKEN,synthetic);
+const failed=observedEnvelope('iam.permissions.resolve',body,tenant);assert.throws(()=>controller.body(failed),error=>error.name==='ForbiddenException'&&error.message==='invalid internal token for iam service');
+const iamInternalToken=process.env.IAM_INTERNAL_SERVICE_TOKEN;assert.equal(typeof iamInternalToken,'string');assert(iamInternalToken.trim().length>=8);
+const corrected=proposedEnvelope('iam.permissions.resolve',body,tenant,iamInternalToken);assert.equal(controller.body(corrected),body);assert.equal(controller.tenant(corrected),tenant);
+for(const token of ['',undefined,process.env.INTERNAL_SERVICE_TOKEN,crypto.randomUUID()])assert.throws(()=>controller.authorize({...corrected,internalToken:token}),/invalid internal token for iam service/);
+assert.doesNotThrow(()=>controller.authorize({...corrected,internalToken:' '+iamInternalToken+' '}));
+process.env.INTERNAL_SERVICE_TOKEN=crypto.randomUUID();assert.equal(proposedEnvelope('iam.permissions.resolve',body,tenant,iamInternalToken).internalToken,synthetic);assert.doesNotThrow(()=>controller.authorize(proposedEnvelope('iam.permissions.resolve',body,tenant,iamInternalToken)));
+const receipt={kind:'P02-run05-cold-IAM-token-native-source-control',sourceOnly:true,familyAccepted:false,sourcePins:Object.fromEntries(files.map(file=>[file,sha(fs.readFileSync(path.join(root,file)))])),closure:{path:closurePath,sha256:sha(fs.readFileSync(path.join(root,closurePath)))},actualColdEnvelopeAST:true,nativeIamControllerConstructed:true,nativeTcpClientConstructedWithoutConnect:true,nativeGenericMutationReproduced:true,iamSpecificUnchanged:true,originalNativeGuardRefusalExact:true,correctServiceBoundGuardPassed:true,wrongMissingEmptyTokensRejected:true,nativeTrimContractPreserved:true,capturedCredentialSurvivesLaterGenericMutation:true,ownersStarted:0,authenticationFlows:0,networkRequests:0,dataWrites:0,privateCredentialsRead:0,syntheticTokenValuesPrinted:0};
+const out=path.join(__dirname,'P02-run05-cold-iam-token-20261007-source-check.actual.json');fs.writeFileSync(out,JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify({path:path.relative(root,out).replaceAll('\\','/'),sha256:sha(fs.readFileSync(out)),passed:true,sourceOnly:true,ownersStarted:0,authenticationFlows:0,networkRequests:0,dataWrites:0}));

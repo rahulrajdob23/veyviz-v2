@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "kind": "final-three-key-runtime-preparation-DRAFT",
+  "rootReviewed": false,
+  "runtimeReady": false,
+  "currentExecutorCommit": "c7e7c7a235681b5e8f3da07a730035cf073a77ed",
+  "defaultExecutorConfig": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-final-candidate-default-config01.json",
+    "sha256": "1a33bf9ca15725df9c0d7e5a7ce8f24d2865a22e8db07042072a17a57fa07299"
+  },
+  "runtimeExecutorConfig": null,
+  "privateRuntimeValues": {
+    "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-final05\\runtime-current-values-candidate.yaml",
+    "sha256": "ba1f8b79083c287218dfe2fbc8f9258a75b66d9fd02632d34c93b700c38c84f3"
+  },
+  "runtimeCustody": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-final-runtime-custody-DRAFT01.json",
+    "sha256": "74563a2b0e9aedd11301b9152506b3addd635557c80d9e84e0fa773b586f6fee"
+  },
+  "aggregateFirstParty": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-final-runtime-first-party-DRAFT01.json",
+    "sha256": "47ef1409847b46b3f3bad8f3ca93ae9756dcd63678d9a590b8feeac29bc21729"
+  },
+  "capturedBaseline": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-runtime-fresh-private-baseline04.json",
+    "sha256": "1c93f8f617ebc8fe71aa4b8a492819615e8fa659e8948cbe556b47c6be05406a"
+  },
+  "terraformApplied": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-foundation-apply-closed.json",
+    "sha256": "f4df71865902fa1d380b8e76afb27a39210d934fae4036627609346a5b04c88b"
+  },
+  "required18": [
+    "alerts-service",
+    "iam-service",
+    "keycloak",
+    "legal-service",
+    "lpr-service",
+    "mobile-experience-service",
+    "operations-ledger-service",
+    "policy-audit-service",
+    "recordings-service",
+    "redis-publisher-bridge",
+    "redis-publisher-lifecycle-service",
+    "reports-service",
+    "signaling",
+    "tailscale-operator",
+    "tailscale-proxy",
+    "tenancy-service",
+    "topology-service",
+    "web"
+  ],
+  "unchanged20": [
+    "analytics-service",
+    "api-gateway",
+    "clamav",
+    "cloud-processor",
+    "cloud-sdk",
+    "cloud-sql-proxy",
+    "coturn",
+    "device-identity-service",
+    "forensics-service",
+    "haproxy",
+    "integration-dispatcher",
+    "kubectl",
+    "live-transcoder",
+    "mediamtx",
+    "mongodb",
+    "mqtt-bridge",
+    "redis-publisher-gateway",
+    "runtime-config-controller",
+    "vernemq",
+    "watchlist-service"
+  ],
+  "original38Independent": true,
+  "changedKeysComparedWithQualifiedLprPredecessor": [
+    "web",
+    "reports-service"
+  ],
+  "immutableLprOrigin": {
+    "buildId": "1edca25d-16c4-4b8e-af1f-898adde0cc1b",
+    "sourceRevision": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+    "digest": "sha256:7320aeb8d89324a6db8611a876ac87df3c6ed8b8455f978e8095b0caefe99000",
+    "signerId": "6290ac85-2219-4e2e-836b-3aeede232e6c"
+  },
+  "jointNativeOrigin": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-build-describe04.json",
+    "sha256": "b23227bc4868669837b91d7e3d0ba60777d3ce52fc66542735a6aa945508741b"
+  },
+  "jointBuildReceipt": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\Web-Reports-onebuild-20261007-terminal-digest-origin.actual.json",
+    "sha256": "bd58cb45c9706865ec76fa17de1f28c7d38c7b682271f46fe149d90aef371591"
+  },
+  "expectedBoundedEffects": {
+    "historicalReview": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-runtime-final-effect-review-DRAFT.json",
+      "sha256": "90ad0153a858d1285a8621bdf838279ab363b888e4cd3c25d7b317041f29f240"
+    },
+    "hubChangedResourceCeiling": 58,
+    "hubChangedPodTemplateCeiling": 39,
+    "hubRemovedResourceCeiling": 11,
+    "tailscaleChangedResourceCeiling": 1,
+    "tailscaleRemovedResources": 0,
+    "finalNativeEffectComparisonRequired": true,
+    "historicalCountsAreNotFinalRenderEvidence": true
+  },
+  "canonicalRuntimeArgumentsDraft": [
+    "-Phase",
+    "Runtime",
+    "-RunId",
+    "acceptance-d16ff265d-20261006-builds03",
+    "-ConfirmBackupMode",
+    "snapshot",
+    "-PrivateConfigPath",
+    "C:/secure/veyviz-staging-greenfield.private.json",
+    "-GoogleCredentialsPath",
+    "C:/secure/veyviz-staging-terraform-sa.json",
+    "-RuntimeValuesPath",
+    "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-final05\\runtime-current-values-candidate.yaml",
+    "-ReviewedRuntimeCustodyPath",
+    "PENDING_ROOT_REVIEWED_FINAL_NATIVE_CUSTODY",
+    "-ReviewedRuntimeCustodySHA256",
+    "PENDING",
+    "-SigningContinuationPath",
+    "PENDING_RUNTIME_CONFIG_BOUND_FINAL38",
+    "-SigningContinuationSHA256",
+    "PENDING",
+    "-SigningAttemptId",
+    "PENDING_FRESH_UNUSED_RUNTIME_ATTEMPT"
+  ],
+  "executeSwitchIncluded": false,
+  "preserveAdminRuntime": false,
+  "disableAtomicRollback": false,
+  "destructiveHooksEnabled": false,
+  "tenantScope": [
+    "gated-community"
+  ],
+  "reviewedActor": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+  "jwtSignatureVerificationClaimed": false,
+  "sharedKubeConfigModified": false,
+  "remainingGates": [
+    "Desktop authentic terminal14/GCS3/current-security for both actual signers",
+    "ROOT real three-key manifest and newcore compatibility/current executor Admission+Proof38",
+    "Exact final Helm server render from whole values/post-Apply overlays/current38 images; separate Tailscale candidate hash binding",
+    "Final resource/pod-template/hooks/removal comparison against captured139/98 baseline and historical bounded effect review; retained login/user/catalogue and tenant reconciliation",
+    "Rollback baseline qualification/current target plus Runtime live drift checks; preserve default rollback-on-failure",
+    "ROOT custody adoption then canonical exact Runtime config snapshot and executor-only packet rebind; Runtime fresh read-only38 remains mandatory"
+  ],
+  "newCloudJobs": 0,
+  "newScans": 0,
+  "newApiReads": 0,
+  "helmEffects": 0,
+  "terraformEffects": 0
+}

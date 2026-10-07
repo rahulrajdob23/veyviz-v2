@@ -1,0 +1,26 @@
+{
+  "kind": "P02-real-cold-fork-before-effect-module-binding",
+  "sourceOnly": true,
+  "pid": 25576,
+  "caller": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-caller.cjs",
+  "callerSHA256": "5b89a8941c5fc50cb83e0092617a838a7fead26ac67462f6662e3bc43eb947d0",
+  "execArgv": [
+    "--max-old-space-size=128"
+  ],
+  "argv": [
+    "--cold-ipc"
+  ],
+  "actualColdEntryAndFrozenPinAdmissionReached": true,
+  "selectedResumeBoundBeforeFirstMongoImport": false,
+  "selectedResumePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run08-20261007-resume.cjs",
+  "selectedResumeSHA256": "187d3e22495c06d8e6821680eed83b062d35344aa04517ab6ce38ccbe2d5cfc7",
+  "originalSharedResumeRequire": true,
+  "nativeModuleExportsFunction": "not loaded",
+  "instrumentation": "NODE_OPTIONS source-only load-stop; no substituted owner or auth response",
+  "mongoImported": false,
+  "mongoConstructors": 0,
+  "authFlows": 0,
+  "ownerStarts": 0,
+  "networkRequests": 0,
+  "dataWrites": 0
+}

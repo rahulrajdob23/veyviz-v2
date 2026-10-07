@@ -1,0 +1,47 @@
+{
+  "kind": "native-beforestate-genuine-session-protected-GET-continuity",
+  "startedUtc": "2026-10-07T09:52:59.287Z",
+  "completed": false,
+  "tenant": "gated-community",
+  "actorUID": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/auth/session",
+      "status": 200,
+      "redirected": false
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 401,
+      "redirected": false
+    }
+  ],
+  "loginAttempts": 0,
+  "businessWrites": 0,
+  "userOrGrantChanges": 0,
+  "plaintextCredentialFiles": 0,
+  "ordinaryNativeAuthSessionRefreshAndTouchAllowed": true,
+  "independentJWTSignatureClaimed": false,
+  "session": {
+    "path": "C:/secure/desktop-accessibility-20261007-session.dpapi.json",
+    "sha256": "7bbf600a3e34cbdff00b75b3e84a781ed1c62e200f5bbc0bf91f1ad884b0962c"
+  },
+  "firstSession": {
+    "tenant": "gated-community",
+    "authMode": "oidc",
+    "accessTokenIssuedAt": 1791358063195,
+    "accessTokenExpires": 1791358963000,
+    "sessionHandlePresent": true,
+    "idTokenPresent": true
+  },
+  "failure": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "messageSHA256": "e25e2011305f24efee16e1a04ba4e968aacc86530e67684fc9ef48eb39805122"
+  },
+  "remainingGate": "Existing genuine session/protected GET qualification refused; no login, refresh fabrication or repeat performed.",
+  "requestContextClosed": true,
+  "finishedUtc": "2026-10-07T09:53:00.834Z"
+}

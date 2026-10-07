@@ -1,0 +1,38 @@
+{
+  "kind": "image11-bounded-runtime-observation",
+  "at": "2026-10-07T10:03:51.586Z",
+  "state": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/image11-run01.state.json",
+    "sha256": "cc98bd58f8a320a0f580c362f044c8de20931d45c8d2e4d087d422322581db26",
+    "stage": "fresh-C35-native-owner-composition",
+    "completed": false,
+    "fullChainComplete": false,
+    "cleanupPass": 0,
+    "cleanupFail": 0,
+    "error": null,
+    "independentCold": null
+  },
+  "monitor": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/image11-run01.monitor.json",
+    "sha256": "d27c157b7781cdfb1ad7a3dee83294cf7de187f8979e52ab5fc1bc3bfe316761",
+    "keys": [
+      "phase",
+      "abortReason",
+      "samples",
+      "owned"
+    ]
+  },
+  "request": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/image11-run01.request.json",
+    "sha256": "7abf94f30364125585f01cff138045d585317df9d05a9ad5871cab6bd57246cb",
+    "pid": 27480,
+    "parentPid": 12380
+  },
+  "ack": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/image11-run01.ack.json",
+    "sha256": "cab1411546ed63ae2dec565facea5fc1533f93a083c5247aad0d76a96ddc989e",
+    "admitted": true,
+    "actualPty": true
+  },
+  "familyAccepted": false
+}

@@ -1,0 +1,49 @@
+{
+  "kind": "actual-exact-final-candidate-native-readonly-server-render",
+  "executorCommit": "c7e7c7a235681b5e8f3da07a730035cf073a77ed",
+  "reviewedRender": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-final-runtime-native-render-ROOT-READY01.json",
+    "sha256": "92372275ad090c7b5eb7ba3b33cf0624ba9daf96ec2f5a7f8e1418e4867fa53e"
+  },
+  "actualFinal38": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-final-candidate-authenticated-final-result01.json",
+    "sha256": "cf89402f6c5b5d60498d5f3425ace1e3a975236c364c2d306401247265dc03e6"
+  },
+  "startedUtc": "2026-10-07T09:40:47.4280107Z",
+  "completed": true,
+  "outputs": [
+    {
+      "scope": "hub",
+      "candidate": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-final05\\native-final-c7-hub01.yaml",
+        "sha256": "48ded0facb257e22b34158e74edf158002c79301fce717e58875e7b256270872"
+      },
+      "privateStderr": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-final05\\native-final-c7-hub01.yaml.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "exitCode": 0
+    },
+    {
+      "scope": "tailscale",
+      "candidate": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-final05\\native-final-c7-tailscale01.yaml",
+        "sha256": "22006e8be1ec34188a822e13cb8b3e027361b8ebe8bf12c76a4f034c665dfd85"
+      },
+      "privateStderr": {
+        "path": "C:\\secure\\acceptance-runtime-c7e7c7a-20261007-final05\\native-final-c7-tailscale01.yaml.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "exitCode": 0
+    }
+  ],
+  "failure": null,
+  "remoteWrites": 0,
+  "newJobs": 0,
+  "newScans": 0,
+  "helmMutation": false,
+  "terraformApply": false,
+  "sharedKubeConfigModified": false,
+  "credentialEnvironmentRestored": true,
+  "finishedUtc": "2026-10-07T09:40:53.7614311Z"
+}

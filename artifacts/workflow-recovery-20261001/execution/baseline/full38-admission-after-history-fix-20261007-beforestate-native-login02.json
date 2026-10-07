@@ -1,0 +1,86 @@
+{
+  "kind": "native-beforestate-genuine-human-login-protectedGET-continuity",
+  "startedUtc": "2026-10-07T09:59:06.177Z",
+  "completed": true,
+  "tenant": "gated-community",
+  "actorUID": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+  "callbackObserved": true,
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/auth/session",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/en/reports",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/session",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    }
+  ],
+  "blocked": [],
+  "loginAttempts": 1,
+  "businessWrites": 0,
+  "identityGrantClientPasswordChanges": 0,
+  "plaintextFiles": 0,
+  "nativeLoginAndRefreshFlowOnly": true,
+  "independentJWTSignatureClaimed": false,
+  "priorCookieOnlyFailure": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-beforestate-genuine-session01.json",
+    "sha256": "ec2194d3c7a4d214315b2f29fc16be37498ee1287e2aa03a4e56cc456c3062c2",
+    "expirationProven": false
+  },
+  "preProviderBlockedPreparation": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-beforestate-native-login01.json",
+    "sha256": "10d7b6cd6e05c1960aeb0fd7cf1f946ac7403140dcd8f87e72ca0bb998839437",
+    "blockedPath": "/api/auth/discovery",
+    "providerSubmitOccurred": false
+  },
+  "initialSession": {
+    "tenant": "gated-community",
+    "authMode": "oidc",
+    "accessTokenIssuedAt": 1791367149934,
+    "accessTokenExpires": 1791368049000,
+    "nativeHandlePresent": true
+  },
+  "nativeIAM": {
+    "principalType": "user",
+    "actorUIDMatched": true
+  },
+  "legalProductAccessAllowed": true,
+  "protectedReportsHTML": {
+    "status": 200,
+    "bytes": 228074,
+    "noGenerationOrSend": true
+  },
+  "sameTenantSameActorProtectedGETContinuityPassed": true,
+  "nativeRefreshObserved": false,
+  "refreshLimitation": "Fresh real OIDC issuance and protected GET continuity passed; natural expiry/refresh not forced or claimed.",
+  "newGenuineSealedSession": {
+    "path": "C:/secure/acceptance-runtime-c7e7c7a-20261007-beforestate01/genuine-session-native-login02.dpapi.json",
+    "sha256": "54003b6b4b022fbe6bff45123a5c7e5018438eabe26fa9da0d72d7b043cb5f87",
+    "sameUIDTenant": true,
+    "plaintextFiles": 0
+  },
+  "ownedBrowserClosed": true,
+  "finishedUtc": "2026-10-07T09:59:12.762Z"
+}
