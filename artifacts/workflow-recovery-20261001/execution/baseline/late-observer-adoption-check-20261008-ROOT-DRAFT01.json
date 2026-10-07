@@ -1,0 +1,37 @@
+{
+  "kind": "ROOT-local-late-observer-contract-check",
+  "rootReviewed": false,
+  "helper": {
+    "path": "adopt-signing-byte-reuse-observer-20261008-v07.cjs",
+    "sha256": "6a00c7f327e964d57c0edf07045f94e13bcd6e8ee2668fb9bd17ee325627fb92"
+  },
+  "collector": {
+    "path": "audit-runtime-20261008-config-collect03.ps1",
+    "sha256": "68576bebdd71ba02add1ed4da156aef53f739be1860290b9da5ab98801ce6875",
+    "unchanged": true
+  },
+  "check": {
+    "path": "test-late-observer-adoption-20261008.cjs",
+    "sha256": "e74f35ea08936a436ddca0fa7b4ec789ad4e30821eef178d476b4cf72b20788c",
+    "command": "node --max-old-space-size=128 test-late-observer-adoption-20261008.cjs",
+    "validLateStart": 1,
+    "refusedCases": [
+      "plan pin",
+      "source pin",
+      "executable pin",
+      "existing descriptor",
+      "existing journal",
+      "source commit"
+    ],
+    "realFilesystemLocalPins": true,
+    "temporaryFixturesRemoved": true
+  },
+  "effects": {
+    "cloudCalls": 0,
+    "runtimeConfigCollection": 0,
+    "signing": 0,
+    "deployment": 0,
+    "sourceChanges": 0,
+    "liveObserverChanges": 0
+  }
+}

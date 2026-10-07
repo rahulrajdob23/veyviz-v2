@@ -1,0 +1,36 @@
+{
+  "rootReviewed": true,
+  "priorContinuation": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-continuation-ROOT-DATA01.json",
+    "sha256": "180c5a082aaaf56c690ddb602f5c9a1f3608a401a3d6ffa9e9d76329e0e3e654"
+  },
+  "qualifiedCache": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-authenticated-object-byte-reuse-20261008-cache63-ROOT-qualified01.json",
+    "sha256": "8d21cf0cb23fb2253ff4f471711e5db601bee9a35fdd220807939ccd7d6cc47f"
+  },
+  "custody": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-custody-ROOT-SEALED01.json",
+    "sha256": "4ac4a4c986d5618f60cc8c107e53f546c1ff141c431956a8a08db0616650760a"
+  },
+  "source": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-source-ROOT-PUSHED01.json",
+    "sha256": "29ac1e44785ffd13e844cb083a0aea8230533d56af3df061928ce122f444186a"
+  },
+  "config": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-config-ROOT01.json",
+    "sha256": "f373cc9ecf3fd44c039cdbc9f82a3b031c232e9b0a17a375ffcbb29e14254670"
+  },
+  "guard": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/assert-native-iam-creation-observer.mjs",
+    "sha256": "29a877d35c94c22168813fbfc51ea7a804726cf03ff803067b3f645902c62d6a"
+  },
+  "executor": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+    "sha256": "42e2d6f5018b452cba0330d1f18e3ee0f911bceff7124320574e66580d2e02d1"
+  },
+  "validator": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1",
+    "sha256": "48a225a1c9e4e8a1a55bd14938cf5c8ba04f35adff9db1434381b8de5d0a63ee"
+  },
+  "output": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-continuation-ROOT-READY01.json"
+}

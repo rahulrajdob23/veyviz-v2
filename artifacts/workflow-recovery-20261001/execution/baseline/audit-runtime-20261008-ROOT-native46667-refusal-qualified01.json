@@ -1,0 +1,45 @@
+{
+  "kind": "ROOT-native-Runtime46667-refusal-qualified",
+  "at": "2026-10-07T23:16:50.952Z",
+  "runtimeSession": 46667,
+  "runtimeExitCode": 1,
+  "controllerCommit": "540d98b63a8749969184e3119529cb4bf6bcc2ad",
+  "failure": {
+    "function": "Assert-SigningContinuationRuntimeImages",
+    "line": 2728,
+    "message": "Runtime effective image/origin mismatch for iam-service: imageRef"
+  },
+  "nativeReadOnlyResult": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/audit-runtime-540-current85-02/result.json",
+    "sha256": "96ea5bd47d9ff10685f7c18c2ee461f6f9007d6ea6b847a3b9274b9985e7bdc2"
+  },
+  "actualCompleted38": true,
+  "effectiveRecords": 38,
+  "runtimeAggregateAdmissionPassed": false,
+  "helmReached": false,
+  "hub": {
+    "release": "veyviz-staging",
+    "namespace": "veyviz-staging",
+    "revision": 139,
+    "status": "deployed",
+    "actualCheckedUtc": "2026-10-07T23:14:19.4670242Z"
+  },
+  "tailscale": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-post-refusal-tailscale.actual.json",
+    "sha256": "284c9ea3cef06f3607d82466a958bb59bd30e446082614cd254005d6f2aa8d8a"
+  },
+  "observerRetirement": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-ROOT-native46667-observer-retired01.json",
+    "sha256": "ff869420863f5ad3e2a90118c075ae1a0e86f7c04db7abc1e5102142725a7382"
+  },
+  "observerNativeSessionExitCode": 1,
+  "observerNativeTerminal": "stopped_before_native_hook_capture",
+  "rootDeploymentEffects": 0,
+  "existingUsersProtected": true,
+  "acceptance": {
+    "passed": 111,
+    "total": 133
+  },
+  "retryAuthorized": false,
+  "next": "Correct exactly stale IAM/Audit firstPartyBuild aggregate from native selected38; adopt reviewed ordering executor09 only after this qualification, retain all actual fresh admission before any next Helm."
+}

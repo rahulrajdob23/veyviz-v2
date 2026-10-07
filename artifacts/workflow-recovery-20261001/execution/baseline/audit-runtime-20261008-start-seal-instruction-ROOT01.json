@@ -1,0 +1,19 @@
+{
+  "rootReviewed": true,
+  "plan": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-observer-plan-ROOT-READY01.json",
+    "sha256": "278f83e4912eb5a4a17f18b20e1baf9f181a1596e4c82745ed391dc8cda47d54"
+  },
+  "custody": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-custody-ROOT-PROSPECTIVE01.json",
+    "sha256": "8f623bdf2c82c6409e933052430515ffc6543897853b49baefa718f8ce8ab061"
+  },
+  "guard": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/assert-native-iam-creation-observer.mjs",
+    "sha256": "29a877d35c94c22168813fbfc51ea7a804726cf03ff803067b3f645902c62d6a"
+  },
+  "pid": 9104,
+  "descriptorOutput": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-runtime-20261008-observer-start-ROOT01.actual.json",
+  "custodyOutput": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-runtime-20261008-custody-ROOT-SEALED01.json",
+  "schedulingMarginSeconds": 300
+}

@@ -1,0 +1,46 @@
+{
+  "kind": "prepare-only-native-Metro-USB-reverse-successor",
+  "runtimeLaunched": false,
+  "parent": {
+    "path": "artifacts/workflow-recovery-20261001/execution/native-device/native-remaining-20261007-metro-restore01.ps1",
+    "sha256": "66b73281c7f925e5d40ec91ea0bda6ba395aa63e9cc1c8e310fbc49bc726f0a1"
+  },
+  "launcher": {
+    "path": "artifacts/workflow-recovery-20261001/execution/native-device/native-runtime-approved-metro-20261008.ps1",
+    "sha256": "99a5817c632539a343874d8d3ef39b125f23b31293fb3ef75b18380c08608559"
+  },
+  "sourceProvenance": {
+    "path": "artifacts/workflow-recovery-20261001/execution/native-device/native-runtime-source-provenance-20261008-index-content.actual.json",
+    "sha256": "3bce62094cf5708057c5438caba60736254d4cf685a0234954544cc85fa0728e"
+  },
+  "selectedSourceFiles": 22,
+  "workspaceByteMatchesPrimary": 22,
+  "primaryGitIndexCRLFOnlyDifferences": 21,
+  "normalizedIndexContentMismatches": 0,
+  "expectedPrimaryIndexSHA256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "sourceCopyNeeded": false,
+  "newDependencies": false,
+  "workspace": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\native-device\\dependency-workspace/apps/mobile",
+  "command": "../../node_modules/.bin/expo.cmd start --localhost --port 8081",
+  "USBReverse": "adb -s RZ8RB02EZ6B reverse tcp:8081 tcp:8081",
+  "publicEnvironment": {
+    "CI": "1",
+    "EXPO_NO_TELEMETRY": "1",
+    "EXPO_PUBLIC_API_BASE_URL": "https://staging.veyviz.com",
+    "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_ISSUER_REALM_BASE_URLS": "https://staging.veyviz.com/keycloak/realms",
+    "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_CLIENT_IDS": "hub-mobile",
+    "EXPO_PUBLIC_MOBILE_AUTH_ALLOWED_REDIRECT_URIS": "veyviz://auth/callback"
+  },
+  "hostMinimumMiB": 1800,
+  "rootFlags": [
+    "ROOT_MOBILE_METRO_ADMISSION=approved",
+    "C01_C02_RUNTIME_LEASE=exclusive"
+  ],
+  "heldBy": "canonical Runtime46667 exclusive lease; ROOT freshRAM/admission",
+  "appStarted": false,
+  "ChromeOpened": false,
+  "unlockTapsLogin": false,
+  "confirmedIAMReleaseRequiredBeforeSignIn": true,
+  "actualBundleVerificationStillRequired": true,
+  "acceptanceAwarded": false
+}

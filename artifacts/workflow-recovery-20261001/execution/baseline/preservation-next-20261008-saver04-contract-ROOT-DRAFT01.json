@@ -1,0 +1,43 @@
+{
+  "kind": "ROOT-preservation-saver04-contract-preparation",
+  "rootReviewed": false,
+  "source": {
+    "path": "preservation-next-20261008-saver03.cjs",
+    "sha256": "1d00118397ac27070efc5257b35b128f875fbbbc5aebe50c01e6ae8c33be0f21"
+  },
+  "successor": {
+    "path": "preservation-next-20261008-saver04.cjs",
+    "sha256": "0842167f075c398c957388a82e5386d434d2f6417ce4ab9745af3ae52d52150c",
+    "expectedReleaseSHA": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+    "priorCheckpoint": "9ce6d076b7c199600e729f38da3f134b758ae6fa",
+    "priorReceiptSHA256": "5da9369170f546a84086dbcef670a221705b005fa469df9e70faf0eecdf38611"
+  },
+  "contractCheck": {
+    "passed": true,
+    "gitCommands": 0,
+    "contentScans": 0,
+    "saveInvoked": false,
+    "scannerAndCASMechanicsPreserved": true,
+    "indexSHA256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+    "changedDeltaLimitMiB": 128,
+    "perFileLimitMiB": 10,
+    "preservedExclusions": true,
+    "monitorOwnedPathsExcluded": [
+      "baseline/side-chat-monitor-20261008.actual.json",
+      "baseline/side-chat-monitor-20261008.actual.jsonl",
+      "baseline/audit-runtime-20261008-observer-late01.actual.jsonl",
+      "baseline/audit-runtime-20261008-observer-late01.start.failed.json"
+    ]
+  },
+  "sourceOrRuntimeEffects": {
+    "sourceChanged": false,
+    "activeMonitorFilesChanged": false,
+    "runtime58813FilesScanned": false,
+    "gcpCalls": 0,
+    "configsCollected": 0,
+    "signing": 0,
+    "deployment": 0,
+    "indexMutation": 0,
+    "saveOrCommit": 0
+  }
+}

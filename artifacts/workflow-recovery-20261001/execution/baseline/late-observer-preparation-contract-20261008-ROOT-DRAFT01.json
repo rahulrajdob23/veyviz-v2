@@ -1,0 +1,36 @@
+{
+  "kind": "ROOT-preparation-contract-receipt",
+  "rootReviewed": false,
+  "preparedOnly": true,
+  "nativeCollectorLaunched": false,
+  "runtimeConfigCollected": false,
+  "signingAttempted": false,
+  "deploymentAttempted": false,
+  "observerHelper": {
+    "path": "adopt-signing-byte-reuse-observer-20261008-v07.cjs",
+    "sha256": "6a00c7f327e964d57c0edf07045f94e13bcd6e8ee2668fb9bd17ee325627fb92",
+    "prior": "adopt-signing-byte-reuse-observer-20261008-v06.cjs",
+    "legacyStartDescriptorPathRetained": true,
+    "lateStartRequiresCanonicalAfterProofRender": true,
+    "lateStartRejectsExistingStartDescriptor": true,
+    "planSourceAndExecutablePinsRequired": true,
+    "uniqueNonexistentObserverOutputsRequired": true,
+    "observerPlanSourceCommitMustMatchRuntimeSource": true,
+    "allOriginalJobsEffectiveRecordsReplacementsRetiredSubmissionsImportsAndConfigsPreserved": true
+  },
+  "collector": {
+    "path": "audit-runtime-20261008-config-collect03.ps1",
+    "sha256": "68576bebdd71ba02add1ed4da156aef53f739be1860290b9da5ab98801ce6875",
+    "prior": "audit-runtime-20261008-config-collect02.ps1",
+    "executorCommit": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+    "signingAttemptId": "audit-runtime-09efa-current85-01",
+    "configOutput": "audit-runtime-20261008-config-ROOT-LATE01.json",
+    "sourceOutput": "audit-runtime-20261008-source-ROOT-LATE01.json",
+    "nativePowerShell": "7.6.5",
+    "culture": "en-IN",
+    "requiresPushedCleanSource": true,
+    "runtimeValuesHashPinned": true,
+    "preserveAdminRuntime": false,
+    "disableAtomicRollback": false
+  }
+}

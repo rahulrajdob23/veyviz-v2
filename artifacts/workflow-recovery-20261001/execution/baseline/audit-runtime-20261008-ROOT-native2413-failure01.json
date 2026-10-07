@@ -1,0 +1,16 @@
+{
+  "kind": "actual-canonical-runtime-failed-before-native-admission-and-helm",
+  "nativeSession": 2413,
+  "exitCode": 1,
+  "executorCommit": "540d98b63a8749969184e3119529cb4bf6bcc2ad",
+  "continuationSha256": "2bdce35f4e04fef38456147a8b1e2732e753069d5e04d276e8ba1483de8eb518",
+  "failure": "Signing executor config/KMS/identity binding mismatch",
+  "line": 2210,
+  "validatorAdmissionReached": false,
+  "helmReached": false,
+  "cause": "same pinned signer file supplied with forward path separators; canonical Join-Path computes native backslashes",
+  "correction": "samefile single-field continuation successor d620eaa35b28d78b3cc4153c49e727677baf981a3b39e462503d875175473981",
+  "nativeCorrectionPreflight": "38c3861ed421e948437d0cf3d0d5686813100677ed0896ab51492d3f300bf7a1",
+  "astraApprovedCanonicalReaderFirstRetry": true,
+  "recordedUtc": "2026-10-07T22:26:41.4919518Z"
+}

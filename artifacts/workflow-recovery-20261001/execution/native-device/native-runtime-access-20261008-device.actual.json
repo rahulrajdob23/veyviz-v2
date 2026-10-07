@@ -1,0 +1,32 @@
+{
+  "kind": "actual-native-device-runtime-readonly-access",
+  "at": "2026-10-07T22:28:33.950Z",
+  "adbPath": "C:/Users/rahul/AppData/Local/Android/Sdk/platform-tools/adb.exe",
+  "deviceSerial": "RZ8RB02EZ6B",
+  "devicesExit": 0,
+  "devicesOutputSHA256": "93b19480c741aafdb381eead1ea87a8be72dd72865c557cdcc00b88baba4b743",
+  "listedState": "device",
+  "stateExit": 0,
+  "authorized": true,
+  "app": {
+    "package": "ai.veyviz.mobile.v1",
+    "installed": true,
+    "versionName": "0.1.0",
+    "versionCode": "1",
+    "pmExit": 0,
+    "dumpsysExit": 0,
+    "apkPathSHA256": "9e89957dc3e592048538cb6b4918f53a96d55f7332527db7bfe924b86c0ed4ed",
+    "dumpsysSHA256": "9082acedceb104da478a4d933d537df822f02e4e91eb3dddba57f422b91d3ff8"
+  },
+  "usbReverse": {
+    "exit": 0,
+    "mappings": [],
+    "rawSHA256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"
+  },
+  "acceptanceAwarded": false,
+  "appStarted": false,
+  "loginAttempted": false,
+  "deviceInteraction": false,
+  "metroStarted": false,
+  "identityOrGrantMutation": false
+}

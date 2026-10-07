@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedUtc": "2026-10-07T22:16:40.8444358Z",
+  "updatedUtc": "2026-10-07T23:27:56.3903740+00:00",
   "verified": 111,
   "total": 133,
   "policy": "After every terminal result, consume its evidence and record or dispatch the next concrete task. A sent message is not proof of running work. Poll live chats with compact cursor snapshots at most five minutes apart during active orchestration; a terminal wake may contain only one target, so inspect every target. No repeated tests without a named failure or regression. Dependency holds must name the exact release, access or lease condition. For subagents, use list_agents after dispatch and every terminal. send_message does NOT restart a completed agent: use followup_task, then verify running. Waiting without a running agent is not execution; record it and correct immediately.",
@@ -17,23 +17,23 @@
     {
       "id": "canonical-release",
       "agent": "/root",
-      "status": "actual38_render_effects_PASS_root_adopted",
-      "nativeSession": 30236,
+      "status": "canonical_Runtime58813_active_late_observer_corrected_authority_index",
+      "nativeSession": 58813,
       "planSha256": "4d9c286ba37560ac2e3d2b1a488ceff24b517f1aaac3bfcea34a07f17fbaf610",
-      "result": "Actual30236 EXIT0/all38proofs/admissionPASS; resultd2c10490ab30eb46ff479893cc7c91a7b70f8bee22c59200a93384dff85c7137, ROOT2591e6628389ffd7f5b46c6ef9ed6f94b0f06e4d62da51419980203d9b6806d3 independently rechecks exact38/reportpins. No acceptance count change.",
-      "next": "Worker FINAL consumed/hold acknowledged. ROOT checkpoint then ONE observer/custody seal/config/Runtime. No rollout yet.",
-      "sourceCommit": "540d98b63a8749969184e3119529cb4bf6bcc2ad",
+      "result": "Source09/configb3/custodyb498/request836 sealed; Astra exact authority/source GO+Jev.92; fresh2549MiB admitted uniqueaudit-runtime-09efa-current85-01. Old46667/observerclosed/effectsqualified; noobserverlateStarted or deployment success claimed.",
+      "next": "Poll58813 only, no duplicate Runtime/build/signers/observer. Fresh85/current38/nativeimageorigins/exactrender before canonical starts boundlateobserver, everyguard retained; afterconvergence run mandatoryruntime/auth/protectedroute and resumeheldwork.",
+      "sourceCommit": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
       "cloudBuildId": "e49c603d-fe0b-41d4-ad35-ba417b3c496c",
       "signerBuildId": "71ec12ee-044d-4498-9d44-4fbb22c2fba5"
     },
     {
       "id": "reports-pdf",
       "threadId": "01a11736-fe4d-7a20-a013-558d52715792",
-      "cursor": "25843104-a82b-4b78-8930-fd46b921845c:19",
+      "cursor": "25843104-a82b-4b78-8930-fd46b921845c:20",
       "status": "memory_and_exclusive_lease_hold",
-      "result": "Consumed actual2page historicalPDFKit inspection; no tags/language/bookmarks, orphanheading/matchfactomission. Does not qualify currentChromium or closeR18/P05/P06.",
+      "result": "Consumed actual terminal20: pinned saved-row export is prepared, no Mongo query or Chromium render executed; current3072MiB/exclusive lease remains mandatory.",
       "next": "Actual saved-row summary export READY; run once when fresh3072MiB gate admits and exclusive lease free. Fresh host2252MiB, no query/render execution.",
-      "lastCheckedUtc": "2026-10-07T22:10:33.7753352Z",
+      "lastCheckedUtc": "2026-10-07T23:24:42Z",
       "releaseCondition": "Fresh host RAM >=3072MiB and exclusive local runtime lease free; ROOT owns admission/follow-up."
     },
     {
@@ -43,14 +43,14 @@
       "status": "confirmed_release_dependency_hold",
       "result": "Consumed terminal27: NO encrypted session checkpoint saved. Initial carrier cleared after failed runner; later checkpoint attempt stopped at memory gate. No setup/admin writes/sign-in in this continuation. Status receipt10bcfa7feedfd3e924181c971fb67c9559293dd7d80c4979f3f555b79081005f.",
       "next": "After corrected PolicyAudit image is deployed and native runtime checks pass, resume prepared genuine sign-in/checkpoint once, then existing isolated machine setup. No repeated preparation while release condition unchanged.",
-      "lastCheckedUtc": "2026-10-07T22:10:33.7753352Z",
+      "lastCheckedUtc": "2026-10-07T23:24:42Z",
       "releaseCondition": "Corrected PolicyAudit actual deployed digest plus passing runtime verification; ROOT owns notification/follow-up."
     },
     {
       "id": "native-playback-accessibility",
-      "status": "dependency_hold",
+      "status": "Metro24155_actual_launch_running_IAM_release_hold",
       "dependency": "Confirmed staging IAM/native sign-in release",
-      "next": "Use installed Veyviz Android app, actual device and retained approved Metro setup; no Chrome substitute."
+      "next": "Native-only Metro24155 launched atfresh2311MiB;22source bytechecks/index guard passed; noChrome/taps/login. Verify listener/bundle then authenticated native app afterIAM release."
     },
     {
       "id": "notifications-N09",
@@ -61,9 +61,9 @@
     {
       "id": "incremental-preservation",
       "agent": "/root/desktop_accessibility_finish",
-      "status": "completed_preparation_writer_boundary_hold",
-      "result": "Consumed FINAL: saver02 1f167653aa40e321ec0fe2529af8141fc37b8e14d16bfcea86ae1e7edcf332e4/READY02 f382e6b978481e4bb1d14d2a0d5b9a6ada82ef0a3c8af52409a43d2f33850161; no Git mutation.",
-      "next": "ROOT executes once at acknowledged active-writer boundary, preserves primary index, then nonforcepush and remoteverify."
+      "status": "actual_checkpoint_pushed_remote_verified",
+      "result": "Checkpoint9ce6d076b7c199600e729f38da3f134b758ae6fa;900paths/63MB/0findings;primary index and HEAD unchanged, remote verified.",
+      "next": "Preserve next completed runtime artifacts at boundary; do not reuse saver02 pinned prior d110."
     }
   ]
 }

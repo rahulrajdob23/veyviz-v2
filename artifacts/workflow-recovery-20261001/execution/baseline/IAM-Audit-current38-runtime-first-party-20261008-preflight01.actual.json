@@ -1,0 +1,33 @@
+{
+  "kind": "actual-canonical-runtime-image-binding-preflight",
+  "createdAt": "2026-10-07T23:17:49.4598591Z",
+  "engine": "7.6.5",
+  "culture": "en-IN",
+  "sourceControllerSha256": "2201ce30d2126bc865e6523979f8b2dabc8eaded60791d919009f1bbce8c77d0",
+  "functionNames": [
+    "Invoke-NativeProcess",
+    "Invoke-NativeCommand",
+    "Get-SigningContinuationHash",
+    "ConvertTo-SigningContinuationCanonicalJson",
+    "Assert-SigningContinuationRuntimeImages"
+  ],
+  "historicalContinuationSha256": "d620eaa35b28d78b3cc4153c49e727677baf981a3b39e462503d875175473981",
+  "historicalCompletedProofSha256": "96ea5bd47d9ff10685f7c18c2ee461f6f9007d6ea6b847a3b9274b9985e7bdc2",
+  "historicalAdmissionUnchanged": true,
+  "prospectiveMutation": "in-memory runtimeInputs.firstPartyBuild path/hash only; no new admission/proof claim",
+  "aggregatePath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\IAM-Audit-current38-runtime-first-party-20261008-DRAFT01.json",
+  "aggregateSha256": "9c151d6e0949694db0816d14fffafec2a8c9a41a42dfd01f029e9bc898d7b61f",
+  "originalRefused": true,
+  "originalFailure": "Runtime effective image/origin mismatch for iam-service: imageRef.",
+  "successorPassed": true,
+  "matchedRecords": 38,
+  "comparison": "Existing actual controller guard compared all38 unique keys plus imageRef/classification/originBuildId/sourceRevision/releaseConfigDigest/mirroredSource and derived baseImageRef.",
+  "nativeFunctionTextLoadedUnchanged": true,
+  "cloudCalls": 0,
+  "proofReruns": 0,
+  "helmCalls": 0,
+  "sourceEdits": 0,
+  "privateValuesEdits": 0,
+  "exitCode": 0,
+  "generatedManifestSha256": "3e607771929cd48723f8690ef686fe1aec20e02533128f7f0d30e77b3c90471d"
+}

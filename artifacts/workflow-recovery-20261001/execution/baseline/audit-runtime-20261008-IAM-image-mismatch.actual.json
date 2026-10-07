@@ -1,0 +1,118 @@
+{
+  "kind": "canonical-runtime-effective-image-origin-mismatch-diagnosis",
+  "schemaVersion": 1,
+  "createdAt": "2026-10-07T23:16:23.631Z",
+  "sourceCommit": "540d98b63a8749969184e3119529cb4bf6bcc2ad",
+  "runtimeAttempt": "audit-runtime-540-current85-02",
+  "stage": "Assert-SigningContinuationRuntimeImages",
+  "failure": {
+    "line": 2728,
+    "key": "iam-service",
+    "field": "imageRef"
+  },
+  "proofCompleted": true,
+  "inputs": {
+    "continuation": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-continuation-ROOT-READY02.json",
+      "sha256": "d620eaa35b28d78b3cc4153c49e727677baf981a3b39e462503d875175473981"
+    },
+    "freshRuntimeProof": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/audit-runtime-540-current85-02/result.json",
+      "sha256": "96ea5bd47d9ff10685f7c18c2ee461f6f9007d6ea6b847a3b9274b9985e7bdc2"
+    },
+    "generatedManifest": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/audit-runtime-540-current85-02/runtime-effective-image-manifest.json",
+      "sha256": "a750a115c142ffbafc6efdb66e43a10e94166d39b0230a670ab4b5d5f967886e"
+    },
+    "firstPartyAggregate": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-final-runtime-first-party-DRAFT01.json",
+      "sha256": "47ef1409847b46b3f3bad8f3ca93ae9756dcd63678d9a590b8feeac29bc21729"
+    },
+    "privateRuntimeValues": {
+      "path": "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/runtime-current-values-candidate-IAM-DRAFT01.yaml",
+      "sha256": "1958afba22e878baebe4844457f2aa74ee782dd3697d36ee29c66210dadfffd9"
+    },
+    "authenticatedOrigins": [
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-current38-20261008-authenticated-admission02/replacement.iam-service.origin.json",
+        "sha256": "dc4f1cd6cfab8f928fb4ad541a02f073821cdb44bf3f985cac11c4b11a2f5711"
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-current38-20261008-authenticated-admission02/replacement.policy-audit-service.origin.json",
+        "sha256": "a97351c8a2e4f7e900045fd22649e1fa84cd587510a3e658178a09272d1c4593"
+      }
+    ],
+    "controller": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "42e2d6f5018b452cba0330d1f18e3ee0f911bceff7124320574e66580d2e02d1"
+    },
+    "generator": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/generate-image-signing-manifest.mjs",
+      "sha256": "3ca3a243de5bf695718fec8261188a7fbea1c72f957448ce8e87a68e13d464c1"
+    }
+  },
+  "iam": {
+    "selectedAndFreshProof": {
+      "key": "iam-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:cb84767e400f4b40093d7ad4809becf0c91899e3c7ef71a606f809f44833ed30",
+      "classification": "first-party",
+      "originBuildId": "00b0e5b9-e9fe-4388-b3f8-ee2a227b4dec",
+      "sourceRevision": "870cd5bf5a05a77c23a130f42edde2c62bcd5f67",
+      "releaseConfigDigest": "sha256:dfef36d77e7dd80d13dd544b0d620901db824dfeca92b9c60c18c077ad364e9e",
+      "mirroredSource": "NONE"
+    },
+    "generatedFromRuntimeInputs": {
+      "key": "iam-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:4c7e85c77c1dbdbca4f28e424c5c74d8f8fbacf7ef741fe01b4af1fe777ef0d0",
+      "classification": "first-party",
+      "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "sourceRevision": "",
+      "releaseConfigDigest": "",
+      "mirroredSource": "NONE"
+    },
+    "privateValuesImageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:cb84767e400f4b40093d7ad4809becf0c91899e3c7ef71a606f809f44833ed30",
+    "privateValuesOriginBuildId": "00b0e5b9-e9fe-4388-b3f8-ee2a227b4dec",
+    "privateValuesSourceRevision": "870cd5bf5a05a77c23a130f42edde2c62bcd5f67"
+  },
+  "whole38Comparison": {
+    "expectedCount": 38,
+    "generatedCount": 38,
+    "matchingRecords": 36,
+    "mismatches": [
+      {
+        "key": "iam-service",
+        "fields": [
+          "imageRef",
+          "originBuildId",
+          "sourceRevision",
+          "releaseConfigDigest"
+        ]
+      },
+      {
+        "key": "policy-audit-service",
+        "fields": [
+          "imageRef",
+          "originBuildId",
+          "sourceRevision",
+          "releaseConfigDigest"
+        ]
+      }
+    ]
+  },
+  "cause": "Pinned runtimeInputs.firstPartyBuild is the older three-candidate aggregate. It retains the old IAM image and lacks current IAM per-image imageOrigins; it also retains the predecessor Audit. Canonical generator fallback correctly exposes the old origin and blank per-image source/config. Selected native proof and private IAM values contain the current IAM tuple. Runtime guard runs before consuming values or setting image overlays.",
+  "recommendedMinimumRepair": {
+    "type": "immutable-data-only-successor",
+    "aggregate": "Create a new aggregate derivative of the pinned firstPartyBuild; replace only IAM and Audit results.images entries and their imageOrigins from the pinned authenticated successful origin DTOs; preserve other36 generated records/external inputs unchanged. Do not modify native origin DTOs.",
+    "continuation": "Change only runtimeInputs.firstPartyBuild path/SHA in immutable successor; repin dependent command. Preserve all selected proofs, historical jobs, source/security configs and current/effective records.",
+    "preflight": "Run the existing canonical buildImageSigningManifest helper with the exact three pinned runtime inputs; compare all38 keys and all controller fields against actual completed effectiveRecords before any Runtime invocation."
+  },
+  "effects": {
+    "cloudCalls": 0,
+    "newBuilds": 0,
+    "newSigners": 0,
+    "proofReruns": 0,
+    "sourceEdits": 0,
+    "privateValuesEdits": 0,
+    "helmCalls": 0
+  }
+}

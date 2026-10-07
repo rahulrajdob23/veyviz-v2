@@ -1,0 +1,15 @@
+﻿{
+    "schema":  "native.remaining.metro-launch.v1",
+    "capturedAt":  "2026-10-07T23:18:39.5397321Z",
+    "wrapperPid":  18276,
+    "freeMemoryMiB":  2311,
+    "minimumFreeMemoryMiB":  1800,
+    "rootAdmission":  "ROOT approved native-only Metro/reverse after canonical Runtime lease release",
+    "originalApprovedScript":  "start-approved-device-runtime-20261005.ps1",
+    "workspace":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\native-device\\dependency-workspace\\apps\\mobile",
+    "expoCommand":  "../../node_modules/.bin/expo.cmd start --localhost --port 8081",
+    "omittedApprovedChromeLaunch":  true,
+    "privateLog":  "C:\\secure\\native-runtime-approved-metro-20261008.log",
+    "nativePackage":  "ai.veyviz.mobile.v1",
+    "signInPermitted":  false
+}

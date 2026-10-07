@@ -1,0 +1,24 @@
+{
+  "kind": "ROOT-exact-observer-retirement",
+  "at": "2026-10-07T23:13:37.195Z",
+  "runtimeSession": 46667,
+  "runtimeExitCode": 1,
+  "failure": "Runtime effective image/origin mismatch for iam-service: imageRef",
+  "descriptor": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-observer-start-ROOT01.actual.json",
+    "sha256": "ac8c5f01b2cf824feb193c74aa29fe5b7ff25e852209474184ed8a8be94421a6"
+  },
+  "pid": 9104,
+  "birth": "2026-10-07T22:17:59.7589890Z",
+  "identityVerifiedBeforeStop": true,
+  "prefixVerifiedBeforeStop": true,
+  "stopRequested": true,
+  "processAbsent": true,
+  "journal": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-observer01.actual.jsonl",
+    "bytes": 283,
+    "sha256": "be6ea92d18a706219f909e104fd1c3d10cc56391e18d8106c154ee8602f7ff6c"
+  },
+  "nativeHookSelected": false,
+  "remoteWrites": 0
+}

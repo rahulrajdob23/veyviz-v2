@@ -1,0 +1,10 @@
+{
+  "commit": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+  "branch": "codex/acceptance-integration",
+  "remote": "origin",
+  "remoteUrl": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+  "upstream": "origin/codex/release-v2",
+  "upstreamCommit": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+  "clean": true,
+  "pushedReachable": true
+}

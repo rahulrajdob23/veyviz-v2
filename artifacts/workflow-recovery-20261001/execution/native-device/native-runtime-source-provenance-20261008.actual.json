@@ -1,0 +1,215 @@
+{
+  "kind": "bounded-native-mobile-workspace-source-provenance",
+  "at": "2026-10-07T22:54:32.946Z",
+  "primaryRoot": "E:\\vw\\veyviz-mobile-app-v2",
+  "workspace": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\native-device\\dependency-workspace",
+  "primaryIndexSHA256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "expectedPrimaryIndexSHA256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "indexUnchanged": true,
+  "files": [
+    {
+      "file": "apps/mobile/index.js",
+      "primarySHA256": "52e7709e466465677048a13d36ad0b0e74813621801ea3eb137455fcb8623afa",
+      "indexSHA256": "c48140af59585fb39dbd8cf8af6545231636286654bcee49674ee69d0bd1dc9f",
+      "workspaceSHA256": "52e7709e466465677048a13d36ad0b0e74813621801ea3eb137455fcb8623afa",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/App.tsx",
+      "primarySHA256": "bfd0362f7f39f938f207601b21c949120582f0f16df85a2e2b14a6c2502ee76a",
+      "indexSHA256": "05bb6773275b581a166d1950650f15d1208f377012650800c6825253b57c0f61",
+      "workspaceSHA256": "bfd0362f7f39f938f207601b21c949120582f0f16df85a2e2b14a6c2502ee76a",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/package.json",
+      "primarySHA256": "99ab91e2d1b432b99b0dc586bb4b8c6d5ca703eb7c4a9a35f31162de49c3461f",
+      "indexSHA256": "abcae90608f3f9edfdf867a3dea2205c4078b52c850ef7f795ce4937b168c483",
+      "workspaceSHA256": "99ab91e2d1b432b99b0dc586bb4b8c6d5ca703eb7c4a9a35f31162de49c3461f",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/app.config.js",
+      "primarySHA256": "f2d5002ceecd685c3b6b763a783ed0ec050b3bb6d9fbb30d894c47d3bf42b2ff",
+      "indexSHA256": "99736d7e1d09542667f3f73b0d43ce10a2c12173755d09e30951e78407b5018f",
+      "workspaceSHA256": "f2d5002ceecd685c3b6b763a783ed0ec050b3bb6d9fbb30d894c47d3bf42b2ff",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/metro.config.js",
+      "primarySHA256": "88f6be0bfd7edab131e388690c13370158467cf86717afa6e58f1191b265a5a4",
+      "indexSHA256": "9839fa0900348c6a998b9d0f45884e9590d5b5ccbe4daf55b54092f5aefb3789",
+      "workspaceSHA256": "88f6be0bfd7edab131e388690c13370158467cf86717afa6e58f1191b265a5a4",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/babel.config.js",
+      "primarySHA256": "fa4a5a2905dded1f1a398723fa8d3987de8fe1026fa1d8483a5daab5c41a86ea",
+      "indexSHA256": "fa4a5a2905dded1f1a398723fa8d3987de8fe1026fa1d8483a5daab5c41a86ea",
+      "workspaceSHA256": "fa4a5a2905dded1f1a398723fa8d3987de8fe1026fa1d8483a5daab5c41a86ea",
+      "primaryMatchesIndex": true,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/src/redesign-v2/RedesignV2App.tsx",
+      "primarySHA256": "0f005ec6896f23ff945a34984fc4e33d1dc8227229bfeae471d6753068fadc0e",
+      "indexSHA256": "cb504b7446853b447bde3eaef1d71a80c97acb55fd6fc0a2ffce63ab46efdf77",
+      "workspaceSHA256": "0f005ec6896f23ff945a34984fc4e33d1dc8227229bfeae471d6753068fadc0e",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/src/redesign-v2/auth/AuthNavigator.tsx",
+      "primarySHA256": "b206f42b927fb0526539b5e226455e94210435048da85ed6adc10423b1d7c4b7",
+      "indexSHA256": "d95fe3a7435f954b06947e4c38d3628253139435390472d86d00b6395a70e83d",
+      "workspaceSHA256": "b206f42b927fb0526539b5e226455e94210435048da85ed6adc10423b1d7c4b7",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/src/redesign-v2/auth/useAuthController.ts",
+      "primarySHA256": "4301bc9cbd179df01b24b871120ca09d5932e20fd9dd6c28a96e1e61623d7745",
+      "indexSHA256": "647721486564a213bf3165676d150cc833707536c2c2891991c31a30ebb1f61b",
+      "workspaceSHA256": "4301bc9cbd179df01b24b871120ca09d5932e20fd9dd6c28a96e1e61623d7745",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/src/redesign-v2/auth/AccountDiscoveryScreen.tsx",
+      "primarySHA256": "01b75de67382cc474041d6194e63f070b4c3cae0f777ef7ab5844299ccdee72d",
+      "indexSHA256": "ffa4b10974ea5b37c0b3243af79de00e74f042dad04904ef0bc5974360eaf959",
+      "workspaceSHA256": "01b75de67382cc474041d6194e63f070b4c3cae0f777ef7ab5844299ccdee72d",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/src/redesign-v2/auth/PasswordLoginScreen.tsx",
+      "primarySHA256": "3e1f0502314a8ea6b7f1cd9b025d0a345b109b4024a002c809f3234db3f0bdfa",
+      "indexSHA256": "75c294420ec471195d83e1adf606cc8edf3bb2b1dd856be1313ef756330045bd",
+      "workspaceSHA256": "3e1f0502314a8ea6b7f1cd9b025d0a345b109b4024a002c809f3234db3f0bdfa",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/src/redesign-v2/auth/authFlow.ts",
+      "primarySHA256": "e3a6844168dcfaa65d04154a98538bb7620e0379f0c692f233460c44d8e40aab",
+      "indexSHA256": "f31ec131f44b79f4b9d06bbf57bf20b2daf503d2922842f1c1e488c78eea267e",
+      "workspaceSHA256": "e3a6844168dcfaa65d04154a98538bb7620e0379f0c692f233460c44d8e40aab",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/src/redesign-v2/auth/authAccount.ts",
+      "primarySHA256": "950fbf6a09f769ad69a63ca30d2cda7193668ca5c889ffab14c92015d1281452",
+      "indexSHA256": "d89eeaa62a2487ff32c0a075f52887b1fdf7288708e90a5b64a2a266dae3336e",
+      "workspaceSHA256": "950fbf6a09f769ad69a63ca30d2cda7193668ca5c889ffab14c92015d1281452",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/src/redesign-v2/auth/protectedStorage.ts",
+      "primarySHA256": "171480e5563170b9eaef21428a15f2ec5c394eeb429853a9d44018bef373201b",
+      "indexSHA256": "1df8d5b2794e3a64e918444a57567d2e350da6611bae36eb1de7de02e4ec1d10",
+      "workspaceSHA256": "171480e5563170b9eaef21428a15f2ec5c394eeb429853a9d44018bef373201b",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/src/services/mobilePkceAuthRuntime.ts",
+      "primarySHA256": "539e72e7187af8ebc759865c66fbeb0e4037a03e0249bfb52516c007541dc220",
+      "indexSHA256": "e0a8b98cf02a0964d443fcad55ce36bb0734b773a98c2515167c40ecb010601d",
+      "workspaceSHA256": "539e72e7187af8ebc759865c66fbeb0e4037a03e0249bfb52516c007541dc220",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/src/services/mobileSessionRuntime.ts",
+      "primarySHA256": "57ff39330fc14e5017b72a27a4ebf6d247a1784c3bc9a4a46eaa1907a53c5ba5",
+      "indexSHA256": "2f2e4d500cbeb2dc42dee76bff4ff83b458fd929f3c2e845fac5377f4ffedb76",
+      "workspaceSHA256": "57ff39330fc14e5017b72a27a4ebf6d247a1784c3bc9a4a46eaa1907a53c5ba5",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/src/services/mobileApiClient.ts",
+      "primarySHA256": "a616006cb1e782c4d444a61633ebcaf4cbc286f81d1cbc787942e163ee3aaa7f",
+      "indexSHA256": "3a03eecdae4ed0026f54cd5c4dadf39b3df793a6ba98338fffd194d3c3fbbd38",
+      "workspaceSHA256": "a616006cb1e782c4d444a61633ebcaf4cbc286f81d1cbc787942e163ee3aaa7f",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/src/services/veyvizPorts.ts",
+      "primarySHA256": "1362411d29ebaa9957553b9089c86bc27179a41245140a081f74fb99a69d8fbf",
+      "indexSHA256": "9376488728816d07953a016d5feab28ec5cf63cde432a52ad146c47c425e7fb9",
+      "workspaceSHA256": "1362411d29ebaa9957553b9089c86bc27179a41245140a081f74fb99a69d8fbf",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/src/services/mobileRecordingPlaybackRuntime.ts",
+      "primarySHA256": "f050e2406dd12551a75c3b7c0461062c270dfbbccdb5e15e2fa884432c8c39ac",
+      "indexSHA256": "203b8df95d03f8f094b042411fb2a0ccc8749592a9d40689b59f29875de31445",
+      "workspaceSHA256": "f050e2406dd12551a75c3b7c0461062c270dfbbccdb5e15e2fa884432c8c39ac",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/src/native/media/NativeRecordingVideoSurface.tsx",
+      "primarySHA256": "7422d2666c2b4105d96f6016c3cf01cf22da82171abf0176764300d47906228a",
+      "indexSHA256": "dbce2e3d0b2adaf6de3fde2173566a279db2f73d1607173f685adadf87e7c65f",
+      "workspaceSHA256": "7422d2666c2b4105d96f6016c3cf01cf22da82171abf0176764300d47906228a",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/src/redesign-v2/more/RecordingPlayerScreen.tsx",
+      "primarySHA256": "b990f60418d69e0c9ae8a40d52b9465a415fb81b1a6176f01092e8a152649b6e",
+      "indexSHA256": "185f2e3d0891e17a7862e259785ffd64ebf9dd0ae47db9bca5f0a6b084c4b6ab",
+      "workspaceSHA256": "b990f60418d69e0c9ae8a40d52b9465a415fb81b1a6176f01092e8a152649b6e",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    },
+    {
+      "file": "apps/mobile/src/redesign-v2/state/ServicesContext.tsx",
+      "primarySHA256": "9fa7f6c08b74b88290432702002bd12c8595576765d017263dd201bc2c225671",
+      "indexSHA256": "aed70f090ba41196b0243732d7e7f113a288cd4ce59b90f09322dab5d75b1aa0",
+      "workspaceSHA256": "9fa7f6c08b74b88290432702002bd12c8595576765d017263dd201bc2c225671",
+      "primaryMatchesIndex": false,
+      "workspaceMatchesPrimary": true,
+      "workspaceMissing": false
+    }
+  ],
+  "allSelectedSourceMatches": false,
+  "nodeModulesRead": false,
+  "metroLaunched": false,
+  "adbCalls": 0,
+  "sourceChanges": 0,
+  "acceptanceAwarded": false
+}

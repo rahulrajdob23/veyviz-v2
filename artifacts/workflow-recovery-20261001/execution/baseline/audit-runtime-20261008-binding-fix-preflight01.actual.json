@@ -1,0 +1,25 @@
+{
+  "firstMismatch": "currentSigningConfig.path",
+  "onlyChangedField": "currentSigningConfig.path",
+  "cloudCalls": 0,
+  "sourceFilesUnchanged": true,
+  "engine": "7.6.5",
+  "correctedActualGuardPassed": true,
+  "signingConfigSHA256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+  "correctedContinuation": {
+    "sha256": "d620eaa35b28d78b3cc4153c49e727677baf981a3b39e462503d875175473981",
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-runtime-20261008-binding-fix-continuation-DRAFT01.json"
+  },
+  "newJobs": 0,
+  "helmEffects": 0,
+  "kind": "actual-native-canonical-AST-binding-preflight",
+  "pathIdentityEqual": true,
+  "originalContinuation": {
+    "sha256": "2bdce35f4e04fef38456147a8b1e2732e753069d5e04d276e8ba1483de8eb518",
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/audit-runtime-20261008-continuation-ROOT-READY01.json"
+  },
+  "culture": "en-IN",
+  "actualCanonicalPath": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+  "originalGuardRefused": true,
+  "actualCallerPath": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/cloudbuild.sign-image.yaml"
+}

@@ -1,0 +1,7 @@
+{
+  "release": "tailscale-operator",
+  "namespace": "tailscale",
+  "revision": 98,
+  "status": "deployed",
+  "at": "2026-10-07T23:14:27.6005504+00:00"
+}
