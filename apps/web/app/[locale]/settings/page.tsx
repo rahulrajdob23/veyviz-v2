@@ -915,14 +915,23 @@ function ReportEmailSettings({ scope }: { scope: string }) {
   const { sites, loading: sitesLoading } = useSites();
 
   const updateSites = async (email: string, siteId: string, checked: boolean) => {
-    const current = recipientSites.find(row => row.email === email)?.siteIds ?? [];
-    const siteIds = checked ? [...new Set([...current, siteId])] : current.filter(id => id !== siteId);
-    const assignments = [...recipientSites.filter(row => row.email !== email), { email, siteIds }];
+    const current = recipientSites.find((row) => row.email === email)?.siteIds ?? [];
+    const siteIds = checked
+      ? [...new Set([...current, siteId])]
+      : current.filter((id) => id !== siteId);
+    const assignments = [
+      ...recipientSites.filter((row) => row.email !== email),
+      { email, siteIds },
+    ];
     try {
       const result = await saveRecipients(emails, assignments);
       toast({ title: result === 'queued' ? t('changeQueuedTitle') : t('updatedTitle') });
     } catch {
-      toast({ title: t('saveFailedTitle'), description: t('saveFailedDescription'), variant: 'destructive' });
+      toast({
+        title: t('saveFailedTitle'),
+        description: t('saveFailedDescription'),
+        variant: 'destructive',
+      });
     }
   };
 
@@ -1039,22 +1048,38 @@ function ReportEmailSettings({ scope }: { scope: string }) {
                     <fieldset className="space-y-1 text-xs">
                       <legend className="font-semibold">{t('assignedSites')}</legend>
                       <p className="text-muted-foreground">{t('assignedSitesHelp')}</p>
-                      {sitesLoading ? <p>{t('sitesLoading')}</p> : sites.length === 0 ? <p>{t('sitesUnavailable')}</p> : null}
-                      {[...sites.map(site => ({ id: site.id, name: site.name })),
-                        ...(recipientSites.find(row => row.email === email)?.siteIds ?? [])
-                          .filter(id => !sites.some(site => site.id === id))
-                          .map(id => ({ id, name: id }))].map(site => (
+                      {sitesLoading ? (
+                        <p>{t('sitesLoading')}</p>
+                      ) : sites.length === 0 ? (
+                        <p>{t('sitesUnavailable')}</p>
+                      ) : null}
+                      {[
+                        ...sites.map((site) => ({ id: site.id, name: site.name })),
+                        ...(recipientSites.find((row) => row.email === email)?.siteIds ?? [])
+                          .filter((id) => !sites.some((site) => site.id === id))
+                          .map((id) => ({ id, name: id })),
+                      ].map((site) => (
                         <label key={site.id} className="flex items-center gap-2">
-                          <input type="checkbox" data-testid="report-recipient-site"
+                          <input
+                            type="checkbox"
+                            data-testid="report-recipient-site"
                             aria-label={`${email}: ${site.name}`}
-                            checked={recipientSites.some(row => row.email === email && row.siteIds.includes(site.id))}
+                            checked={recipientSites.some(
+                              (row) => row.email === email && row.siteIds.includes(site.id),
+                            )}
                             disabled={saving || sitesLoading || apiError?.kind === 'access'}
-                            onChange={event => void updateSites(email, site.id, event.target.checked)} />
+                            onChange={(event) =>
+                              void updateSites(email, site.id, event.target.checked)
+                            }
+                          />
                           <span>{site.name}</span>
                         </label>
                       ))}
-                      {!recipientSites.some(row => row.email === email && row.siteIds.length > 0)
-                        ? <p>{t('noAssignedSites')}</p> : null}
+                      {!recipientSites.some(
+                        (row) => row.email === email && row.siteIds.length > 0,
+                      ) ? (
+                        <p>{t('noAssignedSites')}</p>
+                      ) : null}
                     </fieldset>
                   </div>
                   <Button
@@ -1511,7 +1536,10 @@ function AlertTypesManager({
                 onClick={() => setActiveCategory(category)}
               >
                 {tDashboard(alertCategoryLabelKey(category))}
-                <Badge variant="outline" className="text-[10px] uppercase">
+                <Badge
+                  variant="outline"
+                  className={`text-[10px] uppercase ${isActive ? 'border-current text-inherit' : ''}`}
+                >
                   {count}
                 </Badge>
               </Button>
@@ -1547,25 +1575,21 @@ function AlertTypesManager({
                 return (
                   <div
                     key={key}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => {
-                      setSelectedId(key);
-                      setDialogOpen(true);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        setSelectedId(key);
-                        setDialogOpen(true);
-                      }
-                    }}
-                    className={`focus:ring-primary/50 group rounded-xl border p-4 text-left transition-all duration-200 hover:shadow-md focus:outline-none focus:ring-2 ${
+                    className={`group relative rounded-xl border p-4 text-left transition-all duration-200 hover:shadow-md ${
                       isSelected
                         ? 'border-primary/50 bg-primary/5 shadow-sm'
                         : 'border-border/40 from-card to-muted/20 hover:border-border/80 bg-gradient-to-br'
                     }`}
                   >
+                    <button
+                      type="button"
+                      aria-label={localizedLabel}
+                      className="focus:ring-primary/50 absolute inset-0 rounded-xl focus:outline-none focus:ring-2"
+                      onClick={() => {
+                        setSelectedId(key);
+                        setDialogOpen(true);
+                      }}
+                    />
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-sm font-semibold">{localizedLabel}</div>
                       <div className="flex items-center gap-2">
@@ -1577,7 +1601,7 @@ function AlertTypesManager({
                             type="button"
                             variant="ghost"
                             size="icon"
-                            className="text-muted-foreground hover:text-destructive h-8 w-8 shrink-0"
+                            className="text-muted-foreground hover:text-destructive relative z-10 h-8 w-8 shrink-0"
                             title={t('manager.deleteCardAction')}
                             aria-label={t('manager.deleteCardAction')}
                             disabled={savingId === key}

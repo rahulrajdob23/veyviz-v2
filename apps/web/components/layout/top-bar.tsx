@@ -297,7 +297,15 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
               onValueChange={(value) => setSiteId(value as SiteFilterValue)}
               disabled={isSiteSelectDisabled}
             >
-              <SelectTrigger className="w-full md:w-[220px]">
+              <SelectTrigger
+                aria-label={
+                  siteId === 'all'
+                    ? tTopBar('allSites')
+                    : siteOptions.find((site) => site.id === siteId)?.name ||
+                      tTopBar('loadingSites')
+                }
+                className="w-full md:w-[220px]"
+              >
                 <SelectValue placeholder={tTopBar('loadingSites')} />
               </SelectTrigger>
               <SelectContent>

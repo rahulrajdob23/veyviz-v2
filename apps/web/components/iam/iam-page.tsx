@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import {
   CheckCircle2,
@@ -189,11 +189,22 @@ export function IamPage() {
   const [selectedCameraScopeIds, setSelectedCameraScopeIds] = useState<string[]>([]);
 
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
+  const roleModalTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const roleModalWasOpenRef = useRef(false);
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [roleName, setRoleName] = useState('');
   const [roleDescription, setRoleDescription] = useState('');
   const [rolePermissionIds, setRolePermissionIds] = useState<string[]>([]);
   const [permissionFilter, setPermissionFilter] = useState('');
+
+  useEffect(() => {
+    if (isRoleModalOpen) {
+      roleModalWasOpenRef.current = true;
+    } else if (!loading && roleModalWasOpenRef.current) {
+      roleModalTriggerRef.current?.focus();
+      roleModalWasOpenRef.current = false;
+    }
+  }, [isRoleModalOpen, loading]);
 
   const [permissionDraft, setPermissionDraft] = useState({ service: '', resource: '', action: '' });
   const [revocationMode, setRevocationMode] = useState<'sid' | 'jti'>('sid');
@@ -1477,6 +1488,7 @@ export function IamPage() {
                     <div className="flex items-center gap-2">
                       {!role.builtIn ? (
                         <button
+                          ref={editingRole?.id === role.id ? roleModalTriggerRef : undefined}
                           className="text-primary text-sm font-medium hover:underline"
                           onClick={() => {
                             setEditingRole(role);
@@ -1507,6 +1519,7 @@ export function IamPage() {
                 </div>
               ))}
               <button
+                ref={editingRole ? undefined : roleModalTriggerRef}
                 className="bg-muted/30 border-border text-muted-foreground hover:text-primary hover:border-primary/40 flex min-h-[200px] flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 transition-all"
                 onClick={() => {
                   setEditingRole(null);
@@ -2361,7 +2374,13 @@ export function IamPage() {
       </Dialog>
 
       <Dialog open={isRoleModalOpen} onOpenChange={setIsRoleModalOpen}>
-        <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-2xl">
+        <DialogContent
+          className="max-h-[90vh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-2xl"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            roleModalTriggerRef.current?.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>
               {editingRole ? t('roleDialog.title.edit') : t('roleDialog.title.create')}
