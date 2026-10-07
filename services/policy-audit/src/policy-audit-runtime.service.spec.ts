@@ -52,6 +52,7 @@ describe('PolicyAuditRuntimeService', () => {
     ]);
     expect(client.query.mock.calls[1][1]).toEqual(['tenant-a']);
     expect(client.query.mock.calls[3][1][10]).toBe('a'.repeat(64));
+    expect(client.query.mock.calls[3][1][14]).toBe(2);
     expect(client.release).toHaveBeenCalledTimes(1);
   });
 

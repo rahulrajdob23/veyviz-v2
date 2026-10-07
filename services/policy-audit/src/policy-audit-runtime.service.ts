@@ -52,6 +52,7 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
     const retentionDays = this.retentionDays();
     const expiresAt = new Date(now.getTime() + retentionDays * 24 * 60 * 60 * 1000);
     const writeSource = input.writeSource?.trim() || 'policy-audit-service';
+    const contextJson = JSON.stringify(input.context ?? {});
     const client = await pool.connect();
     try {
       await client.query('begin');
@@ -62,33 +63,37 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
       );
       const prevHash = previous.rows[0]?.entry_hash || '';
       const recordedAt = now.toISOString();
-      const entryHash = computePolicyAuditEntryHash({
-        tenantId,
-        actorId,
-        action,
-        decision: input.decision,
-        reason: input.reason ?? '',
-        context: input.context ?? {},
-        writeSource,
-        requestId: input.requestId ?? '',
-        sourceIp: input.sourceIp ?? '',
-        userAgent: input.userAgent ?? '',
-        prevHash,
-        recordedAt,
-      });
+      const entryHash = computePolicyAuditEntryHash(
+        {
+          tenantId,
+          actorId,
+          action,
+          decision: input.decision,
+          reason: input.reason ?? '',
+          context: JSON.parse(contextJson),
+          writeSource,
+          requestId: input.requestId ?? '',
+          sourceIp: input.sourceIp ?? '',
+          userAgent: input.userAgent ?? '',
+          prevHash,
+          recordedAt,
+        },
+        2,
+      );
 
       await client.query(
         `insert into policy_audit_entries (
           tenant_id, actor_id, action, decision, reason, context_json, write_source,
-          request_id, source_ip, user_agent, prev_hash, entry_hash, expires_at, created_at
-        ) values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11, $12, $13, $14)`,
+          request_id, source_ip, user_agent, prev_hash, entry_hash, expires_at, created_at,
+          entry_hash_version
+        ) values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
         [
           tenantId,
           actorId,
           action,
           input.decision,
           input.reason,
-          JSON.stringify(input.context ?? {}),
+          contextJson,
           writeSource,
           input.requestId,
           input.sourceIp,
@@ -97,6 +102,7 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
           entryHash,
           expiresAt,
           now,
+          2,
         ],
       );
       await client.query('commit');
@@ -176,7 +182,7 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
     while (true) {
       const result = await pool.query<PolicyAuditChainRow & { id: string }>(
         `select id, tenant_id, actor_id, action, decision, reason, context_json, write_source,
-                request_id, source_ip, user_agent, prev_hash, entry_hash, created_at
+                request_id, source_ip, user_agent, prev_hash, entry_hash, entry_hash_version, created_at
          from policy_audit_entries
          where tenant_id = $1
            and ($2::timestamptz is null or (created_at, id) > ($2::timestamptz, $3::bigint))
@@ -222,10 +228,16 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
         user_agent text,
         prev_hash text,
         entry_hash text not null,
+        entry_hash_version smallint not null default 1 check (entry_hash_version in (1, 2)),
         expires_at timestamptz not null,
         created_at timestamptz not null default now()
       )
     `);
+    // Existing rows and old writers remain v1; never rewrite their stored hashes.
+    // Old verifiers cannot verify v2 rows. Legacy v1 mismatches remain invalid.
+    await pool.query(
+      'alter table policy_audit_entries add column if not exists entry_hash_version smallint not null default 1 check (entry_hash_version in (1, 2))',
+    );
     await pool.query(
       'create index if not exists policy_audit_entries_tenant_created_idx on policy_audit_entries (tenant_id, created_at desc, id desc)',
     );
@@ -316,6 +328,7 @@ function mapRow(row: Record<string, unknown>) {
     userAgent: row.user_agent,
     prevHash: row.prev_hash,
     entryHash: row.entry_hash,
+    entryHashVersion: row.entry_hash_version ?? 1,
     expiresAt: row.expires_at,
     createdAt: row.created_at,
   };
