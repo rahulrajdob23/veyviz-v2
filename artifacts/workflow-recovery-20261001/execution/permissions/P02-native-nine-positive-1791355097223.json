@@ -1,0 +1,208 @@
+{
+  "kind": "P02-nine-native-positive-routes",
+  "startedAt": 1791355097223,
+  "actor": "7de34768-7311-4677-953a-bf5555f982aa",
+  "tenantId": "f06-8c48a3cf",
+  "writes": [
+    {
+      "id": "rule-activate",
+      "method": "POST",
+      "route": "topology/cameras/analytics-golden-26ad8a14-camera-one/ai-rule-criteria",
+      "status": 201,
+      "expectedStatus": 201,
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-positive-rule-activate-1791355097587.json",
+      "responseSHA256": "71419cf5a7014bc1039dcbdb39aa3b8dc66d51dde6f58bdcefc9c0d9ccf77d91",
+      "bodySHA256": "6c0e39327e2663587cf3b0a5a6084fe8e3b87dc1238cec03158397095bb60d4a",
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "ownerRawSHA256": "71aa7116fd0f30f514557fb156855a8203ab90c18436831ba3d43ea0ad8a2c6d"
+    },
+    {
+      "id": "authority-flag",
+      "method": "POST",
+      "route": "lpr/visit-sessions/analytics-golden-26ad8a14-visit-one/authority-flag",
+      "status": 201,
+      "expectedStatus": 201,
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-positive-authority-flag-1791355097817.json",
+      "responseSHA256": "ea0fbed27a309ed6d00468470bb1df7c3f6421bc63cabe7d2cbfdd64d0708cd6",
+      "bodySHA256": "c26567136e2229ff410de60ed2199f65487a8fd925517523e1175e19835dd181",
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "nativeNotificationOwner": {
+        "id": "lpr-authority:analytics-golden-26ad8a14-visit-one:1791355097793",
+        "tenantId": "f06-8c48a3cf",
+        "type": "lpr_authority_flagged",
+        "actualInputSHA256": "0a812258257c3d3bebc7e6faa01ab75f0529b82cdfcd678b5193b0f85d2a33a4",
+        "acknowledged": true,
+        "realtimePublisherObserved": true,
+        "ackAlertId": "lpr-authority:analytics-golden-26ad8a14-visit-one:1791355097793",
+        "actualReturnSHA256": "5bc9725b1a6fb3d6dfbad07dac684097b878da7107ee98c09a7aa0a77c80409c"
+      },
+      "persistentAlertClaim": false,
+      "ownerRawSHA256": "06fb85dd27ab441279cf4196f9cfeb89985e5adb95535f4bdce18e38e24f7167"
+    },
+    {
+      "id": "report-refresh",
+      "method": "POST",
+      "route": "reports/RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906/artifact/refresh",
+      "status": 201,
+      "expectedStatus": 201,
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-positive-report-refresh-1791355097865.json",
+      "responseSHA256": "99dd925db40f95aac66a1b4767f8ff4aaa52be5f0ef9d913d7fd68b8f3de8684",
+      "bodySHA256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "ownerRawSHA256": "0c3547c984b2cf60acb325e62f282e467d8bdc097eccfc5173abd266053df2b5"
+    },
+    {
+      "id": "report-run",
+      "method": "POST",
+      "route": "reports/run",
+      "status": 201,
+      "expectedStatus": 201,
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-positive-report-run-1791355103710.json",
+      "responseSHA256": "5f3e059a3e305c626c820549891cb50db5edce017c6e1e964a1c764ae2a32e32",
+      "bodySHA256": "c8debfdaa5f684a107f4557439ee9afaf311a6cad4be63ad7d39390b74ede5bb",
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "ownerRawSHA256": "e4d4e0dbda802c5a4b5230e170d22c27c41887f30cbef26ccb7e4fff46f8ff57"
+    },
+    {
+      "id": "report-upload",
+      "method": "POST",
+      "route": "reports/upload",
+      "status": 201,
+      "expectedStatus": 201,
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-positive-report-upload-1791355103769.json",
+      "responseSHA256": "d27f62a594bda7a648e881720bace8d96ab84564e8a1ebdc34fcbefc639e34a9",
+      "bodySHA256": "007486af02f983e6c9715899288a4c35805dcf13962b030fdf4bd5b017d246e7",
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "ownerRawSHA256": "f205c133da7af6596e0dfe8170de7e785122709ddb3e583ae49ac293363efae5"
+    },
+    {
+      "id": "report-delivery-retry",
+      "method": "POST",
+      "route": "reports/RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906/deliveries/retry",
+      "status": 201,
+      "expectedStatus": 201,
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-positive-report-delivery-retry-1791355103879.json",
+      "responseSHA256": "4f032edc64fd3bfc21f53a4476bf71ff953c12b291ee0d2104884c4090b96c40",
+      "bodySHA256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "ownerRawSHA256": "5003ca1505cb262aceefb889da530187f0a3984978550c450e9f3cdfff4943cb"
+    },
+    {
+      "id": "recording-delete",
+      "method": "DELETE",
+      "route": "recordings/owned-recording",
+      "status": 200,
+      "expectedStatus": 200,
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-positive-recording-delete-1791355103927.json",
+      "responseSHA256": "1b70b1c98c544d975c39049311ab1d24ed1d87aedc2874bdc946d39bd421b4b8",
+      "bodySHA256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "ownerRawSHA256": "e570b6f9f4fc9fb9464920fc76d1f546b3ef1a008aa350355fa730208698046f",
+      "sameIdOriginalMetadataRestoredBeforeReads": true
+    }
+  ],
+  "familyAccepted": false,
+  "generatedReportId": "RPT-f068c48a3c-IDEM-ca7792d8b1940db5ba72aca4",
+  "historicalExactRouteAnchors": [
+    {
+      "id": "visit-decision",
+      "method": "POST",
+      "route": "lpr/visit-sessions/analytics-golden-26ad8a14-visit-one/decision",
+      "status": 201,
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-10-main.state.json",
+      "sha256": "e426b1901ab4152f97ea355b7441eb99e00caea160d8061ec6b54b43c9413d93",
+      "pointer": [
+        "p02NinePositive",
+        "writes",
+        1
+      ],
+      "ownerRawReadback": true,
+      "inverseRegistered": true,
+      "historicalActualActor": "8b9ddbbe-12f8-4058-b809-362abb27fe47",
+      "rootQualifiedCleanup": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual10-root-closed-custody14-20261006.json",
+        "sha256": "c7481182f58ce99e366d9d2b831f4bd9c38a49effcddf79ef6559f929dbd43a0"
+      },
+      "sameProductSourceAndExactSurvivingVisit": false,
+      "exactSurvivingVisit": true,
+      "productSourceCompatibility": {
+        "productBytesUnchanged": false,
+        "explicitPrivacyOverlay": true,
+        "onlyChangedPins": [
+          {
+            "path": "services/alerts/src/app.service.ts",
+            "beforeSha256": "0a4011e64cfd0489f698e49f1358db3a60b131c7a9e4aafbf1602c7760483e67",
+            "afterSha256": "30f895741e3c536a418b3dd35883ae7b735dace6403153c3cf42b2931adbc0d6"
+          },
+          {
+            "path": "services/alerts/dist/app.service.js",
+            "beforeSha256": "cf84bc7a80ddaff03ebbfa346594dc416b3fc39f79bf2c23481311cfdee1e9e7",
+            "afterSha256": "791758ebdcf7cc150ffcf06416a730b056efd200fc720b7429efeae1905accb4"
+          }
+        ],
+        "sourceFixPacket": {
+          "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-alerts-owner-privacy26-source-fix-packet-20261006.json",
+          "sha256": "cc96faaaa00eb64cb4b435377b283fa573f0a41dba7262ae1c9f8cb404326c3c"
+        },
+        "allOtherProductPinsUnchanged": true,
+        "historicalPredecessorNotRelabeled": true
+      },
+      "currentPositiveHumanWriteClaim": false
+    },
+    {
+      "id": "visitor-log",
+      "method": "POST",
+      "route": "lpr/visit-sessions/analytics-golden-26ad8a14-visit-one/visitor-log",
+      "status": 201,
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-10-main.state.json",
+      "sha256": "e426b1901ab4152f97ea355b7441eb99e00caea160d8061ec6b54b43c9413d93",
+      "pointer": [
+        "p02NinePositive",
+        "writes",
+        2
+      ],
+      "ownerRawReadback": true,
+      "inverseRegistered": true,
+      "historicalActualActor": "8b9ddbbe-12f8-4058-b809-362abb27fe47",
+      "rootQualifiedCleanup": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual10-root-closed-custody14-20261006.json",
+        "sha256": "c7481182f58ce99e366d9d2b831f4bd9c38a49effcddf79ef6559f929dbd43a0"
+      },
+      "sameProductSourceAndExactSurvivingVisit": false,
+      "exactSurvivingVisit": true,
+      "productSourceCompatibility": {
+        "productBytesUnchanged": false,
+        "explicitPrivacyOverlay": true,
+        "onlyChangedPins": [
+          {
+            "path": "services/alerts/src/app.service.ts",
+            "beforeSha256": "0a4011e64cfd0489f698e49f1358db3a60b131c7a9e4aafbf1602c7760483e67",
+            "afterSha256": "30f895741e3c536a418b3dd35883ae7b735dace6403153c3cf42b2931adbc0d6"
+          },
+          {
+            "path": "services/alerts/dist/app.service.js",
+            "beforeSha256": "cf84bc7a80ddaff03ebbfa346594dc416b3fc39f79bf2c23481311cfdee1e9e7",
+            "afterSha256": "791758ebdcf7cc150ffcf06416a730b056efd200fc720b7429efeae1905accb4"
+          }
+        ],
+        "sourceFixPacket": {
+          "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-alerts-owner-privacy26-source-fix-packet-20261006.json",
+          "sha256": "cc96faaaa00eb64cb4b435377b283fa573f0a41dba7262ae1c9f8cb404326c3c"
+        },
+        "allOtherProductPinsUnchanged": true,
+        "historicalPredecessorNotRelabeled": true
+      },
+      "currentPositiveHumanWriteClaim": false
+    }
+  ],
+  "actualFreshWrites": 7,
+  "liveCriteriaAndNativeAuthorityNotificationRequired": true,
+  "completed": true
+}

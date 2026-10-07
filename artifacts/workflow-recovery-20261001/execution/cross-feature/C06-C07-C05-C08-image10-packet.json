@@ -9,11 +9,11 @@
   "files": [
     {
       "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-prepare.cjs",
-      "sha256": "3fc1154c334dac0ef9001f9330fe0c2eed7c820a428a50c119546ff3c6594e96"
+      "sha256": "3b42303c43da2f488cd80163eaf7d90d212d7348752682caa93e587a7239a9e6"
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-check.cjs",
-      "sha256": "89232c0c2115a699a46c11e4a38ecffe2f30e5e435f17485c25f99def32e02c0"
+      "sha256": "cf7f0e806595a4005e051da01f76b3bba0b84d84fc46e235d39094f54f7becf3"
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-warm.cjs",
@@ -21,15 +21,15 @@
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-policy-audit.cjs",
-      "sha256": "1daf3e81b4e20749139ee03e147747d842a25b5f6496289c5529c5d4a5edff41"
+      "sha256": "ded683009201e1a1188d2e98b1066072ce0a830b76910f06d2efa7af94912b76"
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-role.cjs",
-      "sha256": "a8a26a0d706d1c6767039e299f9fd0ad8a7e1b2acd8c47d75ff203d5fb2cffdf"
+      "sha256": "06c3b1b5a42247154819262b5d8d7a2eaf2521d7cd721f26cc5898afc8054b57"
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-gateway.cjs",
-      "sha256": "f392c0673f6d3eacbc0dc61bb03af760f88fc51aeca31952f306bb0109965a43"
+      "sha256": "f4a2efc056fc25d58d0938ae5591920b00119b13c105e6571a997e16c93f2f6d"
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-http.cjs",

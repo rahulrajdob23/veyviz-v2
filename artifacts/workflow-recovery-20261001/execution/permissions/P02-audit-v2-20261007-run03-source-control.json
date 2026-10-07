@@ -1,0 +1,85 @@
+{
+  "kind": "P02-run03-every-current-whole-map-pin-reader-source-control",
+  "completed": true,
+  "sourceOnly": true,
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run03-ready.json",
+    "sha256": "cec692e5aa54a1ca5b747f30f073489f966be22b4dedc6d2116d83744c1a7c7b"
+  },
+  "pins": 421,
+  "historical412PinsUnchanged": true,
+  "actualNodeWholeMapLoops": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run03-parent.cjs",
+      "sourceSHA256": "7b8c843e4ecdb09c66e337ac2d0675b437134439f419763c94d190baaa031136",
+      "actualLoopAllPinsExact": 421,
+      "changedAndMissingNativeBytesRefused": true
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "sourceSHA256": "8a9ec23e84f6111f2ce939f3a86c2aec6623d368bb024637f3e2acf1881df971",
+      "actualLoopAllPinsExact": 421,
+      "changedAndMissingNativeBytesRefused": true
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-contract-entry-20261006.cjs",
+      "sourceSHA256": "9a0b547418627c6604959d7754af41acd64172fd603f24a45de4e076b0aed7dc",
+      "actualLoopAllPinsExact": 421,
+      "changedAndMissingNativeBytesRefused": true
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+      "sourceSHA256": "87e09275801b6ab4fde74fb036374f18d7f2a1b6dfab916d551ac24c78b2aab3",
+      "actualLoopAllPinsExact": 421,
+      "changedAndMissingNativeBytesRefused": true
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-retained-attached-continuation-20261006.cjs",
+      "sourceSHA256": "05dd79a330ef19f95cad82de4d00394671c90412eeead897c3d183c0b14868cb",
+      "actualLoopAllPinsExact": 421,
+      "changedAndMissingNativeBytesRefused": true
+    }
+  ],
+  "actualW06CompleteAdmitPrior412AndCurrentMapPassed": true,
+  "actualW06AssertPinsPrior412AndCurrentMapPassed": true,
+  "actualW06ChangedMissingNativeBytesRefused": true,
+  "W06HumanAuthorizationAndScopeGuardsPreserved": true,
+  "originalJoinedAbsoluteNodeDefectReproduced": true,
+  "selectedCommonCacheAndFilenameExact": true,
+  "onlyOneTestHelperExpressionChanged": true,
+  "nativeProductByteChanges": 0,
+  "actualPowerShellAllPinLoop": {
+    "completed": true,
+    "PGConnections": 0,
+    "runtimeLaunched": false,
+    "missingNativeBytesRejected": true,
+    "driveRelativeRejected": true,
+    "actualPinLoopExecuted": true,
+    "oldJoinedAbsoluteDefectReproduced": true,
+    "relativeEscapeRejected": true,
+    "kind": "P02-actual-PowerShell-monitor-all-pin-resolver-regression",
+    "monitorSHA256": "59c98dabeac29bb9f55cb8c1cba3bf68998fa9c13ad93e0e52327e9d1e13f11e",
+    "allPinsReadAndSHAExact": 421,
+    "relativePins": 419,
+    "authFlows": 0,
+    "sourceOnly": true,
+    "dataWrites": 0,
+    "absoluteNativePins": 2,
+    "readySHA256": "cec692e5aa54a1ca5b747f30f073489f966be22b4dedc6d2116d83744c1a7c7b",
+    "changedNativeHashRejected": true
+  },
+  "monitorArgvChecks": 4,
+  "old22SourceEntryPassed": true,
+  "noNativeOwnersImported": true,
+  "latestRun02Closure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-rootclosure.actual.json",
+    "sha256": "4726e77617c4dd7cb41affc812d98ea141010025b38a391166a287fe54b288d7"
+  },
+  "originalPrivateFilesUnchanged": true,
+  "prefixUnused": true,
+  "runtimeLaunched": false,
+  "PGConnections": 0,
+  "authFlows": 0,
+  "dataWrites": 0,
+  "familyAccepted": false
+}

@@ -1,0 +1,96 @@
+{
+  "kind": "image10-ROOT-observer-native-normalization-source-controls",
+  "sourceOnly": true,
+  "nativeControllerAndSelectedV2RuntimePrototypeMethodsExecuted": true,
+  "ownerConstructors": 0,
+  "databaseConnections": 0,
+  "databaseWrites": 0,
+  "authFlows": 0,
+  "SQLReceiverStubbed": true,
+  "nativeNormalizationCases": 4,
+  "oldObserverContractMismatches": 3,
+  "correctedNativeFingerprintsExact": true,
+  "payloadUnchanged": true,
+  "oneNativeSendAndSubscriptionPerCase": true,
+  "ackUnchanged": true,
+  "noAddedDelay": true,
+  "allOriginalImage10FilesExact": true,
+  "nativeSourcePins": [
+    {
+      "path": "services/policy-audit/dist/policy-audit.controller.js",
+      "sha256": "d205474fd082fbf47c51f0a3bb7002ea5e4aff43381e64dcdf034183d3f41448"
+    },
+    {
+      "path": "services/api-gateway/src/auth/permissions-resolver.service.ts",
+      "sha256": "d6fe0a4c154c2eaa880d636b61fff888fc35447345b5675c53385ee537c0ba71"
+    },
+    {
+      "path": "services/api-gateway/src/auth/oidc.guard.ts",
+      "sha256": "484249643608291099283356f8cbe76ae1f88804016de62722c04df0bcd14f41"
+    },
+    {
+      "path": "services/api-gateway/src/auth/permissions.guard.ts",
+      "sha256": "558eddbf86a009c50e9eee0a0b82031462ffb1c9eebf9e007589129645ea3383"
+    },
+    {
+      "path": "services/api-gateway/src/api/iam/iam.service.ts",
+      "sha256": "c88af3c2c91d1c45082ce8f70c27e3b30c532ca4a69f79335d092a1a6dbd5736"
+    },
+    {
+      "path": "services/api-gateway/src/common/request-audit.ts",
+      "sha256": "cef89e169292e10b5bd4c14274d30155a21308692c6da0be0aea4334001d9f1b"
+    },
+    {
+      "path": "C:/secure/acceptance-policy-audit-v2-bec6-compiled-20261007-extract01/audit/policy-audit-runtime.service.js",
+      "sha256": "9ccf8f7940b3fa3546349a20844eba4ff74361c6a97a89e56804c2a59f3ad476"
+    }
+  ],
+  "derivativeFiles": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-policy-audit.cjs",
+      "sha256": "ce643a9dea8d0a010035c1ee200ec0f451597a14c948d5a046856ac1bee991dc"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-gateway.cjs",
+      "sha256": "465b2fe63f914cbda6c794fe098907c13e97f2d0c258d7cc00ced69cfa6136d7"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-http.cjs",
+      "sha256": "e09e4c01e02fa6784c4e93f29f2215797141e7d42388d8eaab0edadaef528878"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-graph.cjs",
+      "sha256": "f4d870f20bb2e9ef7f4e32da1511ab1478df769f5b6e47b57d5a1de8f441be58"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-main.cjs",
+      "sha256": "ff4d9404d2fa7d5c93bb422260efba95ea2e2b69ec634174e960e68fa5e9cea0"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-wrapper.cjs",
+      "sha256": "a534f773d4311891eb2934cc3d79d41e6d3c58fcaffb40cd904526ca0cb30400"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-monitor.ps1",
+      "sha256": "b30c485733becc56c5be53485686fe59787e41ad48aff544eb8ad4a1012c8215"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-launcher.ps1",
+      "sha256": "27cd26f63dfddbe8e7be70d5f38c1a41d1a02f8acbdbeb33e7df2bdc1d59fd48"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-normalization-descriptor-DRAFT-20261007.json",
+      "sha256": "1302dfb27c86bc140a02b178fe27ec5bc6e270dad3b978b39634bb10545a5291"
+    }
+  ],
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-normalization-descriptor-DRAFT-20261007.json",
+    "sha256": "1302dfb27c86bc140a02b178fe27ec5bc6e270dad3b978b39634bb10545a5291"
+  },
+  "sourceHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-ROOT-normalization-20261007.cjs",
+    "sha256": "86808b52193685a24ec402a951b162c67cc335b771b9b9e9b2436018a50009d3"
+  },
+  "runtimeLaunchReady": false,
+  "familyAccepted": false
+}

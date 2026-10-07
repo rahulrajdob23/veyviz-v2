@@ -1,0 +1,21 @@
+{
+  "kind": "P02-run03-exact-native-summary-contract-source-control",
+  "completed": true,
+  "sourceOnly": true,
+  "originalPredicateSHA256": "0e91090a668a8ab44bc8a50dfbf226195464d92c3fbeb5fc61ed5613e79398e2",
+  "nativeControllerSHA256": "7c9a75ec5666cfadf078c8d069e61b4e42386cbd8f03737304f347801f188730",
+  "nativeBuilderSHA256": "3a0c02a78132f2bec3155cb9ed0808334e716e80eb84d8368c33a9af13ba4ee4",
+  "exactPrivateExecutionPostimages": 3,
+  "originalPositiveCommandAccepted": true,
+  "originalHashedSummaryAlreadyAccepted": true,
+  "deniedEmptyCameraCommandRefused": true,
+  "nativeBuilderFullPayloadExact": true,
+  "nativeAggregateHashMethodExact": true,
+  "actualInverseFailureIncludesDeniedCommand": true,
+  "hashedAggregateIdBugProved": false,
+  "authFlows": 0,
+  "ownerStarts": 0,
+  "dataWrites": 0,
+  "runtimeReplay": false,
+  "familyAccepted": false
+}

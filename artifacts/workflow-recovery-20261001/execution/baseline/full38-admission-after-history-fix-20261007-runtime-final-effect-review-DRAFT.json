@@ -1,0 +1,1566 @@
+{
+  "kind": "fresh-current38-native-final-runtime-effect-review-DRAFT",
+  "executorCommit": "d0ac6a7a52dd9614f70769fe447c07bbd40f51a6",
+  "rootReviewed": false,
+  "nativeServerRenderPassed": true,
+  "readOnly": true,
+  "helmEffects": 0,
+  "terraformApply": 0,
+  "secretPayloadEffects": 0,
+  "original38AndCurrent38Independent": true,
+  "current38AuthenticatedClosure": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-integrated-authenticated-full38-closure.json",
+    "sha256": "e72b204d3f5957804888b5954293c2582d7a1eeea30fb5b05153fe9750e20e00"
+  },
+  "freshCapture": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-runtime-fresh-private-baseline03.json",
+    "sha256": "47700a86181d456a2a5f16ebde7930de8c2e4045ed88005a551ffe39374cc477"
+  },
+  "proposedFoundationPlan": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-foundation-plan-closed.json",
+    "sha256": "0c2300e61b1913c2a6cc71fb595fd218d00ee95c000364784a53fe4d37bd55b9"
+  },
+  "runtimeCustodyDraft": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-runtime-custody-DRAFT.json",
+    "sha256": "1c27380cb94a04e5f8c84b5d892ca0d96bede90057eeb957bdb6a8678066e115"
+  },
+  "privateFinalArguments": {
+    "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\native-final-render-arguments.json",
+    "sha256": "32de949e9b2c86a4e95a13b30f956c7afbae1bab37059f46d1078f9fb15d1da6"
+  },
+  "privateRuntimeValues": {
+    "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\runtime-current-values-candidate.yaml",
+    "sha256": "ba1f8b79083c287218dfe2fbc8f9258a75b66d9fd02632d34c93b700c38c84f3"
+  },
+  "terraformRuntimeOverlay": {
+    "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\terraform-runtime.values.yaml",
+    "sha256": "2cec25b0e4afe422ff8c15409b06ead49450f9a74760663b6dacf3f15cab1733"
+  },
+  "tailscaleRuntimeOverlay": {
+    "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\tailscale-runtime.values.yaml",
+    "sha256": "1e0f69ac41fdd69cf7f6b64f69d8a8b57a75fb2c2cd19cc91f80900822da9832"
+  },
+  "required17": [
+    "alerts-service",
+    "iam-service",
+    "keycloak",
+    "legal-service",
+    "lpr-service",
+    "mobile-experience-service",
+    "operations-ledger-service",
+    "policy-audit-service",
+    "recordings-service",
+    "redis-publisher-bridge",
+    "redis-publisher-lifecycle-service",
+    "reports-service",
+    "signaling",
+    "tailscale-operator",
+    "tailscale-proxy",
+    "tenancy-service",
+    "topology-service"
+  ],
+  "unchanged21": [
+    "analytics-service",
+    "api-gateway",
+    "clamav",
+    "cloud-processor",
+    "cloud-sdk",
+    "cloud-sql-proxy",
+    "coturn",
+    "device-identity-service",
+    "forensics-service",
+    "haproxy",
+    "integration-dispatcher",
+    "kubectl",
+    "live-transcoder",
+    "mediamtx",
+    "mongodb",
+    "mqtt-bridge",
+    "redis-publisher-gateway",
+    "runtime-config-controller",
+    "vernemq",
+    "watchlist-service",
+    "web"
+  ],
+  "preserveAdminRuntime": false,
+  "finalTurnNonce": "acceptance-d16ff265d-20261006-builds03",
+  "finalMongoNonce": "acceptance-d16ff265d-20261006-builds03-enforced",
+  "destructiveBootstrapSelections": {
+    "cleanInstall": false,
+    "keycloakBootstrap": false,
+    "operatorRealmBootstrap": false,
+    "dayOneTopologyBootstrap": false
+  },
+  "existingApplicableMigrationsRetainedPendingExactEffectReview": {
+    "deviceIdentityEnabled": true,
+    "deviceIdentitySchemaOnly": true,
+    "mongodbIndexMigrationsEnabled": true
+  },
+  "nativeLoginSettingsPreserved": true,
+  "tenantReconciliation": {
+    "exactTenant": "gated-community",
+    "genuineActor": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+    "rootAdoptedAuditAttribution": true,
+    "independentJwtSignatureVerificationClaimed": false,
+    "otherTenantScopeClaimed": false,
+    "authority": "existing native IAM provisioner/admin credentials; actor field is audit attribution"
+  },
+  "scopes": [
+    {
+      "release": "veyviz-staging",
+      "namespace": "veyviz-staging",
+      "observedRevision": 139,
+      "beforeResourceCount": 305,
+      "candidateResourceCount": 296,
+      "candidateResourcesSha256": "6faadcceeb73dea54e7ac195c8aa868352f55dd86598706eca3e7c411fc7d5dd",
+      "nativeCandidate": {
+        "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\native-final-hub.yaml",
+        "sha256": "becc4d72c20a4acde0d30e1d895fa84cc3e194ebfb32432e0ab40e8e7a74fbd2"
+      },
+      "changes": [
+        {
+          "resource": "apps/v1/Deployment//alerts-service",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.containers.0.image"
+          ],
+          "imageChanges": [
+            {
+              "container": "alerts-service",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:d022a6129982da03d00fd0aaee8cf75c274c21a05e4d09bc836162412a611888"
+            }
+          ],
+          "templateHashBefore": "721d2ce58e232f2026afce183ed407406b66c19e536a0335d1021cb0a2227eed",
+          "templateHashAfter": "44fde39be14fae9eb6c233bb61aa34071b10eb66e6eb1d3f5e295f6a0c6e0e4d",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.template.spec.containers.0.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//analytics-service",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.db.veyviz.com/authority-rollout"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "7cc1b6f889cfc295a6c1693aac441bffce87570a4cea4714dd33b92e35886b67",
+          "templateHashAfter": "59715c15ec5660e5044a834467953a1d2b8ce9bf6ad540559172b27182346a15",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.db.veyviz.com/authority-rollout"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//api-gateway-alerts",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "0c30760af2d2d04637d5cef6e068f99ebc3b175b902b3ec3f64381f2e4e5d9ca",
+          "templateHashAfter": "fbd4366fd931ae602572bf4fb2410f4ac9a723b07452077947a8070d26db2684",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//api-gateway-core",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "fd7f6ef79a57f9e8f10f7d9384775c5eafa20a9ad3bdee4cd49eb3bc7bb4f69f",
+          "templateHashAfter": "017a14555ca69c746a82de6442163b0ad8a3a39a822002a2bc2abb3e2c64de4d",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//device-identity-service",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/configmap-device-identity-config",
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.checksum.veyviz.com/secretproviderclass-device-identity-service-secret-62b51f187ba7"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "4a261b085965a814ea8761b940eec46e28936952cb42102ee985e48fc79b67ce",
+          "templateHashAfter": "fa1844120bb858c487574ace8a4830a48d7f1cd3a13f5df65c5534e142fd83d6",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/configmap-device-identity-config",
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.checksum.veyviz.com/secretproviderclass-device-identity-service-secret-62b51f187ba7"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//forensics-dependency-facade",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "spec.containers.0.env.5.name",
+            "spec.containers.0.env.5.value",
+            "spec.containers.0.env.6",
+            "spec.containers.0.env.7",
+            "spec.containers.0.env.8",
+            "spec.containers.0.env.9"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "2ea5dd6817e0b8aa1e60cb9889d560e57d2167b7dba2d4ffb3f12681070b751a",
+          "templateHashAfter": "0f2612cf144ebf7423564a001c3f8799c833bf2eafb5bb155814574413edef74",
+          "changedResourceFieldPaths": [
+            "spec.template.spec.containers.0.env.5.name",
+            "spec.template.spec.containers.0.env.5.value",
+            "spec.template.spec.containers.0.env.6",
+            "spec.template.spec.containers.0.env.7",
+            "spec.template.spec.containers.0.env.8",
+            "spec.template.spec.containers.0.env.9"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//forensics-service",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/configmap-forensics-service-config",
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "0e0d53c4e8b0ef8435468c3dab0ed7f7dc2e69a5008acc6ca37cbf726a786c27",
+          "templateHashAfter": "bbc3421b97d2ef1adc589362a89db7488aaf831169a27588d1440d5c07838595",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/configmap-forensics-service-config",
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//iam-service",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.containers.0.image"
+          ],
+          "imageChanges": [
+            {
+              "container": "iam-service",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:ffc731e37635903363c4d02c92d519b5ea998685fea517475242c7fbc21f16ad",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:4c7e85c77c1dbdbca4f28e424c5c74d8f8fbacf7ef741fe01b4af1fe777ef0d0"
+            }
+          ],
+          "templateHashBefore": "913de76b2d26d97a1005118752f8f623074094a4277cb813893dcdbf47127e21",
+          "templateHashAfter": "831f4950bdac01ff972c0a8ad582400953e2bd2d4d08d336ebf247cce07b7824",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.template.spec.containers.0.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//integration-dispatcher",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.db.veyviz.com/authority-rollout"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "5534ed1908f89359ef31097ee58d4e15b115ec63a8798a506827be33edf00585",
+          "templateHashAfter": "22b4e71d89b6ee7419b9d157d6e5758ef9c8d2595961b6ef292083508ce1ea9e",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.db.veyviz.com/authority-rollout"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//keycloak",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.containers.1.image"
+          ],
+          "imageChanges": [
+            {
+              "container": "keycloak",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f"
+            }
+          ],
+          "templateHashBefore": "316aba9504033f2a6296828b9a6bc67c53dc47a828ae256cafa0abb5172120d8",
+          "templateHashAfter": "d4436246110102b9e7c99c1bef3fdf7ec9d62908bbc8665982c2d5dfaafda51a",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.spec.containers.1.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//legal-service",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.containers.0.image"
+          ],
+          "imageChanges": [
+            {
+              "container": "legal-service",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:2ff3fb734954df16812d33ef61310739d42e70ab863b48802c6c574533c1e2e7",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea"
+            }
+          ],
+          "templateHashBefore": "f11054f83d4ff9888d8ced13324e592d03c64a6073eec124025115a37932cc14",
+          "templateHashAfter": "b2192324e3b9c53f93278dfb1187d84ead4d8977b71cab6e8470fd5386065162",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.template.spec.containers.0.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//live-transcoder",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "b838abc36d1d5aa995a9c5a24384d0183bba9ed7305e32f5994989c4f1c3b109",
+          "templateHashAfter": "0bc3694e6c54c9d608745719930146ca615f12e7470d666a9382dd58f8a3bd5c",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//lpr-service",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.containers.0.image"
+          ],
+          "imageChanges": [
+            {
+              "container": "lpr-service",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:e36f13b818d4808fac46ddfc4a68983c0524ed3c286f70a9b8442de7e06434db",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:9591d7b1029cf3f08d53936ad21c05879eb443ccabdeeb1856cef45a158b191a"
+            }
+          ],
+          "templateHashBefore": "dba3dc111594f638061bff8e27f5e8dd394f90b14e3b976bc0cbb796efdfbc0c",
+          "templateHashAfter": "31e2bb412a80e9c7558ef91f6d8588b46289ed39d2b780fe6434495f1059fca6",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.template.spec.containers.0.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//mediamtx",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "213a3b89c319d606679bfe6f21374ddd4a45b22a9ad56003eb6c7f2146e241e2",
+          "templateHashAfter": "e889ee37036f0151857f61c26a8a967ed73719be5d8d2ae998c78e9b9a8c9e7e",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//mobile-experience-service",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.containers.0.image"
+          ],
+          "imageChanges": [
+            {
+              "container": "mobile-experience-service",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@sha256:f9166dfec36d3deba6f6b341382bb59dfae0498e8c3cccc8d49728a5b3f665bd",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@sha256:06fb9930b03f3386afdd69bb8af7af6b97ad633861d8acbe3ca10ad0cfe5c33f"
+            }
+          ],
+          "templateHashBefore": "a9a9004b96f408824b42cda91bea45d797bb5d44876e1f96a797792de2911ed2",
+          "templateHashAfter": "e5b3d58f22d35229156a9638e5ee6dce3475f5118c7bbdbe7c57da1fc30b2e92",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.template.spec.containers.0.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//mqtt-bridge",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "4ff9930fe8002dd72b8295abf49e0185e39a7ac3f661de9ead6e4aafe11c397c",
+          "templateHashAfter": "37471875444e98d1399905b7e47e330f2f4349e75f29bac16e897caaef0dc508",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//operations-ledger-service",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.containers.0.image"
+          ],
+          "imageChanges": [
+            {
+              "container": "operations-ledger-service",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service@sha256:675445747ac2f785a718717e499c0760153b24954b137d9eaf524d4f7cb342ff",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service@sha256:72cede96621459af7e6ee2b6433ab7cc6819ececd54130410b7cc7c99912cbd8"
+            }
+          ],
+          "templateHashBefore": "77342eaf9cba4495f37d9ce2e1cc263834e03fa0d45795c6c970b2ed86314ad4",
+          "templateHashAfter": "cd322128fa7bdeb4e3cf2af508d9cc52a09a3fe0370d857975f3d98fd1a7b219",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.template.spec.containers.0.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//policy-audit-service",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.containers.0.image"
+          ],
+          "imageChanges": [
+            {
+              "container": "policy-audit-service",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:5ea721a6aa6fa6d655bc6ca3c6655ef3b10c370a681d2337c512ae571d8df59e",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:bec6a85d90200004f7e835fc3cf7dba13240699532469d8e2be242a9f411b82a"
+            }
+          ],
+          "templateHashBefore": "3596b98c48134e551a55a088a3dd520b6f9c9a5029ad0fb870c887dc4db671a8",
+          "templateHashAfter": "35c74393373f824bae904873bdab4f678845977bcfbb02076ab9790ed3afb7e4",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.spec.containers.0.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//recordings-service",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.containers.0.image"
+          ],
+          "imageChanges": [
+            {
+              "container": "recordings-service",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:4f9d3fe477026729ecfe7b8e352d3bb120025fd521fb781d7fb65dbf2de5146c",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:f14136dee0f57763153148cf1e63f9335a638d4a99a17151ce9b5aba61e4b952"
+            }
+          ],
+          "templateHashBefore": "36c4a0e1ec9e71642750c3ab0cea2b45ccf775336f85ef471d755f529374e324",
+          "templateHashAfter": "483fa1b4da5d67ece1e84ebcdc08dc67bf1f744d9f5028f08cf634a2fc687772",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.template.spec.containers.0.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//redis-publisher-bridge",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.containers.0.image"
+          ],
+          "imageChanges": [
+            {
+              "container": "redis-publisher-bridge",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:ce151c0ea5816cb3a43db028ded1b2ccc442cb4d6fc9fd3c848975532fb12066",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:5354d630416fc2c30fc3e4ac3001ef8461462cc000a2377248cc7bcd1d0f8bbf"
+            }
+          ],
+          "templateHashBefore": "8ccdad53cd320fa800373d14add49f45f1dd1b0c4151da1b778aeb8bd4a420af",
+          "templateHashAfter": "34469356b89dba2ac11de6c8b44739c6260b5b841205924841556e6112c0d223",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.spec.containers.0.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//redis-publisher-lifecycle-service",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.containers.0.image"
+          ],
+          "imageChanges": [
+            {
+              "container": "redis-publisher-lifecycle-service",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service@sha256:9fb6c51ce80d5f46ebe1cf14118eb8322848847c539fcf0b07708e488268577b",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service@sha256:763078e807fd826242581b259348521e3eca78ab70b3c7955b2596695a1e35e4"
+            }
+          ],
+          "templateHashBefore": "1f9315084fdd8ad4b9aa7ab57723108335821a9aece77bdd59df3cd7db08667a",
+          "templateHashAfter": "22d6126a8034ed3fabc274d8f6645ae8654f63e9a2e5e5f3bcf992a36a642e62",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.template.spec.containers.0.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//reports-service",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.containers.0.image"
+          ],
+          "imageChanges": [
+            {
+              "container": "reports-service",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:558619199abd73736c1f680e17d059f55b8c791ebe985bc2768caf42920c88b7",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:66012b16fdbc691034075d291dbe1882e2afa0f4fe99d4fc5bf7a31213a34dfd"
+            }
+          ],
+          "templateHashBefore": "8470e20c5bab6155238789ad2d29460ecdc293bd817196a93ad47a1f3a44741e",
+          "templateHashAfter": "ffc3c0c196b00fa0bc7250b7d3838846195d2582f2073a7c9ec7ef878653346b",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.template.spec.containers.0.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//runtime-config-controller",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.db.veyviz.com/authority-rollout"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "f81fb3fd416ecc23ce6b433cf4c21b85b73b12943c3bdae2cab6c5ffdeb0644b",
+          "templateHashAfter": "7f3eece91e6577fee0a61200207b24e170a0fe1270ddad7ba73044193b025105",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.db.veyviz.com/authority-rollout"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//signaling",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.containers.0.image"
+          ],
+          "imageChanges": [
+            {
+              "container": "signaling",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling@sha256:e27ef243a857b5f35fb5d0c6de5f49497a533fbcb59dd0483c2f7a3c3676a5ff",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling@sha256:9fddf5261170289fb1e15d69c380283a5f38a5ec392c28cb22b175a8fc6bb4a1"
+            }
+          ],
+          "templateHashBefore": "cc3cc4700a1d912d9e3b38aee74f892fdee6b21371ad7dbf273756a56583825d",
+          "templateHashAfter": "dcc775957c8c0ab07e7f98c60c830cdfbe445c1c13dd02637c98f6b611d2e5ea",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.spec.containers.0.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//tenancy-service",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.containers.0.env.1.name",
+            "spec.containers.0.env.1.value",
+            "spec.containers.0.env.2.name",
+            "spec.containers.0.env.2.value",
+            "spec.containers.0.env.3.name",
+            "spec.containers.0.env.3.value",
+            "spec.containers.0.env.4.name",
+            "spec.containers.0.env.4.value",
+            "spec.containers.0.env.5.name",
+            "spec.containers.0.env.5.value",
+            "spec.containers.0.env.6",
+            "spec.containers.0.image"
+          ],
+          "imageChanges": [
+            {
+              "container": "tenancy-service",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:cf60101a1f4cd84edc5c9a8d1356396e7d4d228ec5fb26e8d34276551db2028f",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:1fef870d8739612c89b24c091fcce9f3f236653ff4a0386d04232d0606ecfad6"
+            }
+          ],
+          "templateHashBefore": "9c00435769cfa9b6fecb62d021de605f75e860800fc7d39c2ab6aa2fb0713855",
+          "templateHashAfter": "6a75e886a2c3e1016a610f53fc8fd3c5171e089078afea0d58ebca1ce45ec59b",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.template.spec.containers.0.env.1.name",
+            "spec.template.spec.containers.0.env.1.value",
+            "spec.template.spec.containers.0.env.2.name",
+            "spec.template.spec.containers.0.env.2.value",
+            "spec.template.spec.containers.0.env.3.name",
+            "spec.template.spec.containers.0.env.3.value",
+            "spec.template.spec.containers.0.env.4.name",
+            "spec.template.spec.containers.0.env.4.value",
+            "spec.template.spec.containers.0.env.5.name",
+            "spec.template.spec.containers.0.env.5.value",
+            "spec.template.spec.containers.0.env.6",
+            "spec.template.spec.containers.0.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//topology-service",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.containers.0.image"
+          ],
+          "imageChanges": [
+            {
+              "container": "topology-service",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service@sha256:fb165f2f150b77689e57d1d2e8ab77c498db0e0b940bab5e1af791d4038f8f3a",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service@sha256:64aea4aef0bf0d188f3a90347054008ed0cc6fbb17110e0f7dcd6b25808475e9"
+            }
+          ],
+          "templateHashBefore": "52f75b1a1dbfee6df31c91fe8d5a8b0747e5805b2ed9b431953eef1bd5e1d6f9",
+          "templateHashAfter": "c27dcdb27a95fd42376fc6812cd2db05f02b654597d720cb96189dcd6d8c7aa9",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.db.veyviz.com/authority-rollout",
+            "spec.template.spec.containers.0.image"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//turn",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "9e6c2bcc156c0be13c9d94499394f49e43326eeec02ef7a1c5bb59a988efb193",
+          "templateHashAfter": "e82fc75e4d5f8b2ca4c80867d76be2582931cb53b4e4ead25509b94cc5df95d9",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//watchlist-service",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.db.veyviz.com/authority-rollout"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "ee0db5bda1a559c949f54054119584610274988b60b62b2fcf2a2ffd8a8c7188",
+          "templateHashAfter": "ee9ab6968afd89d2c76fc0d8ba6dc8d0a30a224f0e5d698eb733f57b666f5afb",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.db.veyviz.com/authority-rollout"
+          ]
+        },
+        {
+          "resource": "apps/v1/Deployment//web",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "5f62dff8a3fd6b6ddcaa477df6d1eb51842ba447ce215a125bf887ed21bbe2db",
+          "templateHashAfter": "5d7f5b2aa1314fc071fb850daf3416b2d65b9d30cb8556286a4ec6725866d412",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ]
+        },
+        {
+          "resource": "apps/v1/StatefulSet//redis-core",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "StatefulSet",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "003bc63b2d9e880009135e6ca35aa655e4cb7a702439f754db72b76132994db5",
+          "templateHashAfter": "fc0b75524434f153bfc3a4e43bfac446e0f4db78622e52904aa9b4bf6f3c3810",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ]
+        },
+        {
+          "resource": "apps/v1/StatefulSet//redis-publisher-gateway",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "StatefulSet",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "d71f812e1afbe779635d1d637c33b981efe43d5f63861d13ad46899281433201",
+          "templateHashAfter": "4ef4346c013d32d1f5c72c5b3cbf67925b9a376a9a4ad8e2fa5666e1ce5e284c",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ]
+        },
+        {
+          "resource": "apps/v1/StatefulSet//vernemq",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "StatefulSet",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "a1bf37c9bd153dd48d4552aad6aba0aa8630ff0e441527c2ee7b2df50491cb75",
+          "templateHashAfter": "1e43cdfac6b5b89eda192725b2bdf21005f3023b8ea220bc0ba53b2c36c7d166",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders"
+          ]
+        },
+        {
+          "resource": "batch/v1/Job//forensics-migrate",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Job",
+          "hook": "post-install,post-upgrade",
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "metadata.annotations.checksum.veyviz.com/configmap-forensics-service-config",
+            "metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "metadata.annotations.checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41"
+          ],
+          "imageChanges": [],
+          "templateHashBefore": "42a35c2fff0a3329f9b0b57174d24dcea5a05767f2f843861d7e6541f9bc6d36",
+          "templateHashAfter": "c609959e8d84635126401fe715c392a670a757aad7d468449bdd1ce801968fd5",
+          "changedResourceFieldPaths": [
+            "spec.template.metadata.annotations.checksum.veyviz.com/configmap-forensics-service-config",
+            "spec.template.metadata.annotations.checksum.veyviz.com/runtime-placeholders",
+            "spec.template.metadata.annotations.checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41"
+          ]
+        },
+        {
+          "resource": "batch/v1/Job//keycloak-prod-bootstrap",
+          "change": "remove",
+          "beforeCopies": 1,
+          "afterCopies": 0,
+          "kind": "Job",
+          "hook": "post-install,post-upgrade",
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            ""
+          ],
+          "imageChanges": [
+            {
+              "container": "keycloak-prod-bootstrap",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+              "after": null
+            }
+          ],
+          "templateHashBefore": "ca5e9df8f998442671e705aafd2498276459f6c7c91e0159d373b92a25f539e0",
+          "templateHashAfter": null,
+          "changedResourceFieldPaths": [
+            ""
+          ]
+        },
+        {
+          "resource": "batch/v1/Job//keycloak-prod-bootstrap-bhive-workspace",
+          "change": "remove",
+          "beforeCopies": 1,
+          "afterCopies": 0,
+          "kind": "Job",
+          "hook": "post-install,post-upgrade",
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            ""
+          ],
+          "imageChanges": [
+            {
+              "container": "keycloak-prod-bootstrap",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+              "after": null
+            }
+          ],
+          "templateHashBefore": "6062a338d557e9a84dbe274a7b29ee0a856231ffb344eea5ed363dc415be02ec",
+          "templateHashAfter": null,
+          "changedResourceFieldPaths": [
+            ""
+          ]
+        },
+        {
+          "resource": "batch/v1/Job//keycloak-prod-bootstrap-pukalakkatt-builders",
+          "change": "remove",
+          "beforeCopies": 1,
+          "afterCopies": 0,
+          "kind": "Job",
+          "hook": "post-install,post-upgrade",
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            ""
+          ],
+          "imageChanges": [
+            {
+              "container": "keycloak-prod-bootstrap",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+              "after": null
+            }
+          ],
+          "templateHashBefore": "13e49f50fe2e3c1f62990f4ac064ff5db6e45e3e6e58b13a40a46d7a6dc729fc",
+          "templateHashAfter": null,
+          "changedResourceFieldPaths": [
+            ""
+          ]
+        },
+        {
+          "resource": "batch/v1/Job//keycloak-prod-bootstrap-sparemate",
+          "change": "remove",
+          "beforeCopies": 1,
+          "afterCopies": 0,
+          "kind": "Job",
+          "hook": "post-install,post-upgrade",
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            ""
+          ],
+          "imageChanges": [
+            {
+              "container": "keycloak-prod-bootstrap",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+              "after": null
+            }
+          ],
+          "templateHashBefore": "08b75d085fd675959beebf4a8c563324369bc0c9099d9c3dc31da88fedc30615",
+          "templateHashAfter": null,
+          "changedResourceFieldPaths": [
+            ""
+          ]
+        },
+        {
+          "resource": "batch/v1/Job//tenant-client-reconcile",
+          "change": "create",
+          "beforeCopies": 0,
+          "afterCopies": 1,
+          "kind": "Job",
+          "hook": "post-install,post-upgrade",
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            ""
+          ],
+          "imageChanges": [
+            {
+              "container": "reconcile",
+              "before": null,
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:4c7e85c77c1dbdbca4f28e424c5c74d8f8fbacf7ef741fe01b4af1fe777ef0d0"
+            }
+          ],
+          "templateHashBefore": null,
+          "templateHashAfter": "fd60b9336619371c0feeb4d627e4deefcbb2a2b947913c4e758342831525d9bf",
+          "changedResourceFieldPaths": [
+            ""
+          ]
+        },
+        {
+          "resource": "batch/v1/Job//veyviz-staging-veyviz-hub-clean-install",
+          "change": "remove",
+          "beforeCopies": 1,
+          "afterCopies": 0,
+          "kind": "Job",
+          "hook": "pre-install",
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            ""
+          ],
+          "imageChanges": [
+            {
+              "container": "clear-runtime-config",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl@sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89",
+              "after": null
+            }
+          ],
+          "templateHashBefore": "c6f856af6b3780eec5689d78982ab471589b1749bca236b83637c06cb8a39607",
+          "templateHashAfter": null,
+          "changedResourceFieldPaths": [
+            ""
+          ]
+        },
+        {
+          "resource": "networking.k8s.io/v1/NetworkPolicy//forensics-dependency-facade-boundary",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "NetworkPolicy",
+          "hook": null,
+          "changedResourceFieldPaths": [
+            "spec.egress.3.ports.0.port",
+            "spec.egress.3.to.0.podSelector.matchLabels.app.kubernetes.io/name",
+            "spec.egress.4"
+          ]
+        },
+        {
+          "resource": "networking.k8s.io/v1/NetworkPolicy//forensics-ingress-boundary",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "NetworkPolicy",
+          "hook": null,
+          "changedResourceFieldPaths": [
+            "spec.ingress.0.from.0.podSelector.matchLabels.app.kubernetes.io/name",
+            "spec.ingress.1.from.0.podSelector.matchLabels.app.kubernetes.io/name",
+            "spec.ingress.2"
+          ]
+        },
+        {
+          "resource": "networking.k8s.io/v1/NetworkPolicy//iam-service-boundary",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "NetworkPolicy",
+          "hook": null,
+          "changedResourceFieldPaths": [
+            "spec.ingress.0.from.6"
+          ]
+        },
+        {
+          "resource": "networking.k8s.io/v1/NetworkPolicy//taxonomy-topology-to-alerts",
+          "change": "create",
+          "beforeCopies": 0,
+          "afterCopies": 1,
+          "kind": "NetworkPolicy",
+          "hook": null,
+          "changedResourceFieldPaths": [
+            ""
+          ]
+        },
+        {
+          "resource": "rbac.authorization.k8s.io/v1/Role//veyviz-staging-veyviz-hub-clean-install",
+          "change": "remove",
+          "beforeCopies": 1,
+          "afterCopies": 0,
+          "kind": "Role",
+          "hook": "pre-install",
+          "changedResourceFieldPaths": [
+            ""
+          ]
+        },
+        {
+          "resource": "rbac.authorization.k8s.io/v1/RoleBinding//veyviz-staging-veyviz-hub-clean-install",
+          "change": "remove",
+          "beforeCopies": 1,
+          "afterCopies": 0,
+          "kind": "RoleBinding",
+          "hook": "pre-install",
+          "changedResourceFieldPaths": [
+            ""
+          ]
+        },
+        {
+          "resource": "secrets-store.csi.x-k8s.io/v1/SecretProviderClass//device-identity-service-secret-manager-owner-v2",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "SecretProviderClass",
+          "hook": null,
+          "changedResourceFieldPaths": [
+            "spec.parameters.secrets"
+          ]
+        },
+        {
+          "resource": "secrets-store.csi.x-k8s.io/v1/SecretProviderClass//forensics-dependency-facade-secrets-owner-v2",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "SecretProviderClass",
+          "hook": null,
+          "changedResourceFieldPaths": [
+            "spec.parameters.secrets"
+          ]
+        },
+        {
+          "resource": "secrets-store.csi.x-k8s.io/v1/SecretProviderClass//forensics-service-secret-manager-placeholder",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "SecretProviderClass",
+          "hook": null,
+          "changedResourceFieldPaths": [
+            "spec.parameters.secrets"
+          ]
+        },
+        {
+          "resource": "secrets-store.csi.x-k8s.io/v1/SecretProviderClass//keycloak-bootstrap-sparemate-credentials",
+          "change": "remove",
+          "beforeCopies": 1,
+          "afterCopies": 0,
+          "kind": "SecretProviderClass",
+          "hook": null,
+          "changedResourceFieldPaths": [
+            ""
+          ]
+        },
+        {
+          "resource": "v1/ConfigMap//api-gateway-alerts-config",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "ConfigMap",
+          "hook": null,
+          "changedDataKeys": [
+            "DASHBOARD_STATS_STREAM_ENABLED"
+          ],
+          "changedResourceFieldPaths": [
+            "data.DASHBOARD_STATS_STREAM_ENABLED"
+          ]
+        },
+        {
+          "resource": "v1/ConfigMap//api-gateway-core-config",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "ConfigMap",
+          "hook": null,
+          "changedDataKeys": [
+            "DASHBOARD_STATS_STREAM_ENABLED"
+          ],
+          "changedResourceFieldPaths": [
+            "data.DASHBOARD_STATS_STREAM_ENABLED"
+          ]
+        },
+        {
+          "resource": "v1/ConfigMap//device-identity-config",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "ConfigMap",
+          "hook": null,
+          "changedDataKeys": [
+            "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE",
+            "FORENSICS_SERVICE_HOST",
+            "FORENSICS_SERVICE_PORT",
+            "FORENSICS_SERVICE_TLS_ENABLED"
+          ],
+          "changedResourceFieldPaths": [
+            "data.DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE",
+            "data.FORENSICS_SERVICE_HOST",
+            "data.FORENSICS_SERVICE_PORT",
+            "data.FORENSICS_SERVICE_TLS_ENABLED"
+          ]
+        },
+        {
+          "resource": "v1/ConfigMap//forensics-service-config",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "ConfigMap",
+          "hook": null,
+          "changedDataKeys": [
+            "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE",
+            "FORENSICS_AI_INBOX_ENABLED"
+          ],
+          "changedResourceFieldPaths": [
+            "data.DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE",
+            "data.FORENSICS_AI_INBOX_ENABLED"
+          ]
+        },
+        {
+          "resource": "v1/ConfigMap//keycloak-prod-bootstrap-script",
+          "change": "remove",
+          "beforeCopies": 1,
+          "afterCopies": 0,
+          "kind": "ConfigMap",
+          "hook": null,
+          "changedDataKeys": [
+            "prod-keycloak-bootstrap.mjs"
+          ],
+          "changedResourceFieldPaths": [
+            ""
+          ]
+        },
+        {
+          "resource": "v1/ConfigMap//topology-service-config",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "ConfigMap",
+          "hook": null,
+          "changedDataKeys": [
+            "ALERTS_SERVICE_HOST",
+            "ALERTS_SERVICE_PORT"
+          ],
+          "changedResourceFieldPaths": [
+            "data.ALERTS_SERVICE_HOST",
+            "data.ALERTS_SERVICE_PORT"
+          ]
+        },
+        {
+          "resource": "v1/Service/veyviz-staging/machine-ingress-public",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Service",
+          "hook": null,
+          "changedResourceFieldPaths": [
+            "metadata.annotations.connectivity.veyviz.com/turn-tcp-reconcile-nonce"
+          ]
+        },
+        {
+          "resource": "v1/ServiceAccount//keycloak-bootstrap-sparemate",
+          "change": "remove",
+          "beforeCopies": 1,
+          "afterCopies": 0,
+          "kind": "ServiceAccount",
+          "hook": null,
+          "changedResourceFieldPaths": [
+            ""
+          ]
+        },
+        {
+          "resource": "v1/ServiceAccount//veyviz-staging-veyviz-hub-clean-install",
+          "change": "remove",
+          "beforeCopies": 1,
+          "afterCopies": 0,
+          "kind": "ServiceAccount",
+          "hook": "pre-install",
+          "changedResourceFieldPaths": [
+            ""
+          ]
+        }
+      ],
+      "changedPodTemplates": [
+        "apps/v1/Deployment//alerts-service",
+        "apps/v1/Deployment//analytics-service",
+        "apps/v1/Deployment//api-gateway-alerts",
+        "apps/v1/Deployment//api-gateway-core",
+        "apps/v1/Deployment//device-identity-service",
+        "apps/v1/Deployment//forensics-dependency-facade",
+        "apps/v1/Deployment//forensics-service",
+        "apps/v1/Deployment//iam-service",
+        "apps/v1/Deployment//integration-dispatcher",
+        "apps/v1/Deployment//keycloak",
+        "apps/v1/Deployment//legal-service",
+        "apps/v1/Deployment//live-transcoder",
+        "apps/v1/Deployment//lpr-service",
+        "apps/v1/Deployment//mediamtx",
+        "apps/v1/Deployment//mobile-experience-service",
+        "apps/v1/Deployment//mqtt-bridge",
+        "apps/v1/Deployment//operations-ledger-service",
+        "apps/v1/Deployment//policy-audit-service",
+        "apps/v1/Deployment//recordings-service",
+        "apps/v1/Deployment//redis-publisher-bridge",
+        "apps/v1/Deployment//redis-publisher-lifecycle-service",
+        "apps/v1/Deployment//reports-service",
+        "apps/v1/Deployment//runtime-config-controller",
+        "apps/v1/Deployment//signaling",
+        "apps/v1/Deployment//tenancy-service",
+        "apps/v1/Deployment//topology-service",
+        "apps/v1/Deployment//turn",
+        "apps/v1/Deployment//watchlist-service",
+        "apps/v1/Deployment//web",
+        "apps/v1/StatefulSet//redis-core",
+        "apps/v1/StatefulSet//redis-publisher-gateway",
+        "apps/v1/StatefulSet//vernemq",
+        "batch/v1/Job//forensics-migrate",
+        "batch/v1/Job//keycloak-prod-bootstrap",
+        "batch/v1/Job//keycloak-prod-bootstrap-bhive-workspace",
+        "batch/v1/Job//keycloak-prod-bootstrap-pukalakkatt-builders",
+        "batch/v1/Job//keycloak-prod-bootstrap-sparemate",
+        "batch/v1/Job//tenant-client-reconcile",
+        "batch/v1/Job//veyviz-staging-veyviz-hub-clean-install"
+      ],
+      "removedResources": [
+        "batch/v1/Job//keycloak-prod-bootstrap",
+        "batch/v1/Job//keycloak-prod-bootstrap-bhive-workspace",
+        "batch/v1/Job//keycloak-prod-bootstrap-pukalakkatt-builders",
+        "batch/v1/Job//keycloak-prod-bootstrap-sparemate",
+        "batch/v1/Job//veyviz-staging-veyviz-hub-clean-install",
+        "rbac.authorization.k8s.io/v1/Role//veyviz-staging-veyviz-hub-clean-install",
+        "rbac.authorization.k8s.io/v1/RoleBinding//veyviz-staging-veyviz-hub-clean-install",
+        "secrets-store.csi.x-k8s.io/v1/SecretProviderClass//keycloak-bootstrap-sparemate-credentials",
+        "v1/ConfigMap//keycloak-prod-bootstrap-script",
+        "v1/ServiceAccount//keycloak-bootstrap-sparemate",
+        "v1/ServiceAccount//veyviz-staging-veyviz-hub-clean-install"
+      ],
+      "renderedHooks": [
+        {
+          "resource": "batch/v1/Job//device-identity-authority-migration",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "batch/v1/Job//forensics-migrate",
+          "hook": "post-install,post-upgrade"
+        },
+        {
+          "resource": "batch/v1/Job//mongodb-auth-init",
+          "hook": "post-install,post-upgrade"
+        },
+        {
+          "resource": "batch/v1/Job//mongodb-authority-proof",
+          "hook": "post-install,post-upgrade"
+        },
+        {
+          "resource": "batch/v1/Job//mongodb-index-migrations",
+          "hook": "pre-upgrade"
+        },
+        {
+          "resource": "batch/v1/Job//mongodb-user-reconcile",
+          "hook": "post-install,post-upgrade"
+        },
+        {
+          "resource": "batch/v1/Job//tenant-client-reconcile",
+          "hook": "post-install,post-upgrade"
+        },
+        {
+          "resource": "batch/v1/Job//veyviz-staging-veyviz-hub-mat-for-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "batch/v1/Job//veyviz-staging-veyviz-hub-mat-int-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "batch/v1/Job//veyviz-staging-veyviz-hub-mat-kc-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "batch/v1/Job//veyviz-staging-veyviz-hub-mat-live-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "batch/v1/Job//veyviz-staging-veyviz-hub-mat-ten-op-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "batch/v1/Job//veyviz-staging-veyviz-hub-mat-web-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "networking.k8s.io/v1/NetworkPolicy//mongodb-index-migrations-ingress",
+          "hook": "pre-upgrade"
+        },
+        {
+          "resource": "rbac.authorization.k8s.io/v1/Role//veyviz-staging-veyviz-hub-mat-for-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "rbac.authorization.k8s.io/v1/Role//veyviz-staging-veyviz-hub-mat-int-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "rbac.authorization.k8s.io/v1/Role//veyviz-staging-veyviz-hub-mat-kc-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "rbac.authorization.k8s.io/v1/Role//veyviz-staging-veyviz-hub-mat-live-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "rbac.authorization.k8s.io/v1/Role//veyviz-staging-veyviz-hub-mat-ten-op-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "rbac.authorization.k8s.io/v1/Role//veyviz-staging-veyviz-hub-mat-web-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "rbac.authorization.k8s.io/v1/RoleBinding//veyviz-staging-veyviz-hub-mat-for-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "rbac.authorization.k8s.io/v1/RoleBinding//veyviz-staging-veyviz-hub-mat-int-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "rbac.authorization.k8s.io/v1/RoleBinding//veyviz-staging-veyviz-hub-mat-kc-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "rbac.authorization.k8s.io/v1/RoleBinding//veyviz-staging-veyviz-hub-mat-live-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "rbac.authorization.k8s.io/v1/RoleBinding//veyviz-staging-veyviz-hub-mat-ten-op-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "rbac.authorization.k8s.io/v1/RoleBinding//veyviz-staging-veyviz-hub-mat-web-rtsec",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "secrets-store.csi.x-k8s.io/v1/SecretProviderClass//device-identity-migration-secret-manager",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "secrets-store.csi.x-k8s.io/v1/SecretProviderClass//forensics-runtime-secret-materializer",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "secrets-store.csi.x-k8s.io/v1/SecretProviderClass//integration-dispatcher-runtime-secret-materializer",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "secrets-store.csi.x-k8s.io/v1/SecretProviderClass//keycloak-runtime-secret-materializer",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "secrets-store.csi.x-k8s.io/v1/SecretProviderClass//live-video-runtime-secret-materializer",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "secrets-store.csi.x-k8s.io/v1/SecretProviderClass//tenancy-operator-assertion-runtime-secret-materializer",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "secrets-store.csi.x-k8s.io/v1/SecretProviderClass//web-runtime-secret-materializer",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "v1/ServiceAccount//device-identity-migration",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "v1/ServiceAccount//secret-materializer-forensics",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "v1/ServiceAccount//secret-materializer-integrations",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "v1/ServiceAccount//secret-materializer-keycloak",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "v1/ServiceAccount//secret-materializer-live-video",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "v1/ServiceAccount//secret-materializer-tenancy-assertion",
+          "hook": "pre-install,pre-upgrade"
+        },
+        {
+          "resource": "v1/ServiceAccount//secret-materializer-web",
+          "hook": "pre-install,pre-upgrade"
+        }
+      ],
+      "tenancyCataloguePreserved": true
+    },
+    {
+      "release": "tailscale-operator",
+      "namespace": "tailscale",
+      "observedRevision": 98,
+      "beforeResourceCount": 19,
+      "candidateResourceCount": 19,
+      "candidateResourcesSha256": "22545e26e6855846ea2cfbfa831b1b43fb97c0d2f69fbe267b72b488e329162a",
+      "nativeCandidate": {
+        "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\native-final-tailscale.yaml",
+        "sha256": "3fba1cc84cb16ed65ad7b0043145494cb92b0ee3e52a3dbe857183a45e757723"
+      },
+      "changes": [
+        {
+          "resource": "apps/v1/Deployment/tailscale/operator",
+          "change": "update",
+          "beforeCopies": 1,
+          "afterCopies": 1,
+          "kind": "Deployment",
+          "hook": null,
+          "podTemplateChanged": true,
+          "changedTemplateFieldPaths": [
+            "spec.containers.0.env.10.value",
+            "spec.containers.0.image"
+          ],
+          "imageChanges": [
+            {
+              "container": "operator",
+              "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator@sha256:a3a4e96d439e9e304cbe2cbed8288b9e379bcb414cb32a717d13fe2e45d28682",
+              "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator@sha256:3df954d19c149a35c5baa053c0b862b54aa263b43d0a09fed23dce3b951ba453"
+            }
+          ],
+          "templateHashBefore": "fdf9741aafb07cd5049e76badfc297adf0bd3b5cdfc26da3d5d919cc78d05e38",
+          "templateHashAfter": "9db6f42732e2fa4135ce2fdacbe136234ad99b471b8facb631ae1698e4e19f16",
+          "changedResourceFieldPaths": [
+            "spec.template.spec.containers.0.env.10.value",
+            "spec.template.spec.containers.0.image"
+          ]
+        }
+      ],
+      "changedPodTemplates": [
+        "apps/v1/Deployment/tailscale/operator"
+      ],
+      "removedResources": [],
+      "renderedHooks": [],
+      "tenancyCataloguePreserved": null
+    }
+  ],
+  "runtimeTimeCanonicalFreshSigningReadOnlyRequired": true,
+  "rootEffectsAdoptionPending": true,
+  "secretValuesPublished": false,
+  "qualificationGaps": [
+    "proposed Foundation changes require explicit ROOT effect adoption before Apply",
+    "complete native hook/migration/customer continuity effect review",
+    "final reviewed custody/executor-config/continuation rebinding and ROOT adoption before Runtime"
+  ]
+}

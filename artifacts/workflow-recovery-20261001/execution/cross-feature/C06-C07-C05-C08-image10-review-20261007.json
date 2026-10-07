@@ -1,0 +1,95 @@
+{
+  "kind": "image10-minimal-native-Observable-and-Audit-lineage-source-review",
+  "rootReviewed": false,
+  "runtimeLaunchReady": false,
+  "runtimeExecuted": false,
+  "familyAccepted": false,
+  "acceptedCountDelta": 0,
+  "actualFailure": {
+    "stateSHA256": "a870433cb0e865672593b65f99fa2d20c330331611077ea5ca8c11400803c8b3",
+    "phase": "camera-polygons",
+    "assertion": "Array.isArray(rows(polygons))",
+    "messageSHA256": "0af68a7ec1a6f62ac5a47d9ab04119c7face03d131914e5becef43218e53f2f2",
+    "cause": "Gateway PolygonsService.list returns native ClientProxy Observable; plain await does not subscribe. Native topology empty camera returns []."
+  },
+  "fix": "firstValueFrom of exact native Observable using installed RxJS timeout and existing IAM RPC budget; no fabricated native reply",
+  "warmCallers": {
+    "sixOtherCalls": "Promise-returning native services already unwrap RPC; their existing assertions unchanged",
+    "main": "image10 Gateway uses shared corrected warm helper",
+    "cold": "same serving Gateway HTTP is resolved by Nest; cold does not invoke direct warm",
+    "originalD21Helper": "immutable; outside this successor"
+  },
+  "audit": {
+    "physicalDatabase": "same existing native human_audit owner; Forensics business database is separate",
+    "clients": [
+      {
+        "owner": "PermissionsResolverService",
+        "writers": [
+          "PermissionsGuard",
+          "OidcGuard",
+          "ForensicsClientPrincipalGuard"
+        ]
+      },
+      {
+        "owner": "IamService",
+        "writer": "CamerasController PATCH :id/stream-policy",
+        "workflowCalls": 0,
+        "observed": true
+      }
+    ],
+    "observation": "same native send and subscription; unchanged payload/ack/error; bounded token-free exact native request fingerprint; failures record-only; no retry/delay",
+    "classification": "exact8 C06 actions preserved; extras require successful captured native acknowledgement, current actor/tenant, request/action/outcome and native v2 canonical fingerprint including context; multiplicity checked; unknown rows rejected",
+    "nativeV2Chains": "all actual appended tenants verified with unchanged native owner; original rows retained"
+  },
+  "sourcePins": [
+    {
+      "path": "services/api-gateway/src/api/polygons/polygons.service.ts",
+      "sha256": "b1e3f625f4019b3e08101afd7bf9ed2c589765f462557bb0cc18b7961adf1727"
+    },
+    {
+      "path": "services/api-gateway/dist/api/polygons/polygons.service.js",
+      "sha256": "81a16f9404ffe9616570ffe942fb02a2dbf660aaa8bf0b73beeabdc5029ea8fe"
+    },
+    {
+      "path": "services/topology/src/services/polygons.service.ts",
+      "sha256": "8915058fd5823a09af82a8099193443558bf9c223e13023ecfa1830939b4eab5"
+    },
+    {
+      "path": "services/topology/dist/services/polygons.service.js",
+      "sha256": "9ed616647bad5a14657f25409028451f3e07b25aaaeda4112e428e14c8d30fe2"
+    },
+    {
+      "path": "services/topology/src/domains/topology/topology.service.ts",
+      "sha256": "053556b30c8fed5567325e1b5e19d522a559e707b6a6fb2ba6b19dec13353cc6"
+    },
+    {
+      "path": "services/api-gateway/src/auth/oidc.guard.ts",
+      "sha256": "484249643608291099283356f8cbe76ae1f88804016de62722c04df0bcd14f41"
+    },
+    {
+      "path": "services/api-gateway/src/auth/permissions-resolver.service.ts",
+      "sha256": "d6fe0a4c154c2eaa880d636b61fff888fc35447345b5675c53385ee537c0ba71"
+    },
+    {
+      "path": "services/api-gateway/src/api/forensics/client-principal.guard.ts",
+      "sha256": "795fb5d535fa69133a90d1cfab28e33ddc18790c024f71beb2464f025367d640"
+    },
+    {
+      "path": "services/api-gateway/src/api/iam/iam.service.ts",
+      "sha256": "c88af3c2c91d1c45082ce8f70c27e3b30c532ca4a69f79335d092a1a6dbd5736"
+    },
+    {
+      "path": "services/api-gateway/src/api/cameras/cameras.controller.ts",
+      "sha256": "867204e68f9d65205d5bb69a8f209d823bc4bdbcec2917e3f3e2c82624deb3e7"
+    }
+  ],
+  "patch": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-minimal.review.patch",
+    "sha256": "85cbfaa96d0938200cf289bd5f7bc2d07b0c7b374e13697788b04de58087a0a6"
+  },
+  "sourceControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-source-check.actual-20261007.json",
+    "sha256": "9f4c4ec13c6833c0b383a7cdbacd7513ced045f0c58be7d79f682c9314e9fa36"
+  },
+  "runtimeHold": "requires ROOT source review, exact qualified P02run02 closure and fresh exclusive lease/headroom; no runtime by worker"
+}

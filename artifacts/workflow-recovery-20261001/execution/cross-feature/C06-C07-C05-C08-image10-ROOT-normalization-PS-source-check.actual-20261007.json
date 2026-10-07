@@ -1,0 +1,20 @@
+{
+  "sourceOnly": true,
+  "relativePins": 1563,
+  "ownerEffects": 0,
+  "kind": "image10-ROOT-normalization-actual-PS-selector-source-controls",
+  "familyAccepted": false,
+  "identicalMonitorAndLauncherResolvers": true,
+  "rootDescriptor": "1302dfb27c86bc140a02b178fe27ec5bc6e270dad3b978b39634bb10545a5291",
+  "unapprovedAbsoluteRefused": true,
+  "runtimeStarts": 0,
+  "runtimeLaunchReady": false,
+  "absolutePins": 2,
+  "authFlows": 0,
+  "currentPinMismatches": [
+    "services/lpr/src/domains/lpr-authority.service.ts",
+    "services/lpr/src/domains/lpr-write.controller.ts"
+  ],
+  "allCurrentPinsExact": false,
+  "actualPowerShell": true
+}

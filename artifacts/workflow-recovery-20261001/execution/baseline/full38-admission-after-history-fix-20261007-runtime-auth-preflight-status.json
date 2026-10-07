@@ -1,0 +1,43 @@
+{
+  "kind": "runtime-readonly-capture-local-auth-boundary",
+  "executorCommit": "d0ac6a7a52dd9614f70769fe447c07bbd40f51a6",
+  "canonicalAuthenticatedFull38Passed": true,
+  "remoteRuntimeCaptureSucceeded": false,
+  "sharedKubeconfigModified": false,
+  "sharedCredentialStateModified": false,
+  "failedCaptures": [
+    {
+      "attempt": "01",
+      "fault": "explicit regional context absent before first Helm history read",
+      "receiptSha256": "e2e364c290a7e73fe20679ce119982396f6cd7bd11bc213dc52536aa00ffc6bd"
+    },
+    {
+      "attempt": "02",
+      "fault": "local gcloud config-helper AttributeError: Credentials.private_key_id before cluster API",
+      "receiptSha256": "1775289995a844ef0d819f2b92874ece7fe75955eae715fcffb9eb0e32fedb35"
+    }
+  ],
+  "actualZonalContext": "gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1",
+  "installedNativePluginFlagVerified": "--use_application_default_credentials",
+  "capture03": {
+    "executed": false,
+    "parsed": true,
+    "rootAdoptionPending": true,
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-runtime-next-readonly-capture03.ps1",
+    "credentialsRestoredFinally": true,
+    "sha256": "f52a8bfc47bc6079c936f043bfe46af8685abb530a2b10fa7cca327e2d5791c0",
+    "onlyPrivateProcessKubeConfig": true
+  },
+  "foundationPlan": {
+    "executed": false,
+    "rootAdoptionPending": true,
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-foundation-plan-ready.json",
+    "applyAuthorized": false,
+    "sha256": "6bc9a40ed30a21e53bd8449c2e71c75a191baeac0211f03772e6432e2b884ac1",
+    "canonicalSourceBackendConfigPreflightRequired": true
+  },
+  "jobs": 0,
+  "scans": 0,
+  "deployments": 0,
+  "secretValuesPublished": false
+}

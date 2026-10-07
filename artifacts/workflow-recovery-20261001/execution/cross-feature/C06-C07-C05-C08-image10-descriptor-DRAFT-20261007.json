@@ -1551,12 +1551,12 @@
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-ROOT-launcher-20261007.ps1": "e8b7df7b435459d3f84f71ea16a4ea81c4ed8d95d11fe5a7cb0207a4c2d7f325",
     "C:\\secure\\acceptance-policy-audit-v2-bec6-compiled-20261007-extract01\\audit\\policy-audit-chain-integrity.js": "ced11fae1f65c13731480a742dc061bda9bae0c131cdbff058140e6393532266",
     "C:\\secure\\acceptance-policy-audit-v2-bec6-compiled-20261007-extract01\\audit\\policy-audit-runtime.service.js": "9ccf8f7940b3fa3546349a20844eba4ff74361c6a97a89e56804c2a59f3ad476",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-prepare.cjs": "3fc1154c334dac0ef9001f9330fe0c2eed7c820a428a50c119546ff3c6594e96",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-check.cjs": "89232c0c2115a699a46c11e4a38ecffe2f30e5e435f17485c25f99def32e02c0",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-prepare.cjs": "3b42303c43da2f488cd80163eaf7d90d212d7348752682caa93e587a7239a9e6",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-check.cjs": "cf7f0e806595a4005e051da01f76b3bba0b84d84fc46e235d39094f54f7becf3",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-warm.cjs": "ce3a905c8dafcbc0278cb9f0464f711b4c3c7a27b3c50a05d81b2191901efbda",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-policy-audit.cjs": "1daf3e81b4e20749139ee03e147747d842a25b5f6496289c5529c5d4a5edff41",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-role.cjs": "a8a26a0d706d1c6767039e299f9fd0ad8a7e1b2acd8c47d75ff203d5fb2cffdf",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-gateway.cjs": "f392c0673f6d3eacbc0dc61bb03af760f88fc51aeca31952f306bb0109965a43",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-policy-audit.cjs": "ded683009201e1a1188d2e98b1066072ce0a830b76910f06d2efa7af94912b76",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-role.cjs": "06c3b1b5a42247154819262b5d8d7a2eaf2521d7cd721f26cc5898afc8054b57",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-gateway.cjs": "f4a2efc056fc25d58d0938ae5591920b00119b13c105e6571a997e16c93f2f6d",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-http.cjs": "afea61bd1eaa97ca6287f0537dcc287dc77d7931704eabc63083916c82775ef6",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-graph.cjs": "9d8920bdb154e2dad73fa4b6d965bb59f9471c4bc25fd66ce9204c2c55eb5064",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-main.cjs": "dbfcc8e398dea89aa4d9b536482b44a95a9dad0c6f69720c061642c3b1c2278d",
@@ -1566,7 +1566,7 @@
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-launcher.ps1": "dda6f6f47a1ddaacb06e3d65d41423205179fb2649a1df47cf3601d3acb3aa03",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-bootstrap.cjs": "e9e036e03689a60dfae5cee5a389fc4624eee6f34c622047bd7c180e5faa2268",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/image09-rootclosure-20261007-independent.actual.json": "afdac92dab5dab7a6d77a022292be105b040820790d9c01969f19a2ca364170c",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-packet.json": "2c4e6e755600505f86827bf8c1e0c216ffa94d02497909a91bffedd0d2dd3ad2"
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-packet.json": "43279cd0c975390fd5a31e7cae30dbcf5c4b154958bc62a72c25599cbb2edd25"
   },
   "oracle": {
     "artifact": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-oracle-20261006.json",
@@ -1673,6 +1673,6 @@
   "rootDerivativeCause": "exact approved absolute pin resolver at launcher and monitor; byte SHA guards preserved",
   "image10Admission": {
     "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-packet.json",
-    "sha256": "2c4e6e755600505f86827bf8c1e0c216ffa94d02497909a91bffedd0d2dd3ad2"
+    "sha256": "43279cd0c975390fd5a31e7cae30dbcf5c4b154958bc62a72c25599cbb2edd25"
   }
 }

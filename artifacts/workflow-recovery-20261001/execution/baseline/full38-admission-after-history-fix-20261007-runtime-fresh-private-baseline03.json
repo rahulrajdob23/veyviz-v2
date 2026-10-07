@@ -1,0 +1,71 @@
+{
+  "kind": "fresh-private-staging-runtime-custody-baseline",
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "cluster": "veyviz-staging-gke-asia-south1",
+  "kubeContext": "gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1",
+  "executorCommit": "d0ac6a7a52dd9614f70769fe447c07bbd40f51a6",
+  "remoteWrites": 0,
+  "newJobs": 0,
+  "newScans": 0,
+  "deployedRevisionWasNotAssumed": true,
+  "captures": [
+    {
+      "pins": {
+        "hooks": {
+          "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\veyviz-staging.hooks.yaml",
+          "sha256": "dc2ef833695868e94ed0b5f20ec7813332e407a6b9b5b2ad132f2b12cfcbaae2"
+        },
+        "values": {
+          "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\veyviz-staging.values.json",
+          "sha256": "5a3a63328980393697ed9f87a95157b063d6571aebe43703e4e50a5949e833db"
+        },
+        "manifest": {
+          "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\veyviz-staging.manifest.yaml",
+          "sha256": "06335cad2151f51d911abecd09bdfcd7f3e1049fceafaa7806a379eb0a66393d"
+        },
+        "history": {
+          "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\veyviz-staging.history.json",
+          "sha256": "9813f7bf69c7d4e4f5acdd2c68dee4634bc122586935a18fbea2a6d3a482d83b"
+        }
+      },
+      "namespace": "veyviz-staging",
+      "revision": 139,
+      "release": "veyviz-staging"
+    },
+    {
+      "pins": {
+        "hooks": {
+          "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\tailscale-operator.hooks.yaml",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "values": {
+          "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\tailscale-operator.values.json",
+          "sha256": "2e4a90d2ec3bdb53f40b731beea82ebf0b78896016a0596d37264c54c1fba3bc"
+        },
+        "manifest": {
+          "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\tailscale-operator.manifest.yaml",
+          "sha256": "b1ae7b19245bdfb3c228b5a3f07eddbc1d3a8dfc043f1b0d87b11ec7605b2618"
+        },
+        "history": {
+          "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\tailscale-operator.history.json",
+          "sha256": "2a9844144fda2785885e7e7190bcc4a64cc4a8f6a0d2d6beb37a44abb3ca27a2"
+        }
+      },
+      "namespace": "tailscale",
+      "revision": 98,
+      "release": "tailscale-operator"
+    }
+  ],
+  "completed": true,
+  "failure": null,
+  "credentialEnvironmentRestored": true,
+  "privateNativeAdcKubeConfig": {
+    "sharedKubeConfigModified": false,
+    "nativePluginFlag": "--use_application_default_credentials",
+    "sha256": "10b488c8bfda26b160a4970f8ef5f764091919b8a268c2df27fdffc3cc262b3e",
+    "path": "C:\\secure\\acceptance-runtime-d0ac6a7a-20261007-final03\\staging-adc.kubeconfig.json",
+    "contextChanged": false
+  },
+  "finishedUtc": "2026-10-07T06:27:22.2882506Z"
+}

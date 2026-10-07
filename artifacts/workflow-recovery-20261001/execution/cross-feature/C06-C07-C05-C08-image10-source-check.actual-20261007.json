@@ -1,0 +1,33 @@
+{
+  "sourceOnly": true,
+  "pins": 1550,
+  "syntaxFiles": 12,
+  "nativeObservableAwaitCauseConfirmed": true,
+  "nativeSendPayloadAndAckExact": true,
+  "sends": 1,
+  "subscriptions": 1,
+  "nativeErrorIdentityForwarded": true,
+  "observerFaultsRecordOnlyAndNativeReplyUnchanged": true,
+  "noAddedAuditDelay": true,
+  "bothGatewayAuditClientsObserved": true,
+  "unknownDuplicateMissingWrongOutcomeActorTenantContextAndV1Refused": true,
+  "exactEightC06AndNativeV2ChainPreserved": true,
+  "bothExactAuditModuleKeys": true,
+  "actualPowerShell": {
+    "actualPowerShell": true,
+    "allPinsExact": true,
+    "relativePins": 1554,
+    "absolutePins": 2,
+    "parserErrors": 0,
+    "unapprovedAbsoluteRefused": true
+  },
+  "actualNodeAllPinsExact": true,
+  "wrapperPureValidation": true,
+  "ownerConstructors": 0,
+  "connections": 0,
+  "runtimeLaunchReady": false,
+  "familyAccepted": false,
+  "descriptorSHA256": "5912edee1ce607c419f89315667766159f0ef3a003c03978eb6aff2488068bec",
+  "packetSHA256": "43279cd0c975390fd5a31e7cae30dbcf5c4b154958bc62a72c25599cbb2edd25",
+  "helperSHA256": "cf7f0e806595a4005e051da01f76b3bba0b84d84fc46e235d39094f54f7becf3"
+}

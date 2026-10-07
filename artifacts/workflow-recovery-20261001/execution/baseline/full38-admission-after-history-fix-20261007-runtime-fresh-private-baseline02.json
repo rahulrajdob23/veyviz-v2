@@ -1,0 +1,19 @@
+{
+  "kind": "fresh-private-staging-runtime-custody-baseline",
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "cluster": "veyviz-staging-gke-asia-south1",
+  "kubeContext": "gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1",
+  "executorCommit": "d0ac6a7a52dd9614f70769fe447c07bbd40f51a6",
+  "remoteWrites": 0,
+  "newJobs": 0,
+  "newScans": 0,
+  "deployedRevisionWasNotAssumed": true,
+  "captures": [],
+  "completed": false,
+  "failure": {
+    "message": "fresh_helm_read_failed_exit_1"
+  },
+  "credentialEnvironmentRestored": true,
+  "finishedUtc": "2026-10-07T06:22:27.7483312Z"
+}

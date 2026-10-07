@@ -1,0 +1,30 @@
+{
+  "kind": "P02-run03-full-main-and-cold-ROOT-ready-packet",
+  "sourceOnly": true,
+  "files": {
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run03-ready.json": "cec692e5aa54a1ca5b747f30f073489f966be22b4dedc6d2116d83744c1a7c7b",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run03-source-control.json": "7247544634175f8a8335f6cea53e849b45039821329a55ad96fb07b5f17e55fb",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run03-command.ps1": "05dfe500c2d016ed271920a8c1ea4ea9fcdcfeacac75fdfccef8e917d9ce1c7a",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run03-parent.cjs": "7b8c843e4ecdb09c66e337ac2d0675b437134439f419763c94d190baaa031136",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run03-preload.cjs": "81996b9e665707aee75cecec9144310e1058d4f551c40295d131b2b9374aeea0",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run03-common.cjs": "6c1ec675f3f1a4cca5e77c03d73e3b4b6cba3c19ea57b41e960b2a8f67e04cb9",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run03-check.cjs": "8955b78eccd31fa4d24b956ec5a07b224841a16600821732801a8b6523616de5",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run03-build.cjs": "dcc5b7a131f6d7a78f8a13353cde1dcddc8ca119c443b260295dc6360bd37105",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run03-full-reader-callgraph.json": "592c31bd530519d11fb068d192ec5048edb11dcdf64f7356508662376c73df21"
+  },
+  "latestIndependentClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-rootclosure.actual.json",
+    "sha256": "4726e77617c4dd7cb41affc812d98ea141010025b38a391166a287fe54b288d7"
+  },
+  "pins": 421,
+  "historical412PinsUnchanged": true,
+  "allActualNodeWholeMapLoops": 5,
+  "actualW06CompleteAdmissionAndActualPSAllPinsPassed": true,
+  "nativeProductBytesChanged": 0,
+  "selectedTestHelperChangedExpressions": 1,
+  "rootRequiresFreshRAMMiB": 2300,
+  "exclusiveRuntimeLeaseRequired": true,
+  "fullMainColdActualExecutionPending": true,
+  "familyAccepted": false,
+  "command": "powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run03-command.ps1 -ReadySHA256 cec692e5aa54a1ca5b747f30f073489f966be22b4dedc6d2116d83744c1a7c7b -RootAdmissionConfirmed"
+}

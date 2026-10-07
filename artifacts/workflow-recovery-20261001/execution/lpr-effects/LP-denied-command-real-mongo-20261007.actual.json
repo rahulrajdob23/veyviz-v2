@@ -1,0 +1,104 @@
+{
+  "kind": "LPR-denied-command-native-source-real-Mongo-main-cold",
+  "completed": true,
+  "checks": [
+    {
+      "method": "appendVisitorLog",
+      "scope": "owned-test-tenant:",
+      "status": 404,
+      "wholeStoreRawExact": true
+    },
+    {
+      "method": "appendVisitorLog",
+      "scope": "owned-test-tenant:foreign-camera",
+      "status": 404,
+      "wholeStoreRawExact": true
+    },
+    {
+      "method": "appendVisitorLog",
+      "scope": "foreign-test-tenant:owned-camera",
+      "status": 404,
+      "wholeStoreRawExact": true
+    },
+    {
+      "method": "flagVisitToAuthorities",
+      "scope": "owned-test-tenant:",
+      "status": 404,
+      "wholeStoreRawExact": true
+    },
+    {
+      "method": "flagVisitToAuthorities",
+      "scope": "owned-test-tenant:foreign-camera",
+      "status": 404,
+      "wholeStoreRawExact": true
+    },
+    {
+      "method": "flagVisitToAuthorities",
+      "scope": "foreign-test-tenant:owned-camera",
+      "status": 404,
+      "wholeStoreRawExact": true
+    },
+    {
+      "method": "appendVisitorLog",
+      "authorized": true,
+      "nativeCommandAndSummaryRows": 2
+    },
+    {
+      "method": "flagVisitToAuthorities",
+      "realLocalAlertsConnectionRefused": true,
+      "durablePendingCommandPreserved": true
+    }
+  ],
+  "cold": {
+    "independentProcess": true,
+    "checks": [
+      {
+        "method": "appendVisitorLog",
+        "scope": "owned-test-tenant:",
+        "status": 404,
+        "wholeStoreRawExact": true
+      },
+      {
+        "method": "appendVisitorLog",
+        "scope": "owned-test-tenant:foreign-camera",
+        "status": 404,
+        "wholeStoreRawExact": true
+      },
+      {
+        "method": "appendVisitorLog",
+        "scope": "foreign-test-tenant:owned-camera",
+        "status": 404,
+        "wholeStoreRawExact": true
+      },
+      {
+        "method": "flagVisitToAuthorities",
+        "scope": "owned-test-tenant:",
+        "status": 404,
+        "wholeStoreRawExact": true
+      },
+      {
+        "method": "flagVisitToAuthorities",
+        "scope": "owned-test-tenant:foreign-camera",
+        "status": 404,
+        "wholeStoreRawExact": true
+      },
+      {
+        "method": "flagVisitToAuthorities",
+        "scope": "foreign-test-tenant:owned-camera",
+        "status": 404,
+        "wholeStoreRawExact": true
+      }
+    ],
+    "completed": true
+  },
+  "sourcePins": {
+    "services/lpr/src/domains/lpr-write.controller.ts": "e3d3c97afd6cd113015c801e199e96d99563f8adc5e93319c3e0ab089e5e03fe",
+    "services/lpr/src/domains/lpr-authority.service.ts": "c9891bf99b6fb914ebf480a789417990ddb73030da405af62bc13bb70b1dec47",
+    "services/lpr/src/domains/lpr-outbox.service.ts": "e85bafabc83cfab41b151189ef1228f40b5e0604f7ea3fe41e01b38d11455069"
+  },
+  "imageAcceptanceClaim": false,
+  "familyAccepted": false,
+  "externalMessages": 0,
+  "exactOwnedDatabaseRemoved": true,
+  "readClientsClosed": true
+}

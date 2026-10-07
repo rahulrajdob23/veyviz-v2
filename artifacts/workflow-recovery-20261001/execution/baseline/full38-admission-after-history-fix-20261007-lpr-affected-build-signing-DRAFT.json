@@ -1,0 +1,101 @@
+{
+  "kind": "one-affected-lpr-native-build-signing-preparation-DRAFT",
+  "rootReviewed": false,
+  "launchReady": false,
+  "sourceCommit": null,
+  "sourceTree": null,
+  "releaseConfigDigest": null,
+  "verifiedNativeLprProof": null,
+  "project": "veyviz-staging",
+  "projectNumber": "687844045024",
+  "region": "asia-south1",
+  "registry": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz",
+  "repositoryResource": "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "ExpectedBuildImages": "lpr-service",
+  "config": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-lpr-only-cloudbuild-DRAFT.yaml",
+    "sha256": "0c18dd207a115890360879e3dc48a00225831491bd8a95ed0c42c4826599d3b7"
+  },
+  "configurationCheckedAgainstCommit": "d0ac6a7a52dd9614f70769fe447c07bbd40f51a6",
+  "canonicalPlanner": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\compute-image-build-set.mjs",
+    "sha256": "dbcdff48a90b03e0c257bfbab3431574163629e977544caa35c201e12f1dc83b"
+  },
+  "committedCloudBuild": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.images.yaml",
+    "sha256": "8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038"
+  },
+  "canonicalInputManifest": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\image-input-manifest.json",
+    "sha256": "978caf5532743543aef45b9bf5d27e62d8ef82e14c6e19790b412e447598dec5"
+  },
+  "canonicalOrchestrator": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+    "sha256": "d66c07e8647c464da8005f83d3f85d3f448f8b059ca9d2b868e5687d019c9358"
+  },
+  "canonicalWrapper": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-staging-deploy.ps1",
+    "sha256": "e2268a7e788ed0339fd42d3827b7f0953ca1c3322fedd894aa006fdcfe551165"
+  },
+  "exactChangedSourcePaths": [
+    "services/lpr/src/domains/lpr-write.controller.ts",
+    "services/lpr/src/domains/lpr-write.controller.spec.ts"
+  ],
+  "expectedScopeClassifiedExactly": [
+    "lpr-service"
+  ],
+  "canonicalSteps": [
+    "verify-release-provenance",
+    "buildx-init",
+    "lpr-service"
+  ],
+  "retainedStepsFullyEqual": true,
+  "priorOneImageGuard": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-v2-cloudbuild-20261007-command.ps1",
+    "sha256": "74d996a0158a949e57de0d51a1b22e05488c195949b611a5c1aae6f95aa48e9b"
+  },
+  "priorGuardRequiresExactLprSourceConfigDerivative": true,
+  "ordinaryBuildsPhaseExcludedReason": "deployed baseline incremental can widen scope; ordinary Builds always submits external mirror and ordinary signing",
+  "sourceIntegrationRequirements": [
+    "actual native Mongo negative viewer/no-outbox and positive authorized cases passed",
+    "only exact two approved LPR source files added to reviewed release integration",
+    "clean exact pushed release source/tree/config and source file pins sealed",
+    "existing exact single-service connected-source guards adopted by ROOT before launch"
+  ],
+  "futureAuthorizedBudgetPending": {
+    "affectedImageBuilds": 1,
+    "affectedNativeSigner": 1,
+    "retainedImageBuilds": 0,
+    "retainedSigningJobs": 0,
+    "externalMirrors": 0,
+    "automaticRetries": 0
+  },
+  "currentSubmissionBudget": 0,
+  "paidSubmissions": 0,
+  "remoteCalls": 0,
+  "runtimeHeld": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-runtime-held-lpr.json",
+    "sha256": "0a3376c7c6fe224a892078e61aca289e15adbab620c66c79e3bf854178bb8079"
+  },
+  "signingContinuationRequirements": {
+    "existingMode": "canonical continuation newEligibleRecords, one exact LPR record",
+    "trueNewSourceOriginConfigRequired": true,
+    "old38AndCurrent38Independent": true,
+    "allUnaffectedSelectedRecordsImmutable": true,
+    "distinctOldLprSuccessRetirementRequiresFullReviewedCustody": true,
+    "newSigningConfigDigestRequiresExactProgramCompatibilityAndRootAdoption": true,
+    "currentNativeScannerPolicyExpiryCriticalZeroRequired": true,
+    "actualNativeTerminal14StepsAndThreeGenerationBoundObjectsRequired": true,
+    "canonicalFull38AdmissionProofAndFinalRuntimeGateRequired": true
+  },
+  "remainingExactUnknowns": [
+    "verified integrated LPR source/tree/source file hashes",
+    "new build true run/config/native origin/digest",
+    "new signer exact native job/config/three object custody",
+    "current38 derivative/retired old LPR job/config compatibility/executor runtime custody rebinding"
+  ],
+  "helmEffects": 0,
+  "gateLowering": false,
+  "secretValuesPublished": false
+}

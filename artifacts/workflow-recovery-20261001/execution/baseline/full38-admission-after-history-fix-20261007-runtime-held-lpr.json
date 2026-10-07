@@ -1,0 +1,48 @@
+{
+  "kind": "runtime-held-after-actual-lpr-product-failure",
+  "project": "veyviz-staging",
+  "executorCommit": "d0ac6a7a52dd9614f70769fe447c07bbd40f51a6",
+  "runtimeHeld": true,
+  "helmEffects": 0,
+  "selected38SecurityProofPassed": true,
+  "runtimeQualifiedClaimed": false,
+  "candidateImage": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:9591d7b1029cf3f08d53936ad21c05879eb443ccabdeeb1856cef45a158b191a",
+  "deployedImage": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:e36f13b818d4808fac46ddfc4a68983c0524ed3c286f70a9b8442de7e06434db",
+  "candidateProductFailure": {
+    "independentReadbackSha256": "b848057ba3f107f081bd76dd6a3711392ef4e719af962239ec77038722e6ccb7",
+    "source": "ROOT actual P02run03 and independent readback",
+    "condition": "viewer visitor-log 404 still enqueues LPR outbox command before authority/session/allowed-camera check"
+  },
+  "unchangedLprSubstitutionAdmissibleUnderCurrentProof": false,
+  "savedOriginalLprSecurity": {
+    "nativeScanFailureJobId": "14d9b1fa-948a-41b2-a11e-0b0b58b15053",
+    "realNativeCriticalGateFailure": true,
+    "disposition": {
+      "sha256": "e73584bc753c94aa44d114ea65c35d036d689cc918682923d1f5dd3bac03cf8c",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\alerts-audit-effective38-20261007-security-disposition03.json"
+    },
+    "table": {
+      "sha256": "033a6a3cc6b9bf8c785383d562ad6aa122ee0d2bcfde92b295d61c037324a8f2",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\release-gate-finish-20261007-full38-table.json"
+    },
+    "originalCompleteSecurityExportsAvailable": false
+  },
+  "exactGateCondition": "Canonical selected current38 must match runtime images and admit every selected record; original deployed LPR has a real native Critical scan failure and no complete proof exports. Holding old LPR cannot reuse candidate proof.",
+  "minimumCorrectClosure": "Verify corrected LPR behavior, ROOT-authorize exact affected image build/signing, then derive current38 input through existing helpers and pass canonical current security/custody with the new actual LPR record.",
+  "proposedRuntimeCustody": {
+    "rootFinalEffectAdoption": false,
+    "sha256": "1c27380cb94a04e5f8c84b5d892ca0d96bede90057eeb957bdb6a8678066e115",
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-runtime-custody-DRAFT.json",
+    "nativeRenderAndLiveCheckPassed": true
+  },
+  "foundationExactApprovedApply": {
+    "sha256": "f4df71865902fa1d380b8e76afb27a39210d934fae4036627609346a5b04c88b",
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-foundation-apply-closed.json",
+    "canonicalExitCode": 0
+  },
+  "currentStoresOrUsersMutatedByHelm": false,
+  "newJobs": 0,
+  "newScans": 0,
+  "gateLowering": false,
+  "secretValuesPublished": false
+}

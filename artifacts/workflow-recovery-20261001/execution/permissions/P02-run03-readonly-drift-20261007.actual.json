@@ -1,0 +1,90 @@
+{
+  "kind": "P02-run03-actual-readonly-original-store-drift",
+  "completed": true,
+  "stateSHA256": "2f1fd1e98cc9ebfb7bc9c49d95cbdb3ad79073816cf695e832301c93e809815d",
+  "originalFailurePreserved": true,
+  "drift": [
+    {
+      "collection": "lpr_visit_sessions",
+      "idSHA256": "66cd1528ddf859d0bca0117345bb1fde05ac8b1306fe4c21315f9b8760735c94",
+      "beforeSHA256": "d185b13034c9a571fe73dc40fa8b8a84e2a6f2a15dda3cd35d878ad4fe2f8e65",
+      "afterSHA256": "06fb85dd27ab441279cf4196f9cfeb89985e5adb95535f4bdce18e38e24f7167",
+      "kind": "changed",
+      "changedFields": [
+        "operatorActions"
+      ],
+      "eventType": null,
+      "aggregateId": null,
+      "tenantId": "f06-8c48a3cf",
+      "actorId": null,
+      "principalId": null,
+      "allowedCameraIds": null,
+      "status": "open"
+    },
+    {
+      "collection": "lpr_outbox_events",
+      "idSHA256": "e676a90d5322e1a5dd8c7922b5feaeee93226bda5efad86758d456ff85f45b8b",
+      "beforeSHA256": null,
+      "afterSHA256": "c4e4606fdc21c33d99b7b422d911cf184483a770bcd93ebd356934bb0099a851",
+      "kind": "added",
+      "changedFields": [
+        ""
+      ],
+      "eventType": "lpr.visit-session.authority-flag.requested",
+      "aggregateId": "analytics-golden-26ad8a14-visit-one",
+      "tenantId": "f06-8c48a3cf",
+      "actorId": "7de34768-7311-4677-953a-bf5555f982aa",
+      "principalId": null,
+      "allowedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera",
+        "analytics-golden-26ad8a14-camera-disabled",
+        "analytics-golden-26ad8a14-video-disabled",
+        "analytics-golden-26ad8a14-camera-one",
+        "analytics-golden-26ad8a14-video-one",
+        "analytics-golden-26ad8a14-camera-two",
+        "analytics-golden-26ad8a14-video-two"
+      ],
+      "status": "pending"
+    },
+    {
+      "collection": "lpr_outbox_events",
+      "idSHA256": "6207028f37ceb365ea12c25bd3f4609df7e7e52f8e72ae37993dd0e1261f3580",
+      "beforeSHA256": null,
+      "afterSHA256": "7614d8a9432b3b97ad515e092c1f3f12b34e118805a4ee9bc1b3daafaf33ec2a",
+      "kind": "added",
+      "changedFields": [
+        ""
+      ],
+      "eventType": "lpr.analytics-summary-fact.v1",
+      "aggregateId": "d8efe24d22b5acf3a93bfc45e0c88348701ad6747fbb21428b22d68ae96e973c",
+      "tenantId": "f06-8c48a3cf",
+      "actorId": null,
+      "principalId": null,
+      "allowedCameraIds": null,
+      "status": "pending"
+    },
+    {
+      "collection": "lpr_outbox_events",
+      "idSHA256": "11e541aa674c316aba3cfc45bbd1402b93a9e2c860f1e7cc597c24e84a5369e8",
+      "beforeSHA256": null,
+      "afterSHA256": "a2ac1e09d034fb9244a2fcf743aabc4b6534f1fd069922eb26b6ff36fb9d3928",
+      "kind": "added",
+      "changedFields": [
+        ""
+      ],
+      "eventType": "lpr.visit-session.visitor-log.append.requested",
+      "aggregateId": "analytics-golden-26ad8a14-visit-one",
+      "tenantId": "f06-8c48a3cf",
+      "actorId": "33e42cfa-3719-49b9-891e-0d58d07638b3",
+      "principalId": null,
+      "allowedCameraIds": [],
+      "status": "pending"
+    }
+  ],
+  "originalSourceSummaryExact": true,
+  "currentCheckpointExact": true,
+  "dataWrites": 0,
+  "authFlows": 0,
+  "familyAccepted": false
+}

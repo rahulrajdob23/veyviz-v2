@@ -1,0 +1,30 @@
+{
+  "kind": "LPR-reviewed-precommit-formatting-syntax-custody",
+  "sourceCommit": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+  "actualNativeSourceProofSHA256": "7d7f2abb7256b996de950ce6bc3b86634e8678783aac0109402a8560d6ad5d89",
+  "rows": [
+    {
+      "file": "services/lpr/src/domains/lpr-write.controller.ts",
+      "testedSourceSHA256": "e3d3c97afd6cd113015c801e199e96d99563f8adc5e93319c3e0ab089e5e03fe",
+      "committedSourceSHA256": "4cb44e53f22afac68c7d3ca9ec22b327ae8aeaacf5984dbe30dc40dc97ec0442",
+      "allSyntaxNodesAndLiteralsExact": true,
+      "syntaxSHA256": "66512f9b78e0e8b347d9479cfe2b11d079bf24ba7aeaae1862bc966155160923"
+    },
+    {
+      "file": "services/lpr/src/domains/lpr-authority.service.ts",
+      "testedSourceSHA256": "c9891bf99b6fb914ebf480a789417990ddb73030da405af62bc13bb70b1dec47",
+      "committedSourceSHA256": "2810efdd59b84ab08492a1504df56a010cacecc59c34d0e1e82913fb85da8f74",
+      "allSyntaxNodesAndLiteralsExact": true,
+      "syntaxSHA256": "83c2da667f923c704230465e96c313fc5e5b7930f007ec2bb8b40a28d1070d37"
+    },
+    {
+      "file": "services/lpr/src/domains/lpr-write.controller.spec.ts",
+      "testedSourceSHA256": "602653ab12aa56bf439c6702ea0344ef2de1fb284fac02b67a3abd11e1ad13bb",
+      "committedSourceSHA256": "b0a48ba028e00f945ac1327b69a8ec17b8462a1d678fc26e4bfe7bf76c493105",
+      "allSyntaxNodesAndLiteralsExact": true,
+      "syntaxSHA256": "62938a7bcb9becd7e580e0e0cbed1becbcd9ed13336d8f2590d53d7c9a240e46"
+    }
+  ],
+  "formattingOnly": true,
+  "imageProofPending": true
+}
