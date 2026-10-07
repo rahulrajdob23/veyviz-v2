@@ -304,7 +304,7 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
                     : siteOptions.find((site) => site.id === siteId)?.name ||
                       tTopBar('loadingSites')
                 }
-                className="w-full md:w-[220px]"
+                className="w-full md:w-[220px] [&>span]:truncate"
               >
                 <SelectValue placeholder={tTopBar('loadingSites')} />
               </SelectTrigger>

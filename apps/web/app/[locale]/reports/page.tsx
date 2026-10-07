@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { reportArtifactHistoryResponseSchema, reportArtifactMetadataSchema,
@@ -140,6 +140,7 @@ export default function ReportsPage() {
   const [emailRecipientsState, setEmailRecipientsState] =
     useState<ReportEmailRecipientsState>('checking');
   const [loading, setLoading] = useState<'run' | 'summary' | null>(null);
+  const actionFocus = useRef<HTMLButtonElement | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [summaryText, setSummaryText] = useState<string | null>(null);
   const [jobState, setJobState] = useState<string | null>(null);
@@ -154,6 +155,13 @@ export default function ReportsPage() {
   const [refreshingArtifact, setRefreshingArtifact] = useState<string | null>(null);
   const [artifactErrors, setArtifactErrors] = useState<Record<string, boolean>>({});
   const canReadHistory = canFetchProtectedFrontendData({status, accessLoading, access, matcher: REPORT_SUMMARY_ACCESS});
+
+  useEffect(() => {
+    if (loading) return;
+    const trigger = actionFocus.current;
+    actionFocus.current = null;
+    if (document.activeElement === document.body) trigger?.focus();
+  }, [loading]);
 
   useEffect(() => {
     setHistory(null);
@@ -270,6 +278,7 @@ export default function ReportsPage() {
     if (!canFetchProtectedFrontendData({ status, accessLoading, access, matcher })) {
       return;
     }
+    actionFocus.current = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
     setLoading(mode);
     setError(null);
     setLastRunMode(mode);
@@ -463,7 +472,7 @@ export default function ReportsPage() {
       </header>
 
       {error ? (
-        <div className="rounded-md border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+        <div role="alert" className="rounded-md border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
           {error}
         </div>
       ) : null}
