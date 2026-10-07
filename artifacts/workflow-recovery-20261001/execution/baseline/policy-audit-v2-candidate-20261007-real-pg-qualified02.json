@@ -1,0 +1,51 @@
+{
+  "kind": "root-qualified-exact-Audit-native-candidate-real-PostgreSQL-component",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:bec6a85d90200004f7e835fc3cf7dba13240699532469d8e2be242a9f411b82a",
+  "sourceCommit": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+  "passedTests": 1,
+  "skippedTests": 0,
+  "mocked": false,
+  "originalTestUnchanged": true,
+  "rootBindingSHA": "88483393a2e933141061820368b7fb5b98d307b138028e8409734ea49c443ac6",
+  "testResultSHA": "87fd3b4e4457bd1c1a0824a8957fc3d2c9bcc2f85fdf9cdaa61ed2841542b68d",
+  "configSHA": "6edd2741ecfaebe3c2e522c45d3b8f9287e3fa227c57ae6f2373b611895909b7",
+  "executionReceipt": {
+    "path": "C:/secure/veyviz-policy-audit-v2-candidate-pg-execution02-20261007.json",
+    "sha256": "73d0181278af4a95efdf7128622f84965a103e5e78b44459d5cb042168619aef"
+  },
+  "nativeCalls": {
+    "ensureSchema": 2,
+    "record": 3,
+    "verifyChain": 4,
+    "list": 1,
+    "onModuleDestroy": 1
+  },
+  "nativeFunctionHashes": {
+    "ensureSchema": "e5ba6b12b0691187ebf2a92d725b5fe4ec4b2b9219aa04f70957245287f098ad",
+    "record": "89f2591787b9d052538f05680140dd111f14ae8a99c7907bcc26cf087e42748a",
+    "verifyChain": "225a70356e0381020664fa0a0d5823afdddd00f08f4153b40f63d67a8ad533d4",
+    "list": "00bf1afcedba333ad34b5982af376158f524c5a0cddc8782f7beccf9b1090169",
+    "onModuleDestroy": "3e35fd771ef184ddb23cfe32bedc74b87de960810a9e050de9172a3fcbbb9084"
+  },
+  "loadedCandidateSources": [
+    {
+      "filename": "C:\\secure\\acceptance-policy-audit-v2-bec6-compiled-20261007-extract01\\audit\\policy-audit-chain-integrity.js",
+      "actualLoadedSourceSHA256": "ced11fae1f65c13731480a742dc061bda9bae0c131cdbff058140e6393532266"
+    },
+    {
+      "filename": "C:\\secure\\acceptance-policy-audit-v2-bec6-compiled-20261007-extract01\\audit\\policy-audit-runtime.service.js",
+      "actualLoadedSourceSHA256": "9ccf8f7940b3fa3546349a20844eba4ff74361c6a97a89e56804c2a59f3ad476"
+    }
+  ],
+  "ownedSchemasRemaining": 0,
+  "independentCleanupClientClosed": true,
+  "firstAttempt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-v2-candidate-20261007-real-pg-actual01.json",
+    "sha256": "2b1ecba75f0fa2a40945ebcfb985d8b56ba9834dfe4efa4dd86a749ad7acf64c",
+    "failedBeforeDatabase": "Jest external candidate root could not resolve host dependency; successor adds explicit existing modulePaths only"
+  },
+  "thirdPartyWholeContentsQualified": false,
+  "wholeImageRuntimeProven": false,
+  "stagingDeployed": false,
+  "acceptanceFamilyCountAwarded": 0
+}

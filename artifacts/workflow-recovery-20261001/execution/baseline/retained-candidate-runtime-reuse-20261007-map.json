@@ -1,0 +1,510 @@
+{
+  "kind": "bounded-retained-candidate-runtime-reuse",
+  "capturedAt": "2026-10-07T03:12:45.877Z",
+  "disposition": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/alerts-audit-effective38-20261007-security-disposition02.json",
+    "sha256": "9dc0a58935a3649f3631cf870fceed053fe6cfd205696979c1f2b9b947057fd7"
+  },
+  "candidateMapSource": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-effective38-20261007-remaining-candidates.json",
+    "sha256": "617054b9b48125809951d0b5a9ec79b19dceeb672899e05a3bc69d95b670414f"
+  },
+  "ledger": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/coverage-ledger.json",
+    "sha256": "f9acf2451dd465bc64e4d0a3a15a6e3597dc37c9ec22710e3b0fbc9978e64a94",
+    "baselineCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+    "passCount": 111,
+    "mutated": false
+  },
+  "sourceCompatibility": "Signed D16 input is not assumed equal to local current files/c072-era runtime or older ledger baseline. Current physical SHA matches above are measured now; candidate extracted bytes remain unmeasured except Legal.",
+  "decisionBoundary": "Keep 111 closed checks as historical evidence absent concrete regression. This map neither reopens them nor grants candidate equivalence; Astra/root decides bounded reuse after exact bindings and changed-dependency qualification.",
+  "rows": [
+    {
+      "key": "keycloak",
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+      "signing": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/keycloak.0d9c924d-60aa-48fa-8618-91e8de4d1b87.describe.json",
+        "sha256": "3031940e57d4d8cc11cec7ad3b2f3c535e7b880a31187393a66f834163166c70",
+        "id": "0d9c924d-60aa-48fa-8618-91e8de4d1b87",
+        "status": "SUCCESS",
+        "allStepsSuccess": true,
+        "originBuild": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e"
+      },
+      "security": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/keycloak.0d9c924d-60aa-48fa-8618-91e8de4d1b87.image-vulnerabilities.json",
+        "sha256": "137600d43f59c9dbfef4c83b82c4eb5abb6ff6884121d2595324fa72b2054a50",
+        "savedCriticalFindings": 0
+      },
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-four-candidate-source-review.json",
+        "sha256": "b7a91cf24b8350b4601893f848612fc9d6cdc84440b7ccc356241c343a10153a"
+      },
+      "priorRuntimeFlag": false,
+      "priorRuntimeFlagIsHistorical": true,
+      "exactCandidateRuntimeQualified": false,
+      "existingNativeProof": [
+        {
+          "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/keycloak-exec-relay09-native-control-actual-20261007.json",
+          "sha256": "ad7df6917f9571b772dcfbb71b07e6fb651bce91bed45697e17dcffa7d1bd4db",
+          "qualified": true,
+          "nativeOwner": {
+            "ownerId": "3f5472cb49cf2b18fa4db3a6c13414f6f3200c35ab99d1f61c365df121672ccf",
+            "imageDigest": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+            "imageId": "sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+            "mountsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "environmentSha256": "9a258e23f6fbfa8c2b522d3675775df867596ced52e723865889479ff5ba0841",
+            "hostConfigSha256": "71949dd2f841b78daffb23d58281ac9ad8c703dd8b3034cb257830f4069500c0"
+          },
+          "normalProof": {
+            "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay08-native-control-actual-20261007.json",
+            "sha256": "8399caf0e405015646ff838a0d4fa3b849f267836d828ca65d0b75665f47a084",
+            "normalPublic200": true,
+            "exactIssuer": true,
+            "originalCompleted": false,
+            "relabelled": false
+          },
+          "scope": "Normal OIDC public200/exact issuer retained separately; timeout9s/kill1s/copy joins/FD closure and stopped owners. No authentication/session/upgrade acceptance."
+        }
+      ],
+      "unsatisfied": [
+        "Map candidate a8ef differs from exact transport owner f986; cannot transfer proof across digest. Existing persisted upgrade/session/cold/rollback relay10 is pending; no first-party JS shortcut for native Keycloak."
+      ]
+    },
+    {
+      "key": "lpr-service",
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:9591d7b1029cf3f08d53936ad21c05879eb443ccabdeeb1856cef45a158b191a",
+      "signing": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/lpr-service.9d465822-2784-42f0-a2cb-a406c7de1ada.describe.json",
+        "sha256": "2d71f35c7b59f2465d2f6a598affe2ebec94d78ecb865de3fb75d13376f09c92",
+        "id": "9d465822-2784-42f0-a2cb-a406c7de1ada",
+        "status": "SUCCESS",
+        "allStepsSuccess": true,
+        "originBuild": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e"
+      },
+      "security": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/lpr-service.9d465822-2784-42f0-a2cb-a406c7de1ada.image-vulnerabilities.json",
+        "sha256": "4d66215c1d5783fdbfa82bd49e340f6b71104468a3054968ca91fc8864bf3d2a",
+        "savedCriticalFindings": 0
+      },
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-lpr-candidate-source-review.json",
+        "sha256": "5ad64f518efb2239c090a15169138e6c6814bfd5869701426ef015c0486f54cd"
+      },
+      "priorRuntimeFlag": false,
+      "priorRuntimeFlagIsHistorical": true,
+      "exactCandidateRuntimeQualified": false,
+      "existingNativeProof": [
+        {
+          "family": "LP05",
+          "ledgerStatus": "Pass",
+          "receipt": {
+            "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-effects/LP05-real-time-worker-native-2026-10-03T02-05-11.150Z-6e93c607-7884-4702-a3c3-6ffd0b380e36.json",
+            "sha256": "d133e668abec17f92e0cb00d786e8f6562601f68d3f93a32fe3e971c2a795170"
+          },
+          "recordedPrimaryJs": 11,
+          "currentRawMatches": 11,
+          "recordedPinSetSha256": "ee554a2b49fdbf0d320dc6120d16b4f7a246da55adeedc6be4d49fcb0e8c9024",
+          "mismatches": [],
+          "scope": "Actual native LPR durable decisions/outbox/autonomous recovery/cold replay; Ledger disabled/unavailable explicitly produces zero Ledger client/effect."
+        },
+        {
+          "family": "LP09",
+          "ledgerStatus": "Pass",
+          "qualified": {
+            "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-root-qualified-proxy-composite-20261006.json",
+            "sha256": "103ed7f42d8aa938bc145a04b26bfc8dfbdc724ce20f3e349aebb0f0b93b620f"
+          },
+          "currentFreeze": {
+            "receipt": {
+              "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-24-20261006-freeze.json",
+              "sha256": "cb7cde7479b39228c30bda220231ffe13190221f11ea79eed9dcd72700a589f4"
+            },
+            "recordedPrimaryJs": 1,
+            "currentRawMatches": 1,
+            "recordedPinSetSha256": "3a1eda8f3fff11e4a1269b8b12b842767b658bf487b19b822089f744fec95f0d",
+            "mismatches": [],
+            "scope": "Recorded primary JS pins; not an all-files inventory or proof every pinned file executed."
+          },
+          "scope": "Qualified retained native private proxy/clip/human refresh proof; freeze is custody metadata, not additional execution."
+        }
+      ],
+      "unsatisfied": [
+        "Exact stopped-image all first-party JS plus Contracts/Shared and package/lock/source-input raw custody; explain deltas against actual executed pins, then qualify changed runtime dependencies. Static/import/version equality alone is not runtime evidence.",
+        "Bind candidate to these actual LPR pins before reuse. LP10 remains open; no phone/staging qualification."
+      ]
+    },
+    {
+      "key": "mobile-experience-service",
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@sha256:06fb9930b03f3386afdd69bb8af7af6b97ad633861d8acbe3ca10ad0cfe5c33f",
+      "signing": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/mobile-experience-service.f7ae67d4-35d9-4a19-b11f-5d5a3dbcb679.describe.json",
+        "sha256": "a01ed85b7b40b08dc10630e04b1d6de66562c908663124befbeb39549329efa9",
+        "id": "f7ae67d4-35d9-4a19-b11f-5d5a3dbcb679",
+        "status": "SUCCESS",
+        "allStepsSuccess": true,
+        "originBuild": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e"
+      },
+      "security": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/mobile-experience-service.f7ae67d4-35d9-4a19-b11f-5d5a3dbcb679.image-vulnerabilities.json",
+        "sha256": "01d690bbe2308b35757e65a34cee8b9e62be37a4e6d4fbf82877dc66f5853a88",
+        "savedCriticalFindings": 0
+      },
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-four-candidate-source-review.json",
+        "sha256": "b7a91cf24b8350b4601893f848612fc9d6cdc84440b7ccc356241c343a10153a"
+      },
+      "priorRuntimeFlag": false,
+      "priorRuntimeFlagIsHistorical": true,
+      "exactCandidateRuntimeQualified": false,
+      "existingNativeProof": [
+        {
+          "review": {
+            "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-four-candidate-source-review.json",
+            "sha256": "b7a91cf24b8350b4601893f848612fc9d6cdc84440b7ccc356241c343a10153a"
+          },
+          "P02LedgerStatus": "Not run",
+          "acceptedCompiledReceiptBound": false
+        }
+      ],
+      "unsatisfied": [
+        "Exact stopped-image all first-party JS plus Contracts/Shared and package/lock/source-input raw custody; explain deltas against actual executed pins, then qualify changed runtime dependencies. Static/import/version equality alone is not runtime evidence.",
+        "Accepted Mobile/P02 source and compiled receipt path not yet supplied. Source continuity alone is not accepted functional runtime proof. Root shared libraries/contracts also changed; their full source deltas are separately listed. No dependency/source-directory-only comparison is asserted as compiled/runtime equality."
+      ]
+    },
+    {
+      "key": "operations-ledger-service",
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service@sha256:72cede96621459af7e6ee2b6433ab7cc6819ececd54130410b7cc7c99912cbd8",
+      "signing": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/operations-ledger-service.905ca48c-a9db-43b6-a3c3-ff46624cf0cf.describe.json",
+        "sha256": "47d5d1705bd0ac64ddcbbad348e557dd7c4d947383b205af3850f02b266b12dd",
+        "id": "905ca48c-a9db-43b6-a3c3-ff46624cf0cf",
+        "status": "SUCCESS",
+        "allStepsSuccess": true,
+        "originBuild": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e"
+      },
+      "security": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/operations-ledger-service.905ca48c-a9db-43b6-a3c3-ff46624cf0cf.image-vulnerabilities.json",
+        "sha256": "839fd681af314186b655d5f8cbf3e7652f8d3060b2a427d577b4b7111b2524bb",
+        "savedCriticalFindings": 0
+      },
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-six-candidate-source-review-final.json",
+        "sha256": "ec5250fa802b5409109199f84389ac11c0ce5447153af850f64a17942452ed2d"
+      },
+      "priorRuntimeFlag": false,
+      "priorRuntimeFlagIsHistorical": true,
+      "exactCandidateRuntimeQualified": false,
+      "existingNativeProof": [
+        {
+          "review": {
+            "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-six-candidate-source-review-final.json",
+            "sha256": "ec5250fa802b5409109199f84389ac11c0ce5447153af850f64a17942452ed2d"
+          },
+          "acceptedOrPreparedReceiptPinChecks": 0,
+          "candidateFunctionalAcceptanceClaim": false
+        }
+      ],
+      "unsatisfied": [
+        "Exact stopped-image all first-party JS plus Contracts/Shared and package/lock/source-input raw custody; explain deltas against actual executed pins, then qualify changed runtime dependencies. Static/import/version equality alone is not runtime evidence.",
+        "No directly qualified standalone native owner proof was identified by this bounded review; do not promote dependency startup/import presence."
+      ]
+    },
+    {
+      "key": "reports-service",
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:66012b16fdbc691034075d291dbe1882e2afa0f4fe99d4fc5bf7a31213a34dfd",
+      "signing": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/reports-service.2552f0cf-653e-40ea-9512-7e2d1581cda9.describe.json",
+        "sha256": "86ce4b0ca59421aa5b1ece9eedffebe0d02d8d0545b37ad6277291bd383eeb58",
+        "id": "2552f0cf-653e-40ea-9512-7e2d1581cda9",
+        "status": "SUCCESS",
+        "allStepsSuccess": true,
+        "originBuild": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e"
+      },
+      "security": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/reports-service.2552f0cf-653e-40ea-9512-7e2d1581cda9.image-vulnerabilities.json",
+        "sha256": "2f4e35da76360d947dc56b7489b8da91dd430fb1aecfd056d6ff9ae8f7508009",
+        "savedCriticalFindings": 0
+      },
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-six-candidate-source-review-final.json",
+        "sha256": "ec5250fa802b5409109199f84389ac11c0ce5447153af850f64a17942452ed2d"
+      },
+      "priorRuntimeFlag": false,
+      "priorRuntimeFlagIsHistorical": true,
+      "exactCandidateRuntimeQualified": false,
+      "existingNativeProof": [
+        {
+          "family": "C04",
+          "ledgerStatus": "Pass",
+          "qualified": {
+            "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-ed921b8f-qualified-workflow-final-20261005.json",
+            "sha256": "7e6243c0a76601addc5c94713c2a1d06e12f5e1a2aa2049bda7caaae0823b98a"
+          },
+          "receipt": {
+            "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-ed921b8f-df47-409c-91fe-4acc330295d4-report-only-closure-ejson-main.json",
+            "sha256": "12a86e9a20c72efc368417be393e34f91e38e1c711bceb30213dd41fcbcbc011"
+          },
+          "recordedPrimaryJs": 58,
+          "currentRawMatches": 58,
+          "recordedPinSetSha256": "2eef9cfae5b3f3cb8dafb5bb52d62303b0ab885c2ebbba1eee74965df43deba9",
+          "mismatches": [],
+          "scope": "Native owner facts/frozen snapshot/generated PDF on same C04 spine, independent cold and closed resources; declared fixture boundaries retained."
+        }
+      ],
+      "unsatisfied": [
+        "Exact stopped-image all first-party JS plus Contracts/Shared and package/lock/source-input raw custody; explain deltas against actual executed pins, then qualify changed runtime dependencies. Static/import/version equality alone is not runtime evidence."
+      ]
+    },
+    {
+      "key": "signaling",
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling@sha256:9fddf5261170289fb1e15d69c380283a5f38a5ec392c28cb22b175a8fc6bb4a1",
+      "signing": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/signaling.bec089bb-b965-4e02-8290-ffaecda26a60.describe.json",
+        "sha256": "18ef35b7c8e35e487cd5ee1569e14910cf89f35511cafff76077e58ca4d08013",
+        "id": "bec089bb-b965-4e02-8290-ffaecda26a60",
+        "status": "SUCCESS",
+        "allStepsSuccess": true,
+        "originBuild": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e"
+      },
+      "security": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/signaling.bec089bb-b965-4e02-8290-ffaecda26a60.image-vulnerabilities.json",
+        "sha256": "833c44aadf3b5b49f676e1f7904bbb8604e32a0bb5eb7b95c94b3b8d28c369a7",
+        "savedCriticalFindings": 0
+      },
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-six-candidate-source-review-final.json",
+        "sha256": "ec5250fa802b5409109199f84389ac11c0ce5447153af850f64a17942452ed2d"
+      },
+      "priorRuntimeFlag": false,
+      "priorRuntimeFlagIsHistorical": true,
+      "exactCandidateRuntimeQualified": false,
+      "existingNativeProof": [
+        {
+          "review": {
+            "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-six-candidate-source-review-final.json",
+            "sha256": "ec5250fa802b5409109199f84389ac11c0ce5447153af850f64a17942452ed2d"
+          },
+          "acceptedOrPreparedReceiptPinChecks": 0,
+          "candidateFunctionalAcceptanceClaim": false
+        },
+        {
+          "A08": {
+            "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/A08-final-independent-verification.json",
+            "sha256": "859825784253c5a6f5e4ae21957ea22632dac20cb58adc976f3e9e461272cc26"
+          },
+          "explicitExclusion": "No Signaling drain claim."
+        }
+      ],
+      "unsatisfied": [
+        "Exact stopped-image all first-party JS plus Contracts/Shared and package/lock/source-input raw custody; explain deltas against actual executed pins, then qualify changed runtime dependencies. Static/import/version equality alone is not runtime evidence.",
+        "No directly qualified standalone native owner proof was identified by this bounded review; do not promote dependency startup/import presence."
+      ]
+    },
+    {
+      "key": "tailscale-proxy",
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy@sha256:8eca28dec26b553ef0ba5cc8401ff52433c8428b0362a580d3736d4afcd3a541",
+      "signing": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/tailscale-proxy.be6aa939-7ed9-4df4-adf7-0fa92be974a3.describe.json",
+        "sha256": "73f98562f521cda9e040b73e2e66a7c2f9eb7c08e85190cc2d8d9aee77deab5f",
+        "id": "be6aa939-7ed9-4df4-adf7-0fa92be974a3",
+        "status": "SUCCESS",
+        "allStepsSuccess": true,
+        "originBuild": "c03b7810-c045-4315-884c-df72fcabae28",
+        "sourceRevision": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a"
+      },
+      "security": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/tailscale-proxy.be6aa939-7ed9-4df4-adf7-0fa92be974a3.image-vulnerabilities.json",
+        "sha256": "3c6c198d88fd92db06951b7a2bb05496de4cbb52fcee496bc39cd1a8ff6732ca",
+        "savedCriticalFindings": 0
+      },
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-four-candidate-source-review.json",
+        "sha256": "b7a91cf24b8350b4601893f848612fc9d6cdc84440b7ccc356241c343a10153a"
+      },
+      "priorRuntimeFlag": false,
+      "priorRuntimeFlagIsHistorical": true,
+      "exactCandidateRuntimeQualified": false,
+      "existingNativeProof": [
+        {
+          "review": {
+            "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-four-candidate-source-review.json",
+            "sha256": "b7a91cf24b8350b4601893f848612fc9d6cdc84440b7ccc356241c343a10153a"
+          },
+          "nativeBuild": {
+            "path": "C:/secure/acceptance-native-runtime-gc-20261006/tailscale-derived-regional-build.describe.json",
+            "sha256": "506ce650d0b857010c07318b433219b90ab2521f1266e502bb87698963784588"
+          },
+          "nativeRuntimeConfigVerificationSuccess": true,
+          "nativeRuntimeVerificationArgsMatchOriginalSource": true,
+          "sameVendorAmd64Manifest": true,
+          "packageDelta": {
+            "removed": [
+              {
+                "name": "libcrypto3",
+                "version": "3.5.7-r0",
+                "purl": "pkg:apk/alpine/libcrypto3@3.5.7-r0?arch=x86_64&distro=alpine-3.22.5&upstream=openssl"
+              },
+              {
+                "name": "libssl3",
+                "version": "3.5.7-r0",
+                "purl": "pkg:apk/alpine/libssl3@3.5.7-r0?arch=x86_64&distro=alpine-3.22.5&upstream=openssl"
+              }
+            ],
+            "added": [
+              {
+                "name": "libcrypto3",
+                "version": "3.5.9-r0",
+                "purl": "pkg:apk/alpine/libcrypto3@3.5.9-r0?arch=x86_64&distro=alpine-3.22.5&upstream=openssl"
+              },
+              {
+                "name": "libssl3",
+                "version": "3.5.9-r0",
+                "purl": "pkg:apk/alpine/libssl3@3.5.9-r0?arch=x86_64&distro=alpine-3.22.5&upstream=openssl"
+              }
+            ]
+          },
+          "scope": "Native build config verification and saved same-vendor base metadata; no actual routing acceptance."
+        }
+      ],
+      "unsatisfied": [
+        "Existing PreserveAdminRuntime requires unchanged Tailscale resources. Proxy image replacement changes operator proxy-image configuration and requires separately reviewed exact resource/routing delta; no bypass or upgrade authorized."
+      ]
+    },
+    {
+      "key": "recordings-service",
+      "exactCandidateRuntimeQualified": false,
+      "existingNativeProof": [
+        {
+          "family": "V07",
+          "ledgerStatus": "Pass",
+          "qualified": {
+            "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/V07-final-independent-verification.json",
+            "sha256": "fd9a03122784e39b93c4c41f17db99980c947c0c385da23f9eca421e4cc1616c"
+          },
+          "receipt": {
+            "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/recordings/V07-final-retained-matrix-2026-10-03T14-04-27.354Z-9d3c0902-7b28-42e9-a1d6-f273e2e02daa.json",
+            "sha256": "03aab04aa962614b75c2d88b53b8f0c40b20526091106e8a46bb5a0bb41f10bd"
+          },
+          "recordedPrimaryJs": 13,
+          "currentRawMatches": 11,
+          "recordedPinSetSha256": "fa83ebea91d7783ae5c13e4053eec0ab86c219bc211ae3236eb1b8ffa5af121a",
+          "mismatches": [
+            {
+              "path": "services/recordings/dist/services/recordings.service.js",
+              "sha256": "12e5dda3313074e716299b964b5afc77dbef1406e1944ee83e4ca42e987bb8d1",
+              "currentSha256": "175be8b9ce32c746586fe0ee14fd783a27654a3d8b2ac5c1422e27bd85280f28"
+            },
+            {
+              "path": "services/recordings/dist/domains/recordings/recordings.service.js",
+              "sha256": "ba3cf0171506a44731e71972c7c37a06159f432952a4c390814f479afd98c9ba",
+              "currentSha256": "11d8b17f4e2937d4ec7d199ae38350566e2e106928dc3f6a176907963d2b7d1a"
+            }
+          ],
+          "scope": "Native metadata/Range/thumbnail/session/copy/cache authorization matrix and before-SDK denial, cold unchanged rows."
+        }
+      ],
+      "unsatisfied": [
+        "Exact stopped-image all first-party JS plus Contracts/Shared and package/lock/source-input raw custody; explain deltas against actual executed pins, then qualify changed runtime dependencies. Static/import/version equality alone is not runtime evidence.",
+        "Two actual V07 JS hashes differ from current primary: services/recordings.service.js and domains/recordings/recordings.service.js. Targeted current-hash search of saved Recordings JSON found no exact matching proof; explain and qualify changed paths before reuse."
+      ],
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:f14136dee0f57763153148cf1e63f9335a638d4a99a17151ce9b5aba61e4b952",
+      "signing": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/recordings-service.0c66a3a5-dc1e-44a1-8313-4fe7ac8bf18b.describe.json",
+        "sha256": "3eb281ad5ff53df41240ad29e5c3c6c99c6d7085c7e539f518c217b70c4a13ed",
+        "id": "0c66a3a5-dc1e-44a1-8313-4fe7ac8bf18b",
+        "status": "SUCCESS",
+        "allStepsSuccess": true,
+        "originBuild": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e"
+      },
+      "security": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/recordings-service.0c66a3a5-dc1e-44a1-8313-4fe7ac8bf18b.image-vulnerabilities.json",
+        "sha256": "e114b69c02299e99175ad1919693aa1ba8c4f1a89e7cdae7133e81e48c46989b",
+        "savedCriticalFindings": 0
+      },
+      "priorRuntimeFlagIsHistorical": true
+    },
+    {
+      "key": "redis-publisher-bridge",
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:5354d630416fc2c30fc3e4ac3001ef8461462cc000a2377248cc7bcd1d0f8bbf",
+      "signing": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/redis-publisher-bridge.3173ee59-0df3-4e08-9ba7-d38c86af70f9.describe.json",
+        "sha256": "86e33c24caa45b6e11afe3cba02e4fdd61092c844dac182a4105af0d03dc6532",
+        "id": "3173ee59-0df3-4e08-9ba7-d38c86af70f9",
+        "status": "SUCCESS",
+        "allStepsSuccess": true,
+        "originBuild": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e"
+      },
+      "security": {
+        "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03/image-signing-builds/continuations/effective-retained35-20261006-sign03/redis-publisher-bridge.3173ee59-0df3-4e08-9ba7-d38c86af70f9.image-vulnerabilities.json",
+        "sha256": "bc847e8709b9d812ea9d4ae562833ad69a74f20b282d8d02f91d5469d5482987",
+        "savedCriticalFindings": 0
+      },
+      "sourceReview": {
+        "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-six-candidate-source-review-final.json",
+        "sha256": "ec5250fa802b5409109199f84389ac11c0ce5447153af850f64a17942452ed2d"
+      },
+      "priorRuntimeFlag": false,
+      "priorRuntimeFlagIsHistorical": true,
+      "exactCandidateRuntimeQualified": false,
+      "existingNativeProof": [
+        {
+          "review": {
+            "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/failed-six-candidate-source-review-final.json",
+            "sha256": "ec5250fa802b5409109199f84389ac11c0ce5447153af850f64a17942452ed2d"
+          },
+          "acceptedOrPreparedReceiptPinChecks": 0,
+          "candidateFunctionalAcceptanceClaim": false
+        },
+        {
+          "DA06": {
+            "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-root-qualified-main-cold-20261006.json",
+            "sha256": "633ae1e17652d18e4d2e0cef96cb75dfef244870c2dcdb87fb075242f4a1d901"
+          },
+          "scope": "Native Redis/Gateway WS dependencies are demonstrated; no standalone redis-publisher-bridge executed-file binding."
+        }
+      ],
+      "unsatisfied": [
+        "Exact stopped-image all first-party JS plus Contracts/Shared and package/lock/source-input raw custody; explain deltas against actual executed pins, then qualify changed runtime dependencies. Static/import/version equality alone is not runtime evidence.",
+        "No directly qualified standalone native owner proof was identified by this bounded review; do not promote dependency startup/import presence."
+      ]
+    },
+    {
+      "key": "legal-service",
+      "exactCandidateRuntimeQualified": true,
+      "existingNativeProof": [
+        {
+          "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/legal-d16-candidate-connected-20261007-actual03.json",
+          "sha256": "cf3b81f7fb87f932e76286ef22dd323ff07431a57d6e9a2e8b3328de6255e478",
+          "completed": true,
+          "physicalCandidateJs": 96,
+          "actuallyLoadedJs": 57,
+          "scope": "Native TCP/Mongo current-documents consent, invalid input, missing tenant/principal, foreign tenant, idempotency, exact inverse/originals and physical closure; component only."
+        }
+      ],
+      "unsatisfied": [
+        "Whole third-party contents and whole-image runtime remain unqualified; component PASS does not close any open family."
+      ],
+      "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:35feb9edf5822edf2f98b3aa076b990ec3e6a679bd90c4c4139acc40b48689ea",
+      "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+      "originBuild": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+      "signingId": "e8bf10b5-0905-41a3-9865-09536e857693"
+    }
+  ],
+  "limitations": [
+    "No broad history scan or exhaustive absence claim. Only selected actual receipts/source reviews and current pinned files read.",
+    "No static byte comparison is labeled runtime proof. Component scopes do not close open families.",
+    "Full38 gate remains closed."
+  ],
+  "runtimeActions": 0,
+  "cloudJobs": 0,
+  "configurationWrites": 0,
+  "releaseAdmitted": false
+}

@@ -1,0 +1,17 @@
+{
+  "bucket": "veyviz-staging-release-evidence",
+  "content_type": "application/json",
+  "crc32c_hash": "fRaKew==",
+  "creation_time": "2026-10-01T20:09:33+05:30",
+  "etag": "CMLm25KGmZcDEAE=",
+  "generation": "1790865573344066",
+  "md5_hash": "r84N1fMduzO8TnC1P1NWUA==",
+  "metageneration": 1,
+  "name": "release-evidence/20261001T115537Z/topology-service/image-provenance.json",
+  "retention_expiration": "2027-10-01T20:09:33+05:30",
+  "size": 1533,
+  "storage_class": "STANDARD",
+  "storage_class_update_time": "2026-10-01T20:09:33+05:30",
+  "storage_url": "gs://veyviz-staging-release-evidence/release-evidence/20261001T115537Z/topology-service/image-provenance.json#1790865573344066",
+  "update_time": "2026-10-01T20:09:33+05:30"
+}

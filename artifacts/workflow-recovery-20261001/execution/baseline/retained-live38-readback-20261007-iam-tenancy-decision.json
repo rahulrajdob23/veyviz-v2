@@ -1,0 +1,344 @@
+{
+  "kind": "read-only-iam-tenancy-canonical-signing-pair-metadata-decision",
+  "rootReviewed": false,
+  "submissionReady": false,
+  "releaseAdmitted": false,
+  "remoteWrites": 0,
+  "newCloudJobs": 0,
+  "newScans": 0,
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "sourceIntegration": {
+    "repo": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2",
+    "commit": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+    "clean": true,
+    "releaseConfigDigest": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+    "nativeSourceConfigBinding": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-summary.json",
+      "sha256": "8b7e581fe7f0a0a61ccf5209257d99a900c54429e8ba8afd9cf9bee8eecca9dc"
+    }
+  },
+  "inputs": {
+    "effective38": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\alerts-audit-effective38-20261007-root-review-input.json",
+      "sha256": "3a6b51c5bfe78b54dd57f760d69020665b2330f5c3f5d0291bf54bccfbd079b0"
+    },
+    "securityMap": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\alerts-audit-effective38-20261007-security-disposition03.json",
+      "sha256": "e73584bc753c94aa44d114ea65c35d036d689cc918682923d1f5dd3bac03cf8c"
+    },
+    "priorAdmission": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-signing-nextpair-20261007-ROOT-ADMITTED05.json",
+      "sha256": "c356c5c69ba5fd0da8c828ea201c7ca5ae3cfecfc9aed011cbcbb8326b640f7d"
+    },
+    "readbackRequest": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-request02.json",
+      "sha256": "94fbadb7c2d3101c45e8974cb263441dd35b32b498c36e392a9179cb0c5a9b1d"
+    },
+    "boundedExistingAlternatives": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-local-alternatives.json",
+      "sha256": "c2e43867478073202b84bddffcb8baf291a8643c452c1afb741bb464e4c72525"
+    },
+    "canonicalCore": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+      "sha256": "4780b30f7accb7da1389fe1ea9aa8d338998c152b29b957591cb671cd3025f91"
+    },
+    "canonicalWrapper": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-20261006.ps1",
+      "sha256": "e2f51dc3a4b89095656c2e908af5c17ee97d000867bae88ef8e7bdd5286bad6f"
+    },
+    "currentSigningConfig": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+      "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+    },
+    "currentSecurityPolicy": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+      "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+    },
+    "canonicalController": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "d60cf1296aff9212bcb3cacaedb5305ae1ed68881b36fe077b12ba86ad7e4039"
+    }
+  },
+  "originalRunIdentity": {
+    "run": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\release-run.json",
+      "sha256": "4200a8b88ff5295190d06b58ccd3816d81b4d067829c1d538326b32d07962875"
+    },
+    "manifest": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-manifest.json",
+      "sha256": "2f706e93b74e281c857cefdc99bdcfd7cc5b3431e9943ae00ab20e91bf670eac"
+    },
+    "submissionDirectory": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds"
+  },
+  "runId": "acceptance-d16ff265d-20261006-builds03",
+  "proposedSigningAttemptId": "retained-live38-20261007-iam-tenancy-expiry01",
+  "submissionBudget": 2,
+  "newEligibleKeys": [
+    "iam-service",
+    "tenancy-service"
+  ],
+  "deferredKeys": [
+    "alerts-service",
+    "analytics-service",
+    "api-gateway",
+    "clamav",
+    "cloud-processor",
+    "cloud-sdk",
+    "cloud-sql-proxy",
+    "coturn",
+    "device-identity-service",
+    "forensics-service",
+    "haproxy",
+    "integration-dispatcher",
+    "keycloak",
+    "kubectl",
+    "legal-service",
+    "live-transcoder",
+    "lpr-service",
+    "mediamtx",
+    "mobile-experience-service",
+    "mongodb",
+    "mqtt-bridge",
+    "operations-ledger-service",
+    "policy-audit-service",
+    "recordings-service",
+    "redis-publisher-bridge",
+    "redis-publisher-gateway",
+    "redis-publisher-lifecycle-service",
+    "reports-service",
+    "runtime-config-controller",
+    "signaling",
+    "tailscale-operator",
+    "tailscale-proxy",
+    "topology-service",
+    "vernemq",
+    "watchlist-service",
+    "web"
+  ],
+  "rows": [
+    {
+      "key": "iam-service",
+      "record": {
+        "key": "iam-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:ffc731e37635903363c4d02c92d519b5ea998685fea517475242c7fbc21f16ad",
+        "classification": "first-party",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\iam-service\\authenticated-origin-build.json",
+        "sha256": "2ceb4c3f2123823db753560630606b7a7666efeb76f013df29e1322609128a45"
+      },
+      "originAvailable": true,
+      "canonicalOriginValidation": "PASS",
+      "nativeOriginSource": {
+        "connectedRepository": {
+          "repository": "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+          "revision": "b275164d7d41117ce8c6681eca31cb682ec16dee"
+        },
+        "sourceProvenance": {},
+        "archiveAttestationClaimed": false,
+        "substitutionRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "sha256:0db2676670d93ea27f5cee3e14a0db4eb61421ddedaa461793b62b308ba1c632"
+      },
+      "preservedUnknownRecordFields": {
+        "releaseConfigDigest": ""
+      },
+      "oldSigning": {
+        "id": "44becc08-90cb-47e2-be0d-fe93f466e210",
+        "evidence": {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\iam-service\\authenticated-signing-build.json",
+          "sha256": "5c758fea481559ee9cd8a583e19080ba5b67ba1d38e1befe707442979908b8e8"
+        },
+        "all14Success": true,
+        "criticalActive": 0,
+        "criticalIgnored": 0,
+        "signingConfigDigest": "sha256:0db2676670d93ea27f5cee3e14a0db4eb61421ddedaa461793b62b308ba1c632",
+        "expiresAt": "2026-10-06T06:33:48.000Z",
+        "canonicalBlocker": "unadmitted_signing_config_digest",
+        "evidencePrefix": "release-evidence/20261001T115537Z/iam-service",
+        "objects": [
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/20261001T115537Z/iam-service/image-sbom.cdx.json",
+            "generation": "1790861230133490",
+            "md5": "H7jJ4RKdNrgd1G6smNX8ww==",
+            "sha256": "7de37c7372dd69d6f21ff395953a2e16497bf4a08c140cb4aeec2f8b9feec10d",
+            "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\iam-service\\image-sbom.cdx.json.metadata.json",
+            "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\iam-service\\image-sbom.cdx.json"
+          },
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/20261001T115537Z/iam-service/image-provenance.json",
+            "generation": "1790861237760519",
+            "md5": "v5dgkLEkckmV3oHDxFUHQg==",
+            "sha256": "030b1b3bb5afcaca2a3237b967337764aa5d66d378700808e5852c115d7b2d30",
+            "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\iam-service\\image-provenance.json.metadata.json",
+            "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\iam-service\\image-provenance.json"
+          },
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/20261001T115537Z/iam-service/image-vulnerabilities.json",
+            "generation": "1790861245393942",
+            "md5": "7wLB0hFGA//HCqqSQunH/w==",
+            "sha256": "7c3ff86946ead1d68d2cad25c04150665aab8e038ebdefdfc0454e2a3737d331",
+            "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\iam-service\\image-vulnerabilities.json.metadata.json",
+            "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\iam-service\\image-vulnerabilities.json"
+          }
+        ]
+      },
+      "boundedExistingAlternative": {
+        "matchedDocuments": 17,
+        "ids": [
+          "44becc08-90cb-47e2-be0d-fe93f466e210"
+        ],
+        "freshCanonicalExistingProofLocated": false,
+        "scope": "Exact local image-ref search of retained baseline/native deployments; not an exhaustive Cloud Build absence claim; native list quota error preserved."
+      },
+      "proposedSubstitutions": {
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:ffc731e37635903363c4d02c92d519b5ea998685fea517475242c7fbc21f16ad",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SOURCE_REVISION": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "_ORIGIN_BUILD_ID": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_MIRRORED_SOURCE": "NONE",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_RELEASE_CONFIG_DIGEST": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/retained-live38-20261007-iam-tenancy-expiry01/iam-service"
+      },
+      "unavailableFields": {
+        "sameRunAdmittedExactRecordPriorRetryId": null,
+        "sameRunPriorContinuationPlannedNativeSubmitSubmittedCustody": null
+      }
+    },
+    {
+      "key": "tenancy-service",
+      "record": {
+        "key": "tenancy-service",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:cf60101a1f4cd84edc5c9a8d1356396e7d4d228ec5fb26e8d34276551db2028f",
+        "classification": "first-party",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "",
+        "mirroredSource": "NONE"
+      },
+      "originEvidence": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\tenancy-service\\authenticated-origin-build.json",
+        "sha256": "2ceb4c3f2123823db753560630606b7a7666efeb76f013df29e1322609128a45"
+      },
+      "originAvailable": true,
+      "canonicalOriginValidation": "PASS",
+      "nativeOriginSource": {
+        "connectedRepository": {
+          "repository": "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+          "revision": "b275164d7d41117ce8c6681eca31cb682ec16dee"
+        },
+        "sourceProvenance": {},
+        "archiveAttestationClaimed": false,
+        "substitutionRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "sha256:0db2676670d93ea27f5cee3e14a0db4eb61421ddedaa461793b62b308ba1c632"
+      },
+      "preservedUnknownRecordFields": {
+        "releaseConfigDigest": ""
+      },
+      "oldSigning": {
+        "id": "00cd4214-62ef-4356-8538-5bb7874d5b44",
+        "evidence": {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\tenancy-service\\authenticated-signing-build.json",
+          "sha256": "184d4b524e88ee3f34376e8a90000bcd3c1c65312399b4ba5cc6c5cde359a7b6"
+        },
+        "all14Success": true,
+        "criticalActive": 0,
+        "criticalIgnored": 0,
+        "signingConfigDigest": "sha256:0db2676670d93ea27f5cee3e14a0db4eb61421ddedaa461793b62b308ba1c632",
+        "expiresAt": "2026-10-06T06:33:48.000Z",
+        "canonicalBlocker": "unadmitted_signing_config_digest",
+        "evidencePrefix": "release-evidence/20261001T115537Z/tenancy-service",
+        "objects": [
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/20261001T115537Z/tenancy-service/image-sbom.cdx.json",
+            "generation": "1790865587453011",
+            "md5": "ZOD9irhAsWOUavzBcbSYKw==",
+            "sha256": "80eccead8fc535fcb8164173bb0b7fdfabb09a3ffaf0ab60d87bcb39c39cdd80",
+            "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\tenancy-service\\image-sbom.cdx.json.metadata.json",
+            "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\tenancy-service\\image-sbom.cdx.json"
+          },
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/20261001T115537Z/tenancy-service/image-provenance.json",
+            "generation": "1790865595202327",
+            "md5": "XTEJn1/TiDiokxJlvNvBJQ==",
+            "sha256": "3c34d6a1e2818ee9a08c1313946c52e10fd7f2616fec3dd305d7740cf15c1a3e",
+            "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\tenancy-service\\image-provenance.json.metadata.json",
+            "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\tenancy-service\\image-provenance.json"
+          },
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/20261001T115537Z/tenancy-service/image-vulnerabilities.json",
+            "generation": "1790865602930953",
+            "md5": "xmGL8xheVWJ3/xBI+rPqYA==",
+            "sha256": "d403a9b31c33eb16ca49dea57419138980f44a98477236acce75c8a70d58e49a",
+            "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\tenancy-service\\image-vulnerabilities.json.metadata.json",
+            "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\tenancy-service\\image-vulnerabilities.json"
+          }
+        ]
+      },
+      "boundedExistingAlternative": {
+        "matchedDocuments": 17,
+        "ids": [
+          "00cd4214-62ef-4356-8538-5bb7874d5b44"
+        ],
+        "freshCanonicalExistingProofLocated": false,
+        "scope": "Exact local image-ref search of retained baseline/native deployments; not an exhaustive Cloud Build absence claim; native list quota error preserved."
+      },
+      "proposedSubstitutions": {
+        "_IMAGE_REF": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:cf60101a1f4cd84edc5c9a8d1356396e7d4d228ec5fb26e8d34276551db2028f",
+        "_KMS_KEY_REF": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+        "_SOURCE_URI": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+        "_SOURCE_REVISION": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "_ORIGIN_BUILD_ID": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "_IMAGE_CLASSIFICATION": "first-party",
+        "_MIRRORED_SOURCE": "NONE",
+        "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+        "_RELEASE_CONFIG_DIGEST": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+        "_EVIDENCE_BUCKET": "veyviz-staging-release-evidence",
+        "_EVIDENCE_PREFIX": "release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/retained-live38-20261007-iam-tenancy-expiry01/tenancy-service"
+      },
+      "unavailableFields": {
+        "sameRunAdmittedExactRecordPriorRetryId": null,
+        "sameRunPriorContinuationPlannedNativeSubmitSubmittedCustody": null
+      }
+    }
+  ],
+  "decision": "Existing exact old signatures are native terminal SUCCESS but expired and current canonical validator refuses their legacy signing config. Source/origin custody permits unchanged-image fresh signing metadata. Current selective continuation executor cannot admit this pair from the located history without a reviewed canonical admission change.",
+  "actualBlockingExecutorRules": [
+    {
+      "rule": "Assert-SigningContinuationBatch",
+      "requirement": "One exact current-record prior retry job per eligible key; retryBuildIds count equals eligible count."
+    },
+    {
+      "rule": "Assert-SigningContinuationJob",
+      "requirement": "Prior signing config must already be admitted and prior evidence prefix must belong to original runId."
+    },
+    {
+      "rule": "Get-SigningContinuationRetiredSubmission",
+      "requirement": "Retired jobs require actual same-run priorContinuation/planned/nativeSubmit/submitted immutable custody; old October1 run does not provide it."
+    }
+  ],
+  "rootNextGates": [
+    "Review actual expired proofs and exact unchanged-digest pair under Astra; do not extend timestamps or admit legacy0db as current proof.",
+    "Resolve canonical source-validated selective admission for these exact records; missing same-run retry custody must remain explicit.",
+    "Refresh native live inventory before any signing or release effect; root review current source/config and full38 continuation custody.",
+    "After authorized signing, capture authenticated native14SUCCESS and generationlocked3artifacts; run unchanged current canonical component validation."
+  ],
+  "full38Counts": {
+    "native-component-evidence-reusable-root-admission-pending": 21,
+    "native-security-database-expired-and-legacy-config-unadmitted": 5,
+    "native-critical-scan-gate-failed-no-complete-export": 7,
+    "canonical-component-proof-PASS-root-effective38-admission-pending": 2,
+    "exact-digest-active-Critical": 3
+  },
+  "eligibleEvidenceRecords": 23,
+  "full38SecurityPass": false,
+  "unknownSourceProvenanceFieldsInvented": false
+}

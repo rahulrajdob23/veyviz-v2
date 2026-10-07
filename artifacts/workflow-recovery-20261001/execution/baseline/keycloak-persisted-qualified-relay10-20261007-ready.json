@@ -2,7 +2,7 @@
   "kind": "source-only-persisted-keycloak-qualified-relay10-ready",
   "runtime": {
     "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-persisted-qualified-relay10-20261007-runtime.cjs",
-    "sha256": "9a1a81ccabe4cbf55bc219d65c2e0f1bc5813491a6d673c2e149cfa17589bb4f"
+    "sha256": "bdea587c10200ba88e7b1622532076fd6106663260c503dd627e9cd65c6e61b4"
   },
   "baseline": {
     "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-persisted-qualified-relay10-20261007-baseline.cjs",
@@ -13,8 +13,8 @@
     "sha256": "d658d84efbf9acd6ec3ddc9cec9db5c68a6054da5f92f13ce9b4b90f63c79fee"
   },
   "packet": {
-    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-persisted-qualified-relay10-20261007-packet.json",
-    "sha256": "94b75894047dbcc5270c66cb405bd3b299377fca6e67bee4ee182374a19ec43d"
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/keycloak-persisted-qualified-relay10-20261007-packet.json",
+    "sha256": "e86442c87794822d3bb8abdb169714bf1bd201184424a0b9f4fe35216cf8791f"
   },
   "qualifiedRelay": {
     "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-exec-relay09-native-control-actual-20261007.json",
@@ -24,7 +24,7 @@
     "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-runtime.json",
     "sha256": "4079d9fd3d46353bd82395848b4e768392277e4ad4b49e09c69c6d5251b8a25d"
   },
-  "pins": 144,
+  "pins": 147,
   "runId": "51d4c55c-cf36-42c7-9ff8-027048b8da25",
   "outerHostGateMiB": 1856,
   "startupHostGateMiB": 1728,
@@ -40,5 +40,14 @@
   "authExecuted": false,
   "DockerCalls": 0,
   "privateCheckpointReads": 0,
-  "rootReviewAndExclusiveExecutionRequired": true
+  "rootReviewAndExclusiveExecutionRequired": true,
+  "command": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/keycloak-persisted-qualified-relay10-20261007-command.ps1",
+    "sha256": "9587e99e83ff7e65e1b609dd6571c7ecc736832dccab61d1702a63e656745b2c"
+  },
+  "rootStartupReserveMiB": 1952,
+  "nativeQualifiedRelaySource": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/keycloak-exec-relay09-native-control-public-20261007.cjs",
+    "sha256": "99a9c5aece3c8bb79f51d3e5f0d3a92cf8afe4639958d04b1367e63db862a90a"
+  }
 }

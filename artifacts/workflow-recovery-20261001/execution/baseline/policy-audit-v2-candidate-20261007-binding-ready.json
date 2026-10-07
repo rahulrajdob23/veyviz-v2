@@ -1,0 +1,62 @@
+{
+  "kind": "root-review-exact-extracted-Audit-existing-real-PG-binding-ready",
+  "binding": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-binding-DRAFT.json",
+    "sha256": "d6a516b55d2e596974b0fcb8c6f2e9abbcfa12a7c58d37feb27e7a2d491e4630"
+  },
+  "rawEvidence": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-binding-raw-evidence.json",
+    "sha256": "c6367ff5bc913b54377bab08a0b0bd2137a69c1ae95e20fd92f4d72ca890c623"
+  },
+  "extraction": {
+    "path": "C:\\secure\\acceptance-policy-audit-v2-bec6-compiled-20261007-extract01\\extraction-receipt.json",
+    "sha256": "a8449155a2d76e91354ff15b44ed53cd5a9df6774d303858622d7f8e50b011d4"
+  },
+  "source74CompiledAuditBaselineExists": false,
+  "actualCandidateRuntimeExecuted": false,
+  "rootReviewPending": true,
+  "jestConfig": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-real-pg-jest.json",
+    "sha256": "ed21c194bfb32c13594714ef229d0143857c7d88fbf7a5efb558073ef8538115"
+  },
+  "custodySetup": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-jest-custody.cjs",
+    "sha256": "49d7345e21056e73be843c2b9bbbe70e2105438d1d7b9bdd90419e17b833e7c0"
+  },
+  "originalRealPGSpec": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\services\\policy-audit\\src\\policy-audit-jsonb.integration.spec.ts",
+    "sha256": "8473988117bddbf97d3645f193bba7ee2b536a776e877fefb361bd8ff3f167c5"
+  },
+  "existingRealPGCommand": {
+    "cwd": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/services/policy-audit",
+    "jestBinary": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\jest\\bin\\jest.js",
+    "args": [
+      "--runInBand",
+      "--config",
+      "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-real-pg-jest.json",
+      "--json",
+      "--outputFile",
+      "<FRESH_JEST_RESULT_JSON>"
+    ],
+    "env": [
+      "POLICY_AUDIT_TEST_DB_URL: inherited root-owned test DB; never audit DB URL",
+      "POLICY_AUDIT_CANDIDATE_RUNTIME_GATE=root-reviewed-candidate-and-owned-db",
+      "POLICY_AUDIT_CANDIDATE_BINDING_PATH=<NEW_POST_EXTRACTION_ROOT_BINDING>",
+      "POLICY_AUDIT_CANDIDATE_EXECUTION_RECEIPT=<FRESH_PRIVATE_EXECUTION_RECEIPT>"
+    ]
+  },
+  "rootAdmission": "NEW admitted successor only; do not modify DRAFT/extraction/originaldist",
+  "requiredEnvironment": {
+    "POLICY_AUDIT_CANDIDATE_RUNTIME_GATE": "root-reviewed-candidate-and-owned-db",
+    "POLICY_AUDIT_CANDIDATE_BINDING_PATH": "<NEW_ROOT_ADMITTED_BINDING>",
+    "POLICY_AUDIT_TEST_DB_URL": "inherited exact root-owned test PG URL, never audit DB URL",
+    "POLICY_AUDIT_CANDIDATE_EXECUTION_RECEIPT": "<NEW_PRIVATE_EXECUTION_RECEIPT>"
+  },
+  "scope": "Existing real-PG source test with exact candidate JS, native ensureSchema/v2/legacy/tamper; no mock/family replacement",
+  "gaps": [
+    "Root raw review and admission pending",
+    "Actual candidate real-PG execution and cleanup pending",
+    "No source74 local compiled byte baseline",
+    "Whole third-party image byte qualification separate"
+  ]
+}

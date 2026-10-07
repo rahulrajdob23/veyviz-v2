@@ -1,0 +1,783 @@
+{
+  "kind": "root-review-pending-exact-Audit-candidate-PG-binding",
+  "rootReviewPending": true,
+  "rootReviewedRawDelta": false,
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:bec6a85d90200004f7e835fc3cf7dba13240699532469d8e2be242a9f411b82a",
+  "sourceCommit": "74c8fa70f34f6bb5fd96482674dea30d91890846",
+  "requestSha256": "368fd657ec06883e54484128276dbd3f6c26134fe21425552a869e21b2912404",
+  "extractedRoot": "C:/secure/acceptance-policy-audit-v2-bec6-compiled-20261007-extract01",
+  "extraction": {
+    "path": "C:\\secure\\acceptance-policy-audit-v2-bec6-compiled-20261007-extract01\\extraction-receipt.json",
+    "sha256": "a8449155a2d76e91354ff15b44ed53cd5a9df6774d303858622d7f8e50b011d4"
+  },
+  "inventory": {
+    "path": "C:\\secure\\acceptance-policy-audit-v2-bec6-compiled-20261007-extract01\\compiled-image-inventory.json",
+    "sha256": "7474b1b5495644458e605d9d7fc2253167f945a2fc50637dad13c4c3bcb0b601"
+  },
+  "delta": {
+    "path": "C:\\secure\\acceptance-policy-audit-v2-bec6-compiled-20261007-extract01\\physical-primary-versus-candidate-delta.json",
+    "sha256": "1f757017e9744929fac0863891bf406ad6a60f23e877bfad45e854a107ba416a"
+  },
+  "rawEvidence": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-binding-raw-evidence.json",
+    "sha256": "c6367ff5bc913b54377bab08a0b0bd2137a69c1ae95e20fd92f4d72ca890c623"
+  },
+  "reviewedRuntimeDelta": [
+    {
+      "path": "audit/policy-audit-chain-integrity.js",
+      "kind": "changed",
+      "beforeSHA256": "acfa3ca193c95a656a5b7be8aff92baae5df3be793d39694a0cfad835c01894f",
+      "imageSHA256": "ced11fae1f65c13731480a742dc061bda9bae0c131cdbff058140e6393532266"
+    },
+    {
+      "path": "audit/policy-audit-runtime.service.js",
+      "kind": "changed",
+      "beforeSHA256": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93",
+      "imageSHA256": "9ccf8f7940b3fa3546349a20844eba4ff74361c6a97a89e56804c2a59f3ad476"
+    },
+    {
+      "path": "shared/config/dashboard.js",
+      "kind": "removed",
+      "beforeSHA256": "3c775f2cedf09c3a7d7dbb273bfadf219d26f0bf37b52d1336fccfd1dfb17892",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/config/secret-env.js",
+      "kind": "removed",
+      "beforeSHA256": "5f8ae5ed40e01922338d498720e1fa1bed79367f7660d92ba56933d42d7cf412",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/config/secret-env.spec.js",
+      "kind": "removed",
+      "beforeSHA256": "99fdbb591b60aed89bfcabdb580e6f7009fa0c271b030367848b56738627e986",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/config/service-mongo.js",
+      "kind": "removed",
+      "beforeSHA256": "093af5f73bc2241702257b03235958fff89f692928a0cba7e9160a8899adf0a2",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/config/timeline.js",
+      "kind": "removed",
+      "beforeSHA256": "e26e0b56d9f91c5067a297571c5b06878caaae3aa7b9b54d035358254c9ae559",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/adaptive-poller.js",
+      "kind": "removed",
+      "beforeSHA256": "d5649ff43149e24be740f12651e6386c9b9783797b519a6d6b9ee1526200d006",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/agent.js",
+      "kind": "removed",
+      "beforeSHA256": "bec2723c5157aa9f4edd155acc5ad9223bdc0baf9bc902f51dc8892213d636bd",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/ai-rule-criteria.js",
+      "kind": "removed",
+      "beforeSHA256": "abc3e3db1cc292ee0637d8e961c5e65f57a531b7efc9e509c42edc0216200754",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/ai-rule-measurements.js",
+      "kind": "removed",
+      "beforeSHA256": "ccfefbaa017dc3ab00694881fd3cc54a17c3f9cd67601c7a6c282e87fce1bb4c",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/alert-type-scope.js",
+      "kind": "removed",
+      "beforeSHA256": "549c8d4aed799923606406fd0122525855ee18312e1e072627c31b21d3735825",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/alert-type.js",
+      "kind": "removed",
+      "beforeSHA256": "964bc5cb141990df2212b6570331714f0a190e33a78d62a7b4c93e901fe6d4c6",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/alert.js",
+      "kind": "removed",
+      "beforeSHA256": "3f226c6891608ff9f5da8da30d945fddb62bb0b20c906eafdf0c4fc0c434c2b1",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/camera-calibration.js",
+      "kind": "removed",
+      "beforeSHA256": "7f303a27c4da1dfc8b1f14f07396b336084d44406bdb5c79617a3b54afcdeaec",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/camera.js",
+      "kind": "removed",
+      "beforeSHA256": "c6c7f61e0db06848703dfacc4819b04a4c8e593c7178e4485c515425b9d1c75f",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/capability-pack-catalog.js",
+      "kind": "removed",
+      "beforeSHA256": "cdf5ea00e56649a5059bc679b81029cd51fc9a69bdbc0342ea2ebdebb4519eed",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/dashboard.js",
+      "kind": "removed",
+      "beforeSHA256": "5704dee41d066994c5e146c4675a7af6619eff11e0b9367428e42d2b86090a70",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/delivery-outbox-hash.js",
+      "kind": "removed",
+      "beforeSHA256": "3220dbfeebbb1b858d536625a81ebb8354cf5f1a7b5446cdb17808047ee56c2c",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/delivery-outbox.js",
+      "kind": "removed",
+      "beforeSHA256": "6769514bc359baf875c494a50ee54a9e1501885d60d3a55a772f63805d597f84",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/enums.js",
+      "kind": "removed",
+      "beforeSHA256": "b9ffb1d11297dd6a7ec67ac50eeb267c7fcbea5cea54fcac7ac3f15407d6f099",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/heartbeat.js",
+      "kind": "removed",
+      "beforeSHA256": "ebcd970ff30642e4b072461c6d2d79b5fedd7b579f2026a3f35882a7add89571",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/history.js",
+      "kind": "removed",
+      "beforeSHA256": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/ids.js",
+      "kind": "removed",
+      "beforeSHA256": "692d69a2d8e0ff578ede8d26d9dde9de0d0135458933f694fe73d4fb80bed9f8",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/integration-providers.js",
+      "kind": "removed",
+      "beforeSHA256": "1fdbee6ad3556014cef12a36049d68992299fba1e72ee36fae0463fdcfeee4a8",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/livestate.js",
+      "kind": "removed",
+      "beforeSHA256": "01d05753d39b55f9baa6e79e8ab2605fc3a2c7c766b6c8560492c773bab2908e",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/measurement-v2-flags.js",
+      "kind": "removed",
+      "beforeSHA256": "a7fbb29b76a7f8b2b250ea00f6f25cf29420c8f36f315145da8ebeb3fda8f875",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/measurement-v2.js",
+      "kind": "removed",
+      "beforeSHA256": "7ce7f5cc4233f55ded652f4dc777cfd69864d98585e0bff22a5112269af19e7b",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/menu-projection.js",
+      "kind": "removed",
+      "beforeSHA256": "f019fadae93420c5cbbff2bfc217945efc736d01a75ff537e007334276608d65",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/notification-recipient.js",
+      "kind": "removed",
+      "beforeSHA256": "09132dd5dd95b6651b1809b3de40ef01d5b75dd697a770513c1a780d08094c0f",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/operations-ledger.js",
+      "kind": "removed",
+      "beforeSHA256": "770c94f50043c1ef3e863624727dd3acca1a89f49f64bebeaf98e2faa3c1cd1e",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/pagination.js",
+      "kind": "removed",
+      "beforeSHA256": "a0a696c9b209f7cae0f5a7cf4a81bda9a81ba352917bbfef55c702aa576cb5ba",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/permission-catalog.js",
+      "kind": "removed",
+      "beforeSHA256": "37d40ca6f72460f475f6a4827e4f4f0cf94b0882a83ee486555e9b7f5f96fd73",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/plate-text.js",
+      "kind": "removed",
+      "beforeSHA256": "d0c6009ca3ac8bc536e44607a3c2b0249c76b653fc4280de231644a292c99a16",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/recording.js",
+      "kind": "removed",
+      "beforeSHA256": "84515c8f3dd5a326832e36ab67d4b60d98defba0ac0dbce55f602e1cac020c2c",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/redis-publisher.js",
+      "kind": "removed",
+      "beforeSHA256": "d16cc428e13ead8e5b8c2dd6529bf29ae7f3334ae8616b4d3165a0299db8d82d",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/report-contract.js",
+      "kind": "removed",
+      "beforeSHA256": "c1552a57ede83f8785a3a04b883c2bd77e15c0f5de9897f6b86b49f8ebb32318",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/report-owner-scope.js",
+      "kind": "removed",
+      "beforeSHA256": "a07ce9549ee8e28ec92d033714d9a4b278e566e624f201e03f147beea47b9a08",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/report-run-context.js",
+      "kind": "removed",
+      "beforeSHA256": "4f4c745a2b8a33e8865382b63944b1145c4eec4a51ed85bd67b20f32857f81d3",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/service-pack-catalog.js",
+      "kind": "removed",
+      "beforeSHA256": "c9a9507542ac7410d5c432f9fb518fdb9d812a7ae3991d2f8bf68a4d1edc142d",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/site.js",
+      "kind": "removed",
+      "beforeSHA256": "696591751bb3f12e6a05ffc0f7f5b37bddb87eca2552836b33eb93196a61890c",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/tenant-catalog-projection.js",
+      "kind": "removed",
+      "beforeSHA256": "38d1cce3c9e142963b4e65c3d9094452176d4c5dad1e5ae5cd92344d2431661d",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/tenant-deployment-profile.js",
+      "kind": "removed",
+      "beforeSHA256": "cfad5dcbdc87d8594eba572bf3890ae456d3b8007803f182c6e49c84e5f6741b",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/tenant-deployment-rendering.js",
+      "kind": "removed",
+      "beforeSHA256": "785d64e7bd3f67b7aa6aa9e67af202ba0de571a8a07eaa84b945f398263655c5",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/tenant-workspace-catalog.js",
+      "kind": "removed",
+      "beforeSHA256": "48abb540fd1e5ffd4b83f9a0a0878443204ea054f62c8692e081efa9ca860130",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/timezone.js",
+      "kind": "removed",
+      "beforeSHA256": "b9d1b4b3a795b9eed89e15358525359c06917aa4e45dc794d21a10657a95533c",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/domain/zone.js",
+      "kind": "removed",
+      "beforeSHA256": "6338134a978d0722e3e46fb3d27cf866aba22655dee50d28e5560ef4c30ec0d6",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/i18n.js",
+      "kind": "removed",
+      "beforeSHA256": "064d3c1fd23d238e86a82ed9c079cdd91c840916be5870435c406186cc70f93d",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/index.js",
+      "kind": "removed",
+      "beforeSHA256": "1c5075a10e2ee006900b99e6cecdfe476f3e3299ff3a5c6d402faf47e7fc8c73",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/media/connection-mode.js",
+      "kind": "removed",
+      "beforeSHA256": "73ec47b952c3e668e7c8540deca57ee61d44d6450e79fd33c0b7925a20ea1213",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/media/recent-routes.js",
+      "kind": "removed",
+      "beforeSHA256": "7e338f288da2786fbc1ec607027c0e3db8b8063f8756f8e82faf5d6357d2d07c",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/schemas/alert.js",
+      "kind": "removed",
+      "beforeSHA256": "e2b04fdbb4e3bef281fb911588beb6b22317527c017961f65171a21cc203f04f",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/types.js",
+      "kind": "removed",
+      "beforeSHA256": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/wire-payloads-are-unknown.js",
+      "kind": "removed",
+      "beforeSHA256": "b9678aaa0251358d96683cfc6e76d7cbab4e0cb492fe52d8a7231bfb76a49e1a",
+      "imageSHA256": null
+    },
+    {
+      "path": "shared/ws/socket-expiry.js",
+      "kind": "removed",
+      "beforeSHA256": "ab8eafc4df48398707acecc28f162af535b83d772e5ba075b31c829b1577cef2",
+      "imageSHA256": null
+    }
+  ],
+  "deltaExplanations": [
+    {
+      "path": "audit/policy-audit-chain-integrity.js",
+      "kind": "changed",
+      "beforeSHA256": "acfa3ca193c95a656a5b7be8aff92baae5df3be793d39694a0cfad835c01894f",
+      "imageSHA256": "ced11fae1f65c13731480a742dc061bda9bae0c131cdbff058140e6393532266",
+      "reason": "Native candidate changes computePolicyAuditEntryHash(fields, version=1): v1 retains JSON.stringify(fields); v2 JSON-normalizes {entryHashVersion:2,...fields} then recursively sorts object keys. Verifier reads entry_hash_version default1, validates1/2, hashes using the selected version, and rejects unsupported versions. Exact diff is pinned; source74 TS and native origin are bound. No local compiled74 byte-equality claim."
+    },
+    {
+      "path": "audit/policy-audit-runtime.service.js",
+      "kind": "changed",
+      "beforeSHA256": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93",
+      "imageSHA256": "9ccf8f7940b3fa3546349a20844eba4ff74361c6a97a89e56804c2a59f3ad476",
+      "reason": "Native candidate JSON-normalizes context once before hashing/storage, records hash version2 and the SQL entry_hash_version value, includes the version in verification reads and list rows, and native ensureSchema creates/defaults constrained version1 plus idempotent ADD COLUMN migration. Existing template-literal SQL carriage returns become LF. Exact diff is pinned; source74 TS/native origin bound. No local compiled74 byte-equality claim."
+    },
+    {
+      "path": "shared/config/dashboard.js",
+      "kind": "removed",
+      "beforeSHA256": "3c775f2cedf09c3a7d7dbb273bfadf219d26f0bf37b52d1336fccfd1dfb17892",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/config/secret-env.js",
+      "kind": "removed",
+      "beforeSHA256": "5f8ae5ed40e01922338d498720e1fa1bed79367f7660d92ba56933d42d7cf412",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/config/secret-env.spec.js",
+      "kind": "removed",
+      "beforeSHA256": "99fdbb591b60aed89bfcabdb580e6f7009fa0c271b030367848b56738627e986",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/config/service-mongo.js",
+      "kind": "removed",
+      "beforeSHA256": "093af5f73bc2241702257b03235958fff89f692928a0cba7e9160a8899adf0a2",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/config/timeline.js",
+      "kind": "removed",
+      "beforeSHA256": "e26e0b56d9f91c5067a297571c5b06878caaae3aa7b9b54d035358254c9ae559",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/adaptive-poller.js",
+      "kind": "removed",
+      "beforeSHA256": "d5649ff43149e24be740f12651e6386c9b9783797b519a6d6b9ee1526200d006",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/agent.js",
+      "kind": "removed",
+      "beforeSHA256": "bec2723c5157aa9f4edd155acc5ad9223bdc0baf9bc902f51dc8892213d636bd",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/ai-rule-criteria.js",
+      "kind": "removed",
+      "beforeSHA256": "abc3e3db1cc292ee0637d8e961c5e65f57a531b7efc9e509c42edc0216200754",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/ai-rule-measurements.js",
+      "kind": "removed",
+      "beforeSHA256": "ccfefbaa017dc3ab00694881fd3cc54a17c3f9cd67601c7a6c282e87fce1bb4c",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/alert-type-scope.js",
+      "kind": "removed",
+      "beforeSHA256": "549c8d4aed799923606406fd0122525855ee18312e1e072627c31b21d3735825",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/alert-type.js",
+      "kind": "removed",
+      "beforeSHA256": "964bc5cb141990df2212b6570331714f0a190e33a78d62a7b4c93e901fe6d4c6",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/alert.js",
+      "kind": "removed",
+      "beforeSHA256": "3f226c6891608ff9f5da8da30d945fddb62bb0b20c906eafdf0c4fc0c434c2b1",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/camera-calibration.js",
+      "kind": "removed",
+      "beforeSHA256": "7f303a27c4da1dfc8b1f14f07396b336084d44406bdb5c79617a3b54afcdeaec",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/camera.js",
+      "kind": "removed",
+      "beforeSHA256": "c6c7f61e0db06848703dfacc4819b04a4c8e593c7178e4485c515425b9d1c75f",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/capability-pack-catalog.js",
+      "kind": "removed",
+      "beforeSHA256": "cdf5ea00e56649a5059bc679b81029cd51fc9a69bdbc0342ea2ebdebb4519eed",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/dashboard.js",
+      "kind": "removed",
+      "beforeSHA256": "5704dee41d066994c5e146c4675a7af6619eff11e0b9367428e42d2b86090a70",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/delivery-outbox-hash.js",
+      "kind": "removed",
+      "beforeSHA256": "3220dbfeebbb1b858d536625a81ebb8354cf5f1a7b5446cdb17808047ee56c2c",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/delivery-outbox.js",
+      "kind": "removed",
+      "beforeSHA256": "6769514bc359baf875c494a50ee54a9e1501885d60d3a55a772f63805d597f84",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/enums.js",
+      "kind": "removed",
+      "beforeSHA256": "b9ffb1d11297dd6a7ec67ac50eeb267c7fcbea5cea54fcac7ac3f15407d6f099",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/heartbeat.js",
+      "kind": "removed",
+      "beforeSHA256": "ebcd970ff30642e4b072461c6d2d79b5fedd7b579f2026a3f35882a7add89571",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/history.js",
+      "kind": "removed",
+      "beforeSHA256": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/ids.js",
+      "kind": "removed",
+      "beforeSHA256": "692d69a2d8e0ff578ede8d26d9dde9de0d0135458933f694fe73d4fb80bed9f8",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/integration-providers.js",
+      "kind": "removed",
+      "beforeSHA256": "1fdbee6ad3556014cef12a36049d68992299fba1e72ee36fae0463fdcfeee4a8",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/livestate.js",
+      "kind": "removed",
+      "beforeSHA256": "01d05753d39b55f9baa6e79e8ab2605fc3a2c7c766b6c8560492c773bab2908e",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/measurement-v2-flags.js",
+      "kind": "removed",
+      "beforeSHA256": "a7fbb29b76a7f8b2b250ea00f6f25cf29420c8f36f315145da8ebeb3fda8f875",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/measurement-v2.js",
+      "kind": "removed",
+      "beforeSHA256": "7ce7f5cc4233f55ded652f4dc777cfd69864d98585e0bff22a5112269af19e7b",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/menu-projection.js",
+      "kind": "removed",
+      "beforeSHA256": "f019fadae93420c5cbbff2bfc217945efc736d01a75ff537e007334276608d65",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/notification-recipient.js",
+      "kind": "removed",
+      "beforeSHA256": "09132dd5dd95b6651b1809b3de40ef01d5b75dd697a770513c1a780d08094c0f",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/operations-ledger.js",
+      "kind": "removed",
+      "beforeSHA256": "770c94f50043c1ef3e863624727dd3acca1a89f49f64bebeaf98e2faa3c1cd1e",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/pagination.js",
+      "kind": "removed",
+      "beforeSHA256": "a0a696c9b209f7cae0f5a7cf4a81bda9a81ba352917bbfef55c702aa576cb5ba",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/permission-catalog.js",
+      "kind": "removed",
+      "beforeSHA256": "37d40ca6f72460f475f6a4827e4f4f0cf94b0882a83ee486555e9b7f5f96fd73",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/plate-text.js",
+      "kind": "removed",
+      "beforeSHA256": "d0c6009ca3ac8bc536e44607a3c2b0249c76b653fc4280de231644a292c99a16",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/recording.js",
+      "kind": "removed",
+      "beforeSHA256": "84515c8f3dd5a326832e36ab67d4b60d98defba0ac0dbce55f602e1cac020c2c",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/redis-publisher.js",
+      "kind": "removed",
+      "beforeSHA256": "d16cc428e13ead8e5b8c2dd6529bf29ae7f3334ae8616b4d3165a0299db8d82d",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/report-contract.js",
+      "kind": "removed",
+      "beforeSHA256": "c1552a57ede83f8785a3a04b883c2bd77e15c0f5de9897f6b86b49f8ebb32318",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/report-owner-scope.js",
+      "kind": "removed",
+      "beforeSHA256": "a07ce9549ee8e28ec92d033714d9a4b278e566e624f201e03f147beea47b9a08",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/report-run-context.js",
+      "kind": "removed",
+      "beforeSHA256": "4f4c745a2b8a33e8865382b63944b1145c4eec4a51ed85bd67b20f32857f81d3",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/service-pack-catalog.js",
+      "kind": "removed",
+      "beforeSHA256": "c9a9507542ac7410d5c432f9fb518fdb9d812a7ae3991d2f8bf68a4d1edc142d",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/site.js",
+      "kind": "removed",
+      "beforeSHA256": "696591751bb3f12e6a05ffc0f7f5b37bddb87eca2552836b33eb93196a61890c",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/tenant-catalog-projection.js",
+      "kind": "removed",
+      "beforeSHA256": "38d1cce3c9e142963b4e65c3d9094452176d4c5dad1e5ae5cd92344d2431661d",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/tenant-deployment-profile.js",
+      "kind": "removed",
+      "beforeSHA256": "cfad5dcbdc87d8594eba572bf3890ae456d3b8007803f182c6e49c84e5f6741b",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/tenant-deployment-rendering.js",
+      "kind": "removed",
+      "beforeSHA256": "785d64e7bd3f67b7aa6aa9e67af202ba0de571a8a07eaa84b945f398263655c5",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/tenant-workspace-catalog.js",
+      "kind": "removed",
+      "beforeSHA256": "48abb540fd1e5ffd4b83f9a0a0878443204ea054f62c8692e081efa9ca860130",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/timezone.js",
+      "kind": "removed",
+      "beforeSHA256": "b9d1b4b3a795b9eed89e15358525359c06917aa4e45dc794d21a10657a95533c",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/domain/zone.js",
+      "kind": "removed",
+      "beforeSHA256": "6338134a978d0722e3e46fb3d27cf866aba22655dee50d28e5560ef4c30ec0d6",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/i18n.js",
+      "kind": "removed",
+      "beforeSHA256": "064d3c1fd23d238e86a82ed9c079cdd91c840916be5870435c406186cc70f93d",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/index.js",
+      "kind": "removed",
+      "beforeSHA256": "1c5075a10e2ee006900b99e6cecdfe476f3e3299ff3a5c6d402faf47e7fc8c73",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/media/connection-mode.js",
+      "kind": "removed",
+      "beforeSHA256": "73ec47b952c3e668e7c8540deca57ee61d44d6450e79fd33c0b7925a20ea1213",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/media/recent-routes.js",
+      "kind": "removed",
+      "beforeSHA256": "7e338f288da2786fbc1ec607027c0e3db8b8063f8756f8e82faf5d6357d2d07c",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/schemas/alert.js",
+      "kind": "removed",
+      "beforeSHA256": "e2b04fdbb4e3bef281fb911588beb6b22317527c017961f65171a21cc203f04f",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/types.js",
+      "kind": "removed",
+      "beforeSHA256": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/wire-payloads-are-unknown.js",
+      "kind": "removed",
+      "beforeSHA256": "b9678aaa0251358d96683cfc6e76d7cbab4e0cb492fe52d8a7231bfb76a49e1a",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    },
+    {
+      "path": "shared/ws/socket-expiry.js",
+      "kind": "removed",
+      "beforeSHA256": "ab8eafc4df48398707acecc28f162af535b83d772e5ba075b31c829b1577cef2",
+      "imageSHA256": null,
+      "reason": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    }
+  ],
+  "reviewedPackages": [
+    {
+      "key": "audit",
+      "primarySHA256": "1e5e61d5582e7d333843a953a852d794274cd64c421f892d57638292ee10ddf2",
+      "candidateSHA256": "1e5e61d5582e7d333843a953a852d794274cd64c421f892d57638292ee10ddf2",
+      "explanation": "Raw package JSON bytes are exactly equal; parsed fields unchanged."
+    },
+    {
+      "key": "contracts",
+      "primarySHA256": "140b214729c491a45c96cc3a481ac526a1956f87cd463aedf678e014bdd57b67",
+      "candidateSHA256": "140b214729c491a45c96cc3a481ac526a1956f87cd463aedf678e014bdd57b67",
+      "explanation": "Raw package JSON bytes are exactly equal; parsed fields unchanged."
+    },
+    {
+      "key": "shared",
+      "primarySHA256": "812ec1aaf8f74d8fb96d40795470983b87ed4aaf221df62308b1d52f64ca9450",
+      "candidateSHA256": null,
+      "explanation": "Shared dist is absent in the exact never-started image; both native stopped-copy probes returned precise missing-path errors. Source74 Audit Dockerfile copies/deploys only Audit and Contracts, and exact Audit package dependencies do not declare Shared. This is a packaging omission relative to the wider primary baseline; no Shared execution equivalence is claimed."
+    }
+  ],
+  "source74CompiledAuditBaselineExists": false,
+  "rawCompilerEqualityClaimed": false,
+  "nativeSourceInputConfirmed": true,
+  "nativeSbomBound": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\image-sbom.cdx.json",
+    "sha256": "cbe016fdf0dc1048eec9c8ac604725b9fd4e34ea764894d69a35fac4e5a70300"
+  },
+  "componentSecurityProof": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-terminal-readback-20261007T024322098Z-e309c1c7f5fa4b5f86ef4433a65cef71\\proof.result.json",
+    "sha256": "d1c7ff403ed40b7ead0959034a43ba7f7c415144c04bcc9ea6a2b77b4e9cfb23"
+  },
+  "thirdPartyWholeContentsQualified": false,
+  "actualCandidateRuntimeExecuted": false,
+  "primaryRawPins": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-candidate-20261007-physical-before.json",
+    "sha256": "95cc727fb4a54adf2f8d645d364c88811fc48c657f5e58672d359490b73aaa3c"
+  },
+  "rootAdmissionRequired": "Create NEW successor setting rootReviewPending=false and rootReviewedRawDelta=true only after reviewing exact pinned189 deltas/packages; preserve all existing files.",
+  "nativeObservation": "Existing custody hook wraps methods solely to count/hash calls, then invokes original.apply(this,args); no native logic replaced."
+}

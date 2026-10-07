@@ -1,0 +1,17 @@
+{
+  "bucket": "veyviz-staging-release-evidence",
+  "content_type": "application/json",
+  "crc32c_hash": "Ty+lgQ==",
+  "creation_time": "2026-10-01T20:09:41+05:30",
+  "etag": "CIryspaGmZcDEAE=",
+  "generation": "1790865581062410",
+  "md5_hash": "9fqHDEpORpn3Sd6XCNWxew==",
+  "metageneration": 1,
+  "name": "release-evidence/20261001T115537Z/topology-service/image-vulnerabilities.json",
+  "retention_expiration": "2027-10-01T20:09:41+05:30",
+  "size": 84686,
+  "storage_class": "STANDARD",
+  "storage_class_update_time": "2026-10-01T20:09:41+05:30",
+  "storage_url": "gs://veyviz-staging-release-evidence/release-evidence/20261001T115537Z/topology-service/image-vulnerabilities.json#1790865581062410",
+  "update_time": "2026-10-01T20:09:41+05:30"
+}

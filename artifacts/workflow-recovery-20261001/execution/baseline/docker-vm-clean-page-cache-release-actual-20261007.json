@@ -1,0 +1,15 @@
+{
+  "containersStopped": 0,
+  "hostFreeMiBAfterImmediate": 1408.0,
+  "databaseRestarts": 0,
+  "filesDeleted": 0,
+  "syncBeforeRelease": true,
+  "configurationChanges": 0,
+  "distribution": "docker-desktop",
+  "kind": "test-runtime-clean-memory-page-cache-release",
+  "hostFreeMiBBefore": 1523.0,
+  "purpose": "Release clean page cache after exact-image pulls while retaining original stores and all memory gates",
+  "value": 1,
+  "kernelControl": "/proc/sys/vm/drop_caches",
+  "dockerImagesDeleted": 0
+}

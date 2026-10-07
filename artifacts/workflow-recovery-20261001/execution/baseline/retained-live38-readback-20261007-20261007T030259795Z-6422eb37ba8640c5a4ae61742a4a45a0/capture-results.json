@@ -1,0 +1,57 @@
+[
+  {
+    "key": "iam-service",
+    "id": "44becc08-90cb-47e2-be0d-fe93f466e210",
+    "status": "SUCCESS",
+    "componentRequest": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\iam-service\\component.request.json",
+    "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\iam-service\\authenticated-signing-build.json",
+    "capturedObjects": 3,
+    "componentProven": false,
+    "blocker": "canonical_component_validation_pending",
+    "remoteWrites": 0
+  },
+  {
+    "key": "tenancy-service",
+    "id": "00cd4214-62ef-4356-8538-5bb7874d5b44",
+    "status": "SUCCESS",
+    "componentRequest": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\tenancy-service\\component.request.json",
+    "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\tenancy-service\\authenticated-signing-build.json",
+    "capturedObjects": 3,
+    "componentProven": false,
+    "blocker": "canonical_component_validation_pending",
+    "remoteWrites": 0
+  },
+  {
+    "key": "redis-publisher-lifecycle-service",
+    "id": "d35bc7f3-43d3-4863-9e1c-f0670f1dafae",
+    "status": "SUCCESS",
+    "componentRequest": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\redis-publisher-lifecycle-service\\component.request.json",
+    "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\redis-publisher-lifecycle-service\\authenticated-signing-build.json",
+    "capturedObjects": 3,
+    "componentProven": false,
+    "blocker": "canonical_component_validation_pending",
+    "remoteWrites": 0
+  },
+  {
+    "key": "topology-service",
+    "id": "3fa9d5e4-51c3-414e-9974-d58335a9c12a",
+    "status": "SUCCESS",
+    "componentRequest": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\topology-service\\component.request.json",
+    "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\topology-service\\authenticated-signing-build.json",
+    "capturedObjects": 3,
+    "componentProven": false,
+    "blocker": "canonical_component_validation_pending",
+    "remoteWrites": 0
+  },
+  {
+    "key": "tailscale-operator",
+    "id": "b1165fd9-1a57-4ef9-b4f9-fb653cc4aa11",
+    "status": "SUCCESS",
+    "componentRequest": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\tailscale-operator\\component.request.json",
+    "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\tailscale-operator\\authenticated-signing-build.json",
+    "capturedObjects": 3,
+    "componentProven": false,
+    "blocker": "canonical_component_validation_pending",
+    "remoteWrites": 0
+  }
+]

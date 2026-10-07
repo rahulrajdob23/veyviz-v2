@@ -1,0 +1,114 @@
+{
+  "kind": "retained-live38-exact-authenticated-canonical-component-proof",
+  "valid": true,
+  "componentOnly": true,
+  "releaseAdmitted": false,
+  "full38Executor": false,
+  "runtimeAuthorized": false,
+  "key": "kubectl",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl@sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89",
+  "signedOriginBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+  "liveOriginBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+  "liveOriginExact": true,
+  "signedRecord": {
+    "key": "kubectl",
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl@sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89",
+    "classification": "mirrored-support",
+    "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+    "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+    "releaseConfigDigest": "sha256:0db2676670d93ea27f5cee3e14a0db4eb61421ddedaa461793b62b308ba1c632",
+    "mirroredSource": "registry.k8s.io/kubectl@sha256:3aa73a9c4cf5a830a02ee108238011b7f8d9084b9b88432b7851e489420bacc6"
+  },
+  "nativeBuild": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025756761Z-e5a30e7b558b49adbde5edf74234e2d2\\kubectl\\authenticated-signing-build.json",
+    "sha256": "872320addcb87999712138187eb04efb2c1c40555dd34be2f75ad249190256dd"
+  },
+  "nativeOrigin": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025756761Z-e5a30e7b558b49adbde5edf74234e2d2\\kubectl\\authenticated-origin-build.json",
+    "sha256": "2c1c6e737c7b9ca992267a05480ca18affb38c338b9ee16c2f0ba5b47dea0497"
+  },
+  "security": {
+    "nativeBuildId": "751419d4-783c-414a-ae6b-89a8d8865d26",
+    "scannerImage": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+    "scannerVersion": "0.112.0",
+    "scanTimestamp": "2026-10-07T00:35:13.531972524Z",
+    "databaseBuilt": "2026-10-06T06:32:14Z",
+    "databaseArchiveSHA256": "sha256:1535cef8f13c12f3b7cdfc652722bb59d99fab934d0ac80d810a0462466d97cb",
+    "maximumDatabaseAgeNanoseconds": 432000000000000,
+    "expiresAt": "2026-10-11T06:32:14.000Z",
+    "criticalActive": 0,
+    "newScanPerformed": false
+  },
+  "ignoredCriticalFindings": 6,
+  "currentApplicablePolicy": [
+    {
+      "image": "kubectl",
+      "package": "stdlib",
+      "vulnerability": "CVE-2025-68121",
+      "expires": "2026-11-03",
+      "reason": "Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go. Runs as a one-shot in-cluster job with no untrusted input."
+    },
+    {
+      "image": "kubectl",
+      "package": "stdlib",
+      "vulnerability": "CVE-2026-27143",
+      "expires": "2026-11-03",
+      "reason": "Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go."
+    },
+    {
+      "image": "kubectl",
+      "package": "stdlib",
+      "vulnerability": "GO-2026-4337",
+      "expires": "2026-11-03",
+      "reason": "Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go."
+    }
+  ],
+  "coreBodySHA256": "4780b30f7accb7da1389fe1ea9aa8d338998c152b29b957591cb671cd3025f91",
+  "canonicalComponentLoaderSHA256": "6a46079738a0f6abef45dd3b98b6d8673b30db540450d8077c377a16da92c98f",
+  "objects": [
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261007-retry-kubectl-legal05/kubectl/image-sbom.cdx.json",
+      "generation": "1791333372362475",
+      "md5": "IaK6W5h315re7rTZW9Zpjg==",
+      "sha256": "2cdb47265d8eb2e9d94aba6176f6dfba8ab65fc24798bb8f11d2cfc72a1909d7",
+      "metadata": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025756761Z-e5a30e7b558b49adbde5edf74234e2d2\\kubectl\\image-sbom.cdx.json.metadata.json",
+        "sha256": "f8d4f76fc31f15ab8b007a51eb83499ca20dd67285e3d9558cdc92387148fdf2"
+      },
+      "content": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025756761Z-e5a30e7b558b49adbde5edf74234e2d2\\kubectl\\image-sbom.cdx.json",
+        "sha256": "2cdb47265d8eb2e9d94aba6176f6dfba8ab65fc24798bb8f11d2cfc72a1909d7"
+      }
+    },
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261007-retry-kubectl-legal05/kubectl/image-provenance.json",
+      "generation": "1791333379878819",
+      "md5": "sQLq4OxSRtQw8Yjh1EBjlg==",
+      "sha256": "56cd80031d95aed3691d5fd28f79ccbf50a7512efcddab45edcd4ca7e2b9e2c7",
+      "metadata": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025756761Z-e5a30e7b558b49adbde5edf74234e2d2\\kubectl\\image-provenance.json.metadata.json",
+        "sha256": "95cad8f6b54e2658ade421fbfb4b40e715b8233b719e9db7d7dab9c941f6ff23"
+      },
+      "content": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025756761Z-e5a30e7b558b49adbde5edf74234e2d2\\kubectl\\image-provenance.json",
+        "sha256": "56cd80031d95aed3691d5fd28f79ccbf50a7512efcddab45edcd4ca7e2b9e2c7"
+      }
+    },
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261007-retry-kubectl-legal05/kubectl/image-vulnerabilities.json",
+      "generation": "1791333387388537",
+      "md5": "XB51IfvT3KHk6JwyLAK4zQ==",
+      "sha256": "6154e858b17801e7c5e2eb42e26d2c8de01233d83c96fcfe60b8716d338703f5",
+      "metadata": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025756761Z-e5a30e7b558b49adbde5edf74234e2d2\\kubectl\\image-vulnerabilities.json.metadata.json",
+        "sha256": "03eb0ed8b08e8a179d2efb8ec738139357142543cf5b27c1635df5d6a690622c"
+      },
+      "content": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025756761Z-e5a30e7b558b49adbde5edf74234e2d2\\kubectl\\image-vulnerabilities.json",
+        "sha256": "6154e858b17801e7c5e2eb42e26d2c8de01233d83c96fcfe60b8716d338703f5"
+      }
+    }
+  ],
+  "remoteWrites": 0,
+  "newScanPerformed": false
+}

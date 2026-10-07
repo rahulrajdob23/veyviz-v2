@@ -1,0 +1,54 @@
+diff --git "a/E:\\vw\\veyviz-mobile-app-v2\\services\\policy-audit\\dist\\policy-audit-chain-integrity.js" "b/C:\\secure\\acceptance-policy-audit-v2-bec6-compiled-20261007-extract01\\audit\\policy-audit-chain-integrity.js"
+index 72e70f465..eb9d452ec 100644
+--- "a/E:\\vw\\veyviz-mobile-app-v2\\services\\policy-audit\\dist\\policy-audit-chain-integrity.js"
++++ "b/C:\\secure\\acceptance-policy-audit-v2-bec6-compiled-20261007-extract01\\audit\\policy-audit-chain-integrity.js"
+@@ -4,8 +4,23 @@ exports.computePolicyAuditEntryHash = computePolicyAuditEntryHash;
+ exports.verifyPolicyAuditChain = verifyPolicyAuditChain;
+ exports.verifyPolicyAuditChainBatch = verifyPolicyAuditChainBatch;
+ const crypto_1 = require("crypto");
+-function computePolicyAuditEntryHash(fields) {
+-    return (0, crypto_1.createHash)('sha256').update(JSON.stringify(fields), 'utf8').digest('hex');
++function computePolicyAuditEntryHash(fields, version = 1) {
++    const payload = version === 1
++        ? JSON.stringify(fields)
++        : canonicalJson(JSON.parse(JSON.stringify({ entryHashVersion: version, ...fields })));
++    return (0, crypto_1.createHash)('sha256').update(payload, 'utf8').digest('hex');
++}
++function canonicalJson(value) {
++    if (Array.isArray(value))
++        return `[${value.map(canonicalJson).join(',')}]`;
++    if (value !== null && typeof value === 'object') {
++        const object = value;
++        return `{${Object.keys(object)
++            .sort()
++            .map((key) => `${JSON.stringify(key)}:${canonicalJson(object[key])}`)
++            .join(',')}}`;
++    }
++    return JSON.stringify(value);
+ }
+ function verifyPolicyAuditChain(rows) {
+     const { lastEntryHash: _lastEntryHash, ...result } = verifyPolicyAuditChainBatch(rows);
+@@ -17,8 +32,10 @@ function verifyPolicyAuditChainBatch(rows, initialPrevHash = '') {
+     for (const row of rows) {
+         const prevHash = row.prev_hash ?? '';
+         const validDecision = row.decision === 'allow' || row.decision === 'deny';
++        const version = row.entry_hash_version ?? 1;
++        const validVersion = version === 1 || version === 2;
+         const recordedAt = normalizeRecordedAt(row.created_at);
+-        const expectedHash = validDecision && recordedAt
++        const expectedHash = validVersion && validDecision && recordedAt
+             ? computePolicyAuditEntryHash({
+                 tenantId: row.tenant_id,
+                 actorId: row.actor_id,
+@@ -32,9 +49,9 @@ function verifyPolicyAuditChainBatch(rows, initialPrevHash = '') {
+                 userAgent: row.user_agent ?? '',
+                 prevHash,
+                 recordedAt,
+-            })
++            }, version)
+             : '';
+-        if (prevHash !== expectedPrevHash || row.entry_hash !== expectedHash) {
++        if (!validVersion || prevHash !== expectedPrevHash || row.entry_hash !== expectedHash) {
+             invalidEntries += 1;
+         }
+         expectedPrevHash = row.entry_hash;

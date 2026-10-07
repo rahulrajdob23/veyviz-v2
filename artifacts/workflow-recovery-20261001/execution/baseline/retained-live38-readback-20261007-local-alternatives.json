@@ -1,0 +1,147 @@
+{
+  "kind": "bounded-local-existing-exact-signature-alternatives",
+  "mapPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\alerts-audit-effective38-20261007-security-disposition02.json",
+  "rows": [
+    {
+      "key": "iam-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:ffc731e37635903363c4d02c92d519b5ea998685fea517475242c7fbc21f16ad",
+      "liveOriginBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "native": [
+        {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\20261001T115537Z\\image-signing-builds\\iam-service.json",
+          "sha256": "9995fb69006b827b64c683862238b5941b3e0bd29bd48b08d5d7a1438b90bb2e",
+          "id": "44becc08-90cb-47e2-be0d-fe93f466e210",
+          "status": "SUCCESS",
+          "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+          "steps": 14,
+          "allSuccess": true
+        }
+      ],
+      "matchedDocuments": 17
+    },
+    {
+      "key": "tenancy-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:cf60101a1f4cd84edc5c9a8d1356396e7d4d228ec5fb26e8d34276551db2028f",
+      "liveOriginBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "native": [
+        {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\20261001T115537Z\\image-signing-builds\\tenancy-service.submitted.json",
+          "sha256": "52ff869a2f0ab0090857741b2c8eadd1578e02ec9f7fb4214e0b03d5369867c1",
+          "id": "00cd4214-62ef-4356-8538-5bb7874d5b44",
+          "status": "QUEUED",
+          "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+          "steps": 14,
+          "allSuccess": false
+        }
+      ],
+      "matchedDocuments": 17
+    },
+    {
+      "key": "redis-publisher-lifecycle-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service@sha256:9fb6c51ce80d5f46ebe1cf14118eb8322848847c539fcf0b07708e488268577b",
+      "liveOriginBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "native": [
+        {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\20261001T115537Z\\image-signing-builds\\redis-publisher-lifecycle-service.json",
+          "sha256": "4b419e1bb2ce63235202d89fa6cc62f6ab9518584e1abc76357e87be8f78547e",
+          "id": "d35bc7f3-43d3-4863-9e1c-f0670f1dafae",
+          "status": "SUCCESS",
+          "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+          "steps": 14,
+          "allSuccess": true
+        },
+        {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025907290Z-eb2977482df642498918682e936aaa2e\\redis-publisher-lifecycle-service\\authenticated-signing-build.json",
+          "sha256": "aa51bc7c4d3be7405cba754b7c84e19df0ad1a6ac985df42bfe560f8e1ac31a8",
+          "id": "907a770e-7ce4-4b5b-a767-bdfd42a1512d",
+          "status": "EXPIRED",
+          "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+          "steps": 14,
+          "allSuccess": false
+        }
+      ],
+      "matchedDocuments": 51
+    },
+    {
+      "key": "topology-service",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service@sha256:fb165f2f150b77689e57d1d2e8ab77c498db0e0b940bab5e1af791d4038f8f3a",
+      "liveOriginBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "native": [
+        {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\20261001T115537Z\\image-signing-builds\\topology-service.submitted.json",
+          "sha256": "cbe261a98fb4d96c460c88e6230442f13ca922adbe945f110e9fa4c26f9a9a1c",
+          "id": "3fa9d5e4-51c3-414e-9974-d58335a9c12a",
+          "status": "QUEUED",
+          "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+          "steps": 14,
+          "allSuccess": false
+        },
+        {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025907290Z-eb2977482df642498918682e936aaa2e\\topology-service\\authenticated-signing-build.json",
+          "sha256": "4dabe7a0b41578063f169f5464ff1223cdfe22b2215219c98c24aa33c673f4ec",
+          "id": "dc0f018f-c148-43b1-904f-0a686169a8e9",
+          "status": "EXPIRED",
+          "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+          "steps": 14,
+          "allSuccess": false
+        }
+      ],
+      "matchedDocuments": 51
+    },
+    {
+      "key": "tailscale-operator",
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator@sha256:a3a4e96d439e9e304cbe2cbed8288b9e379bcb414cb32a717d13fe2e45d28682",
+      "liveOriginBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+      "native": [
+        {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\release-continuation-20260930\\image-signing-builds\\tailscale-operator.submitted.json",
+          "sha256": "41b9ca9f84ff08ad13e039e7683464ece4f26ab2f44ae7814095c995bd4aeb0a",
+          "id": "e1773a4b-4020-463d-9a45-753914930012",
+          "status": "QUEUED",
+          "originBuildId": "386a722b-d267-473c-9f98-b2aa1fb6c221",
+          "steps": 14,
+          "allSuccess": false
+        },
+        {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\20260918T230216Z\\image-signing-builds\\tailscale-operator.submitted.json",
+          "sha256": "153cc0de976ce0077b4da36db8bd114c4aac47c008c750f375ae7e015207681f",
+          "id": "7994fd4d-cc65-443d-951c-c481788974b3",
+          "status": "QUEUED",
+          "originBuildId": "7ac98352-29a3-4933-bf50-9ede3d1bfe8d",
+          "steps": 14,
+          "allSuccess": false
+        },
+        {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\20261001T115537Z\\image-signing-builds\\tailscale-operator.json",
+          "sha256": "d1963057418b9cfe2879320a17738b6614d110e547c1693c62cad9a0817e3fda",
+          "id": "b1165fd9-1a57-4ef9-b4f9-fb653cc4aa11",
+          "status": "SUCCESS",
+          "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+          "steps": 14,
+          "allSuccess": true
+        },
+        {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025907290Z-eb2977482df642498918682e936aaa2e\\tailscale-operator\\authenticated-signing-build.json",
+          "sha256": "eb1a7c29adc5cf2f5453b6f6e7c20242baabd50d46fee401ce62c41d8d053c72",
+          "id": "edf099a7-5995-44b6-a0c1-aede330d5621",
+          "status": "EXPIRED",
+          "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+          "steps": 14,
+          "allSuccess": false
+        },
+        {
+          "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\20260918T204250Z\\image-signing-builds\\tailscale-operator.submitted.json",
+          "sha256": "2fcda8b241009508d7963c27fccbc1756874d8f8b717d08383d7d2f2071984cd",
+          "id": "9aa95e6e-6104-4e91-879d-3aa6404b025d",
+          "status": "QUEUED",
+          "originBuildId": "1b0ed48c-9764-493e-931b-5973318d7c0b",
+          "steps": 14,
+          "allSuccess": false
+        }
+      ],
+      "matchedDocuments": 60
+    }
+  ],
+  "newNativeCalls": 0,
+  "newCloudJobs": 0
+}

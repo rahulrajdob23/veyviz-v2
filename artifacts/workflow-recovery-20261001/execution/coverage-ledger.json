@@ -2,7 +2,7 @@
   "matrix": "artifacts/workflow-recovery-20261001/DYNAMIC-ACCEPTANCE-MATRIX.md",
   "matrixScenarioFamilies": 133,
   "baselineCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
-  "generatedAt": "2026-10-06T15:19:43.147Z",
+  "generatedAt": "2026-10-07T03:14:43.8037859Z",
   "items": [
     {
       "id": "B01",
@@ -3878,15 +3878,22 @@
       "id": "N09",
       "sequence": "Controlled actual email and WhatsApp to designated authorized recipients",
       "requiredOracle": "Provider reference + authenticated callback where supported + recipient receipt evidence; delivery UI correct. No authorization means Blocked, not simulated Pass.",
-      "status": "Blocked",
+      "status": "Not run",
       "proofLayer": {
         "required": "Not assigned before execution",
         "demonstrated": "None"
       },
       "evidence": [],
-      "reason": "Direct user instruction prohibits real WhatsApp/email messages in this first round. Matrix N09 requires controlled actual provider sends, provider/callback and recipient receipt evidence; sandbox results cannot qualify. A concrete ready packet and explicit approval are required before sending.",
-      "executionStatus": "Blocked",
-      "partialEvidence": []
+      "reason": "Exact concrete email/WhatsApp messages and isolated preparation/delivery workflow approved by human. No real send/provider receipt/recipient confirmation yet. Delivery held until deployed uncertainty guard and mandatory security/custody/runtime gates qualify; sandbox or component results do not accept N09.",
+      "executionStatus": "In progress",
+      "partialEvidence": [
+        {
+          "kind": "explicit-human-scope-approval-only",
+          "acceptanceProof": false,
+          "path": "artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\N09-review07-human-approval-20261007.json",
+          "sha256": "d4c02258ffb14f17fd6f4afd77fa9eb88cd9aa3bd0d7285d2c58377c3fa5a769"
+        }
+      ]
     },
     {
       "id": "W01",

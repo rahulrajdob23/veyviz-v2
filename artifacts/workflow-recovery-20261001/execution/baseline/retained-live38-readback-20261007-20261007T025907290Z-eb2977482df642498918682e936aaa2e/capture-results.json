@@ -1,0 +1,155 @@
+[
+  {
+    "key": "keycloak",
+    "id": "e2a98979-76bc-4083-8f72-0a664f408824",
+    "status": "FAILURE",
+    "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025907290Z-eb2977482df642498918682e936aaa2e\\keycloak\\authenticated-signing-build.json",
+    "failedSteps": [
+      {
+        "id": "scan-image-vulnerabilities",
+        "exitCode": 2
+      }
+    ],
+    "componentProven": false,
+    "blocker": "native_signing_not_success",
+    "remoteWrites": 0
+  },
+  {
+    "key": "lpr-service",
+    "id": "14d9b1fa-948a-41b2-a11e-0b0b58b15053",
+    "status": "FAILURE",
+    "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025907290Z-eb2977482df642498918682e936aaa2e\\lpr-service\\authenticated-signing-build.json",
+    "failedSteps": [
+      {
+        "id": "scan-image-vulnerabilities",
+        "exitCode": 2
+      }
+    ],
+    "componentProven": false,
+    "blocker": "native_signing_not_success",
+    "remoteWrites": 0
+  },
+  {
+    "key": "mobile-experience-service",
+    "id": "3bce5a00-6b38-40a9-bd8b-ed87605ca1e4",
+    "status": "FAILURE",
+    "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025907290Z-eb2977482df642498918682e936aaa2e\\mobile-experience-service\\authenticated-signing-build.json",
+    "failedSteps": [
+      {
+        "id": "scan-image-vulnerabilities",
+        "exitCode": 2
+      }
+    ],
+    "componentProven": false,
+    "blocker": "native_signing_not_success",
+    "remoteWrites": 0
+  },
+  {
+    "key": "operations-ledger-service",
+    "id": "bcc47381-8e74-4cba-9d1f-94ce135dde0d",
+    "status": "FAILURE",
+    "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025907290Z-eb2977482df642498918682e936aaa2e\\operations-ledger-service\\authenticated-signing-build.json",
+    "failedSteps": [
+      {
+        "id": "scan-image-vulnerabilities",
+        "exitCode": 2
+      }
+    ],
+    "componentProven": false,
+    "blocker": "native_signing_not_success",
+    "remoteWrites": 0
+  },
+  {
+    "key": "redis-publisher-lifecycle-service",
+    "id": "907a770e-7ce4-4b5b-a767-bdfd42a1512d",
+    "status": "EXPIRED",
+    "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025907290Z-eb2977482df642498918682e936aaa2e\\redis-publisher-lifecycle-service\\authenticated-signing-build.json",
+    "failedSteps": [],
+    "componentProven": false,
+    "blocker": "native_signing_not_success",
+    "remoteWrites": 0
+  },
+  {
+    "key": "reports-service",
+    "id": "aa1b69e7-5b3a-4260-86dd-8c97488624f5",
+    "status": "FAILURE",
+    "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025907290Z-eb2977482df642498918682e936aaa2e\\reports-service\\authenticated-signing-build.json",
+    "failedSteps": [
+      {
+        "id": "scan-image-vulnerabilities",
+        "exitCode": 2
+      }
+    ],
+    "componentProven": false,
+    "blocker": "native_signing_not_success",
+    "remoteWrites": 0
+  },
+  {
+    "key": "signaling",
+    "id": "dc433d9e-f859-4aa3-95b0-8ba6cace82ab",
+    "status": "FAILURE",
+    "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025907290Z-eb2977482df642498918682e936aaa2e\\signaling\\authenticated-signing-build.json",
+    "failedSteps": [
+      {
+        "id": "scan-image-vulnerabilities",
+        "exitCode": 2
+      }
+    ],
+    "componentProven": false,
+    "blocker": "native_signing_not_success",
+    "remoteWrites": 0
+  },
+  {
+    "key": "tailscale-operator",
+    "id": "edf099a7-5995-44b6-a0c1-aede330d5621",
+    "status": "EXPIRED",
+    "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025907290Z-eb2977482df642498918682e936aaa2e\\tailscale-operator\\authenticated-signing-build.json",
+    "failedSteps": [],
+    "componentProven": false,
+    "blocker": "native_signing_not_success",
+    "remoteWrites": 0
+  },
+  {
+    "key": "tailscale-proxy",
+    "id": "477efedc-808e-4cca-a0e6-66eea353cd89",
+    "status": "FAILURE",
+    "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025907290Z-eb2977482df642498918682e936aaa2e\\tailscale-proxy\\authenticated-signing-build.json",
+    "failedSteps": [
+      {
+        "id": "scan-image-vulnerabilities",
+        "exitCode": 2
+      }
+    ],
+    "componentProven": false,
+    "blocker": "native_signing_not_success",
+    "remoteWrites": 0
+  },
+  {
+    "key": "iam-service",
+    "id": null,
+    "status": "READBACK_BLOCKED",
+    "componentProven": false,
+    "blocker": "authenticated_native_read_failed_exit_1",
+    "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025907290Z-eb2977482df642498918682e936aaa2e\\iam-service",
+    "remoteWrites": 0
+  },
+  {
+    "key": "tenancy-service",
+    "id": null,
+    "status": "READBACK_BLOCKED",
+    "componentProven": false,
+    "blocker": "authenticated_native_read_failed_exit_1",
+    "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025907290Z-eb2977482df642498918682e936aaa2e\\tenancy-service",
+    "remoteWrites": 0
+  },
+  {
+    "key": "topology-service",
+    "id": "dc0f018f-c148-43b1-904f-0a686169a8e9",
+    "status": "EXPIRED",
+    "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025907290Z-eb2977482df642498918682e936aaa2e\\topology-service\\authenticated-signing-build.json",
+    "failedSteps": [],
+    "componentProven": false,
+    "blocker": "native_signing_not_success",
+    "remoteWrites": 0
+  }
+]

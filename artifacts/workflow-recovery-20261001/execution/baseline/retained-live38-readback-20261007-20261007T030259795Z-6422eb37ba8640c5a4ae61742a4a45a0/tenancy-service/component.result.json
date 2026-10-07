@@ -1,0 +1,7 @@
+{
+  "valid": false,
+  "componentOnly": true,
+  "releaseAdmitted": false,
+  "blocker": "unadmitted_signing_config_digest",
+  "key": "tenancy-service"
+}

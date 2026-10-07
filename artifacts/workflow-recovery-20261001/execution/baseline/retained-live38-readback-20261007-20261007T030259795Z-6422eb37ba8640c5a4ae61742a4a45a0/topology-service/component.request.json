@@ -1,0 +1,35 @@
+{
+  "key": "topology-service",
+  "requestedImageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service@sha256:fb165f2f150b77689e57d1d2e8ab77c498db0e0b940bab5e1af791d4038f8f3a",
+  "liveOriginBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+  "buildPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\topology-service\\authenticated-signing-build.json",
+  "originPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\topology-service\\authenticated-origin-build.json",
+  "projectPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\authenticated-project.json",
+  "objects": [
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/20261001T115537Z/topology-service/image-sbom.cdx.json",
+      "generation": "1790865565459735",
+      "md5": "ZmICaP6TtN/BRl6xNnvakQ==",
+      "sha256": "e28df7cba3c18756147c208167fb76001af9f0a2f6a716fbfdad1b51772daf90",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\topology-service\\image-sbom.cdx.json.metadata.json",
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\topology-service\\image-sbom.cdx.json"
+    },
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/20261001T115537Z/topology-service/image-provenance.json",
+      "generation": "1790865573344066",
+      "md5": "r84N1fMduzO8TnC1P1NWUA==",
+      "sha256": "dafc35d1aa281e113edfdb08bb31520091f9bdf6f27ef7a0a01e139d03c30a6c",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\topology-service\\image-provenance.json.metadata.json",
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\topology-service\\image-provenance.json"
+    },
+    {
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/20261001T115537Z/topology-service/image-vulnerabilities.json",
+      "generation": "1790865581062410",
+      "md5": "9fqHDEpORpn3Sd6XCNWxew==",
+      "sha256": "630e694f75b1ee02145c78adc9c230ab22b23bb5b8b73e4620e70a7fa5d88b3b",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\topology-service\\image-vulnerabilities.json.metadata.json",
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T030259795Z-6422eb37ba8640c5a4ae61742a4a45a0\\topology-service\\image-vulnerabilities.json"
+    }
+  ],
+  "requestPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/retained-live38-readback-20261007-request02.json"
+}

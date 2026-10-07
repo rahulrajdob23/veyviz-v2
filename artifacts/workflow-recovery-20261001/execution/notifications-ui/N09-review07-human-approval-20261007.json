@@ -1,0 +1,15 @@
+{
+  "source": "Human reply to call_00d98f24231a4fc4b9d4285412a1fd26",
+  "uploads": 0,
+  "scope": "Exact reviewed email and WhatsApp messages, named synthetic camera/site, neutral JPEG, isolated type/recipient policy/media preparation/delivery after runtime checks",
+  "kind": "exact-human-N09-delivery-authorization",
+  "recordedAt": "2026-10-07T03:14:43.6630533Z",
+  "unknownProviderAcceptanceAutomaticRetriesBlocked": true,
+  "messagesSent": 0,
+  "reviewPacket": {
+    "path": "artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\N09-review05-ready-send-receipt-20261007.json",
+    "sha256": "c41dcdd17c98eb8ce4559dcffb63b7998fefda72ed9d04143b1d15565cabb38d"
+  },
+  "approvalDoesNotProveDelivery": true,
+  "answer": "Approve these exact test messages"
+}

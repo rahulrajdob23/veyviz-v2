@@ -1,0 +1,165 @@
+diff --git "a/E:\\vw\\veyviz-mobile-app-v2\\services\\policy-audit\\dist\\policy-audit-runtime.service.js" "b/C:\\secure\\acceptance-policy-audit-v2-bec6-compiled-20261007-extract01\\audit\\policy-audit-runtime.service.js"
+index 1169e7867..ea4e8b2ac 100644
+--- "a/E:\\vw\\veyviz-mobile-app-v2\\services\\policy-audit\\dist\\policy-audit-runtime.service.js"
++++ "b/C:\\secure\\acceptance-policy-audit-v2-bec6-compiled-20261007-extract01\\audit\\policy-audit-runtime.service.js"
+@@ -33,6 +33,7 @@ let PolicyAuditRuntimeService = class PolicyAuditRuntimeService {
+         const retentionDays = this.retentionDays();
+         const expiresAt = new Date(now.getTime() + retentionDays * 24 * 60 * 60 * 1000);
+         const writeSource = input.writeSource?.trim() || 'policy-audit-service';
++        const contextJson = JSON.stringify(input.context ?? {});
+         const client = await pool.connect();
+         try {
+             await client.query('begin');
+@@ -46,24 +47,25 @@ let PolicyAuditRuntimeService = class PolicyAuditRuntimeService {
+                 action,
+                 decision: input.decision,
+                 reason: input.reason ?? '',
+-                context: input.context ?? {},
++                context: JSON.parse(contextJson),
+                 writeSource,
+                 requestId: input.requestId ?? '',
+                 sourceIp: input.sourceIp ?? '',
+                 userAgent: input.userAgent ?? '',
+                 prevHash,
+                 recordedAt,
+-            });
+-            await client.query(`insert into policy_audit_entries (
+-          tenant_id, actor_id, action, decision, reason, context_json, write_source,
+-          request_id, source_ip, user_agent, prev_hash, entry_hash, expires_at, created_at
+-        ) values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11, $12, $13, $14)`, [
++            }, 2);
++            await client.query(`insert into policy_audit_entries (
++          tenant_id, actor_id, action, decision, reason, context_json, write_source,
++          request_id, source_ip, user_agent, prev_hash, entry_hash, expires_at, created_at,
++          entry_hash_version
++        ) values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11, $12, $13, $14, $15)`, [
+                 tenantId,
+                 actorId,
+                 action,
+                 input.decision,
+                 input.reason,
+-                JSON.stringify(input.context ?? {}),
++                contextJson,
+                 writeSource,
+                 input.requestId,
+                 input.sourceIp,
+@@ -72,6 +74,7 @@ let PolicyAuditRuntimeService = class PolicyAuditRuntimeService {
+                 entryHash,
+                 expiresAt,
+                 now,
++                2,
+             ]);
+             await client.query('commit');
+         }
+@@ -87,9 +90,9 @@ let PolicyAuditRuntimeService = class PolicyAuditRuntimeService {
+     async list(input) {
+         const pool = this.requirePool();
+         const tenantId = requireTrimmed(input.tenantId, 'tenantId');
+-        const result = await pool.query(`select * from policy_audit_entries
+-       where tenant_id = $1
+-       order by created_at desc, id desc
++        const result = await pool.query(`select * from policy_audit_entries
++       where tenant_id = $1
++       order by created_at desc, id desc
+        limit $2`, [tenantId, safeLimit(input.limit)]);
+         return { data: result.rows.map(mapRow) };
+     }
+@@ -97,9 +100,9 @@ let PolicyAuditRuntimeService = class PolicyAuditRuntimeService {
+         const pool = this.requirePool();
+         const tenantId = requireTrimmed(input.tenantId, 'tenantId');
+         const actionPrefix = requireTrimmed(input.actionPrefix, 'actionPrefix');
+-        const result = await pool.query(`select * from policy_audit_entries
+-       where tenant_id = $1 and action like $2
+-       order by created_at desc, id desc
++        const result = await pool.query(`select * from policy_audit_entries
++       where tenant_id = $1 and action like $2
++       order by created_at desc, id desc
+        limit $3`, [tenantId, `${escapeLike(actionPrefix)}%`, safeLimit(input.limit)]);
+         return { data: result.rows.map(mapRow) };
+     }
+@@ -117,9 +120,9 @@ let PolicyAuditRuntimeService = class PolicyAuditRuntimeService {
+             actorClause = ` and actor_id = $${values.length}`;
+         }
+         values.push(safeLimit(input.limit));
+-        const result = await pool.query(`select * from policy_audit_entries
+-       where tenant_id = $1 and (${conditions})${actorClause}
+-       order by created_at desc, id desc
++        const result = await pool.query(`select * from policy_audit_entries
++       where tenant_id = $1 and (${conditions})${actorClause}
++       order by created_at desc, id desc
+        limit $${values.length}`, values);
+         return { data: result.rows.map(mapRow) };
+     }
+@@ -133,12 +136,12 @@ let PolicyAuditRuntimeService = class PolicyAuditRuntimeService {
+         let entriesChecked = 0;
+         let invalidEntries = 0;
+         while (true) {
+-            const result = await pool.query(`select id, tenant_id, actor_id, action, decision, reason, context_json, write_source,
+-                request_id, source_ip, user_agent, prev_hash, entry_hash, created_at
+-         from policy_audit_entries
+-         where tenant_id = $1
+-           and ($2::timestamptz is null or (created_at, id) > ($2::timestamptz, $3::bigint))
+-         order by created_at asc, id asc
++            const result = await pool.query(`select id, tenant_id, actor_id, action, decision, reason, context_json, write_source,
++                request_id, source_ip, user_agent, prev_hash, entry_hash, entry_hash_version, created_at
++         from policy_audit_entries
++         where tenant_id = $1
++           and ($2::timestamptz is null or (created_at, id) > ($2::timestamptz, $3::bigint))
++         order by created_at asc, id asc
+          limit $4`, [tenantId, cursorCreatedAt ?? null, cursorId, batchSize]);
+             if (!result.rows.length)
+                 break;
+@@ -161,25 +164,27 @@ let PolicyAuditRuntimeService = class PolicyAuditRuntimeService {
+     }
+     async ensureSchema() {
+         const pool = this.requirePool();
+-        await pool.query(`
+-      create table if not exists policy_audit_entries (
+-        id bigserial primary key,
+-        tenant_id text not null,
+-        actor_id text not null,
+-        action text not null,
+-        decision text not null check (decision in ('allow', 'deny')),
+-        reason text,
+-        context_json jsonb not null default '{}'::jsonb,
+-        write_source text not null,
+-        request_id text,
+-        source_ip text,
+-        user_agent text,
+-        prev_hash text,
+-        entry_hash text not null,
+-        expires_at timestamptz not null,
+-        created_at timestamptz not null default now()
+-      )
++        await pool.query(`
++      create table if not exists policy_audit_entries (
++        id bigserial primary key,
++        tenant_id text not null,
++        actor_id text not null,
++        action text not null,
++        decision text not null check (decision in ('allow', 'deny')),
++        reason text,
++        context_json jsonb not null default '{}'::jsonb,
++        write_source text not null,
++        request_id text,
++        source_ip text,
++        user_agent text,
++        prev_hash text,
++        entry_hash text not null,
++        entry_hash_version smallint not null default 1 check (entry_hash_version in (1, 2)),
++        expires_at timestamptz not null,
++        created_at timestamptz not null default now()
++      )
+     `);
++        await pool.query('alter table policy_audit_entries add column if not exists entry_hash_version smallint not null default 1 check (entry_hash_version in (1, 2))');
+         await pool.query('create index if not exists policy_audit_entries_tenant_created_idx on policy_audit_entries (tenant_id, created_at desc, id desc)');
+         await pool.query('create index if not exists policy_audit_entries_tenant_action_idx on policy_audit_entries (tenant_id, action, created_at desc)');
+     }
+@@ -258,6 +263,7 @@ function mapRow(row) {
+         userAgent: row.user_agent,
+         prevHash: row.prev_hash,
+         entryHash: row.entry_hash,
++        entryHashVersion: row.entry_hash_version ?? 1,
+         expiresAt: row.expires_at,
+         createdAt: row.created_at,
+     };

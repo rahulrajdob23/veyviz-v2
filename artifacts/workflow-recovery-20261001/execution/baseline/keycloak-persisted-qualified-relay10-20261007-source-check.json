@@ -1,0 +1,26 @@
+{
+  "kind": "source-only-qualified-relay10-control",
+  "passed": true,
+  "originalFrozenPins": 118,
+  "allPins": 144,
+  "syntaxFiles": 4,
+  "baselineAuthSemanticsUnchanged": true,
+  "coldGenuineRefreshAdded": true,
+  "freshLogoutSeparateSignedSidRequired": true,
+  "actualRefreshChainPrivatelySealed": true,
+  "rollbackOriginalSnapshotCheckpoint": true,
+  "transportControlsRepeated": 0,
+  "oldSourcesRewritten": 0,
+  "DockerCalls": 0,
+  "authRequests": 0,
+  "privateCheckpointReads": 0,
+  "packet": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-persisted-qualified-relay10-20261007-packet.json",
+    "sha256": "25a3baf3eaf2445bcbacb9c36a829218a7e533e2c26a0314f4b4d300e8556304"
+  },
+  "runtime": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-persisted-qualified-relay10-20261007-runtime.cjs",
+    "sha256": "bdea587c10200ba88e7b1622532076fd6106663260c503dd627e9cd65c6e61b4"
+  },
+  "rootActualRequired": true
+}
