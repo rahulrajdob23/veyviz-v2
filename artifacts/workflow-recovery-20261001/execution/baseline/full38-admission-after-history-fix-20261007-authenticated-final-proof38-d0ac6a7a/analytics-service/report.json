@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "mode": "Proof",
+  "authenticatedReadOnly": true,
+  "originalRecords": 38,
+  "submittedIds": 1,
+  "retainedProofIndex": "",
+  "retainedProofIndexSha256": "",
+  "newNativeIdReads": 1,
+  "nativeSuccesses": 1,
+  "nativeProofEligibleReuses": 1,
+  "admittedReuses": 1,
+  "rootExecutorAdmissionPending": false,
+  "allAdmitted": true,
+  "results": [
+    {
+      "key": "analytics-service",
+      "id": "4e5bdc3a-e96d-46a4-b509-3c3de0cb7671",
+      "nativeStatus": "SUCCESS",
+      "nativeProofEligible": true,
+      "admitted": true,
+      "blocker": null,
+      "proof": {
+        "key": "analytics-service",
+        "buildId": "4e5bdc3a-e96d-46a4-b509-3c3de0cb7671",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:9c0b4929b07a367675656e3f8e07a73186c4182e5b0888137f5bb09e9274a55c",
+        "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+        "signingConfigDigest": "sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39",
+        "currentPolicySHA256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+        "objects": [
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/analytics-service/image-sbom.cdx.json",
+            "generation": "1791165388132063",
+            "sha256": "9b5a9d12491486f8698d453d673f6194991d2f0ecee3b1ed690e5ea45cde76bc",
+            "md5": "7cx5AnsJdQm5qnZ4GaWNbw=="
+          },
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/analytics-service/image-provenance.json",
+            "generation": "1791165395103635",
+            "sha256": "77f016f11e5b9736e264e84abd3e279a57c7b494bac880fc1ca4588a7d76b19c",
+            "md5": "jrrTi0IZUfc17f/y0B6qWA=="
+          },
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/analytics-service/image-vulnerabilities.json",
+            "generation": "1791165402065784",
+            "sha256": "8580aa6399df4103fc3798fb7515618a35012356cf29b307bef05873585e7ec8",
+            "md5": "B0B7ODyharbEz6PvBRnUFw=="
+          }
+        ],
+        "security": {
+          "nativeBuildId": "4e5bdc3a-e96d-46a4-b509-3c3de0cb7671",
+          "scannerImage": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+          "scannerVersion": "0.112.0",
+          "scanTimestamp": "2026-10-05T01:55:30.894087655Z",
+          "databaseBuilt": "2026-10-04T08:11:47Z",
+          "databaseArchiveSHA256": "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+          "maximumDatabaseAgeNanoseconds": 432000000000000,
+          "expiresAt": "2026-10-09T08:11:47Z",
+          "criticalActive": 0,
+          "newScanPerformed": false
+        },
+        "kmsVerification": {
+          "nativeBuildId": "4e5bdc3a-e96d-46a4-b509-3c3de0cb7671",
+          "atBuildTime": true,
+          "newLocalVerification": false
+        },
+        "provenanceBuildIdOmitted": true
+      },
+      "verifiedNativeConditions": null
+    }
+  ],
+  "receiptDirectory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\analytics-service",
+  "cloudSubmissions": 0,
+  "remoteObjectWrites": 0,
+  "permissionsChanges": 0,
+  "deployments": 0
+}

@@ -1,0 +1,204 @@
+{
+  "kind": "current-authenticated38-runtime-next-gates-preparation",
+  "executorCommit": "d0ac6a7a52dd9614f70769fe447c07bbd40f51a6",
+  "actualSigningClosure": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-integrated-authenticated-full38-closure.json",
+    "sha256": "e72b204d3f5957804888b5954293c2582d7a1eeea30fb5b05153fe9750e20e00"
+  },
+  "readOnlyPreparation": true,
+  "cloudCommandsExecuted": false,
+  "sourceChanges": false,
+  "deployments": 0,
+  "currentSigningPacket": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-integrated-continuation-ROOT-READY.json",
+    "sha256": "cf7e84f0b74ff899736ed6dde2a0ccc7e835a2ca25fe49390056fae7e7aaf7d6"
+  },
+  "current38Overlay": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-runtime-current38-image-values.yaml",
+    "sha256": "310cdc1f5e2ce67bd940b0d853edb98ca4dbbba04925833d4e740a41a0594220"
+  },
+  "currentTailscaleOverlay": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-runtime-current38-tailscale-image-values.yaml",
+    "sha256": "90e44337aaffb0852a8e9805223d71bb0dcb2abd97be00758c9cf9571486b87b"
+  },
+  "canonicalOverlayAssertionPassed": true,
+  "runtimeInputPins": {
+    "firstPartyBuild": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-corrected-runtime-first-party-DRAFT.json",
+      "sha256": "6ad23857543152dea6c88c1557a29845baa6cc9133d2b50dda8a8e586fafba0f"
+    },
+    "externalBuild": {
+      "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/retained-original/cloudbuild-external.json",
+      "sha256": "9be33788cdb4e2623fc77178aa8d2282f95d56751b74a4ab2bd11344610f799a"
+    },
+    "externalEvidence": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\release-gate-finish-20261007-runtime-external-evidence.json",
+      "sha256": "643dcd15a6f91c7f232e4dcb7411cad00cb7f9deefda3bcaba1646c2ded8db32"
+    }
+  },
+  "currentTable": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/release-gate-finish-20261007-full38-table.json",
+    "sha256": "033a6a3cc6b9bf8c785383d562ad6aa122ee0d2bcfde92b295d61c037324a8f2"
+  },
+  "required17": [
+    "alerts-service",
+    "iam-service",
+    "keycloak",
+    "legal-service",
+    "lpr-service",
+    "mobile-experience-service",
+    "operations-ledger-service",
+    "policy-audit-service",
+    "recordings-service",
+    "redis-publisher-bridge",
+    "redis-publisher-lifecycle-service",
+    "reports-service",
+    "signaling",
+    "tailscale-operator",
+    "tailscale-proxy",
+    "tenancy-service",
+    "topology-service"
+  ],
+  "unchanged21": [
+    "analytics-service",
+    "api-gateway",
+    "clamav",
+    "cloud-processor",
+    "cloud-sdk",
+    "cloud-sql-proxy",
+    "coturn",
+    "device-identity-service",
+    "forensics-service",
+    "haproxy",
+    "integration-dispatcher",
+    "kubectl",
+    "live-transcoder",
+    "mediamtx",
+    "mongodb",
+    "mqtt-bridge",
+    "redis-publisher-gateway",
+    "runtime-config-controller",
+    "vernemq",
+    "watchlist-service",
+    "web"
+  ],
+  "historicalFloorIsNotFreshAdmission": true,
+  "nextActualReadOnlyCommand": {
+    "filePath": "pwsh",
+    "arguments": [
+      "-NoProfile",
+      "-File",
+      "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-runtime-next-readonly-capture.ps1"
+    ],
+    "script": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-runtime-next-readonly-capture.ps1",
+      "sha256": "b568cbe402eb948120a0da122812fae7c7a05337ac03cc801fbbcf3c193fdd63"
+    },
+    "purpose": "Fresh settled hub and Tailscale Helm history, explicitly selected revision values/manifest/hooks retained privately. Existing Select-LastDeployedRevision/Get-DeployedKidHelmCommandPlan; explicit staging kube context. No fixed revision or private-value printing.",
+    "privateCaptureDirectory": "C:/secure/acceptance-runtime-d0ac6a7a-20261007-final01"
+  },
+  "foundationValidationAndPlan": {
+    "filePath": "pwsh",
+    "arguments": [
+      "-NoProfile",
+      "-File",
+      "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-staging-deploy.ps1",
+      "-Phase",
+      "Foundation",
+      "-TerraformAction",
+      "Plan",
+      "-RunId",
+      "acceptance-runtime-d0ac6a7a-20261007-foundation-plan01",
+      "-ConfirmBackupMode",
+      "snapshot",
+      "-PrivateConfigPath",
+      "C:/secure/veyviz-staging-greenfield.private.json",
+      "-GoogleCredentialsPath",
+      "C:/secure/veyviz-staging-terraform-sa.json",
+      "-PlanStorePath",
+      "C:/secure/acceptance-runtime-d0ac6a7a-20261007-foundation-plan01",
+      "-Execute"
+    ],
+    "privateValuesPublished": false,
+    "tfvars": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json",
+      "sha256": "14da27543ab40ffc5b81477edc9ce467410870b07f280f7a0c9e504aa76950f4"
+    },
+    "backend": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/deploy/terraform/envs/prod/backend-veyviz-staging.hcl",
+      "sha256": "598680abaea5a5dc3ae0657835c15bf039a6759f500c2d8beee835a4168ac84e"
+    },
+    "applyAuthorized": false,
+    "sourceGate": "Foundation preserves create_global_edge from current state; init/validate/saved plan/fixed-four-IP check. Review cluster destroy and node-pool rolling replacement before any apply."
+  },
+  "runtimeRoute": {
+    "entryPoint": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-staging-deploy.ps1",
+      "sha256": "e2268a7e788ed0339fd42d3827b7f0953ca1c3322fedd894aa006fdcfe551165"
+    },
+    "originalRun": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\release-run.json",
+      "sha256": "4200a8b88ff5295190d06b58ccd3816d81b4d067829c1d538326b32d07962875"
+    },
+    "runId": "acceptance-d16ff265d-20261006-builds03",
+    "preserveAdminRuntime": false,
+    "preserveAdminFlagOmittedToUseCanonicalFalseDefault": true,
+    "requiredCustody": "New exact current private values/manifest/hooks/revisions and chart inventory, original run source/config, explicit preserveAdminRuntime=false, exact final candidate resource hash. Previous three-image/139 review remains historical.",
+    "valuesPrecedence": [
+      "current base values",
+      "current staging product values",
+      "fresh-derived private RuntimeValuesPath",
+      "generated Terraform runtime values",
+      "current checked38 image values",
+      "final Mongo/TURN/operator overrides"
+    ],
+    "finalOverrides": {
+      "turnReconcileNonce": "acceptance-d16ff265d-20261006-builds03",
+      "mongoRolloutNonce": "acceptance-d16ff265d-20261006-builds03-enforced",
+      "mongoAuthPhase": "enforced",
+      "mongoNetworkPolicyMode": "clients",
+      "operatorAssertionKid": "current settled deployed kid, or explicitly reviewed override"
+    },
+    "nativeTenancyHooks": "Exact reviewed customer tenants and genuine authorized actorId for tenantClientReconcile. Qualify cleanInstall/Keycloak bootstrap and required DeviceIdentity/index migrations from fresh settings; no guessed actors or silent migration waiver.",
+    "renderCommand": "Existing assert-reviewed-runtime-custody.mjs --check-render with the exact controller hub/tailscale arguments, --dry-run=server --is-upgrade. Current live release is checked again after render; no --preserve-admin flag.",
+    "sourceConfigRebindingRequired": "RuntimeValuesPath, reviewed-custody pin and explicit false admin selection change Get-ReleaseConfigSnapshot; rebind executor digest with ROOT adoption while preserving current38 full records and seven signer configs. Current efdfa packet alone is not claimed as matching future runtime flags.",
+    "runtimeTimeSigningGate": "Assert-ReleaseImageSigningEvidence calls Invoke-SigningContinuation -ReadOnly with a fresh unused attempt, validates all original/discovered jobs and selected38, then Assert-SigningContinuationRuntimeImages. No new cache/substitution/SkipImageSigning.",
+    "effectScopeRequired": "Fresh final resource/pod-template/hook diff must declare all17 required image replacements plus actual resulting Tailscale, TURN, Mongo, ConfigMap/checksum and hook effects. Mongo image is unchanged21 but its non-preserve runtime nonce can restart it; no zero-unrelated-restart claim.",
+    "runtimeExecutionReady": false
+  },
+  "sourceReferences": [
+    {
+      "file": "tools/deploy/operator-assertion-rotation.ps1",
+      "line": 52
+    },
+    {
+      "file": "tools/deploy/operator-assertion-rotation.ps1",
+      "line": 175
+    },
+    {
+      "file": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "line": 898
+    },
+    {
+      "file": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "line": 1760
+    },
+    {
+      "file": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "line": 2314
+    },
+    {
+      "file": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "line": 2510
+    },
+    {
+      "file": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "line": 2666
+    },
+    {
+      "file": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "line": 3269
+    }
+  ],
+  "nextGatePreparedNotExecuted": true
+}

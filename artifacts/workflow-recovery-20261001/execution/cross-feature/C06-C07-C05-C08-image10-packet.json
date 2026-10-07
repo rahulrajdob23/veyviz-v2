@@ -1,0 +1,79 @@
+{
+  "kind": "C06-C07-C05-C08-image10-native-Observable-and-exact-Gateway-audit-lineage",
+  "attempt": "10",
+  "runtimePrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image10-run01",
+  "originalImage09": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-packet.json",
+    "sha256": "558741347f8458c278cbdb5caf665b91b35c28a5248c5513aeab39f228abecc9"
+  },
+  "files": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-prepare.cjs",
+      "sha256": "3fc1154c334dac0ef9001f9330fe0c2eed7c820a428a50c119546ff3c6594e96"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-check.cjs",
+      "sha256": "89232c0c2115a699a46c11e4a38ecffe2f30e5e435f17485c25f99def32e02c0"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-warm.cjs",
+      "sha256": "ce3a905c8dafcbc0278cb9f0464f711b4c3c7a27b3c50a05d81b2191901efbda"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-policy-audit.cjs",
+      "sha256": "1daf3e81b4e20749139ee03e147747d842a25b5f6496289c5529c5d4a5edff41"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-role.cjs",
+      "sha256": "a8a26a0d706d1c6767039e299f9fd0ad8a7e1b2acd8c47d75ff203d5fb2cffdf"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-gateway.cjs",
+      "sha256": "f392c0673f6d3eacbc0dc61bb03af760f88fc51aeca31952f306bb0109965a43"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-http.cjs",
+      "sha256": "afea61bd1eaa97ca6287f0537dcc287dc77d7931704eabc63083916c82775ef6"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-graph.cjs",
+      "sha256": "9d8920bdb154e2dad73fa4b6d965bb59f9471c4bc25fd66ce9204c2c55eb5064"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-main.cjs",
+      "sha256": "dbfcc8e398dea89aa4d9b536482b44a95a9dad0c6f69720c061642c3b1c2278d"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-cold.cjs",
+      "sha256": "cfd923d839b31ce07e3ef835093992b98d21ba54202bd843057c0ca2531a68ce"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-wrapper.cjs",
+      "sha256": "ccc2247cd539b27152f53ebe12ebf990cf449a8f0d886a1538f56e51accc9d32"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-monitor.ps1",
+      "sha256": "33942e0848544065d0f2d9e244aa0f5bb30ee538bb1d373604e1a5e57e7efd96"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-launcher.ps1",
+      "sha256": "dda6f6f47a1ddaacb06e3d65d41423205179fb2649a1df47cf3601d3acb3aa03"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image10-bootstrap.cjs",
+      "sha256": "e9e036e03689a60dfae5cee5a389fc4624eee6f34c622047bd7c180e5faa2268"
+    }
+  ],
+  "dependencies": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image09-rootclosure-20261007-independent.actual.json",
+      "sha256": "afdac92dab5dab7a6d77a022292be105b040820790d9c01969f19a2ca364170c"
+    }
+  ],
+  "rootReviewed": false,
+  "runtimeLaunchReady": false,
+  "runtimeExecuted": false,
+  "familyAccepted": false,
+  "historicalImage09Preserved": true,
+  "optionalC08RequiresSeparateRootReviewedExactScopeDescriptor": true
+}

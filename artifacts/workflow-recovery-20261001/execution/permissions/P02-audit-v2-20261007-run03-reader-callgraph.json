@@ -1,0 +1,954 @@
+{
+  "kind": "P02-run02-static-helper-pin-reader-callgraph",
+  "sourceOnly": true,
+  "selectedActiveSeeds": [
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-parent.cjs",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph20-20261006.cjs",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload22-20261006.cjs",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload20-20261006.cjs",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload15-20261006.cjs",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-remaining15-20261006.cjs",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-remaining15-20261006.cjs",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-caller15-20261006.cjs",
+    "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-iam.cjs"
+  ],
+  "reachableArtifactCjsFiles": 73,
+  "staticRequireEdges": [
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-startup-admission04-20261006.cjs",
+      "line": 6
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-recovery-admission03-20261006.cjs",
+      "line": 6
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-reviewed-build03-20261006.cjs",
+      "line": 6
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-scoped-controls-20261006.cjs",
+      "line": 6
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 7
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-contract-entry-20261006.cjs",
+      "line": 7
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-positive03-20261006.cjs",
+      "line": 7
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs",
+      "line": 7
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+      "line": 8
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+      "line": 8
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-supervision04-20261006.cjs",
+      "line": 10
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-local-transport-20261006.cjs",
+      "line": 15
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs",
+      "line": 16
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-reviewed-build03-20261006.cjs",
+      "line": 17
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-positive03-20261006.cjs",
+      "line": 17
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-a02-only-private-20261005.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-graph-inverse-custody20-20261006.cjs",
+      "line": 7
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 8
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-mutation-scope03-20261006.cjs",
+      "line": 13
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recover-human-auth.cjs",
+      "line": 17
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 19
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-iam-20261005.cjs",
+      "line": 20
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-chain-owners-20261006.cjs",
+      "line": 20
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 22
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-runtime-policy-reader-20261005.cjs",
+      "line": 23
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-native-reports-https.cjs",
+      "line": 24
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload22-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-session-admission22-20261006.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload22-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload20-20261006.cjs",
+      "line": 6
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload22-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload20-20261006.cjs",
+      "line": 7
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload22-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload20-20261006.cjs",
+      "line": 8
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-startup-admission19-20261006.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload15-20261006.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph20-20261006.cjs",
+      "line": 6
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-startup-admission19-20261006.cjs",
+      "line": 6
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload20-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload15-20261006.cjs",
+      "line": 6
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-Forensics400-admission11-20261006.cjs",
+      "line": 9
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-media-https11-20261006.cjs",
+      "line": 35
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-shared-local-pki11-20261006.cjs",
+      "line": 35
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-shared-local-pki11-20261006.cjs",
+      "line": 35
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-remaining15-20261006.cjs",
+      "line": 35
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-remaining15-20261006.cjs",
+      "line": 35
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-contract-entry-20261006.cjs",
+      "line": 4
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-scoped-controls-20261006.cjs",
+      "line": 4
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+      "line": 4
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-topology-composition-20261006.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-http-composition-20261006.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-business-composition-20261006.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-fixture-read-20261006.cjs",
+      "line": 10
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-bindings-20261006.cjs",
+      "line": 10
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-invalid-face-HTTP15-20261006.cjs",
+      "line": 15
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-positive-20261006.cjs",
+      "line": 16
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-caller15-20261006.cjs",
+      "line": 20
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-mutation-scope03-20261006.cjs",
+      "line": 4
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-lpr-outbox-and-notify14-20261006.cjs",
+      "line": 12
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 13
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-lpr-outbox-and-notify14-20261006.cjs",
+      "line": 16
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-remaining15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-actual10-continuity15-20261006.cjs",
+      "line": 20
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-caller15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-caller15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-observed-admin-cold-session-20261006.cjs",
+      "line": 30
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-iam.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-iam.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 7
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-iam.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-admission.cjs",
+      "line": 9
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-iam.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-preload.cjs",
+      "line": 14
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-reviewed-build03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-recovery-admission03-20261006.cjs",
+      "line": 12
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-reviewed-build03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 12
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-reviewed-build03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-entry-20261006.cjs",
+      "line": 12
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-scoped-controls-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 22
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-scoped-controls-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-human-login-20261006.cjs",
+      "line": 40
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-scoped-controls-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-genuine-session-custody21-20261006.cjs",
+      "line": 41
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-scoped-controls-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-human-login-20261006.cjs",
+      "line": 46
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-contract-entry-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-contract-entry-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-retained-attached-continuation-20261006.cjs",
+      "line": 11
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-positive03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-positive03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-mutation-scope03-20261006.cjs",
+      "line": 4
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-nine-positive03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 13
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-a02-only-private-20261005.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 8
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-mutation-scope03-20261006.cjs",
+      "line": 13
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recover-human-auth.cjs",
+      "line": 17
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 18
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-iam-20261005.cjs",
+      "line": 20
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-chain-owners-20261006.cjs",
+      "line": 20
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 22
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-runtime-policy-reader-20261005.cjs",
+      "line": 23
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph03-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-native-reports-https.cjs",
+      "line": 24
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-supervision04-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-a02-only-private-20261005.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ready-private-checkpoint-20261005.cjs",
+      "line": 2
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-a02-only-private-20261005.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recover-human-auth.cjs",
+      "line": 2
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recover-human-auth.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recover-human-auth.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-human-auth.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recover-human-auth.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 35
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-iam-20261005.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-iam-20261005.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 7
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-chain-owners-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-chain-owners-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 6
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-chain-owners-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-media-20261006.cjs",
+      "line": 7
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-chain-owners-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-alerts-owner-20261006.cjs",
+      "line": 13
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-chain-owners-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-detail-after-localized-support.cjs",
+      "line": 17
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-chain-owners-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-detail-after-localized-support.cjs",
+      "line": 19
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-chain-owners-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-reports.cjs",
+      "line": 20
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-runtime-policy-reader-20261005.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 2
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-native-reports-https.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 2
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-media-https11-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-media-https11-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recording-provenance.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-media-https11-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/owners/F06-joined-media-leaf.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-media-https11-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-signed-media-https11-20261006.cjs",
+      "line": 11
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-shared-local-pki11-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-local-transport-20261006.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-topology-composition-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-topology-composition-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-http-composition-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-http-composition-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 12
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-business-composition-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-execute-20261005.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-business-composition-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-input-contract-20261006.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-business-composition-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-bindings-20261006.cjs",
+      "line": 6
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-business-composition-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 7
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-business-composition-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-effects/runtime.cjs",
+      "line": 9
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-business-composition-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-bindings-20261006.cjs",
+      "line": 26
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-fixture-read-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-contract-entry-20261006.cjs",
+      "line": 14
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-fixture-read-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-scoped-controls-20261006.cjs",
+      "line": 14
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-fixture-read-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-scoped-controls-20261006.cjs",
+      "line": 15
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-bindings-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 4
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-invalid-face-HTTP15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-retained-attached-continuation-20261006.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-invalid-face-HTTP15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-positive-20261006.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-positive-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-contract-entry-20261006.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-positive-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-retained-attached-continuation-20261006.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-lpr-outbox-and-notify14-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-mutation-scope03-20261006.cjs",
+      "line": 2
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-actual10-continuity15-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual10-readonly-outbox-reconciliation14-20261006.cjs",
+      "line": 2
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-observed-admin-cold-session-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ready-private-checkpoint-20261005.cjs",
+      "line": 16
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-observed-admin-cold-session-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 17
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-preload.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-admission.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-entry-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-contract-entry-20261006.cjs",
+      "line": 4
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-entry-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-scoped-controls-20261006.cjs",
+      "line": 4
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-entry-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+      "line": 4
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-entry-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-topology-composition-20261006.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-entry-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-http-composition-20261006.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-entry-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-business-composition-20261006.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-entry-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-fixture-read-20261006.cjs",
+      "line": 10
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-entry-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-bindings-20261006.cjs",
+      "line": 10
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-entry-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-forensics-positive-20261006.cjs",
+      "line": 15
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-entry-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-caller-20261006.cjs",
+      "line": 19
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-human-login-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 6
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-human-login-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 16
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-genuine-session-custody21-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-graph-inverse-custody20-20261006.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ready-private-checkpoint-20261005.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-execute-20261005.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ready-private-checkpoint-20261005.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-browser-20261005.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ready-private-checkpoint-20261005.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recover-human-auth.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ready-private-checkpoint-20261005.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 7
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ready-private-checkpoint-20261005.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-browser.cjs",
+      "line": 18
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-human-auth.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 4
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-human-auth.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 23
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-media-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-media-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recording-provenance.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-media-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/owners/F06-joined-media-leaf.cjs",
+      "line": 5
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-alerts-owner-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 2
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-detail-after-localized-support.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-detail-after-localized-browser.cjs",
+      "line": 32
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-reports.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-reports.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 6
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recording-provenance.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-signed-media-https11-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-shared-local-pki11-20261006.cjs",
+      "line": 4
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-execute-20261005.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-candidate-admission-20261005.cjs",
+      "line": 9
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-execute-20261005.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 78
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual10-readonly-outbox-reconciliation14-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 2
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-caller-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-caller-20261006.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/permissions/P02-observed-admin-cold-session-20261006.cjs",
+      "line": 30
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-browser-20261005.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-execute-20261005.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-browser-20261005.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-LPR-scoped-read-tail-20261005.cjs",
+      "line": 79
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-browser-20261005.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-browser.cjs",
+      "line": 87
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-browser.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 3
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-browser.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "line": 16
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-browser.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-metric-checks.cjs",
+      "line": 59
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-detail-after-localized-browser.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-responsive-after-localized.cjs",
+      "line": 36
+    },
+    {
+      "from": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-candidate-admission-20261005.cjs",
+      "to": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-candidate-gate-20261005.cjs",
+      "line": 5
+    }
+  ],
+  "fullOrPartialPinReaderSites": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-parent.cjs",
+      "line": 5,
+      "source": "const args=process.argv.slice(2),arg=name=>{const i=args.indexOf(name);assert(i>=0&&args[i+1]);return args[i+1];},file=path.resolve(root,arg('--freeze')),hash=arg('--freeze-sha'),bytes=fs.readFileSync(file);assert.equal(sha(bytes),hash);const lease=JSON.parse(bytes);assert.equal(lease.runtimeDescriptor.privateParent,'artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-parent.cjs');for(const[file,pin]of Object.entries(lease.pins))assert.equal(sha(fs.readFileSync(path.resolve(root,file))),pin,'P02 exact pre-entry source pin:'+file);const prefix=path.resolve(roo",
+      "sha256": "9ad785e14e4624b4bbcb82dbdead8719133387b3afb363f31293ec378b8bb6f9"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "line": 6,
+      "source": "function entry(lease){require('./P02-native-startup-admission04-20261006.cjs').admit(lease);require('./P02-native-recovery-admission03-20261006.cjs').admit(lease);assert.equal(lease.kind,'P02-native-composition-root-lease');assert.equal(lease.used,false);assert.equal(lease.runtimeLaunchReady,true);assert.equal(lease.familyAccepted,false);assert.equal(lease.authorizedBy,'root');assert(lease.authorized);assert.equal(lease.currentCheckpoint.path,'C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi');assert.equal(sha(fs.readFileSync(lease.currentCheckpoint.path)),lease.currentCheckpoint.sha256,'",
+      "sha256": "8a9ec23e84f6111f2ce939f3a86c2aec6623d368bb024637f3e2acf1881df971"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-reviewed-build03-20261006.cjs",
+      "line": 10,
+      "source": "for(const[file,hash]of Object.entries({...prior.unchangedPins,...prior.sourcePins})){assert.equal(d.unchangedPins[file],hash);assert.equal(hashFile(file),hash,'P02 unrelated source changed:'+file);}assert.equal(fs.readFileSync(path.join(root,'apps/web/.next/BUILD_ID'),'utf8').trim(),d.build.buildId);return d;}",
+      "sha256": "f4987722d66886acabb6c3b8d8e10d4dad95c7c36f6bb912f19f97d9325559d5"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-contract-entry-20261006.cjs",
+      "line": 23,
+      "source": "function gate(lease){assert.equal(process.env.ROOT_P02_EXCLUSIVE_LEASE,'ready');assert.equal(lease.kind,'P02-native-composition-root-lease');assert.equal(lease.authorizedBy,'root');assert.equal(lease.authorized,true);assert.equal(lease.used,false);assert.equal(lease.effects.externalMessages,0);assert.equal(lease.effects.newCodeFlows,3);assert.equal(lease.effects.newIdentities,3);assert.equal(lease.effects.newSites,1);assert.equal(lease.effects.positiveWriteRoutes,12);assert(require('node:os').freemem()/1048576>=1800,'P02 fresh RAM before owners');for(const[file,expected]of Object.entries(lease",
+      "sha256": "9a0b547418627c6604959d7754af41acd64172fd603f24a45de4e076b0aed7dc"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+      "line": 14,
+      "source": "for(const [file,hash] of Object.entries(lease.pins)){assert.equal(sha(fs.readFileSync(path.resolve(root,file))),hash,'P02_frozen_input_changed:'+file);}",
+      "sha256": "87e09275801b6ab4fde74fb036374f18d7f2a1b6dfab916d551ac24c78b2aab3"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 10,
+      "source": "function pins(files){return Object.fromEntries(files.map(file=>[file,sha(fs.readFileSync(path.join(root,file)))]));}",
+      "sha256": "f9c9ab89d6a2deb9583e3b291d98f4617ca39589906e82e78e84bd2ffafed8e0"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 11,
+      "source": "function assertPins(expected){assert.deepEqual(pins(Object.keys(expected)),expected,'native_source_custody');}",
+      "sha256": "f9c9ab89d6a2deb9583e3b291d98f4617ca39589906e82e78e84bd2ffafed8e0"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "line": 12,
+      "source": "function admit(freeze,{reportsRequired=false}={}){assert.equal(process.env.W06_RUNTIME_GATE,'ready','root_serialized_runtime_grant_required');assert.equal(freeze.planId,packet().planId);assert.equal(freeze.humanAuthorization,true);assert.equal(freeze.tenantSubsetAuthorization,true,'specific_tenant_subset_human_authorization_required');assert.equal(freeze.scopeProposalSha256,scopeProposalSha,'exact_six_role_split_authorization_required');scopeProposal();if(reportsRequired)assert.equal(freeze.reportsFinalFreeze,true);assert.equal(typeof freeze.webBuildId,'string','reviewed_web_build_id_required'",
+      "sha256": "f9c9ab89d6a2deb9583e3b291d98f4617ca39589906e82e78e84bd2ffafed8e0"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-retained-attached-continuation-20261006.cjs",
+      "line": 11,
+      "source": "for(const [file,hash] of Object.entries(lease.pins)){assert.equal(sha(fs.readFileSync(path.resolve(root,file))),hash,'P02_frozen_input_changed:'+file);}",
+      "sha256": "05dd79a330ef19f95cad82de4d00394671c90412eeead897c3d183c0b14868cb"
+    }
+  ],
+  "unresolvedStaticRelativeRequires": [],
+  "manualSelectedPreloadOverridesIncluded": true,
+  "executedModules": 0,
+  "runtime": false
+}

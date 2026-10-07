@@ -1,0 +1,54 @@
+{
+  "kind": "P02-run02-latest-qualified-closure-final-admission-source-control",
+  "completed": true,
+  "sourceOnly": true,
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-ready.json",
+    "sha256": "e84433336b7cab4ec06a0f02b1a4d6c0047bdf45b580e804663061cd9f009811"
+  },
+  "previousMonitorCorrection": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-freeze.json",
+    "sha256": "fc2f9573af21cc323b8c33733f0e90a86ba584e0fc4dc0cb315fc175446da013"
+  },
+  "previous409PinsAllUnchanged": true,
+  "totalPins": 412,
+  "latestIndependentRootCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image09-rootclosure-20261007-independent.actual.json",
+    "sha256": "afdac92dab5dab7a6d77a022292be105b040820790d9c01969f19a2ca364170c"
+  },
+  "exactLatestCleanupQualified": true,
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-ready-command.ps1",
+    "sha256": "5d5902f3ae937b1619c55a7fe91ecadb9d1b5c4a2beb1b6f546dac75cad7f3be"
+  },
+  "commandOnlyActualMonitorArgvControls": 4,
+  "priorActualPSAll409PinResolverControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-source-control.json",
+    "sha256": "e6b66fddb964a2c2d13d5a9c2f6f69c86d4ace3fe0f63c53fdbbe17f9447d8b3"
+  },
+  "bothMapsEqual": true,
+  "onlyNewPins": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-freeze.json",
+      "sha256": "fc2f9573af21cc323b8c33733f0e90a86ba584e0fc4dc0cb315fc175446da013"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image09-rootclosure-20261007-independent.actual.json",
+      "sha256": "afdac92dab5dab7a6d77a022292be105b040820790d9c01969f19a2ca364170c"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-ready-command.ps1",
+      "sha256": "5d5902f3ae937b1619c55a7fe91ecadb9d1b5c4a2beb1b6f546dac75cad7f3be"
+    }
+  ],
+  "prefixUnused": true,
+  "cipherDestinationsAbsent": true,
+  "fullMainColdOnly": true,
+  "ROOTExclusiveLeaseAnd2300MiBRequired": true,
+  "nativePGQualificationRepeated": false,
+  "PGConnections": 0,
+  "authFlows": 0,
+  "dataWrites": 0,
+  "runtimeLaunched": false,
+  "familyAccepted": false
+}

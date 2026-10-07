@@ -1,0 +1,43 @@
+{
+  "kind": "image08-seven-owned-catalog-timestamps-atomic-CAS",
+  "packet": {
+    "path": "image08-failure-20261007-timestamp-repair.packet.json",
+    "sha256": "1f0ce718a47048f24c3a28d66ee82356dc86b99f27e395462c9f72f06743714f"
+  },
+  "historicalResourcesClosed": false,
+  "originalFailurePreserved": true,
+  "authFlows": 0,
+  "newOwners": 0,
+  "added": 0,
+  "deleted": 0,
+  "otherFieldWrites": 0,
+  "plaintextFiles": 0,
+  "familyAccepted": false,
+  "database": "workflow_d21_8213892b7f514c11adc0c43188d03964",
+  "collection": "iam_permissions",
+  "ids": [
+    "6ac5d5dfdc47a1ab8da45eb4",
+    "6ac5d5dfdc47a1ab8da45ebd",
+    "6ac5d5dfdc47a1ab8da45ec4",
+    "6ac5d5dfdc47a1ab8da45ec6",
+    "6ac5d5dfdc47a1ab8da45ec7",
+    "6ac5d5dfdc47a1ab8da45ec8",
+    "6ac5d5dfdc47a1ab8da45ec9"
+  ],
+  "matched": 7,
+  "modified": 7,
+  "atomic": true,
+  "fullCurrentDocumentCAS": true,
+  "all30SealedTypedExact": true,
+  "protectedRoleAndBindingCollectionsExact": true,
+  "originalThreeWholeBSONExact": true,
+  "ownedWholeAfterSHA256": "10550f626cf00e7b19a3248199195494d58b5c59c233d83ab17f0ad144cc7c6c",
+  "sourcePinsRevalidated": true,
+  "ownerDataClosureQualified": false,
+  "completed": true,
+  "transactionCommitted": true,
+  "attemptedMatched": 7,
+  "attemptedModified": 7,
+  "lastStage": "postcommit-independent-readback",
+  "helperSHA256": "cba260c7501f414ae68b5bfc5c440ae65945c5df5d7d5ca22f98071303e11a88"
+}

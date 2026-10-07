@@ -1,0 +1,84 @@
+{
+  "kind": "P02-run02-source-correction-held-ROOT-review",
+  "sourceCorrectionPassed": true,
+  "runtimeAdmissionReady": false,
+  "runtimeLaunched": false,
+  "familyAccepted": false,
+  "firstMissingAdmissionEvidence": "ROOT independent image09 physical/data cleanup qualification after its active full run; run01 df11 is preserved prior custody only",
+  "files": {
+    "freeze.json": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-freeze.json",
+      "sha256": "fc2f9573af21cc323b8c33733f0e90a86ba584e0fc4dc0cb315fc175446da013"
+    },
+    "source-control.json": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-source-control.json",
+      "sha256": "e6b66fddb964a2c2d13d5a9c2f6f69c86d4ace3fe0f63c53fdbbe17f9447d8b3"
+    },
+    "monitor.ps1": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-monitor.ps1",
+      "sha256": "59c98dabeac29bb9f55cb8c1cba3bf68998fa9c13ad93e0e52327e9d1e13f11e"
+    },
+    "startup.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-startup.cjs",
+      "sha256": "127d61a6442f6d03cc4b17bf0c29760eca544e4c297c92c2f8d6fb8340b0adec"
+    },
+    "preload.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-preload.cjs",
+      "sha256": "b4ce64e4e2469a13eb574768696c51694d0c0c25ad95be1b425fca75dfb6778d"
+    },
+    "parent.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-parent.cjs",
+      "sha256": "9ad785e14e4624b4bbcb82dbdead8719133387b3afb363f31293ec378b8bb6f9"
+    },
+    "command.ps1": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-command.ps1",
+      "sha256": "14cad1a270755ae9c7a3b9ca50fcbb74d7bb3108872757dd8f2ccdfccafaf757"
+    },
+    "selfcheck.ps1": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-selfcheck.ps1",
+      "sha256": "3894b64ab3b5d2a3e18e7dd87d2c0bbb1dc28b62e883fdfdb2390fd77ea3b083"
+    },
+    "pincheck.ps1": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-pincheck.ps1",
+      "sha256": "398a900fccab6a0e99a262050a921de03c95647f99f29ea7a7c39ec36d8333ec"
+    },
+    "build.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-build.cjs",
+      "sha256": "7f07afc474624cf47023b75da0af0bf7a1332782ac8fc8c949136a6d5aecab5b"
+    },
+    "check.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-check.cjs",
+      "sha256": "b33dc3b8a3968a173b25003d455519cb93f70db996ccd529e573050d55c834f6"
+    }
+  },
+  "pins": 409,
+  "allHistorical398PinsPreserved": true,
+  "monitorChanges": [
+    "Actual pin resolver distinguishes rooted drive paths from repo-relative paths",
+    "Relative traversal and drive-relative names rejected",
+    "Monitor descriptor selects new immutable monitor"
+  ],
+  "allOtherMonitorPredicatesByteExact": true,
+  "parentChanges": [
+    "Select successor monitor/preload/private-parent descriptor"
+  ],
+  "allOtherParentBytesExact": true,
+  "startupChanges": [
+    "Select new monitor descriptor; all other historical monitor/root-review/resource bounds remain exact"
+  ],
+  "nativeV2CandidatesAndIAMHelperUnchanged": true,
+  "run01IndependentClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-run01-root-noeffects-20261007.actual.json",
+    "sha256": "df11dfaca3a90d96a2259c152c5c1a507a9ee4f392b8f69b3390e66362cd3aa4"
+  },
+  "sourceControls": [
+    "Actual PowerShell monitor AST hash loop read all409 pins, including2absolute candidates",
+    "Changed native digest and missing candidate reject",
+    "Old joined-absolute defect reproduced",
+    "8 native monitor identity/pressure controls",
+    "4 exact monitor argv controls",
+    "Existing old22 sourceEntry with selected startup passes and zero product owners imported"
+  ],
+  "nextAction": "After ROOT independently qualifies image09 closure, bind its exact receipt in successor admission then freeze/check once; ROOT rechecks exclusive lease and fresh2300MiB for full main+cold. No EntryOnly.",
+  "pendingCommand": "powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-command.ps1 -ReadySHA256 fc2f9573af21cc323b8c33733f0e90a86ba584e0fc4dc0cb315fc175446da013 -RootAdmissionConfirmed"
+}

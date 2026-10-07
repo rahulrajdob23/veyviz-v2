@@ -1,0 +1,45 @@
+{
+  "kind":"C05-image09-one-combined-successor-source-review",
+  "sourceReadyForRootReview":true,
+  "runtimeLaunchReady":false,
+  "runtimeExecuted":false,
+  "familyAccepted":false,
+  "packetSHA256":"558741347f8458c278cbdb5caf665b91b35c28a5248c5513aeab39f228abecc9",
+  "descriptorSHA256":"a45dca1a3ebbd673d3c718cab6d3627f9a55341d3cd998abb401f4f88bd1125c",
+  "combinedReviewPatchSHA256":"0b423eed3897517861d580adaa196221f3bad443c0fe696a7c5267f013f89ca7",
+  "runtimePrefix":"C06-C07-C05-C08-image09-run01",
+  "prefixUnused":true,
+  "rootIndependentImage08PostrepairQualificationSHA256":"db9dfa4142cf24b8c93407fb9badd580b46e83725f498fd8dd70b60ba87d0ecc",
+  "changes":[
+    "Remove only redundant C06 ensurePermissionCatalogEntries; retain existing all-seven-catalogue-input guard, native role/binding writers and exact typed inverse equality.",
+    "Select C05 initial-camera warm contract: real native draft null and published null; preserve both access permissions and currentAccess/registry/live/taxonomy/calibration/readiness/polygon native reads.",
+    "Record accurate Gateway warm stage; native callee labels phase on IPC fault; durable parent receipt retains only phase, error name and message SHA before rejecting warm.",
+    "Bind already-qualified bec6 integrity then runtime at both original physical module keys, preserving exact candidate bytes, relative dependencies, native controller and actual owner-constructor guards."
+  ],
+  "unchanged":[
+    "Image08 and all predecessor artifacts, helpers and product files",
+    "Original source freeze, security oracles, selected tenant/camera IDs and native product bytes",
+    "Actual human OIDC/code-flow proof, independent cold same-ID proof, inverse requirements and disabled C08",
+    "PTY, startup2248/host1800/VM1536/reservation448, resource/security bounds"
+  ],
+  "sourceVerification":{
+    "command":"rtk proxy node artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-check.cjs",
+    "exit":0,
+    "effectiveFreezePins":1534,
+    "syntaxFiles":12,
+    "powershellSyntaxErrors":0,
+    "catalogExactGuardPreserved":true,
+    "emptyCameraNativeReadsAndPermissionsPreserved":true,
+    "classifiedWarmFaultReceipt":true,
+    "bothExactAuditModuleKeys":true,
+    "nativeControllerClassMatched":true,
+    "alreadyImportedKeysRefused":true,
+    "wrapperPureValidation":true,
+    "graphImports":0,
+    "ownerConstructors":0,
+    "connections":0,
+    "fixtureWrites":0
+  },
+  "warmInputReview":"Sealed admin global binding includes all required permissions without constraints. Correct tenant/sub/site/agent/registry/local-camera IDs. Runtime-config reader and signaling projection owner are already native; LiveControl.identity needs tenant/sub/principalType already provided, no synthetic session or machine identity. Native readiness supports empty items. Original discarded warm exception remains unproven; successor phase receipt makes future failures bounded and classifiable.",
+  "acceptanceLimit":"Preparation only. Main/cold/auth unexecuted; retained image08 v1 audit invalidity stays unaccepted and unmodified. ROOT reviews and admits once only after fresh2248 headroom and P02 exclusive lease closure."
+}

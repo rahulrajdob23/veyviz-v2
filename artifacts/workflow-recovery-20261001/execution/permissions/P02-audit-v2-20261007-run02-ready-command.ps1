@@ -1,0 +1,34 @@
+param([Parameter(Mandatory=$true)][string]$ReadySHA256,[switch]$EntryOnly,[switch]$CommandOnly,[switch]$RootAdmissionConfirmed)
+$ErrorActionPreference='Stop'
+$taskRepo='E:\vw\veyviz-mobile-app-v2'
+$taskReady='artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-ready.json'
+$taskParent='artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-parent.cjs'
+$taskPrefix='E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\permissions\P02-native-audit-v2-20261007-run02-main'
+Set-Location -LiteralPath $taskRepo
+function Get-P02AuditSHA([string]$Path){$taskStream=[IO.File]::OpenRead($Path);$taskSHA=[Security.Cryptography.SHA256]::Create();try{return ([BitConverter]::ToString($taskSHA.ComputeHash($taskStream))).Replace('-','').ToLowerInvariant()}finally{$taskStream.Dispose();$taskSHA.Dispose()}}
+$taskRun01Closure='artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-run01-root-noeffects-20261007.actual.json'
+if((Get-P02AuditSHA $taskRun01Closure) -cne 'df11dfaca3a90d96a2259c152c5c1a507a9ee4f392b8f69b3390e66362cd3aa4'){throw 'P02_run01_independent_closure_exact_bytes_required'}
+$taskLatestClosure='artifacts/workflow-recovery-20261001/execution/cross-feature/image09-rootclosure-20261007-independent.actual.json'
+if((Get-P02AuditSHA $taskLatestClosure) -cne 'afdac92dab5dab7a6d77a022292be105b040820790d9c01969f19a2ca364170c'){throw 'P02_latest_image09_independent_closure_exact_bytes_required'}
+$taskLatestProof=Get-Content -LiteralPath $taskLatestClosure -Raw | ConvertFrom-Json
+if(!$taskLatestProof.physicalResourcesClosedQualified -or !$taskLatestProof.recordedFinalDataQualified -or !$taskLatestProof.ownerDataClosureQualified -or !$taskLatestProof.readbackCompleted -or !$taskLatestProof.actualFailurePreserved){throw 'P02_latest_image09_independent_closure_qualification_required'}
+if($EntryOnly){throw 'P02_Audit_v2_full_main_cold_only_no_prefix_consuming_warmup'}
+if(!$EntryOnly -and !$CommandOnly -and !$RootAdmissionConfirmed){throw 'P02_ROOT_admission_after_current_exclusive_lease_cleanup_required'}
+$taskCleanup='artifacts/workflow-recovery-20261001/execution/cross-feature/image08-rootclosed-20261007-postrepair.actual.json'
+if((Get-P02AuditSHA $taskCleanup) -cne 'db9dfa4142cf24b8c93407fb9badd580b46e83725f498fd8dd70b60ba87d0ecc'){throw 'P02_ROOT_independent_cleanup_exact_bytes_required'}
+$taskCleanupProof=Get-Content -LiteralPath $taskCleanup -Raw | ConvertFrom-Json
+if(!$taskCleanupProof.physicalResourcesClosedQualified -or !$taskCleanupProof.recordedFinalDataQualified -or !$taskCleanupProof.ownerDataClosureQualified -or !$taskCleanupProof.readbackCompleted){throw 'P02_ROOT_independent_cleanup_qualification_required'}
+if(Get-ChildItem -LiteralPath $PSScriptRoot -Filter 'P02-native-audit-v2-20261007-run02-main.*'){throw 'P02_Audit_v2_fresh_prefix_already_consumed'}
+foreach($taskCipher in @('C:/secure/veyviz-P02-native-audit-v2-20261007-run02-main-graph-inverse-20261006.dpapi','C:/secure/veyviz-P02-native-audit-v2-20261007-run02-main-human-sessions-graph-inverse-20261006.dpapi')){if(Test-Path -LiteralPath $taskCipher){throw 'P02_fresh_private_custody_already_consumed'}}
+& powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'P02-audit-v2-20261007-run02-selfcheck.ps1') -Ready $taskReady -ReadySHA256 $ReadySHA256
+if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+if($CommandOnly){exit 0}
+if($EntryOnly){& node --max-old-space-size=128 $taskParent --freeze $taskReady --freeze-sha $ReadySHA256 --prefix $taskPrefix --entry-only}
+else{
+ if((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1024 -lt 2300){throw 'P02_ROOT_fresh2300MiB_before_entry_required'}
+ $env:ROOT_P02_EXCLUSIVE_LEASE='ready'
+ $env:W06_RUNTIME_GATE='ready'
+ $env:P02_NATIVE_EXECUTE='approved'
+ & node --max-old-space-size=128 $taskParent --freeze $taskReady --freeze-sha $ReadySHA256 --prefix $taskPrefix --execute
+}
+if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}

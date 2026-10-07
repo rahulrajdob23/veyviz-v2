@@ -1,0 +1,63 @@
+{
+  "builder": {
+    "id": "https://cloudbuild.googleapis.com/projects/veyviz-staging/locations/asia-south1"
+  },
+  "buildType": "https://cloudbuild.googleapis.com/CloudBuild/v1",
+  "invocation": {
+    "configSource": {
+      "uri": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+      "digest": {
+        "gitCommit": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a"
+      },
+      "entryPoint": "cloudbuild.sign-image.yaml"
+    },
+    "parameters": {
+      "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy@sha256:8eca28dec26b553ef0ba5cc8401ff52433c8428b0362a580d3736d4afcd3a541",
+      "classification": "derived-support",
+      "originBuildId": "c03b7810-c045-4315-884c-df72fcabae28",
+      "mirroredSource": "NONE",
+      "baseImageRef": "docker.io/tailscale/tailscale:v1.102.4@sha256:9482efa70e5e37180a74ad17e01fb0a43ec4b629cdde1a28a9fb79597bca63e2",
+      "originReleaseConfigDigest": "sha256:0bbe011cb154e6ae02fdbd5a0255eae13a4e68a6e734732e264bde163b1ea1d6"
+    },
+    "environment": {
+      "project": "veyviz-staging",
+      "region": "asia-south1",
+      "sourceRevision": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a"
+    }
+  },
+  "metadata": {
+    "buildStartedOn": "2026-10-06T17:28:58.261Z",
+    "completeness": {
+      "parameters": true,
+      "environment": true,
+      "materials": true
+    },
+    "reproducible": false
+  },
+  "materials": [
+    {
+      "uri": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+      "digest": {
+        "gitCommit": "5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a"
+      }
+    },
+    {
+      "uri": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy",
+      "digest": {
+        "sha256": "8eca28dec26b553ef0ba5cc8401ff52433c8428b0362a580d3736d4afcd3a541"
+      }
+    },
+    {
+      "uri": "docker.io/tailscale/tailscale:v1.102.4",
+      "digest": {
+        "sha256": "9482efa70e5e37180a74ad17e01fb0a43ec4b629cdde1a28a9fb79597bca63e2"
+      }
+    },
+    {
+      "uri": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git#release-config",
+      "digest": {
+        "sha256": "0bbe011cb154e6ae02fdbd5a0255eae13a4e68a6e734732e264bde163b1ea1d6"
+      }
+    }
+  ]
+}

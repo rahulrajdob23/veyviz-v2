@@ -1,0 +1,50 @@
+{
+  "kind": "P02-run02-minimal-monitor-successor-source-control",
+  "completed": true,
+  "sourceOnly": true,
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-run02-freeze.json",
+    "sha256": "fc2f9573af21cc323b8c33733f0e90a86ba584e0fc4dc0cb315fc175446da013"
+  },
+  "pins": 409,
+  "historical398PinsUnchanged": true,
+  "monitorAllOtherBytesAndPredicatesExact": true,
+  "parentAllOtherBytesExact": true,
+  "startupAllOtherBytesExact": true,
+  "actualPowerShellAllPinResolver": {
+    "completed": true,
+    "PGConnections": 0,
+    "runtimeLaunched": false,
+    "missingNativeBytesRejected": true,
+    "driveRelativeRejected": true,
+    "actualPinLoopExecuted": true,
+    "oldJoinedAbsoluteDefectReproduced": true,
+    "relativeEscapeRejected": true,
+    "kind": "P02-actual-PowerShell-monitor-all-pin-resolver-regression",
+    "monitorSHA256": "59c98dabeac29bb9f55cb8c1cba3bf68998fa9c13ad93e0e52327e9d1e13f11e",
+    "allPinsReadAndSHAExact": 409,
+    "relativePins": 407,
+    "authFlows": 0,
+    "sourceOnly": true,
+    "dataWrites": 0,
+    "absoluteNativePins": 2,
+    "readySHA256": "fc2f9573af21cc323b8c33733f0e90a86ba584e0fc4dc0cb315fc175446da013",
+    "changedNativeHashRejected": true
+  },
+  "monitorIdentityResourceControls": 8,
+  "monitorArgvControls": 4,
+  "old22SourceEntryWithSelectedStartupPassed": true,
+  "nativeV2BytesAndIAMHelperUnchanged": true,
+  "noNativeOwnersImported": true,
+  "run01IndependentClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-run01-root-noeffects-20261007.actual.json",
+    "sha256": "df11dfaca3a90d96a2259c152c5c1a507a9ee4f392b8f69b3390e66362cd3aa4"
+  },
+  "prefixUnused": true,
+  "cipherDestinationsAbsent": true,
+  "runtimeLaunched": false,
+  "PGConnections": 0,
+  "authFlows": 0,
+  "dataWrites": 0,
+  "familyAccepted": false
+}

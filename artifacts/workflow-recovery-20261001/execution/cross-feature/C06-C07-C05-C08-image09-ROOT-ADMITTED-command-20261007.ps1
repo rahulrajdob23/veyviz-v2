@@ -1,0 +1,12 @@
+$env:C06_C07_C05_C08_IMAGE09_PACKET_SHA='558741347f8458c278cbdb5caf665b91b35c28a5248c5513aeab39f228abecc9'
+$env:C06_C07_C05_C08_IMAGE08_PACKET_SHA='6b4fcc09146b0f334ac83c72d2680e2e1e58bf9b5083d426965049dca7cf6f7c'
+$env:C06_C07_C05_C08_IMAGE07_PACKET_SHA='d9e0f0f117eca6043f410b1cbeefe35d3df4ac1986806577cbbbffabdbbfe051'
+Remove-Item Env:C08_IMAGE06_ATTACH -ErrorAction SilentlyContinue
+$env:C01_C02_RUNTIME_LEASE='exclusive'
+$env:C06_C07_ATTACH='approved'
+$env:C06_C07_C05_IMAGE04_PACKET_SHA='67bf965730849919feb67ec49cfca1df09f4412bf702e6983cff6046d71626cd'
+$env:C06_C07_C05_IMAGE05_PACKET_SHA='9a700286c60f036241692071844eed78ce61525ca7a46599c7ffba7aa7179d5f'
+$env:C06_C07_C05_C08_IMAGE06_PACKET_SHA='1eaae107c2cdef9f13a536ea170e96b21f42de5f70579ce3083ffadfe64a7b5c'
+# Source-only derivative; exact root admission must replace the false launch/review gates first.
+# C08 additionally needs C08_IMAGE06_ATTACH=approved and a separately reviewed exact live-parent descriptor.
+& 'E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\cross-feature\C06-C07-C05-C08-image09-ROOT-launcher-20261007.ps1' -DescriptorPath 'E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\cross-feature\C06-C07-C05-C08-image09-descriptor-ROOT-ADMITTED-20261007.json' -DescriptorSHA256 'cd8534645d403304c1ea0434e1d9a4670ae450d6138624ba9a862b8579eb67e8'

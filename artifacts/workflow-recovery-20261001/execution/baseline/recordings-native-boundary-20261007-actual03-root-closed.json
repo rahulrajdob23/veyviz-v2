@@ -1,0 +1,20 @@
+{
+  "rootReviewed": true,
+  "resourcesClosed": true,
+  "actualReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/recordings-native-boundary-20261007-actual03.json",
+    "sha256": "4680670b295c3b8357d6a0f240370cbb5ec12687091f4ca11b6d79d724450f4e"
+  },
+  "cases": 16,
+  "ownedDatabaseAbsent": true,
+  "physicalListenerRefused": true,
+  "originalThreeWholeBsonUnchanged": true,
+  "originalsClosed": true,
+  "aliasesRemoved": true,
+  "environmentRestored": true,
+  "originalCompiledFilesExact": true,
+  "nativeChildExitedZero": true,
+  "wholeImageRuntimeProven": false,
+  "V05FamilyClosed": false,
+  "externalSends": 0
+}

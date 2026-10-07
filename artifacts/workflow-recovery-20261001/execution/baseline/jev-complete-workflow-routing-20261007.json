@@ -1,0 +1,13 @@
+{
+  "kind": "focused-next-workflow-routing",
+  "rootVerified": false,
+  "evaluator": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"model\":\"typesafe/jev-1.13-20260917\",\"answers\":{\"next\":{\"type\":\"choice\",\"choice\":\"launch_fixed\",\"probabilities\":{\"many_local\":0,\"more_partial\":0,\"none\":0,\"hold_all\":0.01,\"launch_fixed\":0.99},\"confidence\":0.99}},\"usage\":{\"input_tokens\":807,\"output_tokens\":57,\"cost\":0.000033894},\"id\":\"gen-dec-1791349883-2qdATWiZg1SYI4FdxpZA\",\"provider\":\"TypeSafe\"}"
+      }
+    ]
+  },
+  "limits": "Routing judgment only. Independent cleanup and exact root admission remain required; no acceptance or security waiver."
+}

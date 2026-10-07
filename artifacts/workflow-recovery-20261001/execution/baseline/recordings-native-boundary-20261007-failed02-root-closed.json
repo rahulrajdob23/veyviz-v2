@@ -1,0 +1,13 @@
+{
+  "rootReviewed": true,
+  "resourcesClosed": true,
+  "ownedDatabaseAbsent": true,
+  "databaseConnectionsInFailedRun": 0,
+  "casesExecuted": 0,
+  "originalsOpened": 0,
+  "loopbackListeners": 0,
+  "nativeAliasesRemoved": true,
+  "originalDistExact": true,
+  "memoryGatePreserved": true,
+  "refusalLocation": "post-import memory gate; first assertion after 40 native classes loaded"
+}

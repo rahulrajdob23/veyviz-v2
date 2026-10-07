@@ -1,0 +1,216 @@
+{
+  "kind": "image08-exact-seven-owned-catalog-timestamp-repair-review",
+  "status": "root-review-required-unexecuted",
+  "state": {
+    "path": "C06-C07-C05-C08-image08-run01.state.json",
+    "sha256": "cdb736f1f1b917101262a82f9672067f94f14fae49423aae94c16e3e449db9cf"
+  },
+  "monitor": {
+    "path": "C06-C07-C05-C08-image08-run01.monitor.json",
+    "sha256": "cc573b1eeae8600847a07e49aa6e3628a3d1d0f5853bccc5fcd89a410fa787d6"
+  },
+  "diagnosis": {
+    "path": "image08-failure-20261007-readonly-diagnosis.json",
+    "sha256": "911a6734a2aab82b2e2b622477d9461039bc2062daed0ff2e3702676e132f6a3"
+  },
+  "physicalQualification": {
+    "path": "image08-failure-20261007-root-qualification.actual.json",
+    "sha256": "60e8261113cad533ae5d3436c292f56b40c09eaf1fe4313184f91e8b42b74bf4"
+  },
+  "database": "workflow_d21_8213892b7f514c11adc0c43188d03964",
+  "collection": "iam_permissions",
+  "all30CurrentTypedSHA256": "b4d3ada925d36eec3b3282594b9397bf2b15d2fa33c66258a91b5fa7c66afc54",
+  "all30SealedBeforeTypedSHA256": "27c582e1bc6699c87327231ab360dc06374f47fec46a426a328328535f0a01fb",
+  "operations": [
+    {
+      "id": "6ac5d5dfdc47a1ab8da45eb4",
+      "typedKeyOrderOnly": false,
+      "paths": [
+        "updatedAt.$date.$numberLong"
+      ],
+      "beforeSHA256": "d9ac30f1805de695f7340220f5a1b12d36afad11d694d866d67aa795effc3ba6",
+      "currentSHA256": "5e223aed261cc8a2d44ac25bb4989d68dbbec97921f4ee126122d46bdbee6960",
+      "operation": "set-only-updatedAt-to-sealed-Date"
+    },
+    {
+      "id": "6ac5d5dfdc47a1ab8da45ebd",
+      "typedKeyOrderOnly": false,
+      "paths": [
+        "updatedAt.$date.$numberLong"
+      ],
+      "beforeSHA256": "b901e8c143edd287873fad9712a194bbfd937eee7551beac7675a700c0a22dbe",
+      "currentSHA256": "b860c84de3120a4f405b5ff11f8efd2475ff05f9660ed5c40f7ea5b2008c8144",
+      "operation": "set-only-updatedAt-to-sealed-Date"
+    },
+    {
+      "id": "6ac5d5dfdc47a1ab8da45ec4",
+      "typedKeyOrderOnly": false,
+      "paths": [
+        "updatedAt.$date.$numberLong"
+      ],
+      "beforeSHA256": "783f3df7112b4e79d4fa50a59ae06cb8a3984670dc26f7d2fbae2c928ce87731",
+      "currentSHA256": "fb76abc8fc3ac9f5081e49b2b2f6b5e2623f6284a8dc0196d504ff53f8ba3452",
+      "operation": "set-only-updatedAt-to-sealed-Date"
+    },
+    {
+      "id": "6ac5d5dfdc47a1ab8da45ec6",
+      "typedKeyOrderOnly": false,
+      "paths": [
+        "updatedAt.$date.$numberLong"
+      ],
+      "beforeSHA256": "45466a0a126d3be0b04c6da00ef755a6b6cc8eb85a5418249b550e1633f97910",
+      "currentSHA256": "b847edc3d101c7151c6eb9db3f1ff78b65d369d9b5b32683f0be13b898afef48",
+      "operation": "set-only-updatedAt-to-sealed-Date"
+    },
+    {
+      "id": "6ac5d5dfdc47a1ab8da45ec7",
+      "typedKeyOrderOnly": false,
+      "paths": [
+        "updatedAt.$date.$numberLong"
+      ],
+      "beforeSHA256": "15b41e67a0aaab98110247326f8b3e230544eb9ffe84be3fcb31f27a1b5c6f7e",
+      "currentSHA256": "84b4ebcaf442320fa36af8979c7b7ec9e5f36414066f8034e049780f03a2bc03",
+      "operation": "set-only-updatedAt-to-sealed-Date"
+    },
+    {
+      "id": "6ac5d5dfdc47a1ab8da45ec8",
+      "typedKeyOrderOnly": false,
+      "paths": [
+        "updatedAt.$date.$numberLong"
+      ],
+      "beforeSHA256": "e00c383932214054103daa2849f9e471e4840d534a78d1eba291126ecfadcd0a",
+      "currentSHA256": "6bb8d2a9a91927b7f3ad6db4e46a006b2c7583565d519dcb34a475b6210f77ea",
+      "operation": "set-only-updatedAt-to-sealed-Date"
+    },
+    {
+      "id": "6ac5d5dfdc47a1ab8da45ec9",
+      "typedKeyOrderOnly": false,
+      "paths": [
+        "updatedAt.$date.$numberLong"
+      ],
+      "beforeSHA256": "e83186a37b2a8de533850eb89b4562b0431a27c3074e44d6f14b9e1ca745860a",
+      "currentSHA256": "dc75a1d8e76fcff23691dea9034f92981f1f60f0e723311975e793949d78d5f2",
+      "operation": "set-only-updatedAt-to-sealed-Date"
+    }
+  ],
+  "protectedCollections": [
+    {
+      "collection": "iam_roles",
+      "rows": 0,
+      "currentTypedSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "collection": "iam_role_permissions",
+      "rows": 0,
+      "currentTypedSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "collection": "iam_principal_bindings",
+      "rows": 0,
+      "currentTypedSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "originals": [
+    {
+      "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+      "sha256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd"
+    },
+    {
+      "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+      "sha256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09"
+    },
+    {
+      "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+      "sha256": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182"
+    }
+  ],
+  "ownedWholeBeforeSHA256": "c1f286de0c2def66537145ea0dedbbf61e3f743acdd032857593285a3eff4d62",
+  "privateInverse": {
+    "path": "C:\\secure\\veyviz-C06-C07-C05-C08-image08-run01-c06-grants-graph-inverse-20261006.dpapi",
+    "sha256": "e72b9893e5b93b7067ad13e36e276a414cc1615b9d3cd4514a6bd31de27f6f6e",
+    "bytes": 3862,
+    "currentUserDPAPI": true,
+    "plaintextFiles": 0,
+    "bindingSHA256": "4bfa6ecbc87c7c8203ea35d9143ac60d924ae0f360f3f6fa3a0009ffb37cfd19",
+    "beforeRawSHA256": "1ce57371beba81a5ca7dbc2bed6f7d3d08c3c04e59d362116607edb6c017086c",
+    "originalAuthSHA256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "originalSourceSHA256": "f25c79313a47203854aa9353cc4e297e7ff641b6e6cc5e7279d528417dcd5c99",
+    "packedSHA256": "25bc657ef04b21cc77a7b62ae1e8a3bea58c578926cd9551ae423ce032861471",
+    "payloadSHA256": "60d340edb1f77f4f3c681e845937d2ff33d5beca8011b2348b08545692ddc6c7",
+    "registeredBeforeNativeEffects": true,
+    "freshProcessDPAPIRoundTripExact": true,
+    "foreignRealm": "applying-01e1801c-c06-foreign",
+    "registeredBeforeIdentityAndGrant": true,
+    "ownedGrants": [
+      {
+        "roleId": "c06-reader-1842e94a-769d-424c-b043-73c3efcc0b40",
+        "bindingId": "c06-reader-21b0aacd-c433-4a08-b397-9060fcfcc7f0",
+        "realm": "applying-01e1801c",
+        "subject": "d29ca673-ea16-4908-84e3-6dfa6a0be1c8",
+        "actions": [
+          "analytics.lnpr.read",
+          "lpr.policies.read",
+          "forensics.searches.read",
+          "watchlist.people.read",
+          "recording.files.read",
+          "report.summary.read",
+          "alerts.alerts.read"
+        ],
+        "scope": "global",
+        "registeredBeforeWrite": true,
+        "roleSHA256": "b8334c6488006788cec78a7849669c0c1926601c0564706dcae8fbb029958f90",
+        "rolePermissionsSHA256": "f7d6ee7ea2afb799c1cc18126eeec5027bc3d4fd722017d55428dc06d78edb54",
+        "bindingSHA256": "9488ad585ace94879fcf1d7dd4b67cfd3d1ac3313d34f31598621c530c6a7306",
+        "bindingRemoved": true,
+        "roleRemoved": true
+      },
+      {
+        "roleId": "c06-reader-222626ef-1bd7-4957-bebc-f99ccbea15cb",
+        "bindingId": "c06-reader-9a088b79-e87e-4dd4-8c3b-402ad772bf0c",
+        "realm": "applying-01e1801c-c06-foreign",
+        "subject": "6e1028ae-406c-4ab7-9124-2f47e98a68b7",
+        "actions": [
+          "analytics.lnpr.read",
+          "lpr.policies.read",
+          "forensics.searches.read",
+          "watchlist.people.read",
+          "recording.files.read",
+          "report.summary.read",
+          "alerts.alerts.read"
+        ],
+        "scope": "global",
+        "registeredBeforeWrite": true,
+        "roleSHA256": "276a502277f44219db929b6410aee5467aa01e87754d2c0b54fbcffd15e4cbf4",
+        "rolePermissionsSHA256": "31ab34b4b79ef480bdd968b4ddcaaca83a83a45a8686ff0ec7fd66ac6c5352da",
+        "bindingSHA256": "aa499d79d05736b2621e7dc776ac2dc823b93f8a09383ee6f43a871325ae2910",
+        "bindingRemoved": true,
+        "roleRemoved": true
+      }
+    ],
+    "nativeInverse": "deleteBinding then deleteRole; immediate exact postimages/reference checks; not atomic CAS",
+    "comparisonFidelity": "same-driver canonical typed EJSON/model equality; not historical wire bytes",
+    "restored": false,
+    "familyAccepted": false,
+    "actualActions": [
+      "analytics.lnpr.read",
+      "lpr.policies.read",
+      "forensics.searches.read",
+      "watchlist.people.read",
+      "recording.files.read",
+      "report.summary.read",
+      "alerts.alerts.read"
+    ]
+  },
+  "casPattern": "P02-actual13-scoped-recovery22-execute-20261006.cjs: full-document expr eq literal; Mongo snapshot transaction/majority",
+  "atomic": true,
+  "maxMatched": 7,
+  "maxModified": 7,
+  "added": 0,
+  "deleted": 0,
+  "otherFieldWrites": 0,
+  "plaintextFiles": 0,
+  "authFlows": 0,
+  "newOwners": 0,
+  "familyAccepted": false,
+  "historicalResourcesClosed": false
+}

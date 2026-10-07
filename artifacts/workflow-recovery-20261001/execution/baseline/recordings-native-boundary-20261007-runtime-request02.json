@@ -1,0 +1,943 @@
+{
+  "kind": "prepared-only-targeted-native-runtime",
+  "extractionRequest": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-request01.json",
+    "sha256": "e4e301e0051946ed12ba73a98b94ab0b4c185026d4394fac631ed2969ad16181"
+  },
+  "runner": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-runner02.cjs",
+    "sha256": "3d729c6531cc8e6710773297a5aa74359024796e4b2c4a3460ea69bbee19d227"
+  },
+  "rootReviewed": false,
+  "rootLeaseRequired": "RECORDINGS_NATIVE_BOUNDARY_LEASE=exclusive",
+  "minimumHostMiB": 1536,
+  "mongoUri": "mongodb://127.0.0.1:51469/?replicaSet=workflowRecoveryLocal",
+  "protectedOriginalDatabases": [
+    "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+    "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+    "workflow_w06_26ad8a1446c443b1aafeb17999870e63"
+  ],
+  "dependencyPackages": [
+    {
+      "name": "@google-cloud/storage",
+      "version": "7.19.0",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@google-cloud\\storage\\package.json",
+      "sha256": "00e8483c2c98209a2f054ee3f67fb9d4666921e6175e47f675baee32f19a9a00"
+    },
+    {
+      "name": "@nestjs/common",
+      "version": "10.4.20",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\common\\package.json",
+      "sha256": "0b9a617deaf8f3e309c1ed98ce0e1d312f5323e6062798fc73c965d0e63e98c6"
+    },
+    {
+      "name": "@nestjs/core",
+      "version": "10.4.20",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\package.json",
+      "sha256": "2233cd6e4c02e812eaa8c23416ad6c25e8cc8b8463a501db30f726ba4ede3e1f"
+    },
+    {
+      "name": "@nestjs/microservices",
+      "version": "10.4.20",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\microservices\\package.json",
+      "sha256": "2d23f95fde505e6698778b22448b013b02934c0e03965c716cef0bfd6529fb57"
+    },
+    {
+      "name": "@nestjs/mongoose",
+      "version": "10.1.0",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\mongoose\\package.json",
+      "sha256": "4d62a2303b3a4a9171147c7c729faff2c46ec885e427832a4efda0524ec50ec7"
+    },
+    {
+      "name": "mongoose",
+      "version": "8.19.1",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\mongoose\\package.json",
+      "sha256": "e4041f72b233cf25cde6ef43bffd11778d554b66f2c5983b0f4a12ef347fb51c"
+    },
+    {
+      "name": "reflect-metadata",
+      "version": "0.2.2",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\reflect-metadata\\package.json",
+      "sha256": "e0f6d5cf809e02e338f501d3030e917fa57e3a10044387de890cbf142b4f4083"
+    },
+    {
+      "name": "rxjs",
+      "version": "7.8.2",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\rxjs\\package.json",
+      "sha256": "2399f5d968d1d693ecd206e7972fd26cb7e3daa45931ecc12202b3a924be38b7"
+    },
+    {
+      "name": "zod",
+      "version": "3.25.76",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\zod\\package.json",
+      "sha256": "70eedbe34fd52385a4ae2f3e5759b19682189f0118ea73a6e7c32c677f61668e"
+    }
+  ],
+  "extractedRoot": "C:/secure/acceptance-recordings-f141-compiled-20261007-extract01",
+  "outputPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-actual02.json",
+  "existingTests": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\services\\recordings.service.spec.ts",
+      "sha256": "6b00a879ba3a35d14bc3e9ae383102faeb3741925cbdb53bc8ddc329505751e6"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\domains\\recordings\\recordings.service.spec.ts",
+      "sha256": "e5438236f5fb4c90e4b3115597e798642fe1dec445e411ebf61d04cbb9f95856"
+    }
+  ],
+  "priorProofPins": [
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/V07-final-independent-verification.json",
+      "sha256": "fd9a03122784e39b93c4c41f17db99980c947c0c385da23f9eca421e4cc1616c"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/recordings/V07-final-retained-matrix-2026-10-03T14-04-27.354Z-9d3c0902-7b28-42e9-a1d6-f273e2e02daa.json",
+      "sha256": "03aab04aa962614b75c2d88b53b8f0c40b20526091106e8a46bb5a0bb41f10bd"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-actual-consumer-contract-tail-20261006.cjs",
+      "sha256": "8ae79fa870e70c73b5cef03100bc3885fa3867a6953ca37914f2f71a871df992"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-after-W06-cold-tail.cjs",
+      "sha256": "b3942296620e6ae6d2cf0d0c2a7faa516a7177cb5b20eb25a2ad9e7424e0946d"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-exact-V07-source-delta01.patch",
+      "sha256": "c9331f4bfd2f1b9ae2f741d043392898c35c3f0433dc8a12256b54efcc5745cc"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-V07-owner-source-before01.ts",
+      "sha256": "0fd9f3f41b748728b701d872d69f65de700debb541e1782582a6e0d6b411e42e"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-V07-domain-source-before01.ts",
+      "sha256": "ac52b4c86dd7bf87ef3f7df67e2ed35d55beb02eecd077467f73bd989272935c"
+    }
+  ],
+  "claims": {
+    "V07Replayed": false,
+    "V05FamilyClosed": false,
+    "nativeAppPlayback": false,
+    "humanSignedLinks": false,
+    "stagingRuntime": false,
+    "thirdPartyWholeByteProof": false
+  },
+  "signedOwnerClip": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V06-decoded-fixtures\\segment-a.mp4",
+    "sha256": "7ad7e6c82ceb24e35044fbe3f018bd11bced4245bfbefd7c3b8c7494b0eb450f"
+  },
+  "signedHelper": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-actual-consumer-contract-tail-20261006.cjs",
+    "sha256": "8ae79fa870e70c73b5cef03100bc3885fa3867a6953ca37914f2f71a871df992"
+  },
+  "originalFailedGuard": {
+    "recipe": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-runtime-recipe01.json",
+      "sha256": "febc4e69e79b7fad8526fcd199e37e49813f01db460ba4f5198e16bfcfd6b65b"
+    },
+    "runner": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-runner01.cjs",
+      "sha256": "f524a761b279394b79af71dd9b3dc4ebf0e2b95a88f96ddda7535e1574d759e9"
+    }
+  },
+  "deltaChecker": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-delta-check01.cjs",
+    "sha256": "1a6ddc7baa6c367c8181e44e2f3812db7342a11008e3880f8edbdba4f9345ac6"
+  },
+  "deltaReviewInput": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-delta-review-input01.json",
+    "sha256": "9abbc3f5bfe9f2d0f8db872e4fb6e18be59a005a20504ecc4ba61c30468b7b25"
+  },
+  "deltaReviewReceiptPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-delta-root-actual01.json",
+  "recipe": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/recordings-native-boundary-20261007-runtime-recipe02.json",
+    "sha256": "2fa21e28f475039c59f2b396bebc2a71b792686f831648a9e6a0a53c95537625"
+  },
+  "binding": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-request01.json",
+    "sha256": "e4e301e0051946ed12ba73a98b94ab0b4c185026d4394fac631ed2969ad16181"
+  },
+  "extraction": {
+    "path": "C:\\secure\\acceptance-recordings-f141-compiled-20261007-extract01\\extraction-receipt.json",
+    "sha256": "ede464ebbe3a47184751c493027e7c7eb37fda3f066edeaff3763a83166a72ba"
+  },
+  "inventory": {
+    "path": "C:\\secure\\acceptance-recordings-f141-compiled-20261007-extract01\\compiled-image-inventory.json",
+    "sha256": "25049d235705f6c23cb057b8aeb2a2a7be2e5766eee9e2ad6168766854d34499"
+  },
+  "delta": {
+    "path": "C:\\secure\\acceptance-recordings-f141-compiled-20261007-extract01\\physical-primary-versus-candidate-delta.json",
+    "sha256": "aea6e7ae843b64832706ca28bc385ce34f962ef92f2d84344cd13391e08061a0"
+  },
+  "deltaReview": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-delta-root-actual01.json",
+    "sha256": "351212501fd76500fc995710dee67b51da45116d3f7bc42920ebdca629df48d0"
+  },
+  "packages": [
+    {
+      "primary": {
+        "key": "recordings",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\package.json",
+        "sha256": "bbb6ab0f21df2d5b210b2b9414fd97213a48948ccd0741d82ff8a17f5de2de39"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-recordings-f141-compiled-20261007-extract01\\recordings-package.json",
+        "sha256": "607e5dcaff245d0a3a82e95c2af038aec910a6ff91485d755552dfc3bedde233"
+      }
+    },
+    {
+      "primary": {
+        "key": "contracts",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\package.json",
+        "sha256": "725b9eaf64476cda438ec4f2ea8f0e659e317f83ee708df71850f74fd476ffd1"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-recordings-f141-compiled-20261007-extract01\\contracts-package.json",
+        "sha256": "140b214729c491a45c96cc3a481ac526a1956f87cd463aedf678e014bdd57b67"
+      }
+    },
+    {
+      "primary": {
+        "key": "shared",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\package.json",
+        "sha256": "812ec1aaf8f74d8fb96d40795470983b87ed4aaf221df62308b1d52f64ca9450"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-recordings-f141-compiled-20261007-extract01\\shared-package.json",
+        "sha256": "b1770a3a457915e39747949975e0dbefbab7f954ec38f35298e5dcd71932e3e2"
+      }
+    },
+    {
+      "primary": {
+        "key": "data-authority",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\data-authority\\package.json",
+        "sha256": "2ac111fff0ad21f6dc50769236f3c5c9b1adf4256b42073f4e6723c037d6aa9e"
+      },
+      "candidate": {
+        "path": "C:\\secure\\acceptance-recordings-f141-compiled-20261007-extract01\\data-authority-package.json",
+        "sha256": "04757925ee8132b70d4d072539fd7bccf2daf62c99e1c4aed6b3e776a00fad4f"
+      }
+    }
+  ],
+  "pins": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-runner02.cjs",
+      "sha256": "3d729c6531cc8e6710773297a5aa74359024796e4b2c4a3460ea69bbee19d227"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-delta-check01.cjs",
+      "sha256": "1a6ddc7baa6c367c8181e44e2f3812db7342a11008e3880f8edbdba4f9345ac6"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-delta-root-actual01.json",
+      "sha256": "351212501fd76500fc995710dee67b51da45116d3f7bc42920ebdca629df48d0"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-delta-review-input01.json",
+      "sha256": "9abbc3f5bfe9f2d0f8db872e4fb6e18be59a005a20504ecc4ba61c30468b7b25"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V06-decoded-fixtures\\segment-a.mp4",
+      "sha256": "7ad7e6c82ceb24e35044fbe3f018bd11bced4245bfbefd7c3b8c7494b0eb450f"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-actual-consumer-contract-tail-20261006.cjs",
+      "sha256": "8ae79fa870e70c73b5cef03100bc3885fa3867a6953ca37914f2f71a871df992"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\pnpm-lock.yaml",
+      "sha256": "f0fb23f8f65973aa8f0a90c947f555b3f9a353554064de464e1815f3b247eb4a"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\pnpm-workspace.yaml",
+      "sha256": "9ec5b3d8224817608dca544821ae89976819f9a976f73319e63f794778ba9ead"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\package.json",
+      "sha256": "318079d02622fe2af569a515d154901eaa43b5cd5e1c57499101cc81449fc0e9"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\tsconfig.base.json",
+      "sha256": "3e96c73d8e244fa8de6112c52c9bd41d004d28ad2ae8ed1657a5bc819b3baabd"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\Dockerfile",
+      "sha256": "aa00d0646a54c640b03ca722e47a77a132588a2f737805266da3e974f900ee55"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\tsconfig.build.json",
+      "sha256": "1a4de0bd6dd92ddfec91b6edb1b79702988dc2981c735a945f5b116ec4244cac"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\tsconfig.json",
+      "sha256": "a4d1c83b6b36ea9438b89d4031d2be944515613adc35cb455290c3968a795be6"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\package.json",
+      "sha256": "bbb6ab0f21df2d5b210b2b9414fd97213a48948ccd0741d82ff8a17f5de2de39"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\package.json",
+      "sha256": "725b9eaf64476cda438ec4f2ea8f0e659e317f83ee708df71850f74fd476ffd1"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\package.json",
+      "sha256": "812ec1aaf8f74d8fb96d40795470983b87ed4aaf221df62308b1d52f64ca9450"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\data-authority\\package.json",
+      "sha256": "2ac111fff0ad21f6dc50769236f3c5c9b1adf4256b42073f4e6723c037d6aa9e"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\app.module.ts",
+      "sha256": "9cd00d96cb7407d1ba774b851b2e9da1d0bea6da8ffddeb941d80f14b67b3557"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\bootstrap-microservice.spec.ts",
+      "sha256": "418fa410f7cf86e0222ec9261e6a6dbb6122da9412bdcd70a4ce271540ba9128"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\bootstrap-microservice.ts",
+      "sha256": "1437bf2af0c5d3c302d92783bf7d70fb574748c6cc5946dc6387c2e283cf2553"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\common\\internal-tcp-client.ts",
+      "sha256": "607a47ccbfbc7e2c9136d2995517ca754c847eec28db4f9a1685f24effe8315e"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\config\\mongo.module.spec.ts",
+      "sha256": "675867df635f15dfd806c9e1bbe49b58856e624aed4e40ea0168067e15d4cd3c"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\config\\mongo.module.ts",
+      "sha256": "77214e603c2bd0f410ce8613a9104bc19cd127c0db457f65a063e3762001235f"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\db\\paginate.ts",
+      "sha256": "75f96b461643a245b387b364e6c0c4d639e6818828952e5d6b1320305da8ec30"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\domains\\internal-auth.spec.ts",
+      "sha256": "d020b8995efbfa26fc72c582d10233350097028e56b63bf2be2ab8a8ba21f42f"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\domains\\internal-auth.ts",
+      "sha256": "72532b5c73136192e180aa8e87481bbfce603c1acba5a6863c29713d12b86a24"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\domains\\media-owner.controller.spec.ts",
+      "sha256": "ed04df8547f5b658d8109dde878a8e4deb9034fddeccf45bd07d404878027e04"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\domains\\media-owner.controller.ts",
+      "sha256": "12ce2d35f97bda8d565636550f82e110ab25379220e147104a7aba4d3a3a2e4e"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\domains\\recording-exports\\recording-export-internal-http.controller.spec.ts",
+      "sha256": "05f32d75f83085d285eb62ce612f6572ece1bf4319b602cc9184f9230092adf8"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\domains\\recording-exports\\recording-export-internal-http.controller.ts",
+      "sha256": "b0e450fe47efa9d9af4e0c3ddc1ce0341b17e3321540eb2645fe4f27750115e1"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\domains\\recording-exports\\recording-exports.controller.spec.ts",
+      "sha256": "6f248fce60a55a368dfa74f4b538c647b13699b9f2bbad6d380684b22d0113f2"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\domains\\recording-exports\\recording-exports.controller.ts",
+      "sha256": "bfae7ae925e3df1b09d66ccf36479e64dd59f84fdf7b54371f781fc4e74bb518"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\domains\\recording-exports\\recording-exports.service.spec.ts",
+      "sha256": "4a25c5feb7689d53a092781147de9c69d20dac44f1160a3f8cc2111e5474f0de"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\domains\\recording-exports\\recording-exports.service.ts",
+      "sha256": "4b439ce6a633f6cf0a4c3edb8f48978b21f2ac948bfa90373915fa9b10609d6c"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "sha256": "8b604fe90a5905a7c20cfbec4e7edea427f9cb7f3d509cd60157b408d5af4cb2"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\domains\\recordings\\recordings.service.spec.ts",
+      "sha256": "e5438236f5fb4c90e4b3115597e798642fe1dec445e411ebf61d04cbb9f95856"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "sha256": "3edbfa6a13da3d5e8866b24f2f3b05dc787ab9461b7bcdf121f730eb0f5eb71c"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\dto\\common.ts",
+      "sha256": "d6d9c2d13b27c0380d8b94059d52bf2eded0109180aadda40fd06bb2df4797aa"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\dto\\media.dto.ts",
+      "sha256": "dd57a1bc5e50d80ad4f985ce4a56866f01da03d2420ef82af9e4c6515b1a1a82"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\dto\\recordings.dto.ts",
+      "sha256": "225b58f668a659a2b9c336b3155336977b5ccb059973cdca73221d087557fa6e"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\health\\recordings-health.controller.spec.ts",
+      "sha256": "ab5882c4da96c1b096409ceb402d35b00dbaba238a6a752a6ad3e31333c65487"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\health\\recordings-health.controller.ts",
+      "sha256": "0cbb11773ec4f05ecd8e4591dede37d8190d82e6acd324a4940617c968d7b81c"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\http-rpc-exception.filter.ts",
+      "sha256": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\main.ts",
+      "sha256": "90a2bb3e39e2161dce267c1171ea0cd0995c32935c0890362d73b7f8af9ce16a"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\models\\recording-export-job.model.spec.ts",
+      "sha256": "3f0b38c086ca7fce7d624821ab6b2e7cc54180d7ad5c788cf76f8fdbe0892fb8"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\models\\recording-export-job.model.ts",
+      "sha256": "87af3a5b6cd281785aab15182a404ed5eb925b1de2c43eb8b4397b2953a6cca1"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\models\\recording.model.spec.ts",
+      "sha256": "69d337a7ada2f460fb42af469a3499af6bf0545f78146771a12feb8010469c29"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\models\\recording.model.ts",
+      "sha256": "55ae43057ce2b58ba39455c744173facbdebb4301964afbbdb457044e46ad37e"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\modules\\recordings.module.ts",
+      "sha256": "8af3a43e6fcc3f8cc7709934de7e535e663c2227961c774471ebcc06b0d53e7c"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\modules\\shared-domain-imports.ts",
+      "sha256": "2ef0940100cba17380ee629774757bec61586d94e73dde832a6990cf22b90ac0"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\services\\media-owner.service.spec.ts",
+      "sha256": "c7d84e834d916b9bc996234c1aaf5c24838bb16556de00f6de7d95679b32a808"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\services\\media-owner.service.ts",
+      "sha256": "06805a339a1af89c10ac8dc21673285be0fba3e157b40718cfe05d5bef5a548e"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\services\\recording-export-jobs.service.spec.ts",
+      "sha256": "91dc6bfd64d7a7f93830b4671c6c5ed13e43ba675a5e6ba724718c037ba38995"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\services\\recording-export-jobs.service.ts",
+      "sha256": "036b17050e94176cf8fc8d26b428baf798a00cae57cbe6987c09255e47a3e3b5"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\services\\recording-export.worker.spec.ts",
+      "sha256": "032a21bcb72c23ab4650e1472f39a0e5bb4f801037d16bead3f603df5dba79d5"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\services\\recording-export.worker.ts",
+      "sha256": "30be72e90645b9ef136bd5f9bfc7d8a54a2ee1ff88e9f09b5923169fabfaa175"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\services\\recording-report-summary.spec.ts",
+      "sha256": "80fb3eb2e269b4a96f2a56af92a1948ba73458a539902cfa6035640976fcc7a4"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\services\\recordings.service.spec.ts",
+      "sha256": "6b00a879ba3a35d14bc3e9ae383102faeb3741925cbdb53bc8ddc329505751e6"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\services\\recordings.service.ts",
+      "sha256": "57a370537972d8e42ce06dda889e29e83eef6d034d151116e69be841c148cda8"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\services\\storage.service.spec.ts",
+      "sha256": "9f272da3486a1f71586ab49055c29aaf229e18b1710aaf924f8fa3d90e8892b2"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\services\\storage.service.ts",
+      "sha256": "59fe848a7e3cf659a14ee39d63a99a0ffefc4b2af49db289b6d9be8adac9e12b"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\services\\vault.service.ts",
+      "sha256": "b48ae769cfefbb16cec868df83d4436122f89afbfe4f6f0a9b5f4e461c25a2a5"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\smoke.spec.ts",
+      "sha256": "ece1b6f5282f2363cffb680ecd9df4b8ea6ab3745dc84ba501ed40a45c05c9d4"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\utils\\normalize.ts",
+      "sha256": "a743551e22ee4307457d817ed8737d1bbc7dd21bf930f5e81ee8f4afafb2fdbe"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings\\src\\utils\\storage.ts",
+      "sha256": "dc6ed227302413374e763498fd8a291f9f8472c1b785cee3c4fec8ec210b4060"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\ai-assignment-resolution-v1.ts",
+      "sha256": "212ca1ec3c3b48fb60e24fd2a44063046cbffd2fe87131e016d4af25a0d9d20b"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\ai-scope-v1.ts",
+      "sha256": "88d88808f5d2036134296195cb5a9d9885a60b74a48d824926a36d13c02c5434"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\ai-wakeup-v1.ts",
+      "sha256": "22e05cd5c04059ba888f987e577ea571233c52f7fd437339da973eba711e3a86"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\api-gateway-commands.ts",
+      "sha256": "e6d5fe3ae987b86233d8d30ec94acb321025ffdcb49cada81959273826717ae3"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\billing-commands.ts",
+      "sha256": "866615d15fa0caecf01b466f5fdb89343cf7f86b6a1feb04d1bc3dffe70a82e0"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\billing-entitlements.ts",
+      "sha256": "58b99cb44e5172bcdc54d4a24b969789a0794e0252771f457abafd90386a57d2"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\contract-error.ts",
+      "sha256": "265012a43cf69a3acdc65414bd7302a47ab91c8653c273d7047dd12c93176f5f"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\customer-stabilization-v1-3.ts",
+      "sha256": "d2db26e7eeb9f1c521d59966eae13a264e15b474728b2f15de76c5ed74489d33"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\device-identity-commands.ts",
+      "sha256": "8e1a4112404b7e3be898854c2a75c761d5d8f66dd0d12795c6647b0da9ed62e8"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\direct-feed-ticket.ts",
+      "sha256": "6ce53fccfbdeb90d7d8a00d8c2bef9da750fe60bf8d3e6c8513d91d338219148"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\forensics-assignment-validation-v1.ts",
+      "sha256": "1c79c1dd3ad15a29f0050a4b3ce5d17fc9a09c68a0c4091d494e06d2ef7e746d"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\generated\\internal-command-catalog.ts",
+      "sha256": "f6c81e2cca3f11919cb7f16e908c0e531743ce74841ea547b5d16accd9d29b0d"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\health\\health-contract.ts",
+      "sha256": "86bb8f649b6a0461bea3769aabe31454ce1177992bd8fc05f04e640bac80f3c9"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\health\\index.ts",
+      "sha256": "31affa2eeced7423499eed53cb710ad4745cc6a3fd1677232448cc01d510fd85"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\iam-commands.ts",
+      "sha256": "6f98fb4b45ce6fd2df44f3e2fbc072d4dac0d2646a261563a456600507a5abf7"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\index.ts",
+      "sha256": "a13d120a30d59b09b4d0edd39a38d9d8a979e2994ac30f1a74fc316813c195d3"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\live-readiness.ts",
+      "sha256": "9f17747038e5e1a2733a4c62ecb4fce989e965830585ad80cde61cae1a88a4a5"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\measurement-v2-commands.ts",
+      "sha256": "1595a4bdd7bffb26ad80eb3e96ce00f7b71693b5970cbbdd94a356624a907c54"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\media-endpoints-v3.ts",
+      "sha256": "ae4a8c864818ef54fcf6449d2533eb1ea914c3cb00ad633356f6d27df48e47ce"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\mobile-v1-p0.ts",
+      "sha256": "c04e5b44ce3fe48250ea3279581128fc096e8efdce70f08ddaaf86a9507fe897"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\mobile-v1.ts",
+      "sha256": "239c2a8ffe8103a06c638b13460835a85a39d0eb892956db235383fc8d86c172"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\observability-boundary.ts",
+      "sha256": "7f64e9710b950f02b414c75871d2f02cc9ee94bf52d7c253311fb23cfc16e08b"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\operations-ledger-commands.ts",
+      "sha256": "543e360dc5d658d3af82850d7c29d96fd83db3290b1f6b1bf31ed37db908bbf6"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\operator-facts.ts",
+      "sha256": "f90d42642b856d0fbe056b3b19bb3774c560301a447641d474b30d7b086787cd"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\private-media.ts",
+      "sha256": "3e60d1240e15c46b3c589d511ce26a8d6aff89f059e5ed6e4cb8709fdda740ca"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\report-artifact-access.ts",
+      "sha256": "90a2deed3daea7b9391de26b6cdebcdaa3af71363105b2eeb6074a647b443472"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\report-owner-summary.ts",
+      "sha256": "e5dcb78bde6506f2654ec13e91a6f76cc512e7e6db2ac602c176b6856a226dad"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\rpc-envelope.ts",
+      "sha256": "dbba8e204dda4464b4d975e4bf5fc6d692d28609490e459de8e070165390bb7c"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\tenancy-commands.ts",
+      "sha256": "380935c4ed0e0f5db3be1b23a0aa5c07a14fab25c503bdc61718d4a90ff604c7"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\contracts\\src\\tenant-context.ts",
+      "sha256": "ba41f89da2e726880929727d0bf1dd728163b1e2a9718aca315e66427fa1aa4f"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\config\\dashboard.ts",
+      "sha256": "08809ab2769cf7471a8fa09fb36e7be5a1847d458dcbb456beebf9ad82994ce7"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\config\\secret-env.spec.ts",
+      "sha256": "1e07b533ed082deb3d6dbc5467a64b780d2b9659b3035b6a0b6a8d6880bbe05e"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\config\\secret-env.ts",
+      "sha256": "dc9ef60b777c1c0d552880d974bb7408f76def01f172641f13824d50fe8e6783"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\config\\service-mongo.ts",
+      "sha256": "0b9eae514ddf2a68fa3a35b236e859e8c6f2fd923203f2937a5cde168bd76d3a"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\config\\timeline.ts",
+      "sha256": "29224c335f562310a37074e16ad0b12961897e07977f4fffd186e9702e514642"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\adaptive-poller.ts",
+      "sha256": "21af935ae147d01d2ae853bb6b70510c12c405dba68ad44021bb178d3b775c65"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\agent.ts",
+      "sha256": "66724085d0ca3db4cce8507eed6e7d73a51c21d2ea0a13d29182ad9dfb480ac3"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\ai-rule-criteria.ts",
+      "sha256": "d872a09d4f5c71ffe1cf8dd957b5a32e0d53071b9af5fc7b574ddab8e9a8939e"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\ai-rule-measurements.ts",
+      "sha256": "542f1ccdc6f8649325d2bca4785901fb57c7c0d91d624360ce3048082c81b946"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\alert-type-scope.ts",
+      "sha256": "3b85121d118d9dd60d2197e63fe76a336b3a4845ada18286b9c62070e3192f11"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\alert-type.ts",
+      "sha256": "1265781bf61d8eb0b7082211b2d225ece8d951ac1a9b8fa76bc2e74eef1be1f6"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\alert.ts",
+      "sha256": "9a976bb838be5cb7c2d56bfe0e4b4189ffebc219db565c4e4b89a998a350dec6"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\camera-calibration.ts",
+      "sha256": "8df23e93cd67552efc146a6934e81e243ea7d219e2a1f6d1b4971709bb9a1d9c"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\camera.ts",
+      "sha256": "94f39287bf56db30d62ed6997f35ef29a79a248183dacb220168b6aa5606863d"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\capability-pack-catalog.ts",
+      "sha256": "e9ce28af3603bcb603109ddac6271e8e898d419ad4809fc418a9b2f054709fc5"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\dashboard.ts",
+      "sha256": "cd13170127f62f3ee72fc17513ed329fa8d8604bd4c5168b5304523d7276da48"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\delivery-outbox-hash.ts",
+      "sha256": "09377d8332a243002339c466294ab1eba65bdf7f8da1c6a5a71f93409b75742b"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\delivery-outbox.ts",
+      "sha256": "ea02339449df9bc78574577a3567f749e87cc9af6fe6cf65dda57fbfe0f4f4fd"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\enums.ts",
+      "sha256": "95be14c4593058e96a1dca5a73679d32ffd808254ff837de6864c3e4e983ea72"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\heartbeat.ts",
+      "sha256": "5ca97effc67af83788e7accda3564ace0af4881dfe3b5e4b9358900b43da38d5"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\history.ts",
+      "sha256": "cb7dee89317b0ca0159804fa12d887ac923e91c55452afde2acd9b2163903e83"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\ids.ts",
+      "sha256": "2730578cbdbc398fd9dd6ac307db348662e6e415ee8b9854e9b626580340c172"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\integration-providers.ts",
+      "sha256": "1254fb93dc1dc55e5f8aaf5dea3e470e88f65df8b2126d4ba44cc43b619ad8f6"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\livestate.ts",
+      "sha256": "c8971e071c2a87f5243d7372c615448db13ed8e01ea9748bb687e7e42d433c5a"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\measurement-v2-flags.ts",
+      "sha256": "81d1b72dd4e4864c332931ed3494e3e8f35196c816f6f3bd9577c9ae3149c66b"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\measurement-v2.ts",
+      "sha256": "4d5ffb525c7a4942bfa3c901a25b41bf5bf28cd32f05e030278f931781fe30d4"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\menu-projection.ts",
+      "sha256": "2313834ba5248e9fed80332ba10b60a1e37b0c48520e31bc96e9d8f2bf895d6a"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\notification-recipient.ts",
+      "sha256": "6ffae9962da0f7d934eb8f019543cbd90717e059f6f8a2c2ca2f3027f224ba26"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\operations-ledger.ts",
+      "sha256": "b65035e3f3e8bf356ac5927f5c880eab71588313938d4cd06eccd28f9085efe0"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\pagination.ts",
+      "sha256": "86c12717e22e2d96197cec5113d32ba50b523f9e90a071f5266e265c7cd8be05"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\permission-catalog.ts",
+      "sha256": "a770114b296efb1455d602536502dd35423245eeb3241b1082ed7e77c93ad288"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\plate-text.ts",
+      "sha256": "25015689f8bda41298a618ce9018a9e9ad8b2488126d4f126f426cccd9bb99be"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\recording.ts",
+      "sha256": "e2cbe5089b9266c3d332bd6126110b1279fd8726c018e2958afaaaf52ef45870"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\redis-publisher.ts",
+      "sha256": "209c0c92263ef1a615a6027e499ba9180bc9bb75ff007b5bd5f757e46687a268"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\report-contract.ts",
+      "sha256": "a727608553f759a98041a4c9d8325c67f52110a368103f7d24eae07df846a809"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\report-owner-scope.ts",
+      "sha256": "ace8adf4689ea3f41df1a900e50229f1a8a12e1ea454407216bdf8c735920289"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\report-run-context.ts",
+      "sha256": "5ea3780c9115864afce69e57348a58cfccd0ff8248733872675d5c708a107a24"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\service-pack-catalog.ts",
+      "sha256": "16281dbee8a1be5ea68065ca9ebb0a764647bf44f525251b43f00f9e283afc8e"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\site.ts",
+      "sha256": "dc96fbcb2307064266bcb78f070241fc429e8c3d3ead2ff33f215195fbb0a8a4"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\tenant-catalog-projection.ts",
+      "sha256": "2656886577ce266f312305cf9cfc545d613d292cbf9b81711fa750de6e9fdbdb"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\tenant-deployment-profile.ts",
+      "sha256": "ad6149aa4f2c240575145cb5551ae46a63c17d5e7b96819dd6cb9fda07465b3f"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\tenant-deployment-rendering.ts",
+      "sha256": "07fd3d745760b185ba72cbc8c02ea6cf7d5179a6357ed54bbe25873fc764805d"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\tenant-workspace-catalog.ts",
+      "sha256": "7feaf1a0b944dd036012641725d70e8f8583b9fe4cc49a978bbdbbd9bfeff942"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\timezone.ts",
+      "sha256": "e5fd8275494ccf6403383f7da93b832c91568308c58e7c5dc109f3032cc8cc8c"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\domain\\zone.ts",
+      "sha256": "879e84cbc5d435ffde61d649df61b627d4427cc93638c97f5b8ef5969dbdcfba"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\i18n.ts",
+      "sha256": "5c89b891f3f91b244bfc63b9d73ec0b0e5160a3535e171d39807f9605de8a427"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\index.ts",
+      "sha256": "d51acf16ef465f1a267a83932d3a16f99b0aba29c3fbd27e021be3cb7c208548"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\media\\connection-mode.ts",
+      "sha256": "10cf33d52b5b01b6504f9a44dc7b40315d20cabf2c389f66dd6c07db75f3a180"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\media\\recent-routes.ts",
+      "sha256": "11550b8e699fb7686ecef87605280cb85d02ce26bc347ad585819119b067e243"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\schemas\\alert.ts",
+      "sha256": "cf54a842d8b98c4b09dee4b979e262b01077a5704230d7db83e8daa12b8bf986"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\types.ts",
+      "sha256": "7962a2d1a91bf8f51dafa79dc73e0b6d9282cebaac4ea2e5d1e8dd13695269b3"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\wire-payloads-are-unknown.ts",
+      "sha256": "5fb89ebbfbf0f00d30cb117239896002b42ba1566389d6b8f41d4d1a7ed90482"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\src\\ws\\socket-expiry.ts",
+      "sha256": "9bae736f940c6786c3856b764f49e4d6dfcf4bbdca46bed92498220540843b49"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\data-authority\\src\\database-authority.ts",
+      "sha256": "807ab396a5b314693457c6d9557baea8b7a45a410654c108f8dfff7b02d92cc0"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\data-authority\\src\\index.ts",
+      "sha256": "2599de3347351c276c47835aa0000b26437f6b910fd69c4f7b9733bbfd7c1371"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\data-authority\\src\\service-database-config.ts",
+      "sha256": "a3227c5ca800eb05b48621347bf84fa5e906c0c63ecee47a80954ef038df435d"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/V07-final-independent-verification.json",
+      "sha256": "fd9a03122784e39b93c4c41f17db99980c947c0c385da23f9eca421e4cc1616c"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/recordings/V07-final-retained-matrix-2026-10-03T14-04-27.354Z-9d3c0902-7b28-42e9-a1d6-f273e2e02daa.json",
+      "sha256": "03aab04aa962614b75c2d88b53b8f0c40b20526091106e8a46bb5a0bb41f10bd"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-actual-consumer-contract-tail-20261006.cjs",
+      "sha256": "8ae79fa870e70c73b5cef03100bc3885fa3867a6953ca37914f2f71a871df992"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-after-W06-cold-tail.cjs",
+      "sha256": "b3942296620e6ae6d2cf0d0c2a7faa516a7177cb5b20eb25a2ad9e7424e0946d"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-exact-V07-source-delta01.patch",
+      "sha256": "c9331f4bfd2f1b9ae2f741d043392898c35c3f0433dc8a12256b54efcc5745cc"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-V07-owner-source-before01.ts",
+      "sha256": "0fd9f3f41b748728b701d872d69f65de700debb541e1782582a6e0d6b411e42e"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-V07-domain-source-before01.ts",
+      "sha256": "ac52b4c86dd7bf87ef3f7df67e2ed35d55beb02eecd077467f73bd989272935c"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-extract01.ps1",
+      "sha256": "4b7d0be5bca2a0118579f653a85e466a48fc097c5094612b9c7a22842a0d41c9"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\gateway-signed-compiled-extract03-20261007.ps1",
+      "sha256": "f9acb54690c5517789156fdb948feaee34be0f7459fcd5e0e37e5b16b897f926"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-physical-before01.json",
+      "sha256": "9166a1c4af06b3706e1590363910d6b17322af775d9f3ede0d4898d015995c7a"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\cloudbuild-first-party.json",
+      "sha256": "978cec43cd0414104d7aa712cb1fbdda0bee66cf7e4d635fc9da9471d688431b"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\recordings-service.0c66a3a5-dc1e-44a1-8313-4fe7ac8bf18b.describe.json",
+      "sha256": "3eb281ad5ff53df41240ad29e5c3c6c99c6d7085c7e539f518c217b70c4a13ed"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\recordings-service.0c66a3a5-dc1e-44a1-8313-4fe7ac8bf18b.image-vulnerabilities.json",
+      "sha256": "e114b69c02299e99175ad1919693aa1ba8c4f1a89e7cdae7133e81e48c46989b"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\recordings-service.0c66a3a5-dc1e-44a1-8313-4fe7ac8bf18b.image-sbom.cdx.json",
+      "sha256": "e5a081d76f48766888f3a7791ac3cea2311e6b2bf17dd96344f651cdfe4556d6"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261006-sign03\\recordings-service.0c66a3a5-dc1e-44a1-8313-4fe7ac8bf18b.image-provenance.json",
+      "sha256": "ef993ab632588cbbc5a69282520a4a2384710e5972d2c22e3df6a2d711e01507"
+    },
+    {
+      "name": "@google-cloud/storage",
+      "version": "7.19.0",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@google-cloud\\storage\\package.json",
+      "sha256": "00e8483c2c98209a2f054ee3f67fb9d4666921e6175e47f675baee32f19a9a00"
+    },
+    {
+      "name": "@nestjs/common",
+      "version": "10.4.20",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\common\\package.json",
+      "sha256": "0b9a617deaf8f3e309c1ed98ce0e1d312f5323e6062798fc73c965d0e63e98c6"
+    },
+    {
+      "name": "@nestjs/core",
+      "version": "10.4.20",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\package.json",
+      "sha256": "2233cd6e4c02e812eaa8c23416ad6c25e8cc8b8463a501db30f726ba4ede3e1f"
+    },
+    {
+      "name": "@nestjs/microservices",
+      "version": "10.4.20",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\microservices\\package.json",
+      "sha256": "2d23f95fde505e6698778b22448b013b02934c0e03965c716cef0bfd6529fb57"
+    },
+    {
+      "name": "@nestjs/mongoose",
+      "version": "10.1.0",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\mongoose\\package.json",
+      "sha256": "4d62a2303b3a4a9171147c7c729faff2c46ec885e427832a4efda0524ec50ec7"
+    },
+    {
+      "name": "mongoose",
+      "version": "8.19.1",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\mongoose\\package.json",
+      "sha256": "e4041f72b233cf25cde6ef43bffd11778d554b66f2c5983b0f4a12ef347fb51c"
+    },
+    {
+      "name": "reflect-metadata",
+      "version": "0.2.2",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\reflect-metadata\\package.json",
+      "sha256": "e0f6d5cf809e02e338f501d3030e917fa57e3a10044387de890cbf142b4f4083"
+    },
+    {
+      "name": "rxjs",
+      "version": "7.8.2",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\rxjs\\package.json",
+      "sha256": "2399f5d968d1d693ecd206e7972fd26cb7e3daa45931ecc12202b3a924be38b7"
+    },
+    {
+      "name": "zod",
+      "version": "3.25.76",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\zod\\package.json",
+      "sha256": "70eedbe34fd52385a4ae2f3e5759b19682189f0118ea73a6e7c32c677f61668e"
+    }
+  ]
+}

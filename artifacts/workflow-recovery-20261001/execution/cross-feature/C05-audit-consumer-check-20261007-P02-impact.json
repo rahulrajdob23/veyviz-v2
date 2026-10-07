@@ -1,0 +1,144 @@
+{
+  "kind": "P02-parent22-main04-shared-Audit-and-inverse-readonly-impact",
+  "timestamp": "2026-10-07T05:27:42.165Z",
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-fresh-admission-20261007-ready.json",
+    "sha256": "20eebb5db10fab469633072471e3df4d86420af8b81c8045700a3fc6f36169bb"
+  },
+  "readyPinsFilesystemExact": 381,
+  "sourceReferences": {
+    "permissions/P02-native-private-launch22-20261006.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-private-launch22-20261006.cjs",
+      "sha256": "d4edf42c98efde2f6db175ebf56afdf415859847a516eb13d459be485a970ecf"
+    },
+    "permissions/P02-native-main04-20261006.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-main04-20261006.cjs",
+      "sha256": "8a9ec23e84f6111f2ce939f3a86c2aec6623d368bb024637f3e2acf1881df971"
+    },
+    "permissions/P02-native-remaining-preload22-20261006.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload22-20261006.cjs",
+      "sha256": "6e45f57a052bf9d3710bc4d2555553bd83ac2152b06eb1e8bc60b973e132c170"
+    },
+    "permissions/P02-native-remaining-preload20-20261006.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload20-20261006.cjs",
+      "sha256": "c5e00f8f98c849776dc4b766f5cfa7e19fb4c56e824541af86cb41b08162d414"
+    },
+    "permissions/P02-native-remaining-preload15-20261006.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-remaining-preload15-20261006.cjs",
+      "sha256": "c1f136430f2580b85da80151ecab35a471258d3fc9bb05191a98099e1a74c052"
+    },
+    "permissions/P02-native-root-graph20-20261006.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph20-20261006.cjs",
+      "sha256": "8a27e8ad1a7b30e1dfef450a205cddbd296d594f3578f48e7b6dcb6c264aca6f"
+    },
+    "analytics/Analytics-A02-ca3e0df5d-iam-20261005.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-iam-20261005.cjs",
+      "sha256": "3be70ed1a532b83df981428a23be997fd9a54b99ab056313130270b3487fbb56"
+    },
+    "ai-sync/runtime.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "sha256": "b163bfea009e7cf3ab4b2a2dba75ce7bb4b857efb71cb3e4c3ec490d619a2b53"
+    },
+    "permissions/P02-native-scoped-controls-20261006.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-scoped-controls-20261006.cjs",
+      "sha256": "7d075ecda28efa3188e5e8ee92c7a4ba66976b61ed0f7adc317e60c6288b9de0"
+    },
+    "permissions/P02-native-composition-remaining15-20261006.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-composition-remaining15-20261006.cjs",
+      "sha256": "bec76f41a5811d4e2a920d42bfefcdbce48fe2aca2463639bd5574e5c49cf21e"
+    },
+    "permissions/P02-native-attached-checks-20261006.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-checks-20261006.cjs",
+      "sha256": "87e09275801b6ab4fde74fb036374f18d7f2a1b6dfab916d551ac24c78b2aab3"
+    },
+    "permissions/P02-native-attached-caller15-20261006.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-attached-caller15-20261006.cjs",
+      "sha256": "8708408da1918e45b1ec195dcf52a8fd284714556518908a2d1edb1be06cb619"
+    }
+  },
+  "exactCallChain": [
+    "private-launch22 spawns main04 with --require remaining-preload22",
+    "preload22 delegates preload20; preload20 binds root-graph03 export to root-graph20",
+    "main04 calls graph.startRetainedNativeGraph(input)",
+    "root-graph20 line21 invokes Analytics-A02-ca3e0df5d-iam.prepare",
+    "Analytics IAM helper line11 calls r.product(policy-audit,policy-audit-runtime.service.js), new PolicyAuditRuntimeService, and native controller/TCP owner",
+    "ai-sync/runtime product lines9-14 uses require(root/services/service/dist/file)",
+    "physical runtime requires ./policy-audit-chain-integrity from the same physical dist directory"
+  ],
+  "consumedAudit": {
+    "runtime": {
+      "path": "services/policy-audit/dist/policy-audit-runtime.service.js",
+      "sha256": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93"
+    },
+    "integrity": {
+      "path": "services/policy-audit/dist/policy-audit-chain-integrity.js",
+      "sha256": "acfa3ca193c95a656a5b7be8aff92baae5df3be793d39694a0cfad835c01894f"
+    },
+    "hashVersion": 1,
+    "qualifiedV2Selected": false,
+    "mixedCandidatePhysical": false,
+    "comparisonWithC05": "P02 physicalv1 runtime4d800054; C05 selectedce675v1 runtime1111d3dd; both integrityphysicalacfa3ca1 and same JSON.stringify/context JSONB defect",
+    "directReadyAuditPins": [],
+    "noAuditCandidateBinderInActivePreloads": true,
+    "writeCalls": "P02 scopedcontrols upsertRole/upsertBinding/deleteBinding/deleteRole route through native IAM→PolicyAuditClient→physicalAudit.record",
+    "retainedAuditDatabase": "workflow_w06_audit_26ad8a1446c443b1aafeb17999870e63",
+    "retainedAuditDatabaseHistoricalChainQualifiedByThisReadOnlyCheck": false
+  },
+  "inverse": {
+    "usesC06ExactHelper": false,
+    "p02ScopedControls": {
+      "source": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-scoped-controls-20261006.cjs",
+        "sha256": "7d075ecda28efa3188e5e8ee92c7a4ba66976b61ed0f7adc317e60c6288b9de0"
+      },
+      "lines": [
+        13,
+        17,
+        18,
+        37,
+        38
+      ],
+      "beforeAfterSameRawMongoToArray": true,
+      "comparison": "BSON.EJSON.stringify(actual,{relaxed:false}) === BSON.EJSON.stringify(original,{relaxed:false})",
+      "nativeDeletes": "deleteBinding then deleteRole by reverse registered cleanup"
+    },
+    "graphInverse": {
+      "source": {
+        "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-root-graph20-20261006.cjs",
+        "sha256": "8a27e8ad1a7b30e1dfef450a205cddbd296d594f3578f48e7b6dcb6c264aca6f"
+      },
+      "capture": "all clone Mongo collections raw BSON; original whole source store; Redis auth values; retained checkpoint ciphertext",
+      "closure": "raw Mongo equality/native stale incident inverses/legal updatedAt restoration/own invalidations and Redis sessions removed",
+      "typedC06BeforeLeanVersusRawBugNotShared": true
+    },
+    "sharedOnlyCodec": "P02-native-graph-inverse-custody20 DPAPI codec also used by C06; not the failing C06 exact-helper comparison"
+  },
+  "oracleGap": {
+    "iamAuditVerifyChainPresent": false,
+    "forensicsAuditChecked": true,
+    "forensicsAuditTable": "forensics_audit_events",
+    "iamPolicyAuditTable": "policy_audit_entries",
+    "sameV1BugCanPersistEvenIfCurrentP02MainColdOraclesPass": true,
+    "qualifiedV2PGProofDoesNotQualifyCurrentP02V1OrRetainedAuditHistory": true
+  },
+  "disposition": {
+    "launchReady": false,
+    "reason": "known sharedv1 Audit dependency still selected; custody-exact is not defect-qualified",
+    "c05SuccessRequired": false,
+    "failed08IndependentPhysicalAndDataClosureRequired": true,
+    "exclusiveFresh2300LeaseRequired": true,
+    "firstMissingSharedDependencyEvidence": "ROOT qualification/decision for actual consumedv1 Audit dependency and retained Audit history; existing source-only P02 packet has no v2 binding or IAM chain proof",
+    "minimalReuseAvailable": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C05-audit-consumer-check-20261007-binding-recommendation.json",
+      "sha256": "5888dd5dd45edf779797c73c66cd21733eafdc34963658ca7f8145ea98943313"
+    },
+    "preserveReadyAndActual19Immutable": true
+  },
+  "noNewPreparation": true,
+  "noRuntime": true,
+  "noDatabase": true,
+  "noAuth": true,
+  "noModuleCacheChanges": true,
+  "noOriginalFileEdits": true,
+  "familyAccepted": false
+}

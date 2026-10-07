@@ -1,0 +1,7 @@
+# Review only. Original image07 artifacts remain immutable.
+# Apply the assignment to the approved successor graph after its existing
+# fixture.plan() admission and before any native-owner effects.
+--- C06-C07-C05-C08-image07-graph.cjs (reference only)
++++ approved-successor-graph.cjs (not created)
+@@ after fixture.plan()/native-entry admission, before rootBuildReview/native owners
++  receipt.tenantId = fixture.scope.tenantId;

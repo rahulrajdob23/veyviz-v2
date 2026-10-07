@@ -1,0 +1,13 @@
+{
+  "kind": "root-adoption-of-one-current-authenticated-full38-gate",
+  "rootReviewed": true,
+  "executorCommit": "d0ac6a7a52dd9614f70769fe447c07bbd40f51a6",
+  "commandPacketSHA256": "6ccd63dd3d29eb1fce906547b59f72cacc3d4769057a8ce57712884e4b0a848f",
+  "runnerSHA256": "5bf3aea354c8523dc4bffcafb8abbaae95c72cccb31b9acb92e9c5fb04e09eeb",
+  "continuationSHA256": "cf7e84f0b74ff899736ed6dde2a0ccc7e835a2ca25fe49390056fae7e7aaf7d6",
+  "selected38PlanSHA256": "c263927e29accfb2357dc6ee15844008603a43c181105edd17ec39b677d1c6aa",
+  "compatibilitySHA256": "2c3108f4d732bfdcc94832b640f01a913bcfce49ee1a4fe2317db67375768a6e",
+  "scope": "One read-only canonical authenticated Admission followed by the exact selected 38 Proof evaluations. Necessary current authenticated reads permitted. No new jobs, signatures, scans, retries, submissions, rollout or messages.",
+  "formalGatePassed": false,
+  "familyAccepted": false
+}

@@ -1,0 +1,152 @@
+{
+  "kind": "C05-image07-root-independent-cleanup-qualification",
+  "at": "2026-10-07T05:14:20.815Z",
+  "authorizedBy": "root",
+  "rootReviewed": true,
+  "state": {
+    "path": "C06-C07-C05-C08-image07-run01.state.json",
+    "sha256": "4425c992c3cb785bbd697627e463b8accf2ec1551435d22a9377e66fb017acf0"
+  },
+  "monitor": {
+    "path": "C06-C07-C05-C08-image07-run01.monitor.json",
+    "sha256": "ffa125576793cd788d573cc15a0c87303f8c777f8c98c6ca9d0cc7d1ed51bb7d"
+  },
+  "originalExit": 1,
+  "completed": false,
+  "familyAccepted": false,
+  "runtimeReplay": false,
+  "runtimeMutations": 0,
+  "authFlows": 0,
+  "databaseWrites": 0,
+  "externalSends": 0,
+  "processes": {
+    "checkedIdentities": 26,
+    "checkedPids": 25,
+    "remainingOwnedPids": [],
+    "reusedPids": [
+      15024
+    ],
+    "pidAndCreationTimeQualified": true
+  },
+  "keycloak": {
+    "id": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+    "name": "/workflow-w06-keycloak-26ad8a14",
+    "running": false
+  },
+  "redis": {
+    "id": "c3c8253b42d8c6cfb3b3e6f9eb45678fd2df232f626ab3c94fd920275b863300",
+    "name": "/workflow-d21-e5d9127edbf04a769c62c828d6cdc107",
+    "running": false,
+    "historicalIdRecorded": false
+  },
+  "mqtt": {
+    "id": "5e7f76c07138488a06e8be370781871aeea5c17596bf0835ba36ff4328bab120",
+    "name": "veyviz-c01-a1db551e",
+    "absentByExactIdAndName": true
+  },
+  "listeners": [
+    {
+      "port": 3001,
+      "refused": true
+    },
+    {
+      "port": 55415,
+      "refused": true
+    },
+    {
+      "port": 51715,
+      "refused": true
+    },
+    {
+      "port": 51723,
+      "refused": true
+    },
+    {
+      "port": 51724,
+      "refused": true
+    },
+    {
+      "port": 51728,
+      "refused": true
+    },
+    {
+      "port": 51735,
+      "refused": true
+    },
+    {
+      "port": 51801,
+      "refused": true
+    },
+    {
+      "port": 51809,
+      "refused": true
+    },
+    {
+      "port": 51810,
+      "refused": true
+    },
+    {
+      "port": 51812,
+      "refused": true
+    },
+    {
+      "port": 51815,
+      "refused": true
+    },
+    {
+      "port": 51817,
+      "refused": true
+    },
+    {
+      "port": 51819,
+      "refused": true
+    }
+  ],
+  "originals": [
+    {
+      "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+      "sha256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd",
+      "currentSHA256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+      "sha256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+      "currentSHA256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+      "sha256": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182",
+      "currentSHA256": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182",
+      "unchanged": true
+    }
+  ],
+  "ownedMongo": [
+    {
+      "database": "workflow_d21_7f6d9366777c486cb340b989c245ba56",
+      "sha256": "620e1abaaaf9891861beb4f2ba529e4ef03137029b83bf0e464492ad3adffe06",
+      "recordedFinalCleanupExact": true
+    },
+    {
+      "database": "workflow_d21_7f6d9366777c486cb340b989c245ba56_telemetry",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "recordedFinalCleanupExact": true
+    }
+  ],
+  "originalIdentity": {
+    "database": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+    "sha256": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+    "unchanged": true
+  },
+  "identityCloneAbsent": true,
+  "gaps": [
+    "Private ephemeral audit/legal/HTTPS/dependency ports were not recorded; their exact owner-process identities are independently gone.",
+    "Redis historical container ID was not recorded; exact immutable nonce name is stopped.",
+    "Owned audit/Forensics PG databases have no recorded final whole-data seals; no new PG-data equality claim."
+  ],
+  "resourcesClosed": true,
+  "ownerDataClosureQualified": true,
+  "helperSHA256": "85d3338aa51691ce0d6da6687abf1038716cd38bf8e5d8a21fc224f84c4ad329",
+  "readbackCompleted": true
+}

@@ -1,0 +1,8 @@
+Exception calling "OpenRead" with "1" argument(s): "The given path's format is not supported."
+At E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\permissions\P02-native-owned-monitor19-202
+61006.ps1:4 char:36
++ ... -W06SHA([string]$Path){$taskStream=[IO.File]::OpenRead($Path);$taskSH ...
++                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : NotSupportedException
+ 

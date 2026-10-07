@@ -1,0 +1,39 @@
+{
+  "kind": "actual-authenticated-import-admission-and-proof",
+  "executorCommit": "63d43037b18a6af316a693e930a41cdf462567c5",
+  "request": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-import-continuation-ROOT-READY.json",
+    "sha256": "7f438f5f0611bca5445d9c626fb7e6949de6f7a7bbbe69895b609e77d5175657"
+  },
+  "compatibility": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-import-compatibility-ROOT-REVIEWED.json",
+    "sha256": "fde4d2f856bbcc7f099ce567e66a4c84ad32b1037559a5ecc0c6eafa06e1ea27"
+  },
+  "sourcePins": {
+    "executor": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "b22228372a4b23262675527d6022f04cd683a5389b6c6e4840bbf2dc66f0f747"
+    },
+    "wrapper": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-20261006.ps1",
+      "sha256": "b108c30be9b197ee9a50b6330b36a8c9997f7271a899da8dd57eddba11f8a676"
+    },
+    "core": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+      "sha256": "223dc3b9a1de218f9da9899ac0518f8bf7e3a22a4ccddbee3fb77e3df27441fc"
+    }
+  },
+  "readOnly": true,
+  "submissionBudget": 0,
+  "newCloudJobs": 0,
+  "newScans": 0,
+  "remoteWrites": 0,
+  "startedUtc": "2026-10-07T04:49:17.3407895Z",
+  "admissionPassed": true,
+  "proofPassed": true,
+  "failure": null,
+  "credentialEnvironmentRestored": true,
+  "admissionDirectory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-admission-63d43037",
+  "proofDirectory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-Audit-proof-63d43037",
+  "finishedUtc": "2026-10-07T04:51:30.8120482Z"
+}

@@ -1,0 +1,312 @@
+diff --git a/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 b/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
+index 8f7987b34..a4afbef6d 100644
+--- a/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
++++ b/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
+@@ -2273,7 +2273,27 @@ function Assert-SigningContinuationJob {
+     $actual = $Job.substitutions.PSObject.Properties[$entry.Key]
+     if ($null -eq $actual -or [string]$actual.Value -cne [string]$entry.Value) { throw "Signing admitted job substitution mismatch: $($entry.Key)." }
+   }
+-  if ($Job.substitutions._EVIDENCE_PREFIX -notmatch "^release-evidence/$([regex]::Escape($RunId))/(?:continuations/[A-Za-z0-9_-]+/)?$([regex]::Escape($Job.key))$") { throw 'Signing admitted job evidence prefix mismatch.' }
++  $imported = Get-SigningContinuationImportedSelection $Continuation $Job
++  $evidenceRun = if ($imported) { $imported.runId } else { $RunId }
++  if ($Job.substitutions._EVIDENCE_PREFIX -notmatch "^release-evidence/$([regex]::Escape($evidenceRun))/(?:continuations/[A-Za-z0-9_-]+/)?$([regex]::Escape($Job.key))$") { throw 'Signing admitted job evidence prefix mismatch.' }
++}
++function Get-SigningContinuationImportedSelection {
++  param($Continuation, $Job)
++  $property = $Continuation.PSObject.Properties['importedSelectedProofs']
++  if (-not $property -or -not @($property.Value).Count) { return $null }
++  $entries = @($property.Value)
++  if ($entries.Count -ne 1 -or $entries[0].schema -ne 1 -or $entries[0].key -cne 'policy-audit-service' -or
++      $entries[0].job.key -cne $entries[0].key -or @($Continuation.jobs | Where-Object id -CEQ $entries[0].job.id).Count -or
++      $Continuation.submissionBudget -ne 0 -or @($Continuation.newEligibleKeys).Count -or @($Continuation.retryBuildIds).Count) { throw 'Imported signing selection requires one exact read-only Audit job and zero retry/submission budget.' }
++  $selection = $entries[0]
++  if ($Job.id -cne $selection.job.id) { return $null }
++  if ((ConvertTo-SigningContinuationCanonicalJson $Job) -cne (ConvertTo-SigningContinuationCanonicalJson $selection.job)) { throw 'Imported signing job changed.' }
++  if ((Get-SigningContinuationHash $selection.admission.path) -cne $selection.admission.sha256) { throw 'Imported signing root admission pin changed.' }
++  $admission = Get-Content -LiteralPath $selection.admission.path -Raw | ConvertFrom-Json
++  if ($admission.rootExecutorAdmissionPending -ne $false -or $admission.runId -ceq $Continuation.runId -or
++      $admission.runId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$' -or
++      $Job.substitutions._EVIDENCE_PREFIX -cne "release-evidence/$($admission.runId)/continuations/$($admission.signingAttemptId)/$($selection.key)") { throw 'Imported signing selection requires its genuine reviewed native run.' }
++  return $admission
+ }
+ function Assert-SigningContinuationResume {
+   param($Existing, $CurrentSource, $CurrentConfig)
+@@ -2367,6 +2387,14 @@ function Invoke-SigningContinuation {
+   New-Item -ItemType Directory -Path $attemptDirectory | Out-Null
+   Write-SigningContinuationImmutable (Join-Path $attemptDirectory 'admission.json') $c
+   $jobs = @($c.jobs)
++  $imported = $c.PSObject.Properties['importedSelectedProofs']
++  if ($imported) {
++    foreach ($selection in @($imported.Value)) {
++      $null = Get-SigningContinuationImportedSelection $c $selection.job
++      Assert-SigningContinuationJob $c $selection.job
++      $jobs += $selection.job
++    }
++  }
+   # Intent is persisted before submit. If native capture returned but the process died
+   # before the wrapper was written, recover its ID from that capture; never submit twice.
+   foreach ($file in @(Get-ChildItem -LiteralPath $signingEvidenceDir -Filter '*.planned.json' -Recurse -File | Where-Object { $_.FullName.StartsWith((Join-Path $signingEvidenceDir 'continuations')) })) {
+diff --git a/tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs b/tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs
+index 6e0b7ce08..aa3c0b341 100644
+--- a/tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs
++++ b/tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs
+@@ -3223,7 +3223,7 @@ test('retired signing terminal history requires exact custody and never provides
+     const expression = `$ErrorActionPreference='Stop';$RunId='${runId}';$project='veyviz-staging';$region='asia-south1';$gcloudCommand='unused';$f=Get-Content -LiteralPath '${fixturePath.replaceAll("'", "''")}' -Raw|ConvertFrom-Json
+ . '${path.resolve('tools/deploy/operator-assertion-rotation.ps1').replaceAll("'", "''")}'
+ $tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors)
+-foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Get-SigningContinuationRetiredSubmission','Assert-SigningContinuationJob','Invoke-SigningContinuationReadback')){$fn=@($ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath "Function:$name" -Value $fn[0].Body.GetScriptBlock()}
++foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Get-SigningContinuationRetiredSubmission','Assert-SigningContinuationJob','Get-SigningContinuationImportedSelection','Invoke-SigningContinuationReadback')){$fn=@($ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath "Function:$name" -Value $fn[0].Body.GetScriptBlock()}
+ function Invoke-NativeCapture {param($Stage,$FilePath,$Arguments,$OutputPath) [IO.File]::WriteAllText($OutputPath,($script:native|ConvertTo-Json -Depth 30))}
+ $cases=@('valid','validExpired','validQueuedExpired','validSuccess','validSameDigestFailure','validSameDigestSuccess','id','duplicate','pin','priorPin','nativePin','submittedPin','source','origin','config','unknown','replacement','pending','queued','unknownStatus','effective','sameProvenance','steps','nativeSource','nativeOrigin','nativeConfig','successIncomplete','successExitCode','expiredEqualOnly','expiredShortQueue','expiredNoFinish','expiredStarted','expiredStatus','expiredUnknownStep','expiredTiming','expiredPullTiming','expiredExitCode','expiredOutputs','expiredResults','expiredBuildTiming');$results=@()
+ $cases+=@('validExpiredNoStart','validSameDigestSourceSuccess','metadataOnly','successMissingStatus','expiredZeroTtl','expiredInvalidTime')
+@@ -3338,7 +3338,7 @@ test('selective signing retries defer incomplete records, cap effects and exhaus
+       `$ErrorActionPreference='Stop'
+ $tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors)
+ if(@($errors).Count){throw 'controller parse error'}
+-foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Write-SigningContinuationImmutable','Assert-SigningContinuationBatch','Get-SigningContinuationRetiredSubmission','Assert-SigningContinuationJob','Invoke-SigningContinuation','Assert-SigningContinuationRuntimeImages')){
++foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Write-SigningContinuationImmutable','Assert-SigningContinuationBatch','Get-SigningContinuationRetiredSubmission','Assert-SigningContinuationJob','Get-SigningContinuationImportedSelection','Invoke-SigningContinuation','Assert-SigningContinuationRuntimeImages')){
+ $fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);if($fn.Count -ne 1){throw 'function missing'};Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}
+ . '${path.resolve('tools/deploy/operator-assertion-rotation.ps1').replaceAll("'", "''")}'
+ $RunId='${runId}';$project='veyviz-staging';$region='asia-south1';$gcloudCommand='gcloud';$signingCloudBuildConfigPath='signing.yaml';$SigningContinuationPath='sealed-test';$SigningContinuationSha256='sealed-sha';$SigningRetainedProofIndexPath=$null;$SigningRetainedProofIndexSha256=$null
+@@ -3347,9 +3347,22 @@ function Invoke-SigningContinuationReadback { param($Continuation,$Job,$AttemptD
+ function Invoke-NativeCapture { param($Stage,$FilePath,$Arguments,$OutputPath) if($Arguments[0] -cne 'builds' -or $Arguments[1] -cne 'submit'){throw 'unexpected native effect'};$script:submits++;@{id="new-$script:submits"}|ConvertTo-Json|Set-Content -LiteralPath $OutputPath }
+ function Invoke-NativeCommand { $script:runtimeEffects++ }
+ $results=@()
+-foreach($case in @('deferred','historyInventory','exactDuplicate','overflow','partition','pending','ambiguous','exhausted','duplicateBindings','provenance','origin','budgetType','default')){
++foreach($case in @('deferred','historyInventory','exactDuplicate','overflow','partition','pending','ambiguous','exhausted','duplicateBindings','provenance','origin','budgetType','default','imported','importedMissingCoverage','importedRetry','importedRootPin','importedJobChanged')){
+ $script:c=Get-Content -LiteralPath '${fixture.replaceAll("'", "''")}' -Raw|ConvertFrom-Json;$script:states=@{};foreach($j in $script:c.jobs){$script:states[$j.id]='SUCCESS'};$script:states['native-0']='EXPIRED';$script:states['native-1']='EXPIRED';$script:states['native-2']='FAILURE';$script:states['native-3']='EXPIRED';$script:submits=0;$script:runtimeEffects=0;$SigningAttemptId="attempt-$case";$signingEvidenceDir=Join-Path '${directory.replaceAll("'", "''")}' $case
+ $originalInventory=$script:c.jobs|ConvertTo-Json -Depth 20 -Compress
++if($case.StartsWith('imported')){
++  $script:c.effectiveRecords=$script:c.effectiveRecords|ConvertTo-Json -Depth 20|ConvertFrom-Json
++  $record=$script:c.effectiveRecords[0];$record.key='policy-audit-service';$record.imageRef='registry/policy-audit-service@sha256:${'a'.repeat(64)}'
++  $imported=$script:c.jobs[0]|ConvertTo-Json -Depth 20|ConvertFrom-Json;$imported.key=$record.key;$imported.id='imported-audit';$imported.record=$record;$imported.substitutions._IMAGE_REF=$record.imageRef;$imported.substitutions._EVIDENCE_PREFIX='release-evidence/genuine-audit-run/continuations/signed/policy-audit-service'
++  $rootPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-root.json";Write-SigningContinuationImmutable $rootPath @{rootExecutorAdmissionPending=$false;runId='genuine-audit-run';signingAttemptId='signed'}
++  $script:c|Add-Member importedSelectedProofs @(@{schema=1;key=$record.key;job=$imported;admission=@{path=$rootPath;sha256=(Get-SigningContinuationHash $rootPath)}})
++  $script:c.newEligibleKeys=@();$script:c.retryBuildIds=@();$script:c.submissionBudget=0;$script:c.deferredKeys=@($script:c.effectiveRecords.key)
++  foreach($j in $script:c.jobs){$script:states[$j.id]='SUCCESS'};$script:states[$imported.id]='SUCCESS'
++  if($case -eq 'importedMissingCoverage'){$script:states['native-37']='FAILURE'}
++  if($case -eq 'importedRetry'){$script:c.retryBuildIds=@($imported.id)}
++  if($case -eq 'importedRootPin'){$script:c.importedSelectedProofs[0].admission.sha256='${'f'.repeat(64)}'}
++  if($case -eq 'importedJobChanged'){$imported.substitutions._ORIGIN_BUILD_ID='changed-origin'}
++}
+ if($case -eq 'historyInventory'){
+ $script:c.effectiveRecords=$script:c.effectiveRecords|ConvertTo-Json -Depth 20|ConvertFrom-Json
+ $oldDir=Join-Path $signingEvidenceDir 'continuations/prior';New-Item -ItemType Directory -Path $oldDir -Force|Out-Null
+@@ -3369,7 +3382,7 @@ $past=$script:c.jobs[0]|ConvertTo-Json -Depth 20|ConvertFrom-Json;$past.id='';Wr
+ if($case -eq 'exhausted'){Write-SigningContinuationImmutable (Join-Path $oldDir 'image-0.native-submit.json') @{id='spent-retry'};$script:states['spent-retry']='EXPIRED'}
+ if($case -in @('exactDuplicate','duplicateBindings')){if($case -eq 'duplicateBindings'){$past.substitutions._EVIDENCE_PREFIX='release-evidence/${runId}/continuations/different/image-0';$past|ConvertTo-Json -Depth 20|Set-Content -LiteralPath (Join-Path $oldDir 'image-0.planned.json')};Write-SigningContinuationImmutable (Join-Path $oldDir 'image-0.native-submit.json') @{id='native-0'}}
+ }
+-$failure=$null;try{Invoke-SigningContinuation -ReadOnly:($case -eq 'default')|Out-Null}catch{$failure=$_.Exception.Message}
++$failure=$null;try{Invoke-SigningContinuation -ReadOnly:($case -eq 'default' -or $case.StartsWith('imported'))|Out-Null}catch{$failure=$_.Exception.Message}
+ $resultPath=Join-Path $signingEvidenceDir "continuations/$SigningAttemptId/result.json";$proof=$null;$runtimeRefused=$null
+ if(Test-Path -LiteralPath $resultPath){$proof=Get-Content -LiteralPath $resultPath -Raw|ConvertFrom-Json;try{Assert-SigningContinuationRuntimeImages $script:c $proof;$runtimeRefused=$false}catch{$runtimeRefused=$true}}
+ $results+=@{case=$case;submits=$script:submits;failure=$failure;proofs=@($proof.proofs).Count;pending=@($proof.pending);completed=$proof.completed;runtimeRefused=$runtimeRefused;runtimeEffects=$script:runtimeEffects;originalInventoryUnchanged=(($script:c.jobs|ConvertTo-Json -Depth 20 -Compress) -ceq $originalInventory);originalInventoryCount=@($script:c.jobs).Count}
+@@ -3395,7 +3408,7 @@ $results|ConvertTo-Json -Depth 5 -Compress
+     assert.equal(history.completed, false);
+     assert.equal(history.runtimeRefused, true);
+     for (const row of rows.filter(
+-      (r) => !['deferred', 'historyInventory', 'exactDuplicate', 'default'].includes(r.case),
++      (r) => !['deferred', 'historyInventory', 'exactDuplicate', 'default', 'imported'].includes(r.case),
+     )) {
+       assert.equal(row.submits, 0, row.case);
+       assert(row.failure, row.case);
+@@ -3423,6 +3436,17 @@ $results|ConvertTo-Json -Depth 5 -Compress
+     assert.equal(normal.proofs, 34);
+     assert.equal(normal.completed, false);
+     assert.equal(normal.runtimeRefused, true);
++    const imported = rows.find((r) => r.case === 'imported');
++    assert.equal(imported.failure, null);
++    assert.equal(imported.submits, 0);
++    assert.equal(imported.originalInventoryCount, 38);
++    assert.equal(imported.originalInventoryUnchanged, true);
++    assert.equal(imported.proofs, 38);
++    assert.equal(imported.completed, true);
++    const missingImportedCoverage = rows.find((r) => r.case === 'importedMissingCoverage');
++    assert.equal(missingImportedCoverage.proofs, 37);
++    assert.equal(missingImportedCoverage.completed, false);
++    assert.equal(missingImportedCoverage.submits, 0);
+     assert(rows.every((r) => r.runtimeEffects === 0));
+   } finally {
+     rmSync(directory, { recursive: true, force: true });
+diff --git a/tools/deploy/signing-validator-authenticated-20261006.ps1 b/tools/deploy/signing-validator-authenticated-20261006.ps1
+index 45c0cdcae..f819bf813 100644
+--- a/tools/deploy/signing-validator-authenticated-20261006.ps1
++++ b/tools/deploy/signing-validator-authenticated-20261006.ps1
+@@ -87,7 +87,7 @@ function Get-ValidatorNativeProof($Candidate,$NativeBuild,[string]$NativeBuildPa
+   return Invoke-ValidatorCore ([ordered]@{mode='Proof'; continuation=$script:c; job=$Candidate; buildPath=$NativeBuildPath; originPath=$originPath; objects=$captured; outputDirectory=$proofDirectory}) "$($Candidate.key).proof"
+ }
+ $corePath=Join-Path $PSScriptRoot 'signing-validator-native-20261006.cjs'
+-$expectedCoreSha256='4780b30f7accb7da1389fe1ea9aa8d338998c152b29b957591cb671cd3025f91'
++$expectedCoreSha256='223dc3b9a1de218f9da9899ac0518f8bf7e3a22a4ccddbee3fb77e3df27441fc'
+ if ((Get-ValidatorHash $corePath) -cne $expectedCoreSha256) { throw 'validator_core_pin_mismatch' }
+ $nodeCommand=(Get-Command node.exe -ErrorAction Stop).Source
+ $gcloudCommand=(Get-Command gcloud.ps1 -ErrorAction Stop).Source
+diff --git a/tools/deploy/signing-validator-native-20261006.cjs b/tools/deploy/signing-validator-native-20261006.cjs
+index 5dfce1764..fc1a0ae32 100644
+--- a/tools/deploy/signing-validator-native-20261006.cjs
++++ b/tools/deploy/signing-validator-native-20261006.cjs
+@@ -56,7 +56,48 @@ function inventory(c) {
+     demand(prior && /@sha256:[a-f0-9]{64}$/.test(r.imageRef),'effective_immutable_record_required');
+     demand(replacement?canonical(replacement.original)===canonical(prior)&&canonical(replacement.effective)===canonical(r):canonical(prior)===canonical(r),'unapproved_record_change:'+r.key);
+   }
+-  return configs(c);
++  const configuration=configs(c);
++  for(const entry of c.importedSelectedProofs??[]) importedSelection(c,entry.job);
++  return configuration;
++}
++function importedSelection(c,j) {
++  const entries=c.importedSelectedProofs??[];
++  demand(Array.isArray(entries)&&entries.length<=1,'imported_selected_exact_audit_only');
++  if(!entries.length) return null;
++  const s=entries[0];
++  demand(s.schema===1&&s.key==='policy-audit-service'&&s.job?.key===s.key&&s.job.id&&s.job.record?.key===s.key&&!c.jobs.some(x=>x.id===s.job.id),'imported_selected_unknown_or_duplicate');
++  demand(c.submissionBudget===0&&!(c.newEligibleKeys??[]).length&&!(c.retryBuildIds??[]).length,'imported_selected_read_only_nonretry_required');
++  demand(c.effectiveRecords.filter(r=>canonical(r)===canonical(s.job.record)).length===1,'imported_selected_record_mismatch');
++  if(j.id!==s.job.id) return null;
++  demand(canonical(j)===canonical(s.job),'imported_selected_job_mismatch');
++  const p=JSON.parse(pin(s.admission)),run=JSON.parse(pin(s.sourceRun)),planned=JSON.parse(pin(s.planned)),submitted=JSON.parse(pin(s.submitted)),nativeSubmit=JSON.parse(pin(s.nativeSubmit)),terminal=JSON.parse(pin(s.nativeBuild)),nativeOrigin=JSON.parse(pin(s.nativeOrigin)),snapshot=JSON.parse(pin(s.configSnapshot)),project=JSON.parse(pin(s.authenticatedProject));
++  demand(p.kind==='one-native-Audit-signing-root-review'&&p.schemaVersion===1&&p.rootExecutorAdmissionPending===false&&p.runId!==c.runId&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.runId)&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.signingAttemptId),'imported_selected_true_root_run_required');
++  for(const key of ['project','region','sourceUri','kmsKey','serviceAccount','evidenceBucket']) demand(p[key]===c[key],'imported_selected_identity_mismatch:'+key);
++  demand(project.projectId===c.project&&String(project.projectNumber)===PROJECT_NUMBER&&project.lifecycleState==='ACTIVE','imported_selected_project_mapping_mismatch');
++  demand(canonical(p.record)===canonical(s.job.record)&&p.sourceCommit===s.job.record.sourceRevision&&p.releaseConfigDigest===s.job.signingConfigDigest&&s.job.record.releaseConfigDigest===p.releaseConfigDigest,'imported_selected_source_config_record_mismatch');
++  demand(canonical(p.buildAdmission)===canonical(s.sourceRun)&&canonical(p.configSnapshot)===canonical(s.configSnapshot)&&canonical(p.signingConfig)===canonical(s.signingConfig),'imported_selected_root_custody_mismatch');
++  demand(run.runId===p.runId&&run.sourceCommit===p.sourceCommit&&run.project===c.project&&run.region===c.region&&run.serviceAccount===c.serviceAccount&&snapshot.digest===p.releaseConfigDigest&&snapshot.files.some(x=>x.path==='cloudbuild.sign-image.yaml'&&x.sha256==='sha256:'+s.signingConfig.sha256),'imported_selected_run_config_mismatch');
++  demand(hash(pin(s.signingConfig))===hash(pin(c.currentSigningConfig))&&c.acceptedSigningConfigDigests.includes(s.job.signingConfigDigest),'imported_selected_unadmitted_config');
++  demand(planned.key===s.key&&submitted.key===s.key&&submitted.id===s.job.id&&nativeSubmit.id===s.job.id&&canonical(planned.record)===canonical(s.job.record)&&canonical(submitted.record)===canonical(s.job.record)&&planned.signingConfigDigest===s.job.signingConfigDigest&&submitted.signingConfigDigest===s.job.signingConfigDigest&&canonical(planned.arguments)===canonical(submitted.arguments),'imported_selected_submission_custody_mismatch');
++  const args=planned.arguments.filter(x=>x.startsWith('--substitutions='));
++  demand(args.length===1,'imported_selected_submission_substitutions_required');
++  const substitutions=Object.fromEntries(args[0].slice('--substitutions='.length).split(',').map(x=>{const at=x.indexOf('=');demand(at>0,'imported_selected_submission_substitutions_required');return[x.slice(0,at),x.slice(at+1)];}));
++  demand(Object.keys(substitutions).length===args[0].slice('--substitutions='.length).split(',').length&&canonical(s.job)===canonical({key:submitted.key,id:submitted.id,record:submitted.record,signingConfigDigest:submitted.signingConfigDigest,substitutions}),'imported_selected_exact_job_required');
++  demand(s.job.substitutions._EVIDENCE_PREFIX===`release-evidence/${p.runId}/continuations/${p.signingAttemptId}/${s.key}`&&p.postTerminalCustody?.evidencePrefix===s.job.substitutions._EVIDENCE_PREFIX,'imported_selected_prefix_mismatch');
++  demand(terminal.id===s.job.id&&terminal.status==='SUCCESS'&&terminal.steps?.length===14&&terminal.steps.every(x=>x.status==='SUCCESS'),'imported_selected_native_not_success');
++  for(const b of [nativeSubmit,terminal]) {
++    demand(b.projectId===c.project&&b.name===`projects/${PROJECT_NUMBER}/locations/${c.region}/builds/${s.job.id}`&&b.serviceAccount===c.serviceAccount,'imported_selected_native_identity_mismatch');
++    for(const [key,value] of Object.entries(s.job.substitutions)) demand(b.substitutions?.[key]===value,'imported_selected_native_substitution_mismatch:'+key);
++  }
++  demand(nativeSubmit.steps?.length===terminal.steps.length,'imported_selected_submit_step_count_mismatch');
++  nativeSubmit.steps.forEach((step,i)=>{for(const key of ['id','name','args','env','waitFor','entrypoint','dir','secretEnv','script','volumes','timeout','allowExitCodes','allowFailure','automapSubstitutions']) demand(canonical(step[key]??null)===canonical(terminal.steps[i][key]??null),'imported_selected_submit_step_mismatch:'+key);});
++  origin(c,s.job.record,nativeOrigin);
++  const scope={...c,runId:p.runId,importedSelectedProofs:[]},yamlConfig=yaml.load(pin(s.signingConfig).toString('utf8'));
++  bindings(scope,s.job,terminal,yamlConfig);
++  const data=objects(scope,s.job,s.objects,terminal);
++  demand(canonical(policy(yamlConfig,s.job.record).entries)===canonical(policy(yamlConfig,s.job.record,terminal.startTime.slice(0,10)).entries),'imported_selected_policy_mismatch');
++  nativeSecurity(scope,s.job,data,yamlConfig,terminal);
++  return {runId:p.runId,selection:s};
+ }
+ function bindings(c,j,b,config) {
+   const r=j.record,revision=r.sourceRevision||c.originalSourceCommit;
+@@ -65,7 +106,8 @@ function bindings(c,j,b,config) {
+   demand(b.id===j.id && b.projectId===c.project && b.name===`projects/${PROJECT_NUMBER}/locations/${c.region}/builds/${j.id}` && b.serviceAccount===c.serviceAccount,'native_cloud_id_identity_mismatch');
+   demand(c.acceptedSigningConfigDigests.includes(j.signingConfigDigest),'unadmitted_signing_config_digest');
+   for(const [k,v] of Object.entries({...j.substitutions,...expect})) demand(b.substitutions[k]===v && j.substitutions[k]===v,'native_substitution_mismatch:'+k);
+-  demand(new RegExp('^release-evidence/'+c.runId+'/(?:continuations/[A-Za-z0-9_-]+/)?'+r.key+'$').test(b.substitutions._EVIDENCE_PREFIX),'evidence_prefix_mismatch');
++  const imported=importedSelection(c,j),evidenceRun=imported?.runId??c.runId;
++  demand(new RegExp('^release-evidence/'+evidenceRun+'/(?:continuations/[A-Za-z0-9_-]+/)?'+r.key+'$').test(b.substitutions._EVIDENCE_PREFIX),'evidence_prefix_mismatch');
+   demand(/^gcpkms:\/\/projects\/veyviz-staging\/locations\/asia-south1\/keyRings\/veyviz-staging-release-signing\/cryptoKeys\/cosign-release-signing$/.test(c.kmsKey),'canonical_kms_required');
+   demand(c.serviceAccount==='projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com','canonical_identity_required');
+   demand(b.steps.length===config.steps.length,'resolved_native_step_count_mismatch');
+@@ -204,4 +246,4 @@ if(require.main===module) {
+   try { console.log(JSON.stringify(evaluate(json(process.argv[2])))); }
+   catch(e) { console.log(JSON.stringify({valid:false,blocker:e.message})); process.exitCode=2; }
+ }
+-module.exports={evaluate,bindings,origin,objects,policy,canonical,hash,demand,inventory};
++module.exports={evaluate,bindings,origin,objects,policy,canonical,hash,demand,inventory,importedSelection};
+diff --git a/tools/deploy/signing-validator-native-20261006.test.mjs b/tools/deploy/signing-validator-native-20261006.test.mjs
+index db0b11d45..ab2b71ca8 100644
+--- a/tools/deploy/signing-validator-native-20261006.test.mjs
++++ b/tools/deploy/signing-validator-native-20261006.test.mjs
+@@ -8,9 +8,25 @@ import { createRequire } from 'node:module';
+ import { fileURLToPath } from 'node:url';
+ 
+ const require = createRequire(import.meta.url);
+-const { evaluate, hash } = require('./signing-validator-native-20261006.cjs');
++const { evaluate, hash, importedSelection, bindings } = require('./signing-validator-native-20261006.cjs');
+ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+ 
++test('authenticated wrapper accepts the exact core pin and refuses changed bytes', (t) => {
++  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'signing-wrapper-pin-'));
++  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
++  const wrapper = fs.readFileSync(path.join(repo, 'tools/deploy/signing-validator-authenticated-20261006.ps1'), 'utf8');
++  const corePath = path.join(repo, 'tools/deploy/signing-validator-native-20261006.cjs');
++  const changedPath = path.join(directory, 'changed.cjs');
++  fs.writeFileSync(changedPath, Buffer.concat([fs.readFileSync(corePath), Buffer.from('\n// changed\n')]));
++  const functionText = wrapper.match(/function Get-ValidatorHash\([\s\S]*?\r?\n\}/)[0];
++  const pinText = wrapper.match(/\$expectedCoreSha256='[a-f0-9]{64}'/)[0];
++  const guardText = wrapper.match(/if \(\(Get-ValidatorHash \$corePath\)[^\r\n]+validator_core_pin_mismatch[^\r\n]+/)[0];
++  const quote = value => "'" + value.replaceAll("'", "''") + "'";
++  const script = `${functionText}\n${pinText}\n$corePath=${quote(corePath)}\n${guardText}\n$corePath=${quote(changedPath)}\ntry { ${guardText}; throw 'changed_core_accepted' } catch { if ($_.Exception.Message -ne 'validator_core_pin_mismatch') { throw }; Write-Output 'EXACT_ACCEPTED_CHANGED_REFUSED' }`;
++  const result = cp.execFileSync('pwsh', ['-NoProfile', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { encoding: 'utf8', windowsHide: true });
++  assert.match(result, /EXACT_ACCEPTED_CHANGED_REFUSED/);
++});
++
+ test('native inventory binds every original submission without historical IDs and refuses custody changes', (t) => {
+   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'signing-native-inventory-'));
+   t.after(() => {
+@@ -55,3 +71,67 @@ test('native inventory binds every original submission without historical IDs an
+   fs.appendFileSync(jobs[0].originalSubmitted.path, ' ');
+   assert.throws(() => inspect(continuation), /immutable_pin_mismatch/);
+ });
++
++test('imported Audit selection preserves genuine run and exact custody without retry or provenance waivers', (t) => {
++  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'signing-imported-audit-'));
++  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
++  const write = (name, value) => { const p = path.join(directory, name); fs.writeFileSync(p, JSON.stringify(value)); return { path: p, sha256: hash(fs.readFileSync(p)) }; };
++  const configPath = path.join(repo, 'cloudbuild.sign-image.yaml');
++  const config = require('js-yaml').load(fs.readFileSync(configPath, 'utf8'));
++  const configPin = { path: configPath, sha256: hash(fs.readFileSync(configPath)) };
++  const source = 'a'.repeat(40), digest = 'sha256:' + 'b'.repeat(64), releaseConfig = 'sha256:' + 'c'.repeat(64);
++  const record = { key: 'policy-audit-service', imageRef: 'registry/policy-audit-service@' + digest, originBuildId: 'audit-origin', sourceRevision: source, classification: 'first-party', mirroredSource: 'NONE', releaseConfigDigest: releaseConfig };
++  const c = { project: 'veyviz-staging', region: 'asia-south1', sourceUri: 'https://github.com/accumenbridge/veyviz-mobile-app-v2.git', runId: 'original-run', originalSourceCommit: 'd'.repeat(40), kmsKey: 'gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing', serviceAccount: 'projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com', evidenceBucket: 'evidence-bucket', currentSigningConfig: configPin, acceptedSigningConfigDigests: [releaseConfig], submissionBudget: 0, newEligibleKeys: [], retryBuildIds: [], jobs: Array.from({ length: 38 }, (_, i) => ({ id: 'original-' + i })), effectiveRecords: [record, ...Array.from({ length: 37 }, (_, i) => ({ key: 'other-' + i }))] };
++  const substitutions = { _IMAGE_REF: record.imageRef, _SOURCE_REVISION: source, _SOURCE_URI: c.sourceUri, _ORIGIN_BUILD_ID: record.originBuildId, _IMAGE_CLASSIFICATION: record.classification, _MIRRORED_SOURCE: 'NONE', _KMS_KEY_REF: c.kmsKey, _RELEASE_SERVICE_ACCOUNT: c.serviceAccount, _RELEASE_CONFIG_DIGEST: releaseConfig, _EVIDENCE_BUCKET: c.evidenceBucket, _EVIDENCE_PREFIX: 'release-evidence/audit-run/continuations/audit-attempt/policy-audit-service' };
++  const job = { key: record.key, id: 'audit-signer', record, substitutions, signingConfigDigest: releaseConfig };
++  const vars = { ...config.substitutions, ...substitutions, PROJECT_ID: c.project, LOCATION: c.region, BUILD_ID: job.id };
++  const resolve = v => typeof v === 'string' ? v.replace(/\$\{([A-Z_]+)\}/g, (all, key) => vars[key] ?? all) : Array.isArray(v) ? v.map(resolve) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolve(x)])) : v;
++  const now = new Date().toISOString();
++  const terminal = { id: job.id, name: `projects/687844045024/locations/${c.region}/builds/${job.id}`, projectId: c.project, serviceAccount: c.serviceAccount, status: 'SUCCESS', startTime: now, options: config.options, substitutions: vars, steps: config.steps.map(s => ({ ...resolve(s), status: 'SUCCESS', timing: { startTime: now, endTime: now } })) };
++  const origin = { id: record.originBuildId, projectId: c.project, name: `projects/687844045024/locations/${c.region}/builds/${record.originBuildId}`, status: 'SUCCESS', source: { connectedRepository: { revision: source } }, substitutions: { _SOURCE_REVISION: source }, results: { images: [{ name: 'registry/policy-audit-service', digest }] } };
++  const scan = { descriptor: { name: 'grype', timestamp: now, version: 'fixture', configuration: { 'only-fixed': true, 'fail-on-severity': 'critical', db: { 'auto-update': true, 'validate-by-hash-on-start': true, 'validate-age': true, 'max-allowed-built-age': 432000000000000 } }, db: { status: { valid: true, built: new Date(Date.now() - 86400000).toISOString(), from: 'https://grype.anchore.io/db?checksum=sha256:' + 'e'.repeat(64) } } }, matches: [], source: { type: 'image', target: { userInput: 'registry/policy-audit-service', manifestDigest: digest } } };
++  const provenance = { builder: { id: `https://cloudbuild.googleapis.com/projects/${c.project}/locations/${c.region}` }, buildType: 'https://cloudbuild.googleapis.com/CloudBuild/v1', metadata: { buildInvocationId: job.id, buildStartedOn: now }, invocation: { configSource: { uri: c.sourceUri, digest: { gitCommit: source }, entryPoint: 'cloudbuild.sign-image.yaml' }, parameters: { imageRef: record.imageRef, classification: record.classification, originBuildId: record.originBuildId, mirroredSource: 'NONE' }, environment: { project: c.project, region: c.region, sourceRevision: source } }, materials: [{ uri: c.sourceUri, digest: { gitCommit: source } }, { uri: 'registry/policy-audit-service', digest: { sha256: digest.slice(7) } }] };
++  const object = (name, value) => {
++    const content = write(name, value), bytes = fs.readFileSync(content.path), md5 = hash(bytes, 'md5');
++    const metadata = write(name + '.metadata', { bucket: c.evidenceBucket, name: substitutions._EVIDENCE_PREFIX + '/' + name, generation: '1', md5_hash: md5, size: bytes.length, creation_time: now });
++    return { uri: `gs://${c.evidenceBucket}/${substitutions._EVIDENCE_PREFIX}/${name}`, generation: '1', md5, sha256: content.sha256, contentPath: content.path, metadataPath: metadata.path };
++  };
++  const sourceRun = write('source-run.json', { runId: 'audit-run', sourceCommit: source, project: c.project, region: c.region, serviceAccount: c.serviceAccount });
++  const configSnapshot = write('config-snapshot.json', { digest: releaseConfig, files: [{ path: 'cloudbuild.sign-image.yaml', sha256: 'sha256:' + configPin.sha256 }] });
++  const admission = write('root-admission.json', { kind: 'one-native-Audit-signing-root-review', schemaVersion: 1, rootExecutorAdmissionPending: false, runId: 'audit-run', signingAttemptId: 'audit-attempt', record, sourceCommit: source, releaseConfigDigest: releaseConfig, project: c.project, region: c.region, sourceUri: c.sourceUri, kmsKey: c.kmsKey, serviceAccount: c.serviceAccount, evidenceBucket: c.evidenceBucket, buildAdmission: sourceRun, configSnapshot, signingConfig: configPin, postTerminalCustody: { evidencePrefix: substitutions._EVIDENCE_PREFIX } });
++  const args = ['--substitutions=' + Object.entries(substitutions).map(([k, v]) => k + '=' + v).join(',')];
++  const selection = { schema: 1, key: record.key, job, admission, sourceRun, configSnapshot, signingConfig: configPin, planned: write('planned.json', { key: record.key, record, signingConfigDigest: releaseConfig, arguments: args }), submitted: write('submitted.json', { key: record.key, id: job.id, record, signingConfigDigest: releaseConfig, arguments: args }), nativeSubmit: write('native-submit.json', { ...terminal, status: 'QUEUED', steps: config.steps.map(resolve) }), nativeBuild: write('terminal.json', terminal), nativeOrigin: write('origin.json', origin), authenticatedProject: write('project.json', { projectId: c.project, projectNumber: '687844045024', lifecycleState: 'ACTIVE' }), objects: [object('image-sbom.cdx.json', { bomFormat: 'CycloneDX', metadata: { component: { name: 'registry/policy-audit-service', version: digest } } }), object('image-provenance.json', provenance), object('image-vulnerabilities.json', scan)] };
++  c.importedSelectedProofs = [selection];
++  const original = JSON.stringify(c);
++  assert.equal(importedSelection(c, job).runId, 'audit-run');
++  assert.doesNotThrow(() => bindings(c, job, terminal, config));
++  assert.equal(c.runId, 'original-run');
++  assert.equal(c.jobs.length, 38);
++  assert.equal(c.effectiveRecords.length, 38);
++  assert.equal(JSON.stringify(c), original);
++  for (const [name, change] of [
++    ['pin', x => { x.importedSelectedProofs[0].nativeBuild.sha256 = 'f'.repeat(64); }],
++    ['sameDigestDifferentOrigin', x => { x.importedSelectedProofs[0].job.record.originBuildId = 'other-origin'; }],
++    ['configSwap', x => { x.importedSelectedProofs[0].job.signingConfigDigest = 'other-config'; }],
++    ['sourceSwap', x => { x.importedSelectedProofs[0].job.record.sourceRevision = 'f'.repeat(40); }],
++    ['jobSwap', x => { x.importedSelectedProofs[0].job.id = 'other-job'; }],
++    ['unknown', x => { x.importedSelectedProofs[0].key = 'unknown'; }],
++    ['duplicate', x => { x.importedSelectedProofs.push(x.importedSelectedProofs[0]); }],
++    ['originalCollision', x => { x.jobs[0].id = job.id; }],
++    ['prefix', x => { x.importedSelectedProofs[0].job.substitutions._EVIDENCE_PREFIX = 'release-evidence/original-run/policy-audit-service'; }],
++    ['retry', x => { x.retryBuildIds = [job.id]; }],
++    ['eligible', x => { x.newEligibleKeys = [record.key]; }],
++    ['budget', x => { x.submissionBudget = 1; }],
++    ['missingObject', x => { x.importedSelectedProofs[0].objects.pop(); }],
++  ]) { const changed = structuredClone(c); change(changed); assert.throws(() => importedSelection(changed, changed.importedSelectedProofs[0].job), undefined, name); }
++  for (const [name, field, change] of [
++    ['runSwap', 'sourceRun', x => { x.runId = 'another-run'; }],
++    ['nonSuccess', 'nativeBuild', x => { x.status = 'FAILURE'; }],
++    ['incompleteSteps', 'nativeBuild', x => { x.steps[0].status = 'QUEUED'; }],
++    ['submitStep', 'nativeSubmit', x => { x.steps[0].args = ['changed']; }],
++    ['originSource', 'nativeOrigin', x => { x.source.connectedRepository.revision = 'wrong'; }],
++  ]) { const changed = structuredClone(c), s = changed.importedSelectedProofs[0], value = JSON.parse(fs.readFileSync(s[field].path)); change(value); s[field] = write(name + '.json', value); assert.throws(() => importedSelection(changed, s.job), undefined, name); }
++  for (const [name, change] of [['critical', x => { x.matches = [{ vulnerability: { severity: 'Critical' } }]; }], ['expired', x => { x.descriptor.db.status.built = new Date(Date.now() - 6 * 86400000).toISOString(); }]]) {
++    const changed = structuredClone(c), s = changed.importedSelectedProofs[0], value = structuredClone(scan); change(value); s.objects[2] = object('image-vulnerabilities.json', value); assert.throws(() => importedSelection(changed, s.job), /scan_verdict_or_gate|database_age_expired/, name);
++  }
++});

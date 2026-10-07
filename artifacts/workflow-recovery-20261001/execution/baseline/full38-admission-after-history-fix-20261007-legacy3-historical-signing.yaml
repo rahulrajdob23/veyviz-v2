@@ -1,0 +1,339 @@
+substitutions:
+  _COSIGN_IMAGE: gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31
+  _NODE_IMAGE: docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+  _SYFT_IMAGE: docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23
+  _GRYPE_IMAGE: docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d
+  _CLOUD_SDK_IMAGE: gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0
+  _IMAGE_REF: REQUIRED_IMAGE_DIGEST_REF
+  _KMS_KEY_REF: gcpkms://projects/veyviz-product/locations/asia-south1/keyRings/veyviz-product-release-signing/cryptoKeys/cosign-release-signing
+  _SOURCE_URI: https://github.com/accumenbridge/veyviz-mobile-app-v2.git
+  _SOURCE_REVISION: REQUIRED_SOURCE_REVISION
+  _ORIGIN_BUILD_ID: REQUIRED_ORIGIN_BUILD_ID
+  _IMAGE_CLASSIFICATION: REQUIRED_IMAGE_CLASSIFICATION
+  _MIRRORED_SOURCE: NONE
+  _SBOM_PREDICATE: /workspace/image-sbom.cdx.json
+  _PROVENANCE_PREDICATE: /workspace/image-provenance.json
+  _VULNERABILITY_REPORT: /workspace/image-vulnerabilities.json
+  _VULNERABILITY_POLICY: /workspace/grype-policy.yaml
+  _RELEASE_SERVICE_ACCOUNT: projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product.iam.gserviceaccount.com
+  _RELEASE_CONFIG_DIGEST: REQUIRED_RELEASE_CONFIG_DIGEST
+  _EVIDENCE_BUCKET: REQUIRED_EVIDENCE_BUCKET
+  _EVIDENCE_PREFIX: REQUIRED_EVIDENCE_PREFIX
+
+serviceAccount: '${_RELEASE_SERVICE_ACCOUNT}'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - id: validate-digest-ref
+    name: ${_NODE_IMAGE}
+    entrypoint: sh
+    args:
+      - -ceu
+      - |
+        case "${_IMAGE_REF}" in
+          *@sha256:*) ;;
+          *)
+            echo "_IMAGE_REF must be an immutable image digest ref: image@sha256:<digest>" >&2
+            exit 2
+            ;;
+        esac
+        case "${_KMS_KEY_REF}" in
+          gcpkms://*) ;;
+          *)
+            echo "_KMS_KEY_REF must be a cosign gcpkms:// key reference" >&2
+            exit 2
+            ;;
+        esac
+        test "${_SOURCE_REVISION}" != "REQUIRED_SOURCE_REVISION"
+        test "${_ORIGIN_BUILD_ID}" != "REQUIRED_ORIGIN_BUILD_ID"
+        test "${_RELEASE_CONFIG_DIGEST}" != "REQUIRED_RELEASE_CONFIG_DIGEST"
+        test "${_EVIDENCE_BUCKET}" != "REQUIRED_EVIDENCE_BUCKET"
+        test "${_EVIDENCE_PREFIX}" != "REQUIRED_EVIDENCE_PREFIX"
+        case "${_EVIDENCE_BUCKET}" in *[!a-z0-9._-]*|'') exit 2 ;; esac
+        case "${_EVIDENCE_PREFIX}" in /*|*..*|'') exit 2 ;; esac
+        case "${_RELEASE_SERVICE_ACCOUNT}" in
+          projects/${PROJECT_ID}/serviceAccounts/*@${PROJECT_ID}.iam.gserviceaccount.com) ;;
+          *) echo "release service account must belong to ${PROJECT_ID}" >&2; exit 2 ;;
+        esac
+        case "${_IMAGE_CLASSIFICATION}" in
+          first-party|mirrored-support) ;;
+          *) echo "invalid _IMAGE_CLASSIFICATION" >&2; exit 2 ;;
+        esac
+
+  - id: generate-image-sbom
+    name: ${_SYFT_IMAGE}
+    waitFor: ['validate-digest-ref']
+    env: ['HOME=/tmp', 'DOCKER_CONFIG=/builder/home/.docker']
+    args:
+      - ${_IMAGE_REF}
+      - -o
+      - cyclonedx-json=${_SBOM_PREDICATE}
+
+  # The release gate fails on critical findings. Two classes of critical finding
+  # cannot be answered by failing the build, so they are filtered here instead of
+  # being left to stall every release:
+  #
+  #   1. Findings with no published fix anywhere (only-fixed). Nobody - not us,
+  #      not the vendor - can currently resolve these, so blocking on them buys
+  #      no security and costs every rollout. They stay in the exported evidence
+  #      report under ignoredMatches, with full detail.
+  #   2. Named, package-scoped, dated acceptances for images we mirror but do not
+  #      build. Only the vendor can rebuild these. Each entry expires, and
+  #      tools/deploy/vulnerability-acceptances.test.mjs fails the repo gate once
+  #      an entry is past its date - so a stale acceptance stops a release rather
+  #      than quietly living forever.
+  #
+  # First-party images get an empty acceptance list. We build those, so a fixable
+  # critical in one of ours is always our problem to fix.
+  - id: write-vulnerability-policy
+    name: ${_NODE_IMAGE}
+    waitFor: ['validate-digest-ref']
+    entrypoint: node
+    args:
+      - -e
+      - |
+        const fs = require('node:fs');
+        const ACCEPTED = [
+          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-5cgq-3rg8-m6cv","expires":"2026-11-03","reason":"Go library vendored into the MongoDB image's bundled tools; only MongoDB can rebuild the published image. mongod itself is C++ and unaffected."},
+          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-89gr-r52h-f8rx","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
+          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-f5wc-c3c7-36mc","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
+          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-jppx-rxg9-jmrx","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
+          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-rm3j-f69w-wqmq","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
+          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-vgwf-h737-ff37","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
+          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-x527-x647-q7gg","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
+          {"image":"mongodb","package":"stdlib","vulnerability":"CVE-2025-68121","expires":"2026-11-03","reason":"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling."},
+          {"image":"mongodb","package":"stdlib","vulnerability":"CVE-2026-27143","expires":"2026-11-03","reason":"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling."},
+          {"image":"mongodb","package":"stdlib","vulnerability":"GO-2026-4337","expires":"2026-11-03","reason":"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling."},
+          {"image":"kubectl","package":"stdlib","vulnerability":"CVE-2025-68121","expires":"2026-11-03","reason":"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go. Runs as a one-shot in-cluster job with no untrusted input."},
+          {"image":"kubectl","package":"stdlib","vulnerability":"CVE-2026-27143","expires":"2026-11-03","reason":"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go."},
+          {"image":"kubectl","package":"stdlib","vulnerability":"GO-2026-4337","expires":"2026-11-03","reason":"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go."},
+          {"image":"redis-publisher-gateway","package":"zlib","vulnerability":"CVE-2026-85091","expires":"2026-10-03","reason":"Current upstream Redis Alpine image carries this vendor zlib finding with no published fixed package. The gateway is a mirrored support image; replace this short acceptance when Redis publishes a fixed Alpine image."},
+          {"image":"tailscale-operator","package":"libcrypto3","vulnerability":"CVE-2026-63073","expires":"2026-10-03","reason":"Current upstream Tailscale operator v1.102.4 still carries this Alpine OpenSSL finding. The image is mirrored support software; remove this short acceptance when Tailscale publishes a rebuilt image with libcrypto3 3.5.8-r0 or later."},
+          {"image":"tailscale-operator","package":"libssl3","vulnerability":"CVE-2026-63073","expires":"2026-10-03","reason":"Current upstream Tailscale operator v1.102.4 still carries this Alpine OpenSSL finding. The image is mirrored support software; remove this short acceptance when Tailscale publishes a rebuilt image with libssl3 3.5.8-r0 or later."},
+          {"image":"tailscale-operator","package":"libcrypto3","vulnerability":"CVE-2026-75803","expires":"2026-10-03","reason":"Current upstream Tailscale operator v1.102.4 still carries this Alpine OpenSSL finding. The image is mirrored support software; remove this short acceptance when Tailscale publishes a rebuilt image with libcrypto3 3.5.8-r0 or later."},
+          {"image":"tailscale-operator","package":"libssl3","vulnerability":"CVE-2026-75803","expires":"2026-10-03","reason":"Current upstream Tailscale operator v1.102.4 still carries this Alpine OpenSSL finding. The image is mirrored support software; remove this short acceptance when Tailscale publishes a rebuilt image with libssl3 3.5.8-r0 or later."},
+          {"image":"tailscale-proxy","package":"libcrypto3","vulnerability":"CVE-2026-63073","expires":"2026-10-03","reason":"Current upstream Tailscale proxy v1.102.4 still carries this Alpine OpenSSL finding. The image is mirrored support software; remove this short acceptance when Tailscale publishes a rebuilt image with libcrypto3 3.5.8-r0 or later."},
+          {"image":"tailscale-proxy","package":"libssl3","vulnerability":"CVE-2026-63073","expires":"2026-10-03","reason":"Current upstream Tailscale proxy v1.102.4 still carries this Alpine OpenSSL finding. The image is mirrored support software; remove this short acceptance when Tailscale publishes a rebuilt image with libssl3 3.5.8-r0 or later."},
+          {"image":"tailscale-proxy","package":"libcrypto3","vulnerability":"CVE-2026-75803","expires":"2026-10-03","reason":"Current upstream Tailscale proxy v1.102.4 still carries this Alpine OpenSSL finding. The image is mirrored support software; remove this short acceptance when Tailscale publishes a rebuilt image with libcrypto3 3.5.8-r0 or later."},
+          {"image":"tailscale-proxy","package":"libssl3","vulnerability":"CVE-2026-75803","expires":"2026-10-03","reason":"Current upstream Tailscale proxy v1.102.4 still carries this Alpine OpenSSL finding. The image is mirrored support software; remove this short acceptance when Tailscale publishes a rebuilt image with libssl3 3.5.8-r0 or later."},
+          {"image":"keycloak","firstParty":true,"package":"bcprov-jdk18on","vulnerability":"GHSA-574f-3g2m-x479","expires":"2026-11-03","reason":"The ONLY first-party acceptance, and it needs the firstParty opt-in below to apply at all. Our Dockerfile is FROM quay.io/keycloak/keycloak plus a COPY of themes - we do not build Keycloak or bundle Bouncy Castle, so this is a vendor-base flaw in an image we only add files to. No Keycloak release before 26.7 fixes it, and 26.7 was trialled on staging on 2026-08-05 and failed on a breaking hostname-admin config change. The fix is that upgrade, done properly, not a rebuild."},
+          {"image":"keycloak","firstParty":true,"package":"pcre2","vulnerability":"CVE-2026-89161","expires":"2026-10-03","reason":"Keycloak 26.7.4 is a vendor-supplied immutable runtime image with no package manager, so the published pcre2 fix cannot be applied in the derived theme image. Rebuild immediately when the vendor publishes a base containing the fixed package; this short acceptance is limited to the vendor base and expires in 15 days."},
+          {"image":"keycloak","firstParty":true,"package":"pcre2-syntax","vulnerability":"CVE-2026-89161","expires":"2026-10-03","reason":"Same immutable Keycloak vendor base finding reported on the pcre2-syntax subpackage; remove when the vendor image includes the fixed package."}
+          ,{"image":"keycloak","firstParty":true,"package":"pcre2","vulnerability":"CVE-2026-86145","expires":"2026-10-03","reason":"Keycloak vendor base carries the same unfixed pcre2 package advisory; remove when the vendor publishes a fixed runtime image."}
+          ,{"image":"keycloak","firstParty":true,"package":"pcre2-syntax","vulnerability":"CVE-2026-86145","expires":"2026-10-03","reason":"Keycloak vendor base carries the same unfixed pcre2-syntax advisory; remove when the vendor publishes a fixed runtime image."}
+          ,{"image":"keycloak","firstParty":true,"package":"netty-handler","vulnerability":"GHSA-c4c3-7fpv-j4q5","expires":"2026-10-03","reason":"Keycloak 26.7.4 vendor runtime bundles netty-handler and is immutable; remove this short acceptance when Keycloak publishes a base with the fixed Netty version."}
+          ,{"image":"keycloak","firstParty":true,"package":"bcprov-jdk18on","vulnerability":"GHSA-9pwp-9qqc-pr26","expires":"2026-10-05","reason":"Temporary staging rollout exception approved 2026-09-28 for this Keycloak vendor image only; remove when the vendor image includes bcprov-jdk18on 1.85 or later. This acceptance expires 2026-10-05."}
+        ];
+        const [classification, imageRef, out] = process.argv.slice(1);
+        // A first-party image gets an acceptance ONLY when the entry opts in explicitly.
+        // We build those, so the default has to stay empty; but Keycloak is a vendor
+        // binary we add themes to, and refusing to name that honestly would just push
+        // someone toward the blunter fix of turning the gate down for everything.
+        const applicable = ACCEPTED.filter(
+          (entry) =>
+            imageRef.includes('/' + entry.image + '@') &&
+            (classification === 'mirrored-support' ? !entry.firstParty : entry.firstParty === true),
+        );
+        const expired = applicable.filter((entry) => entry.expires < new Date().toISOString().slice(0, 10));
+        if (expired.length > 0) {
+          throw new Error(
+            'vulnerability acceptances expired, review them instead of extending blindly: ' +
+              expired.map((entry) => entry.image + ' ' + entry.vulnerability + ' (' + entry.expires + ')').join(', '),
+          );
+        }
+        const lines = ['# generated by cloudbuild.sign-image.yaml', 'only-fixed: true'];
+        lines.push(applicable.length === 0 ? 'ignore: []' : 'ignore:');
+        for (const entry of applicable) {
+          lines.push('  - vulnerability: ' + entry.vulnerability);
+          lines.push('    package:');
+          lines.push('      name: ' + entry.package);
+        }
+        fs.writeFileSync(out, lines.join('\n') + '\n', 'utf8');
+        console.log(
+          'vulnerability policy: classification=' + classification +
+            ' only-fixed=true named-acceptances=' + applicable.length,
+        );
+      - ${_IMAGE_CLASSIFICATION}
+      - ${_IMAGE_REF}
+      - ${_VULNERABILITY_POLICY}
+
+  - id: scan-image-vulnerabilities
+    name: ${_GRYPE_IMAGE}
+    waitFor: ['generate-image-sbom', 'write-vulnerability-policy']
+    env: ['GRYPE_CHECK_FOR_APP_UPDATE=false']
+    args:
+      - -c
+      - ${_VULNERABILITY_POLICY}
+      - sbom:${_SBOM_PREDICATE}
+      - --output
+      - json
+      - --file
+      - ${_VULNERABILITY_REPORT}
+      - --fail-on
+      - critical
+
+  - id: generate-provenance-predicate
+    name: ${_NODE_IMAGE}
+    waitFor: ['scan-image-vulnerabilities']
+    entrypoint: node
+    args:
+      - -e
+      - |
+        const fs = require('node:fs');
+        const [imageRef, out, project, region, sourceUri, sourceRevision, originBuildId,
+          classification, mirroredSource] = process.argv.slice(1);
+        const match = /^(.+)@sha256:([a-f0-9]{64})$/.exec(imageRef);
+        if (!match) throw new Error('image ref must be immutable');
+        const materials = [{ uri: sourceUri, digest: { gitCommit: sourceRevision } },
+          { uri: match[1], digest: { sha256: match[2] } }];
+        if (classification === 'mirrored-support' && mirroredSource !== 'NONE') {
+          const source = /^(.+)@sha256:([a-f0-9]{64})$/.exec(mirroredSource);
+          if (!source) throw new Error('mirrored source must be immutable');
+          materials.push({ uri: source[1], digest: { sha256: source[2] } });
+        }
+        const predicate = {
+          builder: { id: `https://cloudbuild.googleapis.com/projects/${project}/locations/${region}` },
+          buildType: 'https://cloudbuild.googleapis.com/CloudBuild/v1',
+          invocation: {
+            configSource: { uri: sourceUri, digest: { gitCommit: sourceRevision },
+              entryPoint: 'cloudbuild.sign-image.yaml' },
+            parameters: { imageRef, classification, originBuildId, mirroredSource },
+            environment: { project, region, sourceRevision },
+          },
+          metadata: {
+            buildInvocationId: process.env.BUILD_ID,
+            buildStartedOn: new Date().toISOString(),
+            completeness: { parameters: true, environment: true, materials: true },
+            reproducible: false,
+          },
+          materials,
+        };
+        fs.writeFileSync(out, `${JSON.stringify(predicate, null, 2)}\n`, 'utf8');
+      - ${_IMAGE_REF}
+      - ${_PROVENANCE_PREDICATE}
+      - ${PROJECT_ID}
+      - ${LOCATION}
+      - ${_SOURCE_URI}
+      - ${_SOURCE_REVISION}
+      - ${_ORIGIN_BUILD_ID}
+      - ${_IMAGE_CLASSIFICATION}
+      - ${_MIRRORED_SOURCE}
+
+  - id: cosign-sign
+    name: ${_COSIGN_IMAGE}
+    waitFor: ['generate-provenance-predicate']
+    env: ['HOME=/tmp', 'DOCKER_CONFIG=/builder/home/.docker']
+    args:
+      - sign
+      - --yes
+      - --key
+      - ${_KMS_KEY_REF}
+      - ${_IMAGE_REF}
+
+  - id: cosign-attest-sbom
+    name: ${_COSIGN_IMAGE}
+    waitFor: ['cosign-sign']
+    env: ['HOME=/tmp', 'DOCKER_CONFIG=/builder/home/.docker']
+    args:
+      - attest
+      - --yes
+      - --key
+      - ${_KMS_KEY_REF}
+      - --predicate
+      - ${_SBOM_PREDICATE}
+      - --type
+      - cyclonedx
+      - ${_IMAGE_REF}
+
+  - id: cosign-attest-provenance
+    name: ${_COSIGN_IMAGE}
+    waitFor: ['cosign-attest-sbom']
+    env: ['HOME=/tmp', 'DOCKER_CONFIG=/builder/home/.docker']
+    args:
+      - attest
+      - --yes
+      - --key
+      - ${_KMS_KEY_REF}
+      - --predicate
+      - ${_PROVENANCE_PREDICATE}
+      - --type
+      - slsaprovenance
+      - ${_IMAGE_REF}
+
+  - id: export-release-evidence
+    name: ${_CLOUD_SDK_IMAGE}
+    waitFor: ['cosign-attest-provenance']
+    entrypoint: gcloud
+    args:
+      - storage
+      - cp
+      - ${_SBOM_PREDICATE}
+      - gs://${_EVIDENCE_BUCKET}/${_EVIDENCE_PREFIX}/image-sbom.cdx.json
+      - --if-generation-match=0
+
+  # Serialised behind export-release-evidence, not run alongside it. All three
+  # evidence uploads used to fan out from cosign-attest-provenance at once; one
+  # run had export-vulnerability-evidence die on
+  # "You do not currently have an active account selected" while its two siblings,
+  # same image and same second, uploaded fine. That is three gcloud processes
+  # asking the metadata server for a token simultaneously, not a permissions
+  # fault. Chaining them costs a few seconds and removes the race outright, and it
+  # keeps the create-only exact-object upload contract these steps are gated on.
+  - id: export-provenance-evidence
+    name: ${_CLOUD_SDK_IMAGE}
+    waitFor: ['export-release-evidence']
+    entrypoint: gcloud
+    args:
+      - storage
+      - cp
+      - ${_PROVENANCE_PREDICATE}
+      - gs://${_EVIDENCE_BUCKET}/${_EVIDENCE_PREFIX}/image-provenance.json
+      - --if-generation-match=0
+
+  - id: export-vulnerability-evidence
+    name: ${_CLOUD_SDK_IMAGE}
+    waitFor: ['export-provenance-evidence']
+    entrypoint: gcloud
+    args:
+      - storage
+      - cp
+      - ${_VULNERABILITY_REPORT}
+      - gs://${_EVIDENCE_BUCKET}/${_EVIDENCE_PREFIX}/image-vulnerabilities.json
+      - --if-generation-match=0
+
+  - id: cosign-verify
+    name: ${_COSIGN_IMAGE}
+    waitFor: ['cosign-attest-provenance']
+    env: ['HOME=/tmp', 'DOCKER_CONFIG=/builder/home/.docker']
+    args:
+      - verify
+      - --key
+      - ${_KMS_KEY_REF}
+      - ${_IMAGE_REF}
+
+  - id: cosign-verify-sbom-attestation
+    name: ${_COSIGN_IMAGE}
+    waitFor: ['cosign-verify']
+    env: ['HOME=/tmp', 'DOCKER_CONFIG=/builder/home/.docker']
+    args:
+      - verify-attestation
+      - --key
+      - ${_KMS_KEY_REF}
+      - --type
+      - cyclonedx
+      - ${_IMAGE_REF}
+
+  - id: cosign-verify-provenance-attestation
+    name: ${_COSIGN_IMAGE}
+    waitFor: ['cosign-verify-sbom-attestation']
+    env: ['HOME=/tmp', 'DOCKER_CONFIG=/builder/home/.docker']
+    args:
+      - verify-attestation
+      - --key
+      - ${_KMS_KEY_REF}
+      - --type
+      - slsaprovenance
+      - ${_IMAGE_REF}

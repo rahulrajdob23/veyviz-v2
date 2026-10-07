@@ -1,0 +1,16 @@
+{
+  "checkedUtc": "2026-10-07T04:33:14.5523405Z",
+  "boot": "2026-10-07T09:08:48.5000000+05:30",
+  "availableMiB": 1617.0,
+  "C05MinimumMiB": 2248,
+  "RecordingsMinimumMiB": 1536,
+  "protectedCodexParent": 8868,
+  "codexBackendParentVerified": true,
+  "allChatGPTExeProcessesBelongToCodexPackage": true,
+  "processTermination": 0,
+  "workingSetTrims": 0,
+  "gatesChanged": false,
+  "ADBDeviceCount": 0,
+  "originalDatabasesResumed": true,
+  "doNotCloseCodexToFreeMemory": true
+}

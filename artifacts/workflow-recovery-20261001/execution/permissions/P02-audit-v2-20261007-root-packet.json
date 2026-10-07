@@ -1,0 +1,101 @@
+{
+  "kind": "P02-native-v2-successor-ROOT-review-packet",
+  "sourcePreparationReady": true,
+  "runtimeLaunched": false,
+  "familyAccepted": false,
+  "files": {
+    "freeze.json": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-freeze.json",
+      "sha256": "4ebddc7f2071fdbaf4101713779b13883df15c05511b78fe2a9d79b6bfaa8d5c"
+    },
+    "command.ps1": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-command.ps1",
+      "sha256": "d5520a2128044d0758a234308ef2b30f07eef0492c4096355c4361753bea76c8"
+    },
+    "parent.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-parent.cjs",
+      "sha256": "9c8d356833670cd6cbe8a3e592fe547acd93258003249afefcf77f64e135a934"
+    },
+    "preload.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-preload.cjs",
+      "sha256": "17145a173c344c3ea4b4ab28dfa9ff4673b3f26ac312e9682dc3318ea1db2e52"
+    },
+    "iam.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-iam.cjs",
+      "sha256": "0b117168dbb669c51d1ae587fad7b2e8b92a2fb9de23929e68f791815fc1a02d"
+    },
+    "admission.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-admission.cjs",
+      "sha256": "4b306735a4d0b32b1800ced5c77193519ce62717e8573368fc4831c5da9a3417"
+    },
+    "build.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-build.cjs",
+      "sha256": "14e2e29c16aa93ed210aae1d81b5841168aad5a5abd4e7eac86b80972bae976e"
+    },
+    "check.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-check.cjs",
+      "sha256": "1c4d0105afdf075b23985a23d631caaca03b7b505315d6fc9634a5a4ceb182e4"
+    },
+    "final-source-control.json": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-final-source-control.json",
+      "sha256": "ea51b24d1fb4906fe1ce0d3821d9e3d2c8e8624fdb2b0b51e0af2b9536f8f6d7"
+    }
+  },
+  "historicalPinsPreserved": 381,
+  "totalPins": 398,
+  "rootCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image08-rootclosed-20261007-postrepair.actual.json",
+    "sha256": "db9dfa4142cf24b8c93407fb9badd580b46e83725f498fd8dd70b60ba87d0ecc"
+  },
+  "nativePGQualification": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-v2-candidate-20261007-real-pg-qualified02.json",
+    "sha256": "a61cee284eed5ec45e2c07cc5e87df69fafd2fce678ba8880ea737f4271daf23"
+  },
+  "modules": [
+    {
+      "physical": "services/policy-audit/dist/policy-audit-chain-integrity.js",
+      "physicalSHA256": "acfa3ca193c95a656a5b7be8aff92baae5df3be793d39694a0cfad835c01894f",
+      "candidate": "C:/secure/acceptance-policy-audit-v2-bec6-compiled-20261007-extract01/audit/policy-audit-chain-integrity.js",
+      "candidateSHA256": "ced11fae1f65c13731480a742dc061bda9bae0c131cdbff058140e6393532266"
+    },
+    {
+      "physical": "services/policy-audit/dist/policy-audit-runtime.service.js",
+      "physicalSHA256": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93",
+      "candidate": "C:/secure/acceptance-policy-audit-v2-bec6-compiled-20261007-extract01/audit/policy-audit-runtime.service.js",
+      "candidateSHA256": "9ccf8f7940b3fa3546349a20844eba4ff74361c6a97a89e56804c2a59f3ad476"
+    }
+  ],
+  "database": "workflow_p02_v2_20261007_run01_audit",
+  "retainedDatabase": "workflow_w06_audit_26ad8a1446c443b1aafeb17999870e63",
+  "retainedInvalidV1HistoryUntouched": true,
+  "sourceChanges": {
+    "parent": "Two argv preload insertions and exact privateParent identity; all other original22 bytes identical",
+    "lazyPreload": "Exact two-module v2 cache aliases before native owners; selected IAM prepare and attached main native chain verification",
+    "IAM": "Audit fresh owned DB admission/inverse only plus explicit v2 identity/chain proof; original roles, models, scopes, transactions and other lifecycle logic retained",
+    "oracle": "Existing P02 main and independent cold unchanged; additive native Audit version2 and valid chain checks before cold and after IAM inverses"
+  },
+  "sourceChecks": {
+    "completed": true,
+    "nativeCjsSyntax": 6,
+    "actualNativeCacheAndControllerConstructor": true,
+    "missingChangedModulesRefused": true,
+    "threeWrongDatabaseScopesRefused": true,
+    "unqualifiedCleanupRefused": true,
+    "entryOnlyRefused": true,
+    "rootAdmissionRequired": true,
+    "monitorExactSourceControls": 4
+  },
+  "runtimeConditions": [
+    "ROOT exclusively owns lease; fresh freeRAM >=2300MiB before entry",
+    "Fresh prefix and both DPAPI ciphertext destinations absent; fresh Audit DB absent at admission",
+    "Full main + independent cold + all inverses; exact retained checkpoint and raw original rows unchanged",
+    "Native new DB owner/OID and zero connections before owned inverse; DB absent afterward",
+    "Both native v2 chain proofs, positive main Audit rows, resources closed and independent cold passed"
+  ],
+  "cautions": [
+    "The old v1 Audit remains invalid and retained; its integrity is not accepted",
+    "No actual DB absence or execution qualification was performed by this source-only task",
+    "P02 family remains unaccepted until ROOT validates the full actual receipt"
+  ],
+  "command": "powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-command.ps1 -ReadySHA256 4ebddc7f2071fdbaf4101713779b13883df15c05511b78fe2a9d79b6bfaa8d5c -RootAdmissionConfirmed"
+}

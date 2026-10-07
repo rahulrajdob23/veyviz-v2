@@ -1,0 +1,90 @@
+{
+  "kind": "exact-five-file-legacy-three-selector-root-review",
+  "rootSourceReviewPending": true,
+  "commitPending": true,
+  "baseCommit": "63d43037b18a6af316a693e930a41cdf462567c5",
+  "exactPatch": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-legacy3-selector.patch",
+    "sha256": "0922cedf3d27509669b9806da79cb30e43977abe5f158f5a7cd18271d16167e6"
+  },
+  "files": [
+    {
+      "file": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "d66c07e8647c464da8005f83d3f85d3f448f8b059ca9d2b868e5687d019c9358"
+    },
+    {
+      "file": "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "sha256": "5cd3ac3520d305f4335cda95e0b5e76380943ebda80356b1880344f3ddf905b7"
+    },
+    {
+      "file": "tools/deploy/signing-validator-native-20261006.cjs",
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.cjs",
+      "sha256": "88afeb63d245d0bef5ddf2ac930daf8421ba43342cef634473f95f5c080014d1"
+    },
+    {
+      "file": "tools/deploy/signing-validator-native-20261006.test.mjs",
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.test.mjs",
+      "sha256": "9f4ea235b164a7e30f868ce4d052558ca844659464e237bb7fa6048889964cfd"
+    },
+    {
+      "file": "tools/deploy/signing-validator-authenticated-20261006.ps1",
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+      "sha256": "f6a6485c3b47ad708d47bc4a0502a75fde8db35a3e6b05d7b53b3d15f35762e7"
+    }
+  ],
+  "scope": "Explicit original analytics/API/DeviceIdentity IDs in true prep01; preserved original15/38 source44 signing custody and b275 image-source records, blank config DTO unchanged; historical ed3 step resolution plus current f9 policy/scanner/expiry/Critical gates; full per-job generation/content/export custody. Index/project captures individually immutable-pinned and full bytes equal; separate paths retained. Current and original38 independent, zero budget/no retries.",
+  "checks": {
+    "nativeTests": 4,
+    "nativeFailures": 0,
+    "controllerTests": 5,
+    "controllerFailures": 0,
+    "diffCheck": true,
+    "wrapperExactCoreAccepted": true,
+    "wrapperChangedCoreRefused": true
+  },
+  "actualEvidence": {
+    "program": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-legacy3-program-compatibility.json",
+      "sha256": "011a29fd0f7cdefb7d5d5574bdaa8de07c5f850105d0f696e44f5164a312547d"
+    },
+    "custody": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-legacy3-selector-custody-DRAFT.json",
+      "sha256": "a9a081b62e6a643251640edd89ad0cb4785dbb27205258d5d1a2df3b397ff7f3"
+    },
+    "currentSecurity": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-legacy3-current-security-check02.json",
+      "sha256": "e6f62ab7cada51c60b8e5cab607ac3823fd61e1240745433c8c1345925b60382"
+    },
+    "selector": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-legacy3-selector-check02.json",
+      "sha256": "5f064284c9c9fffd049423920c8129f3533e7e63f9389b36642ab995b42b9efa"
+    },
+    "canonicalNativeConditions": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-legacy3-canonical-native-conditions.json",
+      "sha256": "7e48a88885cb1922154002c504f56b7059d36d22bedc20d85ee9fd5d29ac5cf7"
+    },
+    "compatibility": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-legacy3-compatibility-ROOT-REVIEWED02.json",
+      "sha256": "ab206d1b069db258398c35c83d1bdde9f4907915a8ae4dfc404641ac44519542"
+    }
+  },
+  "judgment": {
+    "model": "typesafe/jev-1.13-20260917",
+    "choice": "preserved",
+    "probabilities": {
+      "preserved": 0.64,
+      "weakness": 0.13,
+      "insufficient": 0.23
+    },
+    "confidence": 0.47,
+    "advisoryOnly": true
+  },
+  "remoteCalls": 0,
+  "newApiReads": 0,
+  "newCloudJobs": 0,
+  "newScans": 0,
+  "formalAdmissionPerformed": false,
+  "full38Admitted": false
+}

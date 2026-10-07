@@ -1,0 +1,355 @@
+{
+    "kind":  "actual-controller-source-historical-custody-check",
+    "controllerSHA256":  "59e2a678f8d482f86f67011708af23e3f24ac3cbe49bc614839a14705ade2891",
+    "historicalRows":  26,
+    "passed":  26,
+    "ordinaryExactRecord":  10,
+    "retiredDistinctCustody":  16,
+    "rows":  [
+                 {
+                     "key":  "alerts-service",
+                     "id":  "c6db8572-0131-4b5c-9624-60b51bcb6d9b",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  false,
+                     "retiredDistinctCustody":  true,
+                     "selectedNativeStatus":  "SUCCESS",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\alerts-service.c6db8572-0131-4b5c-9624-60b51bcb6d9b.describe.json",
+                                              "sha256":  "04a151819b925bd7fc1fcae2ad4dfee4d0f8e04d3672956f3c9ce1991004e981"
+                                          }
+                 },
+                 {
+                     "key":  "clamav",
+                     "id":  "d770a0ef-7a65-4d39-8f50-37683716a78c",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  true,
+                     "retiredDistinctCustody":  false,
+                     "selectedNativeStatus":  "SUCCESS",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\clamav.d770a0ef-7a65-4d39-8f50-37683716a78c.describe.json",
+                                              "sha256":  "228856e183ce6bc67ad8414c7fe62c701945ee94413ae8e2e8c0ee011f128687"
+                                          }
+                 },
+                 {
+                     "key":  "cloud-sdk",
+                     "id":  "6912a1ab-2df0-486d-bc16-b9c9da1f786b",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  true,
+                     "retiredDistinctCustody":  false,
+                     "selectedNativeStatus":  "SUCCESS",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\cloud-sdk.6912a1ab-2df0-486d-bc16-b9c9da1f786b.describe.json",
+                                              "sha256":  "021e380995c55d18fb5617a9c510257f9ca6de465123f4d5c993c998816745aa"
+                                          }
+                 },
+                 {
+                     "key":  "cloud-sql-proxy",
+                     "id":  "5b398729-30f2-4409-9688-b1f4b23634c7",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  true,
+                     "retiredDistinctCustody":  false,
+                     "selectedNativeStatus":  "SUCCESS",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\cloud-sql-proxy.5b398729-30f2-4409-9688-b1f4b23634c7.describe.json",
+                                              "sha256":  "1af90269dbeb068809b575790f97fc3ed8a2e2d0f9f498a8e9d61e2f05d4d3cf"
+                                          }
+                 },
+                 {
+                     "key":  "coturn",
+                     "id":  "11b27711-dde3-4127-a0b5-d8c63c7767b4",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  true,
+                     "retiredDistinctCustody":  false,
+                     "selectedNativeStatus":  "SUCCESS",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\coturn.11b27711-dde3-4127-a0b5-d8c63c7767b4.describe.json",
+                                              "sha256":  "1c676356c1c3648c1ff68d099befd2bd90695a817f6744b906351743a4f7c596"
+                                          }
+                 },
+                 {
+                     "key":  "haproxy",
+                     "id":  "1e7bc088-a85e-40ea-9272-da9638676162",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  true,
+                     "retiredDistinctCustody":  false,
+                     "selectedNativeStatus":  "SUCCESS",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\haproxy.1e7bc088-a85e-40ea-9272-da9638676162.describe.json",
+                                              "sha256":  "0a05c5e577ae466f86dd96756297626d59084b1e52bcc98a346f45364cd48c2f"
+                                          }
+                 },
+                 {
+                     "key":  "keycloak",
+                     "id":  "e2a98979-76bc-4083-8f72-0a664f408824",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  false,
+                     "retiredDistinctCustody":  true,
+                     "selectedNativeStatus":  "FAILURE",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\keycloak.e2a98979-76bc-4083-8f72-0a664f408824.describe.json",
+                                              "sha256":  "64faa3e17fd561ba97d4365b5c797e8ae24bbb1b05f5939f118884788a917e1b"
+                                          }
+                 },
+                 {
+                     "key":  "kubectl",
+                     "id":  "20f97ac9-99ae-440e-9c0c-c6ef47b61c19",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  true,
+                     "retiredDistinctCustody":  false,
+                     "selectedNativeStatus":  "EXPIRED",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\kubectl.20f97ac9-99ae-440e-9c0c-c6ef47b61c19.describe.json",
+                                              "sha256":  "88a4d8999ff86cd13e74244504c7dcf0070680424251ef3e5c241437d3eb4689"
+                                          }
+                 },
+                 {
+                     "key":  "legal-service",
+                     "id":  "8d0a0b01-4173-4552-9e23-9afe28bd0675",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  false,
+                     "retiredDistinctCustody":  true,
+                     "selectedNativeStatus":  "EXPIRED",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\legal-service.8d0a0b01-4173-4552-9e23-9afe28bd0675.describe.json",
+                                              "sha256":  "481e07a4b9f0d568cffa8e81fcbc2e58c91cd3fba76334d019e43cad4dd62d62"
+                                          }
+                 },
+                 {
+                     "key":  "lpr-service",
+                     "id":  "14d9b1fa-948a-41b2-a11e-0b0b58b15053",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  false,
+                     "retiredDistinctCustody":  true,
+                     "selectedNativeStatus":  "FAILURE",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\lpr-service.14d9b1fa-948a-41b2-a11e-0b0b58b15053.describe.json",
+                                              "sha256":  "9ee2cfbbfe5d396d227bca1c2bcf361cc804c58bb0229f27c154296c7d40d78d"
+                                          }
+                 },
+                 {
+                     "key":  "mediamtx",
+                     "id":  "94a67b80-af4b-4996-94e0-21e444292cc7",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  true,
+                     "retiredDistinctCustody":  false,
+                     "selectedNativeStatus":  "SUCCESS",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\mediamtx.94a67b80-af4b-4996-94e0-21e444292cc7.describe.json",
+                                              "sha256":  "6161e16ef90bbc3ce6bd7d39e6c469fbc3e60b7a9786a79692971382ab28694c"
+                                          }
+                 },
+                 {
+                     "key":  "mobile-experience-service",
+                     "id":  "3bce5a00-6b38-40a9-bd8b-ed87605ca1e4",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  false,
+                     "retiredDistinctCustody":  true,
+                     "selectedNativeStatus":  "FAILURE",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\mobile-experience-service.3bce5a00-6b38-40a9-bd8b-ed87605ca1e4.describe.json",
+                                              "sha256":  "baef16cb1661a9b88cc3138bb2b056e03a0ad5b8539d988d646b3f33fb21c1b9"
+                                          }
+                 },
+                 {
+                     "key":  "mongodb",
+                     "id":  "6da0401f-1ac6-4008-970e-de014b00b358",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  true,
+                     "retiredDistinctCustody":  false,
+                     "selectedNativeStatus":  "SUCCESS",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\mongodb.6da0401f-1ac6-4008-970e-de014b00b358.describe.json",
+                                              "sha256":  "a72a39e04229878c8b9f21731cbe57933747326fb8913e8c7598064f5cea5346"
+                                          }
+                 },
+                 {
+                     "key":  "operations-ledger-service",
+                     "id":  "bcc47381-8e74-4cba-9d1f-94ce135dde0d",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  false,
+                     "retiredDistinctCustody":  true,
+                     "selectedNativeStatus":  "FAILURE",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\operations-ledger-service.bcc47381-8e74-4cba-9d1f-94ce135dde0d.describe.json",
+                                              "sha256":  "794d7f6bc80f1c09536a80d90f4f24d98f4b50aa1d35d4927e2b7d3507c8a992"
+                                          }
+                 },
+                 {
+                     "key":  "policy-audit-service",
+                     "id":  "3e2be2ad-8a18-4688-8a26-939564c7f971",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  false,
+                     "retiredDistinctCustody":  true,
+                     "selectedNativeStatus":  "FAILURE",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\policy-audit-service.3e2be2ad-8a18-4688-8a26-939564c7f971.describe.json",
+                                              "sha256":  "a8753602fda3202fce48a9e856493daa031e03aeae6f68657d54d029fa7abcdb"
+                                          }
+                 },
+                 {
+                     "key":  "recordings-service",
+                     "id":  "99393a9f-5b14-484a-bfe0-80025c8b3ae0",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  false,
+                     "retiredDistinctCustody":  true,
+                     "selectedNativeStatus":  "EXPIRED",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\recordings-service.99393a9f-5b14-484a-bfe0-80025c8b3ae0.describe.json",
+                                              "sha256":  "d69b3b341cc307333c619f4938e809898caaed8cc8cfe33acdd08115c18feb51"
+                                          }
+                 },
+                 {
+                     "key":  "redis-publisher-bridge",
+                     "id":  "73ccb490-bffd-44c5-b4d7-fef42c953aa1",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  false,
+                     "retiredDistinctCustody":  true,
+                     "selectedNativeStatus":  "FAILURE",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\redis-publisher-bridge.73ccb490-bffd-44c5-b4d7-fef42c953aa1.describe.json",
+                                              "sha256":  "da640a2dd25900f032e04d4e9b15881b84ca55fa2e21396f9abf2c0a66f10554"
+                                          }
+                 },
+                 {
+                     "key":  "redis-publisher-gateway",
+                     "id":  "6963ac46-7e5d-4fe5-9a9b-b09a3dd0eb73",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  true,
+                     "retiredDistinctCustody":  false,
+                     "selectedNativeStatus":  "SUCCESS",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\redis-publisher-gateway.6963ac46-7e5d-4fe5-9a9b-b09a3dd0eb73.describe.json",
+                                              "sha256":  "49a135bdc1d574c055d7f1fa7bfae1ff98c40a89503f25e1d8837c088fb1333e"
+                                          }
+                 },
+                 {
+                     "key":  "redis-publisher-lifecycle-service",
+                     "id":  "907a770e-7ce4-4b5b-a767-bdfd42a1512d",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  false,
+                     "retiredDistinctCustody":  true,
+                     "selectedNativeStatus":  "EXPIRED",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\redis-publisher-lifecycle-service.907a770e-7ce4-4b5b-a767-bdfd42a1512d.describe.json",
+                                              "sha256":  "6cea3681c9011d3838fd10875cae4083349e03c239901cf837b79b3e66824ad9"
+                                          }
+                 },
+                 {
+                     "key":  "reports-service",
+                     "id":  "aa1b69e7-5b3a-4260-86dd-8c97488624f5",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  false,
+                     "retiredDistinctCustody":  true,
+                     "selectedNativeStatus":  "FAILURE",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\reports-service.aa1b69e7-5b3a-4260-86dd-8c97488624f5.describe.json",
+                                              "sha256":  "62be42623d23c66f7ae4403d0f68559981de15ad5099de90f9ae03639aeb341d"
+                                          }
+                 },
+                 {
+                     "key":  "signaling",
+                     "id":  "dc433d9e-f859-4aa3-95b0-8ba6cace82ab",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  false,
+                     "retiredDistinctCustody":  true,
+                     "selectedNativeStatus":  "FAILURE",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\signaling.dc433d9e-f859-4aa3-95b0-8ba6cace82ab.describe.json",
+                                              "sha256":  "b5160ffcbcf70ec897f7661c9e726ea2c04cb5077c4b4a5d6c263d6397ca13c6"
+                                          }
+                 },
+                 {
+                     "key":  "tailscale-operator",
+                     "id":  "edf099a7-5995-44b6-a0c1-aede330d5621",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  false,
+                     "retiredDistinctCustody":  true,
+                     "selectedNativeStatus":  "EXPIRED",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\tailscale-operator.edf099a7-5995-44b6-a0c1-aede330d5621.describe.json",
+                                              "sha256":  "6348b23e9a70260c6b4d6f66ccd848d5a536bf3e5df7e23d0e69bc3d3e7afa76"
+                                          }
+                 },
+                 {
+                     "key":  "tailscale-proxy",
+                     "id":  "477efedc-808e-4cca-a0e6-66eea353cd89",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  false,
+                     "retiredDistinctCustody":  true,
+                     "selectedNativeStatus":  "FAILURE",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\tailscale-proxy.477efedc-808e-4cca-a0e6-66eea353cd89.describe.json",
+                                              "sha256":  "0449eda2c50a46c55349918a29c1114ad3df408577c852f5bef139b367fd6aea"
+                                          }
+                 },
+                 {
+                     "key":  "topology-service",
+                     "id":  "dc0f018f-c148-43b1-904f-0a686169a8e9",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  false,
+                     "retiredDistinctCustody":  true,
+                     "selectedNativeStatus":  "EXPIRED",
+                     "selectedTerminal":  {
+                                              "path":  "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\image-signing-builds\\continuations\\effective-retained35-20261007-retry-kubectl-legal05\\topology-service.dc0f018f-c148-43b1-904f-0a686169a8e9.describe.json",
+                                              "sha256":  "4eff8f203798c9bc1fa2e8735b19d8a6bf592bcbb01f50fbfae8bb17b13b06cb"
+                                          }
+                 },
+                 {
+                     "key":  "kubectl",
+                     "id":  "751419d4-783c-414a-ae6b-89a8d8865d26",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  true,
+                     "retiredDistinctCustody":  false,
+                     "selectedNativeStatus":  "SUCCESS",
+                     "selectedTerminal":  {
+                                              "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-live38-readback-20261007-20261007T025756761Z-e5a30e7b558b49adbde5edf74234e2d2\\kubectl\\authenticated-signing-build.json",
+                                              "sha256":  "872320addcb87999712138187eb04efb2c1c40555dd34be2f75ad249190256dd"
+                                          }
+                 },
+                 {
+                     "key":  "legal-service",
+                     "id":  "e30cb3b1-f402-4795-a23c-17db0a868b0a",
+                     "passed":  true,
+                     "blocker":  null,
+                     "ordinaryExactRecord":  false,
+                     "retiredDistinctCustody":  true,
+                     "selectedNativeStatus":  "FAILURE",
+                     "selectedTerminal":  {
+                                              "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\legal-e30cb3b1-retained-job-readonly-terminal-20261007.json",
+                                              "sha256":  "10ff0c0c9f8c73390e11957083c2376edc059faffd13e12b4a453a3a5d97677b"
+                                          }
+                 }
+             ],
+    "rootReviewed":  false,
+    "submissionReady":  false,
+    "submissionBudget":  0,
+    "authenticatedAdmissionRun":  false,
+    "remoteCalls":  0,
+    "cloudSubmissions":  0,
+    "proofsAwarded":  0
+}

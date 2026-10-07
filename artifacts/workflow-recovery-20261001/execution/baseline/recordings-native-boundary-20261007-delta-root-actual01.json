@@ -1,0 +1,60 @@
+{
+  "kind": "root-pure-exact-recordings-authority-and-unused-spec-delta",
+  "rootReviewed": true,
+  "completed": true,
+  "input": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/recordings-native-boundary-20261007-delta-review-input01.json",
+    "sha256": "9abbc3f5bfe9f2d0f8db872e4fb6e18be59a005a20504ecc4ba61c30468b7b25"
+  },
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:f14136dee0f57763153148cf1e63f9335a638d4a99a17151ce9b5aba61e4b952",
+  "expectedNativeJsDelta": [
+    {
+      "path": "data-authority/database-authority.js",
+      "kind": "changed",
+      "beforeSHA256": "08aa792e408e686abc504e7edf07eaa80dc0a94d09c20aef2e7232c2d389d441",
+      "imageSHA256": "6079f349bf2217e4d1658896e290f768eed57307a5315056d925adfc59333603"
+    },
+    {
+      "path": "shared/config/secret-env.spec.js",
+      "kind": "removed",
+      "beforeSHA256": "99fdbb591b60aed89bfcabdb580e6f7009fa0c271b030367848b56738627e986",
+      "imageSHA256": null
+    }
+  ],
+  "changedOtherServiceMetadata": [
+    "alerts",
+    "analytics",
+    "topology",
+    "forensics"
+  ],
+  "recordingsOwnJs": 30,
+  "recordingsMetadataTextSHA256": "823304c18580bb623d761be825b598a378a3fd1b762fa4f24ac7d33eab45b57c",
+  "exportedFunctionBlockSHA256": "f048aca2729b9058aa290a161fd8f19bf6359888617432f8609250e193b8098c",
+  "nativeCandidateJs": 115,
+  "omittedSpecNoCandidateReferences": true,
+  "actualClosureNotYetExecuted": true,
+  "functionPins": [
+    {
+      "name": "getServiceDatabaseAuthority",
+      "sourceSHA256": "0b9ead068c3b996c6f3882f7222f1499970178f6387b1352630fe667b9a46001"
+    },
+    {
+      "name": "requireServiceDatabaseAuthority",
+      "sourceSHA256": "9149448cbc7ca54f32c18667968c87d9576279198a64cd427fbc861983eb5372"
+    },
+    {
+      "name": "isProductionDatabaseIsolationMode",
+      "sourceSHA256": "38650fa162d926d893865018e1be67b46f37b2d00544f0b93752ddd564aa742f"
+    }
+  ],
+  "rootPureAuthorityAssertionExecuted": true,
+  "RecordingsOwnMetadataEqual": true,
+  "allExportedFunctionsEqual": true,
+  "admittedForFocusedRecordingsComponentOnly": true,
+  "actualExecutedHashes": [],
+  "DBConnections": 0,
+  "networkCalls": 0,
+  "testsRun": 0,
+  "wholeImageEquivalence": false,
+  "stagingRuntime": false
+}

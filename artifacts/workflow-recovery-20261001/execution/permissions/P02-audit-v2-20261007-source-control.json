@@ -1,0 +1,45 @@
+{
+  "kind": "P02-Audit-v2-actual-source-module-admission-control",
+  "completed": true,
+  "sourceOnly": true,
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-audit-v2-20261007-freeze.json",
+    "sha256": "adf831f266b26ad2f8a3468764d2a61ec2f8708b2d5d0ca3b27f848d10d21933"
+  },
+  "pinsExact": 397,
+  "historicalPinsPreserved": 381,
+  "missingCandidatePinRefused": true,
+  "changedCandidateAliasRefused": true,
+  "missingAndChangedNativeBytesRefused": true,
+  "threeWrongDatabaseScopesRefused": true,
+  "missingV2DeclarationRefused": true,
+  "bothEntryMainPreloadArgvAndRestOfParentExact": true,
+  "preloadImportsNoOwners": true,
+  "actualNativeModuleAndControllerConstructorIdentity": {
+    "nativeRuntimeSHA256": "9ccf8f7940b3fa3546349a20844eba4ff74361c6a97a89e56804c2a59f3ad476",
+    "nativeIntegritySHA256": "ced11fae1f65c13731480a742dc061bda9bae0c131cdbff058140e6393532266",
+    "constructorAndBothCacheIdentitiesExact": true,
+    "nativeBytesTransformed": false
+  },
+  "qualifiedNativeMethodHashesExact": true,
+  "pureV2OrderStableAndV1Distinct": true,
+  "wrongOwnerConstructorRefused": true,
+  "nativePowerShellParserErrors": 0,
+  "monitorSourceControls": 4,
+  "absentRootAdmissionRefusedBeforeEffects": true,
+  "prefixUnused": true,
+  "databaseExistenceChecked": false,
+  "nativePGQualificationReused": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-v2-candidate-20261007-real-pg-qualified02.json",
+    "sha256": "a61cee284eed5ec45e2c07cc5e87df69fafd2fce678ba8880ea737f4271daf23"
+  },
+  "actualNativeOwnerInit": 0,
+  "PGConnections": 0,
+  "requests": 0,
+  "authFlows": 0,
+  "grants": 0,
+  "dataWrites": 0,
+  "dockerActions": 0,
+  "runtimeLaunched": false,
+  "familyAccepted": false
+}

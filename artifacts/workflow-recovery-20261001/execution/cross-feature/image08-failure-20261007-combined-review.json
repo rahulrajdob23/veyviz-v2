@@ -1,0 +1,44 @@
+{
+  "kind": "image08-all-known-faults-readonly-review",
+  "status": "review-only-no-successor-or-runtime-created",
+  "stateSHA256": "cdb736f1f1b917101262a82f9672067f94f14fae49423aae94c16e3e449db9cf",
+  "monitorSHA256": "cc573b1eeae8600847a07e49aa6e3628a3d1d0f5853bccc5fcd89a410fa787d6",
+  "diagnosis": {"path":"image08-failure-20261007-readonly-diagnosis.json","sha256":"911a6734a2aab82b2e2b622477d9461039bc2062daed0ff2e3702676e132f6a3"},
+  "firstObservedFailure": {
+    "caller":"C06-C07-C05-image04-http.cjs:23",
+    "assertion":"assert(!initialWarm.error,'image04 actual serving native warm failed')",
+    "interval":"Gateway ready persisted; nativeClosureWarm/image04ServingGateway absent",
+    "actualCalleeExceptionRetained":false,
+    "safeSHAIsUniqueAssertionFingerprint":false,
+    "exactCalleeAssertionProven":false,
+    "knownCalleeFault":{"path":"../applying-human/Applying-human-D21-warm.cjs:9","requiredDraftPolygons":2,"recordedNativeDraft":null,"recordedNativePublished":null},
+    "callerInputsChecked":["fixture tenant equals admitted selected tenant","admin subject equals sealed global binding principal","sealed role has topology.polygons.write and camera.streams.read","global binding has no constraints","registry/site/agent each has one matching native row","cameraId is local-camera and registryId is camera-neither","native runtime policy HTTP reader already bound on4012","native Topology IAM client is lazy and reads current IAM endpoint"],
+    "logLimits":"Two Gateway IAM RPC completion events prove successful string-array replies; untraced registry/live/calibration reads cannot be excluded. No grant-missing or precise first-callee-error claim.",
+    "minimumFix":"Use an explicitly selected fresh-empty-camera warm contract for initial C05 composition; preserve currentAccess/registry/live/taxonomy/readiness/polygon native reads and permission checks. Require draft === null and published === null, return empty geometry IDs. Keep historical Drawing warm contract separate for callers that actually created a draft. Persist only classified warm stage/error metadata before parent assertion; do not synthesize any owner response."
+  },
+  "typedCleanupFailure":{
+    "path":"C06-C07-C05-C08-image06-role.cjs:52",
+    "exactFailingKey":"permission",
+    "beforeCount":30,"currentCount":30,"added":0,"missing":0,"changed":7,
+    "onlyChangedPath":"updatedAt.$date.$numberLong",
+    "cause":"C06 redundant ensurePermissionCatalogEntries calls execute native updateOne(upsert,$setOnInsert) against existing permission records. Native permission schema timestamps:true advances updatedAt. Role upsert itself only reads and validates these existing catalogue definitions.",
+    "minimumFix":"Remove C06's redundant ensurePermissionCatalogEntries call after the existing all-seven-definitions guard; preserve native upsertRole/upsertBinding and exact typed catalogue equality guard. Do not restore old timestamps or weaken equality.",
+    "laterD21ScopeRemovals":"All current role/rolePermission/binding missing rows are the recorded successful later D21 inverses. No unexplained additions or missing rows.",
+    "currentOwnerDataClosureQualified":false
+  },
+  "latentAudit":{
+    "recommendation":"C05-audit-consumer-check-20261007-binding-recommendation.json",
+    "sha256":"5888dd5dd45edf779797c73c66cd21733eafdc34963658ca7f8145ea98943313",
+    "minimumFix":"Reuse existing image05 binder; bind already-qualified v2 integrity then v2 runtime at BOTH original physical module keys before native owner/controller imports. Preserve native IAM helper and candidate bytes; no rebuild or extraction.",
+    "initialWarmOrTypedCleanupCause":false
+  },
+  "rootQualifier":{
+    "path":"image08-failure-20261007-root-qualifier.cjs",
+    "sha256":"c9ed765d46820e104e4aec6bf8f4aa30f42e5301afabf4b9293001b9be6f9e73",
+    "sourceCheckPassed":true,"executedByThisWorker":false,
+    "historicalResourcesClosed":false,
+    "separateOutputs":["physicalResourcesClosedQualified","recordedFinalDataQualified","ownerDataClosureQualified=false"]
+  },
+  "nextAdmission":"One combined successor only after ROOT review and independent image08 resource/data qualification; preserve image08 artifacts and unchanged security/cold/oracle/resource/cleanup gates.",
+  "runtimeStarts":0,"databaseWrites":0,"plaintextFiles":0,"familyAccepted":false
+}

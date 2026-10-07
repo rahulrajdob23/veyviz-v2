@@ -1,0 +1,433 @@
+{
+  "kind": "actual-current-canonical-authenticated-admission-and-selected-proof38",
+  "executorCommit": "d0ac6a7a52dd9614f70769fe447c07bbd40f51a6",
+  "executorConfigDigest": "sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e",
+  "request": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-integrated-continuation-ROOT-READY.json",
+    "sha256": "cf7e84f0b74ff899736ed6dde2a0ccc7e835a2ca25fe49390056fae7e7aaf7d6"
+  },
+  "compatibility": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-integrated-compatibility-ROOT-READY.json",
+    "sha256": "2c3108f4d732bfdcc94832b640f01a913bcfce49ee1a4fe2317db67375768a6e"
+  },
+  "executorConfigSnapshot": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-integrated-executor-config-d0ac6a7a.json",
+    "sha256": "7da76113c88cfdd67a3d77167d19082a3696c16cb2deef812deb36323efb496a"
+  },
+  "sourcePins": {
+    "executor": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "d66c07e8647c464da8005f83d3f85d3f448f8b059ca9d2b868e5687d019c9358"
+    },
+    "wrapper": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+      "sha256": "f6a6485c3b47ad708d47bc4a0502a75fde8db35a3e6b05d7b53b3d15f35762e7"
+    },
+    "core": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.cjs",
+      "sha256": "88afeb63d245d0bef5ddf2ac930daf8421ba43342cef634473f95f5c080014d1"
+    }
+  },
+  "selectedPlan": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-integrated-selected38-plan.json",
+    "sha256": "c263927e29accfb2357dc6ee15844008603a43c181105edd17ec39b677d1c6aa"
+  },
+  "readOnly": true,
+  "submissionBudget": 0,
+  "newCloudJobs": 0,
+  "newScans": 0,
+  "retries": 0,
+  "remoteWrites": 0,
+  "startedUtc": "2026-10-07T05:41:19.4754945Z",
+  "admissionPassed": true,
+  "selectedProofsPassed": 38,
+  "selectedProofs": [
+    {
+      "key": "alerts-service",
+      "jobId": "d93f31d6-6fa3-46e3-a574-d5c7acb96147",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\alerts-service",
+      "report": {
+        "sha256": "a850a7cde8103f33396646c0adcd9a9261ba0857cbb36053fd3c721e6b26adf3",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\alerts-service\\report.json"
+      }
+    },
+    {
+      "key": "analytics-service",
+      "jobId": "4e5bdc3a-e96d-46a4-b509-3c3de0cb7671",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\analytics-service",
+      "report": {
+        "sha256": "0e278718f6de6299cdc77d199a690a68c16236ed8ff8cfb91ed33b1be3a8580f",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\analytics-service\\report.json"
+      }
+    },
+    {
+      "key": "api-gateway",
+      "jobId": "a630d0e2-939b-418f-a449-49142d9d6e67",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\api-gateway",
+      "report": {
+        "sha256": "996883cdb7d693d1f7365f16239863e67cbb7eae87201198bf9d1bab44cec4ec",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\api-gateway\\report.json"
+      }
+    },
+    {
+      "key": "clamav",
+      "jobId": "d770a0ef-7a65-4d39-8f50-37683716a78c",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\clamav",
+      "report": {
+        "sha256": "c0a8f6b88f5f805c53d3b15fb911ecafb7fce53ee72db544c0664e0955e32816",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\clamav\\report.json"
+      }
+    },
+    {
+      "key": "cloud-processor",
+      "jobId": "53e61d5c-6e5b-4bf1-bebe-2bc5eb2e4be0",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\cloud-processor",
+      "report": {
+        "sha256": "70d28699cbb3b68625adda59cd018383566c1467607a10441b4f5bf206110095",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\cloud-processor\\report.json"
+      }
+    },
+    {
+      "key": "cloud-sdk",
+      "jobId": "6912a1ab-2df0-486d-bc16-b9c9da1f786b",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\cloud-sdk",
+      "report": {
+        "sha256": "605e49806483ffaea133cbb038af990a8d6bf732a6ed18413629d71f6b47eb01",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\cloud-sdk\\report.json"
+      }
+    },
+    {
+      "key": "cloud-sql-proxy",
+      "jobId": "5b398729-30f2-4409-9688-b1f4b23634c7",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\cloud-sql-proxy",
+      "report": {
+        "sha256": "bcc45d17450e197701e91d0df8e3aaf16f4d8c9ab7ba2864634ffcdb23920e3e",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\cloud-sql-proxy\\report.json"
+      }
+    },
+    {
+      "key": "coturn",
+      "jobId": "11b27711-dde3-4127-a0b5-d8c63c7767b4",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\coturn",
+      "report": {
+        "sha256": "c171837631cc2cd0bd2006aefc157c2968bbcc1c46b78defe699feb5f85d7b4b",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\coturn\\report.json"
+      }
+    },
+    {
+      "key": "device-identity-service",
+      "jobId": "09823090-ec6d-4f80-a2d3-9ef47e160928",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\device-identity-service",
+      "report": {
+        "sha256": "3027175f9fea6583861cc2b010fab1c62a7b32767118544edeb198f86330891a",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\device-identity-service\\report.json"
+      }
+    },
+    {
+      "key": "forensics-service",
+      "jobId": "698740ea-e3f9-4b28-9d9e-a4978da5f142",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\forensics-service",
+      "report": {
+        "sha256": "2c85b4aa01e4632e515d02dfa6f1f74fb395f5a76f5a4f8972c3b43c0f89837c",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\forensics-service\\report.json"
+      }
+    },
+    {
+      "key": "haproxy",
+      "jobId": "1e7bc088-a85e-40ea-9272-da9638676162",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\haproxy",
+      "report": {
+        "sha256": "37df6cbb54db81078a84da928634ceb5f534fb6ded7e057d1b4a6217ec348ecf",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\haproxy\\report.json"
+      }
+    },
+    {
+      "key": "iam-service",
+      "jobId": "677f3843-67eb-4253-9108-8839903332a0",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\iam-service",
+      "report": {
+        "sha256": "27464921a2e48b2d092a1768db911f9504e995d6fb86e28f51582ef955b16e96",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\iam-service\\report.json"
+      }
+    },
+    {
+      "key": "integration-dispatcher",
+      "jobId": "8f356d45-0b3b-47cc-9459-344d7f2376ce",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\integration-dispatcher",
+      "report": {
+        "sha256": "98d231e144a662785ac98f0cc13326e00708f54fcff4a1350e5fbd68bc11899d",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\integration-dispatcher\\report.json"
+      }
+    },
+    {
+      "key": "keycloak",
+      "jobId": "0d9c924d-60aa-48fa-8618-91e8de4d1b87",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\keycloak",
+      "report": {
+        "sha256": "df2bb3684be5518e751c2ea39e10a15b0dec978d9acef396fdc5782826672f95",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\keycloak\\report.json"
+      }
+    },
+    {
+      "key": "kubectl",
+      "jobId": "751419d4-783c-414a-ae6b-89a8d8865d26",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\kubectl",
+      "report": {
+        "sha256": "65549a98c4d0b429790cf155bf8e16aecc4915152b34e6b3471e1a09e8cd3c2b",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\kubectl\\report.json"
+      }
+    },
+    {
+      "key": "legal-service",
+      "jobId": "e8bf10b5-0905-41a3-9865-09536e857693",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\legal-service",
+      "report": {
+        "sha256": "1ceed2893df51d77cf36807d11278e5d203753bc9f56e80cd8a25ae86b367335",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\legal-service\\report.json"
+      }
+    },
+    {
+      "key": "live-transcoder",
+      "jobId": "58c0823a-a039-4e34-b6e9-4915337ba360",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\live-transcoder",
+      "report": {
+        "sha256": "dcb48ea48b3739d7df9e7504f4fb610c7a37021a7a55de11c4ce5ebafea610e0",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\live-transcoder\\report.json"
+      }
+    },
+    {
+      "key": "lpr-service",
+      "jobId": "9d465822-2784-42f0-a2cb-a406c7de1ada",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\lpr-service",
+      "report": {
+        "sha256": "ec6d43b73ded7bdc132048f8da53231307de15f4f3474fc8a1a9c6642a7046f6",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\lpr-service\\report.json"
+      }
+    },
+    {
+      "key": "mediamtx",
+      "jobId": "94a67b80-af4b-4996-94e0-21e444292cc7",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\mediamtx",
+      "report": {
+        "sha256": "391f1569b730a9c2938c3d9473a6ad5de485bc1ce2d84890c20f2aeb14f61789",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\mediamtx\\report.json"
+      }
+    },
+    {
+      "key": "mobile-experience-service",
+      "jobId": "f7ae67d4-35d9-4a19-b11f-5d5a3dbcb679",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\mobile-experience-service",
+      "report": {
+        "sha256": "4df274fd3083ded3e0f35d2e487e74129c3f7dac0c5086ba3e910536dd8531fb",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\mobile-experience-service\\report.json"
+      }
+    },
+    {
+      "key": "mongodb",
+      "jobId": "6da0401f-1ac6-4008-970e-de014b00b358",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\mongodb",
+      "report": {
+        "sha256": "2aad83654c548e633d8f8124bb98472e77d9481795ed1acb54a041dbd91fb824",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\mongodb\\report.json"
+      }
+    },
+    {
+      "key": "mqtt-bridge",
+      "jobId": "c6545f7c-9895-4de3-88e6-7fbf330d3c5d",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\mqtt-bridge",
+      "report": {
+        "sha256": "d3c3faab5c2771830291a61aef6f681ae7b7ff10767dfe4b907425e2647ff7ed",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\mqtt-bridge\\report.json"
+      }
+    },
+    {
+      "key": "operations-ledger-service",
+      "jobId": "905ca48c-a9db-43b6-a3c3-ff46624cf0cf",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\operations-ledger-service",
+      "report": {
+        "sha256": "eaf55b60076959da7200df33a34e3661de6bafaf5e971990f7d881675c89883a",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\operations-ledger-service\\report.json"
+      }
+    },
+    {
+      "key": "policy-audit-service",
+      "jobId": "b9401b23-0aa1-44dd-8237-0f805af537bb",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\policy-audit-service",
+      "report": {
+        "sha256": "455b0fe9ab66346ad479ca452a69116cf9c6a268c2444e8ae453a74d947c047c",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\policy-audit-service\\report.json"
+      }
+    },
+    {
+      "key": "recordings-service",
+      "jobId": "0c66a3a5-dc1e-44a1-8313-4fe7ac8bf18b",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\recordings-service",
+      "report": {
+        "sha256": "a660c61db69e3042612ea7882dd41d51267dfa4cea5d4b4da09656f837bdfa1c",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\recordings-service\\report.json"
+      }
+    },
+    {
+      "key": "redis-publisher-bridge",
+      "jobId": "3173ee59-0df3-4e08-9ba7-d38c86af70f9",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\redis-publisher-bridge",
+      "report": {
+        "sha256": "3ec6b7438d0dca8f2f38b19d0d7d7c89890c615260413d0ba790a41ae57852a6",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\redis-publisher-bridge\\report.json"
+      }
+    },
+    {
+      "key": "redis-publisher-gateway",
+      "jobId": "6963ac46-7e5d-4fe5-9a9b-b09a3dd0eb73",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\redis-publisher-gateway",
+      "report": {
+        "sha256": "669448fda58371b5ae0926766450ece842b97c5fdf0cd5ad999fc1fda6354f5e",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\redis-publisher-gateway\\report.json"
+      }
+    },
+    {
+      "key": "redis-publisher-lifecycle-service",
+      "jobId": "7db7d19f-0d54-48ed-b14b-9376b8bb847b",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\redis-publisher-lifecycle-service",
+      "report": {
+        "sha256": "200724c4c03a4789879164a4c4a3295ed1d0e10c0ba10a48f745a7217a77ded6",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\redis-publisher-lifecycle-service\\report.json"
+      }
+    },
+    {
+      "key": "reports-service",
+      "jobId": "2552f0cf-653e-40ea-9512-7e2d1581cda9",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\reports-service",
+      "report": {
+        "sha256": "19796a01ff3ca62bd8f62e79e7c58fde08241656c396a461286349c2dcb19e7f",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\reports-service\\report.json"
+      }
+    },
+    {
+      "key": "runtime-config-controller",
+      "jobId": "9143d21b-e565-48e8-ab79-f558f9a6a1f4",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\runtime-config-controller",
+      "report": {
+        "sha256": "d17f5079480bc1c97cf82c48b7f0f9321b61c6f14626bf2720a17924d79cce19",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\runtime-config-controller\\report.json"
+      }
+    },
+    {
+      "key": "signaling",
+      "jobId": "bec089bb-b965-4e02-8290-ffaecda26a60",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\signaling",
+      "report": {
+        "sha256": "b46b632eb565b996302e7cbb57d022ea47c4feced09b9b14c9fa1017f4741ea4",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\signaling\\report.json"
+      }
+    },
+    {
+      "key": "tailscale-operator",
+      "jobId": "4711b134-4d5e-473f-afd8-7422e0d46203",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\tailscale-operator",
+      "report": {
+        "sha256": "21e89a9a4ccf7fc20fbd57ad457bbdfa74cb040725cd9ee8409f8298ab97e798",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\tailscale-operator\\report.json"
+      }
+    },
+    {
+      "key": "tailscale-proxy",
+      "jobId": "be6aa939-7ed9-4df4-adf7-0fa92be974a3",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\tailscale-proxy",
+      "report": {
+        "sha256": "9c63c0321df434ed288549f96982585f686a4d37c525eb3a9a006543e206144f",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\tailscale-proxy\\report.json"
+      }
+    },
+    {
+      "key": "tenancy-service",
+      "jobId": "189d0f66-bfa6-4dbc-930f-bfaf53bdcf2a",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\tenancy-service",
+      "report": {
+        "sha256": "a66b0df4b6ce0638663068f314193b991b1620412a6ebe5433ba6b4bad949886",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\tenancy-service\\report.json"
+      }
+    },
+    {
+      "key": "topology-service",
+      "jobId": "658a659d-a095-41aa-9412-6ad800162d70",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\topology-service",
+      "report": {
+        "sha256": "106a54d4ce80f7aeac7483a6d15a8c478ab3314f6fbf7a410ab7dcbb624e48b0",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\topology-service\\report.json"
+      }
+    },
+    {
+      "key": "vernemq",
+      "jobId": "161ca9d6-0149-4ba1-8158-e5ba248df211",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\vernemq",
+      "report": {
+        "sha256": "151f2b9b7623ca45dd4acddb9a0e698cd93a47075cc8e8add3d7c24da7952397",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\vernemq\\report.json"
+      }
+    },
+    {
+      "key": "watchlist-service",
+      "jobId": "67780c36-5233-46f3-a808-81093ac3fc5a",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\watchlist-service",
+      "report": {
+        "sha256": "3310ca0650daa798dfb7b9d93230fa6d96f5047857bdfd2321218a9c84a311d4",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\watchlist-service\\report.json"
+      }
+    },
+    {
+      "key": "web",
+      "jobId": "e0e73f9b-15c4-4a13-ba0d-8bf42cbbc7b0",
+      "passed": true,
+      "directory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\web",
+      "report": {
+        "sha256": "7b0ef907b36960da495350b06ddd7e594a8576fe902888a0b6f0f8ad94e85b8f",
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\\web\\report.json"
+      }
+    }
+  ],
+  "completed": true,
+  "failure": null,
+  "currentStage": "Complete",
+  "currentKey": null,
+  "credentialEnvironmentRestored": true,
+  "admissionDirectory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-authenticated-final-admission-d0ac6a7a",
+  "finishedUtc": "2026-10-07T06:07:45.6526099Z"
+}

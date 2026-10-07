@@ -1,0 +1,68 @@
+{
+  "preparedOnly": true,
+  "originalFailedGuardPreserved": {
+    "recipe": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-runtime-recipe01.json",
+      "sha256": "febc4e69e79b7fad8526fcd199e37e49813f01db460ba4f5198e16bfcfd6b65b"
+    },
+    "runner": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-runner01.cjs",
+      "sha256": "f524a761b279394b79af71dd9b3dc4ebf0e2b95a88f96ddda7535e1574d759e9"
+    }
+  },
+  "reviewInput": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-delta-review-input01.json",
+    "sha256": "9abbc3f5bfe9f2d0f8db872e4fb6e18be59a005a20504ecc4ba61c30468b7b25"
+  },
+  "checker": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-delta-check01.cjs",
+    "sha256": "1a6ddc7baa6c367c8181e44e2f3812db7342a11008e3880f8edbdba4f9345ac6"
+  },
+  "runner": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-runner02.cjs",
+    "sha256": "3d729c6531cc8e6710773297a5aa74359024796e4b2c4a3460ea69bbee19d227"
+  },
+  "recipe": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-runtime-recipe02.json",
+    "sha256": "2fa21e28f475039c59f2b396bebc2a71b792686f831648a9e6a0a53c95537625"
+  },
+  "metadataPatch": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-authority-other-service-delta01.patch",
+    "sha256": "08e6e7f7c89daf142c7ed9d7b19bd8bbe00a2ba2dbd025891ec4f2f425c6bd1a"
+  },
+  "sourceInspection": {
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:f14136dee0f57763153148cf1e63f9335a638d4a99a17151ce9b5aba61e4b952",
+    "expectedNativeJsDelta": [
+      {
+        "path": "data-authority/database-authority.js",
+        "kind": "changed",
+        "beforeSHA256": "08aa792e408e686abc504e7edf07eaa80dc0a94d09c20aef2e7232c2d389d441",
+        "imageSHA256": "6079f349bf2217e4d1658896e290f768eed57307a5315056d925adfc59333603"
+      },
+      {
+        "path": "shared/config/secret-env.spec.js",
+        "kind": "removed",
+        "beforeSHA256": "99fdbb591b60aed89bfcabdb580e6f7009fa0c271b030367848b56738627e986",
+        "imageSHA256": null
+      }
+    ],
+    "changedOtherServiceMetadata": [
+      "alerts",
+      "analytics",
+      "topology",
+      "forensics"
+    ],
+    "recordingsOwnJs": 30,
+    "recordingsMetadataTextSHA256": "823304c18580bb623d761be825b598a378a3fd1b762fa4f24ac7d33eab45b57c",
+    "exportedFunctionBlockSHA256": "f048aca2729b9058aa290a161fd8f19bf6359888617432f8609250e193b8098c",
+    "nativeCandidateJs": 115,
+    "omittedSpecNoCandidateReferences": true,
+    "actualClosureNotYetExecuted": true
+  },
+  "rootPureAuthorityAssertionExecuted": false,
+  "actualClosureNotYetExecuted": true,
+  "runtimeActions": 0,
+  "DBConnections": 0,
+  "networkCalls": 0,
+  "testsRun": 0
+}

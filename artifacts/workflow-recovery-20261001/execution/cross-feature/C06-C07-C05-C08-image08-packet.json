@@ -1,0 +1,58 @@
+{
+  "kind": "C06-C07-C05-C08-image08-native-human-tenant-composition",
+  "attempt": "08",
+  "runtimePrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image08-run01",
+  "originalImage07": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image07-packet.json",
+    "sha256": "d9e0f0f117eca6043f410b1cbeefe35d3df4ac1986806577cbbbffabdbbfe051"
+  },
+  "files": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image08-prepare.cjs",
+      "sha256": "c58f825c7ac3efced8e93149d55dee29297d4355a4e214a49d4c182f5538327a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image08-check.cjs",
+      "sha256": "cf5151e33df9fe4bc1f1c8ef96e779f81c6fcf11bc6c848d9c69b0cb2bffc0ee"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image08-graph.cjs",
+      "sha256": "8e9cea9bd74df01e18e2b74b265e3e1c2b4e3f24bc3eb47eda157e08334caa5d"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image08-bootstrap.cjs",
+      "sha256": "f3adaf6b2323242b95ee81468b6e5cbdce986217f6554afea7c7a196a4d9e273"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image08-main.cjs",
+      "sha256": "0614f87da653371eabe77b172f25205242b2a616b4295e1904412a5081e2f70c"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image08-cold.cjs",
+      "sha256": "bdf97469c6376d31a7c8d8e2dbece5a38c259b97cc33bd232856472b7ffde540"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image08-wrapper.cjs",
+      "sha256": "cef74bc16300faed6939195c8c42818abacb97fe02949a4097d5c3997e5ef790"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image08-monitor.ps1",
+      "sha256": "006897fe4fd399eba2f35a5ddf81b2c362b077248777613ac4a5d708bb7a55bd"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image08-launcher.ps1",
+      "sha256": "5c36dde8c4e6eadda2ed1d7f57dc473f0cfdcabafd09d0cae0b649dbc5f0f869"
+    }
+  ],
+  "dependencies": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image07-failure-20261007-tenant-check.cjs",
+      "sha256": "7c0e37c1c71d8327172baed33cfc317273836557634d08395f78cdd8097a618e"
+    }
+  ],
+  "rootReviewed": false,
+  "runtimeLaunchReady": false,
+  "runtimeExecuted": false,
+  "familyAccepted": false,
+  "optionalC08RequiresSeparateRootReviewedExactScopeDescriptor": true
+}

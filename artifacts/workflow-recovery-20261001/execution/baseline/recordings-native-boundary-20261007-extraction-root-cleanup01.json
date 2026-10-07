@@ -1,0 +1,13 @@
+{
+  "rootReviewed": true,
+  "qualified": true,
+  "extraction": {
+    "path": "C:/secure/acceptance-recordings-f141-compiled-20261007-extract01/extraction-receipt.json",
+    "sha256": "ede464ebbe3a47184751c493027e7c7eb37fda3f066edeaff3763a83166a72ba"
+  },
+  "ownedId": "e61851a0353019a62855ac864e6d6e3305da92d522075d2aff784c1cac2efc7a",
+  "allMatchingOwnedContainersAbsent": true,
+  "containerStarts": 0,
+  "runtimeExecuted": false,
+  "checkedUtc": "2026-10-07T04:30:35.8094043Z"
+}

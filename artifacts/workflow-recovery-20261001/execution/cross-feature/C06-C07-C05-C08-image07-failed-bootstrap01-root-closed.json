@@ -1,0 +1,37 @@
+{
+  "rootReviewed": true,
+  "astraApproved": true,
+  "oldMonitorPid": 21516,
+  "oldMonitorAbsent": true,
+  "oldMonitorClosed": true,
+  "failedBeforeBusinessACK": true,
+  "graphImportsBeforeACK": 0,
+  "oldRequestAckStateAndRunnerStreamsAbsent": true,
+  "businessEffects": 0,
+  "failedTerminalRequirement": "root actual PTY required",
+  "nativePTYProbe": {
+    "stdinTTY": true,
+    "stdoutTTY": true,
+    "stderrTTY": true
+  },
+  "archived": [
+    {
+      "sha256": "bfe1f66b3284c4f07b8d34ebfe2ed3503e114bc782986a58d6f1bb5cf7de243e",
+      "original": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image07-run01.monitor.json",
+      "archived": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image07-failed-bootstrap01\\C06-C07-C05-C08-image07-run01.monitor.json"
+    },
+    {
+      "sha256": "5c8e41bec4e6b863f66ab1090d249abe4aa09e52501c77dd34dc5b2101d607d7",
+      "original": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image07-run01.monitor.stdout.log",
+      "archived": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image07-failed-bootstrap01\\C06-C07-C05-C08-image07-run01.monitor.stdout.log"
+    },
+    {
+      "sha256": "b09594e43a2aef8cbf77d854797f837d8f3f3facbdac6c8a7db3f2242b51f937",
+      "original": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image07-run01.monitor.stderr.log",
+      "archived": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image07-failed-bootstrap01\\C06-C07-C05-C08-image07-run01.monitor.stderr.log"
+    }
+  ],
+  "sourceOrGateChanges": 0,
+  "businessRun01StillUnused": true,
+  "nextBootstrapUsesFreshNonce": true
+}

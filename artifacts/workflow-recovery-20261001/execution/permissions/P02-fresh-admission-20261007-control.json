@@ -1,0 +1,65 @@
+{
+  "kind": "P02-fresh-admission-filesystem-custody-check",
+  "timestamp": "2026-10-07T05:16:00.429Z",
+  "completed": true,
+  "sourcePrepared": true,
+  "rootRuntimeAdmissionGranted": false,
+  "base": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready19-20261007.json",
+    "sha256": "dbf81260ff0745705d2840aeae43a4ad674e1f0681ef7664d66ccc537fe52397"
+  },
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-fresh-admission-20261007-ready.json",
+    "sha256": "20eebb5db10fab469633072471e3df4d86420af8b81c8045700a3fc6f36169bb"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-fresh-admission-20261007-command.ps1",
+    "sha256": "9fe8cf22added789349f7688b2cd475560e7fdcf69530b03ea9545fd1ad07603"
+  },
+  "rootClosedActual19": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual19-before-effects-root-closed-20261007.json",
+    "sha256": "b0d5e5baa839339cab4f6d295cafe871948efc4ff28049edd4a17d42a088d367"
+  },
+  "originalPinsExact": 377,
+  "totalPinsExact": 381,
+  "allThreeSourceMapsEqual": true,
+  "restoringOnlyThreeCustodyPathsAndNewAdmissionMetadataAndPinsRecoversBaseByteStructure": true,
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "bytes": 25766,
+    "actualSHA256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "ciphertextOnly": true
+  },
+  "newPrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-20-main",
+  "newPrefixUnused": true,
+  "freshGraphAndSessionCipherPathsAbsent": true,
+  "oracle": {
+    "sourceSupported": true,
+    "actualMainColdPassed": false,
+    "publicPositiveWrites": 12,
+    "mainReads": 10,
+    "mainForbiddenWrites": 24,
+    "mainRepeatedDenialReads": 40,
+    "independentColdReads": 30,
+    "independentColdForbiddenWrites": 24,
+    "genuineNewCodeFlows": 3,
+    "coldNewCodeFlows": 0,
+    "originalWholeStoresAndRetainedSessionsRawExactRequired": true,
+    "cleanupBeforeExitAndIndependentRootPhysicalClosureRequired": true
+  },
+  "rootAdmissionRequired": [
+    "root independently closes current exclusive C05 lease",
+    "root confirms exact source and checkpoint custody",
+    "fresh root host2300MiB before entry; native host1800MiB; monitor host/VM1536MiB unchanged",
+    "actual PTY, finite monitor and exact process identity",
+    "run unchanged complete main plus independent cold; qualify all inverses and physical closure"
+  ],
+  "runtimeActions": 0,
+  "databaseActions": 0,
+  "authActions": 0,
+  "grants": 0,
+  "tokenReads": 0,
+  "dockerActions": 0,
+  "familyAccepted": false
+}

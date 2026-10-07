@@ -1,0 +1,65 @@
+{
+  "kind": "actual-immutable-legacy-three-current-selector-check",
+  "core": {
+    "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+    "sha256": "88afeb63d245d0bef5ddf2ac930daf8421ba43342cef634473f95f5c080014d1"
+  },
+  "compatibility": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-legacy3-compatibility-ROOT-REVIEWED02.json",
+    "sha256": "ab206d1b069db258398c35c83d1bdde9f4907915a8ae4dfc404641ac44519542"
+  },
+  "custody": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-legacy3-selector-custody-DRAFT.json",
+    "sha256": "a9a081b62e6a643251640edd89ad0cb4785dbb27205258d5d1a2df3b397ff7f3"
+  },
+  "checks": [
+    {
+      "key": "analytics-service",
+      "jobId": "4e5bdc3a-e96d-46a4-b509-3c3de0cb7671",
+      "passed": true,
+      "trueNativeRun": "customer-native-44d8dfb14df7-20261004-prep01",
+      "sourceDefault": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae",
+      "historicalSigningConfig": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-legacy3-historical-signing.yaml",
+        "sha256": "ed3ee9cbedb073ade92c4d0106976d4fd508d8fbd3a1f99060770663262c8cf4"
+      },
+      "allFiveComparisons": true
+    },
+    {
+      "key": "api-gateway",
+      "jobId": "a630d0e2-939b-418f-a449-49142d9d6e67",
+      "passed": true,
+      "trueNativeRun": "customer-native-44d8dfb14df7-20261004-prep01",
+      "sourceDefault": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae",
+      "historicalSigningConfig": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-legacy3-historical-signing.yaml",
+        "sha256": "ed3ee9cbedb073ade92c4d0106976d4fd508d8fbd3a1f99060770663262c8cf4"
+      },
+      "allFiveComparisons": true
+    },
+    {
+      "key": "device-identity-service",
+      "jobId": "09823090-ec6d-4f80-a2d3-9ef47e160928",
+      "passed": true,
+      "trueNativeRun": "customer-native-44d8dfb14df7-20261004-prep01",
+      "sourceDefault": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae",
+      "historicalSigningConfig": {
+        "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-legacy3-historical-signing.yaml",
+        "sha256": "ed3ee9cbedb073ade92c4d0106976d4fd508d8fbd3a1f99060770663262c8cf4"
+      },
+      "allFiveComparisons": true
+    }
+  ],
+  "actualCurrentNativeSecurity": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-legacy3-current-security-check02.json",
+    "sha256": "e6f62ab7cada51c60b8e5cab607ac3823fd61e1240745433c8c1345925b60382"
+  },
+  "original38Preserved": true,
+  "current38Preserved": true,
+  "recordsUnchanged": true,
+  "currentRootReviewPending": true,
+  "admittedReuse": false,
+  "newApiReads": 0,
+  "newCloudJobs": 0,
+  "newScans": 0
+}

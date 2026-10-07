@@ -1,0 +1,33 @@
+{
+  "kind": "authorized-exact-closed-window-chrome-background-cleanup",
+  "rootReviewed": true,
+  "standingHumanProcessCleanupAuthorization": true,
+  "priorNormalClose": {
+    "kind": "authorized-normal-launcher-window-close",
+    "pid": 18000,
+    "requested": true,
+    "forceKilled": false,
+    "beforeMiB": 2265.0,
+    "closedAtUtc": "2026-10-07T03:59:53.0157078Z"
+  },
+  "verifiedSameParentLifetime": true,
+  "visibleWindows": 0,
+  "ownedPids": [
+    18000,
+    18036,
+    18208,
+    18224,
+    18376,
+    16512,
+    25076,
+    21852,
+    24304,
+    8080
+  ],
+  "remainingOwnedPids": [],
+  "beforeAvailableMiB": 2035.0,
+  "afterAvailableMiB": 2399.0,
+  "CodexParent8868Preserved": true,
+  "DockerAndOriginalStoresPreserved": true,
+  "memoryGatesChanged": false
+}

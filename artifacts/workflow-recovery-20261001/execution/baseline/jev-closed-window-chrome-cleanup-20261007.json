@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"model\":\"typesafe/jev-1.13-20260917\",\"answers\":{\"background_cleanup\":{\"type\":\"choice\",\"choice\":\"close_verified_background_chrome\",\"probabilities\":{\"no_match\":0,\"require_more_evidence\":0.26,\"keep_and_wait\":0.06,\"close_verified_background_chrome\":0.68},\"confidence\":0.57}},\"usage\":{\"input_tokens\":734,\"output_tokens\":61,\"cost\":0.000030828},\"id\":\"gen-dec-1791348123-FK5uX7GpnkCi2Kadsg9c\",\"provider\":\"TypeSafe\"}"
+    }
+  ]
+}

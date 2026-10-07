@@ -1,0 +1,246 @@
+{
+  "kind": "C05-image09-root-independent-cleanup-qualification",
+  "at": "2026-10-07T06:07:10.081Z",
+  "authorizedBy": "root",
+  "rootReviewed": true,
+  "state": {
+    "path": "C06-C07-C05-C08-image09-run01.state.json",
+    "sha256": "a870433cb0e865672593b65f99fa2d20c330331611077ea5ca8c11400803c8b3"
+  },
+  "monitor": {
+    "path": "C06-C07-C05-C08-image09-run01.monitor.json",
+    "sha256": "57bd49997351e4a13b33360cfebcddd9a8e86f1f324e2ee5c9d1ab59fc600d41"
+  },
+  "originalExit": 1,
+  "completed": false,
+  "familyAccepted": false,
+  "runtimeReplay": false,
+  "runtimeMutations": 0,
+  "authFlows": 0,
+  "databaseWrites": 0,
+  "externalSends": 0,
+  "processes": {
+    "checkedIdentities": 33,
+    "checkedPids": 32,
+    "remainingOwnedPids": [],
+    "reusedPids": [],
+    "pidAndCreationTimeQualified": true
+  },
+  "keycloak": {
+    "id": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+    "name": "/workflow-w06-keycloak-26ad8a14",
+    "running": false
+  },
+  "redis": {
+    "id": "05706ff3ad324d498601d0c70199305f4cc6689dba7c29d375090620272f5106",
+    "name": "/workflow-d21-768351d0c6d542c6981cf381088868c7",
+    "running": false,
+    "historicalIdRecorded": false
+  },
+  "mqtt": {
+    "id": "4816dab6132c1ef8a50e17236b553b5b8bc3c483fe5d59ac386320cff21e415c",
+    "name": "veyviz-c01-56b08b98",
+    "absentByExactIdAndName": true
+  },
+  "listeners": [
+    {
+      "port": 3001,
+      "refused": true
+    },
+    {
+      "port": 55415,
+      "refused": true
+    },
+    {
+      "port": 54813,
+      "refused": true
+    },
+    {
+      "port": 54823,
+      "refused": true
+    },
+    {
+      "port": 54824,
+      "refused": true
+    },
+    {
+      "port": 54827,
+      "refused": true
+    },
+    {
+      "port": 54834,
+      "refused": true
+    },
+    {
+      "port": 54913,
+      "refused": true
+    },
+    {
+      "port": 54920,
+      "refused": true
+    },
+    {
+      "port": 54921,
+      "refused": true
+    },
+    {
+      "port": 54922,
+      "refused": true
+    },
+    {
+      "port": 54932,
+      "refused": true
+    },
+    {
+      "port": 54937,
+      "refused": true
+    },
+    {
+      "port": 54939,
+      "refused": true
+    }
+  ],
+  "originals": [
+    {
+      "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+      "sha256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd",
+      "currentSHA256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+      "sha256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+      "currentSHA256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+      "sha256": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182",
+      "currentSHA256": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182",
+      "unchanged": true
+    }
+  ],
+  "ownedMongo": [
+    {
+      "database": "workflow_d21_fb8a95ec648f4c3b83eda868a93b878e",
+      "sha256": "f4b55cb7f619a05f3a4bac9a3d19173df7a63f51f81502a4f661757fee5fb23a",
+      "recordedFinalCleanupExact": true
+    },
+    {
+      "database": "workflow_d21_fb8a95ec648f4c3b83eda868a93b878e_telemetry",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "recordedFinalCleanupExact": true
+    }
+  ],
+  "originalIdentity": {
+    "database": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+    "sha256": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+    "unchanged": true
+  },
+  "identityCloneAbsent": true,
+  "nativeCustody": {
+    "all30SealedTypedExact": true,
+    "ownedRoleAndBindingRowsAbsent": true,
+    "sealedAuditRowsExact": 6,
+    "C06NativeAuditRows": [
+      {
+        "id": "7",
+        "action": "iam.role.upsert",
+        "sha256": "13aea69421a45e8c0e24d36e6c952b463a866de0d1f654cacb4f8952b0b4efe1"
+      },
+      {
+        "id": "8",
+        "action": "iam.binding.upsert",
+        "sha256": "ccd73375bf02bc05288fb4750a133e93119245f51cbcf37765b7677134b5b70f"
+      },
+      {
+        "id": "13",
+        "action": "iam.binding.delete",
+        "sha256": "a5642623f025163d3ba24ffbff004da4527d0dcaf362ce12873ec3e0abc446f6"
+      },
+      {
+        "id": "14",
+        "action": "iam.role.delete",
+        "sha256": "c9f4a28461c8572726c9f65fc4b48bc657821223e80341ac6a678040f1cda566"
+      },
+      {
+        "id": "9",
+        "action": "iam.role.upsert",
+        "sha256": "36c448b2d25a50a3db780a8c034c5f7bfc83344c8874e46185218e075fab0e42"
+      },
+      {
+        "id": "10",
+        "action": "iam.binding.upsert",
+        "sha256": "3d97cb0ba83a3718b03e2a7c0b0deb8ac8d654050c8ae65d1a451f1269eaf98e"
+      },
+      {
+        "id": "11",
+        "action": "iam.binding.delete",
+        "sha256": "c4384af4f1ca327f3051d26af4e99ae1e99323ef03e841abd1cbc86d8e5f7b94"
+      },
+      {
+        "id": "12",
+        "action": "iam.role.delete",
+        "sha256": "d2bd945c77ef87c4c22f85a29e6ebedc7f6684c5e60bc82e7116ba6bed156082"
+      }
+    ],
+    "C06NativeInvalidations": [
+      {
+        "eventId": "491a4f27-9d24-4c82-bede-6d02cacf41a8",
+        "reason": "binding_created",
+        "sha256": "11f4108fb946387d212e2c46bafe4c2eb2487a53b75b3e5832a997bc26f5f888"
+      },
+      {
+        "eventId": "d05999d6-1319-4ec1-a3b6-819df6a21ab7",
+        "reason": "binding_deleted",
+        "sha256": "50c98f02baab4a8b82b9b8ffcd009403352d6bfdc3b56b91f50729223fdbfc63"
+      },
+      {
+        "eventId": "115a1b4a-781f-42a8-9ba4-89ccd7b6c215",
+        "reason": "binding_created",
+        "sha256": "b87c4cb2fbcb9c935631c9bc8737ebf99edcec548c024ab6fb249908e916d33e"
+      },
+      {
+        "eventId": "04c4201d-95f2-4168-b800-a78314647d03",
+        "reason": "binding_deleted",
+        "sha256": "e3a5cfb6ee86af3494701842ecac99c579216c01a1595c33de08a396c316df30"
+      }
+    ],
+    "laterD21NativeInverseAuditRows": 4,
+    "laterD21NativeInvalidations": 2,
+    "nativeV2Chains": [
+      {
+        "tenantId": "applying-01e1801c",
+        "status": "valid",
+        "entriesChecked": 14,
+        "invalidEntries": 0
+      },
+      {
+        "tenantId": "applying-01e1801c-c06-foreign",
+        "status": "valid",
+        "entriesChecked": 4,
+        "invalidEntries": 0
+      }
+    ],
+    "auditChainIntegrityQualified": true,
+    "featureAccepted": false,
+    "historyPreserved": true,
+    "backfill": 0,
+    "erasure": 0,
+    "helperSHA256": "8318804ff4e65de1c732855cef8d6fed7ae62af7ff8098c631d07b01098dc6f7"
+  },
+  "gaps": [
+    "Private ephemeral audit/legal/HTTPS/dependency ports were not recorded; their exact owner-process identities are independently gone.",
+    "Redis historical container ID was not recorded; exact immutable nonce name is stopped.",
+    "Owned audit/Forensics PG databases have no recorded final whole-data seals; no new PG-data equality claim."
+  ],
+  "recordedResourcesClosed": true,
+  "physicalResourcesClosedQualified": true,
+  "recordedFinalDataQualified": true,
+  "ownerDataClosureQualified": true,
+  "dataClosureScope": "actual native catalogue/grant inverses and v2 audit/invalidation history independently read back; main/cold failed before authentication and remain unaccepted",
+  "actualFailurePreserved": true,
+  "mainAndColdPassed": false,
+  "helperSHA256": "959164715d0848499009a4dc04e5a6ca47d67614f0650f2f58c36dc83a9df5fb",
+  "readbackCompleted": true
+}

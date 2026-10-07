@@ -1,0 +1,17 @@
+{
+  "mode": "business",
+  "pid": 29424,
+  "parentPid": 3428,
+  "nonce": "37387115-90af-4f46-b6fb-0ccdee7292b4",
+  "freezePath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-audit-v2-20261007-freeze.json",
+  "freezeSHA": "4ebddc7f2071fdbaf4101713779b13883df15c05511b78fe2a9d79b6bfaa8d5c",
+  "wrapperSHA": "8a9ec23e84f6111f2ce939f3a86c2aec6623d368bb024637f3e2acf1881df971",
+  "stdinTTY": true,
+  "stdoutTTY": true,
+  "stderrTTY": true,
+  "startedAt": "2026-10-07T05:53:48.496Z",
+  "streams": {
+    "runnerStdout": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-audit-v2-20261007-run01-main.runner.stdout.log",
+    "runnerStderr": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-audit-v2-20261007-run01-main.runner.stderr.log"
+  }
+}

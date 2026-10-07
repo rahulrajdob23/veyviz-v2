@@ -1,0 +1,41 @@
+{
+  "kind": "C05-image08-minimal-successor-source-review",
+  "date": "2026-10-07",
+  "authorization": "Root approved successor after image07 tenant guard reproduction and minimal patch review",
+  "sourceReadyForRootReview": true,
+  "runtimeLaunchReady": false,
+  "runtimeExecuted": false,
+  "familyAccepted": false,
+  "packetSHA256": "6b4fcc09146b0f334ac83c72d2680e2e1e58bf9b5083d426965049dca7cf6f7c",
+  "descriptorSHA256": "9bc7d213d7af047de23d049866603de944aa1fe0f973da51d111abbf93285784",
+  "runtimePrefix": "C06-C07-C05-C08-image08-run01",
+  "prefixUnused": true,
+  "graphChanges": [
+    "After fixture/native-entry admission and before native owner effects: receipt.tenantId = fixture.scope.tenantId; assert.equal(receipt.tenantId,c.selected.tenantId,'selected native human identity tenant before owner effects'); save();",
+    "Before native Keycloak start/identity provision: fresh-C35-native-Keycloak-human-identity stage and Keycloak-start-and-native-identity-provision-before composition marker"
+  ],
+  "unchanged": [
+    "Original image07 runtime/freeze artifacts verified against saved exact hashes",
+    "Native compiled product bytes and image07 machine/topology modules",
+    "Original source freeze, oracle, optional C08 descriptor, auth/cold/cleanup paths",
+    "Actual PTY requirement, startup 2248MiB, host 1800MiB, VM 1536MiB, 448MiB reservation, all resource/security bounds"
+  ],
+  "verification": {
+    "command": "rtk proxy node artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image08-check.cjs",
+    "exit": 0,
+    "effectiveFreezePins": 1518,
+    "syntaxFiles": 7,
+    "wrapperPureValidation": true,
+    "exactGraphDeltaVerified": true,
+    "tenantInputBeforeOwnerEffects": true,
+    "correctTenantPassed": true,
+    "missingTenantRefused": true,
+    "wrongTenantRefused": true,
+    "selectedNativeIdentityGuardReused": true,
+    "graphImports": 0,
+    "nativeOwnerLoads": 0,
+    "connections": 0,
+    "fixtureWrites": 0
+  },
+  "acceptanceLimit": "Preparation/source checks only; full C05 main and independent cold remain unexecuted. Root owns independent image07 cleanup qualification and later runtime admission."
+}

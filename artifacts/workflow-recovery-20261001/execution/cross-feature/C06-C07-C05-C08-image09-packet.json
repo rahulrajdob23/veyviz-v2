@@ -1,0 +1,85 @@
+{
+  "kind": "C06-C07-C05-C08-image09-combined-native-contract-catalog-inverse-Audit-v2",
+  "attempt": "09",
+  "runtimePrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image09-run01",
+  "originalImage08": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image08-packet.json",
+    "sha256": "6b4fcc09146b0f334ac83c72d2680e2e1e58bf9b5083d426965049dca7cf6f7c"
+  },
+  "files": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-prepare.cjs",
+      "sha256": "1f162d6e3b98ba26516180015671b3905ec610934b1046947ef2b64176bcfe58"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-check.cjs",
+      "sha256": "d288e550e14f8eaa5b2026cc0b15491e69550932fbef09c7506eb4401baf8193"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-policy-audit.cjs",
+      "sha256": "07e9ec3a9dad659c3831e06a2e672f38bf07d28bb4494d6f8c69ea6b3c5457b3"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-role.cjs",
+      "sha256": "491782f7c9c919124d3b6d17ac9c89b5fd64c9cf474de62f8fb40041e28a1d6b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-warm.cjs",
+      "sha256": "89bfbeb746e4a204f346e73e30564d1feb8694d14f78364c94d3774afd983920"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-gateway.cjs",
+      "sha256": "8fed3ef756e6b2481a077b833e8960794cf4e7e71a6cf2b7717248122500398e"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-http.cjs",
+      "sha256": "db92bdae6c3ee0d62fda2823747ed0d852ecedcd92c440bc6d485624fda4bc9a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-graph.cjs",
+      "sha256": "c559755417f874bb51978ec32683a8abfba2be2e65a82dfc1a0a5217a9aea6fb"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-bootstrap.cjs",
+      "sha256": "e2f8c9f1a3aaee1e37d0a443ea774e43251789ed9d3321ccf5094b01c86fc749"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-main.cjs",
+      "sha256": "8c7e7ea66cc54db66bf5493fba6ee160a83a0ae7eaa41299f7818ca6b52f6d7f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-cold.cjs",
+      "sha256": "0209929399fd379284969c451f4d257cfce6d02378a34b59c8fa37c92c2af684"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-wrapper.cjs",
+      "sha256": "ad36899f630f180c3420387a9ea021c745af1f67549cf838f0b25d01272af402"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-monitor.ps1",
+      "sha256": "762cf23286c0417963d9ff5a8757363b541b590375378d3e31e78117b9fa6183"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-launcher.ps1",
+      "sha256": "f5d965deeaa315a2d7efba17b1b7f363b5eeb68a69fdef86cc89df587fd02a51"
+    }
+  ],
+  "dependencies": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C05-audit-consumer-check-20261007-binding-recommendation.json",
+      "sha256": "5888dd5dd45edf779797c73c66cd21733eafdc34963658ca7f8145ea98943313"
+    }
+  ],
+  "rootReviewed": false,
+  "runtimeLaunchReady": false,
+  "runtimeExecuted": false,
+  "familyAccepted": false,
+  "optionalC08RequiresSeparateRootReviewedExactScopeDescriptor": true,
+  "causes": [
+    "C06 redundant catalogue timestamp mutation",
+    "C05 fresh empty camera warm contract",
+    "native warm phase fault retention",
+    "Audit v2 both exact original module bindings"
+  ],
+  "historicalImage08Preserved": true
+}

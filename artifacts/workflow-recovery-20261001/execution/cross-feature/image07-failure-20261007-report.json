@@ -1,0 +1,74 @@
+{
+  "kind": "C05-image07-actual-failure-root-cause",
+  "date": "2026-10-07",
+  "cause": "Missing receipt.tenantId at native human-identity composition",
+  "evidence": {
+    "hashes": {
+      "C06-C07-C05-C08-image07-run01.state.json": "4425c992c3cb785bbd697627e463b8accf2ec1551435d22a9377e66fb017acf0",
+      "C06-C07-C05-C08-image07-run01.monitor.json": "ffa125576793cd788d573cc15a0c87303f8c777f8c98c6ca9d0cc7d1ed51bb7d",
+      "C06-C07-C05-C08-image07-graph.cjs": "3baf9e8ed62e00c8fee0fb4594dc085e8b311e7293295cb245bda12372779e02",
+      "C06-C07-C05-C08-image07-main.cjs": "6748af559170945d79e0ba9f486fda7dddff2cb7d9e8cb19afb907b7ba346518",
+      "C06-C07-C05-image04-identity-selected.cjs": "be8fd38dc88fee7f54ebfd2cfc94f4de0014b519a11bb054afd7159f8d76c8b1",
+      "image07-failure-20261007-tenant-check.cjs": "7c0e37c1c71d8327172baed33cfc317273836557634d08395f78cdd8097a618e",
+      "image07-failure-20261007-minimal-fix.review.patch": "55301efbcb85cb544aa6b62816bbd8254e07718846de8c84180b9e888013a81e"
+    },
+    "activeSequence": [
+      "image07-main initializes receipt with no tenantId (line 5)",
+      "image07-graph invokes preserved Keycloak start (line 25)",
+      "Keycloak start creates receipt.keycloak and registers stop inverse, waits readiness, then calls selected identity.provision (lines 13-16)",
+      "selected identity.provision first statement strictly requires receipt.tenantId to equal selected tenant (line 8)"
+    ],
+    "recordedPresence": [
+      "c35Business",
+      "runtimePolicyReader",
+      "keycloak"
+    ],
+    "recordedAbsence": [
+      "tenantId",
+      "humanIdentity",
+      "applyingRealmRemoved",
+      "humanScopes"
+    ],
+    "mqtt": "Broker preconditions passed; publisher/subscriber CONNACK success and subscriber SUBACK QoS1 observed. compositionPhase remains stale from container creation.",
+    "error": {
+      "name": "AssertionError",
+      "safeSHA256": "002b0cf016372fd6a9c8601eb4f4872eb36867993caf0c248124c1b1ce807b6c",
+      "limitation": "Safe hash covers redacted type/name/message only and is not a unique assertion fingerprint. No private exception was recorded."
+    }
+  },
+  "proof": {
+    "command": "rtk proxy node artifacts/workflow-recovery-20261001/execution/cross-feature/image07-failure-20261007-tenant-check.cjs",
+    "exit": 0,
+    "recordedGuardRejectedBeforeOwnerLoad": true,
+    "correctedTenantReachedExplicitOwnerLoadStop": true,
+    "wrongTenantRefused": true,
+    "nativeOwnerLoads": 0,
+    "authFlows": 0,
+    "runtimeEffects": 0,
+    "scope": "Source guard reproduction; does not satisfy full main/cold acceptance."
+  },
+  "proposedFix": {
+    "code": "receipt.tenantId = fixture.scope.tenantId;",
+    "location": "Approved successor graph after existing fixture.plan/native-entry admission and before native-owner effects",
+    "source": "Existing fixture.scope derives from common.selected; retain identity trust-boundary assertion.",
+    "actualModification": false,
+    "successorCreated": false,
+    "requiresRootReviewBeforeSuccessor": true
+  },
+  "jev": {
+    "model": "typesafe/jev-1.13-20260917",
+    "choice": "guard",
+    "probability": 0.97,
+    "role": "Advisory selection of discriminating source check; not completion proof."
+  },
+  "preservation": {
+    "originalImage07ArtifactsUnchanged": true,
+    "sourceFreezeUnchanged": true,
+    "noFixtureWrites": true,
+    "noDockerCommands": true,
+    "noRuntimeNetwork": true,
+    "parentOwnsIndependentCleanupQualification": true
+  },
+  "familyAccepted": false,
+  "fullRunPassed": false
+}

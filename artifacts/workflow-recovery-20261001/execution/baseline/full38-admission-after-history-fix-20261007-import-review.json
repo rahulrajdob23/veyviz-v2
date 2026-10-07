@@ -1,0 +1,54 @@
+{
+  "kind": "bounded-Audit-import-source-review",
+  "rootReviewed": false,
+  "readyForRootSourceReview": true,
+  "admissionAttempted": false,
+  "cloudCalls": 0,
+  "files": [
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "b22228372a4b23262675527d6022f04cd683a5389b6c6e4840bbf2dc66f0f747"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "sha256": "ee2911fbd700427092a3098748929ea556eb935e687b3d5620fde8a46cb06381"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+      "sha256": "b108c30be9b197ee9a50b6330b36a8c9997f7271a899da8dd57eddba11f8a676"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.cjs",
+      "sha256": "223dc3b9a1de218f9da9899ac0518f8bf7e3a22a4ccddbee3fb77e3df27441fc"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.test.mjs",
+      "sha256": "87ac806486f289719aacee28d0c8857d67aad69873e4c2a3b3af5bfc1d9aa140"
+    }
+  ],
+  "patch": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-import-selector.patch",
+    "sha256": "adcae472dd954b83a1e9452a7297092cf41d4482983467c52a40bc9fe0ffef14"
+  },
+  "compatibilityDraft": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-import-compatibility-DRAFT.json",
+    "sha256": "43ce7f25b341b9dbfab33ad026f6a0941d00d6fac6df14db8683c43291461d88"
+  },
+  "continuationDraft": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-import-continuation-DRAFT.json",
+    "sha256": "6db49d46c54836ce91b2b6d1407910627f7e5c5c9f06a1c2410e50841d021f3b"
+  },
+  "checks": {
+    "nativeTests": "3/3 PASS (exact wrapper pin accepted / modified bytes refused)",
+    "controllerTests": "4/4 PASS",
+    "diffCheck": "PASS",
+    "genuineAuditCapture": "PASS; original 38/current 38 unchanged; actual Audit run retained"
+  },
+  "advisoryJev": {
+    "boundedCustody": 0.55,
+    "materialUnresolvedGap": 0.44,
+    "confidence": 0.43,
+    "proofOfCompletion": false
+  },
+  "remaining": "ROOT must review exact diff, changed inventory/allowlist trust boundary, and compatibility receipt before commit/Admission. Draft booleans remain false."
+}

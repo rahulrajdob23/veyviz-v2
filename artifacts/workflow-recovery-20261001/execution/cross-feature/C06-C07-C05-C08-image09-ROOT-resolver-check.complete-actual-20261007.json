@@ -1,0 +1,27 @@
+{
+  "unapprovedAbsoluteRefused": true,
+  "familyAccepted": false,
+  "authFlows": 0,
+  "kind": "image09-ROOT-actual-PowerShell-all-pin-resolver-check",
+  "absolutePins": 2,
+  "runtimeStarts": 0,
+  "allPinsSHAExact": true,
+  "databaseWrites": 0,
+  "parserErrors": 0,
+  "actualPowerShell": true,
+  "resourceEffects": 0,
+  "relativePins": 1538,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-ROOT-descriptor-DRAFT-complete-20261007.json",
+    "sha256": "4c48b7103ea68dc985013ff0fa3c4cba6a7a6a8ee2ca571aa2882a22fff7644b"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-ROOT-monitor-20261007.ps1",
+    "sha256": "11d82927f04bd0c3374b907bdb30574b0249cd3c3a323dee6d3a5f7bf57850e5"
+  },
+  "launcher": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image09-ROOT-launcher-20261007.ps1",
+    "sha256": "e8b7df7b435459d3f84f71ea16a4ea81c4ed8d95d11fe5a7cb0207a4c2d7f325"
+  },
+  "helperSHA256": "0465b50f6f051815e0caa7910be7dbf2dc6fc2abbe8ebff9eb207be363ca8148"
+}

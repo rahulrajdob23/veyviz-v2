@@ -1,0 +1,9 @@
+tailscale-operator:
+  operatorConfig:
+    image:
+      repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator
+      digest: sha256:3df954d19c149a35c5baa053c0b862b54aa263b43d0a09fed23dce3b951ba453
+  proxyConfig:
+    image:
+      repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-proxy
+      digest: sha256:8eca28dec26b553ef0ba5cc8401ff52433c8428b0362a580d3736d4afcd3a541

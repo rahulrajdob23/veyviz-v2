@@ -1,0 +1,5 @@
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261007-retry-kubectl-legal05/kubectl/image-vulnerabilities.json#1791333387388537 to file://E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\kubectl\kubectl.751419d4-783c-414a-ae6b-89a8d8865d26.image-vulnerabilities.json
+  
+......................
+
+Average throughput: 24.5MiB/s

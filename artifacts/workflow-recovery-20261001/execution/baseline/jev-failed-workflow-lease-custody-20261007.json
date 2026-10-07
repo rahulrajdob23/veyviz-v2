@@ -1,0 +1,13 @@
+{
+  "kind": "focused-lease-custody-route",
+  "evaluator": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"model\":\"typesafe/jev-1.13-20260917\",\"answers\":{\"lease\":{\"type\":\"choice\",\"choice\":\"custody\",\"probabilities\":{\"custody\":1,\"erase\":0,\"forever\":0,\"none\":0,\"physical\":0},\"confidence\":1}},\"usage\":{\"input_tokens\":806,\"output_tokens\":55,\"cost\":0.000033852},\"id\":\"gen-dec-1791351760-A2nskqeEDjnLnFNZr7Qc\",\"provider\":\"TypeSafe\"}"
+      }
+    ]
+  },
+  "qualificationPassed": false,
+  "limits": "Advisory only. Actual independent remaining custody checks are required; historical workflow remains failed."
+}

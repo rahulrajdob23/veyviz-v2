@@ -1,0 +1,5 @@
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/cloud-sdk/image-sbom.cdx.json#1791315736272141 to file://E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\cloud-sdk\cloud-sdk.6912a1ab-2df0-486d-bc16-b9c9da1f786b.image-sbom.cdx.json
+  
+.........................
+
+Average throughput: 48.7MiB/s

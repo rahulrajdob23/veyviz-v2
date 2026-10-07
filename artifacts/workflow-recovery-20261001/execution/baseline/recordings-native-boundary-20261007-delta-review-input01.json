@@ -1,0 +1,119 @@
+{
+  "kind": "prepared-exact-two-delta-Recordings-review",
+  "rootReviewed": false,
+  "binding": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-request01.json",
+    "sha256": "e4e301e0051946ed12ba73a98b94ab0b4c185026d4394fac631ed2969ad16181"
+  },
+  "extractedRoot": "C:/secure/acceptance-recordings-f141-compiled-20261007-extract01",
+  "extraction": {
+    "path": "C:\\secure\\acceptance-recordings-f141-compiled-20261007-extract01\\extraction-receipt.json",
+    "sha256": "ede464ebbe3a47184751c493027e7c7eb37fda3f066edeaff3763a83166a72ba"
+  },
+  "inventory": {
+    "path": "C:\\secure\\acceptance-recordings-f141-compiled-20261007-extract01\\compiled-image-inventory.json",
+    "sha256": "25049d235705f6c23cb057b8aeb2a2a7be2e5766eee9e2ad6168766854d34499"
+  },
+  "delta": {
+    "path": "C:\\secure\\acceptance-recordings-f141-compiled-20261007-extract01\\physical-primary-versus-candidate-delta.json",
+    "sha256": "aea6e7ae843b64832706ca28bc385ce34f962ef92f2d84344cd13391e08061a0"
+  },
+  "rootCleanup": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-extraction-root-cleanup01.json",
+    "sha256": "7e962dd3b71300b74c341f0c5ab49e9f7bd42c49926de5a53443ab907f0b7d89"
+  },
+  "authorityPrimary": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\data-authority\\dist\\database-authority.js",
+    "sha256": "08aa792e408e686abc504e7edf07eaa80dc0a94d09c20aef2e7232c2d389d441"
+  },
+  "authorityCandidate": {
+    "path": "C:\\secure\\acceptance-recordings-f141-compiled-20261007-extract01\\data-authority\\database-authority.js",
+    "sha256": "6079f349bf2217e4d1658896e290f768eed57307a5315056d925adfc59333603"
+  },
+  "omittedSpecPrimary": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\dist\\config\\secret-env.spec.js",
+    "sha256": "99fdbb591b60aed89bfcabdb580e6f7009fa0c271b030367848b56738627e986"
+  },
+  "checker": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-delta-check01.cjs",
+    "sha256": "1a6ddc7baa6c367c8181e44e2f3812db7342a11008e3880f8edbdba4f9345ac6"
+  },
+  "outputPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-delta-root-actual01.json",
+  "existingReportsPattern": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\reports-lpr-native-qualification-20261007-report.json",
+    "sha256": "ce5a6cbfd9853de0082d24e761f87376cb9f12e69d8a39a46f3be1456798e502"
+  },
+  "pins": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-request01.json",
+      "sha256": "e4e301e0051946ed12ba73a98b94ab0b4c185026d4394fac631ed2969ad16181"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-physical-before01.json",
+      "sha256": "9166a1c4af06b3706e1590363910d6b17322af775d9f3ede0d4898d015995c7a"
+    },
+    {
+      "path": "C:\\secure\\acceptance-recordings-f141-compiled-20261007-extract01\\extraction-receipt.json",
+      "sha256": "ede464ebbe3a47184751c493027e7c7eb37fda3f066edeaff3763a83166a72ba"
+    },
+    {
+      "path": "C:\\secure\\acceptance-recordings-f141-compiled-20261007-extract01\\compiled-image-inventory.json",
+      "sha256": "25049d235705f6c23cb057b8aeb2a2a7be2e5766eee9e2ad6168766854d34499"
+    },
+    {
+      "path": "C:\\secure\\acceptance-recordings-f141-compiled-20261007-extract01\\physical-primary-versus-candidate-delta.json",
+      "sha256": "aea6e7ae843b64832706ca28bc385ce34f962ef92f2d84344cd13391e08061a0"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-extraction-root-cleanup01.json",
+      "sha256": "7e962dd3b71300b74c341f0c5ab49e9f7bd42c49926de5a53443ab907f0b7d89"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\data-authority\\dist\\database-authority.js",
+      "sha256": "08aa792e408e686abc504e7edf07eaa80dc0a94d09c20aef2e7232c2d389d441"
+    },
+    {
+      "path": "C:\\secure\\acceptance-recordings-f141-compiled-20261007-extract01\\data-authority\\database-authority.js",
+      "sha256": "6079f349bf2217e4d1658896e290f768eed57307a5315056d925adfc59333603"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\dist\\config\\secret-env.spec.js",
+      "sha256": "99fdbb591b60aed89bfcabdb580e6f7009fa0c271b030367848b56738627e986"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\recordings-native-boundary-20261007-delta-check01.cjs",
+      "sha256": "1a6ddc7baa6c367c8181e44e2f3812db7342a11008e3880f8edbdba4f9345ac6"
+    }
+  ],
+  "preparedSourceInspection": {
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:f14136dee0f57763153148cf1e63f9335a638d4a99a17151ce9b5aba61e4b952",
+    "expectedNativeJsDelta": [
+      {
+        "path": "data-authority/database-authority.js",
+        "kind": "changed",
+        "beforeSHA256": "08aa792e408e686abc504e7edf07eaa80dc0a94d09c20aef2e7232c2d389d441",
+        "imageSHA256": "6079f349bf2217e4d1658896e290f768eed57307a5315056d925adfc59333603"
+      },
+      {
+        "path": "shared/config/secret-env.spec.js",
+        "kind": "removed",
+        "beforeSHA256": "99fdbb591b60aed89bfcabdb580e6f7009fa0c271b030367848b56738627e986",
+        "imageSHA256": null
+      }
+    ],
+    "changedOtherServiceMetadata": [
+      "alerts",
+      "analytics",
+      "topology",
+      "forensics"
+    ],
+    "recordingsOwnJs": 30,
+    "recordingsMetadataTextSHA256": "823304c18580bb623d761be825b598a378a3fd1b762fa4f24ac7d33eab45b57c",
+    "exportedFunctionBlockSHA256": "f048aca2729b9058aa290a161fd8f19bf6359888617432f8609250e193b8098c",
+    "nativeCandidateJs": 115,
+    "omittedSpecNoCandidateReferences": true,
+    "actualClosureNotYetExecuted": true
+  },
+  "rootPureAuthorityAssertionExecuted": false,
+  "actualClosureNotYetExecuted": true
+}

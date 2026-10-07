@@ -1,0 +1,3 @@
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/clamav/image-vulnerabilities.json#1791317306207338 to file://E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\full38-admission-after-history-fix-20261007-authenticated-final-proof38-d0ac6a7a\clamav\clamav.d770a0ef-7a65-4d39-8f50-37683716a78c.image-vulnerabilities.json
+  
+......................
