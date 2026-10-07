@@ -1,0 +1,78 @@
+{
+  "kind": "P05-P06-independent-desktop-access-observation",
+  "observedAt": "2026-10-07T07:19:08.344Z",
+  "status": "blocked-before-changed-panel-execution",
+  "familiesAccepted": [],
+  "ledgerChanged": false,
+  "actualBrowser": {
+    "driver": "installed Playwright MCP Chromium",
+    "version": "154.0.8037.98",
+    "initialPage": "about:blank",
+    "requestedURL": "https://staging.veyviz.com/en/settings",
+    "actualPath": "/en/login",
+    "callbackPath": "/en/settings",
+    "title": "Veyviz",
+    "settingsReportEmailInputCount": 0,
+    "loginHeadingCount": 1,
+    "loginHeading": "Find your workspace",
+    "visibleControls": ["Work email", "Remember this email on this device", "Continue to Secure Sign In"],
+    "genuineExistingHumanSessionAvailable": false,
+    "credentialsReadOrEntered": false,
+    "loginSubmitted": false,
+    "keyboardTaskCompletion": false,
+    "screenReaderOutputObserved": false,
+    "nativePhoneProof": false
+  },
+  "localAccess": {
+    "checkedPorts": [3000, 3100, 3200, 8080, 9222, 9223, 9224],
+    "listenersOnCheckedPorts": [],
+    "gstackState": "repository .gstack contains prior daemon log, no retained session state file",
+    "gstackPriorLogTail": "ERR_MODULE_NOT_FOUND / Node.js v25.9.0",
+    "nativeOwnerGraphStarted": false,
+    "exclusiveLeaseRequestedOrAcquired": false
+  },
+  "toolAvailability": {
+    "ponytail": "installed 4.13.0 skill loaded full",
+    "rtk": "installed and callable",
+    "iHaveAdhd": "not found at configured installed path; outcome-first concise output fallback",
+    "headroom": "callable MCP discovered; automatic compression not claimed or used",
+    "archex": "installed CLI and callable MCP discovered; existing status snapshot reports fresh, measured 2026-10-07T05:39:29Z against ca3e0df5d; no index rebuilt",
+    "qmd": "callable status returned 273 documents, vector index true, 2 embeddings pending; repository context collection last updated 2026-10-04T09:48:00.433Z, so current original context read",
+    "jev": "callable evaluate MCP discovered; root has prior configured OpenRouter proof; no new advisory call needed for unambiguous login wall"
+  },
+  "existingReusableSupport": {
+    "helper": "artifacts/workflow-recovery-20261001/execution/permissions/P05-R18-attached-keyboard-successor-20261007.cjs",
+    "entry": "run({state,lease,receipt,cleanup,onState})",
+    "supportOnly": true,
+    "maximumMilliseconds": 180000,
+    "requires": [
+      "ROOT-admitted existing qualified live P01 or P02 parent and exclusive lease",
+      "Same three genuine human session pages and contexts",
+      "Current exact native Web/helper source pins in lease.p05R18Keyboard.sourcePins",
+      "Existing frozen report identity lease.fixture.reportId",
+      "Parent cleanup registration and final independent cleanup qualification"
+    ],
+    "shareRuntimeWith": "R18 Reports independent worker",
+    "runtimeCommandReady": false,
+    "reason": "No admitted parent graph or genuine existing session currently exists. A standalone helper declaration/control is not panel execution. Do not launch a parallel clone/auth graph to work around the missing parent."
+  },
+  "remainingChecks": [
+    "Observed keyboard and screen-reader task through each changed Settings, IAM confirmation, drawing calibration, Reports, Watchlist, Forensics, Alerts and LPR detail/confirmation panel",
+    "Actual labels, initial focus, Tab and Shift+Tab order/trap, Escape cancellation and focus return",
+    "Actual native validation/status transition plus observed assistive-technology announcement; DOM/ARIA/axe alone insufficient",
+    "Successful permitted owner task with native owner readback and browser cold reload or independent session read",
+    "Same admitted workflow multiple tabs and rapid scope changes without stale-response overwrite",
+    "Long content, RTL, actual browser 200 percent zoom, primary action visibility and consistent loading/empty/error/retry/navigation",
+    "Physical phone touch/native workflow remains unavailable separately; browser viewport does not substitute"
+  ],
+  "effects": {
+    "productWrites": 0,
+    "newHumanCodeflows": 0,
+    "newGrants": 0,
+    "externalMessages": 0,
+    "cloudJobs": 0,
+    "stagingMutations": 0,
+    "nativeRuntimeLaunches": 0
+  },
+  "conclusion": "Actual independent browser access check reached the sign-in wall, not an authenticated changed panel. P05/P06 remain open with precise session-access blocker; no full or partial changed-panel acceptance awarded."
+}

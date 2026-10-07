@@ -1,0 +1,38 @@
+{
+  "kind": "genuine-first-time-LPR-signer-prepared-checks",
+  "packet": {
+    "sha256": "880d308cd9e978859578e1a1393efd174e2c1fc2130a5075cc2b95c145c8ccbe",
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-DRAFT01.json"
+  },
+  "executor": {
+    "sha256": "5faa21ee44f40d661abad45d8e16b5e914b822b6f6480393c43d417c946761ae",
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-executor01.ps1"
+  },
+  "actualOriginAndRegistryAndThreeStepProofPassed": true,
+  "canonicalSourceConfig123Passed": true,
+  "preparedOnlyPassed": true,
+  "refusals": [
+    {
+      "refused": true,
+      "exitCode": 1,
+      "case": "packet-pin"
+    },
+    {
+      "refused": true,
+      "exitCode": 1,
+      "case": "origin-record"
+    },
+    {
+      "refused": true,
+      "exitCode": 1,
+      "case": "signer-config"
+    }
+  ],
+  "parserErrors": 0,
+  "newSignJobs": 0,
+  "newScanJobs": 0,
+  "cloudCallsDuringPreparedChecks": 0,
+  "realSignerProofPending": true,
+  "compiledImageBusinessProofPending": true,
+  "rootAdoptionPending": true
+}

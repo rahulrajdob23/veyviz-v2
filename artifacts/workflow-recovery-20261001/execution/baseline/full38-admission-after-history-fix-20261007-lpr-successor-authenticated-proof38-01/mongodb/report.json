@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "mode": "Proof",
+  "authenticatedReadOnly": true,
+  "originalRecords": 38,
+  "submittedIds": 1,
+  "retainedProofIndex": "",
+  "retainedProofIndexSha256": "",
+  "newNativeIdReads": 1,
+  "nativeSuccesses": 1,
+  "nativeProofEligibleReuses": 1,
+  "admittedReuses": 1,
+  "rootExecutorAdmissionPending": false,
+  "allAdmitted": true,
+  "results": [
+    {
+      "key": "mongodb",
+      "id": "6da0401f-1ac6-4008-970e-de014b00b358",
+      "nativeStatus": "SUCCESS",
+      "nativeProofEligible": true,
+      "admitted": true,
+      "blocker": null,
+      "proof": {
+        "key": "mongodb",
+        "buildId": "6da0401f-1ac6-4008-970e-de014b00b358",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb@sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6",
+        "originBuildId": "502e29c2-34c5-47e1-9481-2c0bb0d0af1d",
+        "signingConfigDigest": "sha256:927843febed208e40982c48b4a7aec74f8f9108132d7d3dfd74317c881949296",
+        "currentPolicySHA256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+        "objects": [
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/mongodb/image-sbom.cdx.json",
+            "generation": "1791316602513057",
+            "sha256": "217ae21191d880735e3184fbcfc01031a49898f621c273b82c6842d4d771b39b",
+            "md5": "/5gnpWDoBQuqmz3RbSEzsg=="
+          },
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/mongodb/image-provenance.json",
+            "generation": "1791316609667479",
+            "sha256": "3def2936ffa74d77618b126aa6122a0045dc5e6204dfc8692c9609a5e1d75ad0",
+            "md5": "sa508e+hijs09V5qmHCXRw=="
+          },
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/mongodb/image-vulnerabilities.json",
+            "generation": "1791316616952991",
+            "sha256": "aff69244e8744e9d85f0a18388e5676af80a993d058373a49ab708c1266b15f7",
+            "md5": "gcaZwitKKVCnd4s80uGreA=="
+          }
+        ],
+        "security": {
+          "nativeBuildId": "6da0401f-1ac6-4008-970e-de014b00b358",
+          "scannerImage": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+          "scannerVersion": "0.112.0",
+          "scanTimestamp": "2026-10-06T19:55:38.641764972Z",
+          "databaseBuilt": "2026-10-06T06:32:14Z",
+          "databaseArchiveSHA256": "sha256:1535cef8f13c12f3b7cdfc652722bb59d99fab934d0ac80d810a0462466d97cb",
+          "maximumDatabaseAgeNanoseconds": 432000000000000,
+          "expiresAt": "2026-10-11T06:32:14Z",
+          "criticalActive": 0,
+          "newScanPerformed": false
+        },
+        "kmsVerification": {
+          "nativeBuildId": "6da0401f-1ac6-4008-970e-de014b00b358",
+          "atBuildTime": true,
+          "newLocalVerification": false
+        },
+        "provenanceBuildIdOmitted": true
+      },
+      "verifiedNativeConditions": null
+    }
+  ],
+  "receiptDirectory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-successor-authenticated-proof38-01\\mongodb",
+  "cloudSubmissions": 0,
+  "remoteObjectWrites": 0,
+  "permissionsChanges": 0,
+  "deployments": 0
+}

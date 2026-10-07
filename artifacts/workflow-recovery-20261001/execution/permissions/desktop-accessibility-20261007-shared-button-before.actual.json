@@ -1,0 +1,51 @@
+{
+  "kind": "focused-current-source-control-render-check",
+  "sourcePins": {
+    "apps/web/components/layout/top-bar.tsx": "6bcd525c0214969d90f9b04003ea596dc6ca0b7c90c1d3464fddbba0f82eb2f3",
+    "apps/web/app/[locale]/settings/page.tsx": "6e5905771c0fbc12a9b8750d6cb9a0ebb23b39f90d162f54953a027ac4f703f6",
+    "apps/web/components/ui/button.tsx": "a61b8ca4e468369409da6796cbfb4a01c3c740a30f6f776b455bdf18d7b8dae5",
+    "apps/web/components/ui/badge.tsx": "7cb07d6a190e06654e1ae3b2ca82e4b26d1e205e595b7ce09f6cb1c765ab8120",
+    "apps/web/components/ui/select.tsx": "99767d269fecb182079b5b087f545bba77ca7618b336d84fce90529afa877bc6",
+    "apps/web/app/globals.css": "1274298c4c0acf08cebbb230c184d21103b9715dbd9eb96385d0abff79bbd83e",
+    "apps/web/tailwind.config.ts": "fbe18d20d3363c38afacd6e4e48e757456fa6018c0af65ecd6d9f90ab58102c5"
+  },
+  "sourceJSX": {
+    "picker": "9541cddd0fe4f3c80f8bd629c1ff3550adf38c5f0c673deebadf34155b146dba",
+    "card": "d0786f1922164e3e131099a267b88187b909c7c33fc83ced85b6fcec84198092",
+    "category": "8602c2aa6556fc3105dc57e36558c9ce7dc9ae8888b1b98cf9e9b309f71701d3"
+  },
+  "cssSHA256": "81e9f94bcc621149a741a0389aeae6eb51a52cdde38fbaac929fb9132af7b948",
+  "bundleSHA256": "79102e015592c365b59c82c73d90dffafbe034955e786d3075081468b499072c",
+  "ownerCalls": 0,
+  "APIResponsesMocked": 0,
+  "fullWebBuild": false,
+  "familiesAccepted": [],
+  "cases": [],
+  "passed": false,
+  "failure": {
+    "locale": "en",
+    "theme": "light",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "targets": [
+          [
+            ".px-4"
+          ],
+          [
+            "div[data-testid=\"source-category\"] > .bg-primary.text-primary-foreground.shadow"
+          ],
+          [
+            ".text-\\[10px\\]"
+          ]
+        ]
+      }
+    ],
+    "sharedButton": {
+      "foreground": "rgb(248, 250, 252)",
+      "background": "rgb(0, 111, 255)"
+    }
+  },
+  "resourcesClosed": true
+}

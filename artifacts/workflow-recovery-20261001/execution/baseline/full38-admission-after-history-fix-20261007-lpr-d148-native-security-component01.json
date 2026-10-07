@@ -1,0 +1,300 @@
+{
+  "kind": "actual-generation-bound-LPR-imported-native-security-component",
+  "componentOnly": true,
+  "full38ReleaseAdmitted": false,
+  "runtimeAuthorized": false,
+  "sourceCommit": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:7320aeb8d89324a6db8611a876ac87df3c6ed8b8455f978e8095b0caefe99000",
+  "originBuildId": "1edca25d-16c4-4b8e-af1f-898adde0cc1b",
+  "signerJobId": "6290ac85-2219-4e2e-836b-3aeede232e6c",
+  "signerRunId": "acceptance-lpr-scope-d148e5c8f-20261007-build01",
+  "signerConfigDigest": "sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e",
+  "currentSigningConfig": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+    "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+  },
+  "currentNativeCore": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+    "sha256": "ea9415305d9830c8f411e22c464808eb6770e9af357f2fb0e93f74c1a7ab011e"
+  },
+  "terminal": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-lpr-d148-signing-terminal02.json",
+    "sha256": "ca2bff6c61a6444f3369263f529c5b835e79589a4f4b8a04ac1a0ecd482895ce"
+  },
+  "exact14NativeStepsPassed": true,
+  "threeNativeGenerationContentBindings": [
+    {
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-objects02\\image-sbom.cdx.json",
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-lpr-scope-d148e5c8f-20261007-build01/continuations/lpr-scope-sign01/lpr-service/image-sbom.cdx.json",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-objects02\\image-sbom.cdx.json.metadata.json",
+      "generation": "1791358380637073",
+      "sha256": "ad2dc1a6cbfa88dd118c3f2f7a27b3a6fd785da71fc59d10acb332c5cfa5e9ed",
+      "md5": "4cilAD8icrOhhZoT3UP+6w=="
+    },
+    {
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-objects02\\image-provenance.json",
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-lpr-scope-d148e5c8f-20261007-build01/continuations/lpr-scope-sign01/lpr-service/image-provenance.json",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-objects02\\image-provenance.json.metadata.json",
+      "generation": "1791358387697128",
+      "sha256": "39b0f81348ca15c6486d9979066832cdeb4f95e952fa80ddcac2480f5109a5e4",
+      "md5": "L941nORqs7u2AJwYVkDyZA=="
+    },
+    {
+      "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-objects02\\image-vulnerabilities.json",
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-lpr-scope-d148e5c8f-20261007-build01/continuations/lpr-scope-sign01/lpr-service/image-vulnerabilities.json",
+      "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-objects02\\image-vulnerabilities.json.metadata.json",
+      "generation": "1791358394785089",
+      "sha256": "4d705dd9d9352d37c4308e7d7f218842d705941db6949ab83048faff75786ebd",
+      "md5": "ftS5zUPnquorbucD0TU1oQ=="
+    }
+  ],
+  "objectsIndex": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-lpr-d148-signing-objects02/objects.json",
+    "sha256": "e57c254134a1e977368653bea326bb32a204f5b01143f015e09ba0dd13e967f6"
+  },
+  "nativeImportedSelectionSecurityPassed": true,
+  "scanner": {
+    "name": "grype",
+    "version": "0.112.0",
+    "timestamp": "2026-10-07T07:31:54.561232694Z",
+    "database": {
+      "schemaVersion": "v6.1.10",
+      "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-10-07T00:34:45Z_1791354708.tar.zst?checksum=sha256%3A008449eb30e10988569b3bd54eb46158f33187211ba723f41ed9326ccfa1e174",
+      "built": "2026-10-07T06:31:48Z",
+      "path": "/builder/home/.cache/grype/db/6/vulnerability.db",
+      "valid": true
+    },
+    "configuration": {
+      "output": [
+        "json"
+      ],
+      "file": "/workspace/image-vulnerabilities.json",
+      "pretty": false,
+      "distro": "",
+      "add-cpes-if-none": false,
+      "output-template-file": "",
+      "check-for-app-update": false,
+      "only-fixed": true,
+      "only-notfixed": false,
+      "ignore-wontfix": "",
+      "platform": "",
+      "search": {
+        "scope": "squashed",
+        "unindexed-archives": false,
+        "indexed-archives": true
+      },
+      "ignore": [
+        {
+          "vulnerability": "",
+          "include-aliases": false,
+          "reason": "",
+          "namespace": "",
+          "fix-state": "not-fixed",
+          "package": {
+            "name": "",
+            "version": "",
+            "language": "",
+            "type": "",
+            "location": "",
+            "upstream-name": ""
+          },
+          "vex-status": "",
+          "vex-justification": "",
+          "match-type": ""
+        },
+        {
+          "vulnerability": "",
+          "include-aliases": false,
+          "reason": "",
+          "namespace": "",
+          "fix-state": "wont-fix",
+          "package": {
+            "name": "",
+            "version": "",
+            "language": "",
+            "type": "",
+            "location": "",
+            "upstream-name": ""
+          },
+          "vex-status": "",
+          "vex-justification": "",
+          "match-type": ""
+        },
+        {
+          "vulnerability": "",
+          "include-aliases": false,
+          "reason": "",
+          "namespace": "",
+          "fix-state": "unknown",
+          "package": {
+            "name": "",
+            "version": "",
+            "language": "",
+            "type": "",
+            "location": "",
+            "upstream-name": ""
+          },
+          "vex-status": "",
+          "vex-justification": "",
+          "match-type": ""
+        },
+        {
+          "vulnerability": "",
+          "include-aliases": false,
+          "reason": "",
+          "namespace": "",
+          "fix-state": "",
+          "package": {
+            "name": "kernel-headers",
+            "version": "",
+            "language": "",
+            "type": "rpm",
+            "location": "",
+            "upstream-name": "kernel"
+          },
+          "vex-status": "",
+          "vex-justification": "",
+          "match-type": "exact-indirect-match"
+        },
+        {
+          "vulnerability": "",
+          "include-aliases": false,
+          "reason": "",
+          "namespace": "",
+          "fix-state": "",
+          "package": {
+            "name": "linux(-.*)?-headers-.*",
+            "version": "",
+            "language": "",
+            "type": "deb",
+            "location": "",
+            "upstream-name": "linux.*"
+          },
+          "vex-status": "",
+          "vex-justification": "",
+          "match-type": "exact-indirect-match"
+        },
+        {
+          "vulnerability": "",
+          "include-aliases": false,
+          "reason": "",
+          "namespace": "",
+          "fix-state": "",
+          "package": {
+            "name": "linux-libc-dev",
+            "version": "",
+            "language": "",
+            "type": "deb",
+            "location": "",
+            "upstream-name": "linux"
+          },
+          "vex-status": "",
+          "vex-justification": "",
+          "match-type": "exact-indirect-match"
+        }
+      ],
+      "exclude": [],
+      "externalSources": {
+        "enable": false,
+        "maven": {
+          "searchUpstreamBySha1": true,
+          "baseUrl": "https://search.maven.org/solrsearch/select",
+          "rateLimit": 300000000
+        }
+      },
+      "match": {
+        "java": {
+          "using-cpes": false
+        },
+        "jvm": {
+          "using-cpes": true
+        },
+        "dotnet": {
+          "using-cpes": false
+        },
+        "golang": {
+          "using-cpes": false,
+          "always-use-cpe-for-stdlib": true,
+          "allow-main-module-pseudo-version-comparison": false
+        },
+        "javascript": {
+          "using-cpes": false
+        },
+        "python": {
+          "using-cpes": false
+        },
+        "ruby": {
+          "using-cpes": false
+        },
+        "rust": {
+          "using-cpes": false
+        },
+        "hex": {
+          "using-cpes": false
+        },
+        "stock": {
+          "using-cpes": true
+        },
+        "dpkg": {
+          "using-cpes": false,
+          "missing-epoch-strategy": "zero",
+          "use-cpes-for-eol": false
+        },
+        "rpm": {
+          "using-cpes": false,
+          "missing-epoch-strategy": "auto",
+          "use-cpes-for-eol": false
+        }
+      },
+      "fail-on-severity": "critical",
+      "registry": {
+        "insecure-skip-tls-verify": false,
+        "insecure-use-http": false,
+        "ca-cert": ""
+      },
+      "show-suppressed": false,
+      "by-cve": false,
+      "SortBy": {
+        "sort-by": "risk"
+      },
+      "name": "",
+      "default-image-pull-source": "",
+      "from": null,
+      "vex-documents": [],
+      "vex-add": [],
+      "match-upstream-kernel-headers": false,
+      "fix-channel": {
+        "redhat-eus": {
+          "apply": "auto",
+          "versions": ">= 8.0"
+        }
+      },
+      "timestamp": true,
+      "alerts": {
+        "enable-eol-distro-warnings": true
+      },
+      "db": {
+        "cache-dir": "/builder/home/.cache/grype/db",
+        "update-url": "https://grype.anchore.io/databases",
+        "ca-cert": "",
+        "auto-update": true,
+        "validate-by-hash-on-start": true,
+        "validate-age": true,
+        "max-allowed-built-age": 432000000000000,
+        "require-update-check": false,
+        "update-available-timeout": 30000000000,
+        "update-download-timeout": 300000000000,
+        "max-update-check-frequency": 7200000000000
+      },
+      "exp": {},
+      "dev": {
+        "db": {
+          "debug": false
+        }
+      }
+    }
+  },
+  "activeCritical": 0,
+  "newJobs": 0,
+  "newScans": 0
+}

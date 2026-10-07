@@ -1,0 +1,9 @@
+{
+  "image_summary": {
+    "digest": "sha256:7320aeb8d89324a6db8611a876ac87df3c6ed8b8455f978e8095b0caefe99000",
+    "fully_qualified_digest": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:7320aeb8d89324a6db8611a876ac87df3c6ed8b8455f978e8095b0caefe99000",
+    "registry": "asia-south1-docker.pkg.dev",
+    "repository": "veyviz",
+    "slsa_build_level": 3
+  }
+}

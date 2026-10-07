@@ -3,10 +3,10 @@
 // --contract-check is effect-free. Only explicit --save writes Git objects/ref.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'), assert = require('node:assert/strict'), { execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '../../../..'), execution = 'artifacts/workflow-recovery-20261001/execution', baseline = execution + '/baseline';
-const prior = 'dbfd766c315740303b612df90cdb9995676d6e2c', ref = 'refs/heads/codex/acceptance-evidence-checkpoint-20261005', releaseRef = 'refs/heads/codex/release-v2';
-const receiptPath = baseline + '/preservation-delta-checkpoint-1791353813457-receipt.json', receiptSHA = '7472ae70c09536ae9432bedbd617f0dda135feb29b625f10d0e922546993dd49';
+const prior = '17af8ed744a2e74d2941308945ae1ef61c070efd', ref = 'refs/heads/codex/acceptance-evidence-checkpoint-20261005', releaseRef = 'refs/heads/codex/release-v2';
+const receiptPath = baseline + '/preservation-delta-checkpoint-1791356331321-receipt.json', receiptSHA = '80a2ff35515597af159a6e94550ba34182389f259e4f8ce4028fcca022c0c149';
 const historicalReceiptPath = baseline + '/preservation-checkpoint-20261006-receipt.json', historicalReceiptSHA = 'e48199cbd749b94f381c0b373b051c2361ce2739b73424c443fa215ba4778a34';
-const expectedReleaseSHA = 'd148e5c8fd449c0a8f38e26d0b68541c28281135';
+const expectedReleaseSHA = '42bde70332d7cf44d6a8b80dcdbe2a944c1de106';
 const held = new Set([
   execution + '/dashboard-alerts/DA06-clone-copy-2026-10-05T20-13-21.316Z.json', execution + '/dashboard-alerts/DA06-clone-copy.cjs',
   execution + '/drawing/editor-browser-after.json', execution + '/drawing/editor-browser-full.json', execution + '/drawing/editor-browser-rerun.log', execution + '/drawing/history-pointer-after.json'
@@ -45,7 +45,7 @@ function historicalHeld(receipt) { assert.deepEqual(new Set(receipt.scannerHeld.
 function assertHeldAbsent(treeRows) { assert.equal(treeRows, '', 'six historical private files must be absent independently of current scanner findings'); }
 function contractCheck() {
   historicalHeld({ scannerHeld: [...held].map(path => ({ path })) }); assert.throws(() => historicalHeld({ scannerHeld: [] })); assertHeldAbsent(''); assert.throws(() => assertHeldAbsent('unexpected-private-tree-entry'));
-  assert.equal(prior, 'dbfd766c315740303b612df90cdb9995676d6e2c'); assert.equal(expectedReleaseSHA, 'd148e5c8fd449c0a8f38e26d0b68541c28281135');
+  assert.equal(prior, '17af8ed744a2e74d2941308945ae1ef61c070efd'); assert.equal(expectedReleaseSHA, '42bde70332d7cf44d6a8b80dcdbe2a944c1de106');
   for (const file of held) assert(!eligible(file, 1, true)); assert(!eligible(execution + '/lane/current.worker-state.json', 1, true)); assert(!eligible(execution + '/lane/current_worker_state.log', 1, true));
   for (const file of [execution + '/permissions/P02-active.state.json', execution + '/lane/worker-state/data.json', execution + '/lane/run-worker-state/identity.json', execution + '/lane/identity.dpapi']) assert(!eligible(file, 1, false));
   assert(eligible(execution + '/permissions/P02-closed.json', 1, true));
@@ -66,9 +66,9 @@ function save(args) {
   const priorReceipt = JSON.parse(priorReceiptBytes); assert.equal(priorReceipt.commit, prior); assert.equal(priorReceipt.ref, ref); assert.equal(priorReceipt.scannerHeld.length, 0); const historicalReceiptBytes = fs.readFileSync(path.join(root, historicalReceiptPath)); assert.equal(sha(historicalReceiptBytes), historicalReceiptSHA); historicalHeld(JSON.parse(historicalReceiptBytes));
   const includePermissions = args.includes('--include-closed-permissions'); let closedCustody;
   if (includePermissions) {
-    const file = path.resolve(root, arg('--closed-custody-path')); assert.equal(relative(file), execution + '/permissions/P02-actual18-root-closed-custody-20261007.json');
-    const bytes = fs.readFileSync(file), expected = arg('--closed-custody-sha'); assert.equal(expected, '9f5070eee4fa45acf95a8d567f1fa2c9edcbae11775d8f5ec4e514bef9e7b80e'); assert.equal(sha(bytes), expected);
-    const closed = JSON.parse(bytes); assert(closed.rootReviewed && closed.authorizedBy === 'root' && closed.resourcesClosed && closed.ownerDataClosureQualified); assert.deepEqual(closed.remainingOwnedPids, []);
+    const file = path.resolve(root, arg('--closed-custody-path')); assert.equal(relative(file), execution + '/permissions/P02-run04-independent-rootclosure-20261007.actual.json');
+    const bytes = fs.readFileSync(file), expected = arg('--closed-custody-sha'); assert.equal(expected, '011f654ed4f0c150ea598b8139284a6ebf492adcc0d017ba12efbbe719e6c150'); assert.equal(sha(bytes), expected);
+    const closed = JSON.parse(bytes); assert(closed.rootReviewed && closed.authorizedBy === 'root' && closed.physicalResourcesClosedQualified && closed.ownerDataClosureQualified && closed.qualificationBasedOnIndependentCurrentReadbacks && closed.independentReadClientsClosed); assert.deepEqual(closed.processes.remainingOwnedPids, []);
     closedCustody = { path: relative(file), sha256: expected };
   }
   const primaryEnv = { ...process.env }; delete primaryEnv.GIT_INDEX_FILE;

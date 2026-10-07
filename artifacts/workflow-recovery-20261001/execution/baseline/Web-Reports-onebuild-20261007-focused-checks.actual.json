@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "kind": "joint-Web-Reports-preparation-and-post-response-guard-focused-verification",
+  "passed": true,
+  "cases": [
+    {
+      "case": "native pwsh parser accepts exact final guard",
+      "passed": true
+    },
+    {
+      "case": "real exact source/config/proof custody default preparation branch",
+      "passed": true
+    },
+    {
+      "case": "default branch has exact two-image four-step scope",
+      "passed": true
+    },
+    {
+      "case": "all committed TS nodes and complete JSX/literal text plus parsed CSS values exact",
+      "passed": true
+    },
+    {
+      "case": "default preparation rejects mutated sourceCommit without cloud calls",
+      "passed": true
+    },
+    {
+      "case": "default preparation rejects mutated budget without cloud calls",
+      "passed": true
+    },
+    {
+      "case": "default preparation rejects mutated custody without cloud calls",
+      "passed": true
+    },
+    {
+      "case": "default preparation rejects unreviewed packet SHA",
+      "passed": true
+    },
+    {
+      "case": "synthetic post-response exact guard: valid",
+      "passed": true
+    },
+    {
+      "case": "synthetic ID persisted before scope checking: valid",
+      "passed": true
+    },
+    {
+      "case": "synthetic post-response exact guard: project",
+      "passed": true
+    },
+    {
+      "case": "synthetic ID persisted before scope checking: project",
+      "passed": true
+    },
+    {
+      "case": "synthetic post-response exact guard: revision",
+      "passed": true
+    },
+    {
+      "case": "synthetic ID persisted before scope checking: revision",
+      "passed": true
+    },
+    {
+      "case": "synthetic post-response exact guard: substitution",
+      "passed": true
+    },
+    {
+      "case": "synthetic ID persisted before scope checking: substitution",
+      "passed": true
+    },
+    {
+      "case": "synthetic post-response exact guard: third-image",
+      "passed": true
+    },
+    {
+      "case": "synthetic ID persisted before scope checking: third-image",
+      "passed": true
+    },
+    {
+      "case": "synthetic post-response exact guard: step-order",
+      "passed": true
+    },
+    {
+      "case": "synthetic ID persisted before scope checking: step-order",
+      "passed": true
+    },
+    {
+      "case": "synthetic post-response exact guard: web-args",
+      "passed": true
+    },
+    {
+      "case": "synthetic ID persisted before scope checking: web-args",
+      "passed": true
+    },
+    {
+      "case": "synthetic post-response exact guard: reports-Dockerfile",
+      "passed": true
+    },
+    {
+      "case": "synthetic ID persisted before scope checking: reports-Dockerfile",
+      "passed": true
+    },
+    {
+      "case": "synthetic post-response exact guard: timeout",
+      "passed": true
+    },
+    {
+      "case": "synthetic ID persisted before scope checking: timeout",
+      "passed": true
+    },
+    {
+      "case": "synthetic post-response exact guard: options",
+      "passed": true
+    },
+    {
+      "case": "synthetic ID persisted before scope checking: options",
+      "passed": true
+    },
+    {
+      "case": "synthetic post-response exact guard: missing-id",
+      "passed": true
+    },
+    {
+      "case": "synthetic ID persisted before scope checking: missing-id",
+      "passed": true
+    }
+  ],
+  "packet": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\Web-Reports-onebuild-20261007-READY03.json",
+    "sha256": "ff0d87915f58a9c7843f4214e4593d4e229834f13627b6cbe40cb311aabecaba"
+  },
+  "submissionGuard": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\Web-Reports-onebuild-20261007-command03.ps1",
+    "sha256": "9d50d53d8aebeb7df7985c262374a19b1540dc2fd3e43b40e1e16b7d0424fe8a"
+  },
+  "engine": {
+    "version": "7.6.5",
+    "path": "C:\\Users\\rahul\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\pwsh.exe",
+    "culture": "en-IN"
+  },
+  "defaultPreparation": {
+    "canonicalSteps": 4,
+    "arguments": [
+      "builds",
+      "submit",
+      "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+      "--project=veyviz-staging",
+      "--region=asia-south1",
+      "--revision=42bde70332d7cf44d6a8b80dcdbe2a944c1de106",
+      "--service-account=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+      "--config=E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-only-cloudbuild.yaml",
+      "--substitutions=_REGISTRY=asia-south1-docker.pkg.dev/veyviz-staging/veyviz,_TAG=acceptance-web-reports-42bde703-20261007-build01,_RELEASE_SERVICE_ACCOUNT=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com,_SOURCE_REVISION=42bde70332d7cf44d6a8b80dcdbe2a944c1de106,_RELEASE_CONFIG_DIGEST=sha256:1c54b550f56996800a28b7b29ac81ddf283134ed2bf7489f8011eb1745b171a1,_CACHE_TAG=buildcache",
+      "--async",
+      "--format=json",
+      "--quiet"
+    ],
+    "source": "42bde70332d7cf44d6a8b80dcdbe2a944c1de106",
+    "retainedSigningJobs": 0,
+    "preparedOnly": true,
+    "build": [
+      "reports-service",
+      "web"
+    ]
+  },
+  "nativePostResponseCasesAreSyntheticFixturesOnly": true,
+  "actualNativeCloudBuildAcceptanceClaim": false,
+  "nativeJobIDStillUnknown": true,
+  "paidSubmissions": 0,
+  "cloudCalls": 0,
+  "localBuilds": 0,
+  "integrationEdited": false,
+  "historicalRejectedPreparation": {
+    "replacement": "command03.ps1 callback-based insertion parses and passes",
+    "reason": "PowerShell parse rejection caused by JavaScript replacement expansion; never executed",
+    "packet": "Web-Reports-onebuild-20261007-READY.json"
+  }
+}

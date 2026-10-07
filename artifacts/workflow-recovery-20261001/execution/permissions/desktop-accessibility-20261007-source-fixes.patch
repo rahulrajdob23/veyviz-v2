@@ -1,0 +1,79 @@
+diff --git a/apps/web/app/[locale]/settings/page.tsx b/apps/web/app/[locale]/settings/page.tsx
+index 6e4c82cb2..fa86e1193 100644
+--- a/apps/web/app/[locale]/settings/page.tsx
++++ b/apps/web/app/[locale]/settings/page.tsx
+@@ -1507,11 +1507,14 @@ function AlertTypesManager({
+                 type="button"
+                 variant={isActive ? 'default' : 'secondary'}
+                 size="sm"
+-                className="h-8 gap-2"
++                className={`h-8 gap-2 ${isActive ? 'text-black dark:text-primary-foreground' : ''}`}
+                 onClick={() => setActiveCategory(category)}
+               >
+                 {tDashboard(alertCategoryLabelKey(category))}
+-                <Badge variant="outline" className="text-[10px] uppercase">
++                <Badge
++                  variant="outline"
++                  className={`text-[10px] uppercase ${isActive ? 'border-current text-inherit' : ''}`}
++                >
+                   {count}
+                 </Badge>
+               </Button>
+@@ -1547,25 +1550,21 @@ function AlertTypesManager({
+                 return (
+                   <div
+                     key={key}
+-                    role="button"
+-                    tabIndex={0}
+-                    onClick={() => {
+-                      setSelectedId(key);
+-                      setDialogOpen(true);
+-                    }}
+-                    onKeyDown={(event) => {
+-                      if (event.key === 'Enter' || event.key === ' ') {
+-                        event.preventDefault();
+-                        setSelectedId(key);
+-                        setDialogOpen(true);
+-                      }
+-                    }}
+-                    className={`focus:ring-primary/50 group rounded-xl border p-4 text-left transition-all duration-200 hover:shadow-md focus:outline-none focus:ring-2 ${
++                    className={`group relative rounded-xl border p-4 text-left transition-all duration-200 hover:shadow-md ${
+                       isSelected
+                         ? 'border-primary/50 bg-primary/5 shadow-sm'
+                         : 'border-border/40 from-card to-muted/20 hover:border-border/80 bg-gradient-to-br'
+                     }`}
+                   >
++                    <button
++                      type="button"
++                      aria-label={localizedLabel}
++                      className="focus:ring-primary/50 absolute inset-0 rounded-xl focus:outline-none focus:ring-2"
++                      onClick={() => {
++                        setSelectedId(key);
++                        setDialogOpen(true);
++                      }}
++                    />
+                     <div className="flex items-center justify-between gap-2">
+                       <div className="text-sm font-semibold">{localizedLabel}</div>
+                       <div className="flex items-center gap-2">
+@@ -1577,7 +1576,7 @@ function AlertTypesManager({
+                             type="button"
+                             variant="ghost"
+                             size="icon"
+-                            className="text-muted-foreground hover:text-destructive h-8 w-8 shrink-0"
++                            className="text-muted-foreground hover:text-destructive relative z-10 h-8 w-8 shrink-0"
+                             title={t('manager.deleteCardAction')}
+                             aria-label={t('manager.deleteCardAction')}
+                             disabled={savingId === key}
+diff --git a/apps/web/components/layout/top-bar.tsx b/apps/web/components/layout/top-bar.tsx
+index 9eef35060..44cccadb0 100644
+--- a/apps/web/components/layout/top-bar.tsx
++++ b/apps/web/components/layout/top-bar.tsx
+@@ -297,7 +297,7 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
+               onValueChange={(value) => setSiteId(value as SiteFilterValue)}
+               disabled={isSiteSelectDisabled}
+             >
+-              <SelectTrigger className="w-full md:w-[220px]">
++              <SelectTrigger aria-label={tTopBar('allSites')} className="w-full md:w-[220px]">
+                 <SelectValue placeholder={tTopBar('loadingSites')} />
+               </SelectTrigger>
+               <SelectContent>

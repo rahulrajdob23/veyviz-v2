@@ -1,0 +1,86 @@
+{
+  "kind": "P02-run04-ROOT-review-ready-complete-main-cold",
+  "rootMustReviewBeforeLaunch": true,
+  "runtimeLaunched": false,
+  "familyAccepted": false,
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run04-20261007-ready.json",
+    "sha256": "f5aa9693f98306a5d9ddf45326977036d19d2977ca8d08ea85a2d5d556004315"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run04-20261007-command.ps1",
+    "sha256": "daadc04f047f8611e6ac5356af3d16510b63ba4fbf6447b723ff5fba70180a74"
+  },
+  "sourceControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run04-20261007-source-control-final.json",
+    "sha256": "e3264136fb83a7e26d31020f311f0e9fb3eb134652b56b1b7354fb097b00a583"
+  },
+  "selectedPreload": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run04-20261007-preload.cjs",
+    "sha256": "607eed6154c593ace28767c0655ecd50973781339b5d902ce35ff5192a2e77de"
+  },
+  "selectedAdmission": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run04-20261007-admission.cjs",
+    "sha256": "a2cdc1fcdc59058b65e0e54304bc6a39cfd19b36a17ddbefed7c353770a3a00a"
+  },
+  "actualCompiled14": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-real-mongo-20261007.actual.json",
+    "sha256": "e5bbd1882c8568b83dce7a050224431ecb8f8869607ba96e7e8a4db57f52b087"
+  },
+  "independentCompiledCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-final-custody-20261007.actual.json",
+    "sha256": "0b676559d6f01da45314b53a04e16064d66ce01c1e40130b3f2d4962ae7c8f34"
+  },
+  "latestRun03QualifiedClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-run03-postrepair-rootclosure-20261007.actual.json",
+    "sha256": "23a2cc355ab2e04357cf18197e8ec8d7004b572a86f8cadcf1b6de1d1fc59209"
+  },
+  "sourceUpdates": {
+    "services/lpr/src/domains/lpr-authority.service.ts": {
+      "before": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a",
+      "after": "c9891bf99b6fb914ebf480a789417990ddb73030da405af62bc13bb70b1dec47"
+    },
+    "services/lpr/src/domains/lpr-write.controller.ts": {
+      "before": "045ffb5a1c5d58fa7337b16dcb07e057a5bcebfe86cc74247ed5b419ba6c612a",
+      "after": "e3d3c97afd6cd113015c801e199e96d99563f8adc5e93319c3e0ab089e5e03fe"
+    }
+  },
+  "all419OtherPriorPinsExact": true,
+  "pins": 739,
+  "actualNativeBytesTransformed": 0,
+  "all82NativeSharedContractsJSBytesExactToCurrentPhysical": true,
+  "originalsAndHistoricalFailureReceiptsImmutable": true,
+  "originalWholeTypedInverseUnchanged": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-lpr-outbox-and-notify14-20261006.cjs",
+    "sha256": "0e91090a668a8ab44bc8a50dfbf226195464d92c3fbeb5fc61ed5613e79398e2"
+  },
+  "nativeAuditV2BothBindingsPreserved": true,
+  "mainAndIndependentColdRequired": true,
+  "ROOTIndependentPostRunPhysicalAndOwnerDataQualificationRequired": true,
+  "existingCloneAccountsFixtureSafeAuthReused": true,
+  "existingThreeGenuineTestSigninsAuthorized": true,
+  "externalMessages": 0,
+  "resourceGates": {
+    "startupFreshHostMiB": 2300,
+    "nativeHostMiB": 1800,
+    "aggregateNodeRSSMiB": 1536,
+    "eachNodeRSSMiB": 850,
+    "mainHeapMiB": 512,
+    "offlineChildHeapMiB": 128,
+    "maximumElapsedSeconds": 600,
+    "actualPTYRequired": true,
+    "exclusiveROOTLeaseRequired": true
+  },
+  "observedFreshFreeHostMiB": 3482,
+  "commandAfterRootReview": "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-run04-20261007-command.ps1 -ReadySHA256 f5aa9693f98306a5d9ddf45326977036d19d2977ca8d08ea85a2d5d556004315 -RootAdmissionConfirmed",
+  "prefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-audit-v2-20261007-run04-main",
+  "newCustody": "C:/secure/veyviz-P02-native-audit-v2-20261007-run04-main-graph-inverse-20261006.dpapi",
+  "newHumanCustody": "C:/secure/veyviz-P02-native-audit-v2-20261007-run04-main-human-sessions-graph-inverse-20261006.dpapi",
+  "qualificationScope": "Native LPR image first-party bytes bound within existing P02 backend workflow. Windows Node/third-party dependency limitation retained. New Reports/Web source outside original421 freeze is not deployed or claimed. No full family acceptance from component/source checks.",
+  "preparationOnlyFaultsResolved": [
+    "128KiB IPC evidence limit expanded256KiB; all14test bodies exact",
+    "new absolute native manifest keys canonicalized C:/ for unchanged actual monitor resolver",
+    "source-only pincheck expanded exact2oldAudit to193approved absolute pins",
+    "same existing main-aware prior preload auto-install pattern prevents duplicate W06 alias installation"
+  ]
+}

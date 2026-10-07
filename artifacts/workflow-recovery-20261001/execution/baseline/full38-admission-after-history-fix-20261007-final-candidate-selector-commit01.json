@@ -1,0 +1,46 @@
+{
+  "kind": "reviewed-final-candidate-selector-isolated-commit",
+  "commit": "c98c3fa0a747fe1fa12c0ba8a49af202847c1a76",
+  "review": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-final-candidate-selector-review01.json",
+    "sha256": "0c86a8056e4c3436492b82a4da4d409450cdd4b756dc67e9fbb345d50f457b83"
+  },
+  "rootAdoptedExactFiveFileDiff": true,
+  "postHookSourcePinsUnchanged": true,
+  "sourcePins": [
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "49ba3e59b5138c193165cb1a1236617270df4e4a6f82a229ab24fe81ae2eff2a"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "sha256": "2946717c69c9c71a4573db3f56da7dcbd34eae8929459a57a5c24dd1391060e0"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.cjs",
+      "sha256": "33d259cc7c178127d06d1ba0bbf0f7a7b9b263871f10053ea3b464fd70049a38"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.test.mjs",
+      "sha256": "17c3c49dfe8f04221832acbcfdee57fceaee2cde676f6713fcff60ade96ea300"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+      "sha256": "11bb0eec345bb8e6044338034231b2672963bd12a0c516af9a5a4ec87670ff4c"
+    }
+  ],
+  "focusedNativeChecksPassed": 5,
+  "focusedControllerChecksPassed": 5,
+  "diffCheckPassed": true,
+  "worktreeClean": true,
+  "integrationChanged": false,
+  "integrationHeldUntilWebReportsInitialSubmissions": true,
+  "actualLprPredecessorClosure": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-lpr-successor-authenticated-full38-closure01.json",
+    "sha256": "505b190643195745ac9e338681b425f34095bf43f69d1a4cfc9a09c1277f6e49"
+  },
+  "newJobs": 0,
+  "newScans": 0,
+  "deployments": 0,
+  "createdUtc": "2026-10-07T08:37:27.4496979Z"
+}

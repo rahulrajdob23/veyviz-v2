@@ -1,0 +1,65 @@
+{
+  "kind": "R18-ROOT-review-native-tagged-PDF-four-line-source-fix",
+  "sourceFiles": [
+    {
+      "path": "services/reports/src/services/report-pdf.renderer.ts",
+      "sha256": "5d1c7ebc52319f648900f8d5c0d417337e6b58cc60eed010cfc67ff78463fd12"
+    },
+    {
+      "path": "services/reports/src/services/report-pdf.spec.ts",
+      "sha256": "1689edd4be7cf811b49c408bf708dcf1d5253bc23f6914d413dec57281dfb5fd"
+    }
+  ],
+  "patch": {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R18-independent-20261007-tagged-PDF.review.patch",
+    "sha256": "d2e8c3a41c709732e6ac9af08f17ad22d6b4119c360a4a6a2629f16c14d77cae"
+  },
+  "nativeProof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R18-independent-20261007-tagged-native-proof.actual.json",
+    "sha256": "54be883e2472e667b9e9eff24f01d9944eec006b625f85065ba1a46ed8c7a1a8"
+  },
+  "nativeBefore": {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R18-independent-20261007-native-before.actual.json",
+    "sha256": "0ee26cf97d6e6b23b345997ff67dbd15db4e70646d147705a536de5fa71d7ed3"
+  },
+  "nativeAfter": {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R18-independent-20261007-native-after.actual.json",
+    "sha256": "267f390d377a985cce43d940503dfd7c3e607e161940b794187fe40d190c4bb2"
+  },
+  "sourceChanges": {
+    "rendererNativeOptions": [
+      "tagged:true",
+      "outline:true"
+    ],
+    "existingFocusedExpectationUpdated": true,
+    "HTMLLanguageUnchanged": true,
+    "fallbackUnchanged": true
+  },
+  "focusedTest": {
+    "command": "pnpm --filter @veyviz/reports exec jest src/services/report-pdf.spec.ts --runInBand",
+    "exitCode": 0,
+    "passed": 20,
+    "total": 20
+  },
+  "actualRuntime": {
+    "installedPlaywrightChromium": true,
+    "currentTypeScriptRendererLoadedByExistingTsNode": true,
+    "nativeSavedSnapshotMethod": true,
+    "mockedPDFResponses": 0,
+    "sourceFactsSummaryArtifactHistoryUnchanged": true,
+    "allFourteenPagePixelsAndTextExact": true,
+    "allFontsEmbeddedWithUnicodeMaps": true
+  },
+  "dataWrites": 0,
+  "authFlows": 0,
+  "externalSends": 0,
+  "newDependencies": 0,
+  "cloudBuilds": 0,
+  "rollouts": 0,
+  "familyAccepted": false,
+  "remaining": [
+    "Actual screen-reader speech/task completion",
+    "Phone/browser 200% zoom and authenticated report actions",
+    "Reports image build/runtime custody and rollout"
+  ]
+}

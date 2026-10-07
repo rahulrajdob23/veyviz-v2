@@ -1,0 +1,30 @@
+{
+  "kind": "R18-exact-two-file-ROOT-integration-handoff",
+  "files": [
+    {
+      "file": "services/reports/src/services/report-pdf.renderer.ts",
+      "integrationPreimageSHA256": "b633b0994b6d5a333375f61e7d8046f9767d4d45425dcbe754f794828038e70c",
+      "selectedAfterSHA256": "5d1c7ebc52319f648900f8d5c0d417337e6b58cc60eed010cfc67ff78463fd12",
+      "subtractExactlyTwoAddedLinesEqualsIntegrationFullBytes": true,
+      "noPriorWorkLost": true
+    },
+    {
+      "file": "services/reports/src/services/report-pdf.spec.ts",
+      "integrationPreimageSHA256": "45cae2a24f3b9817277a423a9ff91551023884ac0a058fac2e071fc44c39e0dd",
+      "selectedAfterSHA256": "1689edd4be7cf811b49c408bf708dcf1d5253bc23f6914d413dec57281dfb5fd",
+      "subtractExactlyTwoAddedLinesEqualsIntegrationFullBytes": true,
+      "noPriorWorkLost": true
+    }
+  ],
+  "patch": {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R18-independent-20261007-tagged-PDF.review.patch",
+    "sha256": "d2e8c3a41c709732e6ac9af08f17ad22d6b4119c360a4a6a2629f16c14d77cae"
+  },
+  "allPreimagesExact": true,
+  "allPriorReportsWorkPreserved": true,
+  "integrationEdited": false,
+  "HEADOrIndexEdited": false,
+  "sourceChanges": 4,
+  "ROOTAppliesOnly": true,
+  "familyAccepted": false
+}

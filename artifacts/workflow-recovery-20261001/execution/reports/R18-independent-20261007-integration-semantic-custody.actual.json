@@ -1,0 +1,36 @@
+{
+  "kind": "R18-tested-source-to-formatted-integration-semantic-custody",
+  "completed": true,
+  "files": [
+    {
+      "file": "services/reports/src/services/report-pdf.renderer.ts",
+      "testedBytesSHA256": "5d1c7ebc52319f648900f8d5c0d417337e6b58cc60eed010cfc67ff78463fd12",
+      "integratedBytesSHA256": "4f7255122bf4bcb9c68ff287cbf076c6ac068fa465cb843046cb9ee8702198a8",
+      "fullTypeScriptASTAndDecodedLiteralsExact": true,
+      "syntaxNodes": 1864,
+      "literalNodes": 245,
+      "semanticSHA256": "9558c5f79467f5e0b4ddf37f05864904dd750e0a601a7bb3bbfb64f537ac279c",
+      "commentsAndQuoteFormattingIgnored": true,
+      "sourceFileTextNeverCompared": true
+    },
+    {
+      "file": "services/reports/src/services/report-pdf.spec.ts",
+      "testedBytesSHA256": "1689edd4be7cf811b49c408bf708dcf1d5253bc23f6914d413dec57281dfb5fd",
+      "integratedBytesSHA256": "2e87fb820b143ba52bfdadd3f13615e1105b42cb09ff29cf1892a8e2494a85fc",
+      "fullTypeScriptASTAndDecodedLiteralsExact": true,
+      "syntaxNodes": 3422,
+      "literalNodes": 467,
+      "semanticSHA256": "fdcff21ac2e22a5264041b821290771614372c791a323a57aa5ab019bd5b27c5",
+      "commentsAndQuoteFormattingIgnored": true,
+      "sourceFileTextNeverCompared": true
+    }
+  ],
+  "nativeBeforeAfterProofSHA256": "54be883e2472e667b9e9eff24f01d9944eec006b625f85065ba1a46ed8c7a1a8",
+  "allPriorReportsWorkPreserved": true,
+  "testedNativeSemanticProgramUnchanged": true,
+  "PDFProofReplayed": false,
+  "cloudBuilds": 0,
+  "integrationEdited": false,
+  "HEADOrIndexEdited": false,
+  "familyAccepted": false
+}

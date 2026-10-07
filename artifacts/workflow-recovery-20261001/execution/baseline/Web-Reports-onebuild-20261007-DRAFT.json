@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "kind": "one-joint-Web-Reports-native-build-preparation",
+  "rootReviewed": false,
+  "launchReady": false,
+  "rootExecutorAdmissionPending": true,
+  "repoRoot": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2",
+  "sourceCommit": "42bde70332d7cf44d6a8b80dcdbe2a944c1de106",
+  "sourceTree": "1ebbaa9e68f106f035dbefc74547b7f510e4275e",
+  "configurationCheckedAgainstCommit": "42bde70332d7cf44d6a8b80dcdbe2a944c1de106",
+  "runId": "acceptance-web-reports-42bde703-20261007-build01",
+  "releaseConfigDigest": null,
+  "project": "veyviz-staging",
+  "projectNumber": "687844045024",
+  "region": "asia-south1",
+  "registry": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz",
+  "repositoryResource": "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "ExpectedBuildImages": "reports-service,web",
+  "config": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-only-cloudbuild.yaml",
+    "sha256": "6a7b41c84bde32db1066ce6d323cc5611226ddd423c737134d16771ee024f387"
+  },
+  "collector": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-collect.ps1",
+    "sha256": "1c56080185c26e7469c2743f3f9b0443638435450e5c04bea12184a74bdf6ee1"
+  },
+  "canonicalPlanner": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/compute-image-build-set.mjs",
+    "sha256": "dbcdff48a90b03e0c257bfbab3431574163629e977544caa35c201e12f1dc83b"
+  },
+  "committedCloudBuild": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/cloudbuild.images.yaml",
+    "sha256": "8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038"
+  },
+  "canonicalInputManifest": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/image-input-manifest.json",
+    "sha256": "978caf5532743543aef45b9bf5d27e62d8ef82e14c6e19790b412e447598dec5"
+  },
+  "canonicalOrchestrator": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+    "sha256": "643017ae41fac72b0710201136a62329c988e9d1adb6779df2bfae224c42f117"
+  },
+  "canonicalWrapper": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-staging-deploy.ps1",
+    "sha256": "e2268a7e788ed0339fd42d3827b7f0953ca1c3322fedd894aa006fdcfe551165"
+  },
+  "exactChangedSourcePaths": [
+    "apps/web/app/[locale]/settings/page.tsx",
+    "apps/web/app/globals.css",
+    "apps/web/components/iam/iam-page.tsx",
+    "apps/web/components/layout/top-bar.tsx",
+    "services/reports/src/services/report-pdf.renderer.ts",
+    "services/reports/src/services/report-pdf.spec.ts"
+  ],
+  "expectedScopeClassifiedExactly": [
+    "reports-service",
+    "web"
+  ],
+  "canonicalSteps": [
+    "verify-release-provenance",
+    "buildx-init",
+    "reports-service",
+    "web"
+  ],
+  "retainedStepsFullyEqual": true,
+  "sourcePins": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/apps/web/app/[locale]/settings/page.tsx",
+      "sha256": "e8006594c71c53e643aebac3d5bce634e94b461890598b2137676144f9d9f6ea"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/apps/web/app/globals.css",
+      "sha256": "7ca3f1c4dd856671fac8626b1797aed8e1bbef6235305c11ccf081b50af0ffca"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/apps/web/components/iam/iam-page.tsx",
+      "sha256": "2a1eabbed154d011ef355f8d4c3a5ea95027c7b3cb4df5c788cccfdc55843172"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/apps/web/components/layout/top-bar.tsx",
+      "sha256": "dbc20315bef0ab419c4affaab03578128018564d007d0941c17a9b6ce05986c9"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/reports/src/services/report-pdf.renderer.ts",
+      "sha256": "4f7255122bf4bcb9c68ff287cbf076c6ac068fa465cb843046cb9ee8702198a8"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/reports/src/services/report-pdf.spec.ts",
+      "sha256": "2e87fb820b143ba52bfdadd3f13615e1105b42cb09ff29cf1892a8e2494a85fc"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/reports/src/services/report-pdf.spec.ts",
+      "sha256": "2e87fb820b143ba52bfdadd3f13615e1105b42cb09ff29cf1892a8e2494a85fc"
+    }
+  ],
+  "sourceSyntaxCustody": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-web-format-custody.json",
+    "sha256": "2e64dd73d35a3f7ec00f80d44d8a737c4122ea330dab3ffc10b8e532b2a52855"
+  },
+  "buildGateCustody": [
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/permissions/desktop-accessibility-20261007-final-render-check.actual.json",
+      "sha256": "6964fa0a0108846864080243721d4b0e2a83a5418ee7283a62bfb5b141caa35d"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/permissions/desktop-accessibility-20261007-iam-focus-check.actual.json",
+      "sha256": "56727ae41e5db9e14aacfc14a8194c3ec09edcef0d849055dd997b6296718d1e"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/R18-independent-20261007-tagged-native-proof.actual.json",
+      "sha256": "54be883e2472e667b9e9eff24f01d9944eec006b625f85065ba1a46ed8c7a1a8"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/R18-independent-20261007-integration-semantic-custody.actual.json",
+      "sha256": "7f4b524fc1e466c8d4afd3395ff3bea26291826b32bdd80889879de5b5f08231"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-web-format-custody.json",
+      "sha256": "2e64dd73d35a3f7ec00f80d44d8a737c4122ea330dab3ffc10b8e532b2a52855"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-web-format-custody.cjs",
+      "sha256": "dfd66086d563464294cf47ce83d8e0320f5cba6444863c0fb0f19c14d97c71be"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-canonical-scope.json",
+      "sha256": "ad01b2c8a3b9ade6b6ef4a889495103a4f9219da4b12e97f972061763068eecc"
+    }
+  ],
+  "sourceArchiveCustody": {
+    "mode": "connected-repository exact revision; Google creates source archive, no local upload",
+    "sourceTree": "1ebbaa9e68f106f035dbefc74547b7f510e4275e",
+    "localSourceArchiveCreated": false,
+    "sourceUntrackedExcluded": true,
+    "gcloudIgnore": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/.gcloudignore",
+      "sha256": "85e10f20d3082a4ef3396d918d61f431388055b16cc5f6871ad2091bb659e2ce"
+    },
+    "dockerIgnore": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/.dockerignore",
+      "sha256": "eb447f5e77a3547bfad4b9f494f2880114af52280f072ee40e86167f5d52ae9d"
+    },
+    "gcloudIgnoreAppliedToConnectedFetch": false,
+    "canonicalImageInputs": {
+      "web": [
+        "apps/web",
+        "apps/web/Dockerfile",
+        "apps/web/package.json",
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "tsconfig.base.json"
+      ],
+      "reports-service": [
+        "docker/prune-node-runtime.sh",
+        "docker/strip-package-managers.sh",
+        "libs/contracts",
+        "libs/contracts/package.json",
+        "libs/data-authority",
+        "libs/data-authority/package.json",
+        "libs/shared",
+        "libs/shared/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "services/reports",
+        "services/reports/Dockerfile",
+        "services/reports/package.json",
+        "tsconfig.base.json"
+      ]
+    }
+  },
+  "futureAuthorizedBudgetPending": {
+    "nativeBuildJobs": 1,
+    "affectedImages": 2,
+    "affectedNativeSignerJobs": 0,
+    "retainedImageBuilds": 0,
+    "retainedSigningJobs": 0,
+    "externalMirrors": 0,
+    "automaticRetries": 0
+  },
+  "currentSubmissionBudget": 0,
+  "paidSubmissions": 0,
+  "remoteCalls": 0,
+  "localBuilds": 0,
+  "helmEffects": 0,
+  "gateLowering": false,
+  "secretValuesPublished": false,
+  "blockingInput": "ROOT adoption of exact joint-build packet/executor; current submission budget zero",
+  "ordinaryBuildsPhaseExcludedReason": "deployed baseline incremental can widen scope; ordinary Builds always submits external mirror and ordinary signing",
+  "limits": {
+    "sourceControlsAndNativePDFProof": true,
+    "wholeWebBuildNotYetRun": true,
+    "actualNativeCloudBuildIDNotYetKnown": true,
+    "actualNativeSignerAndCurrent38AdmissionPending": true,
+    "nativePhoneAndActualAssistiveTechnologyStillOpen": true
+  },
+  "nativeResponseRequired": {
+    "projectId": "veyviz-staging",
+    "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+    "sourceRevision": "42bde70332d7cf44d6a8b80dcdbe2a944c1de106",
+    "releaseConfigDigest": "collected canonical digest",
+    "registry": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz",
+    "steps": [
+      "verify-release-provenance",
+      "buildx-init",
+      "reports-service",
+      "web"
+    ],
+    "images": [
+      "${_REGISTRY}/reports-service:${_TAG}",
+      "${_REGISTRY}/web:${_TAG}"
+    ],
+    "jobId": "actual native ID only",
+    "unknownOutcomeNoRetry": true
+  }
+}

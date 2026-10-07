@@ -1,0 +1,30 @@
+{
+  "kind": "independent-desktop-accessibility-source-fix-handoff",
+  "sourcePins": {
+    "apps/web/components/layout/top-bar.tsx": "6bcd525c0214969d90f9b04003ea596dc6ca0b7c90c1d3464fddbba0f82eb2f3",
+    "apps/web/app/[locale]/settings/page.tsx": "6e5905771c0fbc12a9b8750d6cb9a0ebb23b39f90d162f54953a027ac4f703f6",
+    "apps/web/app/globals.css": "f5bdf97ba097efb19a92cb6a9802554c4b3fa52340d28ec8acdededeb1fa8018",
+    "apps/web/components/iam/iam-page.tsx": "2a1eabbed154d011ef355f8d4c3a5ea95027c7b3cb4df5c788cccfdc55843172"
+  },
+  "evidencePins": {
+    "artifacts/workflow-recovery-20261001/execution/permissions/desktop-accessibility-20261007-authenticated-baseline.json": "34126ffcb390071558511229d95d8206c94f1255d7d7a286d9706f0c787aa162",
+    "artifacts/workflow-recovery-20261001/execution/permissions/desktop-accessibility-20261007-shared-button-before.actual.json": "a34732f5b39d55c6431b779922c8422f38b864be7a9142c6019e84d900310dd4",
+    "artifacts/workflow-recovery-20261001/execution/permissions/desktop-accessibility-20261007-final-render-check.actual.json": "6964fa0a0108846864080243721d4b0e2a83a5418ee7283a62bfb5b141caa35d",
+    "artifacts/workflow-recovery-20261001/execution/permissions/desktop-accessibility-20261007-iam-focus-check.actual.json": "56727ae41e5db9e14aacfc14a8194c3ec09edcef0d849055dd997b6296718d1e",
+    "artifacts/workflow-recovery-20261001/execution/permissions/desktop-accessibility-20261007-final-source-fixes.patch": "fa8d9bb9c67de8785cf279ee41a4c9ea58bf80101ad51d3bcfe321d424fe2101",
+    "artifacts/workflow-recovery-20261001/execution/permissions/desktop-accessibility-20261007-render-check.cjs": "128c22bab9584c2805d6720edf0d41adeb349a7c56afbfcea8a5f3e21f1a14d2",
+    "artifacts/workflow-recovery-20261001/execution/permissions/desktop-accessibility-20261007-iam-focus-check.cjs": "e3aba30febc0ef02629db2940a2c0930dca5eb25e445e0ddb21c18ee271f46e6"
+  },
+  "familiesAccepted": [],
+  "wholeWebBuildPerformed": false,
+  "stagingSourceFixesDeployed": false,
+  "sourceControlsNativeRenderPassed": true,
+  "sourceIAMFocusNativeRenderPassed": true,
+  "genuineStagingBaselineSeparate": true,
+  "businessWrites": 0,
+  "sourceRenderInputRowsControlled": true,
+  "sourceIAMSuccessfulReloadLifecycleSimulated": true,
+  "nativeScreenReaderOutput": false,
+  "nativePhysicalPhoneProof": false,
+  "resourcesClosed": true
+}

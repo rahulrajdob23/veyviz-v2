@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "kind": "joint-Web-Reports-native-hash-correction-final-actual-ROOT-PS5-preparation",
+  "actualHost": [
+    "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "5.1.26100.9444",
+    "en-IN"
+  ],
+  "exactInvocation": {
+    "args": [
+      "proxy",
+      "powershell.exe",
+      "-NoProfile",
+      "-File",
+      "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-command04.ps1",
+      "-PacketPath",
+      "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-READY04.json",
+      "-RootReviewedPacketSHA256",
+      "9a8ccc4ba4b403ee5827dc3db43a8ce429a9719d2468f00b14b5db499a185c56"
+    ],
+    "executable": "C:/Users/rahul/.local/bin/rtk.exe"
+  },
+  "exitCode": 0,
+  "guard": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-command04.ps1",
+    "sha256": "723e40f1a715aa0609173f27869b125f21893ac92bb73a54771582b3fd7f4b17"
+  },
+  "packet": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-READY04.json",
+    "sha256": "9a8ccc4ba4b403ee5827dc3db43a8ce429a9719d2468f00b14b5db499a185c56"
+  },
+  "preparation": {
+    "build": [
+      "reports-service",
+      "web"
+    ],
+    "source": "42bde70332d7cf44d6a8b80dcdbe2a944c1de106",
+    "canonicalSteps": 4,
+    "arguments": [
+      "builds",
+      "submit",
+      "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+      "--project=veyviz-staging",
+      "--region=asia-south1",
+      "--revision=42bde70332d7cf44d6a8b80dcdbe2a944c1de106",
+      "--service-account=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+      "--config=E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-only-cloudbuild.yaml",
+      "--substitutions=_REGISTRY=asia-south1-docker.pkg.dev/veyviz-staging/veyviz,_TAG=acceptance-web-reports-42bde703-20261007-build01,_RELEASE_SERVICE_ACCOUNT=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com,_SOURCE_REVISION=42bde70332d7cf44d6a8b80dcdbe2a944c1de106,_RELEASE_CONFIG_DIGEST=sha256:1c54b550f56996800a28b7b29ac81ddf283134ed2bf7489f8011eb1745b171a1,_CACHE_TAG=buildcache",
+      "--async",
+      "--format=json",
+      "--quiet"
+    ],
+    "preparedOnly": true,
+    "retainedSigningJobs": 0
+  },
+  "minimumDelta": "one Hash function replacement, all remaining guard bytes unchanged",
+  "previousCommand03HostFailureCorrected": true,
+  "sourceIntegrationEdited": false,
+  "cloudCalls": 0,
+  "paidSubmissions": 0,
+  "localBuilds": 0,
+  "actualNativeCloudBuildIDNotYetKnown": true
+}

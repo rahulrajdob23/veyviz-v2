@@ -1,0 +1,71 @@
+{
+  "projectId": "veyviz-staging",
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "source": {
+    "connectedRepository": {
+      "repository": "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+      "revision": "d148e5c8fd449c0a8f38e26d0b68541c28281135"
+    }
+  },
+  "substitutions": {
+    "_REGISTRY": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz",
+    "_TAG": "acceptance-lpr-scope-d148e5c8f-20261007-build01",
+    "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+    "_SOURCE_REVISION": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+    "_RELEASE_CONFIG_DIGEST": "sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e",
+    "_CACHE_TAG": "buildcache"
+  },
+  "steps": [
+    {
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "id": "verify-release-provenance",
+      "entrypoint": "bash",
+      "args": [
+        "-ceu",
+        "test \"d148e5c8fd449c0a8f38e26d0b68541c28281135\" != \"REQUIRED_SOURCE_REVISION\"\ntest \"sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e\" != \"REQUIRED_RELEASE_CONFIG_DIGEST\"\ncase \"projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com\" in\n  projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;\n  *) echo \"release service account must belong to veyviz-staging\" >&2; exit 2 ;;\nesac\n"
+      ]
+    },
+    {
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "id": "buildx-init",
+      "args": [
+        "buildx",
+        "create",
+        "--name",
+        "veyviz",
+        "--driver",
+        "docker-container",
+        "--driver-opt",
+        "image=moby/buildkit@sha256:de10faf919fc71ba4eb1dd7bd6449566d012b0c9436b1c61bfee21d621b009aa",
+        "--use",
+        "--bootstrap"
+      ]
+    },
+    {
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "id": "lpr-service",
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "args": [
+        "buildx",
+        "build",
+        "--builder",
+        "veyviz",
+        "--cache-from",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service:buildcache",
+        "--cache-to",
+        "type=registry,ref=asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service:buildcache,mode=max,image-manifest=true",
+        "--load",
+        "-f",
+        "services/lpr/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service:acceptance-lpr-scope-d148e5c8f-20261007-build01",
+        "."
+      ]
+    }
+  ],
+  "images": [
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service:acceptance-lpr-scope-d148e5c8f-20261007-build01"
+  ]
+}

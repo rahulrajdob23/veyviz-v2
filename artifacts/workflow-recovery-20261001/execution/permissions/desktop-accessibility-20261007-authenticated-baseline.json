@@ -1,0 +1,507 @@
+{
+  "kind": "P05-P06-authenticated-staging-readonly-desktop-baseline",
+  "status": "partial-actual-baseline-complete-source-fix-proof-separate",
+  "candidateSourceProof": false,
+  "familiesAccepted": [],
+  "ledgerChanged": false,
+  "genuineHumanLogin": {
+    "workspaceDiscoveryReached": true,
+    "keycloakAuthPath": "/keycloak/realms/gated-community/protocol/openid-connect/auth",
+    "callbackPath": "/en/settings",
+    "sessionHTTPStatus": 200,
+    "tenant": "gated-community",
+    "principalSHA256": "40476f1a6c096052bbbf18c452f15696fca0b910b7aa0f2d35157b4cc7935c6c",
+    "principalSource": "session.user.email",
+    "roles": [
+      "default-roles-gated-community",
+      "offline_access",
+      "admin",
+      "uma_authorization"
+    ],
+    "isPlatformOperator": false,
+    "authMode": "oidc",
+    "cryptographicClaimsVerification": false,
+    "codeflowsCompleted": 2,
+    "passwordsOrTokensRecorded": false
+  },
+  "browser": {
+    "driver": "Node REPL installed Playwright",
+    "version": "145.0.7632.6",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "existingChromeInspection": "Windows @oai/sky native pipe OS2 on initial call, retry, and reset/reinitialize recovery; actual user Chrome session availability unknown"
+  },
+  "settings": {
+    "observedAt": "2026-10-07T07:23:53.909Z",
+    "actualPath": "/en/settings",
+    "nativePanelHeadings": [
+      "System Settings",
+      "Notification routing",
+      "Report recipients",
+      "Alert taxonomy",
+      "LPR purpose catalog",
+      "LPR alert taxonomy"
+    ],
+    "keyboardSequence": "Focused actual report-email input, entered invalid-address, pressed Tab, observed Add recipient focus, pressed Enter",
+    "tabFocus": {
+      "tag": "BUTTON",
+      "text": "Add recipient",
+      "bounds": {
+        "x": 1271.21875,
+        "y": 689.5,
+        "width": 119.78125,
+        "height": 40
+      }
+    },
+    "visibleNativeValidation": true,
+    "beforeVisibleLiveRegions": [],
+    "afterVisibleLiveRegions": [
+      {
+        "role": "status",
+        "live": "assertive",
+        "text": "Notification Invalid emailEnter a valid email address."
+      }
+    ],
+    "regionsChanged": true,
+    "screenReaderAnnouncementProven": false,
+    "invalidInputCleared": true,
+    "axeViolations": [
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "targets": [
+          [
+            ".md\\:w-\\[220px\\]"
+          ]
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "targets": [
+          [
+            "section:nth-child(4) > .mb-5.p-2.bg-muted\\/30 > .text-primary-foreground.shadow.hover\\:bg-primary\\/90 > .text-\\[10px\\].border-border.text-foreground"
+          ]
+        ]
+      },
+      {
+        "id": "nested-interactive",
+        "impact": "serious",
+        "targets": [
+          [
+            ".focus\\:ring-primary\\/50.text-left.hover\\:shadow-md:nth-child(11)"
+          ],
+          [
+            ".focus\\:ring-primary\\/50.text-left.hover\\:shadow-md:nth-child(12)"
+          ]
+        ]
+      }
+    ]
+  },
+  "drawing": {
+    "observedAt": "2026-10-07T07:24:42.894Z",
+    "actualPath": "/en/admin/tools/drawing",
+    "drawingTabKeyboardActivated": true,
+    "ariaSelected": "true",
+    "observedTabOrder": [
+      {
+        "tag": "DIV",
+        "role": "tabpanel"
+      },
+      {
+        "tag": "BUTTON",
+        "role": "combobox",
+        "text": "Registered"
+      },
+      {
+        "tag": "BUTTON",
+        "role": "combobox",
+        "text": "Select Camera"
+      },
+      {
+        "tag": "BUTTON",
+        "ariaLabel": "More camera actions"
+      },
+      {
+        "tag": "BUTTON",
+        "ariaLabel": "Entry Line"
+      },
+      {
+        "tag": "BUTTON",
+        "ariaLabel": "Exit Line"
+      },
+      {
+        "tag": "BUTTON",
+        "ariaLabel": "Passage Line"
+      }
+    ],
+    "documentHorizontalOverflowAt1440": false,
+    "drawOrSavePerformed": false,
+    "successfulOwnerTaskProven": false
+  },
+  "iam": {
+    "observedAt": "2026-10-07T07:25:09.118Z",
+    "actualPath": "/en/iam",
+    "actualHeading": "Access Control",
+    "defaultPanel": "Users",
+    "observedNavigation": [
+      "Refresh",
+      "Users",
+      "Roles & Permissions",
+      "Session Security",
+      "Assign role"
+    ],
+    "createCustomRoleAvailableOnDefaultUsersTab": false,
+    "existingPreparationHelperIssue": "P05-R18-attached-keyboard-successor navigates /iam then immediately seeks Create custom role without selecting Roles & Permissions",
+    "roleDialogExecuted": true,
+    "recoveryFailure": "Guessed role=tab locator focus used default 30-second timeout; Node REPL execution timed out and reset kernel, losing browser/session globals. Preserve actual observations; do not infer dialog behavior.",
+    "rolesControl": {
+      "tag": "BUTTON",
+      "role": null,
+      "keyboardEnterActivated": true
+    },
+    "dialogInitialFocusInside": true,
+    "tabChecks": [
+      {
+        "focusInside": true,
+        "focusedTag": "BUTTON",
+        "focusRole": null
+      },
+      {
+        "focusInside": true,
+        "focusedTag": "INPUT",
+        "focusRole": null
+      },
+      {
+        "focusInside": true,
+        "focusedTag": "INPUT",
+        "focusRole": null
+      },
+      {
+        "focusInside": true,
+        "focusedTag": "INPUT",
+        "focusRole": null
+      },
+      {
+        "focusInside": true,
+        "focusedTag": "INPUT",
+        "focusRole": null
+      },
+      {
+        "focusInside": true,
+        "focusedTag": "INPUT",
+        "focusRole": null
+      },
+      {
+        "focusInside": true,
+        "focusedTag": "INPUT",
+        "focusRole": null
+      },
+      {
+        "focusInside": true,
+        "focusedTag": "INPUT",
+        "focusRole": null
+      },
+      {
+        "focusInside": true,
+        "focusedTag": "INPUT",
+        "focusRole": null
+      },
+      {
+        "focusInside": true,
+        "focusedTag": "INPUT",
+        "focusRole": null
+      }
+    ],
+    "escapeCancelled": true,
+    "triggerFocusReturned": false,
+    "roleCreated": false,
+    "recoveryFailureRetained": true,
+    "roleDialogCurrentBaseline": {
+      "openedViaRolesButtonEnter": true,
+      "initialFocusInside": true,
+      "tabTrapChecks": 10,
+      "allChecksInside": true,
+      "escapeCancelled": true,
+      "triggerFocusReturned": false,
+      "roleCreated": false
+    }
+  },
+  "effects": {
+    "intendedBusinessWrites": 0,
+    "unexpectedBusinessWritesObservedBeforeRuntimeReset": 0,
+    "newGrants": 0,
+    "externalMessages": 0,
+    "cloudJobs": 0,
+    "stagingRollouts": 0,
+    "localNativeOwnerLaunches": 0,
+    "nonAuthMutationsAfterRecovery": [
+      {
+        "method": "POST",
+        "path": "/web-api/ws-ticket"
+      },
+      {
+        "method": "POST",
+        "path": "/web-api/ws-ticket"
+      },
+      {
+        "method": "POST",
+        "path": "/web-api/ws-ticket"
+      },
+      {
+        "method": "POST",
+        "path": "/web-api/ws-ticket"
+      },
+      {
+        "method": "POST",
+        "path": "/web-api/ws-ticket"
+      },
+      {
+        "method": "POST",
+        "path": "/web-api/ws-ticket"
+      },
+      {
+        "method": "POST",
+        "path": "/web-api/ws-ticket"
+      },
+      {
+        "method": "POST",
+        "path": "/web-api/ws-ticket"
+      },
+      {
+        "method": "POST",
+        "path": "/web-api/ws-ticket"
+      }
+    ],
+    "businessWrites": [],
+    "websocketTicketRequests": 9
+  },
+  "remaining": [
+    "P05 actual assistive-technology spoken output/status/error announcements",
+    "Successful permitted tasks with native owner readback/cold or independent read",
+    "Current fixed source whole Web build and actual graph browser proof/deployment",
+    "P06 full same-workflow stale-response/cross-scope owner data oracle",
+    "Actual desktop browser toolbar200 percent zoom (CSS200 percent recorded only)",
+    "Physical native phone touch and authenticated phone workflow absent"
+  ],
+  "conclusion": "Genuine deployed staging human baseline provides actual Settings error-status and Drawing focus observations plus deployed accessibility failures. It does not prove current undeployed candidate source or full P05/P06 completion.",
+  "sessionCheckpoint": {
+    "path": "C:/secure/desktop-accessibility-20261007-session.dpapi.json",
+    "sha256": "7bbf600a3e34cbdff00b75b3e84a781ed1c62e200f5bbc0bf91f1ad884b0962c",
+    "protection": "DPAPI-CurrentUser",
+    "plaintextDisk": false
+  },
+  "detailPanels": [
+    {
+      "route": "watchlist",
+      "actualPath": "/en/watchlist",
+      "headings": [
+        "Watchlist",
+        "People on the watchlist",
+        "Recent sightings"
+      ],
+      "buttonActions": [
+        "Refresh"
+      ]
+    },
+    {
+      "route": "forensics",
+      "actualPath": "/en/forensics",
+      "headings": [
+        "Forensics",
+        "Selected watchlist people",
+        "Source setup",
+        "Search results",
+        "Selected evidence"
+      ],
+      "buttonActions": [
+        "Refresh",
+        "Veyviz RecordingSearch stored Veyviz video recordings.",
+        "Approved HTTP/HTTPS LinkSearch from an approved external evidence source.",
+        "Run Backward Search"
+      ]
+    },
+    {
+      "route": "alerts",
+      "actualPath": "/en/alerts",
+      "headings": [
+        "Alerts"
+      ],
+      "buttonActions": []
+    },
+    {
+      "route": "lnpr",
+      "actualPath": "/en/lnpr",
+      "headings": [],
+      "buttonActions": [
+        "Refresh",
+        "View"
+      ]
+    }
+  ],
+  "lprDetail": {
+    "actualPath": "/en/lnpr",
+    "viewTriggers": 1,
+    "dialogs": [],
+    "actionLabels": [],
+    "escapeClosed": true,
+    "triggerFocusReturned": false,
+    "keyboardEnterActivated": true,
+    "detailDialogProven": false
+  },
+  "responsive": [
+    {
+      "locale": "en",
+      "width": 1440,
+      "requestedCSSZoom": 2,
+      "dir": "ltr",
+      "cssZoom": "2",
+      "viewportWidth": 1440,
+      "documentWidth": 1440,
+      "visible": true,
+      "enabled": true,
+      "focusOnAction": true,
+      "bounds": {
+        "x": 1102.4375,
+        "y": 410,
+        "width": 239.5625,
+        "height": 80
+      },
+      "horizontallyContained": true,
+      "nativePhysicalPhone": false,
+      "actualBrowserToolbarZoom": false
+    },
+    {
+      "locale": "ar",
+      "width": 1440,
+      "requestedCSSZoom": 2,
+      "dir": "rtl",
+      "cssZoom": "2",
+      "viewportWidth": 1440,
+      "documentWidth": 1440,
+      "visible": true,
+      "enabled": true,
+      "focusOnAction": true,
+      "bounds": {
+        "x": 98,
+        "y": 410,
+        "width": 180.015625,
+        "height": 80
+      },
+      "horizontallyContained": true,
+      "nativePhysicalPhone": false,
+      "actualBrowserToolbarZoom": false
+    },
+    {
+      "locale": "ar",
+      "width": 390,
+      "requestedCSSZoom": 1,
+      "dir": "rtl",
+      "cssZoom": "1",
+      "viewportWidth": 390,
+      "documentWidth": 390,
+      "visible": true,
+      "enabled": true,
+      "focusOnAction": true,
+      "bounds": {
+        "x": 39,
+        "y": 429.5,
+        "width": 312,
+        "height": 40
+      },
+      "horizontallyContained": true,
+      "nativePhysicalPhone": false,
+      "actualBrowserToolbarZoom": false
+    }
+  ],
+  "multipleTabs": {
+    "tab1Path": "/en/alerts",
+    "tab2Path": "/en/watchlist",
+    "sameGenuineSession": true,
+    "initialScopeOptions": 8,
+    "requests": [
+      {
+        "path": "/web-api/sites",
+        "status": 200,
+        "queryKeys": [],
+        "scopeQuerySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "/web-api/sites",
+        "status": 200,
+        "queryKeys": [],
+        "scopeQuerySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "/web-api/alerts",
+        "status": 200,
+        "queryKeys": [
+          "page",
+          "limit",
+          "view"
+        ],
+        "scopeQuerySHA256": "36f645b242b2ae78883a05cba443617977c251a82754daeabd06dd2f0a6c12df"
+      },
+      {
+        "path": "/web-api/sites",
+        "status": 200,
+        "queryKeys": [],
+        "scopeQuerySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "/web-api/sites",
+        "status": 200,
+        "queryKeys": [],
+        "scopeQuerySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "rapidScopeSwitches": 2,
+    "fullStaleResponseOracle": false,
+    "finalTab1SelectionSHA256": "abeab43d641ba0dc3dd5bcfd1e6a1aea6d2d24536a38608f161a8ddca41d312e",
+    "tab2StillSameRoute": true,
+    "tab2HeadingRetained": true,
+    "businessWrites": [],
+    "websocketTicketRequests": 6,
+    "rapidScopeKeyboardCycles": 4,
+    "observedSelectionHashes": [
+      "65317a407f1702a7c04c0d9ae1622e0b349db20b81d04fff1084bc555ae43c66",
+      "abeab43d641ba0dc3dd5bcfd1e6a1aea6d2d24536a38608f161a8ddca41d312e"
+    ],
+    "selectionChanged": true,
+    "optionFocusObserved": [
+      {
+        "tag": "DIV",
+        "role": "option"
+      },
+      {
+        "tag": "DIV",
+        "role": "option"
+      }
+    ],
+    "verifiedWhileBothTabsOpen": [
+      {
+        "selectionSHA256": "65317a407f1702a7c04c0d9ae1622e0b349db20b81d04fff1084bc555ae43c66",
+        "secondTabHeadingRetained": true
+      },
+      {
+        "selectionSHA256": "abeab43d641ba0dc3dd5bcfd1e6a1aea6d2d24536a38608f161a8ddca41d312e",
+        "secondTabHeadingRetained": true
+      }
+    ],
+    "twoObservedSelectionsDiffer": true
+  },
+  "resources": {
+    "secondaryTabClosed": true,
+    "primaryPageRestored": "/en/settings",
+    "viewportRestored": {
+      "width": 1440,
+      "height": 900
+    },
+    "sessionCheckpointRetained": true,
+    "rootMayCloseBrowser": true,
+    "primaryBrowserClosed": true,
+    "nativeOwnerGraphsStarted": 0
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "kind": "bounded-final-three-key-selector-source-review",
+  "status": "DRAFT_ROOT_REVIEW_PENDING",
+  "rootReviewed": false,
+  "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2",
+  "sourceBase": "bfb682b0cfb1e50beeee90280fcb4a6bd3beaa81",
+  "patch": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-final-candidate-selector-review01.patch",
+    "sha256": "d5dc548749ee3714296b6c0277cf001e087a25d9b32ca8ed0ef3a2e8cc0f9f1e"
+  },
+  "sourcePins": [
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "49ba3e59b5138c193165cb1a1236617270df4e4a6f82a229ab24fe81ae2eff2a"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "sha256": "2946717c69c9c71a4573db3f56da7dcbd34eae8929459a57a5c24dd1391060e0"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.cjs",
+      "sha256": "33d259cc7c178127d06d1ba0bbf0f7a7b9b263871f10053ea3b464fd70049a38"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.test.mjs",
+      "sha256": "17c3c49dfe8f04221832acbcfdee57fceaee2cde676f6713fcff60ade96ea300"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+      "sha256": "11bb0eec345bb8e6044338034231b2672963bd12a0c516af9a5a4ec87670ff4c"
+    }
+  ],
+  "ownedFiles": 5,
+  "scope": {
+    "submissionBudget": 0,
+    "originalJobs": 38,
+    "unchangedRecords": 35,
+    "retryBudget": 0,
+    "finalImports": 7,
+    "firstTimeSignerBudgetSeparate": 2,
+    "keys": [
+      "lpr-service",
+      "reports-service",
+      "web"
+    ],
+    "retainedImports": 5,
+    "newImportsOnly": [
+      "web",
+      "reports-service"
+    ]
+  },
+  "manifestContract": {
+    "schema": 1,
+    "predecessor": "immutable qualified LPR continuation pin",
+    "perNewJobRootKind": "one-native-selected-candidate-signing-root-review",
+    "selected": "exact three full imported entry objects",
+    "rootReviewed": "must be true only after actual ROOT custody adoption",
+    "kind": "three-native-selected-candidate-root-review"
+  },
+  "checks": [
+    {
+      "command": "node --test tools/deploy/signing-validator-native-20261006.test.mjs",
+      "exitCode": 0,
+      "passed": 5,
+      "failed": 0
+    },
+    {
+      "command": "node --test --test-name-pattern 'signing record equality|retired signing terminal|selective signing retries|legacy selected jobs|LPR import' tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "exitCode": 0,
+      "passed": 5,
+      "failed": 0
+    },
+    {
+      "exitCode": 0,
+      "command": "git diff --check"
+    }
+  ],
+  "nativeFixtures": "LPR/Web/Reports full14 native step and three-object current-security execution; tests are fixtures, not final candidate native cloud admission",
+  "refusals": [
+    "missing/malformed/extra/duplicate manifest",
+    "predecessor/pin/original38 drift",
+    "current35 and retained import drift",
+    "replaced LPR",
+    "job/source/config/native pin/generation swap",
+    "Critical/expiry gate",
+    "retry/submission budget"
+  ],
+  "jevAdvisory": {
+    "model": "typesafe/jev-1.13-20260917",
+    "chainPreservationProbability": 0.72,
+    "completionProof": false
+  },
+  "integrationChanged": false,
+  "newCloudJobs": 0,
+  "newScans": 0,
+  "deployments": 0,
+  "actualCurrentGate": "1369 readonly runner still active; LPR canonical proof passed; no final38 completion claim yet",
+  "createdUtc": "2026-10-07T08:31:24.9872485Z"
+}

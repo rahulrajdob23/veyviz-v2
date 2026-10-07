@@ -1,0 +1,34 @@
+{
+  "kind": "LPR-d148-compiled14-independent-postexecution-custody",
+  "completed": true,
+  "proof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-real-mongo-20261007.actual.json",
+    "sha256": "e5bbd1882c8568b83dce7a050224431ecb8f8869607ba96e7e8a4db57f52b087"
+  },
+  "originalHelperSHA256": "584b175cf257ee27d87a38a250f6ca4e4d251f908143809381fa61322f8939d3",
+  "selectedHelperSHA256": "6edc7ca7f47c76f487b60bd1b9dad4ecf873b5d023ce915dc9dc6d3daca19b15",
+  "bindingHelperSHA256": "362885c96717b2fcfc5dabf590308d0e581357079c3e66340f23d99ff03665bd",
+  "snapshotAndAll14TestBodiesByteExact": true,
+  "evidenceIPCBufferKiB": 256,
+  "prior128KiBBufferExceededBy200KBProof": true,
+  "priorFailedAttemptOwnedDatabaseClosed": true,
+  "mainChecks": 8,
+  "independentColdChecks": 6,
+  "nativeConsumedFiles": 12,
+  "sourcePins": 124,
+  "hostDependencyPins": 1133,
+  "security": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-lpr-d148-native-security-component01.json",
+    "sha256": "f974dcd6da03aa4355944c9c6f91441fc6a38875e35935d8bebd910789503ec9"
+  },
+  "extraction": {
+    "path": "C:/secure/acceptance-lpr-7320aeb8-compiled-20261007-extract01/extraction-receipt.json",
+    "sha256": "c291ad1feb00fbb4addc66ddaa651b3c8dcf9810e8297ecbd9d809135103f6f6"
+  },
+  "independentOwnedDatabasePrefixReadbackRemaining": [],
+  "independentReadClientClosed": true,
+  "sourceAndNativeConsumedBytesStillExact": true,
+  "limitation": "Native image first-party bytes executed with Windows host Node and third-party dependencies; not whole-container execution",
+  "familyAccepted": false,
+  "externalMessages": 0
+}

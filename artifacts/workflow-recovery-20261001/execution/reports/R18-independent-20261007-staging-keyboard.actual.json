@@ -1,0 +1,254 @@
+{
+  "kind": "R18-genuine-staging-readonly-Reports-desktop-keyboard-baseline",
+  "at": "2026-10-07T07:36:39.486Z",
+  "completed": true,
+  "environment": "veyviz-staging existing deployed baseline; new candidate Reports source not deployed",
+  "session": {
+    "path": "C:/secure/desktop-accessibility-20261007-session.dpapi.json",
+    "sha256": "7bbf600a3e34cbdff00b75b3e84a781ed1c62e200f5bbc0bf91f1ad884b0962c"
+  },
+  "duplicateLoginFlows": 0,
+  "businessRequestsSent": 0,
+  "reportGenerationRequests": 0,
+  "sendRequests": 0,
+  "candidateHistoryProofClaimed": false,
+  "observations": [
+    {
+      "locale": "en",
+      "url": "https://staging.veyviz.com/en/reports",
+      "actualTitle": "Reports",
+      "geometry": {
+        "width": 1280,
+        "dpr": 1,
+        "scale": 1,
+        "direction": "ltr",
+        "scrollWidth": 1280,
+        "clientWidth": 1280
+      },
+      "expectedDirectionPassed": true,
+      "horizontalReflowAt100Passed": true,
+      "focused": [
+        {
+          "tag": "INPUT",
+          "type": null,
+          "name": "Report window",
+          "visible": true,
+          "withinHorizontalViewport": true,
+          "outlineStyle": "auto",
+          "boxShadow": "rgb(15, 19, 26) 0px 0px 0px 2px, rgb(110, 167, 247) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+        },
+        {
+          "tag": "INPUT",
+          "type": null,
+          "name": "Site",
+          "visible": true,
+          "withinHorizontalViewport": true,
+          "outlineStyle": "auto",
+          "boxShadow": "rgb(15, 19, 26) 0px 0px 0px 2px, rgb(110, 167, 247) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Email the report when it is ready",
+          "visible": true,
+          "withinHorizontalViewport": true,
+          "outlineStyle": "auto",
+          "boxShadow": "none"
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Run report",
+          "visible": true,
+          "withinHorizontalViewport": true,
+          "outlineStyle": "solid",
+          "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(110, 167, 247) 0px 0px 0px 4px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px"
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Load summary",
+          "visible": true,
+          "withinHorizontalViewport": true,
+          "outlineStyle": "solid",
+          "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(110, 167, 247) 0px 0px 0px 4px, rgba(15, 23, 42, 0.08) 0px 1px 2px 0px"
+        },
+        {
+          "tag": "A",
+          "type": "button",
+          "name": "Open report preview",
+          "visible": true,
+          "withinHorizontalViewport": true,
+          "outlineStyle": "solid",
+          "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(110, 167, 247) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Start a new report",
+          "visible": true,
+          "withinHorizontalViewport": true,
+          "outlineStyle": "solid",
+          "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(110, 167, 247) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+        },
+        {
+          "tag": "SUMMARY",
+          "type": null,
+          "name": "Support details",
+          "visible": true,
+          "withinHorizontalViewport": true,
+          "outlineStyle": "auto",
+          "boxShadow": "none"
+        }
+      ],
+      "supportAction": {
+        "present": true,
+        "openedByEnter": true,
+        "closedByEnter": true
+      },
+      "mainAccessibilityTree": "- main:\n  - heading \"Reports\" [level=1]\n  - paragraph: Create a report for a time period and site, load a quick summary, or open the report preview.\n  - textbox \"Report window\":\n    - /placeholder: How many minutes to cover (for example, 60)\n    - text: \"60\"\n  - textbox \"Site\":\n    - /placeholder: Site (optional)\n  - checkbox \"Email the report when it is ready\"\n  - text: Email the report when it is ready\n  - paragraph: Report email recipients are configured.\n  - button \"Run report\"\n  - button \"Load summary\"\n  - link \"Open report preview\":\n    - /url: /en/reports/template\n  - button \"Start a new report\"\n  - group: Support details",
+      "historySectionPresent": false,
+      "actualDownloadControlPresent": false,
+      "screenshot": {
+        "path": "R18-independent-20261007-staging-keyboard-en.png",
+        "sha256": "a5f2fcf05312d79adfa1869fd2f2c581596188e17f255d749b2df5b15b0dd4a8"
+      },
+      "noBusinessControlActivated": true
+    },
+    {
+      "locale": "ar",
+      "url": "https://staging.veyviz.com/ar/reports",
+      "actualTitle": "التقارير",
+      "geometry": {
+        "width": 1280,
+        "dpr": 1,
+        "scale": 1,
+        "direction": "rtl",
+        "scrollWidth": 1280,
+        "clientWidth": 1280
+      },
+      "expectedDirectionPassed": true,
+      "horizontalReflowAt100Passed": true,
+      "focused": [
+        {
+          "tag": "INPUT",
+          "type": null,
+          "name": "نافذة التقرير",
+          "visible": true,
+          "withinHorizontalViewport": true,
+          "outlineStyle": "auto",
+          "boxShadow": "rgb(15, 19, 26) 0px 0px 0px 2px, rgb(110, 167, 247) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+        },
+        {
+          "tag": "INPUT",
+          "type": null,
+          "name": "الموقع",
+          "visible": true,
+          "withinHorizontalViewport": true,
+          "outlineStyle": "auto",
+          "boxShadow": "rgb(15, 19, 26) 0px 0px 0px 2px, rgb(110, 167, 247) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "أرسل التقرير بالبريد الإلكتروني عندما يصبح جاهزًا",
+          "visible": true,
+          "withinHorizontalViewport": true,
+          "outlineStyle": "auto",
+          "boxShadow": "none"
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "تشغيل التقرير",
+          "visible": true,
+          "withinHorizontalViewport": true,
+          "outlineStyle": "solid",
+          "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(110, 167, 247) 0px 0px 0px 4px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px"
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "تحميل الملخص",
+          "visible": true,
+          "withinHorizontalViewport": true,
+          "outlineStyle": "solid",
+          "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(110, 167, 247) 0px 0px 0px 4px, rgba(15, 23, 42, 0.08) 0px 1px 2px 0px"
+        },
+        {
+          "tag": "A",
+          "type": "button",
+          "name": "فتح معاينة التقرير",
+          "visible": true,
+          "withinHorizontalViewport": true,
+          "outlineStyle": "solid",
+          "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(110, 167, 247) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "ابدأ تقريرًا جديدًا",
+          "visible": true,
+          "withinHorizontalViewport": true,
+          "outlineStyle": "solid",
+          "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(110, 167, 247) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+        },
+        {
+          "tag": "SUMMARY",
+          "type": null,
+          "name": "تفاصيل الدعم",
+          "visible": true,
+          "withinHorizontalViewport": true,
+          "outlineStyle": "auto",
+          "boxShadow": "none"
+        }
+      ],
+      "supportAction": {
+        "present": true,
+        "openedByEnter": true,
+        "closedByEnter": true
+      },
+      "mainAccessibilityTree": "- main:\n  - heading \"التقارير\" [level=1]\n  - paragraph: أنشئ تقريرًا لفترة زمنية وموقع محدد، أو حمّل ملخصًا سريعًا، أو افتح معاينة التقرير.\n  - textbox \"نافذة التقرير\":\n    - /placeholder: كم دقيقة يغطي التقرير (على سبيل المثال، 60)\n    - text: \"60\"\n  - textbox \"الموقع\":\n    - /placeholder: الموقع (اختياري)\n  - checkbox \"أرسل التقرير بالبريد الإلكتروني عندما يصبح جاهزًا\"\n  - text: أرسل التقرير بالبريد الإلكتروني عندما يصبح جاهزًا\n  - paragraph: تم إعداد مستلمي البريد الإلكتروني للتقرير.\n  - button \"تشغيل التقرير\"\n  - button \"تحميل الملخص\"\n  - link \"فتح معاينة التقرير\":\n    - /url: /ar/reports/template\n  - button \"ابدأ تقريرًا جديدًا\"\n  - group: تفاصيل الدعم",
+      "historySectionPresent": false,
+      "actualDownloadControlPresent": false,
+      "screenshot": {
+        "path": "R18-independent-20261007-staging-keyboard-ar.png",
+        "sha256": "16ac7b41a9e4f9adf5084db108a3d0c22b7bdc14889a8170307b2359ce811110"
+      },
+      "noBusinessControlActivated": true
+    }
+  ],
+  "blocked": [
+    {
+      "method": "POST",
+      "path": "/api/auth/discovery"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/discovery"
+    }
+  ],
+  "network": [
+    {
+      "locale": "en",
+      "method": "GET",
+      "path": "/web-api/reports/recipients",
+      "status": 200
+    },
+    {
+      "locale": "ar",
+      "method": "GET",
+      "path": "/web-api/reports/recipients",
+      "status": 200
+    }
+  ],
+  "familyAccepted": false,
+  "remaining": [
+    "Actual browser200% zoom (Chrome147 native settings page closes browser)",
+    "Actual Narrator screen-reader speech/task (Computer Use native pipe unavailable)",
+    "Phone/retained long-name variant",
+    "Candidate authenticated report history/download/cold proof after deployed runtime custody"
+  ],
+  "browserVersion": "147.0.7727.15",
+  "ownedBrowserAndPagesClosed": true
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-objects02\\image-sbom.cdx.json",
+    "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-lpr-scope-d148e5c8f-20261007-build01/continuations/lpr-scope-sign01/lpr-service/image-sbom.cdx.json",
+    "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-objects02\\image-sbom.cdx.json.metadata.json",
+    "generation": "1791358380637073",
+    "sha256": "ad2dc1a6cbfa88dd118c3f2f7a27b3a6fd785da71fc59d10acb332c5cfa5e9ed",
+    "md5": "4cilAD8icrOhhZoT3UP+6w=="
+  },
+  {
+    "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-objects02\\image-provenance.json",
+    "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-lpr-scope-d148e5c8f-20261007-build01/continuations/lpr-scope-sign01/lpr-service/image-provenance.json",
+    "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-objects02\\image-provenance.json.metadata.json",
+    "generation": "1791358387697128",
+    "sha256": "39b0f81348ca15c6486d9979066832cdeb4f95e952fa80ddcac2480f5109a5e4",
+    "md5": "L941nORqs7u2AJwYVkDyZA=="
+  },
+  {
+    "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-objects02\\image-vulnerabilities.json",
+    "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-lpr-scope-d148e5c8f-20261007-build01/continuations/lpr-scope-sign01/lpr-service/image-vulnerabilities.json",
+    "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-objects02\\image-vulnerabilities.json.metadata.json",
+    "generation": "1791358394785089",
+    "sha256": "4d705dd9d9352d37c4308e7d7f218842d705941db6949ab83048faff75786ebd",
+    "md5": "ftS5zUPnquorbucD0TU1oQ=="
+  }
+]

@@ -1,0 +1,3 @@
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/operations-ledger-service/image-provenance.json#1791305882887148 to file://E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\full38-admission-after-history-fix-20261007-lpr-successor-authenticated-proof38-01\operations-ledger-service\operations-ledger-service.905ca48c-a9db-43b6-a3c3-ff46624cf0cf.image-provenance.json
+  
+...............................

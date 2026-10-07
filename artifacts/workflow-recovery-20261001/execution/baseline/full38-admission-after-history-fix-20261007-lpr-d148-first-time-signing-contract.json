@@ -1,0 +1,87 @@
+{
+  "kind": "new-LPR-first-time-signing-existing-source-bounded-contract",
+  "sourceCommit": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+  "implementationChanges": 0,
+  "cloudCalls": 0,
+  "buildReady": {
+    "sha256": "4ff61e1e1923d0493b4ea78995e6a0f538cd8a945194dceb336b56b16c9a84a4",
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-ROOT-READY.json"
+  },
+  "canonicalExecutor": {
+    "sha256": "d66c07e8647c464da8005f83d3f85d3f448f8b059ca9d2b868e5687d019c9358",
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1"
+  },
+  "manifestGenerator": {
+    "sha256": "3ca3a243de5bf695718fec8261188a7fbea1c72f957448ce8e87a68e13d464c1",
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\generate-image-signing-manifest.mjs"
+  },
+  "nativeCore": {
+    "sha256": "88afeb63d245d0bef5ddf2ac930daf8421ba43342cef634473f95f5c080014d1",
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.cjs"
+  },
+  "existingSingleFirstTimeExecutor": {
+    "sha256": "393c9d28ab6299901884fdba0ab8e749853eb4813bbfac32e6f16d68e4519efe",
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-executor.ps1"
+  },
+  "exactContracts": [
+    {
+      "callee": "Invoke-ReleaseImageSigning",
+      "lines": [
+        2545,
+        2570,
+        3109,
+        3117
+      ],
+      "condition": "ordinary canonical path generates complete38 manifest and submits every record; no single-record selector"
+    },
+    {
+      "callee": "buildImageSigningManifest",
+      "lines": [
+        24,
+        44,
+        68
+      ],
+      "condition": "requires EXPECTED_IMAGES and EXTERNAL_IMAGES complete native inventory"
+    },
+    {
+      "callee": "Assert-SigningContinuationBatch",
+      "lines": [
+        2206,
+        2215,
+        2222
+      ],
+      "condition": "explicit eligible/deferred partition and budget at most2 require one exact-record EXPIRED prior per eligible key; new LPR digest cannot be retry"
+    },
+    {
+      "callee": "Get-SigningContinuationImportedSelection",
+      "lines": [
+        2281,
+        2288
+      ],
+      "condition": "existing imported selected context explicitly Audit-only or exact legacy3; readonly/nonretry/budget0"
+    },
+    {
+      "callee": "Signing-Arguments (previously executed single-record executor)",
+      "lines": [
+        13,
+        44
+      ],
+      "condition": "canonical11 first-party signing substitutions, genuine run prefix, unchanged cloudbuild.sign-image.yaml; strict Audit literals must become exact LPR literals only after genuine build result exists"
+    }
+  ],
+  "proposedReviewScope": [
+    "reuse existing single-record executor seam with actual new LPR digest/native origin/source/config and exactly one paid first-time signer",
+    "preserve true build/signing run; never invent D16 history or label new image as EXPIRED retry",
+    "extend readonly imported selector only to exact reviewed immutable new LPR job/run/root/planned/submitted/native/origin/config custody; preserve current37/original38",
+    "current native policy/scanner/expiry/Critical0,14successfulsteps,3generation-bound objects and compiled-image business proof remain required",
+    "root review exact packet and any minimal selector diff before execution/integration"
+  ],
+  "unresolved": [
+    "new native build ID and immutable image digest do not yet exist",
+    "one-record signer packet needs actual result pins",
+    "LPR readonly imported selector needs focused review; currently unsupported"
+  ],
+  "submissionBudget": 0,
+  "automaticRetries": 0,
+  "gateWaivers": 0
+}

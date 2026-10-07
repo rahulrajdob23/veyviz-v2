@@ -1,0 +1,16 @@
+{
+  "kind": "LPR-compiled14-source-control",
+  "originalHelper": {
+    "path": "artifacts\\workflow-recovery-20261001\\execution\\lpr-effects\\LP-denied-command-real-mongo-20261007.cjs",
+    "sha256": "584b175cf257ee27d87a38a250f6ca4e4d251f908143809381fa61322f8939d3"
+  },
+  "selectedHelper": {
+    "path": "artifacts\\workflow-recovery-20261001\\execution\\lpr-effects\\LP-d148-compiled-real-mongo-20261007.cjs",
+    "sha256": "12b47afe2e2226358e13c7bafa0ca153897fe97b5cae752a591c0ec0b352e609"
+  },
+  "snapshotAndChecksFunctionsByteExact": true,
+  "main8Cold6Preserved": true,
+  "productBytesTransformed": 0,
+  "runtimeExecuted": false,
+  "familyAccepted": false
+}

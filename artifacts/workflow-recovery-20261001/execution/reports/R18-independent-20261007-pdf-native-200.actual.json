@@ -1,0 +1,39 @@
+{
+  "kind": "R18-independent-retained-PDF-native-200-render",
+  "actualExecuted": true,
+  "observations": [
+    {
+      "locale": "en",
+      "PDFSHA256": "753c21d7eb56244643e94070acc102fd08527ff2236802eef1cb0de02d84ccbd",
+      "page": 1,
+      "nativePdfiumScale": 2,
+      "widthPixels": 1192,
+      "heightPixels": 1686,
+      "image": "R18-independent-20261007-native-PDF-200-en-page1.png",
+      "imageSHA256": "f640f605955912c5dc1b5564063c22ca3c29c628e0dba18f32538d3f19acedbb",
+      "browserZoom": false,
+      "screenReaderSpeech": false
+    },
+    {
+      "locale": "ar",
+      "PDFSHA256": "b3025f0976c6bfed7083370741a7d15ab55a7c24013d855916220a5d1ca9e1f2",
+      "page": 1,
+      "nativePdfiumScale": 2,
+      "widthPixels": 1192,
+      "heightPixels": 1686,
+      "image": "R18-independent-20261007-native-PDF-200-ar-page1.png",
+      "imageSHA256": "0d5685e34588fe4a81cc9dcb7aeceb2bed3bf64cdd4c07d649566e70c238a26b",
+      "browserZoom": false,
+      "screenReaderSpeech": false
+    }
+  ],
+  "regeneratedPDFs": 0,
+  "nativeOwnersStarted": 0,
+  "authFlows": 0,
+  "wholePriorFourteenPageVisualGateReplayed": false,
+  "familyAccepted": false,
+  "limitations": [
+    "Native PDFium scale is PDF raster magnification, not actual browser 200% zoom.",
+    "Only representative cover pages are added; retain the prior full visual gate."
+  ]
+}

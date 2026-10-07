@@ -1,0 +1,3 @@
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/iam-service/image-vulnerabilities.json#1791303641110706 to file://E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\full38-admission-after-history-fix-20261007-lpr-successor-authenticated-proof38-01\iam-service\iam-service.677f3843-67eb-4253-9108-8839903332a0.image-vulnerabilities.json
+  
+............................

@@ -1,0 +1,76 @@
+{
+  "kind": "R18-native-Chromium-tagged-PDF-before-after-proof",
+  "completed": true,
+  "results": [
+    {
+      "locale": "en",
+      "pages": 7,
+      "beforePDFSHA256": "e787f594d925707c713f21a648023f7925e4dedf1e14bd671cf3efea29237fa4",
+      "afterPDFSHA256": "fc84f45a06d86b388e9d6fdd93122ac2129e9d5d1bccd1d224d1439cda7d6eb3",
+      "tagged": true,
+      "documentLanguage": "en-US",
+      "headingH1": 1,
+      "headingH2": 9,
+      "tableTags": 4,
+      "outlineTopLevelEntries": 2,
+      "allPageTextExactBeforeAfter": true,
+      "allPagePixelsExactBeforeAfter": true,
+      "pagePixelSHA256": [
+        "4353ecd7af5c7f5670985a894d26dfb8dd798470067b04f17d576063155455ed",
+        "db7a0b897752ce593b0a2e9d87b9b77aebf4aac1930ad85b4e944db70c915037",
+        "0808199a7b82f0e623942846dbe366a50aa5415e076a4c1dd1fad1a1af94f64f",
+        "5ff11edd1578e4d34384cdfb51eb5e0a29a1b31bda422649b298e531d6e519e6",
+        "90f717691328b110a8d1bf44aaa788dc577fc5dfe11740c27dfb42ce0cd656ff",
+        "0ec8b861fa0d0b1ea48c450cbb682744fa94cd04b1fb1cf3c8aee35cfa3ba282",
+        "692628c8e166836e15d150d31d55d8bfdda44bd2b84a09a296580a519073a721"
+      ],
+      "allPageBreaksUnchanged": true,
+      "fontResourcesEmbeddedWithUnicodeMap": 21,
+      "outsidePageGlyphs": 0,
+      "replacementCharacters": 0,
+      "frozenOwnerDataSummaryArtifactAndHistoryUnchanged": true
+    },
+    {
+      "locale": "ar",
+      "pages": 7,
+      "beforePDFSHA256": "42fc7ccd33f8dfabcfdc63696e202b1bde0cbee8ba2e0f3a4e08f6d1614dc7a4",
+      "afterPDFSHA256": "360a7e888d631ed5b32aaa6fed233acc2592bcf4b7fe1c4d3080778f12ddd1cb",
+      "tagged": true,
+      "documentLanguage": "ar-EG",
+      "headingH1": 1,
+      "headingH2": 9,
+      "tableTags": 4,
+      "outlineTopLevelEntries": 2,
+      "allPageTextExactBeforeAfter": true,
+      "allPagePixelsExactBeforeAfter": true,
+      "pagePixelSHA256": [
+        "d5fb4580c00ec0770ca329ae6ac958c7a1a83cbc0e435b746a137bef5aa21822",
+        "b73591cde6039aa8b3f6388917aa211551bfba0c6b66d7c5822b2a6fc126118e",
+        "78ef7b7542ac1d0215a45107c7bf708a59c9dcb77397c2e6db25e16408c95ec9",
+        "28641c5b4cadcb4c4199b59987038bd729de8329f1375122014c93436a7b637e",
+        "58c1469c8f9af9f352da8823b87379c6297a7303a38b298dff5fcb585886ae1b",
+        "dbd95537db3e76a4cd1497537dda316ea2f66abf3c41e4c861538676192d80cc",
+        "9453d2f2b4cd8c1997cc2e9094f555cd419e483cef4ebead274e06de6d900522"
+      ],
+      "allPageBreaksUnchanged": true,
+      "fontResourcesEmbeddedWithUnicodeMap": 24,
+      "outsidePageGlyphs": 0,
+      "replacementCharacters": 0,
+      "frozenOwnerDataSummaryArtifactAndHistoryUnchanged": true
+    }
+  ],
+  "beforeReceiptSHA256": "0ee26cf97d6e6b23b345997ff67dbd15db4e70646d147705a536de5fa71d7ed3",
+  "afterReceiptSHA256": "267f390d377a985cce43d940503dfd7c3e607e161940b794187fe40d190c4bb2",
+  "sourceDelta": "Native page.pdf tagged:true and outline:true; existing localized HTML language preserved.",
+  "dataWrites": 0,
+  "authFlows": 0,
+  "externalSends": 0,
+  "fallbackChanged": false,
+  "frozenOriginalPDFsRewritten": false,
+  "familyAccepted": false,
+  "limitations": [
+    "Actual screen-reader speech/task and phone/browser 200% zoom remain separate required evidence.",
+    "PDFKit remains explicitly reduced fidelity; this fixes the canonical Chromium renderer only.",
+    "Source runtime proof; no Reports image build, rollout or new committed artifact was performed."
+  ]
+}

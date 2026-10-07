@@ -1,0 +1,99 @@
+{
+  "kind": "focused-current-source-control-render-check",
+  "sourcePins": {
+    "apps/web/components/layout/top-bar.tsx": "08f81759f44917601007171b83b2949d55e483cbbdbb3ca03e4f202c631906a6",
+    "apps/web/app/[locale]/settings/page.tsx": "7aeb3c6658b3697c984ff70cfb717614cfccf41695c804b8d78e3212d170aeb0",
+    "apps/web/components/ui/button.tsx": "a61b8ca4e468369409da6796cbfb4a01c3c740a30f6f776b455bdf18d7b8dae5",
+    "apps/web/components/ui/badge.tsx": "7cb07d6a190e06654e1ae3b2ca82e4b26d1e205e595b7ce09f6cb1c765ab8120",
+    "apps/web/components/ui/select.tsx": "99767d269fecb182079b5b087f545bba77ca7618b336d84fce90529afa877bc6",
+    "apps/web/app/globals.css": "1274298c4c0acf08cebbb230c184d21103b9715dbd9eb96385d0abff79bbd83e",
+    "apps/web/tailwind.config.ts": "fbe18d20d3363c38afacd6e4e48e757456fa6018c0af65ecd6d9f90ab58102c5"
+  },
+  "sourceJSX": {
+    "picker": "eee079ed47880ba0cb286cfd0ffcb371702fc8f8907117f2db85e41357c57e5d",
+    "card": "d0786f1922164e3e131099a267b88187b909c7c33fc83ced85b6fcec84198092",
+    "category": "21f0af77f6ce251225bc1093d3006202e26baf5dc16f202cb5cfc9cadc621730"
+  },
+  "cssSHA256": "a921dab9d9949ace6f461d5fa9523eab41b2f6018601c6e3ec921c0bfb306ac4",
+  "bundleSHA256": "9524aa83404cefbb81f41e56091e5d76f886375ae6ea45ad5238beb4b4a33ce4",
+  "ownerCalls": 0,
+  "APIResponsesMocked": 0,
+  "fullWebBuild": false,
+  "familiesAccepted": [],
+  "cases": [
+    {
+      "locale": "en",
+      "theme": "light",
+      "keyboardEditEnterAndSpace": true,
+      "keyboardDeleteEnterAndSpaceOnly": true,
+      "pointerEdit": true,
+      "pickerName": "All sites",
+      "colours": {
+        "button": "rgb(0, 0, 0)",
+        "badge": "rgb(0, 0, 0)"
+      },
+      "geometry": {
+        "dir": "ltr",
+        "width": 390,
+        "documentWidth": 390
+      },
+      "violations": []
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "keyboardEditEnterAndSpace": true,
+      "keyboardDeleteEnterAndSpaceOnly": true,
+      "pointerEdit": true,
+      "pickerName": "All sites",
+      "colours": {
+        "button": "rgb(15, 19, 26)",
+        "badge": "rgb(15, 19, 26)"
+      },
+      "geometry": {
+        "dir": "ltr",
+        "width": 390,
+        "documentWidth": 390
+      },
+      "violations": []
+    },
+    {
+      "locale": "ar",
+      "theme": "light",
+      "keyboardEditEnterAndSpace": true,
+      "keyboardDeleteEnterAndSpaceOnly": true,
+      "pointerEdit": true,
+      "pickerName": "كل المواقع",
+      "colours": {
+        "button": "rgb(0, 0, 0)",
+        "badge": "rgb(0, 0, 0)"
+      },
+      "geometry": {
+        "dir": "rtl",
+        "width": 390,
+        "documentWidth": 390
+      },
+      "violations": []
+    },
+    {
+      "locale": "ar",
+      "theme": "dark",
+      "keyboardEditEnterAndSpace": true,
+      "keyboardDeleteEnterAndSpaceOnly": true,
+      "pointerEdit": true,
+      "pickerName": "كل المواقع",
+      "colours": {
+        "button": "rgb(15, 19, 26)",
+        "badge": "rgb(15, 19, 26)"
+      },
+      "geometry": {
+        "dir": "rtl",
+        "width": 390,
+        "documentWidth": 390
+      },
+      "violations": []
+    }
+  ],
+  "passed": true,
+  "resourcesClosed": true
+}

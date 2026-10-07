@@ -1,0 +1,161 @@
+diff --git a/apps/web/app/[locale]/settings/page.tsx b/apps/web/app/[locale]/settings/page.tsx
+index 6e4c82cb2..fa5594629 100644
+--- a/apps/web/app/[locale]/settings/page.tsx
++++ b/apps/web/app/[locale]/settings/page.tsx
+@@ -1511,7 +1511,10 @@ function AlertTypesManager({
+                 onClick={() => setActiveCategory(category)}
+               >
+                 {tDashboard(alertCategoryLabelKey(category))}
+-                <Badge variant="outline" className="text-[10px] uppercase">
++                <Badge
++                  variant="outline"
++                  className={`text-[10px] uppercase ${isActive ? 'border-current text-inherit' : ''}`}
++                >
+                   {count}
+                 </Badge>
+               </Button>
+@@ -1547,25 +1550,21 @@ function AlertTypesManager({
+                 return (
+                   <div
+                     key={key}
+-                    role="button"
+-                    tabIndex={0}
+-                    onClick={() => {
+-                      setSelectedId(key);
+-                      setDialogOpen(true);
+-                    }}
+-                    onKeyDown={(event) => {
+-                      if (event.key === 'Enter' || event.key === ' ') {
+-                        event.preventDefault();
+-                        setSelectedId(key);
+-                        setDialogOpen(true);
+-                      }
+-                    }}
+-                    className={`focus:ring-primary/50 group rounded-xl border p-4 text-left transition-all duration-200 hover:shadow-md focus:outline-none focus:ring-2 ${
++                    className={`group relative rounded-xl border p-4 text-left transition-all duration-200 hover:shadow-md ${
+                       isSelected
+                         ? 'border-primary/50 bg-primary/5 shadow-sm'
+                         : 'border-border/40 from-card to-muted/20 hover:border-border/80 bg-gradient-to-br'
+                     }`}
+                   >
++                    <button
++                      type="button"
++                      aria-label={localizedLabel}
++                      className="focus:ring-primary/50 absolute inset-0 rounded-xl focus:outline-none focus:ring-2"
++                      onClick={() => {
++                        setSelectedId(key);
++                        setDialogOpen(true);
++                      }}
++                    />
+                     <div className="flex items-center justify-between gap-2">
+                       <div className="text-sm font-semibold">{localizedLabel}</div>
+                       <div className="flex items-center gap-2">
+@@ -1577,7 +1576,7 @@ function AlertTypesManager({
+                             type="button"
+                             variant="ghost"
+                             size="icon"
+-                            className="text-muted-foreground hover:text-destructive h-8 w-8 shrink-0"
++                            className="text-muted-foreground hover:text-destructive relative z-10 h-8 w-8 shrink-0"
+                             title={t('manager.deleteCardAction')}
+                             aria-label={t('manager.deleteCardAction')}
+                             disabled={savingId === key}
+diff --git a/apps/web/app/globals.css b/apps/web/app/globals.css
+index 47b279bb7..68f7af857 100644
+--- a/apps/web/app/globals.css
++++ b/apps/web/app/globals.css
+@@ -10,7 +10,7 @@
+   --popover: 0 0% 100%;
+   --popover-foreground: 222 40% 14%;
+   --primary: 214 100% 50%;
+-  --primary-foreground: 210 40% 98%;
++  --primary-foreground: 0 0% 0%;
+   --secondary: 215 22% 92%;
+   --secondary-foreground: 222 40% 14%;
+   --muted: 215 26% 94%;
+diff --git a/apps/web/components/iam/iam-page.tsx b/apps/web/components/iam/iam-page.tsx
+index c17698c9c..61d9a34be 100644
+--- a/apps/web/components/iam/iam-page.tsx
++++ b/apps/web/components/iam/iam-page.tsx
+@@ -1,6 +1,6 @@
+ 'use client';
+ 
+-import { useCallback, useEffect, useMemo, useState } from 'react';
++import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+ import { useSession } from 'next-auth/react';
+ import {
+   CheckCircle2,
+@@ -189,12 +189,23 @@ export function IamPage() {
+   const [selectedCameraScopeIds, setSelectedCameraScopeIds] = useState<string[]>([]);
+ 
+   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
++  const roleModalTriggerRef = useRef<HTMLButtonElement | null>(null);
++  const roleModalWasOpenRef = useRef(false);
+   const [editingRole, setEditingRole] = useState<Role | null>(null);
+   const [roleName, setRoleName] = useState('');
+   const [roleDescription, setRoleDescription] = useState('');
+   const [rolePermissionIds, setRolePermissionIds] = useState<string[]>([]);
+   const [permissionFilter, setPermissionFilter] = useState('');
+ 
++  useEffect(() => {
++    if (isRoleModalOpen) {
++      roleModalWasOpenRef.current = true;
++    } else if (!loading && roleModalWasOpenRef.current) {
++      roleModalTriggerRef.current?.focus();
++      roleModalWasOpenRef.current = false;
++    }
++  }, [isRoleModalOpen, loading]);
++
+   const [permissionDraft, setPermissionDraft] = useState({ service: '', resource: '', action: '' });
+   const [revocationMode, setRevocationMode] = useState<'sid' | 'jti'>('sid');
+   const [revocationSid, setRevocationSid] = useState('');
+@@ -1477,6 +1488,7 @@ export function IamPage() {
+                     <div className="flex items-center gap-2">
+                       {!role.builtIn ? (
+                         <button
++                          ref={editingRole?.id === role.id ? roleModalTriggerRef : undefined}
+                           className="text-primary text-sm font-medium hover:underline"
+                           onClick={() => {
+                             setEditingRole(role);
+@@ -1507,6 +1519,7 @@ export function IamPage() {
+                 </div>
+               ))}
+               <button
++                ref={editingRole ? undefined : roleModalTriggerRef}
+                 className="bg-muted/30 border-border text-muted-foreground hover:text-primary hover:border-primary/40 flex min-h-[200px] flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 transition-all"
+                 onClick={() => {
+                   setEditingRole(null);
+@@ -2361,7 +2374,13 @@ export function IamPage() {
+       </Dialog>
+ 
+       <Dialog open={isRoleModalOpen} onOpenChange={setIsRoleModalOpen}>
+-        <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-2xl">
++        <DialogContent
++          className="max-h-[90vh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-2xl"
++          onCloseAutoFocus={(event) => {
++            event.preventDefault();
++            roleModalTriggerRef.current?.focus();
++          }}
++        >
+           <DialogHeader>
+             <DialogTitle>
+               {editingRole ? t('roleDialog.title.edit') : t('roleDialog.title.create')}
+diff --git a/apps/web/components/layout/top-bar.tsx b/apps/web/components/layout/top-bar.tsx
+index 9eef35060..665d35f3a 100644
+--- a/apps/web/components/layout/top-bar.tsx
++++ b/apps/web/components/layout/top-bar.tsx
+@@ -297,7 +297,14 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
+               onValueChange={(value) => setSiteId(value as SiteFilterValue)}
+               disabled={isSiteSelectDisabled}
+             >
+-              <SelectTrigger className="w-full md:w-[220px]">
++              <SelectTrigger
++                aria-label={
++                  siteId === 'all'
++                    ? tTopBar('allSites')
++                    : siteOptions.find((site) => site.id === siteId)?.name || tTopBar('loadingSites')
++                }
++                className="w-full md:w-[220px]"
++              >
+                 <SelectValue placeholder={tTopBar('loadingSites')} />
+               </SelectTrigger>
+               <SelectContent>

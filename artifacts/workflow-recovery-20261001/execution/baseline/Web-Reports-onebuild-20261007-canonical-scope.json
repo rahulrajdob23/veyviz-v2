@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "42bde70332d7cf44d6a8b80dcdbe2a944c1de106",
+  "sourceTree": "1ebbaa9e68f106f035dbefc74547b7f510e4275e",
+  "comparisonBase": "1b289f737",
+  "exactChangedSourcePaths": [
+    "apps/web/app/[locale]/settings/page.tsx",
+    "apps/web/app/globals.css",
+    "apps/web/components/iam/iam-page.tsx",
+    "apps/web/components/layout/top-bar.tsx",
+    "services/reports/src/services/report-pdf.renderer.ts",
+    "services/reports/src/services/report-pdf.spec.ts"
+  ],
+  "canonicalInputManifestExact": true,
+  "classificationFull": false,
+  "invalidatedImages": [
+    "reports-service",
+    "web"
+  ],
+  "canonicalSteps": [
+    "verify-release-provenance",
+    "buildx-init",
+    "reports-service",
+    "web"
+  ],
+  "images": [
+    "${_REGISTRY}/reports-service:${_TAG}",
+    "${_REGISTRY}/web:${_TAG}"
+  ],
+  "retainedStepsFullyEqual": true,
+  "remainingTopLevelFieldsFullyEqual": true,
+  "substitutionsDeletionOnly": true,
+  "configScopeDeletionOnly": true,
+  "scope": [
+    "reports-service",
+    "web"
+  ],
+  "ordinaryBuildsPhaseExcludedReason": "deployed baseline incremental can widen scope; ordinary Builds always submits external mirror and ordinary signing",
+  "cloudCalls": 0,
+  "localBuilds": 0
+}

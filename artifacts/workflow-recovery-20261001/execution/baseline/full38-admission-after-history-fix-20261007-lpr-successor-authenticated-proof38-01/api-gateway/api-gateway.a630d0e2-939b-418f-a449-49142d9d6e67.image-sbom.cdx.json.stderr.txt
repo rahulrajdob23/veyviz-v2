@@ -1,0 +1,3 @@
+Copying gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/api-gateway/image-sbom.cdx.json#1791166018095200 to file://E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\full38-admission-after-history-fix-20261007-lpr-successor-authenticated-proof38-01\api-gateway\api-gateway.a630d0e2-939b-418f-a449-49142d9d6e67.image-sbom.cdx.json
+  
+..................................

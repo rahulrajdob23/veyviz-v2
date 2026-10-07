@@ -1,0 +1,57 @@
+{
+  "kind": "actual-canonical-authenticated-lpr-successor-selected38-closure",
+  "executorCommit": "1369dcfeab3d063053f39ce3081308d7a949a656",
+  "executorConfigDigest": "sha256:1c54b550f56996800a28b7b29ac81ddf283134ed2bf7489f8011eb1745b171a1",
+  "actualFinalResult": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-lpr-successor-authenticated-final-result01.json",
+    "sha256": "2871aec0deee11e464890801255a33aa6a43dcae5f5ba5822f85fcb1a34bf0b7"
+  },
+  "packet": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-lpr-successor-continuation-ROOT-READY01.json",
+    "sha256": "8b517c6b27ee1679176719f1631b5566ac72e7d3175db60e9c3244826a958bda"
+  },
+  "selectedPlan": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-lpr-successor-selected38-plan01.json",
+    "sha256": "eb266b5912da2b64653dac78acd64c6f22d14098f1a2616c07ef3e925a26ffe5"
+  },
+  "compatibility": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-lpr-successor-compatibility-ROOT-READY01.json",
+    "sha256": "53ea1d0a9a6d86ed980d209f50a5ad13b7f1d2107a5376725ed37673531b9f50"
+  },
+  "sourcePins": {
+    "executor": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "643017ae41fac72b0710201136a62329c988e9d1adb6779df2bfae224c42f117"
+    },
+    "wrapper": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+      "sha256": "c00d720fff398b46b127eb9e08cace5546a8b7aa51c2f4ce039bbb6149e2a959"
+    },
+    "core": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.cjs",
+      "sha256": "ea9415305d9830c8f411e22c464808eb6770e9af357f2fb0e93f74c1a7ab011e"
+    }
+  },
+  "admissionPassed": true,
+  "selectedProofsPassed": 38,
+  "all38ReportHashesAndExactSelectedIdsVerified": true,
+  "original38AndSelected38Independent": true,
+  "lpr": {
+    "sourceCommit": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+    "originBuildId": "1edca25d-16c4-4b8e-af1f-898adde0cc1b",
+    "signingConfigDigest": "sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e",
+    "signerBuildId": "6290ac85-2219-4e2e-836b-3aeede232e6c",
+    "imageDigest": "sha256:7320aeb8d89324a6db8611a876ac87df3c6ed8b8455f978e8095b0caefe99000"
+  },
+  "newJobs": 0,
+  "newScans": 0,
+  "retries": 0,
+  "deployments": 0,
+  "credentialEnvironmentRestored": true,
+  "finalWebReportsCandidateAdmitted": false,
+  "runtimeAuthorized": false,
+  "qualification": "Pinned1369 LPR predecessor actual canonical38 gate; later Web/Reports candidate requires genuine two native signers and final candidate admission",
+  "startedUtc": "2026-10-07T07:49:40.8878061Z",
+  "finishedUtc": "2026-10-07T08:34:12.6114595Z",
+  "verifiedUtc": "2026-10-07T08:35:53.1096414Z"
+}

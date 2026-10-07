@@ -1,0 +1,14 @@
+{
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-audit-v2-20261007-run04-main.state.json",
+    "sha256": "e5a9821bd1cf92ccc04ab981933fc708731f3a21f0fd86a978b5272b27bad478"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-audit-v2-20261007-run04-main.monitor.json",
+    "sha256": "170e45d1b117e9cdd4955e278f854e44808730131dd37ed2c9ab2268ccb1d45e"
+  },
+  "parent": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-audit-v2-20261007-run04-main.parent.json",
+    "sha256": "20dcdde1ff86fdec5fc4066e944d3e73e29c87abebec3d6827da05a658faba94"
+  }
+}

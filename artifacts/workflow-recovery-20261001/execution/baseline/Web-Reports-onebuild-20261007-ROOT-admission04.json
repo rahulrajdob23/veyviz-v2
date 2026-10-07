@@ -1,0 +1,19 @@
+{
+  "kind": "root-reviewed-one-joint-Web-Reports-build-admission",
+  "schemaVersion": 1,
+  "rootReviewed": true,
+  "sourceCommit": "42bde70332d7cf44d6a8b80dcdbe2a944c1de106",
+  "packet": {"path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-READY04.json", "sha256": "9a8ccc4ba4b403ee5827dc3db43a8ce429a9719d2468f00b14b5db499a185c56"},
+  "executor": {"path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/Web-Reports-onebuild-20261007-command04.ps1", "sha256": "723e40f1a715aa0609173f27869b125f21893ac92bb73a54771582b3fd7f4b17"},
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "steps": ["verify-release-provenance", "buildx-init", "reports-service", "web"],
+  "images": ["reports-service", "web"],
+  "submissionBudget": 1,
+  "automaticRetries": 0,
+  "mirrors": 0,
+  "signingJobs": 0,
+  "helmRollouts": 0,
+  "review": "Exact source/config and complete retained canonical step custody checked by executor; command04 differs only in SHA256 stream helper from reviewed command03. Actual PS5 preparation passed. Attempt occupation and native ID persistence precede scope validation. Source publication and necessary confirmed narrow staging release already authorized by user.",
+  "completionClaim": false
+}

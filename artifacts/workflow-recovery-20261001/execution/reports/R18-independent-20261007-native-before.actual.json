@@ -1,0 +1,36 @@
+{
+  "kind": "R18-current-native-Chromium-source-render",
+  "phase": "before",
+  "at": "2026-10-07T07:24:01.009Z",
+  "completed": true,
+  "rendererSourceSHA256": "b633b0994b6d5a333375f61e7d8046f9767d4d45425dcbe754f794828038e70c",
+  "nativeSnapshotOwnerSHA256": "e06caf1041d8ec0517058713b900cf3a209f8889cdd82e0270c0052dc6cab771",
+  "sourceReceiptSHA256": "d6fce4d4a76976686b7d2abc2e290f11a979d10fc474163669ceb10827a2a74c",
+  "frozenRowsUnchanged": true,
+  "outputs": [
+    {
+      "locale": "en",
+      "file": "R18-independent-20261007-native-before-en.pdf",
+      "sha256": "e787f594d925707c713f21a648023f7925e4dedf1e14bd671cf3efea29237fa4",
+      "bytes": 457586,
+      "metricSHA256": "035e8ef8e986e6d5f51572d1ca153c3dca179b5d7dd4f7e9b7fe0ac3cd12eebf",
+      "summarySHA256": "cc28eb9978c7bdd0fd6b4e80671b545b8b64d43d2660e49d46567fa4f6bfefed",
+      "originalRowSHA256": "de0bd8f155bedcec9785edb193d640cb8525b630a993c0fc82271c79c1bc3fe8"
+    },
+    {
+      "locale": "ar",
+      "file": "R18-independent-20261007-native-before-ar.pdf",
+      "sha256": "42fc7ccd33f8dfabcfdc63696e202b1bde0cbee8ba2e0f3a4e08f6d1614dc7a4",
+      "bytes": 501238,
+      "metricSHA256": "39c48b8385b99cb297f57a950ac0278ed97cfed0f81c0ae635deec8a5d564ad6",
+      "summarySHA256": "8c1e4877d4d4854c3a8a473f2bb9fd0a1d6a26c3efeca770cdad737fb637ba1d",
+      "originalRowSHA256": "8595840fb0339488f813c855fe052ab4619f7a578f450cc9ea77674d5e7ac152"
+    }
+  ],
+  "dataWrites": 0,
+  "authFlows": 0,
+  "externalSends": 0,
+  "ownersStarted": 0,
+  "familyAccepted": false,
+  "readClientClosed": true
+}

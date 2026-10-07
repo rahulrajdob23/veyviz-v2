@@ -1,0 +1,52 @@
+{
+  "kind": "one-LPR-build-prepared-guard-focused-checks",
+  "ready": {
+    "sha256": "4ff61e1e1923d0493b4ea78995e6a0f538cd8a945194dceb336b56b16c9a84a4",
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-ROOT-READY.json"
+  },
+  "script": {
+    "sha256": "e90bfff7124147408c74ba28e720db1fd01abf3334132ac15ff8164b48cd2f1d",
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-command02.ps1"
+  },
+  "parserErrors": 0,
+  "InvokeExpressionCalls": 0,
+  "exactPreparedGuardPassed": true,
+  "arguments": [
+    "builds",
+    "submit",
+    "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+    "--project=veyviz-staging",
+    "--region=asia-south1",
+    "--revision=d148e5c8fd449c0a8f38e26d0b68541c28281135",
+    "--service-account=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+    "--config=E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-only-cloudbuild.yaml",
+    "--substitutions=_REGISTRY=asia-south1-docker.pkg.dev/veyviz-staging/veyviz,_TAG=acceptance-lpr-scope-d148e5c8f-20261007-build01,_RELEASE_SERVICE_ACCOUNT=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com,_SOURCE_REVISION=d148e5c8fd449c0a8f38e26d0b68541c28281135,_RELEASE_CONFIG_DIGEST=sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e,_CACHE_TAG=buildcache",
+    "--async",
+    "--format=json",
+    "--quiet"
+  ],
+  "refusals": [
+    {
+      "error": "reviewed packet changed",
+      "refused": true,
+      "case": "changed packet digest"
+    },
+    {
+      "error": "exact reviewed single-service target required",
+      "refused": true,
+      "case": "target"
+    },
+    {
+      "error": "custody file changed",
+      "refused": true,
+      "case": "source-pin"
+    }
+  ],
+  "all3ChangedPathsClassifiedOnlyLpr": true,
+  "regeneratedManifestByteExact": true,
+  "all3RetainedStepObjectsEqual": true,
+  "cloudCalls": 0,
+  "buildSubmissions": 0,
+  "signingSubmissions": 0,
+  "sourceEdits": 0
+}

@@ -1,0 +1,63 @@
+{
+  "kind": "P02-native-Forensics-positive",
+  "fixturePerson": "cfb74f1d-63ee-4629-9349-0883f6f0a8ab",
+  "actor": "1b63f63e-d8d0-4c61-8416-612d8607bc41",
+  "tenantId": "f06-8c48a3cf",
+  "rawBefore": "84f9cb0f841e27a035c910afe932831ed712e6d0ed0fe908354b4f001f2f71d9",
+  "writes": [
+    {
+      "id": "job-start",
+      "method": "POST",
+      "route": "forensics/searches",
+      "status": 201,
+      "bytes": 2623,
+      "sha256": "a9342f0927d827810e4cffa546ba3444967f625c9295843ba0d9c1956f0e08f7",
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-Forensics-job-start-1791360028298.json",
+      "bodySHA256": "0f5acc0cdbb8cc0f2253a4be763eb0de4409a0c69c4319c4198e25627b85f1d3",
+      "expectedStatus": 201,
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "nativeAssignedId": "17159587-86af-46d5-a2fd-8e6494c8ff1f",
+      "ownerRawSHA256": "47f0170eec2df19224031dc51c222250ec93a2a776be114e8af0b05db51941be"
+    },
+    {
+      "id": "job-cancel",
+      "method": "POST",
+      "route": "forensics/searches/17159587-86af-46d5-a2fd-8e6494c8ff1f/cancel",
+      "status": 201,
+      "bytes": 3428,
+      "sha256": "91079fe99664139d20be0d5dbab677047e03a01bde532e6091c4206433b1aef4",
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-Forensics-job-cancel-1791360028497.json",
+      "bodySHA256": "c26567136e2229ff410de60ed2199f65487a8fd925517523e1175e19835dd181",
+      "expectedStatus": 201,
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "nativeAssignedId": "17159587-86af-46d5-a2fd-8e6494c8ff1f",
+      "ownerRawSHA256": "59b6e1328fe90020e53928cf1e0411780df19fc3b08b698e0dd8e38f8be099bd"
+    },
+    {
+      "id": "job-retry",
+      "method": "POST",
+      "route": "forensics/searches/17159587-86af-46d5-a2fd-8e6494c8ff1f/retry",
+      "status": 201,
+      "bytes": 2684,
+      "sha256": "98b2ff6ffc492b97ee7067059e07d4e00c01da2f84f34d0d4a6f5597bb07862f",
+      "responsePath": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-Forensics-job-retry-1791360028820.json",
+      "bodySHA256": "0eedc40af701b6e07f5d79f661551c9f2a5796e0c28e95bf0f24026dd7786852",
+      "expectedStatus": 201,
+      "inverseRegistered": true,
+      "ownerRawReadback": true,
+      "nativeAssignedId": "f9dce258-957a-4fc7-996c-c68fe84ff930",
+      "ownerRawSHA256": "ab0af5d03dad656a241963d57c8fab28ffa01fb561fa9ab303bab1f179780da6"
+    }
+  ],
+  "inverseRegistered": true,
+  "dispatchWorkers": 0,
+  "callbacks": 0,
+  "familyAccepted": false,
+  "nativeAssignedSearchIds": [
+    "17159587-86af-46d5-a2fd-8e6494c8ff1f",
+    "f9dce258-957a-4fc7-996c-c68fe84ff930"
+  ],
+  "completed": true
+}

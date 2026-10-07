@@ -1,0 +1,75 @@
+{
+  "kind": "explicit-schema3-LPR-readonly-import-reviewed-diff-DRAFT",
+  "rootReviewed": false,
+  "baseCommit": "d0ac6a7a52dd9614f70769fe447c07bbd40f51a6",
+  "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2",
+  "patch": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-selector-review01.patch",
+    "sha256": "24909c54ee2da014ed2a809d055394fe8fbdb506676f10341c5ea8d94527f7e9"
+  },
+  "sourceFiles": [
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "643017ae41fac72b0710201136a62329c988e9d1adb6779df2bfae224c42f117"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "sha256": "705c2ef2e72047565c15eac9107d394fba2a5744e18502590cbb3c7a3a9b4c1c"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.cjs",
+      "sha256": "ea9415305d9830c8f411e22c464808eb6770e9af357f2fb0e93f74c1a7ab011e"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.test.mjs",
+      "sha256": "65c498d9499e136086cf31e59ef7b563d9b00d8175d38cd3124b1484801c3fbe"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+      "sha256": "c00d720fff398b46b127eb9e08cace5546a8b7aa51c2f4ce039bbb6149e2a959"
+    }
+  ],
+  "scope": {
+    "schema": 3,
+    "key": "lpr-service",
+    "maxImports": 5,
+    "auditSchema1Unchanged": true,
+    "legacy3Schema2Unchanged": true,
+    "originalJobsFullJsonPreserved": true,
+    "current37FullJsonPreserved": true,
+    "priorRootSelectionPinRequired": true,
+    "sourceCommit": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+    "signerConfigDigest": "sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e",
+    "nativeOriginId": "1edca25d-16c4-4b8e-af1f-898adde0cc1b",
+    "budget": 0,
+    "newEligibleKeys": [],
+    "retryBuildIds": [],
+    "allExistingNativeCustodyChecksReused": true
+  },
+  "tests": {
+    "nativeTestFile": "tools/deploy/signing-validator-native-20261006.test.mjs",
+    "nativeChecksPassed": 5,
+    "nativeCases": "wrapper exact/mismatch pin, legacy3 actual applicable current security fixture, original inventory custody, Audit import and LPR import security fixtures",
+    "focusedControllerPassed": 5,
+    "focusedControllerCases": "full semantic equality, terminal retirement, selective EXPIRED retries, legacy3, LPR schema3",
+    "finalLpr21CaseRerunPassed": true,
+    "lprNativeRefusals": "record/source/config/job/run/prefix/native steps/objects/generation/hash/duplicates/Critical/expiry/current37/originaljobs/priorpin/configdrops",
+    "diffCheckPassed": true
+  },
+  "jevAdvisory": {
+    "model": "typesafe/jev-1.13-20260917",
+    "question": "Does added schema3 require full semantic original-job/current37 preservation and readonly budget0?",
+    "probability": 0.93,
+    "notExecutionProof": true
+  },
+  "nativeBuild": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-build-describe01.json",
+    "sha256": "9dc64fbf056cf0a8d39b3bc5ff4b846b824432df0701d402f6905fc171453cb3"
+  },
+  "newSignerNativeProofPending": true,
+  "sourceCommits": 0,
+  "cloudSubmissions": 0,
+  "signingSubmissions": 0,
+  "integrationWorktreeSourceUnchanged": true,
+  "noProjectionOrIdentityOnlyWaiver": true
+}

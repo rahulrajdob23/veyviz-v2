@@ -1,0 +1,26 @@
+diff --git a/services/reports/src/services/report-pdf.renderer.ts b/services/reports/src/services/report-pdf.renderer.ts
+index ec592636f..984cc0f13 100644
+--- a/services/reports/src/services/report-pdf.renderer.ts
++++ b/services/reports/src/services/report-pdf.renderer.ts
+@@ -135,6 +135,8 @@ export async function renderReportPdf({
+       format: 'A4',
+       printBackground: true,
+       preferCSSPageSize: true,
++      tagged: true,
++      outline: true,
+     });
+     return { pdfBuffer, filename };
+   } finally {
+diff --git a/services/reports/src/services/report-pdf.spec.ts b/services/reports/src/services/report-pdf.spec.ts
+index 95f0e7568..7ec5872e0 100644
+--- a/services/reports/src/services/report-pdf.spec.ts
++++ b/services/reports/src/services/report-pdf.spec.ts
+@@ -591,6 +591,8 @@ describe('renderReportPdf', () => {
+       format: 'A4',
+       printBackground: true,
+       preferCSSPageSize: true,
++      tagged: true,
++      outline: true,
+     });
+     expect(result.filename).toBe('Veyviz_Report_RPT-demo-20260417T120000-000.pdf');
+     expect(result.pdfBuffer.subarray(0, 5).toString('utf8')).toBe('%PDF-');

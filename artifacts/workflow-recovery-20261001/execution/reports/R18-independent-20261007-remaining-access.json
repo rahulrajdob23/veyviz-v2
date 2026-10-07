@@ -1,0 +1,51 @@
+{
+  "kind": "R18-actual-desktop-task-access-gaps",
+  "acceptedFamily": false,
+  "genuineStagingReadOnlyKeyboardReceipt": {
+    "path": "R18-independent-20261007-staging-keyboard.actual.json",
+    "sha256": "cfc9c8ec56503eca4d22f3713b3b3922ad59d8570bcbab1185ef76e1e6f243ea"
+  },
+  "currentNativeTaggedPDFProof": {
+    "path": "R18-independent-20261007-tagged-native-proof.actual.json",
+    "sha256": "54be883e2472e667b9e9eff24f01d9944eec006b625f85065ba1a46ed8c7a1a8"
+  },
+  "browserZoom": {
+    "actual200PercentPassed": false,
+    "browserVersion": "147.0.7727.15",
+    "actualNativeSettingsNavigationAttempts": 2,
+    "phase": "chrome://settings/appearance navigation before selecting zoom",
+    "actualError": "Target page, context or browser has been closed",
+    "ownedBrowsersDisconnected": true,
+    "sharedDesktopBrowserAffected": false,
+    "settingsChanged": false,
+    "CSSScalingUsed": false,
+    "nativePDFiumMagnificationNotCountedAsBrowserZoom": true
+  },
+  "screenReader": {
+    "NarratorInstalled": true,
+    "actualSpeechOrTaskEvidence": false,
+    "existingComputerUsePackageImported": true,
+    "nativeBridgeProbe": "sky.list_apps()",
+    "actualError": "Computer Use native pipe is unavailable: failed to connect native pipe: The system cannot find the file specified. (os error 2)",
+    "requestedUsefulAccess": "Enable the existing native Computer Use bridge for the Reports window's browser zoom and Narrator heading/action tasks.",
+    "AXTreeDoesNotSubstituteForSpokenEvidence": true,
+    "helperBypassLaunched": false
+  },
+  "download": {
+    "baselineArtifactHistoryControlPresent": false,
+    "baselineDownloadControlPresent": false,
+    "candidateCurrentHistoryProofClaimed": false,
+    "reportPreviewFreezeOrGenerationRequested": false
+  },
+  "phone": {
+    "proofProvided": false,
+    "existingReconnectRequestPending": true
+  },
+  "sourceRuntimeScope": "Actual current native Reports renderer source; genuine deployed Web baseline is separately labelled and has not received the new source.",
+  "duplicateLogins": 0,
+  "businessRequestsSent": 0,
+  "reportGenerations": 0,
+  "sends": 0,
+  "cloudBuilds": 0,
+  "stagingWrites": 0
+}

@@ -1,0 +1,134 @@
+{
+  "kind": "focused-current-IAM-source-focus-render-check",
+  "sourcePins": {
+    "apps/web/components/iam/iam-page.tsx": "2a1eabbed154d011ef355f8d4c3a5ea95027c7b3cb4df5c788cccfdc55843172",
+    "apps/web/components/ui/dialog.tsx": "0167ebdb0ae0775118af2b6fe13890bd48e7fae0fc8cdf99b03df9bb975feee8",
+    "apps/web/components/ui/button.tsx": "a61b8ca4e468369409da6796cbfb4a01c3c740a30f6f776b455bdf18d7b8dae5",
+    "apps/web/components/ui/input.tsx": "b459612839773bd16acb845c6b76732f5a7b3eea95674e6cec781c253cf9ffb9"
+  },
+  "nativeFragments": {
+    "create": "fb214359eef05e8bbe6a7c57145e3a1572b04be4dbf08b053aa6023bec4f6b64",
+    "edit": "83411cc337dd0e0af940f710dd42ba664158bed53776e775ad685bd342652082",
+    "dialog": "5b8394fd4f2fb178d20ae5f6d2b3a500eb8bbcc9be76106a651c837a22b173da",
+    "stateAndRefs": "58ff6c11cfd6409f8c9e9f6255635d15e747520f65858ee257aa01361ec19498",
+    "effect": "5170e226bed185e17b31bf0260f3aa8b163301e462f28141e069dfe79348a5cc",
+    "loadingReturn": "8aef6d11e3804eeaccc3832b41a2a340f3b35ea0036d62d7ebcf829bdcc5c933"
+  },
+  "ownerCalls": 0,
+  "APIResponsesMocked": 0,
+  "ownerSuccessLifecycleSimulated": true,
+  "realSaveExecuted": false,
+  "familiesAccepted": [],
+  "cases": [
+    {
+      "locale": "en",
+      "opener": "create",
+      "close": "Escape",
+      "openedWithEnter": true,
+      "focusTrapChecks": 8,
+      "triggerFocusReturned": true,
+      "reloadLifecycleSimulated": false
+    },
+    {
+      "locale": "en",
+      "opener": "create",
+      "close": "Cancel",
+      "openedWithEnter": true,
+      "focusTrapChecks": 8,
+      "triggerFocusReturned": true,
+      "reloadLifecycleSimulated": false
+    },
+    {
+      "locale": "en",
+      "opener": "create",
+      "close": "successful-reload",
+      "openedWithEnter": true,
+      "focusTrapChecks": 8,
+      "triggerFocusReturned": true,
+      "reloadLifecycleSimulated": true
+    },
+    {
+      "locale": "en",
+      "opener": "edit",
+      "close": "Escape",
+      "openedWithEnter": true,
+      "focusTrapChecks": 8,
+      "triggerFocusReturned": true,
+      "reloadLifecycleSimulated": false
+    },
+    {
+      "locale": "en",
+      "opener": "edit",
+      "close": "Cancel",
+      "openedWithEnter": true,
+      "focusTrapChecks": 8,
+      "triggerFocusReturned": true,
+      "reloadLifecycleSimulated": false
+    },
+    {
+      "locale": "en",
+      "opener": "edit",
+      "close": "successful-reload",
+      "openedWithEnter": true,
+      "focusTrapChecks": 8,
+      "triggerFocusReturned": true,
+      "reloadLifecycleSimulated": true
+    },
+    {
+      "locale": "ar",
+      "opener": "create",
+      "close": "Escape",
+      "openedWithEnter": true,
+      "focusTrapChecks": 8,
+      "triggerFocusReturned": true,
+      "reloadLifecycleSimulated": false
+    },
+    {
+      "locale": "ar",
+      "opener": "create",
+      "close": "Cancel",
+      "openedWithEnter": true,
+      "focusTrapChecks": 8,
+      "triggerFocusReturned": true,
+      "reloadLifecycleSimulated": false
+    },
+    {
+      "locale": "ar",
+      "opener": "create",
+      "close": "successful-reload",
+      "openedWithEnter": true,
+      "focusTrapChecks": 8,
+      "triggerFocusReturned": true,
+      "reloadLifecycleSimulated": true
+    },
+    {
+      "locale": "ar",
+      "opener": "edit",
+      "close": "Escape",
+      "openedWithEnter": true,
+      "focusTrapChecks": 8,
+      "triggerFocusReturned": true,
+      "reloadLifecycleSimulated": false
+    },
+    {
+      "locale": "ar",
+      "opener": "edit",
+      "close": "Cancel",
+      "openedWithEnter": true,
+      "focusTrapChecks": 8,
+      "triggerFocusReturned": true,
+      "reloadLifecycleSimulated": false
+    },
+    {
+      "locale": "ar",
+      "opener": "edit",
+      "close": "successful-reload",
+      "openedWithEnter": true,
+      "focusTrapChecks": 8,
+      "triggerFocusReturned": true,
+      "reloadLifecycleSimulated": true
+    }
+  ],
+  "passed": true,
+  "resourcesClosed": true
+}

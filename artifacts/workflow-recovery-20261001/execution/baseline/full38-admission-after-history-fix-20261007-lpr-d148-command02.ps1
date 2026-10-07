@@ -1,0 +1,62 @@
+[CmdletBinding()]
+param(
+ [Parameter(Mandatory)][string]$PacketPath,
+ [Parameter(Mandatory)][ValidatePattern('^[a-f0-9]{64}$')][string]$RootReviewedPacketSHA256,
+ [switch]$Execute
+)
+$ErrorActionPreference='Stop'
+Set-StrictMode -Version Latest
+Import-Module Microsoft.PowerShell.Utility
+function Hash([string]$Path){(Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()}
+function Native([string]$File,[string[]]$Arguments,[string]$Capture=''){$result=@(& $File @Arguments);$code=$LASTEXITCODE;$text=($result -join "`n").Trim();if($Capture){[IO.File]::WriteAllText($Capture,$text+"`n",[Text.UTF8Encoding]::new($false))};if($code -ne 0){throw "native command failed: $File; capture retained"};$text}
+if((Hash $PacketPath) -cne $RootReviewedPacketSHA256){throw 'reviewed packet changed'}
+$p=Get-Content -LiteralPath $PacketPath -Raw|ConvertFrom-Json
+if($p.sourceCommit -cne 'd148e5c8fd449c0a8f38e26d0b68541c28281135' -or $p.ExpectedBuildImages -cne 'lpr-service' -or $p.project -cne 'veyviz-staging' -or $p.region -cne 'asia-south1' -or $p.registry -cne 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz' -or $p.repositoryResource -cne 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2' -or $p.serviceAccount -cne 'projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com'){throw 'exact reviewed single-service target required'}
+if($null -eq $p.releaseConfig -or $p.releaseConfig.digest -cne 'sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e'){throw 'canonical release config required'}
+foreach($ref in @($p.config,$p.configSnapshot,$p.collector,$p.submissionGuard,$p.nativeExpectedRequest,$p.canonicalPlanner,$p.committedCloudBuild,$p.canonicalInputManifest,$p.canonicalOrchestrator,$p.canonicalWrapper,$p.sourceArchiveCustody.gcloudIgnore,$p.sourceArchiveCustody.dockerIgnore)+@($p.sourcePins)+@($p.buildGateCustody)){if((Hash $ref.path) -cne $ref.sha256){throw 'custody file changed'}}
+foreach($entry in $p.releaseConfig.files){
+ if($entry.path -ceq 'runtime-values-selection'){if($entry.sha256 -cne 'sha256:140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe'){throw 'runtime selection changed'};continue}
+ if($entry.path -match '(^external/|\.\.)' -or ('sha256:'+(Hash (Join-Path $p.repoRoot $entry.path))) -cne $entry.sha256){throw 'release config inventory changed'}
+}
+if((Native git @('-C',$p.repoRoot,'rev-parse','HEAD')) -cne $p.sourceCommit -or (Native git @('-C',$p.repoRoot,'status','--porcelain=v1','--untracked-files=all'))){throw 'exact clean integration source required'}
+if((Native git @('-C',$p.repoRoot,'rev-parse',"$($p.sourceCommit)^{tree}")) -cne $p.sourceTree){throw 'exact source tree required'}
+[void](Native git @('-C',$p.repoRoot,'merge-base','--is-ancestor',$p.sourceCommit,'origin/codex/release-v2'))
+$arguments=@('builds','submit',$p.repositoryResource,'--project=veyviz-staging','--region=asia-south1',"--revision=$($p.sourceCommit)","--service-account=$($p.serviceAccount)","--config=$($p.config.path)","--substitutions=_REGISTRY=$($p.registry),_TAG=$($p.runId),_RELEASE_SERVICE_ACCOUNT=$($p.serviceAccount),_SOURCE_REVISION=$($p.sourceCommit),_RELEASE_CONFIG_DIGEST=$($p.releaseConfig.digest),_CACHE_TAG=buildcache",'--async','--format=json','--quiet')
+if(-not $Execute){@{preparedOnly=$true;source=$p.sourceCommit;build=@('lpr-service');canonicalSteps=3;retainedSigningJobs=0;arguments=$arguments}|ConvertTo-Json -Depth 5;return}
+$attempt=Join-Path $p.repoRoot "artifacts/deploy/veyviz-staging-greenfield/$($p.runId)"
+if(Test-Path -LiteralPath $attempt){throw 'attempt exists: read saved native ID; never resubmit'}
+$credentialPath='C:/secure/veyviz-staging-terraform-sa.json'
+$credential=Get-Content -LiteralPath $credentialPath -Raw|ConvertFrom-Json
+if($credential.project_id -cne 'veyviz-staging' -or $credential.type -cne 'service_account'){throw 'existing staging operator credential required'}
+$oldADC=$env:GOOGLE_APPLICATION_CREDENTIALS;$oldSDK=$env:CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE
+try {
+ $env:GOOGLE_APPLICATION_CREDENTIALS=$credentialPath;$env:CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE=$credentialPath
+ if((Native gcloud.cmd @('projects','describe','veyviz-staging','--format=value(projectNumber)','--quiet')) -cne '687844045024'){throw 'authenticated staging mapping required'}
+ $remote=Native git @('-C',$p.repoRoot,'ls-remote','origin','refs/heads/codex/release-v2')
+ if(($remote -split '\s+')[0] -cne $p.sourceCommit){throw 'exact published release commit changed'}
+ $tf=Join-Path $p.repoRoot 'deploy/terraform/envs/prod'
+ if((Native terraform @("-chdir=$tf",'output','-raw','cloud_build_release_service_account_resource')) -cne $p.serviceAccount){throw 'existing canonical release identity output required'}
+ if((Native terraform @("-chdir=$tf",'output','-raw','cloud_build_release_source_staging_dir')) -cne 'gs://veyviz-staging-cloudbuild-release-source/source'){throw 'existing canonical source staging output required'}
+ New-Item -ItemType Directory -Path $attempt|Out-Null
+ Copy-Item -LiteralPath $PacketPath -Destination (Join-Path $attempt 'admission.json')
+ [IO.File]::WriteAllText((Join-Path $attempt 'submitted-arguments.json'),($arguments|ConvertTo-Json)+"`n",[Text.UTF8Encoding]::new($false))
+ # An unknown submission outcome leaves this attempt occupied: no automatic retry.
+ $submitted=Native gcloud.cmd $arguments (Join-Path $attempt 'submit-native.json')
+ $job=$submitted|ConvertFrom-Json
+ if($job.id -notmatch '^[a-f0-9-]{36}$'){throw 'native ID missing; inspect attempt, never resubmit'}
+ $expected=Get-Content -LiteralPath $p.nativeExpectedRequest.path -Raw|ConvertFrom-Json
+ if($job.projectId -cne $p.project -or $job.serviceAccount -cne $p.serviceAccount -or
+    $job.source.connectedRepository.repository -cne $p.repositoryResource -or $job.source.connectedRepository.revision -cne $p.sourceCommit){throw 'native target/source mismatch; attempt occupied, never resubmit'}
+ foreach($key in @('_REGISTRY','_TAG','_RELEASE_SERVICE_ACCOUNT','_SOURCE_REVISION','_RELEASE_CONFIG_DIGEST','_CACHE_TAG')){
+  if($job.substitutions.PSObject.Properties[$key].Value -cne $expected.substitutions.PSObject.Properties[$key].Value){throw 'native substitution mismatch; attempt occupied, never resubmit'}
+ }
+ if(@($job.steps).Count -ne 3 -or @($job.images).Count -ne 1 -or $job.images[0] -cne $expected.images[0]){throw 'native one-image scope mismatch; attempt occupied, never resubmit'}
+ for($i=0;$i -lt 3;$i++){
+  foreach($field in $expected.steps[$i].PSObject.Properties){
+   if((ConvertTo-Json -InputObject $job.steps[$i].PSObject.Properties[$field.Name].Value -Compress -Depth 100) -cne
+      (ConvertTo-Json -InputObject $field.Value -Compress -Depth 100)){throw 'native retained-step mismatch; attempt occupied, never resubmit'}
+  }
+ }
+ [IO.File]::WriteAllText((Join-Path $attempt 'native-job-id.txt'),$job.id+"`n",[Text.UTF8Encoding]::new($false))
+ Write-Output "One LPR build submitted: $($job.id). Capture digest/security/provenance before any replacement."
+} finally {$env:GOOGLE_APPLICATION_CREDENTIALS=$oldADC;$env:CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE=$oldSDK}

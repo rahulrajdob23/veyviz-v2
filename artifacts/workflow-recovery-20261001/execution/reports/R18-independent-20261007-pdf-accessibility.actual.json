@@ -1,0 +1,86 @@
+{
+  "kind": "R18-independent-retained-native-PDF-structure-readback",
+  "at": "2026-10-07T07:18:34.509910+00:00",
+  "sourceReceipt": {
+    "path": "enterprise-pdf-frozen-2026-10-02T13-41-50.404Z-8f4cdc06-f9e1-4008-9ef0-5c55581e34a9.json",
+    "sha256": "83e46aa7c2efb534c978b30952abf837fcfdcdbb9bb3014e39ed2c3b94c05e0b"
+  },
+  "originalArtifactReceipt": {
+    "path": "R01-R03-display-after-2026-10-03T08-54-43.638Z-d66903bd-4d66-4497-987f-c8542c057fdc.json",
+    "sha256": "97e846a7d1b14b2b8a35ededeb0fb15820a5b5f30bbf1a9230a5bb967bd38f2b"
+  },
+  "results": [
+    {
+      "file": "enterprise-pdf-frozen-2026-10-02T13-41-50.404Z-8f4cdc06-f9e1-4008-9ef0-5c55581e34a9-en.pdf",
+      "sha256": "753c21d7eb56244643e94070acc102fd08527ff2236802eef1cb0de02d84ccbd",
+      "locale": "en",
+      "provenance": "retained diagnostic render of native frozen snapshot",
+      "pages": 7,
+      "extractableTextOnAllPages": true,
+      "arabicCodepointsExtracted": 0,
+      "replacementCharacters": 0,
+      "markedTagged": false,
+      "structureTreePresent": false,
+      "headingRoleCount": 0,
+      "tableRoleCount": 0,
+      "documentLanguagePresent": false,
+      "outlineEntryCount": 0,
+      "structureRoles": [],
+      "allInputBytesUnchanged": true,
+      "actualScreenReaderSpeechTested": false,
+      "browserZoomTested": false
+    },
+    {
+      "file": "enterprise-pdf-frozen-2026-10-02T13-41-50.404Z-8f4cdc06-f9e1-4008-9ef0-5c55581e34a9-ar.pdf",
+      "sha256": "b3025f0976c6bfed7083370741a7d15ab55a7c24013d855916220a5d1ca9e1f2",
+      "locale": "ar",
+      "provenance": "retained diagnostic render of native frozen snapshot",
+      "pages": 7,
+      "extractableTextOnAllPages": true,
+      "arabicCodepointsExtracted": 1024,
+      "replacementCharacters": 0,
+      "markedTagged": false,
+      "structureTreePresent": false,
+      "headingRoleCount": 0,
+      "tableRoleCount": 0,
+      "documentLanguagePresent": false,
+      "outlineEntryCount": 0,
+      "structureRoles": [],
+      "allInputBytesUnchanged": true,
+      "actualScreenReaderSpeechTested": false,
+      "browserZoomTested": false
+    },
+    {
+      "file": "R01-R03-display-after-2026-10-03T08-54-43.638Z-d66903bd-4d66-4497-987f-c8542c057fdc-original.pdf",
+      "sha256": "2f100378eeff50ed6f003c84de881ce2f3c5b8dd173edab3ad62908b3a137954",
+      "locale": "en",
+      "provenance": "retained original committed PDFKit artifact, rendererVersion enterprise-pdf-v1:pdfkit",
+      "pages": 2,
+      "extractableTextOnAllPages": true,
+      "arabicCodepointsExtracted": 0,
+      "replacementCharacters": 0,
+      "markedTagged": false,
+      "structureTreePresent": false,
+      "headingRoleCount": 0,
+      "tableRoleCount": 0,
+      "documentLanguagePresent": false,
+      "outlineEntryCount": 0,
+      "structureRoles": [],
+      "allInputBytesUnchanged": true,
+      "actualScreenReaderSpeechTested": false,
+      "browserZoomTested": false
+    }
+  ],
+  "nativeOwnersStarted": 0,
+  "authFlows": 0,
+  "dataWrites": 0,
+  "PDFsGenerated": 0,
+  "priorVisualGateReplayed": false,
+  "familyAccepted": false,
+  "limitations": [
+    "Structure metadata is not actual screen-reader speech or task completion.",
+    "Retained diagnostic PDFs do not replace the committed native artifact.",
+    "Prior fourteen-page visual layout pass retained without regeneration or repeated review.",
+    "Phone, browser zoom, desktop actions and independent authenticated reopen remain outstanding."
+  ]
+}

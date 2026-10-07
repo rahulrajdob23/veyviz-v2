@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "42bde70332d7cf44d6a8b80dcdbe2a944c1de106",
+  "files": [
+    {
+      "path": "apps/web/components/layout/top-bar.tsx",
+      "primaryByteSHA256": "6bcd525c0214969d90f9b04003ea596dc6ca0b7c90c1d3464fddbba0f82eb2f3",
+      "committedByteSHA256": "dbc20315bef0ab419c4affaab03578128018564d007d0941c17a9b6ce05986c9",
+      "strictParsedNodesExact": true,
+      "wholeSyntaxAndLiteralsExactAfterDeclaredFormattingNormalization": true,
+      "primarySyntaxSHA256": "0a37e183391906aa2905943698c38d5d528c3d80d687b252d867c27600f0dccc",
+      "committedSyntaxSHA256": "0a37e183391906aa2905943698c38d5d528c3d80d687b252d867c27600f0dccc",
+      "normalization": "exclude SourceFile raw text/trivia, unwrap formatting ParenthesizedExpression nodes, JSX whitespace compiler normalization; retain all remaining syntax kinds, ordered children, identifiers and literal text"
+    },
+    {
+      "path": "apps/web/app/[locale]/settings/page.tsx",
+      "primaryByteSHA256": "6e5905771c0fbc12a9b8750d6cb9a0ebb23b39f90d162f54953a027ac4f703f6",
+      "committedByteSHA256": "e8006594c71c53e643aebac3d5bce634e94b461890598b2137676144f9d9f6ea",
+      "strictParsedNodesExact": false,
+      "wholeSyntaxAndLiteralsExactAfterDeclaredFormattingNormalization": true,
+      "primarySyntaxSHA256": "b6c4ba50fd7ad2fc92b51c22c386ad74a2c4debed3c04c5a79cc74aff3979be0",
+      "committedSyntaxSHA256": "b6c4ba50fd7ad2fc92b51c22c386ad74a2c4debed3c04c5a79cc74aff3979be0",
+      "normalization": "exclude SourceFile raw text/trivia, unwrap formatting ParenthesizedExpression nodes, JSX whitespace compiler normalization; retain all remaining syntax kinds, ordered children, identifiers and literal text"
+    },
+    {
+      "path": "apps/web/components/iam/iam-page.tsx",
+      "primaryByteSHA256": "2a1eabbed154d011ef355f8d4c3a5ea95027c7b3cb4df5c788cccfdc55843172",
+      "committedByteSHA256": "2a1eabbed154d011ef355f8d4c3a5ea95027c7b3cb4df5c788cccfdc55843172",
+      "strictParsedNodesExact": true,
+      "wholeSyntaxAndLiteralsExactAfterDeclaredFormattingNormalization": true,
+      "primarySyntaxSHA256": "247e1259bad36188b4346e0c0b193f243aad4b6620fdee52ca634bbc71c9aa31",
+      "committedSyntaxSHA256": "247e1259bad36188b4346e0c0b193f243aad4b6620fdee52ca634bbc71c9aa31",
+      "normalization": "exclude SourceFile raw text/trivia, unwrap formatting ParenthesizedExpression nodes, JSX whitespace compiler normalization; retain all remaining syntax kinds, ordered children, identifiers and literal text"
+    },
+    {
+      "path": "apps/web/app/globals.css",
+      "primaryByteSHA256": "f5bdf97ba097efb19a92cb6a9802554c4b3fa52340d28ec8acdededeb1fa8018",
+      "committedByteSHA256": "7ca3f1c4dd856671fac8626b1797aed8e1bbef6235305c11ccf081b50af0ffca",
+      "strictParsedNodesExact": false,
+      "wholeSyntaxAndLiteralsExactAfterDeclaredFormattingNormalization": true,
+      "primarySyntaxSHA256": "1efbb38133d6534d64d334acfc95e953617b180770d3b3d6cd0a335366938b16",
+      "committedSyntaxSHA256": "1efbb38133d6534d64d334acfc95e953617b180770d3b3d6cd0a335366938b16",
+      "normalization": "CRLF to LF in complete parsed selectors/properties/values; comments/raw formatting excluded"
+    }
+  ],
+  "allMeaningfulSyntaxAndLiteralValuesExact": true,
+  "strictParsedNodesExactForAllFiles": false,
+  "formatterOnlyDifferencesExplicit": true,
+  "sourceBuildExecuted": false,
+  "unchangedRenderedProofNotRerun": true
+}

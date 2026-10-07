@@ -1,0 +1,3 @@
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/integration-dispatcher/image-vulnerabilities.json#1791318072854903 to file://E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\full38-admission-after-history-fix-20261007-lpr-successor-authenticated-proof38-01\integration-dispatcher\integration-dispatcher.8f356d45-0b3b-47cc-9459-344d7f2376ce.image-vulnerabilities.json
+  
+...............................

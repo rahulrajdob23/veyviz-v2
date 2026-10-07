@@ -1,0 +1,196 @@
+{
+  "kind": "one-affected-lpr-native-build-signing-preparation",
+  "rootReviewed": false,
+  "launchReady": false,
+  "sourceCommit": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+  "sourceTree": "1a7ae1efb2d2bf348947b296d665a51c7540e95c",
+  "releaseConfigDigest": null,
+  "verifiedNativeLprProof": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-denied-command-real-mongo-20261007.actual.json",
+    "sha256": "7d7f2abb7256b996de950ce6bc3b86634e8678783aac0109402a8560d6ad5d89"
+  },
+  "project": "veyviz-staging",
+  "projectNumber": "687844045024",
+  "region": "asia-south1",
+  "registry": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz",
+  "repositoryResource": "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "ExpectedBuildImages": "lpr-service",
+  "config": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-only-cloudbuild.yaml",
+    "sha256": "0c18dd207a115890360879e3dc48a00225831491bd8a95ed0c42c4826599d3b7"
+  },
+  "configurationCheckedAgainstCommit": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+  "canonicalPlanner": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\compute-image-build-set.mjs",
+    "sha256": "dbcdff48a90b03e0c257bfbab3431574163629e977544caa35c201e12f1dc83b"
+  },
+  "committedCloudBuild": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.images.yaml",
+    "sha256": "8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038"
+  },
+  "canonicalInputManifest": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\image-input-manifest.json",
+    "sha256": "978caf5532743543aef45b9bf5d27e62d8ef82e14c6e19790b412e447598dec5"
+  },
+  "canonicalOrchestrator": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+    "sha256": "d66c07e8647c464da8005f83d3f85d3f448f8b059ca9d2b868e5687d019c9358"
+  },
+  "canonicalWrapper": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-staging-deploy.ps1",
+    "sha256": "e2268a7e788ed0339fd42d3827b7f0953ca1c3322fedd894aa006fdcfe551165"
+  },
+  "exactChangedSourcePaths": [
+    "services/lpr/src/domains/lpr-authority.service.ts",
+    "services/lpr/src/domains/lpr-write.controller.spec.ts",
+    "services/lpr/src/domains/lpr-write.controller.ts"
+  ],
+  "expectedScopeClassifiedExactly": [
+    "lpr-service"
+  ],
+  "canonicalSteps": [
+    "verify-release-provenance",
+    "buildx-init",
+    "lpr-service"
+  ],
+  "retainedStepsFullyEqual": true,
+  "priorOneImageGuard": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-v2-cloudbuild-20261007-command.ps1",
+    "sha256": "74d996a0158a949e57de0d51a1b22e05488c195949b611a5c1aae6f95aa48e9b"
+  },
+  "priorGuardRequiresExactLprSourceConfigDerivative": true,
+  "ordinaryBuildsPhaseExcludedReason": "deployed baseline incremental can widen scope; ordinary Builds always submits external mirror and ordinary signing",
+  "sourceIntegrationRequirements": [
+    "actual native Mongo negative viewer/no-outbox and positive authorized cases passed",
+    "exact three approved LPR source files committed and pushed in clean release integration",
+    "clean exact pushed release source/tree/config and source file pins sealed",
+    "existing exact single-service connected-source guards adopted by ROOT before launch"
+  ],
+  "futureAuthorizedBudgetPending": {
+    "affectedImageBuilds": 1,
+    "affectedNativeSigner": 1,
+    "retainedImageBuilds": 0,
+    "retainedSigningJobs": 0,
+    "externalMirrors": 0,
+    "automaticRetries": 0
+  },
+  "currentSubmissionBudget": 0,
+  "paidSubmissions": 0,
+  "remoteCalls": 0,
+  "runtimeHeld": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-runtime-held-lpr.json",
+    "sha256": "0a3376c7c6fe224a892078e61aca289e15adbab620c66c79e3bf854178bb8079"
+  },
+  "signingContinuationRequirements": {
+    "existingMode": "canonical continuation newEligibleRecords, one exact LPR record",
+    "trueNewSourceOriginConfigRequired": true,
+    "old38AndCurrent38Independent": true,
+    "allUnaffectedSelectedRecordsImmutable": true,
+    "distinctOldLprSuccessRetirementRequiresFullReviewedCustody": true,
+    "newSigningConfigDigestRequiresExactProgramCompatibilityAndRootAdoption": true,
+    "currentNativeScannerPolicyExpiryCriticalZeroRequired": true,
+    "actualNativeTerminal14StepsAndThreeGenerationBoundObjectsRequired": true,
+    "canonicalFull38AdmissionProofAndFinalRuntimeGateRequired": true
+  },
+  "remainingExactUnknowns": [
+    "new build true run/config/native origin/digest",
+    "new signer exact native job/config/three object custody",
+    "current38 derivative/retired old LPR job/config compatibility/executor runtime custody rebinding"
+  ],
+  "helmEffects": 0,
+  "gateLowering": false,
+  "secretValuesPublished": false,
+  "schemaVersion": 1,
+  "rootExecutorAdmissionPending": true,
+  "repoRoot": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2",
+  "runId": "acceptance-lpr-scope-d148e5c8f-20261007-build01",
+  "sourcePins": [
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\lpr\\src\\domains\\lpr-authority.service.ts",
+      "sha256": "2810efdd59b84ab08492a1504df56a010cacecc59c34d0e1e82913fb85da8f74"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\lpr\\src\\domains\\lpr-write.controller.spec.ts",
+      "sha256": "b0a48ba028e00f945ac1327b69a8ec17b8462a1d678fc26e4bfe7bf76c493105"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\lpr\\src\\domains\\lpr-write.controller.ts",
+      "sha256": "4cb44e53f22afac68c7d3ca9ec22b327ae8aeaacf5984dbe30dc40dc97ec0442"
+    }
+  ],
+  "sourceSyntaxCustody": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-lpr-commit-format-custody-20261007.json",
+    "sha256": "417e7999097ea569e6c78e2fc256afbc5d4a243e0098041318c15ba34cb2f7dd"
+  },
+  "sourceArchiveCustody": {
+    "mode": "connected-repository exact revision; Google creates source archive, no local upload",
+    "sourceTree": "1a7ae1efb2d2bf348947b296d665a51c7540e95c",
+    "localSourceArchiveCreated": false,
+    "sourceUntrackedExcluded": true,
+    "gcloudIgnore": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\.gcloudignore",
+      "sha256": "85e10f20d3082a4ef3396d918d61f431388055b16cc5f6871ad2091bb659e2ce"
+    },
+    "dockerIgnore": {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\.dockerignore",
+      "sha256": "eb447f5e77a3547bfad4b9f494f2880114af52280f072ee40e86167f5d52ae9d"
+    },
+    "gcloudIgnoreAppliedToConnectedFetch": false,
+    "canonicalLprInputs": [
+      "docker/prune-node-runtime.sh",
+      "docker/strip-package-managers.sh",
+      "libs/contracts",
+      "libs/contracts/package.json",
+      "libs/shared",
+      "libs/shared/package.json",
+      "package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      "services/lpr",
+      "services/lpr/Dockerfile",
+      "services/lpr/package.json",
+      "tsconfig.base.json"
+    ]
+  },
+  "buildGateCustody": [
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-denied-command-real-mongo-20261007.actual.json",
+      "sha256": "7d7f2abb7256b996de950ce6bc3b86634e8678783aac0109402a8560d6ad5d89"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-lpr-commit-format-custody-20261007.json",
+      "sha256": "417e7999097ea569e6c78e2fc256afbc5d4a243e0098041318c15ba34cb2f7dd"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-runtime-held-lpr.json",
+      "sha256": "0a3376c7c6fe224a892078e61aca289e15adbab620c66c79e3bf854178bb8079"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-integrated-authenticated-full38-closure.json",
+      "sha256": "e72b204d3f5957804888b5954293c2582d7a1eeea30fb5b05153fe9750e20e00"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-integrated-continuation-ROOT-READY.json",
+      "sha256": "cf7e84f0b74ff899736ed6dde2a0ccc7e835a2ca25fe49390056fae7e7aaf7d6"
+    }
+  ],
+  "blockingInput": "ROOT adoption of exact one-LPR build command; current submission budget zero",
+  "nativeResponseRequired": {
+    "projectId": "veyviz-staging",
+    "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+    "sourceRevision": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+    "releaseConfigDigest": "collected canonical digest",
+    "registry": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz",
+    "steps": [
+      "verify-release-provenance",
+      "buildx-init",
+      "lpr-service"
+    ],
+    "images": [
+      "${_REGISTRY}/lpr-service:${_TAG}"
+    ],
+    "jobId": "actual native ID only",
+    "unknownOutcomeNoRetry": true
+  }
+}

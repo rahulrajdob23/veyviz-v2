@@ -1,0 +1,140 @@
+{
+  "kind": "one-native-LPR-signing-root-review",
+  "schemaVersion": 1,
+  "rootExecutorAdmissionPending": true,
+  "submissionBudget": 1,
+  "scope": "one genuine first-time LPR signer under current unchanged native f9 program; no retry, retained re-signing, build, Terraform or Helm effects",
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "projectNumber": "687844045024",
+  "repoRoot": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2",
+  "sourceCommit": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+  "releaseConfigDigest": "sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e",
+  "record": {
+    "key": "lpr-service",
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:7320aeb8d89324a6db8611a876ac87df3c6ed8b8455f978e8095b0caefe99000",
+    "classification": "first-party",
+    "originBuildId": "1edca25d-16c4-4b8e-af1f-898adde0cc1b",
+    "sourceRevision": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+    "releaseConfigDigest": "sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e",
+    "mirroredSource": "NONE"
+  },
+  "runId": "acceptance-lpr-scope-d148e5c8f-20261007-build01",
+  "signingAttemptId": "lpr-scope-sign01",
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "sourceUri": "https://github.com/accumenbridge/veyviz-mobile-app-v2.git",
+  "kmsKey": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+  "evidenceBucket": "veyviz-staging-release-evidence",
+  "buildAdmission": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-ROOT-READY.json",
+    "sha256": "4ff61e1e1923d0493b4ea78995e6a0f538cd8a945194dceb336b56b16c9a84a4"
+  },
+  "nativeSubmission": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-lpr-scope-d148e5c8f-20261007-build01\\submit-native.json",
+    "sha256": "cd8891ddf419cff1b7cbe9403da307399bed0062e5402c3855246da0f0fe6887"
+  },
+  "originBuild": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-build-describe01.json",
+    "sha256": "9dc64fbf056cf0a8d39b3bc5ff4b846b824432df0701d402f6905fc171453cb3"
+  },
+  "registryReadback": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-registry01.json",
+    "sha256": "43201019d1658f91070dce94cfc07f1a57e260d34d88c0f5ffea12b91bcdca71"
+  },
+  "configSnapshot": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-config.json",
+    "sha256": "3f5677bd30fe12cad2bb24a00c9d7b56841a97944b3d3ea2e779a38385bb7dd9"
+  },
+  "signingConfig": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+    "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+  },
+  "configCollector": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-collect.ps1",
+    "sha256": "9a0764e358655e26120467df8253adf6763990074a347b0859798dc67655a17d"
+  },
+  "nativeReadbackHelper": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-native-readback01.cjs",
+    "sha256": "3a209c33cc28dcaa1dd7ca1c0706b96a8351ff4deb968137d4c76c6b01b9a229"
+  },
+  "executor": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-lpr-d148-signing-executor01.ps1",
+    "sha256": "5faa21ee44f40d661abad45d8e16b5e914b822b6f6480393c43d417c946761ae"
+  },
+  "terminalAuthenticatedProofRequired": true,
+  "full38ReleaseChainStillRequired": true,
+  "runtimeAuthorized": false,
+  "sourcePins": [
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\lpr\\src\\domains\\lpr-authority.service.ts",
+      "sha256": "2810efdd59b84ab08492a1504df56a010cacecc59c34d0e1e82913fb85da8f74"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\lpr\\src\\domains\\lpr-write.controller.spec.ts",
+      "sha256": "b0a48ba028e00f945ac1327b69a8ec17b8462a1d678fc26e4bfe7bf76c493105"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\services\\lpr\\src\\domains\\lpr-write.controller.ts",
+      "sha256": "4cb44e53f22afac68c7d3ca9ec22b327ae8aeaacf5984dbe30dc40dc97ec0442"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-lpr-commit-format-custody-20261007.json",
+      "sha256": "417e7999097ea569e6c78e2fc256afbc5d4a243e0098041318c15ba34cb2f7dd"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-denied-command-real-mongo-20261007.actual.json",
+      "sha256": "7d7f2abb7256b996de950ce6bc3b86634e8678783aac0109402a8560d6ad5d89"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "d66c07e8647c464da8005f83d3f85d3f448f8b059ca9d2b868e5687d019c9358"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-staging-deploy.ps1",
+      "sha256": "e2268a7e788ed0339fd42d3827b7f0953ca1c3322fedd894aa006fdcfe551165"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\operator-assertion-rotation.ps1",
+      "sha256": "4e8d5f2f0033b7736536fb22bb0386ba7a7c73957962e7e784cadb95436751de"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\generate-image-signing-manifest.mjs",
+      "sha256": "3ca3a243de5bf695718fec8261188a7fbea1c72f957448ce8e87a68e13d464c1"
+    }
+  ],
+  "provenanceLimit": "Native connectedRepository exact source is present; native sourceProvenance remains {} and is not embellished. Compiled-image business verification and canonical full38 proof remain pending.",
+  "postTerminalCustody": {
+    "requireNativeAll14StepsSuccess": true,
+    "requireNativeCosignVerifications": true,
+    "requireCriticalZero": true,
+    "requireGenerationLockedGcsEvidence": true,
+    "evidencePrefix": "release-evidence/acceptance-lpr-scope-d148e5c8f-20261007-build01/continuations/lpr-scope-sign01/lpr-service",
+    "files": [
+      "image-sbom.cdx.json",
+      "image-provenance.json",
+      "image-vulnerabilities.json"
+    ],
+    "reuseExistingValidator": true
+  },
+  "priorSelection": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-integrated-continuation-ROOT-READY.json",
+    "sha256": "cf7e84f0b74ff899736ed6dde2a0ccc7e835a2ca25fe49390056fae7e7aaf7d6"
+  },
+  "compiledImageBusinessProofPending": true,
+  "recipeCustody": {
+    "priorExecutedExecutor": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-executor.ps1",
+      "sha256": "393c9d28ab6299901884fdba0ab8e749853eb4813bbfac32e6f16d68e4519efe"
+    },
+    "priorExecutedHelper": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-v2-signing-20261007-native-readback.cjs",
+      "sha256": "e6d4f71253efc7e57cf14e0ae0c9ecdb0654905fefb84b91a9f19150ee68874f"
+    },
+    "sameElevenCanonicalFirstPartySubstitutions": true,
+    "signingYamlUnchanged": true,
+    "separateFirstTimeBudget": 1,
+    "newEligibleRetryKeys": [],
+    "full38ZeroBudgetImportAfterNativeProof": true
+  },
+  "executionSequencing": "Keep clean d148 integration HEAD/config unchanged until this exact first-time signing submission completes; future executor commit/config separately re-bound for zero-submission full38."
+}
