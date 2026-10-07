@@ -1,0 +1,15 @@
+const fs = require('fs'), cp = require('child_process'), crypto = require('crypto'), assert = require('assert');
+const path = require('path'), base = __dirname;
+const journal = path.join(base, 'native-iam-creation-collector-6d719c83.actual.jsonl');
+const plan = path.join(base, 'native-iam-creation-collector-6d719c83-ROOT-READY01.json');
+const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const rows = fs.readFileSync(journal, 'utf8').trim().split(/\r?\n/).map(JSON.parse);
+assert.equal(rows.length, 1); assert.equal(rows[0].event, 'collector_ready');
+assert.equal(rows[0].pid, 29416); assert.equal(rows[0].remoteWrites, 0);
+assert.equal(hash(plan), '98748440f87744cd0f3c2240cf747373ea4ad0cb50333ef2b8adca9746d6f757');
+const ownedProcessCount = Number(cp.execFileSync('powershell.exe', ['-NoProfile', '-Command', '@(Get-CimInstance Win32_Process -Filter "ProcessId=29416 OR ParentProcessId=29416").Count'], { encoding: 'utf8', windowsHide: true }).trim());
+assert.equal(ownedProcessCount, 0, 'known observer and direct children must be gone before renewal');
+const receipt = { kind: 'actual-idle-observer-stop-before-renewal', observedAt: new Date().toISOString(), nativeSession: 89896, nativeSessionExitCode: 1, stop: 'TTY Ctrl+C; native session returned exit1', pid: 29416, knownObserverAndDirectChildrenGone: true, journal: { path: journal, sha256: hash(journal), rows: 1, readinessOnly: true }, plan: { path: plan, sha256: hash(plan) }, hookObserved: false, remoteWrites: 0, duplicateObserverStarted: false, priorFailedRuntimeSession: 4713, priorFailedRuntimeExitCode: 1, failedRuntimeBeforeProofAndHelm: true };
+const target = path.join(base, 'native-iam-creation-collector-idle-stop-renewal-20261007.json');
+fs.writeFileSync(target, JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' });
+console.log(JSON.stringify({ receipt: target, sha256: hash(target), observerClosed: true, remoteWrites: 0 }));

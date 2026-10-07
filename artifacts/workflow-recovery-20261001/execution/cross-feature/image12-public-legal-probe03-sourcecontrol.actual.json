@@ -1,0 +1,62 @@
+{
+  "kind": "C05-route03-original-complete-config-source-admission",
+  "passed": true,
+  "sourceOnly": true,
+  "all1762PredecessorPinsExact": true,
+  "minimumExecutorChanges": [
+    "fresh03prefix/READY/privateinverse",
+    "replace partial env subset with exact original preload and eleven-service loop plus original retained LPR setter",
+    "selected exact03 failure custody name allowlist derivative"
+  ],
+  "exactOldExecutorRemainderUnchanged": true,
+  "exactOldFailureHelperExcept03NameGateUnchanged": true,
+  "originalConfiguration": {
+    "preload": {
+      "path": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-graph.cjs",
+      "sha256": "74a7582d0b62ee8540a83276ab537619a1430d7c861dd846406169fb3288281f",
+      "method": "preload",
+      "effects": "private inherited token/WS configuration in memory; NODE_ENV=test; legacy outbound/storage/Redis config cleared; original local TLS/cache flags; unused metrics secret in memory"
+    },
+    "main": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run05-main.cjs",
+      "sha256": "e241b6773111dbc6762dbe542c17e3045b228aff3c47ed1f27682ed0c0b16b3e",
+      "serviceSetupLoop": "for(const prefix of ['ALERTS','ANALYTICS','TOPOLOGY','IAM','LEGAL','RECORDINGS','REPORTS','WATCHLIST','FORENSICS','DEVICE_IDENTITY','POLICY_AUDIT']){process.env[prefix+'_SERVICE_HOST']='127.0.0.1';process.env[prefix+'_SERVICE_PORT']='1';process.env[prefix+'_SERVICE_TLS_ENABLED']='false';}"
+    },
+    "lprSetterSource": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-lpr-20261006.cjs",
+      "sha256": "e5dedd15959904cc297e3f1aec68d75f3ac8a192f184cfee1b1bfe648d6537fe"
+    },
+    "retainedLprPortSource": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-run06.state.json",
+      "sha256": "3e3afc426a10b93fc7e06b44e804d933bfb0f456332224ae1ea243a06db28c38"
+    }
+  },
+  "completeActualConstructorAdmission": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe02-complete-entry.actual.json",
+    "sha256": "c7956b4f78a8fb8b5c64b0cb8094f32faf95a725e35917b79f5de1e8606751c6"
+  },
+  "completeActualConstructorQualified": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe02-complete-entry-qualified.actual.json",
+    "sha256": "5953a3ed875b9917331dda3ba76fa720098e05a32c6a974739bd0382bc79116e"
+  },
+  "sourceTrace": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe02-complete-constructor-source.actual.json",
+    "sha256": "bbf3768222c3140457a109a3fd39be1ad4571c4e26773b05a20aa7a928d9e78d"
+  },
+  "environmentAppliedBeforeLegalPortAndGatewayFork": true,
+  "HTTP200AssertionAndAllNativeBodiesUnchanged": true,
+  "oldHTTP02SelectedUnchanged": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-http02.cjs",
+    "sha256": "5c5cb446ab675da80be5fc8e52a2d07942105e74bd651e0cbc1368d4536f41da"
+  },
+  "stageAndPrivateFullErrorCustodyPreserved": true,
+  "typedTwoCollectionBeforeAndExactInverseUnchanged": true,
+  "latestQualifiedCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe02-independent-closure.actual.json",
+    "sha256": "7528df3e82f1adb825e093f26326421e5ba6c4d1a3cdcb7d8be695276d2c338c"
+  },
+  "unusedPrefixAndTwoPrivateFilesVerified": true,
+  "noOwnersOrAuthOrRouteStarted": true,
+  "originalRun06HTTP502Unexplained": true,
+  "featureAccepted": false
+}

@@ -1,0 +1,46 @@
+Browser tab: 1, Title: "Veyviz", URL: "https://staging.veyviz.com/en".
+1 AXWebArea Veyviz, URL: staging.veyviz.com/en
+	7 container
+		8 pop up button (collapsed) Description: Toggle navigation, Secondary Actions: Expand
+			9 image
+		10 combo box (collapsed) Value: All sites, Secondary Actions: Expand
+			11 text All sites
+		12 combo box (collapsed) Description: Change language, Value: English, Secondary Actions: Expand
+			13 image
+			14 text English
+		15 button Switch to light mode
+			16 image
+		17 pop up button (collapsed) Description: Toggle options panel, Secondary Actions: Expand
+			18 image
+		19 pop up button (collapsed) Description: Open profile menu, Secondary Actions: Expand
+	20 container
+		21 heading Dashboard, Value: 1
+			22 text Dashboard
+		23 container 383 high/critical detections | 25 attention incidents
+			24 text STATUS |  CRITICAL
+		25 text 383 high/critical detections | 25 attention incidents
+		26 button Send report
+		27 button Refresh data
+			28 image
+			29 text Refresh data
+		30 link Description: MANAGE INVENTORY, Value: staging.veyviz.com/inventory
+		31 container
+			32 text ESTIMATED PEOPLE IN THIS PLACE
+			33 heading Select a site, Value: 2
+				34 text Select a site
+			35 text Choose one site to view its people estimate and history.
+			36 image
+			37 text Past 24 hours Choose one site to view its people estimate and history.
+			38 link Description: CAMERAS ONLINE UNAVAILABLE — Choose a site to see its cameras., Value: staging.veyviz.com/live
+			39 link Description: SYSTEM INCIDENTS INCIDENTS DETECTED 29 Grouped incidents with detections today, Value: staging.veyviz.com/en/alerts?view=incidents&timeBasis=detection_event_time&from=1791311400000&to=1791389820000
+		40 container
+			41 heading FLOOR OVERVIEW, Value: 2
+				42 text FLOOR OVERVIEW
+			43 text 0 registered floors No registered floors yet. Connect an agent to start monitoring floor layouts.
+		44 button Alerts
+			45 image
+			46 text Alerts
+	5 container Notifications (F8)
+		6 content list
+
+The focused UI element is 1 AXWebArea Veyviz, URL: staging.veyviz.com/en

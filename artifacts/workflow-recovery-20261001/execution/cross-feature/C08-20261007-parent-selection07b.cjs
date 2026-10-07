@@ -1,0 +1,5 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto'),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+let source=fs.readFileSync(path.join(__dirname,'C08-20261007-parent-selection07.cjs'),'utf8');assert.equal(sha(source),'bb14be6a588e93f5774b0ffba8612dbf59929b852fdaa6e7eeea6b66d3db4981');
+source=source.replaceAll("require('./C08-20261007-parent-entry.cjs')","require('./C08-20261007-parent-entry07.cjs')").replaceAll('C08-20261007-parent-entry.cjs','C08-20261007-parent-entry07.cjs').replaceAll('C08-20261007-parent-invoke.ps1','C08-20261007-parent-invoke07.ps1').replaceAll('C08-20261007-parent-selection07.cjs','C08-20261007-parent-selection07b.cjs').replaceAll('parent07-','parent07b-');
+const from='routeCauseResolved:true,selectedParentDescriptor:inherited',to='currentSelectedPublicRouteHTTP200Qualified:true,originalRUN06CauseResolved:false,selectedParentDescriptor:inherited';assert.equal(source.split(from).length-1,1);source=source.replace(from,to);module._compile(source,__filename);

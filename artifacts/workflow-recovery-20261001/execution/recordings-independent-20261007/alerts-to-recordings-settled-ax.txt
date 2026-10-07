@@ -1,0 +1,3 @@
+Browser tab: 1, Title: "Veyviz", URL: "https://staging.veyviz.com/en/recordings?cameraId=n100-edge-replay-parking&siteId=aluva-ekm&from=1791356733097&to=1791356913097".
+There has been no change in the accessibility tree.
+The focused UI element is 31 button Close

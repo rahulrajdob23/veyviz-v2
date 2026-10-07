@@ -1,0 +1,16 @@
+{
+  "kind": "pure-runtime-config-collector-local-path-refusal",
+  "cloudCalls": 0,
+  "configFilesWritten": false,
+  "sourceCommit": "cfa2500058ee7c15141d588c3dae5cee2fbd414a",
+  "collector": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-config-collect03.ps1",
+    "sha256": "b4897a206310091938a150f4c6806f2b1be0c9517fad19982e15160457a8a184"
+  },
+  "actualError": "actual candidate defaults/source/config refused",
+  "exactCause": "Canonical line166 resolves RuntimeValuesPath to Windows absolute path; collector03 compared literal slash spelling. Collector04 uses whole absolute path equality only; all other guards unchanged.",
+  "successorCollector": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-config-collect04.ps1",
+    "sha256": "8e1d32a93e12bfff9c18b3deee25143c4bd73a2066f3ba12a69dfefb1c919dd6"
+  }
+}

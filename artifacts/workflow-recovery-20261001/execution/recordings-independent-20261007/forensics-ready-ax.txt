@@ -1,0 +1,64 @@
+Browser tab: 1, Title: "Veyviz", URL: "https://staging.veyviz.com/en/forensics".
+1 AXWebArea Veyviz, URL: staging.veyviz.com/en/forensics
+	7 container
+		8 pop up button (collapsed) Description: Toggle navigation, Secondary Actions: Expand
+			9 image
+		10 combo box (collapsed) Value: All sites, Secondary Actions: Expand
+			11 text All sites
+		12 combo box (collapsed) Description: Change language, Value: English, Secondary Actions: Expand
+			13 image
+			14 text English
+		15 button Switch to light mode
+			16 image
+		17 pop up button (collapsed) Description: Open profile menu, Secondary Actions: Expand
+	18 container
+		19 heading Forensics, Value: 1
+			20 text Forensics
+		21 text Multi-person backward search across Veyviz recordings or approved HTTP/HTTPS evidence.
+		22 button Refresh
+		23 link Description: Watchlist, Value: staging.veyviz.com/en/watchlist
+		24 text 1 Indexed faces 1 Active entries 0 Matches in last 24 hours Total Watchlist sync 1 Select People 2 Choose Source 3 Configure Search 4 Results 5 Evidence 1. Select People
+		25 heading Selected watchlist people, Value: 3
+			26 text Selected watchlist people
+		27 text 1 selected
+		28 image Face photo of workflow-face-20261002-b2923808 synthetic person
+		29 text workflow-face-20261002-b2923808 synthetic person low  ·  1  faces
+		30 button Remove person
+		31 link Description: View in Watchlist, Value: staging.veyviz.com/en/watchlist?personId=workflow-face-20261002-b2923808-person
+		32 text Select from watchlist
+		33 text field (settable) Select from watchlist, ID: forensics-person-filter
+		34 image Face photo of workflow-face-20261002-b2923808 synthetic person
+		35 text workflow-face-20261002-b2923808 synthetic person low  ·  1  face  · Threshold 85%
+		36 checkbox (settable, integer) Value: 1, Description: Face photo of workflow-face-20261002-b2923808 synthetic person workflow-face-20261002-b2923808 synthetic person low · 1 face · Threshold 85%
+		37 text 2. Choose Source + 3. Configure Search
+		38 heading Source setup, Value: 3
+			39 text Source setup
+		40 checkbox Veyviz Recording Search stored Veyviz video recordings., Value: 1
+			41 text Veyviz Recording
+			42 text Search stored Veyviz video recordings.
+		43 checkbox Approved HTTP/HTTPS Link Search from an approved external evidence source., Value: 0
+			44 text Approved HTTP/HTTPS Link
+			45 text Search from an approved external evidence source.
+		46 text Recording library
+		47 combo box (collapsed) Recording library, Value: Select recording, ID: forensics-recording-id, Secondary Actions: Expand
+			48 text Select recording
+		49 text Ingest a recording first, then select it here to run the same evidence search from the Recordings library. Camera ID
+		50 text field (settable) Camera ID, ID: forensics-camera-id
+		51 text Zone ID
+		52 text field (settable) Zone ID, ID: forensics-zone-id
+		53 text Site ID
+		54 text field (settable) Site ID, ID: forensics-site-id
+		55 button (disabled) Run Backward Search
+		56 text 1 person Ready 4. Results
+		57 heading Search results, Value: 3
+			58 text Search results
+		59 text Ready Results will appear here automatically. Run a search to populate the job queue and evidence cards. 5. Evidence
+		60 heading Selected evidence, Value: 3
+			61 text Selected evidence
+		62 image
+		63 text Select a result to inspect the evidence. Run a search to review evidence.
+		64 link Description: Back to Watchlist, Value: staging.veyviz.com/en/watchlist
+	5 container Notifications (F8)
+		6 content list
+
+The focused UI element is 1 AXWebArea Veyviz, URL: staging.veyviz.com/en/forensics

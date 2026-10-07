@@ -1,0 +1,16 @@
+{
+  "qualifiedAt": "2026-10-07T16:14:11.571Z",
+  "familyAccepted": [],
+  "actualReportsObservations": 9,
+  "zoomQualified": false,
+  "rapidScopeQualified": false,
+  "screenReaderQualified": false,
+  "routeAssertionsPassed": true,
+  "secretValuesFound": 0,
+  "files": {
+    "actual-2026-10-07T16-09-31-891Z.json": "a24c69205838a872396b4ab2345628571f945e02ad09033f13c09f5424991997",
+    "actual-2026-10-07T16-10-54-127Z.json": "4f66dc764bf617afe71a089f3a60c61974bce18ac766312e592cd915bf7e88e3",
+    "actual-2026-10-07T16-12-08-714Z.json": "c9f89254e957421662839497bf2924f3375d27a3717090163386e16325712446",
+    "RESULT.md": "5a21ad66bffd6b6e8f118ec452dec610c36599296f9b87d9847ffa117f178970"
+  }
+}

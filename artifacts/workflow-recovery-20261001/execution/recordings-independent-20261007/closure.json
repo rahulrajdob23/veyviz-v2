@@ -1,0 +1,15 @@
+{
+  "at": "2026-10-07T16:25:59.377Z",
+  "testTabsClosed": true,
+  "ownedTabIds": [
+    "1",
+    "2",
+    "3"
+  ],
+  "viewportReset": true,
+  "noSignout": true,
+  "noGrantWrites": true,
+  "noFixtureWrites": true,
+  "noSearchJobs": true,
+  "noSessionRevocation": true
+}

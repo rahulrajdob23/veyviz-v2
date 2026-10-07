@@ -1,0 +1,52 @@
+{
+  "kind": "C05-public-Legal-probe01-independent-cleanup",
+  "qualified": true,
+  "completed": true,
+  "physicalResourcesClosedQualified": true,
+  "ownerDataClosureQualified": true,
+  "readbackCompleted": true,
+  "independentReadClientsClosed": true,
+  "failedState": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe02.state.json",
+    "sha256": "c7bcda07a5e260a5d95c324864361c343611cc42add93123d1a89d6658e3094b"
+  },
+  "inheritedFullClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe01-independent-closure.actual.json",
+    "sha256": "5eb2eac79cbb28d2c42e4a7c7248238172db5c3f7a9378d02994096c3d4148ab"
+  },
+  "sourcePinsExact": 1762,
+  "remainingOwnedPids": [],
+  "closedPids": [
+    21684,
+    23384
+  ],
+  "listenerRefusals": [
+    3001,
+    52627,
+    52629
+  ],
+  "nativeKCStoppedEnvMountImageExact": true,
+  "twoNativeLegalCollectionsTypedExact": [
+    {
+      "collection": "legal_documents",
+      "count": 0,
+      "typedSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "exact": true
+    },
+    {
+      "collection": "legal_acceptances",
+      "count": 0,
+      "typedSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "exact": true
+    }
+  ],
+  "wholeExistingIsolatedMongoExact": true,
+  "all16RetainedRedisDatabasesEmpty": true,
+  "CurrentUserDPAPIPreimageUnchanged": true,
+  "authFlows": 0,
+  "newOwners": 0,
+  "explicitFixtureOrSchemaWrites": 0,
+  "featureAccepted": false,
+  "originalFailurePreserved": true,
+  "helperSHA256": "03e95aa70e264e8c0e275e917ac96e7e6bd4164f0afec3fba323a45a075675df"
+}

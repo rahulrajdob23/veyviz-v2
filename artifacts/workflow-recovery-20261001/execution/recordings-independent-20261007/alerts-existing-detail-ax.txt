@@ -1,0 +1,31 @@
+Browser tab: 1, Title: "Veyviz", URL: "https://staging.veyviz.com/en/alerts".
+1 AXWebArea Veyviz, URL: staging.veyviz.com/en/alerts
+	2 container HIGH SUSPICIOUS Restricted zone presence, ID: radix-_r_a_
+		3 heading HIGH SUSPICIOUS Restricted zone presence, Value: 2, ID: radix-_r_b_
+			4 text HIGH SUSPICIOUS Restricted zone presence
+		5 container radix-_r_c_
+			6 text 07/10/2026, 12:37:03  -  TEST REPLAY - Parking and Vehicle
+		7 text N100 Replay Lab · Parking and Vehicle Area
+		8 text edge-ai
+		9 text restricted_zone
+		10 text test-replay
+		11 text TEST REPLAY — 1 person seen in the restricted area at Floor Entrance approach.
+		12 text 110 detections · 10:22 AM–12:37 PM
+		13 button (collapsed) Technical details, Secondary Actions: Expand
+			14 text Technical details
+		15 button (collapsed) Detection history · 110, Secondary Actions: Expand
+			16 text Detection history · 110
+		17 button Open alert snapshot preview
+			18 image Alerts
+		19 link Description: Open Live Feed, Value: staging.veyviz.com/en/live?cameraId=n100-edge-replay-parking&siteId=aluva-ekm
+		20 link Description: Find recording near this alert, Value: staging.veyviz.com/en/recordings?cameraId=n100-edge-replay-parking&siteId=aluva-ekm&from=1791356733097&to=1791356913097
+		21 link Description: Floor Entrance approach — restricted-area presence, Value: staging.veyviz.com/en/admin/tools/drawing?cameraId=n100-edge-replay-parking&siteId=aluva-ekm&ruleId=replay-replay-parking-restricted_zone
+		22 container
+			23 heading Delivery, Value: 3
+				24 text Delivery
+		25 button Close
+		26 button Close
+			27 image
+			28 text Close
+
+The focused UI element is 13 button (collapsed) Technical details, Secondary Actions: Expand

@@ -1,0 +1,69 @@
+{
+  "kind": "C08-existing-parent-invocation-source-ready",
+  "prepared": true,
+  "rootReviewPending": true,
+  "runtimeLaunchReady": false,
+  "runtimeLaunched": false,
+  "familyAccepted": false,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent-descriptor-DRAFT.json",
+    "sha256": "45bf1179ba87390482a39abc1b695cfc778746069228507555dc28f785d78f10"
+  },
+  "inheritedDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-FINAL-DRAFT06.json",
+    "sha256": "a31330309fca243b007f8887bce0e71bca6716f6667451ef06cfcbd92d30b023"
+  },
+  "inheritedPins": 1747,
+  "parentEntry": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent-entry.cjs",
+    "sha256": "cf0453282f4d9bd3f9848db06245f56a7c2fbfa50057b573514844ee2cc3c938"
+  },
+  "launcherAndMonitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent-invoke.ps1",
+    "sha256": "cbc2ec42351204fa20a529839d566f1851d4ac6d100b7efacc29109283213578"
+  },
+  "liveParentBinder": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-live-parent.cjs",
+    "sha256": "075cddb6fb42110c45d706bf17588a210f7a9ce214ba0b7f795dedc9adc86124"
+  },
+  "limits": {
+    "repeats": 2,
+    "concurrency": 1,
+    "minDurationMs": 120000,
+    "maxDurationMs": 360000,
+    "maxOperations": 8,
+    "maxOperationsPerSecond": 1,
+    "coldDeadlineMs": 75000,
+    "deadlinesMs": {
+      "sync": 15000,
+      "outbox": 75000,
+      "playback": 15000,
+      "schedule": 90000
+    },
+    "maxFailureRate": {
+      "sync": 0,
+      "outbox": 0,
+      "playback": 0,
+      "schedule": 0
+    },
+    "maxLostEffects": 0,
+    "maxDuplicateEffects": 0,
+    "maxBacklogAtCold": 0
+  },
+  "scope": null,
+  "selectedMainColdUnchanged": true,
+  "noFullWrapperBodyCopies": true,
+  "sourceCheck": {
+    "exactPinnedReplacementCounts": true,
+    "wrapperSyntaxPassed": true,
+    "unreviewedRouteRefused": true
+  },
+  "remaining": [
+    "Exact ROOT route-cause qualification selecting the current parent",
+    "Latest independent owner/data cleanup",
+    "ROOT admission of separately frozen invocation and live-parent plan"
+  ],
+  "ownerExecutions": 0,
+  "authFlows": 0,
+  "workflowRuns": 0
+}

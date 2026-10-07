@@ -1,0 +1,441 @@
+{
+  "startedAt": "2026-10-07T16:09:31.894Z",
+  "source": "actual staging deployed before candidate rollout; commit mapping unestablished",
+  "environment": "veyviz-staging",
+  "familiesAccepted": [],
+  "businessWrites": 0,
+  "mockedReplies": 0,
+  "checks": [
+    {
+      "label": "en-1280",
+      "path": "/en/reports",
+      "rawTextSHA256": "0f7995867e9999e20a02ddb67e5ce940e8fc67dd172e99309a640c1f4aab6313",
+      "ariaSHA256": "78c32627c66ea378c69ab7cb59ca408e3bfc90395894df48822a6446f0e404b5",
+      "geometry": {
+        "width": 1280,
+        "height": 900,
+        "documentWidth": 1280,
+        "dir": "ltr",
+        "lang": "en",
+        "zoom": "1",
+        "headings": [
+          "Reports"
+        ],
+        "controls": [
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Report window",
+            "disabled": false,
+            "rect": {
+              "x": 201,
+              "width": 306,
+              "right": 507
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Site",
+            "disabled": false,
+            "rect": {
+              "x": 519,
+              "width": 306,
+              "right": 825
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "",
+            "disabled": false,
+            "rect": {
+              "x": 850,
+              "width": 13,
+              "right": 863
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Run report",
+            "disabled": false,
+            "rect": {
+              "x": 201,
+              "width": 102.375,
+              "right": 303.375
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Load summary",
+            "disabled": false,
+            "rect": {
+              "x": 311.375,
+              "width": 131.421875,
+              "right": 442.796875
+            }
+          },
+          {
+            "tag": "A",
+            "role": null,
+            "name": "Open report preview",
+            "disabled": false,
+            "rect": {
+              "x": 450.796875,
+              "width": 167.015625,
+              "right": 617.8125
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Start a new report",
+            "disabled": false,
+            "rect": {
+              "x": 625.8125,
+              "width": 152.53125,
+              "right": 778.34375
+            }
+          },
+          {
+            "tag": "SUMMARY",
+            "role": null,
+            "name": "Support details",
+            "disabled": false,
+            "rect": {
+              "x": 201,
+              "width": 942,
+              "right": 1143
+            }
+          }
+        ]
+      },
+      "axeViolations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "count": 1,
+          "targets": [
+            [
+              ".md\\:w-\\[220px\\]"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "reads": [
+    {
+      "path": "/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/legal/me",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/iam/me",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/sites",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/reports/recipients",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/live/cameras",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/sites",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/dashboard/snapshot",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/agents",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/zones",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts/stats",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/live/cameras",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts/stats",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts/stats",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts",
+      "method": "GET",
+      "status": 200
+    }
+  ],
+  "gaps": [],
+  "privateEvidenceDirectory": "C:\\secure\\reports-accessibility-2026-10-07T16-09-31-891Z",
+  "authentication": {
+    "genuineExistingBootstrap": true,
+    "exit": 0,
+    "stderrBytes": 0
+  },
+  "session": {
+    "status": 200,
+    "tenantMatches": true,
+    "authMode": "oidc"
+  },
+  "blockedMutations": 3,
+  "keyboard": {
+    "tabSteps": [
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Dashboard",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Alert Notifications",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Watchlist",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Analytics",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Live Feed",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "LPR",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Recordings",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Forensics",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Site Topology",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Devices",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Drawings",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Access Control",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "System Settings",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "name": "Sign out",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "BUTTON",
+        "role": "combobox",
+        "name": "All sites",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "BUTTON",
+        "role": "combobox",
+        "name": "Change language",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "name": "Switch to light mode",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "name": "Open profile menu",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "INPUT",
+        "role": null,
+        "name": "Report window",
+        "visible": true,
+        "outline": "auto"
+      },
+      {
+        "tag": "INPUT",
+        "role": null,
+        "name": "Site",
+        "visible": true,
+        "outline": "auto"
+      },
+      {
+        "tag": "INPUT",
+        "role": null,
+        "name": "",
+        "visible": true,
+        "outline": "auto"
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "name": "Run report",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "name": "Load summary",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Open report preview",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "name": "Start a new report",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "SUMMARY",
+        "role": null,
+        "name": "Support details",
+        "visible": true,
+        "outline": "auto"
+      },
+      {
+        "tag": "BODY",
+        "role": null,
+        "name": "!function(){try{var d=document.documentElement,c=d.classList;c.remove('light','d",
+        "visible": true,
+        "outline": "none"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Dashboard",
+        "visible": true,
+        "outline": "auto"
+      }
+    ]
+  },
+  "failure": {
+    "stage": "keyboard",
+    "name": "TimeoutError",
+    "message": "Stage failed; no secret-bearing error logged"
+  },
+  "resourcesClosed": true,
+  "completedAt": "2026-10-07T16:10:01.030Z"
+}

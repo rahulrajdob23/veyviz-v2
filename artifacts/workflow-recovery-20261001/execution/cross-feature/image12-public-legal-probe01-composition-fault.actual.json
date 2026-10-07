@@ -1,0 +1,51 @@
+{
+  "kind": "C05-public-Legal-probe01-demonstrated-composition-fault",
+  "failedState": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe01.state.json",
+    "sha256": "c9baf1105137aa40c4039d2c23b4e9d7fe5569a72e3cfdfe28e78f3524434e9b"
+  },
+  "independentCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe01-independent-closure.actual.json",
+    "sha256": "5eb2eac79cbb28d2c42e4a7c7248238172db5c3f7a9378d02994096c3d4148ab"
+  },
+  "nativeChildLog": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-http-2026-10-07T14-01-07.084Z.log",
+    "sha256": "6ba2936b4f0c47af4b06055ff03259d9ace7401b595de9104533744f77ecb5f5"
+  },
+  "parentError": {
+    "message": "DA06_gateway_exit:1",
+    "messageSHA256": "f95c7ba63d89a5da1cf9d871a9247eeb50a5a93c402e4fb73af2c260e7cb1158",
+    "code": null
+  },
+  "nativeSafeMessage": "INTERNAL_SERVICE_CA_CERT_FILE is missing or unreadable: /run/internal-http-pki/internal-http-ca.crt",
+  "actualNativeFrames": [
+    {
+      "path": "services/api-gateway/dist/common/internal-tcp-client.js",
+      "line": 28,
+      "method": "buildInternalServiceTlsOptions"
+    },
+    {
+      "path": "services/api-gateway/dist/common/internal-tcp-client.js",
+      "line": 16,
+      "method": "createInternalTcpClient"
+    },
+    {
+      "path": "services/api-gateway/dist/api/iam/iam.service.js",
+      "line": 22,
+      "method": "new IamService"
+    }
+  ],
+  "omittedPinnedFullConfiguration": {
+    "source": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-iam.cjs",
+    "line": 6,
+    "INTERNAL_SERVICE_TLS_ENABLED": "false",
+    "IAM_SERVICE_TLS_ENABLED": "false",
+    "POLICY_AUDIT_SERVICE_TLS_ENABLED": "false"
+  },
+  "compositionFaultQualified": true,
+  "WebNeverStarted": true,
+  "publicRouteNeverReached": true,
+  "originalRUN06HTTP502Explained": false,
+  "actualReplay": 0,
+  "featureAccepted": false
+}

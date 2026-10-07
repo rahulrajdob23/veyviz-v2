@@ -1,0 +1,39 @@
+{
+  "kind": "one-line-canonical-phase-array-normalization-reviewed-fix",
+  "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2",
+  "baseCommit": "ce9fa43f536e79ed01ce82879a876fe655610dc7",
+  "patch": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-runtime-phase-array-fix01.patch",
+    "sha256": "fc504fe1947954561c5426e47e62f0a3fcf9de46a66f3fbace8b6d5306ea7e1e"
+  },
+  "ownedFiles": [
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "6e44ac7bd76aef6c4ea2e998c88e759e65ab87f55575e34ed6493df3b3cd9b07"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "sha256": "ae62dbf98037aaa245bef7bc5116f6849ced9df99685978274ee912336465829"
+    }
+  ],
+  "controllerSemanticChanges": [
+    "$selectedPhases = @($selectedPhases) before existing phase/target/full-proof guards"
+  ],
+  "controllerInsertionCount": 1,
+  "allExistingTargetAndFullProofConditionsUnchanged": true,
+  "focusedNativeChecks": {
+    "engine": "pwsh7.6.5/en-IN",
+    "command": "node --test --test-reporter=spec --test-name-pattern=\"native selected phases|execution requires one explicit phase\" tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+    "testsPassed": 2,
+    "testsFailed": 0,
+    "actualBranchGuardCases": 11,
+    "RuntimeSigningAndValidRuntimeCustodyPass": true,
+    "AllMultiSkippedProofMissingProofWrongTargetMissingValuesBadCustodyPinRefuse": true
+  },
+  "gitDiffCheckPassed": true,
+  "cloudCalls": 0,
+  "newJobs": 0,
+  "runtimeEffects": 0,
+  "rootAuthorizedExactOneLineFix": true,
+  "createdUtc": "2026-10-07T14:08:08.649263+00:00"
+}

@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "kind": "actual-pre-rollout-anonymous-canonical-runtime-smoke",
+  "sourceCommit": "cfa2500058ee7c15141d588c3dae5cee2fbd414a",
+  "source": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\quality\\runtime-slo-security-check.mjs",
+    "sha256": "6132943bea3dd2f2a261fedc3afff385bc816cda18f8837c923ae291075f9ec7"
+  },
+  "target": "https://staging.veyviz.com",
+  "startedAtUtc": "2026-10-07T14:50:57.8887162Z",
+  "finishedAtUtc": "2026-10-07T14:50:58.9911645Z",
+  "command": [
+    "node",
+    "tools/quality/runtime-slo-security-check.mjs",
+    "--json"
+  ],
+  "nativeExitCode": 0,
+  "passed": true,
+  "results": [
+    {
+      "name": "gateway-health",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 270.0
+    },
+    {
+      "name": "gateway-deep-health",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 231.0
+    },
+    {
+      "name": "login-page",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 153.0
+    },
+    {
+      "name": "bff-browser-block",
+      "ok": true,
+      "status": 403,
+      "latencyMs": 54.0
+    },
+    {
+      "name": "query-token-rejection",
+      "ok": true,
+      "status": 400,
+      "latencyMs": 206.0
+    }
+  ],
+  "rawOutput": {
+    "path": "C:\\secure\\current-runtime-smoke-20261007-pre01\\stdout.json",
+    "sha256": "04bd4c920470d12c57219b7331a102ef817bc20e85c2e241b0d532b8153d6639"
+  },
+  "rawStderr": {
+    "path": "C:\\secure\\current-runtime-smoke-20261007-pre01\\stderr.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "scope": "B04 pre-rollout smoke baseline only; no complete family acceptance",
+  "allRequestsGET": true,
+  "authenticationPerformed": false,
+  "browserStarted": false,
+  "fixtures": 0,
+  "remoteMutations": 0,
+  "newCloudJobs": 0,
+  "deploymentConvergenceClaim": false,
+  "sourceOnlyWriteReview": "Five checks use GET; timedFetch invokes only supplied init; no write callsites",
+  "temporaryEnvironmentRestored": true,
+  "credentialsRequired": false
+}

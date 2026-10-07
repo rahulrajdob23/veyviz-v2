@@ -1,0 +1,186 @@
+{
+  "kind": "C05-exact-public-Web-Gateway-Legal-probe",
+  "completed": false,
+  "featureAccepted": false,
+  "authFlows": 0,
+  "externalSends": 0,
+  "fixtureCreates": 0,
+  "schemaWrites": 0,
+  "cleanup": [
+    {
+      "pass": true
+    },
+    {
+      "pass": true
+    },
+    {
+      "pass": true
+    },
+    {
+      "pass": true
+    },
+    {
+      "pass": true
+    }
+  ],
+  "guardChecks": [],
+  "resourceGuard": {
+    "bounds": {
+      "hostMinimumMiB": 1536,
+      "vmMinimumMiB": 1536,
+      "maximumSeconds": 600,
+      "sampleSeconds": 2,
+      "samplerCommandTimeoutMs": 10000,
+      "hostAbortMiB": 512,
+      "hostConsecutiveSamples": 2,
+      "eachNodeRssMaximumMiB": 850,
+      "aggregateNodeRssMaximumMiB": 1536
+    },
+    "startedAt": "2026-10-07T14:14:43.321Z",
+    "samples": [
+      {
+        "at": "2026-10-07T14:14:44.084Z",
+        "elapsedSeconds": 0.763,
+        "hostFreeMiB": 3208.0234375,
+        "vmFreeMiB": 3010.44140625,
+        "nodeRss": [
+          {
+            "pid": 21684,
+            "rssMiB": 65.5
+          }
+        ],
+        "aggregateNodeRssMiB": 65.5
+      },
+      {
+        "at": "2026-10-07T14:14:46.510Z",
+        "elapsedSeconds": 3.189,
+        "hostFreeMiB": 3122.109375,
+        "vmFreeMiB": 3010.44140625,
+        "nodeRss": [
+          {
+            "pid": 21684,
+            "rssMiB": 112.37109375
+          },
+          {
+            "pid": 23384,
+            "rssMiB": 87.77734375
+          }
+        ],
+        "aggregateNodeRssMiB": 200.1484375
+      }
+    ],
+    "finished": true,
+    "failure": null,
+    "finishedAt": "2026-10-07T14:14:47.037Z"
+  },
+  "diagnosticStage": "native_Gateway_wait_ready",
+  "inverseCustody": {
+    "path": "C:/secure/image12-public-legal-probe02-two-collections.dpapi",
+    "sha256": "2741ea5ed403461f744e73f729d85f7339b44715dde223f5c0432deaafe4e9d8",
+    "currentUserDPAPI": true,
+    "plaintextDisk": false
+  },
+  "legalBefore": [
+    {
+      "collection": "legal_documents",
+      "count": 0,
+      "typedSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "collection": "legal_acceptances",
+      "count": 0,
+      "typedSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "nativeLegal": {
+    "port": 52627,
+    "seedCalls": 0,
+    "acceptCalls": 0,
+    "defaultDocumentUpsertReadEffectDisclosed": true,
+    "autoCreate": false,
+    "autoIndex": false
+  },
+  "unusedAuthConfiguration": {
+    "validSyntax": true,
+    "noMinting": true,
+    "noKeycloakStart": true,
+    "noCodeflow": true,
+    "noOldSessionContinuity": true,
+    "publicRouteSourceAllowlisted": true
+  },
+  "webPort": 52629,
+  "nativeHttpLog": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-http-2026-10-07T14-14-45.529Z.log",
+    "sha256": "934b7ede0f148874530a9d14c0237826c1ddd51310f40548e6885abf62daff45"
+  },
+  "nativeGatewayStartup": {
+    "pid": 23384,
+    "parentPid": 21684,
+    "spawnedAt": "2026-10-07T14:14:45.543Z",
+    "entry": "image11-gateway.cjs"
+  },
+  "HTTP200AssertionPassed": false,
+  "initialError": {
+    "stage": "native_Gateway_wait_ready",
+    "name": "Error",
+    "code": null,
+    "messageSHA256": "f95c7ba63d89a5da1cf9d871a9247eeb50a5a93c402e4fb73af2c260e7cb1158",
+    "sourceFrames": [
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-http02.cjs",
+        "line": 22,
+        "column": 330
+      }
+    ]
+  },
+  "error": {
+    "stage": "native_Gateway_wait_ready",
+    "name": "Error",
+    "code": null,
+    "messageSHA256": "f95c7ba63d89a5da1cf9d871a9247eeb50a5a93c402e4fb73af2c260e7cb1158",
+    "sourceFrames": [
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-http02.cjs",
+        "line": 22,
+        "column": 330
+      }
+    ]
+  },
+  "legalInverse": [
+    {
+      "collection": "legal_documents",
+      "count": 0,
+      "typedSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "exact": true
+    },
+    {
+      "collection": "legal_acceptances",
+      "count": 0,
+      "typedSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "exact": true
+    }
+  ],
+  "actualFailure": {
+    "stage": "native_Gateway_wait_ready",
+    "name": "Error",
+    "code": null,
+    "messageSHA256": "f95c7ba63d89a5da1cf9d871a9247eeb50a5a93c402e4fb73af2c260e7cb1158",
+    "sourceFrames": [
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-http02.cjs",
+        "line": 22,
+        "column": 330
+      }
+    ]
+  },
+  "privateFailure": {
+    "path": "C:/secure/image12-public-legal-probe02-failure.dpapi",
+    "sha256": "d49b4689c4e9da5c884eec58a1e1b80fe0e15555c8aa9fe0f72ce69409b6e1c8",
+    "currentUserDPAPI": true,
+    "plaintextDisk": false,
+    "fullErrorAndNativeChildLogRetained": true
+  },
+  "resourcesClosed": true,
+  "readClientsClosed": true,
+  "cleanupQualifiedByExecutor": true
+}

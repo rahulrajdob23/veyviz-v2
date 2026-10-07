@@ -11,7 +11,7 @@ $null=Adb -Arguments @('shell','uiautomator','dump',$devicePath)
 $raw=Adb -Arguments @('shell','cat',$devicePath)
 [xml]$ui=$raw
 $nodes=@($ui.SelectNodes('//node'))
-$allowed=@('Back','GC','Gated Community','Enter your password','Password','Sign in','Switch account','Continue','Email','Enter your email','Find your workspace','Welcome to Veyviz','That password did not match.','Your password is sent securely and is never stored on this device.','Open debugger to view warnings.','RELOAD','DISMISS')
+$allowed=@('Back','GC','Gated Community','Enter your password','Password','Sign in','Switch account','Continue','Email','Enter your email','Find your workspace','Welcome to Veyviz','That password did not match.','Your password is sent securely and is never stored on this device.','Open debugger to view warnings.','RELOAD','DISMISS','Reload','Open DevTools','Welcome back','Email or username','Enter your email to find the businesses you can access.','Veyviz logo','you@company.com')
 function Label([string]$Text) { if (!$Text) { return '' }; if ($Text.StartsWith('Unable to load script.')) { return 'Unable to load script.' }; if ($allowed -contains $Text) { return $Text }; return '[withheld]' }
 $controls=@($nodes | Where-Object { $_.package -eq 'ai.veyviz.mobile.v1' -and ($_.text -or $_.'content-desc' -or $_.focusable -eq 'true') } | ForEach-Object {
   [ordered]@{ text=$(if ($_.password -eq 'true') { '[secure field]' } else { Label $_.text }); description=Label $_.'content-desc'; resource=$_.GetAttribute('resource-id'); class=$_.GetAttribute('class'); password=$_.password; focusable=$_.focusable; focused=$_.focused; enabled=$_.enabled; clickable=$_.clickable; bounds=$_.bounds }

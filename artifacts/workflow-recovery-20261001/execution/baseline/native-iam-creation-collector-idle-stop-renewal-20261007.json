@@ -1,0 +1,25 @@
+{
+  "kind": "actual-idle-observer-stop-before-renewal",
+  "observedAt": "2026-10-07T16:17:32.410Z",
+  "nativeSession": 89896,
+  "nativeSessionExitCode": 1,
+  "stop": "TTY Ctrl+C; native session returned exit1",
+  "pid": 29416,
+  "knownObserverAndDirectChildrenGone": true,
+  "journal": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\native-iam-creation-collector-6d719c83.actual.jsonl",
+    "sha256": "aaf8caf4a2cc637bce010407252b1a2a5753db6b86f23ed72079963b5a302d09",
+    "rows": 1,
+    "readinessOnly": true
+  },
+  "plan": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\native-iam-creation-collector-6d719c83-ROOT-READY01.json",
+    "sha256": "98748440f87744cd0f3c2240cf747373ea4ad0cb50333ef2b8adca9746d6f757"
+  },
+  "hookObserved": false,
+  "remoteWrites": 0,
+  "duplicateObserverStarted": false,
+  "priorFailedRuntimeSession": 4713,
+  "priorFailedRuntimeExitCode": 1,
+  "failedRuntimeBeforeProofAndHelm": true
+}

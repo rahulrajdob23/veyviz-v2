@@ -1,0 +1,38 @@
+{
+  "kind": "pure-canonical-Runtime-AST-config-collection-before-effects-refusal",
+  "collector": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-config-collect02.ps1",
+    "sha256": "6ad44308d4afa75f7161de6fb24fe3436c03e4c92b6f1593bcd7684188352510"
+  },
+  "nativeEngine": "7.6.5",
+  "culture": "en-IN",
+  "nativeExitCode": 1,
+  "controllerRefusalLine": 417,
+  "message": "Signing continuation requires Signing or Runtime alone with full signing proof.",
+  "sourceCommit": "70d5675f630d469864e5c4d6fda52b9bd7b2423e",
+  "custodySha256": "a2712ff267a061007899512b9d31cfbd78fcfcef72aa2d457be55aa6dffd5014",
+  "sideEffectBoundaryReached": false,
+  "configWritten": false,
+  "cloudCalls": 0,
+  "newJobs": 0,
+  "runtimeEffects": 0,
+  "requiredInputsAlreadyForwarded": [
+    "Runtime",
+    "SigningContinuationPath",
+    "SigningContinuationSHA256",
+    "ReviewedRuntimeCustodyPath",
+    "ReviewedRuntimeCustodySHA256",
+    "RuntimeValuesPath"
+  ],
+  "nativeCounterexampleActual": {
+    "singleRuntimeBeforeType": "System.String",
+    "indexedFirst": "R",
+    "fullProofGuardRejects": true,
+    "afterProposedOneLineNormalizationType": "System.Object[]",
+    "indexedFirstAfter": "Runtime",
+    "fullProofGuardRejectsAfter": false
+  },
+  "proposedMinimumSourceCorrection": "$selectedPhases = @($selectedPhases) before canonical phase guards; no target or proof condition removed",
+  "sourceCorrectionImplemented": false,
+  "recordedUtc": "2026-10-07T14:03:55.054251+00:00"
+}

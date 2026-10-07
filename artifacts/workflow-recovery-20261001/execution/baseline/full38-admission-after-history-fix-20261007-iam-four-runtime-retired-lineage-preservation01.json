@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "kind": "retired-lineage-metadata-only-successor-preservation",
+  "packet": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-retired-lineage-continuation-DRAFT01.json",
+    "sha256": "eb9b57d5a0db80175a5eee4a1f58aa1ddf1b9a45ea6c5dee41f9d66df3057d78"
+  },
+  "commandDraft": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-retired-lineage-command-DRAFT01.json",
+    "sha256": "91fcda94ad5858e489a70c06f5ce15bd038b6390bbc80a2abeb4721b02153d6d"
+  },
+  "actualNativeStructuralPreflight": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-retired-discovery-preflight-result01.json",
+    "sha256": "b073a358b8e5f9d4f22b5bae3d9427bcf0a6e64f813bbd362b049fdb57133bf3"
+  },
+  "unchangedFields": {
+    "original": true,
+    "jobs": true,
+    "effectiveRecords": true,
+    "replacements": true,
+    "importedSelectedProofs": true,
+    "finalCandidate": true,
+    "acceptedSigningConfigDigests": true,
+    "runtimeInputs": true,
+    "executorCommit": true,
+    "executorConfigDigest": true,
+    "runtimeCustody": true
+  },
+  "original16RetiredJobAndNativeCustodyExact": true,
+  "updatedCurrentEndpoints": 13,
+  "addedHistoricalWebId": "e0e73f9b-15c4-4a13-ba0d-8bf42cbbc7b0",
+  "retiredCount": 17,
+  "sourceChanges": 0,
+  "cloudCalls": 0,
+  "newJobs": 0,
+  "newScans": 0,
+  "executorConfigDigestUnchanged": "sha256:f4d15c64a5be84db8117bfb04a2a95b02067dec669e26b6be535ba570218f3b9",
+  "configDerivationSourceLines": "Get-ReleaseConfigSnapshot899-938 excludes continuation path/hash/attempt; custody and runtimeValues unchanged",
+  "rootAdoptionPending": true
+}

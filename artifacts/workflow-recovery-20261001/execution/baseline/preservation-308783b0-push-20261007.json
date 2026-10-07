@@ -1,0 +1,14 @@
+{
+  "kind": "native-evidence-checkpoint-push",
+  "commit": "308783b039b838c0fb462b730ff03d00b5a9095c",
+  "branch": "codex/acceptance-evidence-checkpoint-20261005",
+  "nativeExitCode": 0,
+  "previousRemote": "a44c868ff64a2b37ebf20825741bdcc0d1e08c14",
+  "checkpointReceiptSHA256": "8c22728728ac98aa17f1c8b5a7204422e85985fec2f795f4c7e18148e35423d9",
+  "scannedBytes": 93411627,
+  "actualDeltaPaths": 1346,
+  "secretFindings": 0,
+  "primaryIndexUnchanged": true,
+  "releaseSourceUnchanged": "70d5675f630d469864e5c4d6fda52b9bd7b2423e",
+  "at": "2026-10-07T13:48:53.9893613Z"
+}

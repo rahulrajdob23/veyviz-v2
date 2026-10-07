@@ -1,0 +1,71 @@
+{
+  "kind": "C05-probe02-exact-private-native-startup-fault",
+  "actualStage": "native_Gateway_wait_ready",
+  "parentError": {
+    "name": "Error",
+    "code": null,
+    "messageSHA256": "f95c7ba63d89a5da1cf9d871a9247eeb50a5a93c402e4fb73af2c260e7cb1158"
+  },
+  "nativeClass": "Error",
+  "nativeMessageSHA256": "f379528fe03b75bf257f343378e7de8cb60eba56e74fb181db7fc5b26534f1cd",
+  "nativeSafeConfigKeys": [
+    "RECORDINGS_SERVICE_HOST"
+  ],
+  "nativeFrames": [
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/services/api-gateway/dist/api/media/media.service.js",
+      "line": 33,
+      "column": 19
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/node_modules/@nestjs/core/injector/injector.js",
+      "line": 373,
+      "column": 19
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/node_modules/@nestjs/core/injector/injector.js",
+      "line": 65,
+      "column": 45
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/node_modules/@nestjs/core/injector/injector.js",
+      "line": 145,
+      "column": 24
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/node_modules/@nestjs/core/injector/injector.js",
+      "line": 70,
+      "column": 13
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/node_modules/@nestjs/core/injector/injector.js",
+      "line": 98,
+      "column": 9
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/node_modules/@nestjs/core/injector/instance-loader.js",
+      "line": 56,
+      "column": 13
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/node_modules/@nestjs/core/injector/instance-loader.js",
+      "line": 55,
+      "column": 9
+    }
+  ],
+  "nativeChildLog": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-http-2026-10-07T14-14-45.529Z.log",
+    "sha256": "934b7ede0f148874530a9d14c0237826c1ddd51310f40548e6885abf62daff45"
+  },
+  "privateFailure": {
+    "path": "C:/secure/image12-public-legal-probe02-failure.dpapi",
+    "sha256": "d49b4689c4e9da5c884eec58a1e1b80fe0e15555c8aa9fe0f72ce69409b6e1c8",
+    "currentUserDPAPI": true,
+    "plaintextDisk": false,
+    "fullErrorAndNativeChildLogRetained": true
+  },
+  "publicRouteReached": false,
+  "routeHTTP200Proof": false,
+  "originalRUN06HTTP502Explained": false,
+  "ownerReplay": 0
+}

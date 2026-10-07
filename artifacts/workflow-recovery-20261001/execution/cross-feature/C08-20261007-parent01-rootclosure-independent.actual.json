@@ -1,0 +1,409 @@
+{
+  "kind": "C05-C08-20261007-parent01-root-independent-cleanup-qualification",
+  "at": "2026-10-07T15:04:30.791Z",
+  "authorizedBy": "root",
+  "rootReviewed": true,
+  "state": {
+    "path": "C08-20261007-parent01.state.json",
+    "sha256": "bb3b1e63c4a66ecc9242a8415419f6d7cabb2519662979f11d2a0e8f813561b5"
+  },
+  "monitor": {
+    "path": "C08-20261007-parent01.monitor.json",
+    "sha256": "2ec9eec13a62b505ff9da6fbe76d3cf7ba56fb431e49fc5f5b67d491770e9c72"
+  },
+  "originalExit": 1,
+  "completed": false,
+  "familyAccepted": false,
+  "runtimeReplay": false,
+  "runtimeMutations": 0,
+  "authFlows": 0,
+  "databaseWrites": 0,
+  "externalSends": 0,
+  "sourcePinsExact": 1791,
+  "processes": {
+    "checkedIdentities": 42,
+    "checkedPids": 41,
+    "remainingOwnedPids": [],
+    "reusedPids": [],
+    "pidAndCreationTimeQualified": true
+  },
+  "parentAndMonitorPIDsAbsent": [
+    21676
+  ],
+  "exactMonitorAbsent": true,
+  "keycloak": {
+    "id": "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e",
+    "name": "/workflow-w06-keycloak-recovery-20261007",
+    "running": false,
+    "nativeImageMountEnvExact": true
+  },
+  "redis": {
+    "id": "ad6e4c02e2212448f408ed3ed52d3cdc612797e2a10b79c158c411f2478b9cde",
+    "name": "/workflow-d21-1b42c152060447588426ff6a24ab19c5",
+    "running": false,
+    "historicalIdRecorded": false
+  },
+  "mqtt": {
+    "id": "e0dc6d3b2c6f7e050b78322aa8c62b02c27a565d3a82508b45253d360f23e88f",
+    "name": "veyviz-c01-6dbc7d8d",
+    "absentByExactIdAndName": true
+  },
+  "listeners": [
+    {
+      "port": 3001,
+      "refused": true
+    },
+    {
+      "port": 55415,
+      "refused": true
+    },
+    {
+      "port": 52156,
+      "refused": true
+    },
+    {
+      "port": 52170,
+      "refused": true
+    },
+    {
+      "port": 52171,
+      "refused": true
+    },
+    {
+      "port": 52176,
+      "refused": true
+    },
+    {
+      "port": 52200,
+      "refused": true
+    },
+    {
+      "port": 52386,
+      "refused": true
+    },
+    {
+      "port": 52401,
+      "refused": true
+    },
+    {
+      "port": 52404,
+      "refused": true
+    },
+    {
+      "port": 52407,
+      "refused": true
+    },
+    {
+      "port": 52432,
+      "refused": true
+    },
+    {
+      "port": 52438,
+      "refused": true
+    },
+    {
+      "port": 52440,
+      "refused": true
+    },
+    {
+      "port": 52474,
+      "refused": true
+    },
+    {
+      "port": 52626,
+      "refused": true
+    }
+  ],
+  "originals": [
+    {
+      "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+      "sha256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd",
+      "currentSHA256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+      "sha256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+      "currentSHA256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+      "sha256": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182",
+      "currentSHA256": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182",
+      "unchanged": true
+    }
+  ],
+  "ownedMongo": [
+    {
+      "database": "workflow_d21_70a1f6fcd39a4f10a541c1bb0b3d5160",
+      "sha256": "06c0ed2471c0a8de3003bf5cb63f8ccaa5e9d52acd504e3dcfe6d2a25c0a181c",
+      "currentWholeSealCaptured": true,
+      "recordedFinalCleanupExact": false
+    },
+    {
+      "database": "workflow_d21_70a1f6fcd39a4f10a541c1bb0b3d5160_telemetry",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "currentWholeSealCaptured": true,
+      "recordedFinalCleanupExact": false
+    }
+  ],
+  "recordedFinalOwnedMongoSealsAbsent": true,
+  "originalIdentity": {
+    "database": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+    "sha256": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+    "unchanged": true
+  },
+  "identityCloneAbsent": true,
+  "genuineGatewayNativeAuditRows": [
+    {
+      "id": "11",
+      "sha256": "670ef917944918c44de3d3080b26fea25f817ab94a34089a9a724b46c52f19dd"
+    },
+    {
+      "id": "12",
+      "sha256": "20593901b3bc5856f2932e67bcdec811e25cf88c054deb4a0874159deb362532"
+    },
+    {
+      "id": "13",
+      "sha256": "8edfff680e06ea486697a16401aca0bd0a4b04d6e740416b8450c9de7d9c5c39"
+    },
+    {
+      "id": "14",
+      "sha256": "2c3f134e28629f535229da5acfdc43e0d5c9f068fa2960be5dac753e9c7d65fd"
+    },
+    {
+      "id": "15",
+      "sha256": "d696365250b54b10ccfdb729c87c3429bc7482c38b31998207335cca8d1a50af"
+    },
+    {
+      "id": "16",
+      "sha256": "3b389b0be4d62ca7fdb549cc6167558b532bcfe8592f0ad1c8be2d7450fef17e"
+    },
+    {
+      "id": "17",
+      "sha256": "9c3c6319f593159dd9ddf906ab8aca7a3e909a6bf52b38675e65410894cadf26"
+    },
+    {
+      "id": "18",
+      "sha256": "fe445334a1099f4fa6277108fe3de2db0e5cfb8443574e499bc6e16383ac997d"
+    },
+    {
+      "id": "19",
+      "sha256": "13698fb259459a8499335e3d33177c2664b8da4ff267a3bbda240a48fdf4e944"
+    },
+    {
+      "id": "20",
+      "sha256": "c6dd887d0be62fecafb6b2ebd61a1ffaa812aae930b0e081fbe16b58a59cbade"
+    },
+    {
+      "id": "21",
+      "sha256": "dea9abef7c660b29ad876cac08c227534ed14a076d7020221730180a296c33c1"
+    },
+    {
+      "id": "22",
+      "sha256": "8efec36a37767aeab8c62022e07f86d436ce37d5c042b1dc35e781d228281ad2"
+    },
+    {
+      "id": "23",
+      "sha256": "b20550975310a452c937bcc55ead9dc23541e236d55fb5152f1ef7ca565a55a3"
+    },
+    {
+      "id": "24",
+      "sha256": "770d2172004b7b78b62e48ba3cd3acc297ffbcffc4b0efc368ecfd48e0d44ab9"
+    },
+    {
+      "id": "25",
+      "sha256": "e03a88f5c097de8752102a429b05cc6bff02e7ee77b7d9d7fac64b149f4035f4"
+    },
+    {
+      "id": "26",
+      "sha256": "70f6434847b2a3538ec6e94801c2fa1e0db1272197f9630cd2be9e120ba5e440"
+    },
+    {
+      "id": "27",
+      "sha256": "99c69f5b1923013c6354162543e6e7950a185ede231ff673e8d295014987da52"
+    },
+    {
+      "id": "28",
+      "sha256": "69360ac74ad50256bbd98c8e1f06b21d6487ff712fbb349c654abb8ef90303cc"
+    },
+    {
+      "id": "29",
+      "sha256": "f692b321476fc3b3b2d48a00e37d96683915c9c1b69b66a33860b5741f7a7eb3"
+    },
+    {
+      "id": "30",
+      "sha256": "7aea42d2e0f404155d842a5935a0587ed1d97fc0aff31e4f01649e23c67ed551"
+    },
+    {
+      "id": "31",
+      "sha256": "7e1aeb2345a8627d34dc4f8cfee5c96b78357b1811ab279a4119ce1c46d7b2a8"
+    },
+    {
+      "id": "32",
+      "sha256": "141d6174178fa5297ee050bd233ea7c4f5535cd4fad9e0332be161f04ac1db59"
+    },
+    {
+      "id": "33",
+      "sha256": "add7e9b696d18ae8b1f71d886fa55254dac6a7d421e73f32004e4a0966d18e60"
+    },
+    {
+      "id": "34",
+      "sha256": "3021c468f65299a5f6c53b9d8ec681d26c136e213330cae7993f7043ec6dfb7a"
+    },
+    {
+      "id": "35",
+      "sha256": "6c9acc109ef58488637f0621970f4900735e5ce43f15d6c2d3b17929d4db512c"
+    },
+    {
+      "id": "36",
+      "sha256": "cccbcc2b0ec6651b9c37c04c9c868f819721ec1352d59553756fcb50fdd956bf"
+    },
+    {
+      "id": "37",
+      "sha256": "bb1a546ed0e648e815d6c09322d4c18eb4f9cce8f1f7f97a89db474a52c2a9a6"
+    },
+    {
+      "id": "38",
+      "sha256": "74109beba012e2441b830b062127b3e04ab30de3cade47b9862e4809417f1005"
+    },
+    {
+      "id": "39",
+      "sha256": "e0241d7dd0fb27886aef9873b7402fb02859c0f3aef2810bf475dfe5ad5f4006"
+    },
+    {
+      "id": "40",
+      "sha256": "9e35b0d03bf50471673fbc3001e17476001f74e420db590a60e24ce8dc12b7c6"
+    },
+    {
+      "id": "41",
+      "sha256": "c0f240061ebd00eb1f810d8e7749db9d6ef79d095404254cca37ed046070af65"
+    },
+    {
+      "id": "42",
+      "sha256": "04f32c74ca4d8b1c4a75e31f484b9a8633638b7ed163d50735b373fcb24fde77"
+    },
+    {
+      "id": "43",
+      "sha256": "7e3da277cb9132c19bf2f37c6ed270a4652e716d55eb064d2f9f01485cb49ba0"
+    },
+    {
+      "id": "44",
+      "sha256": "8bba85f690c26732336e132dff760cd354271656ab37482cef5dbda1a234daef"
+    }
+  ],
+  "nativeGatewayAppendsAcknowledgedAndSettled": true,
+  "nativeCustody": {
+    "all30SealedTypedExact": true,
+    "ownedRoleAndBindingRowsAbsent": true,
+    "sealedAuditRowsExact": 6,
+    "C06NativeAuditRows": [
+      {
+        "id": "7",
+        "action": "iam.role.upsert",
+        "sha256": "3641a598ba301d055044d5c02fff24f89e728cb54b106bbfa0479b71d23c892d"
+      },
+      {
+        "id": "8",
+        "action": "iam.binding.upsert",
+        "sha256": "a4693644de07e6d47953dbd5940d41f5b7195e6ad00c0026e47a3d48871ec48c"
+      },
+      {
+        "id": "47",
+        "action": "iam.binding.delete",
+        "sha256": "c27bcb5e421b9ae3aca53dd021188df4d3474fe3fd95a49de8d2e0a410610455"
+      },
+      {
+        "id": "48",
+        "action": "iam.role.delete",
+        "sha256": "74fd13258d000c7557dbc258ab7a2babcee7533d771d8ad4f55f20e3fe9515de"
+      },
+      {
+        "id": "9",
+        "action": "iam.role.upsert",
+        "sha256": "7625ea6a102a13ba6e1ec7644c7004b55a969d737ebeba0a21e5b89805066a13"
+      },
+      {
+        "id": "10",
+        "action": "iam.binding.upsert",
+        "sha256": "6d4e196fefdeb91ef457bf24e6787743cd80f19bb73473ac9c6c922aa0ee3700"
+      },
+      {
+        "id": "45",
+        "action": "iam.binding.delete",
+        "sha256": "f37f98375c06113307b843a76d319a042efb6655767a3a0309113e65fc67fd0b"
+      },
+      {
+        "id": "46",
+        "action": "iam.role.delete",
+        "sha256": "7cd25e2f8647f129dc327740aec9a04f5874f1f960276824601c4101ad00a84f"
+      }
+    ],
+    "C06NativeInvalidations": [
+      {
+        "eventId": "eedaa0f0-f3e5-4c0d-8607-aa804b19b2eb",
+        "reason": "binding_created",
+        "sha256": "f2147d49e02281026afb6fa592ed27cb604b0cd08256d3ef1cf207dc9a8776a2"
+      },
+      {
+        "eventId": "68694897-f588-413f-bfa1-f228acdae7a8",
+        "reason": "binding_deleted",
+        "sha256": "1d5481e8e6aa24e48141657e0ce58ca8f377ebeaaddacb388cd5592dd58cbc2d"
+      },
+      {
+        "eventId": "71dcfcb3-b712-497b-a551-ac54ac2d6f45",
+        "reason": "binding_created",
+        "sha256": "d3104c7e03c4c923bc77bcfb11f5299cd4acabec9a8697bb0e658406eb73fd7c"
+      },
+      {
+        "eventId": "c2047ba7-e569-4d8a-bda9-81c639179d0f",
+        "reason": "binding_deleted",
+        "sha256": "4ec3959000773c538a7a1b9e9837134162b913760ce7b481c4e6c18e045ca915"
+      }
+    ],
+    "laterD21NativeInverseAuditRows": 4,
+    "laterD21NativeInvalidations": 2,
+    "nativeV2Chains": [
+      {
+        "tenantId": "applying-01e1801c",
+        "status": "valid",
+        "entriesChecked": 48,
+        "invalidEntries": 0
+      },
+      {
+        "tenantId": "applying-01e1801c-c06-foreign",
+        "status": "valid",
+        "entriesChecked": 4,
+        "invalidEntries": 0
+      }
+    ],
+    "auditChainIntegrityQualified": true,
+    "featureAccepted": false,
+    "historyPreserved": true,
+    "backfill": 0,
+    "erasure": 0,
+    "helperSHA256": "45ed84b51148b29c1f1f2987f2d9a51b5baf6c913ba63f60117dbf1a3c3f2739"
+  },
+  "monitorRecord": {
+    "terminalExternalMonitorReceiptRetained": true,
+    "abortReason": null,
+    "rootReportedTerminalExit": 1
+  },
+  "gaps": [
+    "Private ephemeral audit/legal/HTTPS/dependency ports were not recorded; their exact owner-process identities are independently gone.",
+    "Redis historical container ID was not recorded; exact immutable nonce name is stopped.",
+    "Owned audit/Forensics PG databases have no recorded final whole-data seals; no new PG-data equality claim.",
+    "Final resourcesClosed and owned whole Mongo seals were never saved because main diagnostic scope fault; current owned whole seals are newly captured, no recorded-final equality claim."
+  ],
+  "recordedResourcesClosed": false,
+  "physicalResourcesClosedQualified": true,
+  "recordedFinalDataQualified": false,
+  "ownerDataClosureQualified": true,
+  "dataClosureScope": "actual native catalogue/grant inverses and v2 audit/invalidation history independently read back; three actual human sessions recorded; main reached C02 publication boundary then diagnostic ReferenceError masked original failure; no cold/C08; recorded final resources/whole-owned Mongo seals absent; independent originals and typed native inverses qualified",
+  "actualFailurePreserved": true,
+  "mainAndColdPassed": false,
+  "helperSHA256": "d6cb46c1dffea5ce1fa02260e0c1d074f9b9b70263112c60965152fbf1625c97",
+  "readbackCompleted": true,
+  "independentReadClientsClosed": true
+}

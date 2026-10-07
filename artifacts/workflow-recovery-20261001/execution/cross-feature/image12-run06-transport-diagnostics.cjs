@@ -1,0 +1,7 @@
+'use strict';
+const assert=require('node:assert/strict'),crypto=require('node:crypto'),MAX=262144,sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+function error(e){return{event:'upstreamRequestError',code:typeof e?.code==='string'&&/^[A-Z][A-Z0-9_]{1,63}$/.test(e.code)?e.code:null,name:e?.name==='Error'?'Error':null,messageSHA256:sha(String(e?.message??''))};}
+function body(bytes){assert(Buffer.isBuffer(bytes));assert(bytes.length<=MAX);let publicProblemCode=null;try{const p=JSON.parse(bytes.toString('utf8'));if(p&&typeof p==='object'&&!Array.isArray(p)&&typeof p.code==='string'&&/^(?:[A-Z][A-Z0-9_]{1,63}|[a-z][a-z0-9_]{1,63})$/.test(p.code))publicProblemCode=p.code;}catch{}return{bytes:bytes.length,bodySHA256:sha(bytes),publicProblemCode};}
+async function response(reply){assert(Number.isInteger(reply.status));const reader=reply.body?.getReader(),chunks=[];let observedBytes=0,truncated=false;if(reader)try{for(;;){const row=await reader.read();if(row.done)break;observedBytes+=row.value.byteLength;if(observedBytes>MAX){truncated=true;await reader.cancel();break;}chunks.push(Buffer.from(row.value));}}finally{reader.releaseLock();}return{event:'publicLegalResponse',status:reply.status,...body(Buffer.concat(chunks)),truncated,observedBytes};}
+function record(receipt,value,save){assert(typeof save==='function');receipt.publicLegalTransport??=[];assert(receipt.publicLegalTransport.length<16);receipt.publicLegalTransport.push(value);save();}
+module.exports={error,body,response,record};

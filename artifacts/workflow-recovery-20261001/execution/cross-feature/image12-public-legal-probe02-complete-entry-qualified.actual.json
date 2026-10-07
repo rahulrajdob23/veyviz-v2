@@ -1,0 +1,29 @@
+{
+  "kind": "probe02-actual-Gateway-complete-entry-qualification",
+  "completed": true,
+  "entry": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe02-complete-entry.actual.json",
+    "sha256": "c7956b4f78a8fb8b5c64b0cb8094f32faf95a725e35917b79f5de1e8606751c6"
+  },
+  "cleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe02-independent-closure.actual.json",
+    "sha256": "7528df3e82f1adb825e093f26326421e5ba6c4d1a3cdcb7d8be695276d2c338c"
+  },
+  "nativeProcess": {
+    "pid": 11548,
+    "exitStatus": 0,
+    "GetCimInstanceReadbackAbsent": true,
+    "remainingOwnedPids": []
+  },
+  "nativeSourceDistPairs": 121,
+  "frozenSourcePinMismatches": [],
+  "selectedDTOExecutedSHA256": "0084bf9f4ddf56c7589735afabc7e0caad00806d39ea22bcb3a77a3d762a9995",
+  "applicationInitialized": false,
+  "listeners": 0,
+  "authenticationFlows": 0,
+  "ownerWrites": 0,
+  "privateCredentialsPrinted": false,
+  "primaryIndexSHA256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "scope": "Existing native Gateway constructor-only branch with exact original fullmain pre-owner environment selection; no route/onModuleInit/business proof",
+  "originalRun06Public502Unexplained": true
+}

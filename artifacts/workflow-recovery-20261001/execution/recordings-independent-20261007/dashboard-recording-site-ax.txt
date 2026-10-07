@@ -1,0 +1,86 @@
+Browser tab: 1, Title: "Veyviz", URL: "https://staging.veyviz.com/en".
+1 AXWebArea Veyviz, URL: staging.veyviz.com/en
+	2 container
+		3 pop up button (collapsed) Description: Toggle navigation, Secondary Actions: Expand
+			4 image
+		5 combo box (collapsed) Value: workflow-owner-20261002-fde507d6 synthetic media site, Secondary Actions: Expand
+			6 text workflow-owner-20261002-fde507d6 synthetic media site
+		7 combo box (collapsed) Description: Change language, Value: English, Secondary Actions: Expand
+			8 image
+			9 text English
+		10 button Switch to light mode
+			11 image
+		12 pop up button (collapsed) Description: Toggle options panel, Secondary Actions: Expand
+			13 image
+		14 pop up button (collapsed) Description: Open profile menu, Secondary Actions: Expand
+	15 container
+		16 heading Dashboard, Value: 1
+			17 text Dashboard
+		18 container 1 cameras offline
+			19 text OFFLINE |  1
+		20 button Send report
+		21 button Refresh data
+			22 image
+			23 text Refresh data
+		24 link Description: MANAGE INVENTORY, Value: staging.veyviz.com/inventory
+		25 container
+			26 text ESTIMATED PEOPLE IN THIS PLACE
+			27 heading Unavailable, Value: 2
+				28 text Unavailable
+			29 text Awaiting data
+			30 image
+			31 text Past 24 hours Awaiting data
+			32 link Description: CAMERAS ONLINE DEGRADED 0/1 1 cameras offline, Value: staging.veyviz.com/live
+			33 link Description: SYSTEM INCIDENTS INCIDENTS DETECTED 29 Grouped incidents with detections today, Value: staging.veyviz.com/en/alerts?view=incidents&timeBasis=detection_event_time&from=1791311400000&to=1791389880000&siteId=workflow-owner-20261002-fde507d6-site
+		34 container
+			35 heading FLOOR OVERVIEW, Value: 2
+				36 text FLOOR OVERVIEW
+			37 text 1 registered floors
+			38 button Workflow Owner 20261002 Fde507d6 Synthetic Floor WORKFLOW-OWNER-20261002-FDE507D6-FLOOR ZONES CONFIGURED 1 CAMERAS LIVE 0/1 0 HIGH/CRITICAL DETECTIONS
+				39 text Workflow Owner 20261002 Fde507d6 Synthetic Floor
+				40 text WORKFLOW-OWNER-20261002-FDE507D6-FLOOR
+				41 text ZONES CONFIGURED
+				42 text 1
+				43 text CAMERAS LIVE
+				44 text 0
+				45 text /
+				46 text 1
+				47 container
+					48 image
+					49 text 0 HIGH/CRITICAL DETECTIONS
+		50 container
+			51 button
+				52 image
+			53 heading Workflow Owner 20261002 Fde507d6 Synthetic Floor, Value: 3
+				54 text Workflow Owner 20261002 Fde507d6 Synthetic Floor
+			55 text 1 zones configured
+			56 button Hide floor details
+			57 button Workflow Owner 20261002 Fde507d6 Synthetic Zone
+			58 button unassignedREGISTER
+				59 text unassigned
+				60 text REGISTER
+			61 image
+			62 text 1 zone needs registration.
+			63 link Description: Register zones, Value: staging.veyviz.com/inventory#zones
+			64 text Workflow Owner 20261002 Fde507d6 Synthetic Zone
+			65 text No cameras in this zone.
+			66 container
+				67 text Snapshot 21:48
+			68 text Interactive Floor Plan
+			69 button Reset view
+				70 image
+				71 text Reset view
+			72 container
+				73 image Workflow Owner 20261002 Fde507d6 Synthetic Floor floor plan
+				74 container
+					75 image
+					76 text WORKFLOW OWNER 20261002 FDE507D6 SYNTHETIC ZONE
+				77 button
+					78 image
+		79 button Alerts
+			80 image
+			81 text Alerts
+	82 container Notifications (F8)
+		83 content list
+
+The focused UI element is 5 combo box (collapsed) Value: workflow-owner-20261002-fde507d6 synthetic media site, Secondary Actions: Expand

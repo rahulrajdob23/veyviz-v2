@@ -1,0 +1,90 @@
+{
+  "kind": "C08-FULL07-existing-parent-attachment-selection-ready",
+  "prepared": true,
+  "rootReviewPending": false,
+  "runtimeLaunchReady": true,
+  "runtimeLaunched": false,
+  "familyAccepted": false,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent07b-descriptor-ROOT-ADMITTED.json",
+    "sha256": "445c570fbfba07d43a4d19973975e37b37563b6647783d94b3bfd0c16e299098"
+  },
+  "inheritedDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-descriptor-PARENT-DRAFT.json",
+    "sha256": "f73f9e7b97dc5e7b13cf40e80cbb152e4eea2ebfd4bb08becdc59316b5e513f3"
+  },
+  "inheritedPins": 1782,
+  "selectedSourcePinsUnchanged": true,
+  "selectedMainColdBodiesUnchanged": true,
+  "originalWrapperMainLiteralTraced": true,
+  "full07BootstrapSelectedBeforeImports": true,
+  "successor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-source-successor.json",
+    "sha256": "aff9ec049fb2d03a3be14d9206c333d83bc351fdcc28cd06b39e609b5d1da428"
+  },
+  "sourceEntry": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent-entry07.cjs",
+    "sha256": "0e6d8546a24cdfd8e87e11c860ce75e5acfddbec0040f64388535fc7b484e8df"
+  },
+  "invocation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent-invoke07.ps1",
+    "sha256": "96ddd991943a725a8ab66000d20875bb3dc28cc3786e128077559e328ba6f654"
+  },
+  "liveParentBinder": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-live-parent.cjs",
+    "sha256": "075cddb6fb42110c45d706bf17588a210f7a9ce214ba0b7f795dedc9adc86124"
+  },
+  "plan": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent07b-SLO-ROOT-ADMITTED.json",
+    "sha256": "30815913019dab72effdc2cc3fcdc0b2520df99521bbdee6cc8f5c705070cbc4"
+  },
+  "routeQualification": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent07b-route-ROOT-qualification.json",
+    "sha256": "cc127ee802be409259c6760d4372b6faa26a12085129b2c7268dab03cf033260"
+  },
+  "cleanupBinding": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent07b-cleanup-ROOT-binding.json",
+    "sha256": "8e057a306453ecc630f9249348e91442752fefe5696b0a94f1b644eac3a88a9b"
+  },
+  "limits": {
+    "repeats": 2,
+    "concurrency": 1,
+    "minDurationMs": 120000,
+    "maxDurationMs": 360000,
+    "maxOperations": 8,
+    "maxOperationsPerSecond": 1,
+    "coldDeadlineMs": 75000,
+    "deadlinesMs": {
+      "sync": 15000,
+      "outbox": 75000,
+      "playback": 15000,
+      "schedule": 90000
+    },
+    "maxFailureRate": {
+      "sync": 0,
+      "outbox": 0,
+      "playback": 0,
+      "schedule": 0
+    },
+    "maxLostEffects": 0,
+    "maxDuplicateEffects": 0,
+    "maxBacklogAtCold": 0
+  },
+  "scope": null,
+  "sourceChecks": {
+    "wrapperSyntaxPassed": true,
+    "exactInvocationReplacementCounts": true,
+    "unreviewedLaunchRefused": false
+  },
+  "owners": 0,
+  "authFlows": 0,
+  "workflowRuns": 0,
+  "requiredActualProof": [
+    "Own parent main and independent cold pass",
+    "Same native live-parent fixture/visit/recording/genuine actor",
+    "Exact replacement PID and signed child IPC",
+    "Eight native operations over120–360s with original deadlines/zero failures/loss/duplicates/scoped backlog",
+    "C08 independent cold",
+    "Worker/MQTT/replacement/Cron join, typed inverses and independent ROOT cleanup"
+  ]
+}

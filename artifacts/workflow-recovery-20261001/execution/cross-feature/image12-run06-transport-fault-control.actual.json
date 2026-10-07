@@ -1,0 +1,15 @@
+{
+  "kind": "C05-public-Legal-safe-parser-native-fault-control",
+  "passed": true,
+  "pureParser": true,
+  "nativeClosedGatewayTransportError": "ECONNREFUSED",
+  "HTTP200AssertionUnchanged": true,
+  "privateDetailOmitted": true,
+  "invalidProblemCodesRefused": 5,
+  "oversizeBodyRefused": true,
+  "actualServiceOwners": 0,
+  "authFlows": 0,
+  "productCallsCompleted": 0,
+  "featureAccepted": false,
+  "helperSHA256": "1138697d65f99bf0a9df4d7dfe068e1047befb1160ab35a1b2de3038d94c9886"
+}

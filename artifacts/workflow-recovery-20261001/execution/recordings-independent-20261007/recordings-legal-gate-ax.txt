@@ -1,0 +1,200 @@
+Browser tab: 1, Title: "Veyviz", URL: "https://staging.veyviz.com/en/recordings".
+1 AXWebArea Veyviz, URL: staging.veyviz.com/en/recordings
+	7 container
+		8 pop up button (collapsed) Description: Toggle navigation, Secondary Actions: Expand
+			9 image
+		10 combo box (collapsed) Value: All sites, Secondary Actions: Expand
+			11 text All sites
+		12 combo box (collapsed) Description: Change language, Value: EN, Secondary Actions: Expand
+			13 image
+			14 text EN
+		15 button Switch to light mode
+			16 image
+		17 pop up button (collapsed) Description: Toggle options panel, Secondary Actions: Expand
+			18 image
+		19 pop up button (collapsed) Description: Open profile menu, Secondary Actions: Expand
+	20 container
+		21 heading Recordings, Value: 1
+			22 text Recordings
+		23 text Browse recorded clips and request short-lived playback links.
+		24 text SITE
+		25 combo box (collapsed) Value: All Sites, ID: recordings-site, Secondary Actions: Expand
+			26 text All Sites
+		27 text FLOOR
+		28 combo box (collapsed) Value: All floors, ID: recordings-floor, Secondary Actions: Expand
+			29 text All floors
+		30 text ZONE
+		31 combo box (collapsed) Value: All zones, ID: recordings-zone, Secondary Actions: Expand
+			32 text All zones
+		33 text CAMERA
+		34 combo box (collapsed) Value: All Cameras, ID: recordings-camera, Secondary Actions: Expand
+			35 text All Cameras
+		36 text LABEL CONTAINS
+		37 text field (settable) recordings-label
+		38 button Reset
+		39 text TIME RANGE
+		40 container
+			41 text From
+			42 date field (settable) From
+				43 container
+					44 stepper
+					45 stepper
+					46 stepper
+				47 pop up button Show date picker Show date picker
+			48 time field (settable)
+				49 container
+					50 stepper
+					51 stepper
+				52 pop up button Show time picker
+		53 container
+			54 text To
+			55 date field (settable) To
+				56 container
+					57 stepper
+					58 stepper
+					59 stepper
+				60 pop up button Show date picker Show date picker
+			61 time field (settable)
+				62 container
+					63 stepper
+					64 stepper
+				65 pop up button Show time picker
+		66 button Last 15m
+		67 button Last 1h
+		68 button Last 4h
+		69 container
+			70 button Site Aluva Ekm
+				71 image
+				72 text Site
+				73 text Aluva Ekm
+			74 button Floor Pi Box Floor
+				75 image
+				76 text Floor
+				77 text Pi Box Floor
+			78 button Zone Gate
+				79 image
+				80 text Zone
+				81 text Gate
+			82 text Gate Camera
+			83 text Aluva Ekm
+			84 text 0 clips
+			85 button Zone Entrance
+				86 image
+				87 text Zone
+				88 text Entrance
+			89 text Floor Entrance
+			90 text Aluva Ekm
+			91 text 0 clips
+			92 text Reception
+			93 text Aluva Ekm
+			94 text 0 clips
+			95 button Zone Dubbing
+				96 image
+				97 text Zone
+				98 text Dubbing
+			99 text Dubbing Studio
+			100 text Aluva Ekm
+			101 text 0 clips
+			102 button Zone Refresh
+				103 image
+				104 text Zone
+				105 text Refresh
+			106 text Refresh Area
+			107 text Aluva Ekm
+			108 text 0 clips
+			109 button Floor N100 Replay Lab
+				110 image
+				111 text Floor
+				112 text N100 Replay Lab
+			113 button Zone License Plate Gate
+				114 image
+				115 text Zone
+				116 text License Plate Gate
+			117 text TEST REPLAY - License Plate Gate
+			118 text Aluva Ekm
+			119 text 0 clips
+			120 button Zone Package Entrance
+				121 image
+				122 text Zone
+				123 text Package Entrance
+			124 text TEST REPLAY - Package Entrance
+			125 text Aluva Ekm
+			126 text 0 clips
+			127 button Zone Parking and Vehicle Area
+				128 image
+				129 text Zone
+				130 text Parking and Vehicle Area
+			131 text TEST REPLAY - Parking and Vehicle
+			132 text Aluva Ekm
+			133 text 0 clips
+			134 button Zone Watchlist Entrance
+				135 image
+				136 text Zone
+				137 text Watchlist Entrance
+			138 text TEST REPLAY - Watchlist Entrance
+			139 text Aluva Ekm
+			140 text 0 clips
+			141 button Site Workflow Owner 20261002 5d7adb8f Site
+				142 image
+				143 text Site
+				144 text Workflow Owner 20261002 5d7adb8f Site
+			145 button Floor Workflow Owner 20261002 5d7adb8f Synthetic Floor
+				146 image
+				147 text Floor
+				148 text Workflow Owner 20261002 5d7adb8f Synthetic Floor
+			149 text Workflow Owner 20261002 5d7adb8f Synthetic Camera
+			150 text Workflow Owner 20261002 5d7adb8f Site
+			151 text 0 clips
+			152 button Site Workflow Owner 20261002 964765e9 Site
+				153 image
+				154 text Site
+				155 text Workflow Owner 20261002 964765e9 Site
+			156 button Floor Workflow Owner 20261002 964765e9 Synthetic Floor
+				157 image
+				158 text Floor
+				159 text Workflow Owner 20261002 964765e9 Synthetic Floor
+			160 text Workflow Owner 20261002 964765e9 Synthetic Camera
+			161 text Workflow Owner 20261002 964765e9 Site
+			162 text 0 clips
+			163 button Site Workflow Owner 20261002 9be34bf0 Site
+				164 image
+				165 text Site
+				166 text Workflow Owner 20261002 9be34bf0 Site
+			167 button Floor Workflow Owner 20261002 9be34bf0 Synthetic Floor
+				168 image
+				169 text Floor
+				170 text Workflow Owner 20261002 9be34bf0 Synthetic Floor
+			171 text Workflow Owner 20261002 9be34bf0 Synthetic Camera
+			172 text Workflow Owner 20261002 9be34bf0 Site
+			173 text 0 clips
+			174 button Site Workflow Owner 20261002 Fde507d6 Site
+				175 image
+				176 text Site
+				177 text Workflow Owner 20261002 Fde507d6 Site
+			178 button Floor Workflow Owner 20261002 Fde507d6 Synthetic Floor
+				179 image
+				180 text Floor
+				181 text Workflow Owner 20261002 Fde507d6 Synthetic Floor
+			182 text Workflow Owner 20261002 Fde507d6 Synthetic Camera
+			183 text Workflow Owner 20261002 Fde507d6 Site
+			184 container
+				185 text 1 clip
+				186 button Open recording: Recording segment (0m 16s)
+					187 container Recording thumbnail: Recording segment
+					188 text Recording segment
+					189 text 0m 16s
+			190 button Site Workflow Recovery Drawing 20261002 6136987f Site
+				191 image
+				192 text Site
+				193 text Workflow Recovery Drawing 20261002 6136987f Site
+			194 button Floor Workflow Recovery Drawing 20261002 6136987f Isolated Floor
+				195 image
+				196 text Floor
+				197 text Workflow Recovery Drawing 20261002 6136987f Isolated Floor
+			198 text Workflow Recovery Drawing 20261002 6136987f Synthetic Camera
+			199 text Workflow Recovery Drawing 20261002 6136987f Site
+			200 text 0 clips
+	5 container Notifications (F8)
+		6 content list
+
+The focused UI element is 1 AXWebArea Veyviz, URL: staging.veyviz.com/en/recordings

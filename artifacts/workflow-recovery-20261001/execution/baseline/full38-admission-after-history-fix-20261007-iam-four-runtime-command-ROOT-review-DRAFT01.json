@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "kind": "exact-cfa-canonical-Runtime-command-ROOT-review-DRAFT",
+  "rootReviewed": false,
+  "rootExactCommandAdoptionPending": true,
+  "rootOnlyActualLaunch": true,
+  "executorCommit": "cfa2500058ee7c15141d588c3dae5cee2fbd414a",
+  "executorConfigDigest": "sha256:8247835a97d1a34dbab5d31d7667ea90d6c04d0485901d2c17fb2342a15ce5b7",
+  "packet": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-continuation-ROOT-READY01.json",
+    "sha256": "5dfa1544acdeb28d5872889a3ac7e006920ff74891d0d8e98bbb92ec5e441545"
+  },
+  "runtimeCustody": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-custody-ROOT-READY02.json",
+    "sha256": "2caa97aa7d26f32edfff60d60f84d131efb1d4ea0decee3d216599b4f43cfb4a"
+  },
+  "executorConfigSnapshot": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-config-ROOT01.json",
+    "sha256": "43e0e2b97685f35b695b1cf8906decf45054329b4ed866e3d82cad63b8a8efaf"
+  },
+  "source": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-source-ROOT01.json",
+    "sha256": "d24c3b758e65e4f050417931d8321f3f8c5f6b34f0eac913f57cd6af94be831e"
+  },
+  "executor": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+    "sha256": "6e44ac7bd76aef6c4ea2e998c88e759e65ab87f55575e34ed6493df3b3cd9b07"
+  },
+  "stagingWrapper": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-staging-deploy.ps1",
+    "sha256": "e2268a7e788ed0339fd42d3827b7f0953ca1c3322fedd894aa006fdcfe551165"
+  },
+  "nativeEngine": {
+    "filePath": "C:/Users/rahul/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe",
+    "version": "7.6.5",
+    "culture": "en-IN"
+  },
+  "canonicalWrapperArguments": [
+    "-Phase",
+    "Runtime",
+    "-RunId",
+    "acceptance-d16ff265d-20261006-builds03",
+    "-ConfirmBackupMode",
+    "snapshot",
+    "-PrivateConfigPath",
+    "C:/secure/veyviz-staging-greenfield.private.json",
+    "-GoogleCredentialsPath",
+    "C:/secure/veyviz-staging-terraform-sa.json",
+    "-RuntimeValuesPath",
+    "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/runtime-current-values-candidate-IAM-DRAFT01.yaml",
+    "-ReviewedRuntimeCustodyPath",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-custody-ROOT-READY02.json",
+    "-ReviewedRuntimeCustodySHA256",
+    "2caa97aa7d26f32edfff60d60f84d131efb1d4ea0decee3d216599b4f43cfb4a",
+    "-SigningContinuationPath",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-continuation-ROOT-READY01.json",
+    "-SigningContinuationSHA256",
+    "5dfa1544acdeb28d5872889a3ac7e006920ff74891d0d8e98bbb92ec5e441545",
+    "-SigningAttemptId",
+    "final-runtime-iam-cfa-readonly01",
+    "-Execute"
+  ],
+  "structuredInvocationRequired": true,
+  "collectorReady": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\native-iam-creation-collector-70d5675f-ROOT-READY02.json",
+    "sha256": "2b788e95e79bcccbbbeb4813e4f031f37165992720f22bfcc0fc7a6085f071d3"
+  },
+  "collectorHelper": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\capture-native-iam-creation-receipts-20261007.cjs",
+    "sha256": "398c60e31c98c01041b14f08530a8a389cb266579b58308b7aec939ba0f6d998"
+  },
+  "collectorMustBeStartedBeforeRuntime": true,
+  "collectorWaitForHookSeconds": 3600,
+  "collectorCaptureSecondsAfterSelectedHook": 1800,
+  "mandatoryRuntimeFresh38": true,
+  "standaloneSigningGate": false,
+  "preserveAdminRuntime": false,
+  "disableAtomicRollback": false,
+  "newJobs": 0,
+  "newScans": 0,
+  "retryBuildIds": [],
+  "submissionBudget": 0,
+  "actualRuntimeExecuted": false,
+  "reportsSecurityDisclosure": {
+    "activeCritical": 0,
+    "ignoredCritical": 65,
+    "allIgnoredFixState": "unknown",
+    "canonicalOnlyFixedUnchanged": true,
+    "allCriticalZeroClaimed": false
+  },
+  "launchPreconditions": [
+    "ROOT adopts exact command digest and all dependency bytes",
+    "Integration HEAD cfa remains clean/pushed and controller/core/wrapper/config files unchanged",
+    "ROOT starts exact admitted prospective readonly collector READY02 before Runtime",
+    "Invoke canonical wrapper with named structured arguments under native7.6.5/en-IN and private process credentials restored on exit",
+    "Canonical Runtime completes fresh authenticated38 then atomicwait and required tenant/session/owner continuity; no guard/cache waiver"
+  ]
+}

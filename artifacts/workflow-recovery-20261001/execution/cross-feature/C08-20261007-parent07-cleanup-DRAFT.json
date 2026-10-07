@@ -1,0 +1,24 @@
+{
+  "kind": "C08-FULL07-exact-existing-independent-cleanup-binding",
+  "rootReviewed": false,
+  "authorizedBy": "root",
+  "physicalResourcesClosedQualified": true,
+  "ownerDataClosureQualified": true,
+  "recordedFinalDataQualified": true,
+  "readbackCompleted": true,
+  "independentReadClientsClosed": true,
+  "processes": {
+    "remainingOwnedPids": []
+  },
+  "original": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe03-independent-closure.actual.json",
+    "sha256": "cec9de3bb6def3dbb3021e603eb69086fb08e4ff18ac8a6b38248c4d27ff4e02"
+  },
+  "finalDataFieldDerivation": [
+    "twoNativeLegalCollectionsTypedExact",
+    "wholeExistingIsolatedMongoExact",
+    "all16RetainedRedisDatabasesEmpty",
+    "CurrentUserDPAPIPreimageUnchanged"
+  ],
+  "qualificationLimitedToOriginalFields": true
+}

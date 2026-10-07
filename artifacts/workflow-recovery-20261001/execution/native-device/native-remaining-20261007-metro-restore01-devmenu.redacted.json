@@ -1,0 +1,131 @@
+﻿{
+    "capturedAt":  "2026-10-07T13:48:25.2754110Z",
+    "stage":  "devmenu",
+    "nativeNodes":  18,
+    "rotation":  "0",
+    "controls":  [
+                     {
+                         "text":  "[withheld]",
+                         "description":  "",
+                         "resource":  "",
+                         "class":  "android.widget.TextView",
+                         "password":  "false",
+                         "focusable":  "false",
+                         "focused":  "false",
+                         "enabled":  "true",
+                         "clickable":  "false",
+                         "bounds":  "[48,411][672,502]"
+                     },
+                     {
+                         "text":  "[withheld]",
+                         "description":  "",
+                         "resource":  "",
+                         "class":  "android.widget.TextView",
+                         "password":  "false",
+                         "focusable":  "false",
+                         "focused":  "false",
+                         "enabled":  "true",
+                         "clickable":  "false",
+                         "bounds":  "[48,502][672,558]"
+                     },
+                     {
+                         "text":  "",
+                         "description":  "",
+                         "resource":  "android:id/select_dialog_listview",
+                         "class":  "android.widget.ListView",
+                         "password":  "false",
+                         "focusable":  "true",
+                         "focused":  "false",
+                         "enabled":  "true",
+                         "clickable":  "false",
+                         "bounds":  "[48,573][672,1218]"
+                     },
+                     {
+                         "text":  "Reload",
+                         "description":  "",
+                         "resource":  "android:id/text1",
+                         "class":  "android.widget.TextView",
+                         "password":  "false",
+                         "focusable":  "false",
+                         "focused":  "false",
+                         "enabled":  "true",
+                         "clickable":  "true",
+                         "bounds":  "[48,573][672,663]"
+                     },
+                     {
+                         "text":  "Open DevTools",
+                         "description":  "",
+                         "resource":  "android:id/text1",
+                         "class":  "android.widget.TextView",
+                         "password":  "false",
+                         "focusable":  "false",
+                         "focused":  "false",
+                         "enabled":  "true",
+                         "clickable":  "true",
+                         "bounds":  "[48,663][672,753]"
+                     },
+                     {
+                         "text":  "[withheld]",
+                         "description":  "",
+                         "resource":  "android:id/text1",
+                         "class":  "android.widget.TextView",
+                         "password":  "false",
+                         "focusable":  "false",
+                         "focused":  "false",
+                         "enabled":  "true",
+                         "clickable":  "true",
+                         "bounds":  "[48,753][672,843]"
+                     },
+                     {
+                         "text":  "[withheld]",
+                         "description":  "",
+                         "resource":  "android:id/text1",
+                         "class":  "android.widget.TextView",
+                         "password":  "false",
+                         "focusable":  "false",
+                         "focused":  "false",
+                         "enabled":  "true",
+                         "clickable":  "true",
+                         "bounds":  "[48,843][672,933]"
+                     },
+                     {
+                         "text":  "[withheld]",
+                         "description":  "",
+                         "resource":  "android:id/text1",
+                         "class":  "android.widget.TextView",
+                         "password":  "false",
+                         "focusable":  "false",
+                         "focused":  "false",
+                         "enabled":  "true",
+                         "clickable":  "true",
+                         "bounds":  "[48,933][672,1023]"
+                     },
+                     {
+                         "text":  "[withheld]",
+                         "description":  "",
+                         "resource":  "android:id/text1",
+                         "class":  "android.widget.TextView",
+                         "password":  "false",
+                         "focusable":  "false",
+                         "focused":  "false",
+                         "enabled":  "true",
+                         "clickable":  "true",
+                         "bounds":  "[48,1023][672,1113]"
+                     },
+                     {
+                         "text":  "[withheld]",
+                         "description":  "",
+                         "resource":  "android:id/text1",
+                         "class":  "android.widget.TextView",
+                         "password":  "false",
+                         "focusable":  "false",
+                         "focused":  "false",
+                         "enabled":  "true",
+                         "clickable":  "true",
+                         "bounds":  "[48,1113][672,1203]"
+                     }
+                 ],
+    "accountOrCredentialValuesWithheld":  true,
+    "authenticationSubmissions":  0,
+    "screenReaderSpeechProven":  false
+}

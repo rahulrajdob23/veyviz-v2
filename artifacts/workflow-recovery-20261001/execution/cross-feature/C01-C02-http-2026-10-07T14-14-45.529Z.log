@@ -1,0 +1,18 @@
+[Nest] 23384  - 07/10/2026, 7:44:46 pm   ERROR [I18nService] No resolvers provided! nestjs-i18n won't work properly, please follow the quick-start guide: https://nestjs-i18n.com/quick-start
+[Nest] 23384  - 07/10/2026, 7:44:46 pm     LOG [NestFactory] Starting Nest application... +153ms
+[Nest] 23384  - 07/10/2026, 7:44:46 pm     LOG [CamerasService] cameras service forwarding enabled
+[Nest] 23384  - 07/10/2026, 7:44:46 pm    WARN [StorageService] GCS_PROJECT_ID not set; falling back to default credentials
+[Nest] 23384  - 07/10/2026, 7:44:46 pm    WARN [StorageService] Google Cloud Storage credentials/ADC not configured; storage disabled.
+[Nest] 23384  - 07/10/2026, 7:44:47 pm    WARN [RtspAuthService] RTSP_PUBLISH_JWT_PRIVATE_KEY_PEM not set; generated ephemeral RTSP signing key
+[Nest] 23384  - 07/10/2026, 7:44:47 pm   ERROR [ExceptionHandler] RECORDINGS_SERVICE_HOST is required for media ingest calls.
+Error: RECORDINGS_SERVICE_HOST is required for media ingest calls.
+    at new MediaService (E:\vw\veyviz-mobile-app-v2\services\api-gateway\dist\api\media\media.service.js:33:19)
+    at Injector.instantiateClass (E:\vw\veyviz-mobile-app-v2\node_modules\@nestjs\core\injector\injector.js:373:19)
+    at callback (E:\vw\veyviz-mobile-app-v2\node_modules\@nestjs\core\injector\injector.js:65:45)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Injector.resolveConstructorParams (E:\vw\veyviz-mobile-app-v2\node_modules\@nestjs\core\injector\injector.js:145:24)
+    at async Injector.loadInstance (E:\vw\veyviz-mobile-app-v2\node_modules\@nestjs\core\injector\injector.js:70:13)
+    at async Injector.loadProvider (E:\vw\veyviz-mobile-app-v2\node_modules\@nestjs\core\injector\injector.js:98:9)
+    at async E:\vw\veyviz-mobile-app-v2\node_modules\@nestjs\core\injector\instance-loader.js:56:13
+    at async Promise.all (index 19)
+    at async InstanceLoader.createInstancesOfProviders (E:\vw\veyviz-mobile-app-v2\node_modules\@nestjs\core\injector\instance-loader.js:55:9)

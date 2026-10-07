@@ -1,0 +1,91 @@
+{
+  "kind": "C08-parent01-bounded-retained-failure-baseline-recovery",
+  "originalFailureRecoverable": false,
+  "retainedBoundary": {
+    "stage": "C02-native-publication-commit-response-loss-offline-worker",
+    "workerOfflineRecorded": false,
+    "publicationTransportAbsent": true,
+    "exceptionOperandsOrStackRetained": false,
+    "candidateExceptionNotInferred": true
+  },
+  "cleanup": {
+    "receipt": "C08-20261007-parent01-rootclosure-independent.actual.json",
+    "sha256": "d3f5120ba42576998aef3a9ce61c73e1814483dccb3a8402049fe888a8ac18de",
+    "physicalAndProtectedOriginalsQualified": true,
+    "recordedFinalDataQualified": false,
+    "completeOwnedExpectedStateReconciliationQualified": false
+  },
+  "baselineFinding": {
+    "completeOwnedMongoAndForensicsPGPreRunCustodyAvailable": false,
+    "scope": "selected run state, actual selected graph and inverse helpers, referenced C06 custody source contract",
+    "present": [
+      "three protected original Mongo seals",
+      "native identity original PostgreSQL seal",
+      "C06 four IAM model arrays, policy_audit_entries and securityOutbox sealed preimage"
+    ],
+    "missing": [
+      "complete pre-run owned Mongo and telemetry collection inventories with canonical row preimages",
+      "complete owned Forensics PostgreSQL table inventory and canonical row preimages",
+      "complete expected owner state plus exhaustive authorized durable audit additions covering every inventory member"
+    ],
+    "sources": [
+      {
+        "path": "image12-full07-graph.cjs",
+        "sha256": "8ebdf4892992b051177a800e942ecd4d621556ac0f643e2a90ad1545ab555699",
+        "lines": [
+          10,
+          11,
+          12
+        ]
+      },
+      {
+        "path": "C06-C07-C05-C08-image06-business.cjs",
+        "sha256": "7bfbbee558d08aa5236ca57cf8d86a37f7c054f39fea3f8f30708b97d5248bf5",
+        "lines": [
+          12,
+          13
+        ]
+      },
+      {
+        "path": "image12-role.cjs",
+        "sha256": "a6cd7ce75e613e05749d7b5e0c8cd2ee732037e73fea65dd499b1f65cf0d3b17",
+        "lines": [
+          23,
+          24,
+          28,
+          29,
+          32,
+          150
+        ]
+      }
+    ],
+    "c06WholeOwnerSnapshotNotReached": true,
+    "freshCurrentHashIsNotPastBaseline": true
+  },
+  "scopeFix": {
+    "predecessor": {
+      "path": "image12-full07-main.cjs",
+      "sha256": "c9daac81fec2c1ac36094610420c6daffe96fe3c6644d012f96b4465898ea4c6"
+    },
+    "successor": {
+      "path": "image12-full07-main-error-scope-successor.cjs",
+      "sha256": "ae431c3697c8bbc001cc1b6f0c4974ae2460748492d6de23eb062ec56bf7b1f7"
+    },
+    "change": "Move actualFullError declaration from gatewayEntry to main; exactly two declaration replacements; no selected pins modified",
+    "control": {
+      "path": "image12-full07-main-error-scope-check02.actual.json",
+      "sha256": "9fbd33bee1626b4bc9bf4bd46ce44c203fa3c42d3c46b4b1131e3ae1321dfb86",
+      "script": "image12-full07-main-error-scope-check02.cjs",
+      "scriptSHA256": "96cdf4c991bb75420f5ac6444e831ab6514d9c69166da5d12270cf0bb1fc496f",
+      "passed": true,
+      "originalStrictModeMasksError": true,
+      "correctedRetainsErrorAndFinalSave": true,
+      "custodyFailureNegativePass": true,
+      "ownerAuthNetworkZero": true
+    },
+    "initialControlMissingStrictModePreserved": true,
+    "admissionOrFullWorkflowNotPrepared": true
+  },
+  "familyAccepted": false,
+  "ownerRetryPermitted": false
+}

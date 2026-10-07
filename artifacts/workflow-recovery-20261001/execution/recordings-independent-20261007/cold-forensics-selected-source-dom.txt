@@ -1,0 +1,146 @@
+- complementary:
+  - navigation "Main navigation":
+    - link "Dashboard":
+      - /url: /en
+      - img "Veyviz"
+      - img "Veyviz"
+    - list:
+      - link "Dashboard":
+        - /url: /en
+        - generic: Dashboard
+      - link "Alert Notifications":
+        - /url: /en/alerts
+        - generic: Alert Notifications
+      - link "Watchlist":
+        - /url: /en/watchlist
+        - generic: Watchlist
+      - link "Analytics":
+        - /url: /en/analytics
+        - generic: Analytics
+      - link "Live Feed":
+        - /url: /en/live
+        - generic: Live Feed
+      - link "LPR":
+        - /url: /en/lnpr
+        - generic: LPR
+      - link "Recordings":
+        - /url: /en/recordings
+        - generic: Recordings
+      - link "Forensics":
+        - /url: /en/forensics
+        - generic: Forensics
+      - link "Site Topology":
+        - /url: /en/inventory
+        - generic: Site Topology
+      - list:
+        - link "Devices":
+          - /url: /en/devices
+          - generic: Devices
+        - link "Drawings":
+          - /url: /en/admin/tools/drawing
+          - generic: Drawings
+    - list:
+      - link "Access Control":
+        - /url: /en/iam
+        - generic: Access Control
+      - link "System Settings":
+        - /url: /en/settings
+        - generic: System Settings
+      - button "Sign out":
+        - generic: Sign out
+- banner:
+  - generic: Gated Community
+  - combobox:
+    - generic: All sites
+  - combobox "Change language":
+    - generic: English
+  - button "Switch to light mode":
+  - button "Open profile menu":
+    - generic: R
+- main:
+  - heading "Forensics" [level=1]
+  - paragraph: Multi-person backward search across Veyviz recordings or approved HTTP/HTTPS evidence.
+  - button "Refresh"
+  - link "Watchlist":
+    - /url: /en/watchlist
+    - text: Watchlist
+  - generic: "1"
+  - generic: Indexed faces
+  - generic: "1"
+  - generic: Active entries
+  - generic: "0"
+  - generic: Matches in last 24 hours
+  - generic: Total
+  - generic: Watchlist sync
+  - generic: "1"
+  - generic: Select People
+  - generic: "2"
+  - generic: Choose Source
+  - generic: "3"
+  - generic: Configure Search
+  - generic: "4"
+  - generic: Results
+  - generic: "5"
+  - generic: Evidence
+  - paragraph: 1. Select People
+  - heading "Selected watchlist people" [level=3]
+  - generic: 1 selected
+  - img "Face photo of workflow-face-20261002-b2923808 synthetic person"
+  - paragraph: workflow-face-20261002-b2923808 synthetic person
+  - paragraph: low · 1 faces
+  - button "Remove person": ×
+  - link "View in Watchlist":
+    - /url: /en/watchlist?personId=workflow-face-20261002-b2923808-person
+  - text: Select from watchlist
+  - textbox "Select from watchlist":
+    - /placeholder: Search watchlist people
+  - img "Face photo of workflow-face-20261002-b2923808 synthetic person"
+  - generic: workflow-face-20261002-b2923808 synthetic person
+  - generic: low · 1 face · Threshold 85%
+  - checkbox "Face photo of workflow-face-20261002-b2923808 synthetic person workflow-face-20261002-b2923808 synthetic person low · 1 face · Threshold 85%" [checked]
+  - paragraph: 2. Choose Source + 3. Configure Search
+  - heading "Source setup" [level=3]
+  - button "Veyviz Recording Search stored Veyviz video recordings." [pressed]:
+    - paragraph: Veyviz Recording
+    - paragraph: Search stored Veyviz video recordings.
+  - button "Approved HTTP/HTTPS Link Search from an approved external evidence source.":
+    - paragraph: Approved HTTP/HTTPS Link
+    - paragraph: Search from an approved external evidence source.
+  - text: Recording library
+  - combobox "Recording library":
+    - generic: workflow-owner-20261002-fde507d6-recording | workflow-owner-20261002-fde507d6-camera | 02/10/2026, 07:28:56
+  - paragraph: Selected recording
+  - paragraph: workflow-owner-20261002-fde507d6-recording | workflow-owner-20261002-fde507d6-camera | 02/10/2026, 07:28:56
+  - paragraph: Zone workflow-owner-20261002-fde507d6-zone | Floor workflow-owner-20261002-fde507d6-floor | Media available
+  - paragraph: Start
+  - paragraph: End
+  - text: Camera ID
+  - textbox "Camera ID":
+    - /placeholder: Optional
+    - text: workflow-owner-20261002-fde507d6-camera
+  - text: Zone ID
+  - textbox "Zone ID":
+    - /placeholder: Optional
+    - text: workflow-owner-20261002-fde507d6-zone
+  - text: Site ID
+  - textbox "Site ID":
+    - /placeholder: Optional
+    - text: workflow-owner-20261002-fde507d6-site
+  - paragraph: Selected recording window
+  - paragraph: "From:"
+  - paragraph: "To:"
+  - button "Run Backward Search"
+  - generic: 1 person
+  - generic: Ready
+  - paragraph: 4. Results
+  - heading "Search results" [level=3]
+  - generic: Ready
+  - paragraph: Results will appear here automatically.
+  - generic: Run a search to populate the job queue and evidence cards.
+  - paragraph: 5. Evidence
+  - heading "Selected evidence" [level=3]
+  - text: Select a result to inspect the evidence.
+  - paragraph: Run a search to review evidence.
+- region "Notifications (F8)":
+  - list
+- alert

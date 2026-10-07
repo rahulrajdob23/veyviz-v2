@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "kind": "executed-pure-current6d-Runtime-executor-only-preservation",
+  "passed": true,
+  "cloudCalls": 0,
+  "configDigest": "sha256:04091b4b8c19f2a67b55a083df57899d0f9f2e28c097e78846fdc1f6ba3503b3",
+  "configSnapshot": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-config-ROOT02.json",
+    "sha256": "c3d239260b4de4446fb723ffea8e4e94386b7a885207f345bf0aa2d97cfdeace"
+  },
+  "source": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-source-ROOT02.json",
+    "sha256": "4e447ee3f2b13a37a9b4c8e1b531b7a568852e4f2b5fbb423583fc5f9c98c6d3"
+  },
+  "priorContinuation": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-continuation-ROOT-READY01.json",
+    "sha256": "5dfa1544acdeb28d5872889a3ac7e006920ff74891d0d8e98bbb92ec5e441545"
+  },
+  "successorContinuation": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-continuation-ROOT-READY02.json",
+    "sha256": "33d65bc50f9a337723351aa27d6e2eb4a2805119347cdf0f7bd18ac44c8891f8"
+  },
+  "changedTopLevelFields": [
+    "collectionEngine",
+    "configSnapshot",
+    "executor",
+    "executorCommit",
+    "executorConfigDigest",
+    "executorConfigSnapshot",
+    "priorRootReviewDecision",
+    "releaseConfig",
+    "releaseConfigDigest",
+    "rootReviewDecision",
+    "runtimeCustody",
+    "runtimeExecutorSource"
+  ],
+  "configFileDeltaOnly": [
+    "reviewed-runtime-custody",
+    "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1"
+  ],
+  "original38JobsEffective38Current37Prior7Import8SemanticEqual": true,
+  "tenSignerConfigsUnchanged": true,
+  "runtimeInputAggregateUnchanged": true,
+  "executorDigestNotSignerAdmission": true,
+  "actualStrictAdmission": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\runtime-strict-admission-20261007-result01.json",
+    "sha256": "e44b6c2f0fc3e1aaf9c32569ef8c1a307f73778a11d1f68adbe874e50fb17ef9"
+  },
+  "historicalProofsAndCfaInputNotRelabeled": true,
+  "commandDraft": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-command-ROOT-review-DRAFT02.json",
+    "sha256": "779ed804dba6d691cfe1ad1ebdda424a8cb1883a6d609b1dabc307db2282e7d7"
+  },
+  "runtimeExecuted": false,
+  "rootCommandAdoptionPending": true
+}

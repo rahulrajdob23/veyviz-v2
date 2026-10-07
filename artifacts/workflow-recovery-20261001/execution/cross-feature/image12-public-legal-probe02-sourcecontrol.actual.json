@@ -1,0 +1,40 @@
+{
+  "kind": "C05-public-Legal-probe02-minimum-local-config-admission",
+  "passed": true,
+  "sourceOnly": true,
+  "all1753PredecessorPinsExact": true,
+  "oneConfigCorrection": {
+    "source": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-iam.cjs",
+    "line": 6,
+    "INTERNAL_SERVICE_TLS_ENABLED": "false",
+    "IAM_SERVICE_TLS_ENABLED": "false",
+    "POLICY_AUDIT_SERVICE_TLS_ENABLED": "false"
+  },
+  "configAppliedBeforeNativeGatewayFork": true,
+  "nativeTLSConstructorControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe02-constructor-control.actual.json",
+    "sha256": "631c313fde1714b849d55d8ee5da0b57cbaa16e85cef1d289b5ec4b13b36808a"
+  },
+  "phaseSafeFramesAndPrivateFullErrorRetainedOnFailure": true,
+  "nativeGatewayPIDAndChildLogPathRetainedBeforeReady": true,
+  "newUnusedPrefix": "image12-public-legal-probe02",
+  "privateInverseFile": "C:/secure/image12-public-legal-probe02-two-collections.dpapi",
+  "originalHTTP200AssertionUnchanged": true,
+  "selectedProductBodiesUntouched": true,
+  "originalRUN06HTTP502StillUnexplained": true,
+  "previousActualProbeFailure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe01-composition-fault.actual.json",
+    "sha256": "85b4e4eadbd3e57b3734e4c35d7afdf38dd3ee8525d713ad546014ada22b70a8"
+  },
+  "previousPrivateNativeError": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe01-private-error-custody.actual.json",
+    "sha256": "adf324d3e6cb239457e0cb799fad3382e3fcd450c610e75a3c1c51cacd2ff621"
+  },
+  "latestQualifiedCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe01-independent-closure.actual.json",
+    "sha256": "5eb2eac79cbb28d2c42e4a7c7248238172db5c3f7a9378d02994096c3d4148ab"
+  },
+  "noOwnersOrNetworkInConstructorControl": true,
+  "authFlows": 0,
+  "featureAccepted": false
+}

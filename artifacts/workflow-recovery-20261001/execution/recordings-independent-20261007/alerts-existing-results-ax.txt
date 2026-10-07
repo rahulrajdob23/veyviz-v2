@@ -1,0 +1,763 @@
+Browser tab: 1, Title: "Veyviz", URL: "https://staging.veyviz.com/en/alerts".
+1 AXWebArea Veyviz, URL: staging.veyviz.com/en/alerts
+	2 container
+		3 pop up button (collapsed) Description: Toggle navigation, Secondary Actions: Expand
+			4 image
+		5 combo box (collapsed) Value: All sites, Secondary Actions: Expand
+			6 text All sites
+		7 combo box (collapsed) Description: Change language, Value: English, Secondary Actions: Expand
+			8 image
+			9 text English
+		10 button Switch to light mode
+			11 image
+		12 pop up button (collapsed) Description: Toggle options panel, Secondary Actions: Expand
+			13 image
+		14 pop up button (collapsed) Description: Open profile menu, Secondary Actions: Expand
+		15 image
+		16 text ALERTS FOUND
+		17 text 2149
+		18 text Matching your filters and time range
+		19 image
+		20 text CRITICAL
+		21 text 0
+		22 text On this page, needing action now
+		23 image
+		24 text HIGH
+		25 text 6
+		26 text On this page, worth looking into
+		27 image
+		28 text CAMERAS INVOLVED
+		29 text 2
+		30 text Different cameras on this page
+		31 container
+			32 heading Alerts, Value: 1
+				33 text Alerts
+			34 text What your cameras have flagged, updated as new events come in.
+			35 button Operational
+			36 button Suspicious
+			37 button All
+			38 text Alerts per page
+			39 combo box (collapsed) Value: 50 per page, Secondary Actions: Expand
+				40 text 50 per page
+			41 text Showing 1-50 2149 found
+			42 button Export CSV
+			43 button Export JSON
+		48 text High SUSPICIOUS
+		49 text Restricted zone presence
+		50 container TEST REPLAY - Package Entrance
+			51 text TEST REPLAY - Package Entrance  -  12:36:48
+		52 container
+			53 container
+				54 checkbox Description: Sort alerts by Time ascending, Value: 1
+				55 checkbox Description: Sort alerts by Camera / Type ascending, Value: 0
+				56 checkbox Description: Sort alerts by Severity ascending, Value: 0
+				57 checkbox Description: Sort alerts by Category ascending, Value: 0
+				58 text TAGS
+				59 checkbox Description: Sort alerts by Snapshot ascending, Value: 0
+				60 checkbox Description: Sort alerts by Summary ascending, Value: 0
+			61 container
+				62 button Open the alert from TEST REPLAY - Parking and Vehicle
+					63 text 07/10/2026, 12:45:06
+					64 text TEST REPLAY - Parking and Vehicle
+					65 text Cameras offline
+					66 text ·
+					67 text N100 Replay Lab · Parking and Vehicle Area
+					68 text HIGH
+					69 text OPERATIONAL
+					70 text -
+					71 container 4 of 4 cameras on one floor have sent no video for over 5 minutes.
+						72 text 4 of 4 cameras on one floor have sent no video for over 5 minutes. 1 detections · 12:45–12:45
+				73 button Open the alert from TEST REPLAY - Parking and Vehicle
+					74 text 07/10/2026, 12:37:03
+					75 text TEST REPLAY - Parking and Vehicle
+					76 text Restricted zone presence
+					77 text ·
+					78 text N100 Replay Lab · Parking and Vehicle Area
+					79 text HIGH
+					80 text SUSPICIOUS
+					81 text edge-ai
+					82 text restricted_zone
+					83 text test-replay
+					84 image Still picture from the camera when this alert was raised
+					85 container TEST REPLAY — 1 person seen in the restricted area at Floor Entrance approach.
+						86 text TEST REPLAY — 1 person seen in the restricted area at Floor Entrance approach. 110 detections · 10:22–12:37
+				87 button Open the alert from TEST REPLAY - Package Entrance
+					88 text 07/10/2026, 12:36:48
+					89 text TEST REPLAY - Package Entrance
+					90 text Restricted zone presence
+					91 text ·
+					92 text N100 Replay Lab · Package Entrance
+					93 text HIGH
+					94 text SUSPICIOUS
+					95 text edge-ai
+					96 text restricted_zone
+					97 text test-replay
+					98 image Still picture from the camera when this alert was raised
+					99 container TEST REPLAY — 1 person seen in the restricted area at Gate approach.
+						100 text TEST REPLAY — 1 person seen in the restricted area at Gate approach. 271 detections · 10:22–12:36
+				101 button Open the alert from TEST REPLAY - Parking and Vehicle
+					102 text 07/10/2026, 12:35:07
+					103 text TEST REPLAY - Parking and Vehicle
+					104 text Dwell threshold exceeded
+					105 text ·
+					106 text N100 Replay Lab · Parking and Vehicle Area
+					107 text MEDIUM
+					108 text OPERATIONAL
+					109 text dwell_zone
+					110 text edge-ai
+					111 text test-replay
+					112 image Still picture from the camera when this alert was raised
+					113 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						114 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 5 detections · 12:29–12:35
+				115 button Open the alert from TEST REPLAY - Parking and Vehicle
+					116 text 07/10/2026, 12:27:08
+					117 text TEST REPLAY - Parking and Vehicle
+					118 text Dwell threshold exceeded
+					119 text ·
+					120 text N100 Replay Lab · Parking and Vehicle Area
+					121 text MEDIUM
+					122 text OPERATIONAL
+					123 text dwell_zone
+					124 text edge-ai
+					125 text test-replay
+					126 image Still picture from the camera when this alert was raised
+					127 container TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds.
+						128 text TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds. 1 detections · 12:27–12:27
+				129 button Open the alert from TEST REPLAY - Parking and Vehicle
+					130 text 07/10/2026, 12:19:01
+					131 text TEST REPLAY - Parking and Vehicle
+					132 text Dwell threshold exceeded
+					133 text ·
+					134 text N100 Replay Lab · Parking and Vehicle Area
+					135 text MEDIUM
+					136 text OPERATIONAL
+					137 text dwell_zone
+					138 text edge-ai
+					139 text test-replay
+					140 image Still picture from the camera when this alert was raised
+					141 container TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds.
+						142 text TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds. 5 detections · 12:15–12:19
+				143 button Open the alert from TEST REPLAY - Parking and Vehicle
+					144 text 07/10/2026, 12:09:54
+					145 text TEST REPLAY - Parking and Vehicle
+					146 text Dwell threshold exceeded
+					147 text ·
+					148 text N100 Replay Lab · Parking and Vehicle Area
+					149 text MEDIUM
+					150 text OPERATIONAL
+					151 text dwell_zone
+					152 text edge-ai
+					153 text test-replay
+					154 image Still picture from the camera when this alert was raised
+					155 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						156 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 1 detections · 12:09–12:09
+				157 button Open the alert from TEST REPLAY - Parking and Vehicle
+					158 text 07/10/2026, 12:07:16
+					159 text TEST REPLAY - Parking and Vehicle
+					160 text Dwell threshold exceeded
+					161 text ·
+					162 text N100 Replay Lab · Parking and Vehicle Area
+					163 text MEDIUM
+					164 text OPERATIONAL
+					165 text dwell_zone
+					166 text edge-ai
+					167 text test-replay
+					168 image Still picture from the camera when this alert was raised
+					169 container TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds.
+						170 text TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds. 1 detections · 12:07–12:07
+				171 button Open the alert from TEST REPLAY - Parking and Vehicle
+					172 text 07/10/2026, 12:04:38
+					173 text TEST REPLAY - Parking and Vehicle
+					174 text Dwell threshold exceeded
+					175 text ·
+					176 text N100 Replay Lab · Parking and Vehicle Area
+					177 text MEDIUM
+					178 text OPERATIONAL
+					179 text dwell_zone
+					180 text edge-ai
+					181 text test-replay
+					182 image Still picture from the camera when this alert was raised
+					183 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						184 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 3 detections · 12:01–12:04
+				185 button Open the alert from TEST REPLAY - Parking and Vehicle
+					186 text 07/10/2026, 11:58:46
+					187 text TEST REPLAY - Parking and Vehicle
+					188 text Dwell threshold exceeded
+					189 text ·
+					190 text N100 Replay Lab · Parking and Vehicle Area
+					191 text MEDIUM
+					192 text OPERATIONAL
+					193 text dwell_zone
+					194 text edge-ai
+					195 text test-replay
+					196 image Still picture from the camera when this alert was raised
+					197 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						198 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 3 detections · 11:56–11:58
+				199 button Open the alert from TEST REPLAY - Parking and Vehicle
+					200 text 07/10/2026, 11:52:37
+					201 text TEST REPLAY - Parking and Vehicle
+					202 text Dwell threshold exceeded
+					203 text ·
+					204 text N100 Replay Lab · Parking and Vehicle Area
+					205 text MEDIUM
+					206 text OPERATIONAL
+					207 text dwell_zone
+					208 text edge-ai
+					209 text test-replay
+					210 image Still picture from the camera when this alert was raised
+					211 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						212 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 2 detections · 11:51–11:52
+				213 button Open the alert from TEST REPLAY - Parking and Vehicle
+					214 text 07/10/2026, 11:48:43
+					215 text TEST REPLAY - Parking and Vehicle
+					216 text Dwell threshold exceeded
+					217 text ·
+					218 text N100 Replay Lab · Parking and Vehicle Area
+					219 text MEDIUM
+					220 text OPERATIONAL
+					221 text dwell_zone
+					222 text edge-ai
+					223 text test-replay
+					224 image Still picture from the camera when this alert was raised
+					225 container TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds.
+						226 text TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds. 3 detections · 11:46–11:48
+				227 button Open the alert from TEST REPLAY - Parking and Vehicle
+					228 text 07/10/2026, 11:43:25
+					229 text TEST REPLAY - Parking and Vehicle
+					230 text Dwell threshold exceeded
+					231 text ·
+					232 text N100 Replay Lab · Parking and Vehicle Area
+					233 text MEDIUM
+					234 text OPERATIONAL
+					235 text dwell_zone
+					236 text edge-ai
+					237 text test-replay
+					238 image Still picture from the camera when this alert was raised
+					239 container TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds.
+						240 text TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds. 1 detections · 11:43–11:43
+				241 button Open the alert from TEST REPLAY - Parking and Vehicle
+					242 text 07/10/2026, 11:40:43
+					243 text TEST REPLAY - Parking and Vehicle
+					244 text Dwell threshold exceeded
+					245 text ·
+					246 text N100 Replay Lab · Parking and Vehicle Area
+					247 text MEDIUM
+					248 text OPERATIONAL
+					249 text dwell_zone
+					250 text edge-ai
+					251 text test-replay
+					252 image Still picture from the camera when this alert was raised
+					253 container TEST REPLAY — 1 person remained in Floor Entrance approach for 12 seconds. Configured dwell limit: 8 seconds.
+						254 text TEST REPLAY — 1 person remained in Floor Entrance approach for 12 seconds. Configured dwell limit: 8 seconds. 3 detections · 11:38–11:40
+				255 button Open the alert from TEST REPLAY - Parking and Vehicle
+					256 text 07/10/2026, 11:35:25
+					257 text TEST REPLAY - Parking and Vehicle
+					258 text Dwell threshold exceeded
+					259 text ·
+					260 text N100 Replay Lab · Parking and Vehicle Area
+					261 text MEDIUM
+					262 text OPERATIONAL
+					263 text dwell_zone
+					264 text edge-ai
+					265 text test-replay
+					266 image Still picture from the camera when this alert was raised
+					267 container TEST REPLAY — 1 person remained in Floor Entrance approach for 11 seconds. Configured dwell limit: 8 seconds.
+						268 text TEST REPLAY — 1 person remained in Floor Entrance approach for 11 seconds. Configured dwell limit: 8 seconds. 5 detections · 11:30–11:35
+				269 button Open the alert from TEST REPLAY - Parking and Vehicle
+					270 text 07/10/2026, 11:27:30
+					271 text TEST REPLAY - Parking and Vehicle
+					272 text Dwell threshold exceeded
+					273 text ·
+					274 text N100 Replay Lab · Parking and Vehicle Area
+					275 text MEDIUM
+					276 text OPERATIONAL
+					277 text dwell_zone
+					278 text edge-ai
+					279 text test-replay
+					280 image Still picture from the camera when this alert was raised
+					281 container TEST REPLAY — 1 person remained in Floor Entrance approach for 11 seconds. Configured dwell limit: 8 seconds.
+						282 text TEST REPLAY — 1 person remained in Floor Entrance approach for 11 seconds. Configured dwell limit: 8 seconds. 3 detections · 11:24–11:27
+				283 button Open the alert from TEST REPLAY - Parking and Vehicle
+					284 text 07/10/2026, 11:15:36
+					285 text TEST REPLAY - Parking and Vehicle
+					286 text Dwell threshold exceeded
+					287 text ·
+					288 text N100 Replay Lab · Parking and Vehicle Area
+					289 text MEDIUM
+					290 text OPERATIONAL
+					291 text dwell_zone
+					292 text edge-ai
+					293 text test-replay
+					294 image Still picture from the camera when this alert was raised
+					295 container TEST REPLAY — 1 person remained in Floor Entrance approach for 11 seconds. Configured dwell limit: 8 seconds.
+						296 text TEST REPLAY — 1 person remained in Floor Entrance approach for 11 seconds. Configured dwell limit: 8 seconds. 1 detections · 11:15–11:15
+				297 button Open the alert from TEST REPLAY - Parking and Vehicle
+					298 text 07/10/2026, 11:12:52
+					299 text TEST REPLAY - Parking and Vehicle
+					300 text Dwell threshold exceeded
+					301 text ·
+					302 text N100 Replay Lab · Parking and Vehicle Area
+					303 text MEDIUM
+					304 text OPERATIONAL
+					305 text dwell_zone
+					306 text edge-ai
+					307 text test-replay
+					308 image Still picture from the camera when this alert was raised
+					309 container TEST REPLAY — 1 person remained in Floor Entrance approach for 8 seconds. Configured dwell limit: 8 seconds.
+						310 text TEST REPLAY — 1 person remained in Floor Entrance approach for 8 seconds. Configured dwell limit: 8 seconds. 1 detections · 11:12–11:12
+				311 button Open the alert from TEST REPLAY - Parking and Vehicle
+					312 text 07/10/2026, 11:05:46
+					313 text TEST REPLAY - Parking and Vehicle
+					314 text Dwell threshold exceeded
+					315 text ·
+					316 text N100 Replay Lab · Parking and Vehicle Area
+					317 text MEDIUM
+					318 text OPERATIONAL
+					319 text dwell_zone
+					320 text edge-ai
+					321 text test-replay
+					322 image Still picture from the camera when this alert was raised
+					323 container TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds.
+						324 text TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds. 4 detections · 11:02–11:05
+				325 button Open the alert from TEST REPLAY - Parking and Vehicle
+					326 text 07/10/2026, 10:58:22
+					327 text TEST REPLAY - Parking and Vehicle
+					328 text Dwell threshold exceeded
+					329 text ·
+					330 text N100 Replay Lab · Parking and Vehicle Area
+					331 text MEDIUM
+					332 text OPERATIONAL
+					333 text dwell_zone
+					334 text edge-ai
+					335 text test-replay
+					336 image Still picture from the camera when this alert was raised
+					337 container TEST REPLAY — 1 person remained in Floor Entrance approach for 12 seconds. Configured dwell limit: 8 seconds.
+						338 text TEST REPLAY — 1 person remained in Floor Entrance approach for 12 seconds. Configured dwell limit: 8 seconds. 1 detections · 10:58–10:58
+				339 button Open the alert from TEST REPLAY - Parking and Vehicle
+					340 text 07/10/2026, 10:55:44
+					341 text TEST REPLAY - Parking and Vehicle
+					342 text Dwell threshold exceeded
+					343 text ·
+					344 text N100 Replay Lab · Parking and Vehicle Area
+					345 text MEDIUM
+					346 text OPERATIONAL
+					347 text dwell_zone
+					348 text edge-ai
+					349 text test-replay
+					350 image Still picture from the camera when this alert was raised
+					351 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						352 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 5 detections · 10:50–10:55
+				353 button Open the alert from TEST REPLAY - Parking and Vehicle
+					354 text 07/10/2026, 10:47:41
+					355 text TEST REPLAY - Parking and Vehicle
+					356 text Dwell threshold exceeded
+					357 text ·
+					358 text N100 Replay Lab · Parking and Vehicle Area
+					359 text MEDIUM
+					360 text OPERATIONAL
+					361 text dwell_zone
+					362 text edge-ai
+					363 text test-replay
+					364 image Still picture from the camera when this alert was raised
+					365 container TEST REPLAY — 1 person remained in Floor Entrance approach for 8 seconds. Configured dwell limit: 8 seconds.
+						366 text TEST REPLAY — 1 person remained in Floor Entrance approach for 8 seconds. Configured dwell limit: 8 seconds. 1 detections · 10:47–10:47
+				367 button Open the alert from TEST REPLAY - Parking and Vehicle
+					368 text 07/10/2026, 10:45:08
+					369 text TEST REPLAY - Parking and Vehicle
+					370 text Dwell threshold exceeded
+					371 text ·
+					372 text N100 Replay Lab · Parking and Vehicle Area
+					373 text MEDIUM
+					374 text OPERATIONAL
+					375 text dwell_zone
+					376 text edge-ai
+					377 text test-replay
+					378 image Still picture from the camera when this alert was raised
+					379 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						380 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 1 detections · 10:45–10:45
+				381 button Open the alert from TEST REPLAY - Parking and Vehicle
+					382 text 07/10/2026, 10:42:30
+					383 text TEST REPLAY - Parking and Vehicle
+					384 text Dwell threshold exceeded
+					385 text ·
+					386 text N100 Replay Lab · Parking and Vehicle Area
+					387 text MEDIUM
+					388 text OPERATIONAL
+					389 text dwell_zone
+					390 text edge-ai
+					391 text test-replay
+					392 image Still picture from the camera when this alert was raised
+					393 container TEST REPLAY — 1 person remained in Floor Entrance approach for 12 seconds. Configured dwell limit: 8 seconds.
+						394 text TEST REPLAY — 1 person remained in Floor Entrance approach for 12 seconds. Configured dwell limit: 8 seconds. 1 detections · 10:42–10:42
+				395 button Open the alert from TEST REPLAY - Parking and Vehicle
+					396 text 07/10/2026, 10:37:06
+					397 text TEST REPLAY - Parking and Vehicle
+					398 text Dwell threshold exceeded
+					399 text ·
+					400 text N100 Replay Lab · Parking and Vehicle Area
+					401 text MEDIUM
+					402 text OPERATIONAL
+					403 text dwell_zone
+					404 text edge-ai
+					405 text test-replay
+					406 image Still picture from the camera when this alert was raised
+					407 container TEST REPLAY — 1 person remained in Floor Entrance approach for 11 seconds. Configured dwell limit: 8 seconds.
+						408 text TEST REPLAY — 1 person remained in Floor Entrance approach for 11 seconds. Configured dwell limit: 8 seconds. 1 detections · 10:37–10:37
+				409 button Open the alert from TEST REPLAY - Parking and Vehicle
+					410 text 07/10/2026, 10:33:12
+					411 text TEST REPLAY - Parking and Vehicle
+					412 text Dwell threshold exceeded
+					413 text ·
+					414 text N100 Replay Lab · Parking and Vehicle Area
+					415 text MEDIUM
+					416 text OPERATIONAL
+					417 text dwell_zone
+					418 text edge-ai
+					419 text test-replay
+					420 image Still picture from the camera when this alert was raised
+					421 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						422 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 5 detections · 10:27–10:33
+				423 button Open the alert from TEST REPLAY - Parking and Vehicle
+					424 text 07/10/2026, 10:25:12
+					425 text TEST REPLAY - Parking and Vehicle
+					426 text Dwell threshold exceeded
+					427 text ·
+					428 text N100 Replay Lab · Parking and Vehicle Area
+					429 text MEDIUM
+					430 text OPERATIONAL
+					431 text dwell_zone
+					432 text edge-ai
+					433 text test-replay
+					434 image Still picture from the camera when this alert was raised
+					435 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						436 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 1 detections · 10:25–10:25
+				437 button Open the alert from TEST REPLAY - Parking and Vehicle
+					438 text 07/10/2026, 10:22:38
+					439 text TEST REPLAY - Parking and Vehicle
+					440 text Dwell threshold exceeded
+					441 text ·
+					442 text N100 Replay Lab · Parking and Vehicle Area
+					443 text MEDIUM
+					444 text OPERATIONAL
+					445 text dwell_zone
+					446 text edge-ai
+					447 text test-replay
+					448 image Still picture from the camera when this alert was raised
+					449 container TEST REPLAY — 1 person remained in Floor Entrance approach for 11 seconds. Configured dwell limit: 8 seconds.
+						450 text TEST REPLAY — 1 person remained in Floor Entrance approach for 11 seconds. Configured dwell limit: 8 seconds. 1 detections · 10:22–10:22
+				451 button Open the alert from TEST REPLAY - Parking and Vehicle
+					452 text 07/10/2026, 03:26:06
+					453 text TEST REPLAY - Parking and Vehicle
+					454 text Cameras offline
+					455 text ·
+					456 text N100 Replay Lab · Parking and Vehicle Area
+					457 text HIGH
+					458 text OPERATIONAL
+					459 text -
+					460 container 9 of 9 cameras have sent no video for over 72 hours.
+						461 text 9 of 9 cameras have sent no video for over 72 hours. 1 detections · 03:26–03:26
+				462 button Open the alert from TEST REPLAY - Package Entrance
+					463 text 06/10/2026, 16:50:26
+					464 text TEST REPLAY - Package Entrance
+					465 text Restricted zone presence
+					466 text ·
+					467 text N100 Replay Lab · Package Entrance
+					468 text HIGH
+					469 text SUSPICIOUS
+					470 text edge-ai
+					471 text restricted_zone
+					472 text test-replay
+					473 image Still picture from the camera when this alert was raised
+					474 container TEST REPLAY — 1 person seen in the restricted area at Gate approach.
+						475 text TEST REPLAY — 1 person seen in the restricted area at Gate approach. 14605 detections · 16:16–16:50
+				476 button Open the alert from TEST REPLAY - Parking and Vehicle
+					477 text 06/10/2026, 16:50:00
+					478 text TEST REPLAY - Parking and Vehicle
+					479 text Dwell threshold exceeded
+					480 text ·
+					481 text N100 Replay Lab · Parking and Vehicle Area
+					482 text MEDIUM
+					483 text OPERATIONAL
+					484 text dwell_zone
+					485 text edge-ai
+					486 text test-replay
+					487 image Still picture from the camera when this alert was raised
+					488 container TEST REPLAY — 1 person remained in Floor Entrance approach for 12 seconds. Configured dwell limit: 8 seconds.
+						489 text TEST REPLAY — 1 person remained in Floor Entrance approach for 12 seconds. Configured dwell limit: 8 seconds. 6 detections · 16:43–16:50
+				490 button Open the alert from TEST REPLAY - Parking and Vehicle
+					491 text 06/10/2026, 16:49:17
+					492 text TEST REPLAY - Parking and Vehicle
+					493 text Restricted zone presence
+					494 text ·
+					495 text N100 Replay Lab · Parking and Vehicle Area
+					496 text HIGH
+					497 text SUSPICIOUS
+					498 text edge-ai
+					499 text restricted_zone
+					500 text test-replay
+					501 image Still picture from the camera when this alert was raised
+					502 container TEST REPLAY — 1 person seen in the restricted area at Floor Entrance approach.
+						503 text TEST REPLAY — 1 person seen in the restricted area at Floor Entrance approach. 3009 detections · 01:05–16:49
+				504 button Open the alert from TEST REPLAY - Parking and Vehicle
+					505 text 06/10/2026, 16:40:43
+					506 text TEST REPLAY - Parking and Vehicle
+					507 text Dwell threshold exceeded
+					508 text ·
+					509 text N100 Replay Lab · Parking and Vehicle Area
+					510 text MEDIUM
+					511 text OPERATIONAL
+					512 text dwell_zone
+					513 text edge-ai
+					514 text test-replay
+					515 image Still picture from the camera when this alert was raised
+					516 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						517 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 1 detections · 16:40–16:40
+				518 button Open the alert from TEST REPLAY - Parking and Vehicle
+					519 text 06/10/2026, 16:37:54
+					520 text TEST REPLAY - Parking and Vehicle
+					521 text Dwell threshold exceeded
+					522 text ·
+					523 text N100 Replay Lab · Parking and Vehicle Area
+					524 text MEDIUM
+					525 text OPERATIONAL
+					526 text dwell_zone
+					527 text edge-ai
+					528 text test-replay
+					529 image Still picture from the camera when this alert was raised
+					530 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						531 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 5 detections · 16:32–16:37
+				532 button Open the alert from TEST REPLAY - Parking and Vehicle
+					533 text 06/10/2026, 16:27:27
+					534 text TEST REPLAY - Parking and Vehicle
+					535 text Dwell threshold exceeded
+					536 text ·
+					537 text N100 Replay Lab · Parking and Vehicle Area
+					538 text MEDIUM
+					539 text OPERATIONAL
+					540 text dwell_zone
+					541 text edge-ai
+					542 text test-replay
+					543 image Still picture from the camera when this alert was raised
+					544 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						545 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 2 detections · 16:25–16:27
+				546 button Open the alert from TEST REPLAY - Parking and Vehicle
+					547 text 06/10/2026, 16:23:21
+					548 text TEST REPLAY - Parking and Vehicle
+					549 text Dwell threshold exceeded
+					550 text ·
+					551 text N100 Replay Lab · Parking and Vehicle Area
+					552 text MEDIUM
+					553 text OPERATIONAL
+					554 text dwell_zone
+					555 text edge-ai
+					556 text test-replay
+					557 image Still picture from the camera when this alert was raised
+					558 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						559 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 3 detections · 16:20–16:23
+				560 button Open the alert from TEST REPLAY - Parking and Vehicle
+					561 text 06/10/2026, 16:16:42
+					562 text TEST REPLAY - Parking and Vehicle
+					563 text Dwell threshold exceeded
+					564 text ·
+					565 text N100 Replay Lab · Parking and Vehicle Area
+					566 text MEDIUM
+					567 text OPERATIONAL
+					568 text dwell_zone
+					569 text edge-ai
+					570 text test-replay
+					571 image Still picture from the camera when this alert was raised
+					572 container TEST REPLAY — 1 person remained in Floor Entrance approach for 11 seconds. Configured dwell limit: 8 seconds.
+						573 text TEST REPLAY — 1 person remained in Floor Entrance approach for 11 seconds. Configured dwell limit: 8 seconds. 5 detections · 16:11–16:16
+				574 button Open the alert from TEST REPLAY - Parking and Vehicle
+					575 text 06/10/2026, 16:08:52
+					576 text TEST REPLAY - Parking and Vehicle
+					577 text Dwell threshold exceeded
+					578 text ·
+					579 text N100 Replay Lab · Parking and Vehicle Area
+					580 text MEDIUM
+					581 text OPERATIONAL
+					582 text dwell_zone
+					583 text edge-ai
+					584 text test-replay
+					585 image Still picture from the camera when this alert was raised
+					586 container TEST REPLAY — 1 person remained in Floor Entrance approach for 8 seconds. Configured dwell limit: 8 seconds.
+						587 text TEST REPLAY — 1 person remained in Floor Entrance approach for 8 seconds. Configured dwell limit: 8 seconds. 4 detections · 16:04–16:08
+				588 button Open the alert from TEST REPLAY - Parking and Vehicle
+					589 text 06/10/2026, 16:00:55
+					590 text TEST REPLAY - Parking and Vehicle
+					591 text Dwell threshold exceeded
+					592 text ·
+					593 text N100 Replay Lab · Parking and Vehicle Area
+					594 text MEDIUM
+					595 text OPERATIONAL
+					596 text dwell_zone
+					597 text edge-ai
+					598 text test-replay
+					599 image Still picture from the camera when this alert was raised
+					600 container TEST REPLAY — 1 person remained in Floor Entrance approach for 11 seconds. Configured dwell limit: 8 seconds.
+						601 text TEST REPLAY — 1 person remained in Floor Entrance approach for 11 seconds. Configured dwell limit: 8 seconds. 4 detections · 15:56–16:00
+				602 button Open the alert from TEST REPLAY - Parking and Vehicle
+					603 text 06/10/2026, 15:52:58
+					604 text TEST REPLAY - Parking and Vehicle
+					605 text Dwell threshold exceeded
+					606 text ·
+					607 text N100 Replay Lab · Parking and Vehicle Area
+					608 text MEDIUM
+					609 text OPERATIONAL
+					610 text dwell_zone
+					611 text edge-ai
+					612 text test-replay
+					613 image Still picture from the camera when this alert was raised
+					614 container TEST REPLAY — 1 person remained in Floor Entrance approach for 8 seconds. Configured dwell limit: 8 seconds.
+						615 text TEST REPLAY — 1 person remained in Floor Entrance approach for 8 seconds. Configured dwell limit: 8 seconds. 2 detections · 15:51–15:52
+				616 button Open the alert from TEST REPLAY - Parking and Vehicle
+					617 text 06/10/2026, 15:48:59
+					618 text TEST REPLAY - Parking and Vehicle
+					619 text Dwell threshold exceeded
+					620 text ·
+					621 text N100 Replay Lab · Parking and Vehicle Area
+					622 text MEDIUM
+					623 text OPERATIONAL
+					624 text dwell_zone
+					625 text edge-ai
+					626 text test-replay
+					627 image Still picture from the camera when this alert was raised
+					628 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						629 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 4 detections · 15:44–15:48
+				630 button Open the alert from TEST REPLAY - Parking and Vehicle
+					631 text 06/10/2026, 15:41:05
+					632 text TEST REPLAY - Parking and Vehicle
+					633 text Dwell threshold exceeded
+					634 text ·
+					635 text N100 Replay Lab · Parking and Vehicle Area
+					636 text MEDIUM
+					637 text OPERATIONAL
+					638 text dwell_zone
+					639 text edge-ai
+					640 text test-replay
+					641 image Still picture from the camera when this alert was raised
+					642 container TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds.
+						643 text TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds. 2 detections · 15:39–15:41
+				644 button Open the alert from TEST REPLAY - Parking and Vehicle
+					645 text 06/10/2026, 15:37:07
+					646 text TEST REPLAY - Parking and Vehicle
+					647 text Dwell threshold exceeded
+					648 text ·
+					649 text N100 Replay Lab · Parking and Vehicle Area
+					650 text MEDIUM
+					651 text OPERATIONAL
+					652 text dwell_zone
+					653 text edge-ai
+					654 text test-replay
+					655 image Still picture from the camera when this alert was raised
+					656 container TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds.
+						657 text TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds. 3 detections · 15:34–15:37
+				658 button Open the alert from TEST REPLAY - Parking and Vehicle
+					659 text 06/10/2026, 15:31:50
+					660 text TEST REPLAY - Parking and Vehicle
+					661 text Dwell threshold exceeded
+					662 text ·
+					663 text N100 Replay Lab · Parking and Vehicle Area
+					664 text MEDIUM
+					665 text OPERATIONAL
+					666 text dwell_zone
+					667 text edge-ai
+					668 text test-replay
+					669 image Still picture from the camera when this alert was raised
+					670 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						671 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 1 detections · 15:31–15:31
+				672 button Open the alert from TEST REPLAY - Parking and Vehicle
+					673 text 06/10/2026, 15:29:14
+					674 text TEST REPLAY - Parking and Vehicle
+					675 text Dwell threshold exceeded
+					676 text ·
+					677 text N100 Replay Lab · Parking and Vehicle Area
+					678 text MEDIUM
+					679 text OPERATIONAL
+					680 text dwell_zone
+					681 text edge-ai
+					682 text test-replay
+					683 image Still picture from the camera when this alert was raised
+					684 container TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds.
+						685 text TEST REPLAY — 1 person remained in Floor Entrance approach for 10 seconds. Configured dwell limit: 8 seconds. 1 detections · 15:29–15:29
+				686 button Open the alert from TEST REPLAY - Parking and Vehicle
+					687 text 06/10/2026, 15:24:38
+					688 text TEST REPLAY - Parking and Vehicle
+					689 text Dwell threshold exceeded
+					690 text ·
+					691 text N100 Replay Lab · Parking and Vehicle Area
+					692 text MEDIUM
+					693 text OPERATIONAL
+					694 text dwell_zone
+					695 text edge-ai
+					696 text test-replay
+					697 image Still picture from the camera when this alert was raised
+					698 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						699 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 6 detections · 15:18–15:24
+				700 button Open the alert from TEST REPLAY - Parking and Vehicle
+					701 text 06/10/2026, 15:15:52
+					702 text TEST REPLAY - Parking and Vehicle
+					703 text Dwell threshold exceeded
+					704 text ·
+					705 text N100 Replay Lab · Parking and Vehicle Area
+					706 text MEDIUM
+					707 text OPERATIONAL
+					708 text dwell_zone
+					709 text edge-ai
+					710 text test-replay
+					711 image Still picture from the camera when this alert was raised
+					712 container TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds.
+						713 text TEST REPLAY — 1 person remained in Floor Entrance approach for 9 seconds. Configured dwell limit: 8 seconds. 1 detections · 15:15–15:15
+				714 button Open the alert from TEST REPLAY - Parking and Vehicle
+					715 text 06/10/2026, 15:13:15
+					716 text TEST REPLAY - Parking and Vehicle
+					717 text Dwell threshold exceeded
+					718 text ·
+					719 text N100 Replay Lab · Parking and Vehicle Area
+					720 text MEDIUM
+					721 text OPERATIONAL
+					722 text dwell_zone
+					723 text edge-ai
+					724 text test-replay
+					725 image Still picture from the camera when this alert was raised
+					726 container TEST REPLAY — 1 person remained in Floor Entrance approach for 8 seconds. Configured dwell limit: 8 seconds.
+						727 text TEST REPLAY — 1 person remained in Floor Entrance approach for 8 seconds. Configured dwell limit: 8 seconds. 2 detections · 15:11–15:13
+				728 button Open the alert from TEST REPLAY - Parking and Vehicle
+					729 text 06/10/2026, 15:02:09
+					730 text TEST REPLAY - Parking and Vehicle
+					731 text Dwell threshold exceeded
+					732 text ·
+					733 text N100 Replay Lab · Parking and Vehicle Area
+					734 text MEDIUM
+					735 text OPERATIONAL
+					736 text dwell_zone
+					737 text edge-ai
+					738 text test-replay
+					739 image Still picture from the camera when this alert was raised
+					740 container TEST REPLAY — 1 person remained in Floor Entrance approach for 8 seconds. Configured dwell limit: 8 seconds.
+						741 text TEST REPLAY — 1 person remained in Floor Entrance approach for 8 seconds. Configured dwell limit: 8 seconds. 1 detections · 15:02–15:02
+				742 button Open the alert from TEST REPLAY - Parking and Vehicle
+					743 text 06/10/2026, 14:58:41
+					744 text TEST REPLAY - Parking and Vehicle
+					745 text Dwell threshold exceeded
+					746 text ·
+					747 text N100 Replay Lab · Parking and Vehicle Area
+					748 text MEDIUM
+					749 text OPERATIONAL
+					750 text dwell_zone
+					751 text edge-ai
+					752 text test-replay
+					753 image Still picture from the camera when this alert was raised
+					754 container TEST REPLAY — 1 person remained in Floor Entrance approach for 8 seconds. Configured dwell limit: 8 seconds.
+						755 text TEST REPLAY — 1 person remained in Floor Entrance approach for 8 seconds. Configured dwell limit: 8 seconds. 3 detections · 14:55–14:58
+			756 text Showing 1-50 of 2149 alerts, 50 per page · Page 1 of 43
+			757 button (disabled) Go to the previous page of alerts
+				758 image
+				759 text Back
+			760 button Go to the next page of alerts
+				761 text Next
+				762 image
+		46 container Notifications (F8)
+			47 content list
+
+The focused UI element is 12 pop up button (collapsed) Description: Toggle options panel, Secondary Actions: Expand

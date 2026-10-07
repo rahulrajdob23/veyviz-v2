@@ -1,0 +1,18 @@
+{
+  "kind": "C05-public-route-original-native-IAM-TLS-constructor-control",
+  "passed": true,
+  "actualNativeConstructor": true,
+  "originalMissingLocalFlagsRefused": true,
+  "originalNativeMissingCAErrorMatched": true,
+  "exactThreePinnedFullFlagsAccepted": true,
+  "nativeIAMClientTLSOptionsUndefined": true,
+  "nativePolicyAuditClientTLSOptionsUndefined": true,
+  "clientsNeverConnected": true,
+  "ownerStarts": 0,
+  "networkCalls": 0,
+  "authFlows": 0,
+  "productBodyChanges": 0,
+  "featureAccepted": false,
+  "source": "44533edf58b3bf8a55bb75e0199ca7e51d900ae9def33e996762d7cdbb51f44c",
+  "compiledNativeIam": "c37478dc89f65d63a3a48eb42d8e26ed4e807f143dbe23f979ed021887d60fe0"
+}

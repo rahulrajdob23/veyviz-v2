@@ -1,0 +1,41 @@
+{
+  "kind": "C05-minimum-public-route-diagnostic-source-admission",
+  "passed": true,
+  "sourceOnly": true,
+  "originalHTTP": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-http.cjs",
+    "sha256": "05557dd58268c173693847e5d9aa060073302f54c9e2df7996412d6025d2d738"
+  },
+  "diagnosticHTTP": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run06-http-diagnostics.cjs",
+    "sha256": "e1a5beee100b1b8274ddee9dcd0e2f5523e7425da2892fbc06ac0a9fc77acad9"
+  },
+  "diagnosticExactReversal": true,
+  "HTTP200AssertionUnchanged": true,
+  "publicOnlyBranchSkipsFixtureWarmAndProtectedMatrix": true,
+  "actualNextGatewayStartupAndProxyUnchanged": true,
+  "selectedOriginal1747PinsExact": true,
+  "selectedWebBuildId": "B0F6jUoyWqt3KwiRTOOMD",
+  "nativeGateway": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-gateway.cjs",
+    "sha256": "c447a061568ada7410a013a69ee7783d127017b995d0cd8893eee77083b615a6"
+  },
+  "nativeDTOSelectionUnchanged": true,
+  "nativeLegalServiceBodiesUnchanged": true,
+  "legalCollections": [
+    "legal_documents",
+    "legal_acceptances"
+  ],
+  "beforeCustodyCurrentUserDPAPI": true,
+  "autoCreate": false,
+  "autoIndex": false,
+  "typedInverseSourceGuardedToNativeDefaultUpserts": true,
+  "exactActualInversePendingProbe": true,
+  "existingResourceGuardUnchanged": true,
+  "hostStartupMiB": 2248,
+  "preOwnerHostMiB": 1800,
+  "VMStartupMiB": 1536,
+  "ownersExecuted": 0,
+  "authFlows": 0,
+  "featureAccepted": false
+}

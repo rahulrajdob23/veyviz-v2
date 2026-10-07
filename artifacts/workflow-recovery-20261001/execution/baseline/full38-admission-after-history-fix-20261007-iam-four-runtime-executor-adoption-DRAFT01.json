@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "kind": "current70-canonical-Runtime-executor-only-adoption-contract-DRAFT",
+  "rootReviewed": false,
+  "runtimeReady": false,
+  "executorCommit": "70d5675f630d469864e5c4d6fda52b9bd7b2423e",
+  "defaultExecutorConfig": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-executor70-config01.json",
+    "sha256": "918ac9bd4229130aeded8a38d7e44bda56cc48b3ed063850d9246d68fc86161f"
+  },
+  "defaultExecutorConfigDigest": "sha256:2b72ad27ddba90adc231ac64658bce247ea1279bf8faee8ae09bca3bb459f20a",
+  "runtimeExecutorConfig": null,
+  "runtimeCustodyDraft": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-custody-DRAFT01.json",
+    "sha256": "ec0196eba79b997a30a867c4ee37a3a5311f0040c9e88858a4bdc90c31cc3932"
+  },
+  "currentCanonical38": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-authenticated-full38-closure01.json",
+    "sha256": "419e50af92b278c6591bc3b905c33297573a66e6b4b2af66e7c6d0d485290962"
+  },
+  "nativeRender": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-native-render-result01.json",
+    "sha256": "a08e89e9680c956d523dc07cf5141b84cb70079280fc34e1ca7832649d84ed50"
+  },
+  "wholeFieldComparison": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-prior-candidate-field-comparison01.json",
+    "sha256": "e036936fefb4f4ead098eb7a3c94811506c2a7fb40480875fcb1b1c474ab05ce"
+  },
+  "effect": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-effect-review-DRAFT01.json",
+    "sha256": "845cb04f5342e1b64a1c130edb9f0f37f44033da3450eb698956c700051563f2"
+  },
+  "partialOwnerRollback": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-inverse-ROOT-review-DRAFT01.json",
+    "sha256": "89a242d8979692368f13a7485a750e7d512a609eb6ed1bd487bfe90e50800acd"
+  },
+  "originalRun": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\acceptance-d16ff265d-20261006-builds03\\release-run.json",
+    "sha256": "4200a8b88ff5295190d06b58ccd3816d81b4d067829c1d538326b32d07962875"
+  },
+  "original38JobsAndCurrent37AndPrior7Preserved": true,
+  "selected38": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-selected38-plan-ROOT-READY01.json",
+    "sha256": "6e4071cf9e7ad0db7c420ebf6a7540be0bf0977e0e34f31172d8905c8896f6f3"
+  },
+  "runtimeInputs": {
+    "firstPartyBuild": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-first-party-DRAFT01.json",
+      "sha256": "946fccf28e9106df2027400b1d7da2a2dc0946b931937ae5e5b7352750074651"
+    },
+    "externalBuild": {
+      "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/effective-retained35-20261006/retained-original/cloudbuild-external.json",
+      "sha256": "9be33788cdb4e2623fc77178aa8d2282f95d56751b74a4ab2bd11344610f799a"
+    },
+    "externalEvidence": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\release-gate-finish-20261007-runtime-external-evidence.json",
+      "sha256": "643dcd15a6f91c7f232e4dcb7411cad00cb7f9deefda3bcaba1646c2ded8db32"
+    }
+  },
+  "canonicalGeneratedManifest": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-generated38-manifest01.json",
+    "sha256": "58867417eb18f3f2fb304d4388709beda2623fde67cc1d064eeb2415a584b3c5"
+  },
+  "canonicalGenerated38CompleteJSONSemanticEqual": true,
+  "acceptedSignerConfigurationsRemainHistoricalCount": 10,
+  "preserveAdminRuntime": false,
+  "disableAtomicRollback": false,
+  "canonicalRuntimeArgumentsDraft": [
+    "-Phase",
+    "Runtime",
+    "-RunId",
+    "acceptance-d16ff265d-20261006-builds03",
+    "-ConfirmBackupMode",
+    "snapshot",
+    "-PrivateConfigPath",
+    "C:/secure/veyviz-staging-greenfield.private.json",
+    "-GoogleCredentialsPath",
+    "C:/secure/veyviz-staging-terraform-sa.json",
+    "-RuntimeValuesPath",
+    "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/runtime-current-values-candidate-IAM-DRAFT01.yaml",
+    "-ReviewedRuntimeCustodyPath",
+    "PENDING_ROOT_ADMITTED_CUSTODY",
+    "-ReviewedRuntimeCustodySHA256",
+    "PENDING",
+    "-SigningContinuationPath",
+    "PENDING_RUNTIME_CONFIG_BOUND_EXECUTOR_ONLY_CONTINUATION",
+    "-SigningContinuationSHA256",
+    "PENDING",
+    "-SigningAttemptId",
+    "final-runtime-iam70-readonly01",
+    "-Execute"
+  ],
+  "mandatoryRuntimeFresh38ReadOnlySigningGuard": true,
+  "standaloneSigningGate": false,
+  "noImportedRetryOrSubmissionBudget": true,
+  "rootOnlyActualDeployment": true,
+  "collectorPlanPendingRootAdoption": true,
+  "futurePostHookCreationCustodyNotPreDeploymentInput": true,
+  "remainingGates": [
+    "ROOT adopt prospective collector/recovery/current effect custody",
+    "Pure existing controller AST derive exact Runtime config after actual custody hash sealed",
+    "Seal executor-only continuation config+current runtime firstParty refs; no signing inventory/config admission changes",
+    "ROOT launches collector before canonical Runtime Helm effect; canonicalRuntime guard performs required authenticated current38 reads",
+    "ROOT atomicwait convergence and genuine tenant/session/provider checks"
+  ],
+  "newJobs": 0,
+  "newScans": 0,
+  "localOwners": 0,
+  "remoteWrites": 0
+}

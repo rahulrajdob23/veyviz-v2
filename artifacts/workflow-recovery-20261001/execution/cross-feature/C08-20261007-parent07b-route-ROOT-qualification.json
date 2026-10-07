@@ -1,0 +1,23 @@
+{
+  "kind": "C08-FULL07-selected-native-public-route-qualification",
+  "rootReviewed": true,
+  "currentSelectedPublicRouteHTTP200Qualified": true,
+  "originalRUN06CauseResolved": false,
+  "selectedParentDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-descriptor-PARENT-DRAFT.json",
+    "sha256": "f73f9e7b97dc5e7b13cf40e80cbb152e4eea2ebfd4bb08becdc59316b5e513f3"
+  },
+  "routeState": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe03.state.json",
+    "sha256": "351b8f8378481177479940f21e7f97918a40ff2036a37b94046fe90c4e36139e"
+  },
+  "latestIndependentCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe03-independent-closure.actual.json",
+    "sha256": "cec9de3bb6def3dbb3021e603eb69086fb08e4ff18ac8a6b38248c4d27ff4e02"
+  },
+  "HTTP200AssertionPassed": true,
+  "authFlows": 0,
+  "workflowRuns": 0,
+  "parentMainColdPassed": false,
+  "familyAccepted": false
+}

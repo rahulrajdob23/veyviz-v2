@@ -1,0 +1,1389 @@
+{
+  "startedAt": "2026-10-07T16:12:08.716Z",
+  "source": "actual staging deployed before candidate rollout; commit mapping unestablished",
+  "environment": "veyviz-staging",
+  "familiesAccepted": [],
+  "businessWrites": 0,
+  "mockedReplies": 0,
+  "checks": [
+    {
+      "label": "en-1280",
+      "path": "/en/reports",
+      "rawTextSHA256": "0f7995867e9999e20a02ddb67e5ce940e8fc67dd172e99309a640c1f4aab6313",
+      "ariaSHA256": "78c32627c66ea378c69ab7cb59ca408e3bfc90395894df48822a6446f0e404b5",
+      "geometry": {
+        "width": 1280,
+        "height": 900,
+        "documentWidth": 1280,
+        "dir": "ltr",
+        "lang": "en",
+        "zoom": "1",
+        "headings": [
+          "Reports"
+        ],
+        "controls": [
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Report window",
+            "disabled": false,
+            "rect": {
+              "x": 201,
+              "width": 306,
+              "right": 507
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Site",
+            "disabled": false,
+            "rect": {
+              "x": 519,
+              "width": 306,
+              "right": 825
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "",
+            "disabled": false,
+            "rect": {
+              "x": 850,
+              "width": 13,
+              "right": 863
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Run report",
+            "disabled": false,
+            "rect": {
+              "x": 201,
+              "width": 102.375,
+              "right": 303.375
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Load summary",
+            "disabled": false,
+            "rect": {
+              "x": 311.375,
+              "width": 131.421875,
+              "right": 442.796875
+            }
+          },
+          {
+            "tag": "A",
+            "role": null,
+            "name": "Open report preview",
+            "disabled": false,
+            "rect": {
+              "x": 450.796875,
+              "width": 167.015625,
+              "right": 617.8125
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Start a new report",
+            "disabled": false,
+            "rect": {
+              "x": 625.8125,
+              "width": 152.53125,
+              "right": 778.34375
+            }
+          },
+          {
+            "tag": "SUMMARY",
+            "role": null,
+            "name": "Support details",
+            "disabled": false,
+            "rect": {
+              "x": 201,
+              "width": 942,
+              "right": 1143
+            }
+          }
+        ]
+      },
+      "axeViolations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "count": 1,
+          "targets": [
+            [
+              ".md\\:w-\\[220px\\]"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "label": "en-320",
+      "path": "/en/reports",
+      "rawTextSHA256": "38e65b4a94a8a6eaad81c0b0f071681aca373f90b988c4bc74645a1f29b9f1ea",
+      "ariaSHA256": "257806d74793e77f1d6f390029512946bec8d403feb0a10932b47c4c2e76b5dc",
+      "geometry": {
+        "width": 320,
+        "height": 900,
+        "documentWidth": 320,
+        "dir": "ltr",
+        "lang": "en",
+        "zoom": "1",
+        "headings": [
+          "Reports"
+        ],
+        "controls": [
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Report window",
+            "disabled": false,
+            "rect": {
+              "x": 55,
+              "width": 210,
+              "right": 265
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Site",
+            "disabled": false,
+            "rect": {
+              "x": 55,
+              "width": 210,
+              "right": 265
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "",
+            "disabled": false,
+            "rect": {
+              "x": 68,
+              "width": 13,
+              "right": 81
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Run report",
+            "disabled": false,
+            "rect": {
+              "x": 55,
+              "width": 102.375,
+              "right": 157.375
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Load summary",
+            "disabled": false,
+            "rect": {
+              "x": 55,
+              "width": 131.421875,
+              "right": 186.421875
+            }
+          },
+          {
+            "tag": "A",
+            "role": null,
+            "name": "Open report preview",
+            "disabled": false,
+            "rect": {
+              "x": 55,
+              "width": 167.015625,
+              "right": 222.015625
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Start a new report",
+            "disabled": false,
+            "rect": {
+              "x": 55,
+              "width": 152.53125,
+              "right": 207.53125
+            }
+          },
+          {
+            "tag": "SUMMARY",
+            "role": null,
+            "name": "Support details",
+            "disabled": false,
+            "rect": {
+              "x": 55,
+              "width": 210,
+              "right": 265
+            }
+          }
+        ]
+      },
+      "axeViolations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "count": 1,
+          "targets": [
+            [
+              ".md\\:w-\\[220px\\]"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "label": "en-375",
+      "path": "/en/reports",
+      "rawTextSHA256": "38e65b4a94a8a6eaad81c0b0f071681aca373f90b988c4bc74645a1f29b9f1ea",
+      "ariaSHA256": "257806d74793e77f1d6f390029512946bec8d403feb0a10932b47c4c2e76b5dc",
+      "geometry": {
+        "width": 375,
+        "height": 900,
+        "documentWidth": 375,
+        "dir": "ltr",
+        "lang": "en",
+        "zoom": "1",
+        "headings": [
+          "Reports"
+        ],
+        "controls": [
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Report window",
+            "disabled": false,
+            "rect": {
+              "x": 55,
+              "width": 265,
+              "right": 320
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Site",
+            "disabled": false,
+            "rect": {
+              "x": 55,
+              "width": 265,
+              "right": 320
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "",
+            "disabled": false,
+            "rect": {
+              "x": 68,
+              "width": 13,
+              "right": 81
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Run report",
+            "disabled": false,
+            "rect": {
+              "x": 55,
+              "width": 102.375,
+              "right": 157.375
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Load summary",
+            "disabled": false,
+            "rect": {
+              "x": 165.375,
+              "width": 131.421875,
+              "right": 296.796875
+            }
+          },
+          {
+            "tag": "A",
+            "role": null,
+            "name": "Open report preview",
+            "disabled": false,
+            "rect": {
+              "x": 55,
+              "width": 167.015625,
+              "right": 222.015625
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Start a new report",
+            "disabled": false,
+            "rect": {
+              "x": 55,
+              "width": 152.53125,
+              "right": 207.53125
+            }
+          },
+          {
+            "tag": "SUMMARY",
+            "role": null,
+            "name": "Support details",
+            "disabled": false,
+            "rect": {
+              "x": 55,
+              "width": 265,
+              "right": 320
+            }
+          }
+        ]
+      },
+      "axeViolations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "count": 1,
+          "targets": [
+            [
+              ".md\\:w-\\[220px\\]"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "label": "en-768",
+      "path": "/en/reports",
+      "rawTextSHA256": "13c64761fed3da2838fa92941083af18d60c6db82154e9ec0982ed8fcfe243fd",
+      "ariaSHA256": "20e88bf2f4980e5aebab9c8134b8f435c21d90c7d37483c4cde4339e35109085",
+      "geometry": {
+        "width": 768,
+        "height": 900,
+        "documentWidth": 768,
+        "dir": "ltr",
+        "lang": "en",
+        "zoom": "1",
+        "headings": [
+          "Reports"
+        ],
+        "controls": [
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Report window",
+            "disabled": false,
+            "rect": {
+              "x": 56.359375,
+              "width": 210.421875,
+              "right": 266.78125
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Site",
+            "disabled": false,
+            "rect": {
+              "x": 278.78125,
+              "width": 210.421875,
+              "right": 489.203125
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "",
+            "disabled": false,
+            "rect": {
+              "x": 514.203125,
+              "width": 13,
+              "right": 527.203125
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Run report",
+            "disabled": false,
+            "rect": {
+              "x": 56.359375,
+              "width": 102.375,
+              "right": 158.734375
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Load summary",
+            "disabled": false,
+            "rect": {
+              "x": 166.734375,
+              "width": 131.421875,
+              "right": 298.15625
+            }
+          },
+          {
+            "tag": "A",
+            "role": null,
+            "name": "Open report preview",
+            "disabled": false,
+            "rect": {
+              "x": 306.15625,
+              "width": 167.015625,
+              "right": 473.171875
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Start a new report",
+            "disabled": false,
+            "rect": {
+              "x": 481.171875,
+              "width": 152.53125,
+              "right": 633.703125
+            }
+          },
+          {
+            "tag": "SUMMARY",
+            "role": null,
+            "name": "Support details",
+            "disabled": false,
+            "rect": {
+              "x": 56.359375,
+              "width": 655.28125,
+              "right": 711.640625
+            }
+          }
+        ]
+      },
+      "axeViolations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "count": 1,
+          "targets": [
+            [
+              ".md\\:w-\\[220px\\]"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "label": "en-1366",
+      "path": "/en/reports",
+      "rawTextSHA256": "0f7995867e9999e20a02ddb67e5ce940e8fc67dd172e99309a640c1f4aab6313",
+      "ariaSHA256": "78c32627c66ea378c69ab7cb59ca408e3bfc90395894df48822a6446f0e404b5",
+      "geometry": {
+        "width": 1366,
+        "height": 900,
+        "documentWidth": 1366,
+        "dir": "ltr",
+        "lang": "en",
+        "zoom": "1",
+        "headings": [
+          "Reports"
+        ],
+        "controls": [
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Report window",
+            "disabled": false,
+            "rect": {
+              "x": 244,
+              "width": 306,
+              "right": 550
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Site",
+            "disabled": false,
+            "rect": {
+              "x": 562,
+              "width": 306,
+              "right": 868
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "",
+            "disabled": false,
+            "rect": {
+              "x": 893,
+              "width": 13,
+              "right": 906
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Run report",
+            "disabled": false,
+            "rect": {
+              "x": 244,
+              "width": 102.375,
+              "right": 346.375
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Load summary",
+            "disabled": false,
+            "rect": {
+              "x": 354.375,
+              "width": 131.421875,
+              "right": 485.796875
+            }
+          },
+          {
+            "tag": "A",
+            "role": null,
+            "name": "Open report preview",
+            "disabled": false,
+            "rect": {
+              "x": 493.796875,
+              "width": 167.015625,
+              "right": 660.8125
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Start a new report",
+            "disabled": false,
+            "rect": {
+              "x": 668.8125,
+              "width": 152.53125,
+              "right": 821.34375
+            }
+          },
+          {
+            "tag": "SUMMARY",
+            "role": null,
+            "name": "Support details",
+            "disabled": false,
+            "rect": {
+              "x": 244,
+              "width": 942,
+              "right": 1186
+            }
+          }
+        ]
+      },
+      "axeViolations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "count": 1,
+          "targets": [
+            [
+              ".md\\:w-\\[220px\\]"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "label": "en-1536",
+      "path": "/en/reports",
+      "rawTextSHA256": "cfe0059c9ee2366c7f184ba72ef75a323059a10c02dead5be8868359696331ba",
+      "ariaSHA256": "c76953b6147f05841f4cbb64a8408d2c3fe6a7ad09e73f3b8866bd827cdff1aa",
+      "geometry": {
+        "width": 1536,
+        "height": 900,
+        "documentWidth": 1536,
+        "dir": "ltr",
+        "lang": "en",
+        "zoom": "1",
+        "headings": [
+          "Reports"
+        ],
+        "controls": [
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Report window",
+            "disabled": false,
+            "rect": {
+              "x": 329,
+              "width": 306,
+              "right": 635
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Site",
+            "disabled": false,
+            "rect": {
+              "x": 647,
+              "width": 306,
+              "right": 953
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "",
+            "disabled": false,
+            "rect": {
+              "x": 978,
+              "width": 13,
+              "right": 991
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Run report",
+            "disabled": false,
+            "rect": {
+              "x": 329,
+              "width": 102.375,
+              "right": 431.375
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Load summary",
+            "disabled": false,
+            "rect": {
+              "x": 439.375,
+              "width": 131.421875,
+              "right": 570.796875
+            }
+          },
+          {
+            "tag": "A",
+            "role": null,
+            "name": "Open report preview",
+            "disabled": false,
+            "rect": {
+              "x": 578.796875,
+              "width": 167.015625,
+              "right": 745.8125
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Start a new report",
+            "disabled": false,
+            "rect": {
+              "x": 753.8125,
+              "width": 152.53125,
+              "right": 906.34375
+            }
+          },
+          {
+            "tag": "SUMMARY",
+            "role": null,
+            "name": "Support details",
+            "disabled": false,
+            "rect": {
+              "x": 329,
+              "width": 942,
+              "right": 1271
+            }
+          }
+        ]
+      },
+      "axeViolations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "count": 1,
+          "targets": [
+            [
+              ".md\\:w-\\[220px\\]"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "label": "en-200pct-equivalent",
+      "path": "/en/reports",
+      "rawTextSHA256": "13c64761fed3da2838fa92941083af18d60c6db82154e9ec0982ed8fcfe243fd",
+      "ariaSHA256": "20e88bf2f4980e5aebab9c8134b8f435c21d90c7d37483c4cde4339e35109085",
+      "geometry": {
+        "width": 1280,
+        "height": 900,
+        "documentWidth": 1280,
+        "dir": "ltr",
+        "lang": "en",
+        "zoom": "1",
+        "headings": [
+          "Reports"
+        ],
+        "controls": [
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Report window",
+            "disabled": false,
+            "rect": {
+              "x": 201,
+              "width": 306,
+              "right": 507
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Site",
+            "disabled": false,
+            "rect": {
+              "x": 519,
+              "width": 306,
+              "right": 825
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "",
+            "disabled": false,
+            "rect": {
+              "x": 850,
+              "width": 13,
+              "right": 863
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Run report",
+            "disabled": false,
+            "rect": {
+              "x": 201,
+              "width": 102.375,
+              "right": 303.375
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Load summary",
+            "disabled": false,
+            "rect": {
+              "x": 311.375,
+              "width": 131.421875,
+              "right": 442.796875
+            }
+          },
+          {
+            "tag": "A",
+            "role": null,
+            "name": "Open report preview",
+            "disabled": false,
+            "rect": {
+              "x": 450.796875,
+              "width": 167.015625,
+              "right": 617.8125
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Start a new report",
+            "disabled": false,
+            "rect": {
+              "x": 625.8125,
+              "width": 152.53125,
+              "right": 778.34375
+            }
+          },
+          {
+            "tag": "SUMMARY",
+            "role": null,
+            "name": "Support details",
+            "disabled": false,
+            "rect": {
+              "x": 201,
+              "width": 942,
+              "right": 1143
+            }
+          }
+        ]
+      },
+      "axeViolations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "count": 1,
+          "targets": [
+            [
+              ".md\\:w-\\[220px\\]"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "label": "en-tab2",
+      "path": "/en/reports",
+      "rawTextSHA256": "0f7995867e9999e20a02ddb67e5ce940e8fc67dd172e99309a640c1f4aab6313",
+      "ariaSHA256": "78c32627c66ea378c69ab7cb59ca408e3bfc90395894df48822a6446f0e404b5",
+      "geometry": {
+        "width": 1280,
+        "height": 900,
+        "documentWidth": 1280,
+        "dir": "ltr",
+        "lang": "en",
+        "zoom": "1",
+        "headings": [
+          "Reports"
+        ],
+        "controls": [
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Report window",
+            "disabled": false,
+            "rect": {
+              "x": 201,
+              "width": 306,
+              "right": 507
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "Site",
+            "disabled": false,
+            "rect": {
+              "x": 519,
+              "width": 306,
+              "right": 825
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "",
+            "disabled": false,
+            "rect": {
+              "x": 850,
+              "width": 13,
+              "right": 863
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Run report",
+            "disabled": false,
+            "rect": {
+              "x": 201,
+              "width": 102.375,
+              "right": 303.375
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Load summary",
+            "disabled": false,
+            "rect": {
+              "x": 311.375,
+              "width": 131.421875,
+              "right": 442.796875
+            }
+          },
+          {
+            "tag": "A",
+            "role": null,
+            "name": "Open report preview",
+            "disabled": false,
+            "rect": {
+              "x": 450.796875,
+              "width": 167.015625,
+              "right": 617.8125
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "Start a new report",
+            "disabled": false,
+            "rect": {
+              "x": 625.8125,
+              "width": 152.53125,
+              "right": 778.34375
+            }
+          },
+          {
+            "tag": "SUMMARY",
+            "role": null,
+            "name": "Support details",
+            "disabled": false,
+            "rect": {
+              "x": 201,
+              "width": 942,
+              "right": 1143
+            }
+          }
+        ]
+      },
+      "axeViolations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "count": 1,
+          "targets": [
+            [
+              ".md\\:w-\\[220px\\]"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "label": "ar-375",
+      "path": "/ar/reports",
+      "rawTextSHA256": "2261936e416ae73f3eac0ada16f6c52842123f1e2796763fc9e2b7ee6e0557a6",
+      "ariaSHA256": "f537ecc6b800ab7fc45190cc75d8905e3f0c3eda076a440145cf7da02cf125ac",
+      "geometry": {
+        "width": 375,
+        "height": 850,
+        "documentWidth": 375,
+        "dir": "rtl",
+        "lang": "ar",
+        "zoom": "1",
+        "headings": [
+          "التقارير"
+        ],
+        "controls": [
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "نافذة التقرير",
+            "disabled": false,
+            "rect": {
+              "x": 55,
+              "width": 265,
+              "right": 320
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "الموقع",
+            "disabled": false,
+            "rect": {
+              "x": 55,
+              "width": 265,
+              "right": 320
+            }
+          },
+          {
+            "tag": "INPUT",
+            "role": null,
+            "name": "",
+            "disabled": false,
+            "rect": {
+              "x": 294,
+              "width": 13,
+              "right": 307
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "تشغيل التقرير",
+            "disabled": false,
+            "rect": {
+              "x": 223.65625,
+              "width": 96.34375,
+              "right": 320
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "تحميل الملخص",
+            "disabled": false,
+            "rect": {
+              "x": 109.828125,
+              "width": 105.828125,
+              "right": 215.65625
+            }
+          },
+          {
+            "tag": "A",
+            "role": null,
+            "name": "فتح معاينة التقرير",
+            "disabled": false,
+            "rect": {
+              "x": 205.265625,
+              "width": 114.734375,
+              "right": 320
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "name": "ابدأ تقريرًا جديدًا",
+            "disabled": false,
+            "rect": {
+              "x": 89.65625,
+              "width": 107.609375,
+              "right": 197.265625
+            }
+          },
+          {
+            "tag": "SUMMARY",
+            "role": null,
+            "name": "تفاصيل الدعم",
+            "disabled": false,
+            "rect": {
+              "x": 55,
+              "width": 265,
+              "right": 320
+            }
+          }
+        ]
+      },
+      "axeViolations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "count": 1,
+          "targets": [
+            [
+              ".md\\:w-\\[220px\\]"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "reads": [
+    {
+      "path": "/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/legal/me",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/iam/me",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/reports/recipients",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/sites",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/live/cameras",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/iam/me",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/legal/me",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/reports/recipients",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/sites",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/web-api/live/cameras",
+      "method": "GET",
+      "status": 200
+    }
+  ],
+  "gaps": [
+    "Live site-picker keyboard probe failed: TimeoutError",
+    "No genuine OS screen reader task completion; accessibility tree and axe are partial evidence",
+    "No report creation/download/send invoked; multipage stored PDF headings/pagebreaks/glyphs require authorized existing artifact",
+    "Actual browser zoom200% remains unexecuted; device metrics reflow is partial",
+    "P05/P06 across every changed confirmation/settings/detail panel and native phone touch remain outside this read-only web lane"
+  ],
+  "privateEvidenceDirectory": "C:\\secure\\reports-accessibility-2026-10-07T16-12-08-714Z",
+  "authentication": {
+    "genuineExistingBootstrap": true,
+    "exit": 0,
+    "stderrBytes": 0
+  },
+  "session": {
+    "status": 200,
+    "tenantMatches": true,
+    "authMode": "oidc"
+  },
+  "blockedMutations": 3,
+  "keyboard": {
+    "tabSteps": [
+      {
+        "tag": "INPUT",
+        "role": null,
+        "name": "Site",
+        "visible": true,
+        "outline": "auto"
+      },
+      {
+        "tag": "INPUT",
+        "role": null,
+        "name": "",
+        "visible": true,
+        "outline": "auto"
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "name": "Run report",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "name": "Load summary",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Open report preview",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "name": "Start a new report",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "SUMMARY",
+        "role": null,
+        "name": "Support details",
+        "visible": true,
+        "outline": "auto"
+      },
+      {
+        "tag": "BODY",
+        "role": null,
+        "name": "!function(){try{var d=document.documentElement,c=d.classList;c.remove('light','d",
+        "visible": true,
+        "outline": "none"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Dashboard",
+        "visible": true,
+        "outline": "auto"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Dashboard",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Alert Notifications",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Watchlist",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Analytics",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Live Feed",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "LPR",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Recordings",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Forensics",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Site Topology",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Devices",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Drawings",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "Access Control",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "name": "System Settings",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "name": "Sign out",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "BUTTON",
+        "role": "combobox",
+        "name": "All sites",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "BUTTON",
+        "role": "combobox",
+        "name": "Change language",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "name": "Switch to light mode",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "name": "Open profile menu",
+        "visible": true,
+        "outline": "solid"
+      },
+      {
+        "tag": "INPUT",
+        "role": null,
+        "name": "Report window",
+        "visible": true,
+        "outline": "auto"
+      }
+    ],
+    "supportDetailsEnterToggles": true
+  },
+  "zoom": {
+    "method": "Chrome device metrics 640 CSS px at deviceScaleFactor 2; 1280 physical px",
+    "actualBrowserZoom": false
+  },
+  "multiTab": {
+    "actualTabs": 2,
+    "independentRoutes": true
+  },
+  "completed": true,
+  "resourcesClosed": true,
+  "completedAt": "2026-10-07T16:12:41.814Z"
+}

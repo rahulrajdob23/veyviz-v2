@@ -1,0 +1,50 @@
+Browser tab: 1, Title: "Veyviz", URL: "https://staging.veyviz.com/en/alerts".
+1 AXWebArea Veyviz, URL: staging.veyviz.com/en/alerts
+	2 container
+		3 pop up button (collapsed) Description: Toggle navigation, Secondary Actions: Expand
+			4 image
+		5 combo box (collapsed) Value: All sites, Secondary Actions: Expand
+			6 text All sites
+		7 combo box (collapsed) Description: Change language, Value: English, Secondary Actions: Expand
+			8 image
+			9 text English
+		10 button Switch to light mode
+			11 image
+		12 pop up button (collapsed) Description: Toggle options panel, Secondary Actions: Expand
+			13 image
+		14 pop up button (collapsed) Description: Open profile menu, Secondary Actions: Expand
+		15 image
+		16 text ALERTS FOUND
+		17 text 0
+		18 text Matching your filters and time range
+		19 image
+		20 text CRITICAL
+		21 text 0
+		22 text On this page, needing action now
+		23 image
+		24 text HIGH
+		25 text 0
+		26 text On this page, worth looking into
+		27 image
+		28 text CAMERAS INVOLVED
+		29 text 0
+		30 text Different cameras on this page
+		31 container
+			32 heading Alerts, Value: 1
+				33 text Alerts
+			34 text What your cameras have flagged, updated as new events come in.
+			35 button Operational
+			36 button Suspicious
+			37 button All
+			38 text Alerts per page
+			39 combo box (collapsed) Value: 50 per page, Secondary Actions: Expand
+				40 text 50 per page
+			41 text Showing 0 0 found
+			42 button Export CSV
+			43 button Export JSON
+		44 text No alerts
+		45 text Loading your alerts…
+		46 container Notifications (F8)
+			47 content list
+
+The focused UI element is 12 pop up button (collapsed) Description: Toggle options panel, Secondary Actions: Expand

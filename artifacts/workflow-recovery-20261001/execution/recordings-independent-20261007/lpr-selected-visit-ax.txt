@@ -1,0 +1,70 @@
+Browser tab: 1, Title: "Veyviz", URL: "https://staging.veyviz.com/en/lnpr".
+1 AXWebArea Veyviz, URL: staging.veyviz.com/en/lnpr
+	2 container Visit inspector, ID: radix-_r_6v_
+		3 heading Visit inspector, Value: 2, ID: radix-_r_70_
+			4 text Visit inspector
+		5 text Review evidence, confirm the session state, play back any recording the AI provided, and add operator-side visit details for passenger record keeping.
+		6 text 51968
+		7 text replay-lpr
+		8 text Unknown
+		9 text Unconfigured
+		10 text Open
+		11 text SESSION STATE
+		12 text Open
+		13 text ENTRY
+		14 text Oct 7, 2026, 12:36 PM
+		15 text EXIT
+		16 text --
+		17 text DURATION
+		18 text Unavailable
+		19 text EVIDENCE TRAIL
+		20 text Entry snapshot
+		21 text :
+		22 text Evidence is not available
+		23 text Exit snapshot
+		24 text :
+		25 text Evidence is not available
+		26 text Recording
+		27 text :
+		28 text Evidence is not available
+		29 text No visit logs
+		30 text ACTIONS
+		31 text VEHICLE POLICY
+		32 button Alert on Detection
+		33 button Allow Entry
+		34 button Restrict Entry
+		35 button Configure policy
+		36 text ESCALATION
+		37 button Flag to authorities
+			38 image
+			39 text Flag to authorities
+		40 text VISIT RECORD
+		41 button Add visit log
+		42 text VISIT DECISION
+		43 text No visit decision
+		44 button Denied entry
+		45 button Authorized once
+		46 button Authorized by manager
+		47 button False read
+		48 button Escalated
+		49 button Resolved
+		50 text DECISION HISTORY
+		51 text No visit decisions recorded yet.
+		52 button View live
+			53 image
+			54 text View live
+		55 text SNAPSHOTS
+		56 text Evidence is not available
+		57 text Entry
+		58 text Oct 7, 2026, 12:36 PM
+		59 image
+		60 text RECORDINGS
+		61 text No recording was attached to this vehicle visit.
+		62 text PASSENGER AND VISIT DETAILS
+		63 button Add visit log
+		64 text No passenger or visit details have been recorded for this vehicle visit yet.
+		65 button Close
+			66 image
+			67 text Close
+
+The focused UI element is 32 button Alert on Detection

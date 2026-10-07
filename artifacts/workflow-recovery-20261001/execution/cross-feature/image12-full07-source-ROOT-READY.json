@@ -1,0 +1,101 @@
+{
+  "kind": "C05-full07-source-selection-ROOT-review",
+  "prepared": true,
+  "rootReviewPending": true,
+  "runtimeLaunched": false,
+  "familyAccepted": false,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-descriptor-PARENT-DRAFT.json",
+    "sha256": "f73f9e7b97dc5e7b13cf40e80cbb152e4eea2ebfd4bb08becdc59316b5e513f3"
+  },
+  "sourceSuccessor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-source-successor.json",
+    "sha256": "aff9ec049fb2d03a3be14d9206c333d83bc351fdcc28cd06b39e609b5d1da428"
+  },
+  "sourcecontrol": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-sourcecontrol.actual.json",
+    "sha256": "82961ffdf0733bbee81aef74a46943827c1bbe5ce8301ede32f8a13daf3c018e"
+  },
+  "selected": {
+    "main": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-main.cjs",
+      "sha256": "c9daac81fec2c1ac36094610420c6daffe96fe3c6644d012f96b4465898ea4c6"
+    },
+    "cold": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-cold.cjs",
+      "sha256": "f0fd90bcaae16c8352bee6cf4a94ef25d15db56bf6b12fb09f3745feaada273c"
+    },
+    "graph": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-graph.cjs",
+      "sha256": "8ebdf4892992b051177a800e942ecd4d621556ac0f643e2a90ad1545ab555699"
+    },
+    "http": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-http.cjs",
+      "sha256": "3b36864e034f1083b006e67cb4dfda4ab6cf62bb79f198b6f91012eb3f81c4b3"
+    },
+    "bootstrap": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-bootstrap.cjs",
+      "sha256": "acb58f1c985e73ec62eb4b93f5148035f8382f778df29bc550a3e64ba0db7762"
+    },
+    "failure": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-failure-custody.cjs",
+      "sha256": "b0d21e4804463b33eb7eb8fa8a006ed10fe961b2abd3803f49ced97483700f7d"
+    }
+  },
+  "sourcePins": 1782,
+  "all1771InheritedPinsExact": true,
+  "actualPublicRouteProof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe03.state.json",
+    "sha256": "351b8f8378481177479940f21e7f97918a40ff2036a37b94046fe90c4e36139e"
+  },
+  "latestIndependentCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe03-independent-closure.actual.json",
+    "sha256": "cec9de3bb6def3dbb3021e603eb69086fb08e4ff18ac8a6b38248c4d27ff4e02"
+  },
+  "originalRUN06CauseResolved": false,
+  "productFixClaimed": false,
+  "nativeBindings": {
+    "lpr": "7320/sourceD148/signer6290 unchanged",
+    "reports": "15b7/source42bd/signer246f unchanged"
+  },
+  "rootInvocation": "C08 existing parent memory adapter; explicit ROOT review and admission pending; actual exec_command tty:true required",
+  "prefix": "C08-20261007-parent01",
+  "mainAndColdSourceSelectionExact": true,
+  "noPassingConstructorRendererOrRehearsalReplays": true,
+  "defaultHTTP200AndWholeWorkflowAssertionsUnchanged": true,
+  "failureDiagnostics": {
+    "transparentProxyCodeBodySHA": true,
+    "publicProblemCodeBounded": true,
+    "actualStageAndNativeChildLog": true,
+    "currentUserDPAPIPrivateFullError": true
+  },
+  "bounds": {
+    "heapMiB": 512,
+    "coldHeapMiB": 128,
+    "hostMinimumMiB": 1800,
+    "vmMinimumMiB": 1536,
+    "maximumSeconds": 600,
+    "sampleSeconds": 2,
+    "hostAbortMiB": 512,
+    "hostConsecutiveSamples": 2,
+    "eachNodeRssMaximumMiB": 850,
+    "aggregateNodeRssMaximumMiB": 1536
+  },
+  "startupHostMinimumMiB": 2248,
+  "conditionalC08": {
+    "explicitSeparateAdmission": true,
+    "onlyAfterParentMainAndIndependentCold": true,
+    "sameActualParentFixtures": true,
+    "eightOperations": true,
+    "windowSeconds": [
+      120,
+      360
+    ]
+  },
+  "effects": {
+    "ownerStarts": 0,
+    "authenticationFlows": 0,
+    "fixtureWrites": 0,
+    "fullRuntimeLaunches": 0
+  }
+}

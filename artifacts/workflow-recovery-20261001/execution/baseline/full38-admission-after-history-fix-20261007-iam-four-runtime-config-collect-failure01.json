@@ -1,0 +1,19 @@
+{
+  "kind": "pure-canonical-Runtime-AST-config-collection-before-effects-refusal",
+  "collector": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-config-collect01.ps1",
+    "sha256": "8df4902817bcf26bb0cfb471cf051e49aeebecadc68704b15bf8c231fea9719b"
+  },
+  "nativeExitCode": 1,
+  "controllerRefusalLine": 437,
+  "message": "Reviewed runtime custody requires staging Runtime alone, pinned custody/values and the complete signing continuation.",
+  "sourceCommit": "70d5675f630d469864e5c4d6fda52b9bd7b2423e",
+  "custodySha256": "a2712ff267a061007899512b9d31cfbd78fcfcef72aa2d457be55aa6dffd5014",
+  "sideEffectBoundaryReached": false,
+  "configWritten": false,
+  "cloudCalls": 0,
+  "newJobs": 0,
+  "runtimeEffects": 0,
+  "correctionOnly": "Forward existing completed admitted SigningContinuationPath/SHA; config snapshot excludes those parameters; no proof execution in collector",
+  "recordedUtc": "2026-10-07T14:00:37.634353+00:00"
+}

@@ -1,0 +1,9 @@
+Browser tab: 1, Title: "Veyviz", URL: "https://staging.veyviz.com/en/alerts?siteId=workflow-owner-20261002-fde507d6-site&cameraId=workflow-owner-20261002-fde507d6-camera&from=1790906276156&to=1790906412623".
+1 AXWebArea Veyviz, URL: staging.veyviz.com/en/alerts?siteId=workflow-owner-20261002-fde507d6-site&cameraId=workflow-owner-20261002-fde507d6-camera&from=1790906276156&to=1790906412623
+	2 heading Legal acceptance required, Value: 1
+		3 text Legal acceptance required
+	4 text Opening the current legal acceptance page before product access continues.
+	5 container Notifications (F8)
+		6 content list
+
+The focused UI element is 1 AXWebArea Veyviz, URL: staging.veyviz.com/en/alerts?siteId=workflow-owner-20261002-fde507d6-site&cameraId=workflow-owner-20261002-fde507d6-camera&from=1790906276156&to=1790906412623

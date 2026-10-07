@@ -1,0 +1,21 @@
+{
+  "kind": "fresh-isolate-real-catch-and-baseline-negative-control",
+  "passed": true,
+  "mainSHA256": "4ff6b47ee49383fc78bc8b2569bc013030d2d3dfb9b54bd122cabb836e2fbf85",
+  "helperSHA256": "cc893dff19c8f86d82c38c447b7092145b493f4e53b758ac79c62b493c4a15fd",
+  "catchPath": {
+    "originalFailureRetained": true,
+    "saveFailureRecorded": true,
+    "cleanupAndSummaryCompleted": true
+  },
+  "baselineNegatives": {
+    "changedBSONRejected": true,
+    "emptyCollectionOmissionRejected": true,
+    "unapprovedEffectRejected": true,
+    "quarantinedIdentityRejected": true
+  },
+  "nativeInventoryCaptured": false,
+  "owners": 0,
+  "authFlows": 0,
+  "networkRequests": 0
+}

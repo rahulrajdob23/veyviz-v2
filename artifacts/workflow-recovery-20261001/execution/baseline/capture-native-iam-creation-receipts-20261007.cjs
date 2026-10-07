@@ -32,6 +32,10 @@ if (process.argv[2] === '--self-check') {
     assert.throws(() => receipt(JSON.stringify({ ...row, ...change }), plan));
   }
   assert.equal(receipt('{"event":"tenant_client_reconcile"}', plan), null);
+  const start = 1000, waitSeconds = 3600, captureSeconds = 1800;
+  const selectedAt = start + 1700 * 1000;
+  assert(selectedAt < start + waitSeconds * 1000);
+  assert.equal(selectedAt + captureSeconds * 1000 - selectedAt, 1800000);
   console.log('PASS native receipt parser: one valid, seven refusals, unrelated event ignored; no runtime acceptance');
   process.exit(0);
 }
@@ -47,6 +51,7 @@ async function main() {
   assert.match(plan.image, /@sha256:[a-f0-9]{64}$/);
   assert(plan.clientIds.length === 5 && new Set(plan.clientIds).size === 5);
   assert(plan.maxSeconds >= 300 && plan.maxSeconds <= 1800);
+  assert(Number.isInteger(plan.waitForHookSeconds) && plan.waitForHookSeconds >= 300 && plan.waitForHookSeconds <= 3600);
   assert(process.env.KUBECONFIG, 'private_kubeconfig_required');
   const output = fs.openSync(plan.output, 'wx');
   const emit = row => { fs.writeSync(output, JSON.stringify(row) + '\n'); fs.fsyncSync(output); };
@@ -64,9 +69,9 @@ async function main() {
     emit({ event: 'collector_ready', startedAt: new Date().toISOString(), oldJobUid: oldUid,
       planSHA256: expectedSHA, pid: process.pid, remoteWrites: 0 });
     console.log('NATIVE_CREATION_COLLECTOR_READY');
-    const deadline = Date.now() + plan.maxSeconds * 1000;
+    const waitDeadline = Date.now() + plan.waitForHookSeconds * 1000;
     let selected = false;
-    while (Date.now() < deadline) {
+    while (Date.now() < waitDeadline) {
       if (fs.existsSync(plan.stopPath)) throw new Error('stopped_before_native_hook_capture');
       const job = get(['get', 'job', plan.jobName, '--ignore-not-found', '-o', 'json']);
       if (job?.metadata?.uid && job.metadata.uid !== oldUid) {
@@ -99,7 +104,7 @@ async function main() {
               emit({ ...row, ...binding, nativeLine: line, nativeLineSHA256: sha(line), capturedAt: new Date().toISOString() });
             } catch (error) { failure = error; child.kill(); }
           });
-          timer = setTimeout(() => { failure = new Error('native_log_capture_deadline'); child.kill(); }, Math.max(1, deadline - Date.now()));
+          timer = setTimeout(() => { failure = new Error('native_log_capture_deadline'); child.kill(); }, plan.maxSeconds * 1000);
           const code = await new Promise((resolve, reject) => { child.once('error', reject); child.once('close', resolve); });
           clearTimeout(timer);
           if (failure) throw failure;

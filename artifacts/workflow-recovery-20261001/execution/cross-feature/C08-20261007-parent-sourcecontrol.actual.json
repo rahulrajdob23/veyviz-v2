@@ -1,0 +1,162 @@
+{
+  "kind": "C08-parent-invocation-source-and-native-PS5-parser-control",
+  "sourceOnly": true,
+  "passed": true,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent-descriptor-DRAFT.json",
+    "sha256": "45bf1179ba87390482a39abc1b695cfc778746069228507555dc28f785d78f10"
+  },
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent-READY.json",
+    "sha256": "20bb785f0fd89a9a46a01aaf42f09f3ea4d4eccdad85bdf5205c39b4d526ced5"
+  },
+  "entry": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent-entry.cjs",
+    "sha256": "cf0453282f4d9bd3f9848db06245f56a7c2fbfa50057b573514844ee2cc3c938"
+  },
+  "invocation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent-invoke.ps1",
+    "sha256": "cbc2ec42351204fa20a529839d566f1851d4ac6d100b7efacc29109283213578"
+  },
+  "preparer": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent-prepare.cjs",
+    "sha256": "88ce357436f881d81cb726f3f9ef992f3bb9961922bf3271a456199f75f6003f"
+  },
+  "inheritedDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-FINAL-DRAFT06.json",
+    "sha256": "a31330309fca243b007f8887bce0e71bca6716f6667451ef06cfcbd92d30b023"
+  },
+  "selectedBodies": {
+    "wrapper": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-wrapper06.cjs",
+      "sha256": "797e00e00280316b5a217a53722a80048946cacb35ba43be9acf183d7a3c7be8",
+      "replacements": [
+        [
+          "image12-run05-main.cjs",
+          "C08-20261007-parent-entry.cjs",
+          1
+        ],
+        [
+          "image12-recovery-launcher06.ps1",
+          "C08-20261007-parent-invoke.ps1",
+          1
+        ],
+        [
+          "image12-recovery-monitor06.ps1",
+          "C08-20261007-parent-invoke.ps1",
+          1
+        ],
+        [
+          "image12-recovery-run06",
+          "C08-20261007-parent01",
+          1
+        ]
+      ]
+    },
+    "main": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run05-main.cjs",
+      "sha256": "e241b6773111dbc6762dbe542c17e3045b228aff3c47ed1f27682ed0c0b16b3e",
+      "replacements": []
+    },
+    "launcher": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-launcher06.ps1",
+      "sha256": "b1b833face75d2bbae954593f1b4901b751667eb6d053f19f27942a5ef6a8c81",
+      "replacements": [
+        [
+          "image12-recovery-wrapper06.cjs",
+          "C08-20261007-parent-entry.cjs",
+          1
+        ],
+        [
+          "image12-recovery-monitor06.ps1",
+          "C08-20261007-parent-invoke.ps1",
+          1
+        ],
+        [
+          "image12-recovery-descriptor-DRAFT06.json",
+          "C08-20261007-parent-descriptor-DRAFT.json",
+          1
+        ],
+        [
+          "$PSCommandPath",
+          "$taskC08InvocationPath",
+          1
+        ],
+        [
+          "$PSScriptRoot",
+          "$taskC08Directory",
+          5
+        ]
+      ]
+    },
+    "monitor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-monitor06.ps1",
+      "sha256": "f729529d6270d1e116d535bf9d76291bc7e574eb53ce299cbf125f602153ef68",
+      "replacements": [
+        [
+          "image12-recovery-wrapper06.cjs",
+          "C08-20261007-parent-entry.cjs",
+          2
+        ],
+        [
+          "image12-run05-main.cjs",
+          "C08-20261007-parent-entry.cjs",
+          1
+        ],
+        [
+          "image12-recovery-launcher06.ps1",
+          "C08-20261007-parent-invoke.ps1",
+          1
+        ],
+        [
+          "image12-recovery-monitor06.ps1",
+          "C08-20261007-parent-invoke.ps1",
+          1
+        ],
+        [
+          "$PSCommandPath",
+          "$taskC08InvocationPath",
+          3
+        ],
+        [
+          "$PSScriptRoot",
+          "$taskC08Directory",
+          2
+        ]
+      ]
+    }
+  },
+  "all1747InheritedPinsUnchanged": true,
+  "selectedMainColdUnchanged": true,
+  "exactMechanicalReplacementCounts": true,
+  "wrapperSyntaxPassed": true,
+  "unreviewedRouteLaunchRefused": true,
+  "actualNativePS5": [
+    {
+      "part": "launcher",
+      "parserErrors": 0,
+      "sourceOnly": true,
+      "owners": 0,
+      "runtimeLaunches": 0
+    },
+    {
+      "part": "monitor",
+      "parserErrors": 0,
+      "sourceOnly": true,
+      "owners": 0,
+      "runtimeLaunches": 0
+    }
+  ],
+  "originalSupervisorBoundsUnchanged": true,
+  "fullWrapperBodyCopies": 0,
+  "fixturePlans": 0,
+  "authFlows": 0,
+  "owners": 0,
+  "workflowRuns": 0,
+  "runtimeLaunchReady": false,
+  "familyAccepted": false,
+  "sourceChildImmutableSHA256": "e55c5e803c245ae0ab3905cf14ce487b5c33aa8a25992a993a75b6a1696b0613",
+  "binderImmutableSHA256": "075cddb6fb42110c45d706bf17588a210f7a9ce214ba0b7f795dedc9adc86124",
+  "primaryIndexSHA256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "limitation": "Source/grammar checks only; new parent invocation and supervision have not run. Actual independent parent cold, eight native C08 operations, its cold and cleanup still required."
+}

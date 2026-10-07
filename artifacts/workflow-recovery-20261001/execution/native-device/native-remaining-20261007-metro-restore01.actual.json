@@ -1,0 +1,157 @@
+﻿{
+    "schema":  "native.remaining.actual-metro-preauth.v1",
+    "capturedAt":  "2026-10-07T13:54:58.9471397Z",
+    "acceptanceFamilyAwarded":  false,
+    "target":  {
+                   "device":  "RZ8RB02EZ6B",
+                   "model":  "SM-E225F",
+                   "android":  "13",
+                   "package":  "ai.veyviz.mobile.v1",
+                   "nativePid":  "26639",
+                   "activity":  ".MainActivity",
+                   "role":  "pre-authentication",
+                   "installedBinaryQualification":  "Installed debug0.1.0/versionCode1 metadata from readiness01; no current binary rebuild or current APK/source equivalence claim."
+               },
+    "metro":  {
+                  "sessionId":  47120,
+                  "launchReceipt":  "native-remaining-20261007-metro-restore01.launch.json",
+                  "wrapperPid":  19080,
+                  "initialFreeMemoryMiB":  3696,
+                  "minimumFreeMemoryMiB":  1800,
+                  "status":  "packager-status:running",
+                  "privateLog":  "C:\\secure\\native-remaining-20261007-metro-restore01.log",
+                  "actualTransformWorkerCount":  10,
+                  "boundedObservedLowFreeMemoryMiB":  1894,
+                  "currentFreeMemoryMiB":  3006,
+                  "bundleCompletion":  "Android Bundled 45465ms apps/mobile/index.js (1562 modules)",
+                  "bundleCompletionChunk":  "fdbb88",
+                  "workerCapChanged":  false,
+                  "serverLaunches":  1,
+                  "qualification":  "1894MiB is a sampled low, not a continuous minimum. RAM recovered and first bundle completed without restart. All Metro process identities remain privately retained."
+              },
+    "actualRecovery":  {
+                           "preLaunchNativeFocus":  "Google Docs foreground; Veyviz existing activity brought front with one HOT amstart",
+                           "nativeDevMenuKeyCode":  82,
+                           "observedReloadTaps":  1,
+                           "reloadReceipt":  "native-remaining-20261007-metro-restore01-reload.actual.json",
+                           "originalActivityProcessExited":  true,
+                           "originalProcessExitCause":  "Not established; no runtime success inferred from its inspector connection.",
+                           "coldStartChunk":  "d4aa63",
+                           "coldStartStatus":  "ok",
+                           "coldStartLaunchState":  "COLD",
+                           "coldStartTotalTimeMs":  1528,
+                           "coldStartWaitTimeMs":  1540,
+                           "noColdStopNeededBecauseProcessAbsent":  true
+                       },
+    "actualLoadedRuntime":  {
+                                "target":  "ai.veyviz.mobile.v1 (SM-E225F)",
+                                "hermes":  true,
+                                "dev":  true,
+                                "moduleRegistry":  true,
+                                "publicOrigins":  [
+                                                      "https://staging.veyviz.com"
+                                                  ],
+                                "loadedJavaScriptSourceSha256":  "b04cc49ff1ffbc63a82f3f8c6c67533ff76c5262b58e5f4938ad1d32ffc2467c",
+                                "nativeLoginRoutePresent":  true,
+                                "loadedScriptCount":  6,
+                                "selectedBindings":  [
+                                                         {
+                                                             "relative":  "App.tsx",
+                                                             "originalSha256":  "bfd0362f7f39f938f207601b21c949120582f0f16df85a2e2b14a6c2502ee76a",
+                                                             "servedWorkspaceSha256":  "bfd0362f7f39f938f207601b21c949120582f0f16df85a2e2b14a6c2502ee76a",
+                                                             "exactBytesMatch":  true,
+                                                             "loadedSourceReferencesFile":  true
+                                                         },
+                                                         {
+                                                             "relative":  "src/redesign-v2/auth/AuthNavigator.tsx",
+                                                             "originalSha256":  "b206f42b927fb0526539b5e226455e94210435048da85ed6adc10423b1d7c4b7",
+                                                             "servedWorkspaceSha256":  "b206f42b927fb0526539b5e226455e94210435048da85ed6adc10423b1d7c4b7",
+                                                             "exactBytesMatch":  true,
+                                                             "loadedSourceReferencesFile":  true
+                                                         },
+                                                         {
+                                                             "relative":  "src/redesign-v2/auth/AccountDiscoveryScreen.tsx",
+                                                             "originalSha256":  "01b75de67382cc474041d6194e63f070b4c3cae0f777ef7ab5844299ccdee72d",
+                                                             "servedWorkspaceSha256":  "01b75de67382cc474041d6194e63f070b4c3cae0f777ef7ab5844299ccdee72d",
+                                                             "exactBytesMatch":  true,
+                                                             "loadedSourceReferencesFile":  true
+                                                         },
+                                                         {
+                                                             "relative":  "src/redesign-v2/auth/PasswordLoginScreen.tsx",
+                                                             "originalSha256":  "3e1f0502314a8ea6b7f1cd9b025d0a345b109b4024a002c809f3234db3f0bdfa",
+                                                             "servedWorkspaceSha256":  "3e1f0502314a8ea6b7f1cd9b025d0a345b109b4024a002c809f3234db3f0bdfa",
+                                                             "exactBytesMatch":  true,
+                                                             "loadedSourceReferencesFile":  true
+                                                         },
+                                                         {
+                                                             "relative":  "src/redesign-v2/auth/useAuthController.ts",
+                                                             "originalSha256":  "4301bc9cbd179df01b24b871120ca09d5932e20fd9dd6c28a96e1e61623d7745",
+                                                             "servedWorkspaceSha256":  "4301bc9cbd179df01b24b871120ca09d5932e20fd9dd6c28a96e1e61623d7745",
+                                                             "exactBytesMatch":  true,
+                                                             "loadedSourceReferencesFile":  true
+                                                         },
+                                                         {
+                                                             "relative":  "src/services/mobileApiClient.ts",
+                                                             "originalSha256":  "a616006cb1e782c4d444a61633ebcaf4cbc286f81d1cbc787942e163ee3aaa7f",
+                                                             "servedWorkspaceSha256":  "a616006cb1e782c4d444a61633ebcaf4cbc286f81d1cbc787942e163ee3aaa7f",
+                                                             "exactBytesMatch":  true,
+                                                             "loadedSourceReferencesFile":  true
+                                                         },
+                                                         {
+                                                             "relative":  "src/services/veyvizPorts.ts",
+                                                             "originalSha256":  "1362411d29ebaa9957553b9089c86bc27179a41245140a081f74fb99a69d8fbf",
+                                                             "servedWorkspaceSha256":  "1362411d29ebaa9957553b9089c86bc27179a41245140a081f74fb99a69d8fbf",
+                                                             "exactBytesMatch":  true,
+                                                             "loadedSourceReferencesFile":  true
+                                                         }
+                                                     ],
+                                "qualification":  "Fingerprint is actual Hermes Debugger.getScriptSource UTF8 text, not APK/network-compressed/bytecode bytes. Seven selected source files match the saved workspace and appear in the actual loaded bundle."
+                            },
+    "preAuthObserved":  {
+                            "screen":  "Account discovery",
+                            "labels":  [
+                                           "Welcome back",
+                                           "Email or username",
+                                           "Continue"
+                                       ],
+                            "emailFieldPlaceholder":  "you@company.com",
+                            "accountOrCredentialsEntered":  false,
+                            "fieldFocused":  true,
+                            "continueEnabled":  false,
+                            "nativeInputMethodShownBeforeBack":  true,
+                            "nativeInputViewShownBeforeBack":  true,
+                            "inputMethodChunk":  "f4aa43",
+                            "backKeyEvents":  1,
+                            "inputMethodShownAfterBack":  false,
+                            "inputViewShownAfterBack":  true,
+                            "finalReadbackChunk":  "a10208",
+                            "qualification":  "Android reports mInputShown=false after Back while mIsInputViewShown remains true. No complete keyboard-hide or screen-reader announcement claim.",
+                            "screenReaderSpeechProven":  false,
+                            "hierarchyArtifacts":  [
+                                                       "native-remaining-20261007-metro-restore01-cold-entry.redacted.json",
+                                                       "native-remaining-20261007-metro-restore01-keyboard.redacted.json",
+                                                       "native-remaining-20261007-metro-restore01-final.redacted.json"
+                                                   ]
+                        },
+    "privateEvidence":  [
+                            "C:/secure/native-remaining-20261007-metro-restore01.log",
+                            "C:/secure/native-remaining-20261007-metro-restore01-binding.private.json",
+                            "C:/secure/native-remaining-20261007-metro-restore01-cold-binding.private.json",
+                            "C:/secure/native-remaining-20261007-metro-restore01-processes.private.json"
+                        ],
+    "remaining":  "Permanent IAM confirmed rollout before genuine native sign-in; V02/V05/V08/nativeP05/P06 full sequences remain open. No protected playback/session refresh/revocation/rotation/background/slow-network/accessibility acceptance.",
+    "preservation":  {
+                         "nativePasswordSubmissions":  0,
+                         "discoverySubmissions":  0,
+                         "credentialValuesRead":  0,
+                         "textEntryEvents":  0,
+                         "externalMessages":  0,
+                         "sourceEdits":  0,
+                         "ledgerEdits":  0,
+                         "databaseOrFixtureWrites":  0,
+                         "chromeLaunched":  false,
+                         "indexToolCalls":  0,
+                         "heavyLocalOwnerStarted":  false
+                     },
+    "nextAction":  "Keep this owned Metro session/device ready; ROOT must coordinate before another exclusive local owner. Follow up after confirmed IAM rollout for genuine native sign-in."
+}

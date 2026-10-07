@@ -1,0 +1,76 @@
+Browser tab: 2, Title: "Veyviz", URL: "https://staging.veyviz.com/en/forensics?recordingId=workflow-owner-20261002-fde507d6-recording&cameraId=workflow-owner-20261002-fde507d6-camera&zoneId=workflow-owner-20261002-fde507d6-zone&siteId=workflow-owner-20261002-fde507d6-site&timeFrom=2026-10-02T01%3A58%3A56.156Z&timeTo=2026-10-02T01%3A59%3A12.623Z".
+0 AXWebArea Veyviz, URL: staging.veyviz.com/en/forensics?recordingId=workflow-owner-20261002-fde507d6-recording&cameraId=workflow-owner-20261002-fde507d6-camera&zoneId=workflow-owner-20261002-fde507d6-zone&siteId=workflow-owner-20261002-fde507d6-site&timeFrom=2026-10-02T01%3A58%3A56.156Z&timeTo=2026-10-02T01%3A59%3A12.623Z
+	1 container
+		2 container Main navigation
+			3 link Description: Dashboard, Value: staging.veyviz.com/en
+			4 content list
+				5 link Description: Dashboard, Value: staging.veyviz.com/en
+				6 link Description: Alert Notifications, Value: staging.veyviz.com/en/alerts
+				7 link Description: Watchlist, Value: staging.veyviz.com/en/watchlist
+				8 link Description: Analytics, Value: staging.veyviz.com/en/analytics
+				9 link Description: Live Feed, Value: staging.veyviz.com/en/live
+				10 link Description: LPR, Value: staging.veyviz.com/en/lnpr
+				11 link Description: Recordings, Value: staging.veyviz.com/en/recordings
+				12 link Description: Forensics, Value: staging.veyviz.com/en/forensics
+				13 link Description: Site Topology, Value: staging.veyviz.com/en/inventory
+				14 content list
+					15 link Description: Devices, Value: staging.veyviz.com/en/devices
+					16 link Description: Drawings, Value: staging.veyviz.com/en/admin/tools/drawing
+			17 content list
+				18 link Description: Access Control, Value: staging.veyviz.com/en/iam
+				19 link Description: System Settings, Value: staging.veyviz.com/en/settings
+				20 button Sign out
+		21 image
+		22 text Gated Community
+		23 combo box (collapsed) Value: All sites, Secondary Actions: Expand
+			24 text All sites
+		25 combo box (collapsed) Description: Change language, Value: English, Secondary Actions: Expand
+			26 image
+			27 text English
+		28 button Switch to light mode
+			29 image
+		30 pop up button (collapsed) Description: Open profile menu, Secondary Actions: Expand
+		31 container
+			32 heading Forensics, Value: 1
+				33 text Forensics
+			34 text Multi-person backward search across Veyviz recordings or approved HTTP/HTTPS evidence.
+			35 button Refresh
+			36 link Description: Watchlist, Value: staging.veyviz.com/en/watchlist
+			37 text 0 Indexed faces 0 Active entries 0 Matches in last 24 hours Loading Watchlist sync 1 Select People 2 Choose Source 3 Configure Search 4 Results 5 Evidence 1. Select People
+			38 heading Selected watchlist people, Value: 3
+				39 text Selected watchlist people
+			40 text 0 selected Select people before running a search.
+			41 link Description: View in Watchlist, Value: staging.veyviz.com/en/watchlist
+			42 text Select from watchlist
+			43 text field (settable) Select from watchlist, ID: forensics-person-filter
+			44 text Loading watchlist people 2. Choose Source + 3. Configure Search
+			45 heading Source setup, Value: 3
+				46 text Source setup
+			47 checkbox Veyviz Recording Search stored Veyviz video recordings., Value: 1
+				48 text Veyviz Recording
+				49 text Search stored Veyviz video recordings.
+			50 checkbox Approved HTTP/HTTPS Link Search from an approved external evidence source., Value: 0
+				51 text Approved HTTP/HTTPS Link
+				52 text Search from an approved external evidence source.
+			53 text Recording library
+			54 combo box (collapsed) Recording library, ID: forensics-recording-id, Secondary Actions: Expand
+			55 text Ingest a recording first, then select it here to run the same evidence search from the Recordings library. Camera ID
+			56 text field (settable) Camera ID, Value: workflow-owner-20261002-fde507d6-camera, ID: forensics-camera-id
+			57 text Zone ID
+			58 text field (settable) Zone ID, Value: workflow-owner-20261002-fde507d6-zone, ID: forensics-zone-id
+			59 text Site ID
+			60 text field (settable) Site ID, Value: workflow-owner-20261002-fde507d6-site, ID: forensics-site-id
+			61 text Selected recording window From: To:
+			62 button (disabled) Run Backward Search
+			63 text 0 person Ready 4. Results
+			64 heading Search results, Value: 3
+				65 text Search results
+			66 text Ready Results will appear here automatically. Run a search to populate the job queue and evidence cards. 5. Evidence
+			67 heading Selected evidence, Value: 3
+				68 text Selected evidence
+			69 image
+			70 text Select a result to inspect the evidence. Run a search to review evidence.
+		71 container Notifications (F8)
+			72 content list
+
+The focused UI element is 0 AXWebArea Veyviz, URL: staging.veyviz.com/en/forensics?recordingId=workflow-owner-20261002-fde507d6-recording&cameraId=workflow-owner-20261002-fde507d6-camera&zoneId=workflow-owner-20261002-fde507d6-zone&siteId=workflow-owner-20261002-fde507d6-site&timeFrom=2026-10-02T01%3A58%3A56.156Z&timeTo=2026-10-02T01%3A59%3A12.623Z

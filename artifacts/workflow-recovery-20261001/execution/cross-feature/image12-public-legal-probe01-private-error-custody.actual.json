@@ -1,0 +1,11 @@
+{
+  "path": "C:/secure/image12-public-legal-probe01-failure.dpapi",
+  "sha256": "407203b7ccfa30cc385ce4cbf0183bbf5752b74e91fc96904ce2ab7421591cef",
+  "currentUserDPAPI": true,
+  "plaintextDisk": false,
+  "fullErrorAndNativeChildLogRetained": true,
+  "exactOriginalNativeChildLogRetained": true,
+  "nativeChildErrorAndStackRetained": true,
+  "parentMessageReconstructedFromExactSourceHash": true,
+  "originalParentStackUnavailable": true
+}

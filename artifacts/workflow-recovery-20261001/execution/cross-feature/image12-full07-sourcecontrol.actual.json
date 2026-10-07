@@ -1,0 +1,128 @@
+{
+  "kind": "C05-full07-source-only-default-transport-diagnostics-admission",
+  "passed": true,
+  "sourceOnly": true,
+  "inheritedDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-descriptor-ROOT-ADMITTED06.json",
+    "sha256": "ae9b585e736b1d4fdf97bcf1eb374dd04f4c95fe4317acf12ea33cf3d04836d8"
+  },
+  "inheritedPinPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe-READY03.json",
+    "sha256": "c866c04379900331c70a25e2d5c7046c18ce6d2c2a6917cd59fbfdbe7605b9c4"
+  },
+  "all1771InheritedPinsExact": true,
+  "selected": {
+    "main": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-main.cjs",
+      "sha256": "c9daac81fec2c1ac36094610420c6daffe96fe3c6644d012f96b4465898ea4c6"
+    },
+    "cold": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-cold.cjs",
+      "sha256": "f0fd90bcaae16c8352bee6cf4a94ef25d15db56bf6b12fb09f3745feaada273c"
+    },
+    "graph": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-graph.cjs",
+      "sha256": "8ebdf4892992b051177a800e942ecd4d621556ac0f643e2a90ad1545ab555699"
+    },
+    "http": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-http.cjs",
+      "sha256": "3b36864e034f1083b006e67cb4dfda4ab6cf62bb79f198b6f91012eb3f81c4b3"
+    },
+    "bootstrap": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-bootstrap.cjs",
+      "sha256": "acb58f1c985e73ec62eb4b93f5148035f8382f778df29bc550a3e64ba0db7762"
+    },
+    "failure": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-failure-custody.cjs",
+      "sha256": "b0d21e4804463b33eb7eb8fa8a006ed10fe961b2abd3803f49ced97483700f7d"
+    }
+  },
+  "HTTPDiagnosticsOnlyExactReversal": {
+    "before": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image11-http.cjs",
+      "sha256": "05557dd58268c173693847e5d9aa060073302f54c9e2df7996412d6025d2d738"
+    },
+    "after": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-http.cjs",
+      "sha256": "3b36864e034f1083b006e67cb4dfda4ab6cf62bb79f198b6f91012eb3f81c4b3"
+    },
+    "changes": [
+      {
+        "from": "c=require('./C01-C02-native-common-20261006.cjs');",
+        "to": "c=require('./C01-C02-native-common-20261006.cjs'),diagnostic=require('./image12-run06-transport-diagnostics.cjs');"
+      },
+      {
+        "from": " cleanup.push(()=>new Promise(resolve=>log.end(resolve)));",
+        "to": " receipt.diagnosticStage='native_Gateway_startup';receipt.nativeHttpLog={path:path.relative(c.root,logPath).replaceAll('\\\\','/')};save();\n cleanup.push(()=>new Promise(resolve=>log.end(()=>{receipt.nativeHttpLog.sha256=require('node:crypto').createHash('sha256').update(fs.readFileSync(logPath)).digest('hex');save();resolve();}))); "
+      },
+      {
+        "from": " guard?.addPid(gateway.pid);",
+        "to": " receipt.nativeGatewayStartup={pid:gateway.pid,parentPid:process.pid,spawnedAt:new Date().toISOString(),entry:'image11-gateway.cjs'};save();\n guard?.addPid(gateway.pid);"
+      },
+      {
+        "from": " const ready=await wait('ready');",
+        "to": " receipt.diagnosticStage='native_Gateway_wait_ready';save();const ready=await wait('ready');"
+      },
+      {
+        "from": " const web=spawn(process.execPath,",
+        "to": " receipt.diagnosticStage='native_Web_startup';save();const web=spawn(process.execPath,"
+      },
+      {
+        "from": " guard?.addPid(web.pid);",
+        "to": " receipt.nativeWebStartup={pid:web.pid,parentPid:process.pid,internalWebPort,entry:'next start'};save();\n guard?.addPid(web.pid);"
+      },
+      {
+        "from": "reply=>{if(dropNextPublish",
+        "to": "reply=>{if(request.url.split('?')[0]==='/api/legal/public/current')diagnostic.record(receipt,{event:'upstreamResponse',status:reply.statusCode},save);if(dropNextPublish"
+      },
+      {
+        "from": "upstream.on('error',()=>{if(!response.headersSent)",
+        "to": "upstream.on('error',error=>{if(request.url.split('?')[0]==='/api/legal/public/current')diagnostic.record(receipt,diagnostic.error(error),save);if(!response.headersSent)"
+      },
+      {
+        "from": " const publicLegal=await fetch(webUrl+'api/legal/public/current',{signal:AbortSignal.timeout(10000)});assert.equal(publicLegal.status,200",
+        "to": " receipt.diagnosticStage='one_exact_Web_public_Legal_route';save();const publicLegal=await fetch(webUrl+'api/legal/public/current',{signal:AbortSignal.timeout(10000)});receipt.publicLegalDiagnostics=await diagnostic.response(publicLegal);save();assert.equal(publicLegal.status,200"
+      }
+    ]
+  },
+  "graphSoleChangedCallee": {
+    "before": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-recovery-graph.cjs",
+      "sha256": "4071c634a298da3df11dfa8a2d0ebd696260624cb063f9e68110732a9b0b452b"
+    },
+    "after": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-graph.cjs",
+      "sha256": "8ebdf4892992b051177a800e942ecd4d621556ac0f643e2a90ad1545ab555699"
+    },
+    "from": "require('./image11-http.cjs')",
+    "to": "require('./image12-full07-http.cjs')"
+  },
+  "mainBodyExceptBootstrapGraphColdSelectionAndPrivateErrorCustodyExact": true,
+  "coldBodyExceptBootstrapSelectionAndOutputPrefixExact": true,
+  "originalWarmCameraField": "cameraId:fixture.camera.cameraId",
+  "HTTP200AndFullWorkflowAssertionsUnchanged": true,
+  "fullHTTPDefaultPathRetainsPublicTransportAndResponseDiagnostics": true,
+  "constructorOrRendererOrRehearsalReplays": 0,
+  "originalSupervisorLauncherMonitorBodiesUnchanged": true,
+  "actualPublicRouteProof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe03.state.json",
+    "sha256": "351b8f8378481177479940f21e7f97918a40ff2036a37b94046fe90c4e36139e"
+  },
+  "latestIndependentCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-public-legal-probe03-independent-closure.actual.json",
+    "sha256": "cec9de3bb6def3dbb3021e603eb69086fb08e4ff18ac8a6b38248c4d27ff4e02"
+  },
+  "originalRUN06HTTP502Unexplained": true,
+  "scope": {
+    "C05": "requires actual full main and independent cold",
+    "C06": "unchanged native assertions",
+    "C07": "unchanged signed-child assertions",
+    "C08": "separate explicit selected existing invocation/binder/eight-operation120-360sec admission pending",
+    "C01C02C03Awarded": false
+  },
+  "resourceBoundsUnchanged": true,
+  "authFlows": 0,
+  "owners": 0,
+  "fixtureWrites": 0,
+  "runtimeLaunches": 0
+}

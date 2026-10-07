@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "kind": "actual-pure-runtime-config-permission-refusal",
+  "passed": false,
+  "collector": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-config-collect06.ps1",
+    "sha256": "a043c5678baeff55eec11b6f4ee800bb2102208810bc34b5fd172abd16595074"
+  },
+  "custody": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-custody-ROOT-READY04.json",
+    "sha256": "cda44c94e1592ede1902b3df3392f6a24d6318d8e4ea97dfd081e6663fa7dc2f"
+  },
+  "observer": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\native-iam-creation-collector-6d719c83-ROOT-READY01.json",
+    "sha256": "98748440f87744cd0f3c2240cf747373ea4ad0cb50333ef2b8adca9746d6f757"
+  },
+  "sourceCommitExpected": "6d719c83e979f575fd2cee88fc4d15ce2a5c3244",
+  "failure": "SourceProvenance failed while running git (exit 128): cannot change to integration checkout; Permission denied",
+  "actualPlatformRestriction": "workspace-write; integration read-only/native Git access refused; no escalation available",
+  "configAndSourceWritten": false,
+  "cloudCalls": 0,
+  "integrationWrites": 0,
+  "privateWrites": 0,
+  "gitOptionalLocksDisabledDuringCall": true,
+  "processEnvironmentRestored": true,
+  "noGuardSubstitution": true,
+  "rootAllowedNextCommand": {
+    "filePath": "C:/Users/rahul/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe",
+    "arguments": [
+      "-NoProfile",
+      "-File",
+      "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-config-collect06.ps1",
+      "-RootCustodyPath",
+      "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-custody-ROOT-READY04.json",
+      "-RootCustodySHA256",
+      "cda44c94e1592ede1902b3df3392f6a24d6318d8e4ea97dfd081e6663fa7dc2f"
+    ]
+  }
+}

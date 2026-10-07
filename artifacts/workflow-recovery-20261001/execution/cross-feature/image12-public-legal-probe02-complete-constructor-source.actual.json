@@ -1,0 +1,357 @@
+{
+  "kind": "probe02-complete-Gateway-constructor-source-trace",
+  "fault": {
+    "privateSHA256": "d49b4689c4e9da5c884eec58a1e1b80fe0e15555c8aa9fe0f72ce69409b6e1c8",
+    "nativeMessage": "RECORDINGS_SERVICE_HOST is required for media ingest calls.",
+    "nativeSource": "services/api-gateway/src/api/media/media.service.ts:70",
+    "nativeFrame": "services/api-gateway/dist/api/media/media.service.js:33:19"
+  },
+  "sourceFiles": [
+    {
+      "path": "services/api-gateway/src/api/iam/iam.controller.ts",
+      "sha256": "d799270e3a71599cb0a3f0a2c025a26507e49d10aa80723cc6edb281ad7884de"
+    },
+    {
+      "path": "services/api-gateway/src/api/iam/iam.service.ts",
+      "sha256": "c88af3c2c91d1c45082ce8f70c27e3b30c532ca4a69f79335d092a1a6dbd5736"
+    },
+    {
+      "path": "services/api-gateway/src/api/legal/legal.controller.ts",
+      "sha256": "5625b7f48d3ea5f22c48f5021fd0fc8c15e5fc6acffaf609f7687131d880739d"
+    },
+    {
+      "path": "services/api-gateway/src/api/legal/legal.service.ts",
+      "sha256": "670561b8c5e5f06ff68f53255259c655e7d97cb69d6b83e990276af36d269f6f"
+    },
+    {
+      "path": "services/api-gateway/src/api/alerts/alerts.controller.ts",
+      "sha256": "a15b213f73849e1f7014eccb9dd6f09b46711b4535a850bb349e4490b55d6038"
+    },
+    {
+      "path": "services/api-gateway/src/api/alerts/alerts.service.ts",
+      "sha256": "7a230beb7f0b84aad8cece76f9bcc9c5f489e66ebf89c98a96affce22378a177"
+    },
+    {
+      "path": "services/api-gateway/src/api/sites/sites.controller.ts",
+      "sha256": "45354f5cb293de9ad039d463164bc26a9e57e32ba847192d389c4c33184681f1"
+    },
+    {
+      "path": "services/api-gateway/src/api/sites/sites.service.ts",
+      "sha256": "ee1b3339965d4b00fc152c5c1bcb57531a9385dad6a56ab3b9145e7d692ea174"
+    },
+    {
+      "path": "services/api-gateway/src/api/cameras/cameras.controller.ts",
+      "sha256": "867204e68f9d65205d5bb69a8f209d823bc4bdbcec2917e3f3e2c82624deb3e7"
+    },
+    {
+      "path": "services/api-gateway/src/api/cameras/cameras.service.ts",
+      "sha256": "4ff0680c3a157f0ed2b89d726b02ae56f109a4d44552b556cf457a59f6235d0c"
+    },
+    {
+      "path": "services/api-gateway/src/api/agents/agents.controller.ts",
+      "sha256": "2e56c5c7c79694719bcb031c9aa5fe03f06ebe4d2eb15e7fa3f8b1f01c5ab729"
+    },
+    {
+      "path": "services/api-gateway/src/api/agents/agents.service.ts",
+      "sha256": "bd1f5b9f4b45b195d028e29fdfab5fa040dd94f1542b34c6072a25c0908b301b"
+    },
+    {
+      "path": "services/api-gateway/src/api/zones/zones.controller.ts",
+      "sha256": "374741a127c5210131b73385b6bcf66098eff413d2fbcca1d1def9fed60dedb2"
+    },
+    {
+      "path": "services/api-gateway/src/api/zones/zones.service.ts",
+      "sha256": "103eb1a3088a60e5bd0fbd1de3c317579b2b36815b0ce0c095cf9ead27f0a6e9"
+    },
+    {
+      "path": "services/api-gateway/src/api/ws/ws-ticket.controller.ts",
+      "sha256": "dd8f020410b042bc727654e91d3f25fe25c85009d07cf774031e9ef8c9eac986"
+    },
+    {
+      "path": "services/api-gateway/src/api/ws/ws-ticket.service.ts",
+      "sha256": "d050c7f0ffc47e72b4e7113402b73835b478fa228ee8c4bc161dae3785680fee"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/camera-calibrations.controller.ts",
+      "sha256": "82ac174a14fa95abf6d5d4c00d75e0d6e1c4cd682071cbc9d5d5497ca3f8ba68"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/camera-calibrations.service.ts",
+      "sha256": "0c451251d9478dd849adf40160d5e37e0acbb36bbabbad4ede15953215196483"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/camera-calibration-frames.controller.ts",
+      "sha256": "719264df50045adb097d27e6efb498a52a1c34236bb64b9c3a6c456d8854778c"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/camera-calibration-frames.service.ts",
+      "sha256": "da4dd7e62b2af56c9535543663e11061ce87d179eba71d3c024411077aaad828"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/camera-calibration-readiness.controller.ts",
+      "sha256": "4c9fce49049dac5e86fdcb6fa22b021f8565a50159ca3f8700bc4fb21c36d6c7"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/camera-calibration-readiness.service.ts",
+      "sha256": "27b490e0e388b81ba4c18ceaae58cda0eac40bdc21cc86abb7ce5ab498ce7f03"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/drawing-revisions.controller.ts",
+      "sha256": "ca7c1a6fc36898050d6f0d7220e742badc7f30f7b2929875d500f85f3b1a584a"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
+      "sha256": "702d1bed73e3fc968a98a53926b5283851c6c4e8a8d4035662fe66cb295b4edb"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/ai-rule-criteria.controller.ts",
+      "sha256": "763c8899fbc5788fb758c4a337b30e1ecc1ff832329730732236fc0d0c535cc9"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/ai-rule-criteria.service.ts",
+      "sha256": "9f0220d5286c065ac9cd41836b348f9e19c08b1d785c9b33d6ca059a383e08d3"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/topology-sync.controller.ts",
+      "sha256": "e18580c1b19e99836c3bf61484e430156bb1a0404df59d0de064a4dd18799615"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/topology-sync.service.ts",
+      "sha256": "aaf720f54d2e897712cac47e59e05788223e89796db2e64ce358b7763bdbe654"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/ai-sync.controller.ts",
+      "sha256": "b0b0bb67873483063f352feb69109f5998db2bbf4fbc4ed2def87bf573bf4cce"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/ai-sync.service.ts",
+      "sha256": "64b87a3bf0b64d5e9d2f2b093155e63ebefa6e8689bfb8f63940b59a722bfef5"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/ai-rule-measurements.controller.ts",
+      "sha256": "a7c40aef9616046041e31cf4641a145cde4c326d125ca3819f2e21c36dc3360e"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/ai-rule-measurements.service.ts",
+      "sha256": "9c024929cb453e9c5d24ae9bc2f144bb3568dab6d1c8e28b62b24ae5db38fe32"
+    },
+    {
+      "path": "services/api-gateway/src/api/media/media.controller.ts",
+      "sha256": "61267e72244cd3fb17760d15c6ef03421b818eefb4c562ad8f0af76fe1b10a6c"
+    },
+    {
+      "path": "services/api-gateway/src/api/media/media.service.ts",
+      "sha256": "53a749cde3031abc4ab4b1ecdb9cd0925545f8b6a1f7d5b50d3845cb6ef316b1"
+    },
+    {
+      "path": "services/api-gateway/src/api/recordings/recordings.controller.ts",
+      "sha256": "c83b0b0ae63d484643304610888578e51b8349b03eb504adffa281d57dbe026f"
+    },
+    {
+      "path": "services/api-gateway/src/api/recordings/recordings.service.ts",
+      "sha256": "29c7a136a76ed7f35ea8a0f684864a54f5908904912fc4b2e96207b61fb438f1"
+    },
+    {
+      "path": "services/api-gateway/src/api/analytics/analytics.controller.ts",
+      "sha256": "2e65735faeee7e0c3bc3f3504be7af7c3efb54ae36ac13f9f9b3986b250c44c2"
+    },
+    {
+      "path": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "sha256": "714a30e49da0fee41a68b3d1a4a179fa8e9b298483a4b3cd4f4138eb7eccace8"
+    },
+    {
+      "path": "services/api-gateway/src/api/forensics/forensics.controller.ts",
+      "sha256": "823fd6d5292386ab1b6b3186e9bea2beb9cc7bbdfad81c63bda920ae60a1dc6e"
+    },
+    {
+      "path": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "sha256": "269b6f222c12ff4724b9a44b2742cb607ea787af6cc643e9f328130ea5b1d375"
+    },
+    {
+      "path": "services/api-gateway/src/api/watchlist/watchlist.controller.ts",
+      "sha256": "6124707d2142fa9dd41e5050840db7788dd6faf7284e40f93669d85d3dc2b7c3"
+    },
+    {
+      "path": "services/api-gateway/src/api/watchlist/watchlist.service.ts",
+      "sha256": "d626b43e2b119e831797877088eccf087c0cd0cc78cc9bc51f17cfa94d9c0d25"
+    },
+    {
+      "path": "services/api-gateway/src/services/alert-types.service.ts",
+      "sha256": "44195456ee645384b746e7b1e3a33a990d003f6b0f6cf3a3cc09515b0be9ef96"
+    },
+    {
+      "path": "services/api-gateway/src/api/lpr/lpr-authority-routing.service.ts",
+      "sha256": "822876f822825b91a947f388c017de258c978170365ad8c1d543fee9a5f5f5a6"
+    },
+    {
+      "path": "services/api-gateway/src/api/cameras/ai-hd-client-access.service.ts",
+      "sha256": "ddb5d42955d4e4cce18da8be6c8849fb45665d8d0ac4149264cb57ef2c4a0be2"
+    },
+    {
+      "path": "services/api-gateway/src/api/service-clients/service-clients.service.ts",
+      "sha256": "5a54f8cafe652cb27de04f344abee920355ea1e08666af21c8a9f4dac49e602e"
+    },
+    {
+      "path": "services/api-gateway/src/api/forensics/client-principal.guard.ts",
+      "sha256": "795fb5d535fa69133a90d1cfab28e33ddc18790c024f71beb2464f025367d640"
+    },
+    {
+      "path": "services/api-gateway/src/api/lpr/lpr.controller.ts",
+      "sha256": "28c76939180b3d35b913893cf4173355b17dece924e4529d7c4eb074373b4d68"
+    },
+    {
+      "path": "services/api-gateway/src/api/alert-types/alert-types.controller.ts",
+      "sha256": "1ddd4609c4625d0a07fe4ea3bb548d721fcea5e90ffd80754aa8c839c46b44da"
+    },
+    {
+      "path": "services/api-gateway/src/api/reports/reports.controller.ts",
+      "sha256": "254727be3e70ec22f4de25bca3be94b73f195440297ecd8a14ca12254516718b"
+    },
+    {
+      "path": "services/api-gateway/src/services/storage.service.ts",
+      "sha256": "564edfd8df475bb12e1eb99606d126e7edd282a5bfb8f987f6d420a54971fed9"
+    },
+    {
+      "path": "services/api-gateway/src/services/reports.service.ts",
+      "sha256": "c0a3cdff42adb3d6c1c5f493089557797c87a7a52dc01bdada724e77c699387f"
+    },
+    {
+      "path": "services/api-gateway/src/services/report-settings.service.ts",
+      "sha256": "14205881a07d3c3cf146f08e9d8daf3b4b1fa968f5ee5c523c4e79517b7b3b63"
+    },
+    {
+      "path": "services/api-gateway/src/api/live/live.controller.ts",
+      "sha256": "a311f939dc87c5b21d4b2aef34f88514440aa62adce97f815e59be4a853b4449"
+    },
+    {
+      "path": "services/api-gateway/src/api/live/live.service.ts",
+      "sha256": "672706c1dbba690b60e1fb223cafcd26aa943b0ebdb89ae1f5cd6bc0f0bfef0b"
+    },
+    {
+      "path": "services/api-gateway/src/api/polygons/polygons.controller.ts",
+      "sha256": "f2b4a8e5c8dfc0ecfc38b800176c0d80cae4f484a947a6b24fc92d81cc697860"
+    },
+    {
+      "path": "services/api-gateway/src/api/polygons/polygons.service.ts",
+      "sha256": "b1e3f625f4019b3e08101afd7bf9ed2c589765f462557bb0cc18b7961adf1727"
+    },
+    {
+      "path": "services/api-gateway/src/api/live/live-control.client.ts",
+      "sha256": "8388488e985b8938c8928f36fbf96b81f93bbc687a9f0c6e36432ce23bcfdddb"
+    },
+    {
+      "path": "services/api-gateway/src/api/live/live-hd-lease.service.ts",
+      "sha256": "725ed2c6a598cc48048024f07cffd595e73b7e73cc2ff5fde9973e7192ad6d35"
+    },
+    {
+      "path": "services/api-gateway/src/api/live/live-sd-transcode-lease.service.ts",
+      "sha256": "0a7efb3ee806cec9e339391fcfbd9e6bd761f1fcd6e9f66827f4f995d1c9ca86"
+    },
+    {
+      "path": "services/api-gateway/src/services/rtsp-auth.service.ts",
+      "sha256": "ed680c4bd5b366d67de9378af0d29485fdf8a3c9ace7a4e826575096a536eed3"
+    },
+    {
+      "path": "services/api-gateway/src/i18n/app-i18n.service.ts",
+      "sha256": "b426b60e535c869b71666eff37af313a9233c2e736ef3d5ec9c805d4fcc47329"
+    },
+    {
+      "path": "services/api-gateway/src/auth/permissions-resolver.service.ts",
+      "sha256": "d6fe0a4c154c2eaa880d636b61fff888fc35447345b5675c53385ee537c0ba71"
+    },
+    {
+      "path": "services/api-gateway/src/auth/revocations-resolver.service.ts",
+      "sha256": "4df43a0fe2021f4e2c5fe0de4130a419b6cf4ef95c5b1b8fc0f70406b0f2ec8f"
+    },
+    {
+      "path": "services/api-gateway/src/security/jwt-assertion-verifier.service.ts",
+      "sha256": "11352668fab5ee06e43ee76cbc97f70fdab26015d617863f9435b1c63df70eec"
+    },
+    {
+      "path": "services/api-gateway/src/ws/realtime-ws.service.ts",
+      "sha256": "5253179451f34998e897dcad14f2239cd3156d2f227327b8e7c9b380ea218640"
+    },
+    {
+      "path": "services/api-gateway/src/ws/dashboard-stats-authorizer.ts",
+      "sha256": "ab3b601cac9c0d70de78d773aba79aa8321d3724fd9bf79f2542ac71a700d2b8"
+    },
+    {
+      "path": "services/api-gateway/src/ws/dashboard-stats-subscriptions.ts",
+      "sha256": "110cdcb9545f85e5f168c942537b0ff787914bddd5ea0c31a57697c096839419"
+    },
+    {
+      "path": "services/api-gateway/src/auth/mtls-certificate-status.service.ts",
+      "sha256": "523f8481c56f65533a0faf46dc31439e12c7bf4a494e053fa4266e1c925b6ea4"
+    },
+    {
+      "path": "services/api-gateway/src/auth/service-client-principal.guard.ts",
+      "sha256": "f50b67936fc60ff7c61c0004bd0ec82b91ad3a452ed327b04f54261bd4179af8"
+    },
+    {
+      "path": "services/api-gateway/src/auth/internal-or-service-client-media-ingest.guard.ts",
+      "sha256": "9a325412634c44c61793f72ff14181d542d986d76e1c038c47b5650e4444d027"
+    },
+    {
+      "path": "services/api-gateway/src/auth/oidc.guard.ts",
+      "sha256": "484249643608291099283356f8cbe76ae1f88804016de62722c04df0bcd14f41"
+    },
+    {
+      "path": "services/api-gateway/src/auth/roles.guard.ts",
+      "sha256": "f8379f5a4a250bedc92e05f5d598e6e74252a3955f766c62d0fdc3a8bba48741"
+    },
+    {
+      "path": "services/api-gateway/src/auth/permissions.guard.ts",
+      "sha256": "558eddbf86a009c50e9eee0a0b82031462ffb1c9eebf9e007589129645ea3383"
+    }
+  ],
+  "constructorAndInitializerEnvironmentKeys": [
+    "RECORDINGS_SERVICE_HOST",
+    "ALERTS_SERVICE_HOST",
+    "GCS_PROJECT_ID",
+    "GCS_CREDENTIALS_JSON",
+    "GCS_CREDENTIALS_FILE",
+    "GOOGLE_APPLICATION_CREDENTIALS",
+    "GCS_PUBLIC_BASE_URL",
+    "GCS_PUBLIC_READ",
+    "GCS_SIGNED_URL_TTL_SEC",
+    "SIGNED_URL_TTL_SECONDS",
+    "RTSP_PUBLISH_JWT_ISSUER",
+    "RTSP_PUBLISH_JWT_TTL_SEC",
+    "RTSP_READ_JWT_TTL_SEC",
+    "DIRECT_READ_JWT_TTL_SEC",
+    "RTSP_PUBLISH_PUBLIC_BASE",
+    "RTSP_PUBLISH_BASE",
+    "MEDIA_MTX_RTSP_PUBLIC_BASE",
+    "MEDIA_MTX_VIEWER_USERNAME",
+    "MEDIA_MTX_INTERNAL_READ_BYPASS_ENABLED",
+    "ALERTS_EVENT_CHANNEL",
+    "FORENSICS_EVENT_CHANNEL",
+    "IAM_REVOCATION_CHANNEL"
+  ],
+  "originalPreload": {
+    "path": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-graph.cjs",
+    "sha256": "74a7582d0b62ee8540a83276ab537619a1430d7c861dd846406169fb3288281f",
+    "method": "preload",
+    "effects": "private inherited token/WS configuration in memory; NODE_ENV=test; legacy outbound/storage/Redis config cleared; original local TLS/cache flags; unused metrics secret in memory"
+  },
+  "originalMain": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run05-main.cjs",
+    "sha256": "e241b6773111dbc6762dbe542c17e3045b228aff3c47ed1f27682ed0c0b16b3e",
+    "serviceSetupLoop": "for(const prefix of ['ALERTS','ANALYTICS','TOPOLOGY','IAM','LEGAL','RECORDINGS','REPORTS','WATCHLIST','FORENSICS','DEVICE_IDENTITY','POLICY_AUDIT']){process.env[prefix+'_SERVICE_HOST']='127.0.0.1';process.env[prefix+'_SERVICE_PORT']='1';process.env[prefix+'_SERVICE_TLS_ENABLED']='false';}"
+  },
+  "otherEagerDependencies": {
+    "internalTcpClient": "common/internal-tcp-client.ts reads specific service TLS flag before global flag; lazy ClientTCP creation; no send/connect",
+    "storage": "constructor forbids legacy credentials; preload clears them; disabled storage is same pre-owner source state",
+    "redis": "resolveSecretEnvValue only; network subscriber begins onModuleInit, excluded",
+    "rtsp": "original NODE_ENV=test allows native process-local ephemeral signing key; no ticket issuance/identity provisioning/session restoration",
+    "cache": "IAM_AUTHORIZATION_SNAPSHOT_CACHE_ENABLED=false from original preload"
+  },
+  "limits": {
+    "applicationInitialized": false,
+    "listeners": 0,
+    "ownerWrites": 0,
+    "authenticationFlows": 0,
+    "routeProof": false,
+    "fullAcceptance": false
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "kind": "current70-local-canonical-Runtime-input-qualification",
+  "checkedUtc": "2026-10-07T13:51:04.760842+00:00",
+  "custody": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-custody-DRAFT01.json",
+    "sha256": "ec0196eba79b997a30a867c4ee37a3a5311f0040c9e88858a4bdc90c31cc3932"
+  },
+  "canonicalGeneratedManifest": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-runtime-generated38-manifest01.json",
+    "sha256": "58867417eb18f3f2fb304d4388709beda2623fde67cc1d064eeb2415a584b3c5"
+  },
+  "selectedContinuation": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-continuation-ROOT-READY01.json",
+    "sha256": "6180d33bfe4daffdb32be2741a89790a77389bebb66a7ac57772971aad719f70"
+  },
+  "canonicalGenerator": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/generate-image-signing-manifest.mjs",
+    "sha256": "3ca3a243de5bf695718fec8261188a7fbea1c72f957448ce8e87a68e13d464c1"
+  },
+  "canonicalCustodyChecker": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/assert-reviewed-runtime-custody.mjs",
+    "sha256": "5e6437c7145fb4f3bf88992aef1d41a218564d88fa52632b52953e641dfade20"
+  },
+  "canonical38CompleteJSONSemanticEqual": true,
+  "actualCanonicalCustodyCheckPassed": true,
+  "chartInventoryAllFileHashesExact": true,
+  "originalRunSourceConfigTargetExact": true,
+  "hubRevision": 139,
+  "tailscaleRevision": 98,
+  "cloudCalls": 0,
+  "newJobs": 0,
+  "newScans": 0,
+  "runtimeEffects": 0,
+  "rootReviewed": false
+}

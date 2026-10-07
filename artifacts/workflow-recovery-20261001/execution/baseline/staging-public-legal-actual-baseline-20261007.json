@@ -1,0 +1,14 @@
+{
+  "kind": "actual-anonymous-staging-public-Legal-baseline",
+  "at": "2026-10-07T14:17:59.4933495Z",
+  "request": "GET https://staging.veyviz.com/api/legal/public/current",
+  "credentialEntry": 0,
+  "deploymentEffects": 0,
+  "notificationSends": 0,
+  "candidateRuntimeClaimed": false,
+  "acceptanceClaimed": false,
+  "status": 200,
+  "contentUTF8SHA256": "3e898dfa65afa43f999fb579658f22db9aea0750bdc3c0c9ba6c25752406e5fa",
+  "contentUTF8Bytes": 1287,
+  "HTTP200": true
+}

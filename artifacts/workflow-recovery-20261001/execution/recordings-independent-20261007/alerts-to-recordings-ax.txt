@@ -1,0 +1,68 @@
+Browser tab: 1, Title: "Veyviz", URL: "https://staging.veyviz.com/en/recordings?cameraId=n100-edge-replay-parking&siteId=aluva-ekm&from=1791356733097&to=1791356913097".
+1 AXWebArea Veyviz, URL: staging.veyviz.com/en/recordings?cameraId=n100-edge-replay-parking&siteId=aluva-ekm&from=1791356733097&to=1791356913097
+	2 container
+		3 pop up button (collapsed) Description: Toggle navigation, Secondary Actions: Expand
+			4 image
+		5 combo box (collapsed) Value: All sites, Secondary Actions: Expand
+			6 text All sites
+		7 combo box (collapsed) Description: Change language, Value: English, Secondary Actions: Expand
+			8 image
+			9 text English
+		10 button Switch to light mode
+			11 image
+		12 pop up button (collapsed) Description: Toggle options panel, Secondary Actions: Expand
+			13 image
+		14 pop up button (collapsed) Description: Open profile menu, Secondary Actions: Expand
+		15 container
+			16 heading Recordings, Value: 1
+				17 text Recordings
+			18 text Browse recorded clips and request short-lived playback links. SITE
+			19 combo box (collapsed) Value: Aluva Ekm, ID: recordings-site, Secondary Actions: Expand
+				20 text Aluva Ekm
+			21 text FLOOR
+			22 combo box (collapsed) Value: All floors, ID: recordings-floor, Secondary Actions: Expand
+				23 text All floors
+			24 text ZONE
+			25 combo box (collapsed) Value: All zones, ID: recordings-zone, Secondary Actions: Expand
+				26 text All zones
+			27 text CAMERA
+			28 combo box (collapsed) Value: TEST REPLAY - Parking and Vehicle, ID: recordings-camera, Secondary Actions: Expand
+				29 text TEST REPLAY - Parking and Vehicle
+			30 text LABEL CONTAINS
+			31 text field (settable) recordings-label
+			32 button Reset
+			33 text TIME RANGE From
+			34 date field (settable) From, Value: 2026-10-07
+				35 container
+					36 stepper
+					37 stepper
+					38 stepper
+				39 pop up button Show date picker Show date picker
+			40 time field (settable) 12:35
+				41 container
+					42 stepper
+					43 stepper
+				44 pop up button Show time picker
+			45 text To
+			46 date field (settable) To, Value: 2026-10-07
+				47 container
+					48 stepper
+					49 stepper
+					50 stepper
+				51 pop up button Show date picker Show date picker
+			52 time field (settable) 12:38
+				53 container
+					54 stepper
+					55 stepper
+				56 pop up button Show time picker
+			57 button Last 15m
+			58 button Last 1h
+			59 button Last 4h
+		60 container
+			61 image
+			62 text Loading recordings...
+		63 container Notifications (F8)
+			64 content list
+		65 text Veyviz
+
+The focused UI element is 1 AXWebArea Veyviz, URL: staging.veyviz.com/en/recordings?cameraId=n100-edge-replay-parking&siteId=aluva-ekm&from=1791356733097&to=1791356913097

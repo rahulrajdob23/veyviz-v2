@@ -1,0 +1,222 @@
+{
+  "kind": "D21-scope-delta-entry-admission",
+  "at": "2026-10-07T14:55:34.771Z",
+  "completed": true,
+  "checks": [
+    {
+      "name": "retained-MR07-provenance-and-complete-selected-DTO",
+      "pass": true,
+      "evidence": {
+        "partialReceiptSHA": "270e0c8d3eabf5a9f0fdf158ce339e486ab92577a0bf47ffa1c60f6ea14a0169",
+        "sourceMainReceiptSHA": "7d5eeb514292bb5afd5a984d1d34daeb1e04acd7cb0280dd974c16743db7b37f",
+        "originalDatabase": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+        "wholeSHA": "ec6148c88429cbe26a2239ac1c3480b90637de9a37a96a9a8d81a176b3e4cb8d",
+        "incidentId": "9178007f-67c5-4af6-a311-6ba8b35f404e",
+        "detectionId": "rule-episode:235c271e82bb429a1644f154f9bbb2e858e3e39446aa868a5ddc315f0ff70b0d",
+        "jobId": "6ac41b86bc523d6bde011c26",
+        "actualTypeKey": "synthetic_threshold_pair",
+        "camera": {
+          "registryId": "camera-neither",
+          "cameraId": "local-camera",
+          "siteId": "site-neither",
+          "agentId": "fixture-floor",
+          "displayName": "Synthetic two-rule camera"
+        },
+        "nativeCalibrationShape": [
+          "draft",
+          "published"
+        ],
+        "nativeReadinessShape": [
+          "latest",
+          "latestForPublished",
+          "publishedCalibrationVersion",
+          "items"
+        ],
+        "nativeSnapshotCameraIds": [
+          "camera-neither"
+        ],
+        "nativeIncidentDetailShape": [
+          "id",
+          "tenantId",
+          "status",
+          "severity",
+          "type",
+          "category",
+          "ruleId",
+          "ruleVersion",
+          "ruleName",
+          "siteId",
+          "cameraId",
+          "cameraName",
+          "floorId",
+          "floorName",
+          "zoneId",
+          "zoneName",
+          "subjectId",
+          "firstSeenAt",
+          "lastSeenAt",
+          "detectionCount",
+          "summary",
+          "sourceEventIds",
+          "notificationEventId",
+          "sourceEvents"
+        ],
+        "nativeDeliveryShape": [
+          "id",
+          "deliveryId",
+          "tenantId",
+          "sourceDomain",
+          "sourceId",
+          "recipientHash",
+          "recipientMasked",
+          "recipient",
+          "channel",
+          "provider",
+          "status",
+          "providerMessageId",
+          "providerAcceptanceState",
+          "contractVersion",
+          "state",
+          "dryRun",
+          "submittedAt",
+          "deliveredAt",
+          "readAt",
+          "callbackEvidence",
+          "attemptCount",
+          "maxAttempts",
+          "retryAfter",
+          "failureReason",
+          "lastAttemptAt",
+          "acceptedAt",
+          "failedAt",
+          "lastProviderStatus",
+          "payloadSummary",
+          "createdAt",
+          "updatedAt",
+          "expiresAt"
+        ],
+        "nativeDeliveryState": "test_only",
+        "nativeDeliveryDryRun": true,
+        "nativeReadOwnerInstances": [
+          "CameraCalibrationFramesService",
+          "CameraCalibrationsService",
+          "CameraCalibrationReadinessService",
+          "TopologySyncService",
+          "AppService",
+          "AlertsDomainService",
+          "DeliveryOutboxService"
+        ],
+        "wholeUnchanged": true
+      },
+      "historicalEvidenceRetained": true
+    },
+    {
+      "name": "actual-installed-AI-route-notice-and-applied-DTO-pre-owner-control",
+      "pass": true,
+      "evidence": {
+        "actualInstalledSchemas": [
+          "AiWakeRoute",
+          "AiConnectorAssociation",
+          "AiWakeNotice",
+          "AiConfigurationAppliedRequest"
+        ],
+        "originalPayloadRejected": true,
+        "routeRoundTrip": true,
+        "wrongVersionAndWrongAgentRejected": true,
+        "owners": 0,
+        "auth": 0,
+        "network": 0,
+        "familyAccepted": false,
+        "associationVersionAndEnabledFromActual08": true,
+        "freshNativeAssociationCheckedAgainBeforeMQTTProducer": true
+      }
+    },
+    {
+      "name": "native-D21-scope-fixture-delta",
+      "pass": true,
+      "evidence": {
+        "database": "workflow_d21_70a1f6fcd39a4f10a541c1bb0b3d5160",
+        "agentId": "fixture-floor",
+        "siteId": "site-neither",
+        "registryId": "camera-neither",
+        "geometryIds": [
+          "D21-geometry-0",
+          "D21-geometry-1"
+        ],
+        "ruleIds": [
+          "D21-rule-0",
+          "D21-rule-1"
+        ],
+        "nativeValidatedSchemas": [
+          "Site",
+          "Agent",
+          "Camera",
+          "FrameCreateInput"
+        ],
+        "pngSHA": "8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b",
+        "nativeAdminBindingScope": "global",
+        "bindingTenantId": "applying-01e1801c",
+        "sourceIAMScopeContractSHA": "d94067ed6c68488bbf5bc905892d8432c8846b1a59b62664552ede989d1ca098",
+        "privateRequestUserUsedForPositiveScopeProof": false,
+        "heldNativeContextPermissionsAndFilteredOwnerReadRequiredBeforeCodeflow": true
+      }
+    }
+  ],
+  "failures": [],
+  "listeners": 0,
+  "ownerWrites": 0,
+  "authenticationFlows": 0,
+  "retainedEntry": {
+    "artifact": "artifacts\\workflow-recovery-20261001\\execution\\applying-human\\Applying-human-entry-admission-2026-10-05T23-46-28.807Z.json",
+    "sha256": "41f7e64663c6a1e6e068b4b749298892e0eb9f9cf787dcc2e68fc540de5e4ac2",
+    "completed": true,
+    "checks": 3,
+    "listeners": 0,
+    "authenticationFlows": 0,
+    "ownerWrites": 0,
+    "reuse": "actual native constructor and selected DTO closure; only exact root-reviewed IAM key delta layered, no constructor signature change"
+  },
+  "rootBuildReview": {
+    "reviews": [
+      {
+        "webBuildId": "B0F6jUoyWqt3KwiRTOOMD",
+        "exactPins": 33
+      },
+      {
+        "artifact": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-scoped-annotation-root-reviewed-delta-20261006.json",
+        "sha256": "1a92cc56bd9eb6aa223de333a86186bc3ab3c07a83f6335ce228c3ee83ffab5b"
+      },
+      {
+        "artifact": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-visit-post-root-reviewed-delta-20261006.json",
+        "sha256": "b4ca42c1f00381b88b427ee0e43d08c134a1b1a8cc6c19e294760850215fd290"
+      },
+      {
+        "artifact": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-A09-Web-root-reviewed-delta-20261006.json",
+        "sha256": "0da5c086c5b5e3848245d492a13db18cb816673690751a03cdee9b8e8c257594"
+      },
+      {
+        "artifact": "artifacts/workflow-recovery-20261001/execution/baseline/A09-read-navigation-root-reviewed-delta-20261006.json",
+        "sha256": "401fb045d4a929db35d767bc5321850c4afa02bc9c47a9d14df927b9ae390c28"
+      },
+      {
+        "artifact": "artifacts/workflow-recovery-20261001/execution/baseline/LP09-Web10-root-reviewed-delta-20261006.json",
+        "sha256": "7360a12eae7fef85a1008ff52feabbd9cdb503a9786611c4c6de570077be1bae"
+      },
+      {
+        "artifact": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-owner-availability-fix-20261006/root-reviewed-delta.json",
+        "sha256": "1b7570d5f3daff08313738cd90c03c50422c917568dd7bb8691a9e26feefc228"
+      }
+    ],
+    "boundedRootLineage": true
+  },
+  "retainedD21Gateway": {
+    "sha256": "5630ab59849b8568c4c4e9d0b6634636c6091b848cd7a92ecfc67aa049e0174b",
+    "actualControllers": 19,
+    "actualServices": 26,
+    "knownIAMKeyDelta": {
+      "artifact": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-scoped-annotation-root-reviewed-delta-20261006.json",
+      "sha256": "1a92cc56bd9eb6aa223de333a86186bc3ab3c07a83f6335ce228c3ee83ffab5b"
+    },
+    "constructorSweepRepeated": false
+  }
+}

@@ -1,0 +1,72 @@
+diff --git a/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 b/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
+index 06039ed36..4da44a5b7 100644
+--- a/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
++++ b/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
+@@ -413,6 +413,7 @@ if ($Phase -contains 'Signing') {
+   if (@($Phase).Count -ne 1 -or -not $SigningContinuationPath) { throw 'Signing is continuation-only and must be selected alone.' }
+   $selectedPhases = @('Signing')
+ }
++$selectedPhases = @($selectedPhases)
+ if ($SigningContinuationPath -and (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -notin @('Signing','Runtime') -or $SkipImageSigning)) {
+   throw 'Signing continuation requires Signing or Runtime alone with full signing proof.'
+ }
+diff --git a/tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs b/tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs
+index 4788d4422..34cf33522 100644
+--- a/tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs
++++ b/tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs
+@@ -630,6 +630,55 @@ test('dry run emits all stages in canonical order without invoking cloud tools',
+   assert.doesNotMatch(result.stderr, /value-must-not-print/);
+ });
+ 
++test('native selected phases admit Runtime and Signing while retaining custody and full-proof guards', () => {
++  const phaseStart = source.indexOf('$phaseOrder = @()');
++  const phaseEnd = source.indexOf('if ($DerivedSupportImages', phaseStart);
++  const custodyStart = source.indexOf('if ($ReviewedRuntimeCustodyPath -or');
++  const custodyEnd = source.indexOf('if (@($selectedPhases).Count -eq 0)', custodyStart);
++  assert(phaseStart >= 0 && phaseEnd > phaseStart && custodyStart >= 0 && custodyEnd > custodyStart);
++  const directory = mkdtempSync(path.join(tmpdir(), 'runtime-phase-guards-'));
++  try {
++    const cases = [
++      { name: 'Runtime', phases: ['Runtime'], allowed: true },
++      { name: 'Signing', phases: ['Signing'], allowed: true },
++      { name: 'RuntimeCustody', phases: ['Runtime'], custody: true, allowed: true },
++      { name: 'All', phases: ['All'], allowed: false },
++      { name: 'Multiple', phases: ['Runtime', 'Edge'], allowed: false },
++      { name: 'SkipProof', phases: ['Runtime'], skip: true, allowed: false },
++      { name: 'SigningMissingProof', phases: ['Signing'], missingProof: true, allowed: false },
++      { name: 'CustodyMissingProof', phases: ['Runtime'], custody: true, missingProof: true, allowed: false },
++      { name: 'CustodyWrongTarget', phases: ['Runtime'], custody: true, wrongTarget: true, allowed: false },
++      { name: 'CustodyMissingValues', phases: ['Runtime'], custody: true, missingValues: true, allowed: false },
++      { name: 'CustodyBadPin', phases: ['Runtime'], custody: true, badPin: true, allowed: false },
++    ];
++    const fixture = path.join(directory, 'cases.json');
++    const script = path.join(directory, 'check.ps1');
++    writeFileSync(fixture, JSON.stringify(cases));
++    writeFileSync(script, `$ErrorActionPreference='Stop'
++$rows=@()
++foreach($case in (Get-Content -LiteralPath '${fixture.replaceAll("'", "''")}' -Raw|ConvertFrom-Json)){
++  $Phase=@($case.phases);$ProjectBootstrapTfvarsPath='';$SigningContinuationPath=if($case.missingProof){''}else{'immutable-proof.json'};$SkipImageSigning=[bool]$case.skip
++  $ReviewedRuntimeCustodyPath=if($case.custody){'immutable-custody.json'}else{''};$ReviewedRuntimeCustodySha256=if(-not $case.custody){''}elseif($case.badPin){'bad'}else{'${'a'.repeat(64)}'};$PreserveAdminRuntime=$false
++  $EnvironmentName=if($case.wrongTarget){'wrong'}else{'veyviz-staging'};$project='veyviz-staging';$region='asia-south1';$cluster='veyviz-staging-gke-asia-south1';$namespace='veyviz-staging';$release='veyviz-staging';$RuntimeValuesPath=if($case.missingValues){''}else{'immutable-values.yaml'}
++  $failure=$null;try{
++${source.slice(phaseStart, phaseEnd)}
++${source.slice(custodyStart, custodyEnd)}
++  }catch{$failure=$_.Exception.Message}
++  $rows+=@{name=$case.name;allowed=($null -eq $failure);phases=@($selectedPhases);failure=$failure}
++}
++$rows|ConvertTo-Json -Depth 4 -Compress`);
++    const result = spawnSync('pwsh', ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true });
++    assert.equal(result.status, 0, result.stderr);
++    for (const row of JSON.parse(result.stdout)) {
++      const expected = cases.find((entry) => entry.name === row.name);
++      assert.equal(row.allowed, expected.allowed, `${row.name}: ${row.failure}`);
++      if (row.allowed) assert.deepEqual(row.phases, expected.phases);
++    }
++  } finally {
++    rmSync(directory, { recursive: true, force: true });
++  }
++});
++
+ test('execution requires one explicit phase and keeps All preview-only', () => {
+   const allResult = runScript(['-Phase', 'All', '-Execute', '-RunId', 'execute-all-test']);
+   assert.notEqual(allResult.status, 0);

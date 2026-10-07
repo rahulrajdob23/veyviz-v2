@@ -1,0 +1,657 @@
+- banner:
+  - button "Toggle navigation" [active]:
+  - combobox:
+    - generic: All sites
+  - combobox "Change language":
+    - generic: English
+  - button "Switch to light mode":
+  - button "Open profile menu":
+    - generic: R
+- main:
+  - generic: Visits in selected time range
+  - generic: "5589"
+  - generic: All matches for the selected camera (if set); excludes plate search, policy and page filters.
+  - generic: Monitored visits on this page
+  - generic: "0"
+  - generic: Allowed visits on this page
+  - generic: "0"
+  - generic: Restricted visits on this page
+  - generic: "0"
+  - generic: "Active policies on this page: 0"
+  - generic: Open visits on this page
+  - generic: "20"
+  - generic: "Exited on this page: 0 • Avg dwell in range 0m"
+  - textbox "Search plate number"
+  - button "All"
+  - button "Monitored"
+  - button "Allowed"
+  - button "Restricted"
+  - button "No special policy"
+  - button "Refresh":
+    - text: Refresh
+  - button "Filters":
+    - text: Filters
+  - button "Export":
+    - text: Export
+  - button "Add plate policy"
+  - button "View" [disabled]:
+    - text: View
+  - generic: LPR visit ledger
+  - paragraph: Entry evidence leads by default. Exit evidence, recordings, and passenger logs stay attached to the same vehicle visit.
+  - generic: Page 1 of 280
+  - table:
+    - rowgroup:
+      - row "# Evidence Sort LPR visits by Plate ascending Sort LPR visits by Status ascending Sort LPR visits by Camera ascending Sort LPR visits by Entry ascending Sort LPR visits by Exit ascending Sort LPR visits by Duration ascending Passengers Actions":
+        - columnheader "#"
+        - columnheader "Evidence"
+        - columnheader "Sort LPR visits by Plate ascending":
+          - button "Sort LPR visits by Plate ascending":
+            - generic: Plate
+        - columnheader "Sort LPR visits by Status ascending":
+          - button "Sort LPR visits by Status ascending":
+            - generic: Status
+        - columnheader "Sort LPR visits by Camera ascending":
+          - button "Sort LPR visits by Camera ascending":
+            - generic: Camera
+        - columnheader "Sort LPR visits by Entry ascending":
+          - button "Sort LPR visits by Entry ascending" [pressed]:
+            - generic: Entry
+        - columnheader "Sort LPR visits by Exit ascending":
+          - button "Sort LPR visits by Exit ascending":
+            - generic: Exit
+        - columnheader "Sort LPR visits by Duration ascending":
+          - button "Sort LPR visits by Duration ascending":
+            - generic: Duration
+        - columnheader "Passengers"
+        - columnheader "Actions"
+    - rowgroup:
+      - 'row "1 Evidence is not available Entry 51968 vehicle / 81% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:36 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "1"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "51968 vehicle / 81%":
+          - generic: "51968"
+          - generic: vehicle / 81%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:36 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:36 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "2 Evidence is not available Entry 653037 vehicle / 81% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:34 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "2"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "653037 vehicle / 81%":
+          - generic: "653037"
+          - generic: vehicle / 81%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:34 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:34 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "3 Evidence is not available Entry 51968 vehicle / 81% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:33 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "3"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "51968 vehicle / 81%":
+          - generic: "51968"
+          - generic: vehicle / 81%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:33 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:33 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "4 Evidence is not available Entry 653037 vehicle / 80% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:31 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "4"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "653037 vehicle / 80%":
+          - generic: "653037"
+          - generic: vehicle / 80%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:31 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:31 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "5 Evidence is not available Entry 51968 vehicle / 81% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:30 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "5"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "51968 vehicle / 81%":
+          - generic: "51968"
+          - generic: vehicle / 81%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:30 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:30 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "6 Evidence is not available Entry 653037 vehicle / 79% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:28 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "6"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "653037 vehicle / 79%":
+          - generic: "653037"
+          - generic: vehicle / 79%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:28 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:28 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "7 Evidence is not available Entry 51968 vehicle / 81% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:27 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "7"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "51968 vehicle / 81%":
+          - generic: "51968"
+          - generic: vehicle / 81%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:27 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:27 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "8 Evidence is not available Entry 653037 vehicle / 79% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:25 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "8"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "653037 vehicle / 79%":
+          - generic: "653037"
+          - generic: vehicle / 79%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:25 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:25 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "9 Evidence is not available Entry 51968 vehicle / 81% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:24 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "9"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "51968 vehicle / 81%":
+          - generic: "51968"
+          - generic: vehicle / 81%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:24 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:24 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "10 Evidence is not available Entry 653037 vehicle / 79% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:22 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "10"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "653037 vehicle / 79%":
+          - generic: "653037"
+          - generic: vehicle / 79%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:22 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:22 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "11 Evidence is not available Entry 51968 vehicle / 81% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:21 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "11"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "51968 vehicle / 81%":
+          - generic: "51968"
+          - generic: vehicle / 81%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:21 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:21 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "12 Evidence is not available Entry 653037 vehicle / 79% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:19 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "12"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "653037 vehicle / 79%":
+          - generic: "653037"
+          - generic: vehicle / 79%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:19 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:19 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "13 Evidence is not available Entry 51968 vehicle / 81% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:18 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "13"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "51968 vehicle / 81%":
+          - generic: "51968"
+          - generic: vehicle / 81%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:18 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:18 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "14 Evidence is not available Entry 653037 vehicle / 79% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:16 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "14"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "653037 vehicle / 79%":
+          - generic: "653037"
+          - generic: vehicle / 79%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:16 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:16 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "15 Evidence is not available Entry 51968 vehicle / 81% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:15 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "15"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "51968 vehicle / 81%":
+          - generic: "51968"
+          - generic: vehicle / 81%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:15 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:15 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "16 Evidence is not available Entry 653037 vehicle / 80% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:13 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "16"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "653037 vehicle / 80%":
+          - generic: "653037"
+          - generic: vehicle / 80%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:13 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:13 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "17 Evidence is not available Entry 51968 vehicle / 81% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:12 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "17"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "51968 vehicle / 81%":
+          - generic: "51968"
+          - generic: vehicle / 81%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:12 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:12 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "18 Evidence is not available Entry 653037 vehicle / 79% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:10 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "18"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "653037 vehicle / 79%":
+          - generic: "653037"
+          - generic: vehicle / 79%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:10 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:10 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "19 Evidence is not available Entry 51968 vehicle / 81% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:09 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "19"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "51968 vehicle / 81%":
+          - generic: "51968"
+          - generic: vehicle / 81%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:09 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:09 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+      - 'row "20 Evidence is not available Entry 653037 vehicle / 80% Unknown Unconfigured Open replay-lpr n100-edge-parking-and-vehicle-area Oct 7, 2026, 12:07 PM Capture direction: Unknown -- Exit pending Unavailable --"':
+        - cell "20"
+        - cell "Evidence is not available Entry":
+          - generic: Evidence is not available
+          - generic: Entry
+        - cell "653037 vehicle / 80%":
+          - generic: "653037"
+          - generic: vehicle / 80%
+        - cell "Unknown Unconfigured Open":
+          - generic: Unknown
+          - generic: Unconfigured
+          - generic: Open
+        - cell "replay-lpr n100-edge-parking-and-vehicle-area":
+          - generic: replay-lpr
+          - generic: n100-edge-parking-and-vehicle-area
+        - 'cell "Oct 7, 2026, 12:07 PM Capture direction: Unknown"':
+          - generic: Oct 7, 2026, 12:07 PM
+          - generic: "Capture direction: Unknown"
+        - cell "-- Exit pending":
+          - generic: "--"
+          - generic: Exit pending
+        - cell "Unavailable":
+          - generic: Unavailable
+        - cell "--":
+          - generic: "--"
+        - cell:
+          - button "View live":
+          - button "Configure vehicle policy":
+          - button "Add visit log":
+  - generic: Rows
+  - combobox "Rows":
+    - generic: "20"
+  - button "Previous" [disabled]:
+    - text: Previous
+  - button "Next":
+    - text: Next
+- region "Notifications (F8)":
+  - list
+- alert: Veyviz

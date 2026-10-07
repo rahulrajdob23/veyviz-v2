@@ -1,0 +1,36 @@
+Browser tab: 1, Title: "Veyviz", URL: "https://staging.veyviz.com/en/lnpr".
+1 AXWebArea Veyviz, URL: staging.veyviz.com/en/lnpr
+	2 container Navigation, ID: radix-_r_1_
+		3 container
+			4 heading Navigation, Value: 2, ID: radix-_r_2_
+				5 text Navigation
+			6 text Primary navigation panel for the application.
+		7 text HUB OPERATIONS
+		8 text Unified Security Intelligence
+		9 container Main navigation
+			10 link Description: Dashboard, Value: staging.veyviz.com/en
+			11 content list
+				12 link Description: Dashboard, Value: staging.veyviz.com/en
+				13 link Description: Alert Notifications, Value: staging.veyviz.com/en/alerts
+				14 link Description: Watchlist, Value: staging.veyviz.com/en/watchlist
+				15 link Description: Analytics, Value: staging.veyviz.com/en/analytics
+				16 link Description: Live Feed, Value: staging.veyviz.com/en/live
+				17 link Description: LPR, Value: staging.veyviz.com/en/lnpr
+				18 link Description: Recordings, Value: staging.veyviz.com/en/recordings
+				19 link Description: Forensics, Value: staging.veyviz.com/en/forensics
+				20 link Description: Site Topology, Value: staging.veyviz.com/en/inventory
+				21 container
+					22 text DEVICES & DRAWINGS
+					23 content list
+						24 link Description: Devices, Value: staging.veyviz.com/en/devices
+						25 link Description: Drawings, Value: staging.veyviz.com/en/admin/tools/drawing
+			26 text SYSTEM
+			27 content list
+				28 link Description: Access Control, Value: staging.veyviz.com/en/iam
+				29 link Description: System Settings, Value: staging.veyviz.com/en/settings
+				30 button Sign out
+		31 button Close
+			32 image
+			33 text Close
+
+The focused UI element is 31 button Close

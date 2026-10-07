@@ -1,0 +1,21 @@
+{
+  "kind": "exact-main-catch-finally-scope-control",
+  "passed": true,
+  "original": {
+    "sha256": "c9daac81fec2c1ac36094610420c6daffe96fe3c6644d012f96b4465898ea4c6",
+    "maskedOriginal": true,
+    "saveCount": 0
+  },
+  "corrected": {
+    "sha256": "ae431c3697c8bbc001cc1b6f0c4974ae2460748492d6de23eb062ec56bf7b1f7",
+    "originalErrorRetained": true,
+    "cleanupCount": 2,
+    "saveCount": 1
+  },
+  "custodyFailureRetained": true,
+  "owners": 0,
+  "authFlows": 0,
+  "networkRequests": 0,
+  "privateDiskWrites": 0,
+  "fullWorkflowExecuted": false
+}

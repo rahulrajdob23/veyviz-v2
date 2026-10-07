@@ -1,0 +1,57 @@
+Browser tab: 1, Title: "Veyviz", URL: "https://staging.veyviz.com/en/alerts?siteId=workflow-owner-20261002-fde507d6-site&cameraId=workflow-owner-20261002-fde507d6-camera&from=1790906276156&to=1790906412623".
+1 AXWebArea Veyviz, URL: staging.veyviz.com/en/alerts?siteId=workflow-owner-20261002-fde507d6-site&cameraId=workflow-owner-20261002-fde507d6-camera&from=1790906276156&to=1790906412623
+	7 container
+		8 pop up button (collapsed) Description: Toggle navigation, Secondary Actions: Expand
+			9 image
+		10 combo box (collapsed) Value: All sites, Secondary Actions: Expand
+			11 text All sites
+		12 combo box (collapsed) Description: Change language, Value: English, Secondary Actions: Expand
+			13 image
+			14 text English
+		15 button Switch to light mode
+			16 image
+		17 pop up button (collapsed) Description: Toggle options panel, Secondary Actions: Expand
+			18 image
+		19 pop up button (collapsed) Description: Open profile menu, Secondary Actions: Expand
+	20 container
+		21 image
+		22 text ALERTS FOUND 0 Matching your filters and time range
+		23 image
+		24 text CRITICAL 0 On this page, needing action now
+		25 image
+		26 text HIGH 0 On this page, worth looking into
+		27 image
+		28 text CAMERAS INVOLVED 0 Different cameras on this page
+		29 heading Alerts, Value: 1
+			30 text Alerts
+		31 text What your cameras have flagged, updated as new events come in.
+		32 button Operational
+		33 button Suspicious
+		34 button All
+		35 text Alerts per page
+		36 combo box (collapsed) Value: 50 per page, Secondary Actions: Expand
+			37 text 50 per page
+		38 text Showing 0 0 found
+		39 button Export CSV
+		40 button Export JSON
+		41 text No alerts
+		42 container
+			43 checkbox Description: Sort alerts by Time ascending, Value: 1
+			44 checkbox Description: Sort alerts by Camera / Type ascending, Value: 0
+			45 checkbox Description: Sort alerts by Severity ascending, Value: 0
+			46 checkbox Description: Sort alerts by Category ascending, Value: 0
+			47 text TAGS
+			48 checkbox Description: Sort alerts by Snapshot ascending, Value: 0
+			49 checkbox Description: Sort alerts by Summary ascending, Value: 0
+		50 container
+			51 text Showing 0 of 0 alerts, 50 per page · Page 1 of 1
+			52 button (disabled) Go to the previous page of alerts
+				53 image
+				54 text Back
+			55 button (disabled) Go to the next page of alerts
+				56 text Next
+				57 image
+	5 container Notifications (F8)
+		6 content list
+
+The focused UI element is 1 AXWebArea Veyviz, URL: staging.veyviz.com/en/alerts?siteId=workflow-owner-20261002-fde507d6-site&cameraId=workflow-owner-20261002-fde507d6-camera&from=1790906276156&to=1790906412623
