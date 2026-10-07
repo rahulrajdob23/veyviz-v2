@@ -930,6 +930,7 @@ function Get-ReleaseConfigSnapshot {
     $null = Assert-ReviewedRuntimeCustody
     $entries += [pscustomobject]@{ path = 'reviewed-runtime-custody'; sha256 = Get-Sha256Digest $ReviewedRuntimeCustodyPath }
     $entries += [pscustomobject]@{ path = 'reviewed-runtime-checker'; sha256 = Get-Sha256Digest (Join-Path $repoRoot 'tools\deploy\assert-reviewed-runtime-custody.mjs') }
+    $entries += [pscustomobject]@{ path = 'reviewed-runtime-observer-checker'; sha256 = Get-Sha256Digest (Join-Path $repoRoot 'tools\deploy\assert-native-iam-creation-observer.mjs') }
     $entries += [pscustomobject]@{ path = 'preserve-admin-runtime'; sha256 = Get-TextSha256Digest ([string]$PreserveAdminRuntime.IsPresent) }
   }
   $canonical = @($entries | ForEach-Object { "$($_.path)=$($_.sha256)" }) -join "`n"
@@ -2153,6 +2154,17 @@ function Assert-ReviewedRuntimeCustody {
   if ($result.ExitCode -ne 0) { throw 'Reviewed runtime custody admission refused.' }
   return ($result.Output -join [Environment]::NewLine) | ConvertFrom-Json
 }
+function Assert-ReviewedRuntimeObserver {
+  param([int]$MinimumWaitSeconds)
+  if (-not $ReviewedRuntimeCustodyPath) { return }
+  $null = Assert-ReviewedRuntimeCustody
+  $custody = Get-Content -LiteralPath $ReviewedRuntimeCustodyPath -Raw | ConvertFrom-Json
+  if (-not $custody.PSObject.Properties['externalCreationReceiptCollector']) { return }
+  Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
+    (Join-Path $repoRoot 'tools\deploy\assert-native-iam-creation-observer.mjs'),
+    '--custody', $ReviewedRuntimeCustodyPath, '--sha256', $ReviewedRuntimeCustodySha256,
+    '--minimum-wait-seconds', [string]$MinimumWaitSeconds)
+}
 function Write-SigningContinuationImmutable {
   param([string]$Path, $Document)
   $stream = [IO.File]::Open($Path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
@@ -2318,7 +2330,7 @@ function Get-SigningContinuationFinalCandidate {
       $row = @($report.results)[0]
       if ($captured[0].passed -ne $true -or $captured[0].jobId -cne $selected.job.id -or
           (ConvertTo-SigningContinuationCanonicalJson $selected.job.record) -cne (ConvertTo-SigningContinuationCanonicalJson @($prior.effectiveRecords | Where-Object key -CEQ $selected.key)[0]) -or
-          $report.mode -cne 'Proof' -or $report.authenticatedReadOnly -ne $true -or $report.allAdmitted -ne $true -or
+          $report.schema -ne 1 -or $report.mode -cne 'Proof' -or $report.authenticatedReadOnly -ne $true -or $report.allAdmitted -ne $true -or
           @($report.results).Count -ne 1 -or $row.admitted -ne $true -or $row.nativeProofEligible -ne $true -or $row.id -cne $selected.job.id -or
           $row.proof.imageRef -cne $selected.job.record.imageRef -or $row.proof.originBuildId -cne $selected.job.record.originBuildId -or
           $row.proof.signingConfigDigest -cne $selected.job.signingConfigDigest) { throw 'IAM candidate predecessor report custody changed.' }
@@ -2459,6 +2471,44 @@ function Assert-SigningContinuationResume {
   $pushed = Get-SourceProvenance -RequirePushed
   if ($pushed.commit -cne $CurrentSource.commit) { throw 'Signing continuation executor is not the admitted pushed commit.' }
 }
+function Get-SigningContinuationObjectByteReuse {
+  param($Continuation, $Job, [string]$Uri, $Metadata)
+  $property = $Continuation.PSObject.Properties['authenticatedObjectByteReuse']
+  if (-not $property) { return $null }
+  $entries = @($property.Value | Where-Object { $_.key -ceq $Job.key -and $_.id -ceq $Job.id })
+  if (-not $entries.Count) { return $null }
+  if ($entries.Count -ne 1) { throw 'Duplicate authenticated object byte custody.' }
+  $entry = $entries[0]
+  foreach ($pin in @($entry.request, $entry.report)) {
+    if ($pin.sha256 -cnotmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $pin.path) -cne $pin.sha256) { throw 'Authenticated object byte custody changed.' }
+  }
+  $request = Get-Content -LiteralPath $entry.request.path -Raw | ConvertFrom-Json
+  $report = Get-Content -LiteralPath $entry.report.path -Raw | ConvertFrom-Json
+  if ((ConvertTo-SigningContinuationCanonicalJson $request.job) -cne (ConvertTo-SigningContinuationCanonicalJson $Job) -or
+      $report.mode -cne 'Proof' -or $report.authenticatedReadOnly -ne $true -or $report.allAdmitted -ne $true -or
+      @($report.results).Count -ne 1) { throw 'Authenticated object byte receipt/job mismatch.' }
+  $row = $report.results[0]; $proof = $row.proof
+  if ($row.id -cne $Job.id -or $row.key -cne $Job.key -or $row.nativeStatus -cne 'SUCCESS' -or
+      $row.admitted -ne $true -or $row.nativeProofEligible -ne $true -or $proof.buildId -cne $Job.id -or
+      $proof.imageRef -cne $Job.record.imageRef -or $proof.originBuildId -cne $Job.record.originBuildId -or
+      $proof.signingConfigDigest -cne $Job.signingConfigDigest -or $proof.security.nativeBuildId -cne $Job.id -or $proof.kmsVerification.nativeBuildId -cne $Job.id -or
+      $proof.kmsVerification.atBuildTime -ne $true -or @($proof.objects).Count -ne 3 -or @($request.objects).Count -ne 3) { throw 'Authenticated object byte proof binding mismatch.' }
+  if ($proof.currentPolicySHA256 -cne $Continuation.currentSecurityPolicy.sha256 -or
+      [DateTimeOffset]$proof.security.expiresAt -le [DateTimeOffset]::UtcNow) { return $null }
+  $captured = @($request.objects | Where-Object uri -CEQ $Uri)
+  $authenticated = @($proof.objects | Where-Object uri -CEQ $Uri)
+  if ($captured.Count -ne 1 -or $authenticated.Count -ne 1) { return $null }
+  $object = $captured[0]; $trusted = $authenticated[0]
+  if ($trusted.sha256 -cnotmatch '^[a-f0-9]{64}$' -or $object.sha256 -cne $trusted.sha256 -or
+      $object.generation -cne $trusted.generation -or $object.md5 -cne $trusted.md5) { throw 'Authenticated object byte request/proof mismatch.' }
+  if ([string]$Metadata.generation -cne $trusted.generation -or $Metadata.md5_hash -cne $trusted.md5) { return $null }
+  $expectedUri = "gs://$($Metadata.bucket)/$($Metadata.name)"
+  if ($Uri -cne $expectedUri) { return $null }
+  $bytes = [IO.File]::ReadAllBytes($object.contentPath)
+  if ((Get-SigningContinuationHash $object.contentPath) -cne $trusted.sha256 -or
+      [Convert]::ToBase64String([Security.Cryptography.MD5]::Create().ComputeHash($bytes)) -cne $trusted.md5) { throw 'Authenticated object byte content changed.' }
+  return [pscustomobject]@{contentPath=$object.contentPath; sha256=$trusted.sha256; custody=$entry}
+}
 function Invoke-SigningContinuationReadback {
   param($Continuation, $Job, [string]$AttemptDirectory)
   Assert-SigningContinuationJob $Continuation $Job
@@ -2512,10 +2562,13 @@ function Invoke-SigningContinuationReadback {
     $metadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json
     if ([string]$metadata.generation -notmatch '^\d+$' -or -not $metadata.md5_hash -or $metadata.bucket -cne $Job.substitutions._EVIDENCE_BUCKET -or $metadata.name -cne "$($Job.substitutions._EVIDENCE_PREFIX)/$name") { throw 'Signing authenticated object identity/generation/hash missing.' }
     $contentPath = Join-Path $AttemptDirectory "$($Job.key).$($Job.id).$name"
-    Invoke-NativeCommand -Stage 'Signing' -FilePath $gcloudCommand -Arguments @('storage', 'cp', "$uri#$($metadata.generation)", $contentPath, '--quiet')
+    $reuse = Get-SigningContinuationObjectByteReuse $Continuation $Job $uri $metadata
+    if ($reuse) { [IO.File]::Copy($reuse.contentPath, $contentPath, $false) }
+    else { Invoke-NativeCommand -Stage 'Signing' -FilePath $gcloudCommand -Arguments @('storage', 'cp', "$uri#$($metadata.generation)", $contentPath, '--quiet') }
     $content = [IO.File]::ReadAllBytes($contentPath)
     if ([Convert]::ToBase64String([Security.Cryptography.MD5]::Create().ComputeHash($content)) -cne $metadata.md5_hash) { throw 'Signing authenticated object content hash mismatch.' }
-    $objects += [pscustomobject]@{uri=$uri; generation=[string]$metadata.generation; md5=$metadata.md5_hash; sha256=(Get-SigningContinuationHash $contentPath); metadataPath=$metadataPath; contentPath=$contentPath}
+    if ($reuse -and (Get-SigningContinuationHash $contentPath) -cne $reuse.sha256) { throw 'Copied authenticated object byte hash changed.' }
+    $objects += [pscustomobject]@{reuseCustody=$(if ($reuse) { $reuse.custody } else { $null }); uri=$uri; generation=[string]$metadata.generation; md5=$metadata.md5_hash; sha256=(Get-SigningContinuationHash $contentPath); metadataPath=$metadataPath; contentPath=$contentPath}
   }
   $verified = & $Continuation.validator.path -Mode Proof -Continuation $Continuation -Job $Job -BuildPath $buildPath -Objects $objects
   if ($verified -ne $true) { throw 'Signing authenticated security/policy proof refused.' }
@@ -3422,6 +3475,8 @@ foreach ($currentPhase in $selectedPhases) {
           if ($PreserveAdminRuntime) { $reviewedCheckArguments += '--preserve-admin' }
           Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments $reviewedCheckArguments
         }
+        # Observer failure must escape the deferred Tailscale catch and block hub effects.
+        Assert-ReviewedRuntimeObserver -MinimumWaitSeconds $(if ($PreserveAdminRuntime) { 1800 } else { 1200 })
         # DEFERRED on purpose: a dead tailscale operator shuts the admin door and touches
         # no customer, so it must not stop the product upgrade below. It still fails the
         # run, at the end of the phase.
@@ -3544,6 +3599,7 @@ foreach ($currentPhase in $selectedPhases) {
           # Do not use --wait or --atomic here: post-install user reconciliation
           # must run before unrelated application readiness. The closed policy
           # keeps unauthenticated Mongo reachable only by its Helm bootstrap jobs.
+          Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
           Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
               'upgrade', '--install', $release, $chartPath,
               '--namespace', $namespace, '--create-namespace'
@@ -3580,6 +3636,7 @@ foreach ($currentPhase in $selectedPhases) {
             Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
                 'lint', $chartPath
               ) + $turnTcpTransitionArguments)
+            Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
             Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
                 'upgrade', $release, $chartPath, '--namespace', $namespace
               ) + $turnTcpTransitionArguments + $atomicArguments + @(
@@ -3610,6 +3667,7 @@ foreach ($currentPhase in $selectedPhases) {
           if (-not $PreserveAdminRuntime) { $finalReviewedCheckArguments += '--hub-only' }
           Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments $finalReviewedCheckArguments
         }
+        Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
         Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
             'upgrade', $release, $chartPath, '--namespace', $namespace
           ) + $enforcedHelmValueArguments + $atomicArguments + @(

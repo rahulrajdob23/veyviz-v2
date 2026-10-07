@@ -88,7 +88,7 @@ function runScript(args, config) {
 }
 
 // Drives the STAGING WRAPPER, which is what an operator types. runScript above spawns the
-// orchestrator underneath it and passes -EnvironmentName, which the wrapper refuses outright — so
+// orchestrator underneath it and passes -EnvironmentName, which the wrapper refuses outright â€” so
 // it could never have exercised the documented command.
 function runStagingWrapper(args, config) {
   const dir = mkdtempSync(path.join(tmpdir(), 'veyviz-staging-wrapper-'));
@@ -136,7 +136,7 @@ test('the documented bootstrap command is one an operator can actually run', () 
   // -RunId IS THE DEFECT. Runtime reuses a completed Builds phase's RunId to find that run's
   // Cloud Build evidence and image digests; omitting it mints a fresh UTC timestamp naming a
   // directory nothing wrote, and the run stops at Assert-Artifact before Helm. A dry run cannot
-  // catch it — Assert-Artifact returns early under -preview — so it is pinned on the DOCUMENT.
+  // catch it â€” Assert-Artifact returns early under -preview â€” so it is pinned on the DOCUMENT.
   for (const required of [
     '-RunId',
     '-PrivateConfigPath',
@@ -1514,7 +1514,7 @@ test('operator-assertion rotation runs through the canonical path, and refuses w
   // Preflight re-renders them in --check mode so a hand edit fails before anything deploys.
   // Committing the enablement instead fails `deploy:config:test`, because the chart gate requires
   // every committed profile to keep this Job off. Both gates are correct and neither should be
-  // weakened, so activation has to be run-scoped — the same shape the rotation overrides above use.
+  // weakened, so activation has to be run-scoped â€” the same shape the rotation overrides above use.
   //
   // Driven through the CANONICAL path with -DryRun, not asserted against the script text: the
   // question is whether the invocation survives Preflight and reaches helm, and only running it
@@ -3700,6 +3700,183 @@ foreach($case in @('missingOptional','nullOptional','emptyOptional','importedDef
       else assert.match(row.failure, /substitution mismatch: _SOURCE_REVISION/, row.case);
     }
   } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+
+test('authenticated object byte reuse verifies retained native custody in both layers', () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'signing-authenticated-byte-reuse-'));
+  try {
+    const script = path.join(directory, 'check.ps1');
+    const controller = path.resolve(scriptPath).replaceAll("'", "''");
+    const wrapper = path.resolve('tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1').replaceAll("'", "''");
+    const capture = 'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-authenticated-proof38-01/alerts-service';
+    writeFileSync(script, `$ErrorActionPreference='Stop';Set-StrictMode -Version 2.0
+$rows=@();$temp='${directory.replaceAll("'", "''")}'
+foreach($layer in @('controller','wrapper')){
+ $tokens=$null;$errors=$null;$source=if($layer -ceq 'controller'){'${controller}'}else{'${wrapper}'}
+ $ast=[Management.Automation.Language.Parser]::ParseFile($source,[ref]$tokens,[ref]$errors);if(@($errors).Count){throw 'parse failed'}
+ $helper=if($layer -ceq 'controller'){'Get-SigningContinuationObjectByteReuse'}else{'Get-ValidatorObjectByteReuse'}
+ $hash=if($layer -ceq 'controller'){'Get-SigningContinuationHash'}else{'Get-ValidatorHash'}
+ foreach($name in @($hash,'ConvertTo-SigningContinuationCanonicalJson',$helper)){
+  $fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -CEQ $name)
+  if($fn.Count -ne 1){throw 'function missing'};. ([scriptblock]::Create($fn[0].Extent.Text))
+ }
+ foreach($case in @('retainedNative','missingCache','wrongUri','generation','freshMd5','policy','expiry','changedJob','tamperedBytes','changedPin','duplicate')){
+  $request=Get-Content -LiteralPath '${capture}/alerts-service.proof.request.json' -Raw|ConvertFrom-Json
+  $report=Get-Content -LiteralPath '${capture}/report.json' -Raw|ConvertFrom-Json
+  $j=$request.job;$c=$request.continuation;$o=$request.objects[0]
+  $uri=$o.uri;$metadata=Get-Content -LiteralPath $o.metadataPath -Raw|ConvertFrom-Json
+  $rp=Join-Path $temp "$layer-$case-request.json";$pp=Join-Path $temp "$layer-$case-report.json"
+  if($case -ceq 'tamperedBytes'){
+   $copy=Join-Path $temp "$layer-tampered.bin";[IO.File]::Copy($o.contentPath,$copy,$false);[IO.File]::AppendAllText($copy,'tamper');$o.contentPath=$copy
+  }
+  if($case -ceq 'expiry'){$report.results[0].proof.security.expiresAt='2000-01-01T00:00:00Z'}
+  $request|ConvertTo-Json -Depth 100|Set-Content -LiteralPath $rp;$report|ConvertTo-Json -Depth 100|Set-Content -LiteralPath $pp
+  $entry=[pscustomobject]@{key=$j.key;id=$j.id;request=@{path=$rp;sha256=(& $hash $rp)};report=@{path=$pp;sha256=(& $hash $pp)}}
+  if($case -cne 'missingCache'){$c|Add-Member authenticatedObjectByteReuse @($entry)}
+  if($case -ceq 'wrongUri'){$uri+='-wrong'}
+  if($case -ceq 'generation'){$metadata.generation=([long]$metadata.generation+1).ToString()}
+  if($case -ceq 'freshMd5'){$metadata.md5_hash='different-live-md5'}
+  if($case -ceq 'policy'){$c.currentSecurityPolicy.sha256='${'e'.repeat(64)}'}
+  if($case -ceq 'changedJob'){$j.record.sourceRevision='${'e'.repeat(40)}'}
+  if($case -ceq 'changedPin'){$entry.request.sha256='${'e'.repeat(64)}'}
+  if($case -ceq 'duplicate'){$c.authenticatedObjectByteReuse=@($entry,$entry)}
+  $failure=$null;$reuse=$null;try{$reuse=& $helper $c $j $uri $metadata}catch{$failure=$_.Exception.Message}
+  $rows+=@{layer=$layer;case=$case;reused=($null -ne $reuse);failure=$failure}
+ }
+ $bodyName=if($layer -ceq 'controller'){'Invoke-SigningContinuationReadback'}else{'Get-ValidatorNativeProof'}
+ $fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -CEQ $bodyName)[0]
+ $start=if($layer -ceq 'controller'){'if ($reuse)'}else{'if ($script:Mode -ceq'}
+ $branch=@($fn.FindAll({param($n)$n -is [Management.Automation.Language.IfStatementAst]},$true)|Where-Object{$_.Extent.Text.StartsWith($start) -and $_.Extent.Text.Contains('[IO.File]::Copy(')})
+ if($branch.Count -ne 1){throw 'copy/download branch missing'}
+ function Invoke-NativeCommand {throw 'download-required'}
+ function Reject-Download {throw 'download-required'}
+ $script:gcloudCommand='Reject-Download';$script:Mode='Proof'
+ foreach($case in @('copyHit','generationDownload','callerCustody','callerBytes')){
+  if($layer -ceq 'controller' -and $case -cin @('callerCustody','callerBytes')){continue}
+  $request=Get-Content -LiteralPath '${capture}/alerts-service.proof.request.json' -Raw|ConvertFrom-Json
+  $c=$request.continuation;$j=$request.job;$o=$request.objects[0];$uri=$o.uri
+  $metadata=Get-Content -LiteralPath $o.metadataPath -Raw|ConvertFrom-Json;$m=$metadata
+  $entry=[pscustomobject]@{key=$j.key;id=$j.id;request=@{path='${capture}/alerts-service.proof.request.json';sha256=(& $hash '${capture}/alerts-service.proof.request.json')};report=@{path='${capture}/report.json';sha256=(& $hash '${capture}/report.json')}}
+  $c|Add-Member authenticatedObjectByteReuse @($entry)
+  if($case -ceq 'generationDownload'){$metadata.generation=([long]$metadata.generation+1).ToString()}
+  $reuse=& $helper $c $j $uri $metadata
+  $o|Add-Member reuseCustody ($entry|ConvertTo-Json -Depth 20|ConvertFrom-Json)
+  if($case -ceq 'callerCustody'){$o.reuseCustody.report.sha256='${'e'.repeat(64)}'}
+  if($case -ceq 'callerBytes'){$copy=Join-Path $temp 'changed-caller.bin';[IO.File]::Copy($o.contentPath,$copy,$false);[IO.File]::AppendAllText($copy,'tamper');$o.contentPath=$copy}
+  $script:Objects=@($o);$caller=@($o);$contentPath=Join-Path $temp "$layer-$case-copy.bin"
+  $failure=$null;try{. ([scriptblock]::Create($branch[0].Extent.Text))}catch{$failure=$_.Exception.Message}
+  $copied=Test-Path -LiteralPath $contentPath
+  if($copied -and (& $hash $contentPath) -cne $request.objects[0].sha256){throw 'copied SHA mismatch'}
+  $rows+=@{layer=$layer;case=$case;reused=$copied;failure=$failure}
+ }
+}
+@{engine=$PSVersionTable.PSVersion.ToString();culture=[Globalization.CultureInfo]::CurrentCulture.Name;rows=$rows;cloudCalls=0;newJobs=0;newScans=0}|ConvertTo-Json -Depth 5 -Compress`);
+    const native = 'C:/Users/rahul/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe';
+    const result = spawnSync(native, ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true });
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.engine, '7.6.5'); assert.equal(report.culture, 'en-IN');
+    assert.equal(report.rows.length, 28); assert.equal(report.cloudCalls, 0); assert.equal(report.newJobs, 0);
+    for (const row of report.rows) {
+      if (['retainedNative','copyHit'].includes(row.case)) { assert.equal(row.reused, true, JSON.stringify(row)); assert.equal(row.failure, null); }
+      else if (['missingCache','wrongUri','generation','freshMd5','policy','expiry'].includes(row.case)) { assert.equal(row.reused, false); assert.equal(row.failure, null, JSON.stringify(row)); }
+      else if (row.case === 'generationDownload') { assert.equal(row.reused, false); assert.match(row.failure, /download-required/); }
+      else { assert.equal(row.reused, false); assert.match(row.failure, /custody|receipt\/job|content changed/i, JSON.stringify(row)); }
+    }
+    const source = readFileSync(scriptPath, 'utf8'), validator = readFileSync(wrapper, 'utf8');
+    assert.match(source, /storage', 'objects', 'describe'[\s\S]*Get-SigningContinuationObjectByteReuse[\s\S]*storage', 'cp'/);
+    assert.match(validator, /Invoke-ValidatorRead @\('storage','objects','describe'[\s\S]*Get-ValidatorObjectByteReuse[\s\S]*storage cp/);
+    assert.match(validator, /return Invoke-ValidatorCore \(\[ordered\]@\{mode='Proof'/);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+
+test('cached authenticated bytes cannot bypass fresh native identity KMS policy or expiry', async () => {
+  const { evaluate } = await import('./signing-validator-native-20261006.cjs');
+  const directory = mkdtempSync(path.join(tmpdir(), 'signing-byte-reuse-fresh-proof-'));
+  const capture = 'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-authenticated-proof38-01/alerts-service';
+  const request = JSON.parse(readFileSync(path.join(capture, 'alerts-service.proof.request.json'), 'utf8'));
+  const native = JSON.parse(readFileSync(request.buildPath, 'utf8'));
+  const { createHash } = await import('node:crypto');
+  const pin = p => ({ path: p, sha256: createHash('sha256').update(readFileSync(p)).digest('hex') });
+  request.continuation.authenticatedObjectByteReuse = [{ key: request.job.key, id: request.job.id, request: pin(path.join(capture, 'alerts-service.proof.request.json')), report: pin(path.join(capture, 'report.json')) }];
+  const now = Date.now;
+  try {
+    assert.equal(evaluate(request).valid, true, 'unchanged actual native objects and receipt');
+    for (const kind of ['identity','kms','policy']) {
+      const r = structuredClone(request), build = structuredClone(native);
+      if (kind === 'identity') build.serviceAccount = 'unapproved-service-account';
+      if (kind === 'kms') build.steps.find(s => s.id === 'cosign-verify').args.push('--key=unapproved-kms');
+      if (kind === 'policy') r.continuation.currentSecurityPolicy.sha256 = 'e'.repeat(64);
+      const buildPath = path.join(directory, kind + '-build.json');
+      writeFileSync(buildPath, JSON.stringify(build)); r.buildPath = buildPath;
+      assert.throws(() => evaluate(r), /native_cloud_id_identity_mismatch|resolved_native_step_mismatch|immutable_pin_mismatch/, kind);
+    }
+    Date.now = () => Date.parse('2030-01-01T00:00:00Z');
+    assert.throws(() => evaluate(request), /expired|database_age/, 'valid unchanged bytes still expire');
+  } finally { Date.now = now; rmSync(directory, { recursive: true, force: true }); }
+});
+
+
+test('reviewed observer guard binds native live process and refuses lost custody before Helm', async () => {
+  const { spawn } = await import('node:child_process');
+  const { once } = await import('node:events');
+  const { verifyObserver, nativeProcess } = await import('./assert-native-iam-creation-observer.mjs');
+  const directory = mkdtempSync(path.join(tmpdir(), 'signing-observer-guard-'));
+  const hash = p => crypto.createHash('sha256').update(readFileSync(p)).digest('hex');
+  const pin = p => ({ path: p, sha256: hash(p) });
+  const helper = path.join(directory, 'observer.cjs'), planPath = path.join(directory, 'plan.json');
+  const journal = path.join(directory, 'journal.jsonl'), descriptorPath = path.join(directory, 'start.json');
+  writeFileSync(helper, `const fs=require('fs');const p=JSON.parse(fs.readFileSync(process.argv[3]));fs.writeFileSync(p.output,JSON.stringify({event:'collector_ready',startedAt:new Date().toISOString(),planSHA256:process.argv[5],pid:process.pid,remoteWrites:0})+'\\n');console.log('ready');setInterval(()=>{},1000);`);
+  const plan = { rootReviewed: true, remoteWrites: 0, namespace: 'veyviz-staging', jobName: 'tenant-client-reconcile', tenantId: 'gated-community', collector: helper, collectorSHA256: hash(helper), output: journal, stopPath: path.join(directory, 'stop'), waitForHookSeconds: 3600, maxSeconds: 1800 };
+  writeFileSync(planPath, JSON.stringify(plan));
+  const child = spawn(process.execPath, [helper, '--plan', planPath, '--sha256', hash(planPath)], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  let stopped = false;
+  try {
+    await once(child.stdout, 'data');
+    const actual = nativeProcess(child.pid);
+    assert.equal(actual.pid, child.pid, 'actual Win32 PID');
+    const prefix = readFileSync(journal);
+    const descriptor = { schema: 1, kind: 'native-iam-creation-observer-start', rootReviewed: true, pid: child.pid, birth: actual.birth, executable: pin(actual.executablePath), argv: actual.argv, helper: pin(helper), plan: pin(planPath), journal, readyPrefix: { bytes: prefix.length, sha256: crypto.createHash('sha256').update(prefix).digest('hex') } };
+    writeFileSync(descriptorPath, JSON.stringify(descriptor));
+    const custody = { rootReviewed: true, project: 'veyviz-staging', namespace: 'veyviz-staging', externalCreationReceiptCollector: { plan: pin(planPath), startDescriptor: pin(descriptorPath), schedulingMarginSeconds: 300 } };
+    const check = (value = custody, proc = actual, now) => verifyObserver(value, 1800, proc, now);
+    assert.equal(check().observerAlive, true, 'actual native live identity');
+    assert.equal(verifyObserver(custody, 1200, actual).observerAlive, true, 'Tailscale floor');
+    const changed = structuredClone(actual); changed.birth = 'reused-pid';
+    assert.throws(() => check(custody, changed), /process_changed/, 'PID reuse');
+    assert.throws(() => check(custody, { ...actual, argv: [...actual.argv, 'foreign'] }), /process_changed/, 'native argv drift');
+    writeFileSync(plan.stopPath, 'stop'); assert.throws(() => check(), /stop_requested/); rmSync(plan.stopPath);
+    writeFileSync(journal, Buffer.concat([prefix, Buffer.from(JSON.stringify({ event: 'native_hook_selected' })+'\n')]));
+    assert.throws(() => check(), /already_consumed/, 'live collector already selected one hook'); writeFileSync(journal, prefix);
+    writeFileSync(journal, Buffer.concat([prefix, Buffer.from(JSON.stringify({ event: 'collector_failed' })+'\n')]));
+    assert.throws(() => check(), /terminal_or_failure/); writeFileSync(journal, prefix);
+    writeFileSync(journal, Buffer.concat([prefix, Buffer.from(JSON.stringify({ event: 'native_logs_closed' })+'\n')]));
+    assert.throws(() => check(), /terminal_or_failure/); writeFileSync(journal, prefix);
+    const changedPrefix = Buffer.from(prefix); changedPrefix[0] ^= 1;
+    writeFileSync(journal, changedPrefix); assert.throws(() => check(), /prefix_changed/); writeFileSync(journal, prefix);
+    assert.throws(() => check(custody, actual, Date.parse(JSON.parse(prefix).startedAt) + 1501*1000), /budget_insufficient/);
+    const missingMargin = structuredClone(custody); delete missingMargin.externalCreationReceiptCollector.schedulingMarginSeconds;
+    assert.throws(() => check(missingMargin), /scheduling_margin_missing/);
+    const badPin = structuredClone(custody); badPin.externalCreationReceiptCollector.startDescriptor.sha256 = '0'.repeat(64);
+    assert.throws(() => check(badPin), /pin_changed/);
+    const exit = once(child, 'exit'); child.kill(); await exit; stopped = true;
+    assert.equal(nativeProcess(descriptor.pid), null, 'actual native stopped process');
+    assert.throws(() => verifyObserver(custody, 1800), /process_changed/, 'actual dead process has no birth/argv');
+    const first = source.indexOf('Assert-ReviewedRuntimeObserver -MinimumWaitSeconds $(if');
+    const tailTry = source.indexOf('try {', first);
+    const tailUpgrade = source.indexOf("'upgrade', '--install', 'tailscale-operator'", first);
+    assert.ok(first > 0 && first < tailTry && tailTry < tailUpgrade, 'initial guard outside deferred Tailscale catch');
+    const hubUpgrades = [...source.matchAll(/Invoke-NativeCommand -Stage \$currentPhase -FilePath 'helm' -Arguments \(@\(\s*'upgrade', (?:'--install', )?\$release/g)];
+    assert.equal(hubUpgrades.length, 3);
+    for (const upgrade of hubUpgrades) assert.match(source.slice(upgrade.index-110, upgrade.index), /Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800\s*$/);
+    assert.match(source, /\$null = Assert-ReviewedRuntimeCustody\s*\$custody = Get-Content -LiteralPath \$ReviewedRuntimeCustodyPath -Raw \| ConvertFrom-Json/);
+    console.log(JSON.stringify({ observerGuard: 'PASS', controls: 14, actualNativeProcess: true, cloudCalls: 0, serviceOwners: 0 }));
+  } finally {
+    if (!stopped) { const exit = once(child, 'exit'); child.kill(); await exit; }
     rmSync(directory, { recursive: true, force: true });
   }
 });
