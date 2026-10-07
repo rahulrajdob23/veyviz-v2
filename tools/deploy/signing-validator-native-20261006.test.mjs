@@ -311,5 +311,67 @@ for (const importedType of ['Audit', 'LPR']) test(`imported ${importedType} sele
       if (field === 'job') x.effectiveRecords[x.effectiveRecords.findIndex(r => r.key === s.key)] = s.job.record;
       assert.throws(() => importedSelection(x, s.job), undefined, name);
     }
+    const completedPrior = structuredClone(final);
+    completedPrior.effectiveRecords[7] = { key: 'iam-service', imageRef: 'registry/iam-service@sha256:' + 'f'.repeat(64) };
+    const oldLpr = JSON.parse(fs.readFileSync(oldPin.path));
+    oldLpr.effectiveRecords[7] = completedPrior.effectiveRecords[7];
+    const updatedOldPin = write('iam-predecessor-old-lpr.json', oldLpr);
+    const priorLpr = completedPrior.importedSelectedProofs.find(s => s.schema === 3);
+    priorLpr.priorSelection = updatedOldPin;
+    priorLpr.admission = write('iam-predecessor-lpr-admission.json', { ...JSON.parse(fs.readFileSync(priorLpr.admission.path)), priorSelection: updatedOldPin });
+    const updatedPredecessor = JSON.parse(fs.readFileSync(manifest.predecessor.path));
+    updatedPredecessor.effectiveRecords[7] = completedPrior.effectiveRecords[7];
+    updatedPredecessor.importedSelectedProofs[4] = priorLpr;
+    const threeManifest = { ...manifest, predecessor: write('iam-predecessor-five-imports.json', updatedPredecessor), selected: [priorLpr, ...newSelections] };
+    completedPrior.finalCandidate = write('iam-predecessor-three-manifest.json', threeManifest);
+    const predecessorPin = write('iam-predecessor-completed-continuation.json', completedPrior);
+    const selectedJobs = completedPrior.effectiveRecords.map((r, i) => ({ key: r.key, job: completedPrior.importedSelectedProofs.find(s => s.key === r.key)?.job ?? { key: r.key, id: 'qualified-old-' + i, record: r, signingConfigDigest: releaseConfig } }));
+    const selectedPlan = write('iam-predecessor-selected38.json', { packet: predecessorPin, selectedRecords: completedPrior.effectiveRecords, selected: selectedJobs });
+    const completion = { kind: 'actual-current-canonical-authenticated-admission-and-selected-proof38', request: predecessorPin, selectedPlan,
+      completed: true, admissionPassed: true, selectedProofsPassed: 38, failure: null, readOnly: true, submissionBudget: 0, newCloudJobs: 0, newScans: 0, retries: 0, remoteWrites: 0,
+      selectedProofs: selectedJobs.map(({ key, job }, i) => ({ key, jobId: job.id, passed: true, report: write('iam-predecessor-proof-' + i + '.json', {
+        mode: 'Proof', authenticatedReadOnly: true, allAdmitted: true, results: [{ admitted: true, nativeProofEligible: true, id: job.id, proof: { imageRef: job.record.imageRef, originBuildId: job.record.originBuildId, signingConfigDigest: job.signingConfigDigest } }],
+      }) })) };
+    const iamConfig = 'sha256:dfef36d77e7dd80d13dd544b0d620901db824dfeca92b9c60c18c077ad364e9e';
+    const replaceIam = value => JSON.stringify(value).replaceAll('lpr-service', 'iam-service').replaceAll(source, '870cd5bf5a05a77c23a130f42edde2c62bcd5f67').replaceAll(record.originBuildId, '00b0e5b9-e9fe-4388-b3f8-ee2a227b4dec').replaceAll('audit-signer', 'iam-signer').replaceAll(releaseConfig, iamConfig).replaceAll('one-native-LPR-signing-root-review', 'one-native-selected-candidate-signing-root-review');
+    const iam = JSON.parse(replaceIam(selection)); iam.schema = 5; delete iam.priorSelection;
+    for (const field of ['admission', 'sourceRun', 'configSnapshot', 'planned', 'submitted', 'nativeSubmit', 'nativeBuild', 'nativeOrigin', 'authenticatedProject']) {
+      const value = JSON.parse(replaceIam(JSON.parse(fs.readFileSync(selection[field].path))));
+      if (field === 'admission') { delete value.priorSelection; value.importedSelectionSchema = 5; value.submissionBudget = 1; }
+      iam[field] = write('iam-' + field + '.json', value);
+    }
+    iam.admission = write('iam-root-bound.json', { ...JSON.parse(fs.readFileSync(iam.admission.path)), buildAdmission: iam.sourceRun, configSnapshot: iam.configSnapshot, signingConfig: iam.signingConfig });
+    iam.objects = selection.objects.map((o, i) => {
+      const content = write('iam-object-' + i + '.json', JSON.parse(replaceIam(JSON.parse(fs.readFileSync(o.contentPath))))), bytes = fs.readFileSync(content.path);
+      const metadata = JSON.parse(replaceIam(JSON.parse(fs.readFileSync(o.metadataPath)))); metadata.md5_hash = hash(bytes, 'md5'); metadata.size = bytes.length;
+      return { ...JSON.parse(replaceIam(o)), contentPath: content.path, metadataPath: write('iam-metadata-' + i + '.json', metadata).path, md5: metadata.md5_hash, sha256: content.sha256 };
+    });
+    const successor = structuredClone(completedPrior);
+    successor.effectiveRecords[7] = iam.job.record;
+    successor.importedSelectedProofs.push(iam);
+    successor.acceptedSigningConfigDigests.push(iamConfig);
+    const fourManifest = { schema: 2, kind: 'four-native-selected-candidate-root-review', rootReviewed: true, submissionBudget: 0, predecessor: predecessorPin, predecessorProof: write('iam-predecessor-complete38.json', completion), selected: [...threeManifest.selected, iam] };
+    successor.finalCandidate = write('iam-four-manifest.json', fourManifest);
+    for (const s of fourManifest.selected) assert.equal(importedSelection(successor, s.job).runId, 'audit-run');
+    for (const [name, change] of [
+      ['noFourManifest', x => { x.finalCandidate = completedPrior.finalCandidate; }],
+      ['current37Null', x => { x.effectiveRecords[8].extra = null; }], ['retainedWeb', x => { x.importedSelectedProofs[5].job.record.extra = false; }],
+      ['original38', x => { x.jobs[0].context.generation = '1'; }], ['prior7', x => { x.importedSelectedProofs[0].immutableCustody.blank = null; }],
+      ['duplicate', x => { x.importedSelectedProofs.push(x.importedSelectedProofs[7]); }], ['budget', x => { x.submissionBudget = 1; }],
+      ['retry', x => { x.retryBuildIds = ['iam-signer']; }], ['eligible', x => { x.newEligibleKeys = ['iam-service']; }],
+    ]) { const x = structuredClone(successor); change(x); assert.throws(() => importedSelection(x, x.importedSelectedProofs[7].job), undefined, 'iam-' + name); }
+    for (const [name, change] of [
+      ['fourExtra', m => { m.selected.push(m.selected[0]); }], ['fourWrongKey', m => { m.selected[3].key = 'unknown'; }],
+      ['predecessorPin', m => { m.predecessor.sha256 = 'f'.repeat(64); }], ['completionPin', m => { m.predecessorProof.sha256 = 'f'.repeat(64); }],
+      ['incomplete', m => { m.predecessorProof = write('iam-incomplete.json', { ...completion, selectedProofsPassed: 37 }); }],
+      ['reportPin', m => { const proof = structuredClone(completion); proof.selectedProofs[0].report.sha256 = 'f'.repeat(64); m.predecessorProof = write('iam-report-pin.json', proof); }],
+      ['reportJob', m => { const proof = structuredClone(completion); proof.selectedProofs[0].jobId = 'other-job'; m.predecessorProof = write('iam-report-job.json', proof); }],
+    ]) { const x = structuredClone(successor), m = structuredClone(fourManifest); change(m); x.finalCandidate = write('iam-manifest-refusal-' + name + '.json', m); assert.throws(() => importedSelection(x, x.importedSelectedProofs[7].job), undefined, name); }
+    for (const [name, mutate] of [
+      ['source', s => { s.job.record.sourceRevision = 'e'.repeat(40); }], ['config', s => { s.job.signingConfigDigest = 'sha256:' + 'e'.repeat(64); }],
+      ['origin', s => { s.job.record.originBuildId = 'other-origin'; }], ['nativePin', s => { s.nativeBuild.sha256 = 'f'.repeat(64); }],
+      ['generation', s => { s.objects[0].generation = '2'; }], ['missingObject', s => { s.objects.pop(); }],
+      ['critical', s => { const value = JSON.parse(fs.readFileSync(s.objects[2].contentPath)); value.matches = [{ vulnerability: { severity: 'Critical' } }]; const content = write('iam-critical.json', value), bytes = fs.readFileSync(content.path), metadata = JSON.parse(fs.readFileSync(s.objects[2].metadataPath)); metadata.md5_hash = hash(bytes, 'md5'); metadata.size = bytes.length; s.objects[2] = { ...s.objects[2], contentPath: content.path, sha256: content.sha256, md5: metadata.md5_hash, metadataPath: write('iam-critical-metadata.json', metadata).path }; }],
+    ]) { const x = structuredClone(successor), s = x.importedSelectedProofs[7]; mutate(s); x.effectiveRecords[7] = s.job.record; const m = structuredClone(fourManifest); m.selected[3] = s; x.finalCandidate = write('iam-native-refusal-' + name + '.json', m); assert.throws(() => importedSelection(x, s.job), undefined, name); }
   }
 });
