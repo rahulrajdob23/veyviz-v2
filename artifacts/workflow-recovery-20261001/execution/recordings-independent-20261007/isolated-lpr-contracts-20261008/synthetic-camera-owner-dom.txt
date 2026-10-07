@@ -1,0 +1,5 @@
+- generic: Workflow Owner 20261002 Fde507d6 Synthetic Camera
+    - generic: "Site: workflow-owner-20261002-fde507d6 synthetic media site | Agent: workflow-owner-20261002-fde507d6-floor"
+    - generic: "Alias: workflow-owner-20261002-fde507d6-camera"
+    - generic: "Scope ID: workflow-owner-20261002-fde507d6-camera"
+    - button "Use ID"

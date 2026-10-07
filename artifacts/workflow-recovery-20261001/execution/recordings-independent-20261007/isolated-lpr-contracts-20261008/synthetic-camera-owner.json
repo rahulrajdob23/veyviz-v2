@@ -1,0 +1,13 @@
+{
+  "at": "2026-10-07T19:11:15.015Z",
+  "tenant": "gated-community",
+  "readUi": "/en/iam",
+  "canonicalScopeId": "workflow-owner-20261002-fde507d6-camera",
+  "localCameraAlias": "workflow-owner-20261002-fde507d6-camera",
+  "agentId": "workflow-owner-20261002-fde507d6-floor",
+  "siteLabel": "workflow-owner-20261002-fde507d6 synthetic media site",
+  "source": "live camera Scope ID picker backed by current camera registry",
+  "scopeIdRendered": true,
+  "newClientAllowedCameraRuntimeVerified": false,
+  "noUseIdOrSaveClicked": true
+}

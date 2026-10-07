@@ -1,0 +1,271 @@
+- complementary:
+  - navigation "Main navigation":
+    - link "Dashboard":
+      - /url: /en
+      - img "Veyviz"
+      - img "Veyviz"
+    - list:
+      - link "Dashboard":
+        - /url: /en
+        - generic: Dashboard
+      - link "Alert Notifications":
+        - /url: /en/alerts
+        - generic: Alert Notifications
+      - link "Watchlist":
+        - /url: /en/watchlist
+        - generic: Watchlist
+      - link "Analytics":
+        - /url: /en/analytics
+        - generic: Analytics
+      - link "Live Feed":
+        - /url: /en/live
+        - generic: Live Feed
+      - link "LPR":
+        - /url: /en/lnpr
+        - generic: LPR
+      - link "Recordings":
+        - /url: /en/recordings
+        - generic: Recordings
+      - link "Forensics":
+        - /url: /en/forensics
+        - generic: Forensics
+      - link "Site Topology":
+        - /url: /en/inventory
+        - generic: Site Topology
+      - list:
+        - link "Devices":
+          - /url: /en/devices
+          - generic: Devices
+        - link "Drawings":
+          - /url: /en/admin/tools/drawing
+          - generic: Drawings
+    - list:
+      - link "Access Control":
+        - /url: /en/iam
+        - generic: Access Control
+      - link "System Settings":
+        - /url: /en/settings
+        - generic: System Settings
+      - button "Sign out":
+        - generic: Sign out
+- banner:
+  - generic: Gated Community
+  - combobox:
+    - generic: All sites
+  - combobox "Change language":
+    - generic: English
+  - button "Switch to light mode":
+  - button "Open profile menu":
+    - generic: R
+- main:
+  - heading "Service clients" [level=1]
+  - paragraph: Register and manage external AI / service clients that integrate with Veyviz.
+  - button "Register service-client":
+    - text: Register service-client
+  - button "Refresh":
+    - text: Refresh
+  - generic: Webhook policy
+  - generic: Needs configuration
+  - generic: Allowed bases
+  - text: No allowed base URL rendered
+  - generic: Forensics processor
+  - generic: Not configured
+  - button "Manage policy":
+    - text: Manage policy
+  - textbox "Search by name, ID, vendor, owner or contact email..."
+  - combobox:
+    - generic: All onboardings
+  - combobox:
+    - generic: All statuses
+  - button "Refresh":
+    - text: Refresh
+  - table:
+    - rowgroup:
+      - row "Client Capabilities Certificate Webhooks Last delivery Actions":
+        - columnheader "Client"
+        - columnheader "Capabilities"
+        - columnheader "Certificate"
+        - columnheader "Webhooks"
+        - columnheader "Last delivery"
+        - columnheader "Actions"
+    - rowgroup:
+      - row "E2E AI rule service client e2e-ai-rule-client-1790498338184 Bootstrap issued Active Topology sync (topology.sync.read) Calibration readiness (topology.calibration_readiness.write) AI rule measurements ingest (topology.ai_rule_measurements.ingest) +2 more None No expiry returned Configured 1 endpoint Sep 27, 2026, 2:09 PM Last changed in Veyviz Bootstrap Withdraw":
+        - cell "E2E AI rule service client e2e-ai-rule-client-1790498338184 Bootstrap issued Active":
+          - link "E2E AI rule service client":
+            - /url: /settings/service-clients/e2e-ai-rule-client-1790498338184
+          - generic: e2e-ai-rule-client-1790498338184
+          - generic: Bootstrap issued
+          - generic: Active
+        - cell "Topology sync (topology.sync.read) Calibration readiness (topology.calibration_readiness.write) AI rule measurements ingest (topology.ai_rule_measurements.ingest) +2 more":
+          - generic: Topology sync (topology.sync.read)
+          - generic: Calibration readiness (topology.calibration_readiness.write)
+          - generic: AI rule measurements ingest (topology.ai_rule_measurements.ingest)
+          - generic: +2 more
+        - cell "None No expiry returned":
+          - generic: None
+          - generic: No expiry returned
+        - cell "Configured 1 endpoint":
+          - generic: Configured
+          - generic: 1 endpoint
+        - cell "Sep 27, 2026, 2:09 PM Last changed in Veyviz":
+          - generic: Sep 27, 2026, 2:09 PM
+          - generic: Last changed in Veyviz
+        - cell "Bootstrap Withdraw":
+          - button "Bootstrap"
+          - button "Withdraw"
+      - row "E2E AI rule service client e2e-ai-rule-client-1790498456626 Certificate revoked Active Topology sync (topology.sync.read) Calibration readiness (topology.calibration_readiness.write) AI rule measurements ingest (topology.ai_rule_measurements.ingest) +2 more Revoked Expires Sep 27, 2027, 2:10 PM Configured 1 endpoint Sep 27, 2026, 2:10 PM Last changed in Veyviz Bootstrap Withdraw":
+        - cell "E2E AI rule service client e2e-ai-rule-client-1790498456626 Certificate revoked Active":
+          - link "E2E AI rule service client":
+            - /url: /settings/service-clients/e2e-ai-rule-client-1790498456626
+          - generic: e2e-ai-rule-client-1790498456626
+          - generic: Certificate revoked
+          - generic: Active
+        - cell "Topology sync (topology.sync.read) Calibration readiness (topology.calibration_readiness.write) AI rule measurements ingest (topology.ai_rule_measurements.ingest) +2 more":
+          - generic: Topology sync (topology.sync.read)
+          - generic: Calibration readiness (topology.calibration_readiness.write)
+          - generic: AI rule measurements ingest (topology.ai_rule_measurements.ingest)
+          - generic: +2 more
+        - cell "Revoked Expires Sep 27, 2027, 2:10 PM":
+          - generic: Revoked
+          - generic: Expires Sep 27, 2027, 2:10 PM
+        - cell "Configured 1 endpoint":
+          - generic: Configured
+          - generic: 1 endpoint
+        - cell "Sep 27, 2026, 2:10 PM Last changed in Veyviz":
+          - generic: Sep 27, 2026, 2:10 PM
+          - generic: Last changed in Veyviz
+        - cell "Bootstrap Withdraw":
+          - button "Bootstrap"
+          - button "Withdraw"
+      - row "N100 Local AI - Gated Community n100-local-ai-gated-community Certificate active Active Alerts ingest (alerts.ingest.write) Recordings ingest (recordings.ingest.write) LPR recognitions ingest (lpr.recognitions.ingest) +5 more Active Expires Sep 25, 2027, 3:44 PM Configured 1 endpoint Sep 25, 2026, 3:40 PM Last changed in Veyviz Bootstrap Withdraw":
+        - cell "N100 Local AI - Gated Community n100-local-ai-gated-community Certificate active Active":
+          - link "N100 Local AI - Gated Community":
+            - /url: /settings/service-clients/n100-local-ai-gated-community
+          - generic: n100-local-ai-gated-community
+          - generic: Certificate active
+          - generic: Active
+        - cell "Alerts ingest (alerts.ingest.write) Recordings ingest (recordings.ingest.write) LPR recognitions ingest (lpr.recognitions.ingest) +5 more":
+          - generic: Alerts ingest (alerts.ingest.write)
+          - generic: Recordings ingest (recordings.ingest.write)
+          - generic: LPR recognitions ingest (lpr.recognitions.ingest)
+          - generic: +5 more
+        - cell "Active Expires Sep 25, 2027, 3:44 PM":
+          - generic: Active
+          - generic: Expires Sep 25, 2027, 3:44 PM
+        - cell "Configured 1 endpoint":
+          - generic: Configured
+          - generic: 1 endpoint
+        - cell "Sep 25, 2026, 3:40 PM Last changed in Veyviz":
+          - generic: Sep 25, 2026, 3:40 PM
+          - generic: Last changed in Veyviz
+        - cell "Bootstrap Withdraw":
+          - button "Bootstrap" [disabled]
+          - button "Withdraw"
+      - row "Windows local recorder windows-local-recorder Certificate active Active Self cert rotation (service_identity.cert_rotation.execute) Active Expires Sep 27, 2027, 7:42 PM Not configured 0 endpoints Sep 27, 2026, 7:41 PM Last changed in Veyviz Bootstrap Withdraw":
+        - cell "Windows local recorder windows-local-recorder Certificate active Active":
+          - link "Windows local recorder":
+            - /url: /settings/service-clients/windows-local-recorder
+          - generic: windows-local-recorder
+          - generic: Certificate active
+          - generic: Active
+        - cell "Self cert rotation (service_identity.cert_rotation.execute)":
+          - generic: Self cert rotation (service_identity.cert_rotation.execute)
+        - cell "Active Expires Sep 27, 2027, 7:42 PM":
+          - generic: Active
+          - generic: Expires Sep 27, 2027, 7:42 PM
+        - cell "Not configured 0 endpoints":
+          - generic: Not configured
+          - generic: 0 endpoints
+        - cell "Sep 27, 2026, 7:41 PM Last changed in Veyviz":
+          - generic: Sep 27, 2026, 7:41 PM
+          - generic: Last changed in Veyviz
+        - cell "Bootstrap Withdraw":
+          - button "Bootstrap" [disabled]
+          - button "Withdraw"
+      - row "workflow-owner-20261002-5d7adb8f synthetic recording client workflow-owner-20261002-5d7adb8f-client Bootstrap issued Active Recordings ingest (recordings.ingest.write) None No expiry returned Not configured 0 endpoints Oct 2, 2026, 1:12 AM Last changed in Veyviz Bootstrap Withdraw":
+        - cell "workflow-owner-20261002-5d7adb8f synthetic recording client workflow-owner-20261002-5d7adb8f-client Bootstrap issued Active":
+          - link "workflow-owner-20261002-5d7adb8f synthetic recording client":
+            - /url: /settings/service-clients/workflow-owner-20261002-5d7adb8f-client
+          - generic: workflow-owner-20261002-5d7adb8f-client
+          - generic: Bootstrap issued
+          - generic: Active
+        - cell "Recordings ingest (recordings.ingest.write)":
+          - generic: Recordings ingest (recordings.ingest.write)
+        - cell "None No expiry returned":
+          - generic: None
+          - generic: No expiry returned
+        - cell "Not configured 0 endpoints":
+          - generic: Not configured
+          - generic: 0 endpoints
+        - cell "Oct 2, 2026, 1:12 AM Last changed in Veyviz":
+          - generic: Oct 2, 2026, 1:12 AM
+          - generic: Last changed in Veyviz
+        - cell "Bootstrap Withdraw":
+          - button "Bootstrap"
+          - button "Withdraw"
+      - row "workflow-owner-20261002-9be34bf0 synthetic recording client workflow-owner-20261002-9be34bf0-client Bootstrap issued Active Recordings ingest (recordings.ingest.write) None No expiry returned Not configured 0 endpoints Oct 2, 2026, 1:10 AM Last changed in Veyviz Bootstrap Withdraw":
+        - cell "workflow-owner-20261002-9be34bf0 synthetic recording client workflow-owner-20261002-9be34bf0-client Bootstrap issued Active":
+          - link "workflow-owner-20261002-9be34bf0 synthetic recording client":
+            - /url: /settings/service-clients/workflow-owner-20261002-9be34bf0-client
+          - generic: workflow-owner-20261002-9be34bf0-client
+          - generic: Bootstrap issued
+          - generic: Active
+        - cell "Recordings ingest (recordings.ingest.write)":
+          - generic: Recordings ingest (recordings.ingest.write)
+        - cell "None No expiry returned":
+          - generic: None
+          - generic: No expiry returned
+        - cell "Not configured 0 endpoints":
+          - generic: Not configured
+          - generic: 0 endpoints
+        - cell "Oct 2, 2026, 1:10 AM Last changed in Veyviz":
+          - generic: Oct 2, 2026, 1:10 AM
+          - generic: Last changed in Veyviz
+        - cell "Bootstrap Withdraw":
+          - button "Bootstrap"
+          - button "Withdraw"
+      - row "workflow-owner-20261002-fde507d6 synthetic recording client workflow-owner-20261002-fde507d6-client Certificate active Active Recordings ingest (recordings.ingest.write) Active Expires Oct 2, 2027, 7:29 AM Not configured 0 endpoints Oct 2, 2026, 7:29 AM Last changed in Veyviz Bootstrap Withdraw":
+        - cell "workflow-owner-20261002-fde507d6 synthetic recording client workflow-owner-20261002-fde507d6-client Certificate active Active":
+          - link "workflow-owner-20261002-fde507d6 synthetic recording client":
+            - /url: /settings/service-clients/workflow-owner-20261002-fde507d6-client
+          - generic: workflow-owner-20261002-fde507d6-client
+          - generic: Certificate active
+          - generic: Active
+        - cell "Recordings ingest (recordings.ingest.write)":
+          - generic: Recordings ingest (recordings.ingest.write)
+        - cell "Active Expires Oct 2, 2027, 7:29 AM":
+          - generic: Active
+          - generic: Expires Oct 2, 2027, 7:29 AM
+        - cell "Not configured 0 endpoints":
+          - generic: Not configured
+          - generic: 0 endpoints
+        - cell "Oct 2, 2026, 7:29 AM Last changed in Veyviz":
+          - generic: Oct 2, 2026, 7:29 AM
+          - generic: Last changed in Veyviz
+        - cell "Bootstrap Withdraw":
+          - button "Bootstrap" [disabled]
+          - button "Withdraw"
+  - generic: Showing 7 clients
+  - complementary:
+    - generic: Onboarding steps
+    - paragraph: Follow these steps to onboard a new service-client and start integration.
+    - generic: "1"
+    - generic: Identity
+    - generic: Provide basic information about your service-client.
+    - generic: "2"
+    - generic: Capabilities
+    - generic: Select the runtime capabilities the vendor needs.
+    - generic: "3"
+    - generic: Webhooks
+    - generic: Configure exact URLs for topology, watchlist, and forensics.
+    - generic: "4"
+    - generic: Bootstrap
+    - generic: Generate the one-time bootstrap bundle.
+    - generic: Need help?
+    - generic: See the Vendor Integration Guide for details.
+    - link "Open guide":
+      - /url: /docs/vendor/veyviz-service-client-vendor-integration-bible-v1.md
+      - text: Open guide
+- region "Notifications (F8)":
+  - list
+- alert

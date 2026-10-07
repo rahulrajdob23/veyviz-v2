@@ -1,0 +1,2 @@
+$ErrorActionPreference='Stop'
+Get-CimInstance Win32_Process | Where-Object { $_.Name -in @('node.exe','cmd.exe') -and $_.CommandLine -match '(?i)metro|expo|jest-worker|processChild' } | ForEach-Object { [pscustomobject]@{pid=$_.ProcessId;parent=$_.ParentProcessId;name=$_.Name;MiB=[math]::Round([long]$_.WorkingSetSize/1MB);workspace=($_.CommandLine -match '(?i)veyviz-mobile-app-v2|veyviz-mobile|mobile-dep');tags=@([regex]::Matches($_.CommandLine,'(?i)[a-z0-9_.-]+\.(?:cjs|mjs|js)|metro|expo|jest-worker') | ForEach-Object {$_.Value})} } | ConvertTo-Json -Depth 3 -Compress

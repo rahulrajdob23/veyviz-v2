@@ -1,0 +1,15 @@
+{
+  "kind": "actual-same-original-mongo-resume-after-unavailable-listener",
+  "observedAt": "2026-10-07T16:40:28.191Z",
+  "pid": 6208,
+  "port": 51469,
+  "listenerReady": true,
+  "exe": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\operator-first\\local-mongo\\package\\mongodb-win32-x86_64-windows-8.0.29\\bin\\mongod.exe",
+  "exeSHA256": "d740183dbe9b483858ec5dea769dac11108481a57885737d770848402c2b2e0a",
+  "config": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\mongo\\run-324aa6a949834156a18150e7c5715940\\mongod.json",
+  "configSHA256": "bf099d2a179dbbb11a3b091794bae57e17e4623d4c24b3173e7d46431db80abb",
+  "sameDataPath": true,
+  "reseeded": false,
+  "restoredBackup": false,
+  "priorReceipt": "original-mongo-post-restart-resume-20261007.json"
+}

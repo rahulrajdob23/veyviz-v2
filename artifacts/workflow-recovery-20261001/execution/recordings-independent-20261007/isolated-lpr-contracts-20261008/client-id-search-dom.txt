@@ -1,0 +1,116 @@
+- complementary:
+  - navigation "Main navigation":
+    - link "Dashboard":
+      - /url: /en
+      - img "Veyviz"
+      - img "Veyviz"
+    - list:
+      - link "Dashboard":
+        - /url: /en
+        - generic: Dashboard
+      - link "Alert Notifications":
+        - /url: /en/alerts
+        - generic: Alert Notifications
+      - link "Watchlist":
+        - /url: /en/watchlist
+        - generic: Watchlist
+      - link "Analytics":
+        - /url: /en/analytics
+        - generic: Analytics
+      - link "Live Feed":
+        - /url: /en/live
+        - generic: Live Feed
+      - link "LPR":
+        - /url: /en/lnpr
+        - generic: LPR
+      - link "Recordings":
+        - /url: /en/recordings
+        - generic: Recordings
+      - link "Forensics":
+        - /url: /en/forensics
+        - generic: Forensics
+      - link "Site Topology":
+        - /url: /en/inventory
+        - generic: Site Topology
+      - list:
+        - link "Devices":
+          - /url: /en/devices
+          - generic: Devices
+        - link "Drawings":
+          - /url: /en/admin/tools/drawing
+          - generic: Drawings
+    - list:
+      - link "Access Control":
+        - /url: /en/iam
+        - generic: Access Control
+      - link "System Settings":
+        - /url: /en/settings
+        - generic: System Settings
+      - button "Sign out":
+        - generic: Sign out
+- banner:
+  - generic: Gated Community
+  - combobox:
+    - generic: All sites
+  - combobox "Change language":
+    - generic: English
+  - button "Switch to light mode":
+  - button "Open profile menu":
+    - generic: R
+- main:
+  - heading "Service clients" [level=1]
+  - paragraph: Register and manage external AI / service clients that integrate with Veyviz.
+  - button "Register service-client":
+    - text: Register service-client
+  - button "Refresh":
+    - text: Refresh
+  - generic: Webhook policy
+  - generic: Needs configuration
+  - generic: Allowed bases
+  - text: No allowed base URL rendered
+  - generic: Forensics processor
+  - generic: Not configured
+  - button "Manage policy":
+    - text: Manage policy
+  - textbox "Search by name, ID, vendor, owner or contact email..." [active]: <redacted>
+  - combobox:
+    - generic: All onboardings
+  - combobox:
+    - generic: All statuses
+  - button "Refresh":
+    - text: Refresh
+  - table:
+    - rowgroup:
+      - row "Client Capabilities Certificate Webhooks Last delivery Actions":
+        - columnheader "Client"
+        - columnheader "Capabilities"
+        - columnheader "Certificate"
+        - columnheader "Webhooks"
+        - columnheader "Last delivery"
+        - columnheader "Actions"
+    - rowgroup
+  - generic: Showing 0 clients
+  - generic: No service-clients match the current filters.
+  - complementary:
+    - generic: Onboarding steps
+    - paragraph: Follow these steps to onboard a new service-client and start integration.
+    - generic: "1"
+    - generic: Identity
+    - generic: Provide basic information about your service-client.
+    - generic: "2"
+    - generic: Capabilities
+    - generic: Select the runtime capabilities the vendor needs.
+    - generic: "3"
+    - generic: Webhooks
+    - generic: Configure exact URLs for topology, watchlist, and forensics.
+    - generic: "4"
+    - generic: Bootstrap
+    - generic: Generate the one-time bootstrap bundle.
+    - generic: Need help?
+    - generic: See the Vendor Integration Guide for details.
+    - link "Open guide":
+      - /url: /docs/vendor/veyviz-service-client-vendor-integration-bible-v1.md
+      - text: Open guide
+- region "Notifications (F8)":
+  - list
+- alert

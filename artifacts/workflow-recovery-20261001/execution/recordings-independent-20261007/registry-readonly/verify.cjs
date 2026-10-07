@@ -1,0 +1,26 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const read = name => fs.readFileSync(path.join(__dirname, name));
+const observation = JSON.parse(read('observation.json'));
+const closure = JSON.parse(read('closure.json'));
+assert.equal(observation.registryLoaded, false);
+assert.equal(observation.invalidRedirectVisible, true);
+assert.equal(observation.initialVisibleHeading, 'Legal acceptance required');
+assert.equal(observation.registeredClientReads, 0);
+assert.equal(observation.extraSignIn, false);
+assert.equal(observation.signOutClicked, false);
+assert.equal(observation.legalAcceptanceClicked, false);
+assert.equal(observation.appAutomaticLogoutRedirectObserved, true);
+assert.equal(observation.rawStateTokenUrlEmittedOnce, true);
+assert.equal(observation.queryValuesPersisted, false);
+assert.equal(observation.restrictedNetworkInspection, false);
+assert.equal(closure.closed, true);
+const entries = ['observation.json','closure.json','RESULT.md','visible-blocker.png','verify.cjs'].map(file => {
+  const bytes = read(file);
+  if (!file.endsWith('.png')) assert(!/eyJ[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{20,}/.test(bytes.toString()), 'JWT saved');
+  return {file,bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};
+});
+fs.writeFileSync(path.join(__dirname,'manifest.json'),JSON.stringify({at:new Date().toISOString(),actualRegistryReadBlocked:true,registeredClientReads:0,familyAcceptance:false,files:entries},null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({ok:true,actualVisibleBlockerVerified:true,registeredClientReads:0,familyAcceptance:false,queryValuesPersisted:false}));

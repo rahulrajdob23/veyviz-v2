@@ -1,0 +1,32 @@
+- img "Veyviz"
+- generic: Hub
+- generic: Operations
+- generic: Unified Security Intelligence
+- paragraph: Command center for real-time security intelligence. Monitor live feeds, collaborate on incidents, and keep every entry point covered.
+- heading "Live Situational Awareness" [level=3]
+- paragraph: Instant occupancy, alerts, and device health in one place.
+- heading "Trusted Access" [level=3]
+- paragraph: Role-based controls and MFA requirements to protect assets.
+- heading "Audit Ready" [level=3]
+- paragraph: Built-in activity history for compliance and investigations.
+- generic: Gated Community
+- heading "Welcome back" [level=1]
+- paragraph: Sign in with your corporate credentials to continue.
+- generic: Username or email
+- textbox "Username or email":
+  - /placeholder: [account]
+  - text: <redacted>
+- generic: Password
+- textbox "Password"
+- button "Toggle password visibility":
+- button "Sign In":
+  - text: Sign In
+- generic "Legal documents":
+  - link "Terms":
+    - /url: /en/legal/docs?document=terms_and_conditions
+  - link "Privacy":
+    - /url: /en/legal/docs?document=privacy_policy
+  - link "AI Acceptable Use":
+    - /url: /en/legal/docs?document=ai_acceptable_use_policy
+- paragraph: Identity & Access Management
+- generic: Protected by Veyviz identity services.

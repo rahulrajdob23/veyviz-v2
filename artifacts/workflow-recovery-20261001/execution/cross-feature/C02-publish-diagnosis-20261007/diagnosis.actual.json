@@ -1,0 +1,112 @@
+{
+  "kind": "readonly-C02-publish-source-and-retained-receipt-diagnosis",
+  "at": "2026-10-07T16:35:31.329Z",
+  "actualStage": "C02-native-publication-commit-response-loss-offline-worker",
+  "chronology": [
+    {
+      "stage": "C01-types-created-on-empty-camera-through-genuine-session",
+      "at": "2026-10-07T14:58:07.854Z"
+    },
+    {
+      "stage": "C01-real-empty-camera-shared-geometry-two-rules",
+      "at": "2026-10-07T14:58:09.484Z"
+    },
+    {
+      "stage": "C01-same-draft-native-persisted-reload",
+      "at": "2026-10-07T14:58:11.892Z"
+    },
+    {
+      "stage": "C02-native-publication-commit-response-loss-offline-worker",
+      "at": "2026-10-07T14:58:13.170Z"
+    }
+  ],
+  "publicationTransportCaptured": false,
+  "originalExceptionRetained": false,
+  "rootCauseProven": false,
+  "sourceEvidence": [
+    {
+      "path": "apps/web/components/drawing/VideoCanvasOverlay.tsx",
+      "lines": [
+        2168,
+        2195,
+        2430,
+        3712,
+        4110
+      ],
+      "detail": "Publish gate and strict capabilities parsing; click delegates to handlePublishCalibration.",
+      "sha256": "969f7d0726447dac45ce80f49c1f801477c7022a17892da6eaf72055fdbdc8e4"
+    },
+    {
+      "path": "services/analytics/src/services/measurement-v2.service.ts",
+      "lines": [
+        26,
+        28
+      ],
+      "detail": "available requires exact tenant allowlist inclusion, ingest enabled and active rule engine.",
+      "sha256": "bdf3ca26a68df7a004c79ae33f8f3596bfff03a1bdc11fe454497a16a3e2d668"
+    },
+    {
+      "path": "services/topology/src/services/measurement-config-delivery.service.ts",
+      "lines": [
+        109,
+        124,
+        127
+      ],
+      "detail": "2s capabilities RPC; invalid response, missing token or transport failure returns null.",
+      "sha256": "01189fdd00bc5c216d28ca3416dc4e5662b8e070e34a1b493fb870490a0f0b52"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-main.cjs",
+      "lines": [
+        6
+      ],
+      "detail": "Sets ingest=true and mode=active; no explicit allowlist assignment. Inherited env unavailable.",
+      "sha256": "c9daac81fec2c1ac36094610420c6daffe96fe3c6644d012f96b4465898ea4c6"
+    }
+  ],
+  "retainedNativeRead": {
+    "databaseSHA256": "196ba214beaccf6a38a82e8e8b1533d6352df843da83bffffedbb6bea882ff75",
+    "port": 51469,
+    "maxPoolSize": 1,
+    "serverSelectionTimeoutMS": 5000,
+    "result": "MongoServerSelectionError",
+    "clientsClosed": true,
+    "databaseWrites": 0,
+    "recordsObserved": false
+  },
+  "receiptRefs": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent01.state.json",
+      "sha256": "bb3b1e63c4a66ecc9242a8415419f6d7cabb2519662979f11d2a0e8f813561b5"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent01.monitor.json",
+      "sha256": "2ec9eec13a62b505ff9da6fbe76d3cf7ba56fb431e49fc5f5b67d491770e9c72"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-main-error-scope-check02.actual.json",
+      "sha256": "9fbd33bee1626b4bc9bf4bd46ce44c203fa3c42d3c46b4b1131e3ae1321dfb86"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-http-2026-10-07T14-57-33.038Z.log",
+      "sha256": "0167d99f5a9bf9bc2d90c2a545275591615514538198b00ffa0929810adc146d"
+    }
+  ],
+  "candidates": [
+    "canonicalRuntime null/unavailable including absent tenant allowlist or failed capability RPC",
+    "unsupported enabled binding/predicate or unapproved rule",
+    "blocking ROI validation or mapped Alert Type load/error",
+    "failure before click in disconnect, rather than UI gate"
+  ],
+  "requiredObservation": "Original exception, exact Publish Calibration visible/enabled, validation text, actual calibration GET canonicalRuntimeCapabilities, binding kinds/rule review+predicates and mapped catalog load result at existing real-click boundary.",
+  "evaluation": {
+    "model": "typesafe/jev-1.13-20260917",
+    "choice": "capture",
+    "confidence": 1,
+    "completionProof": false
+  },
+  "runtimeStarts": 0,
+  "authFlows": 0,
+  "externalWrites": 0,
+  "familyAccepted": false
+}

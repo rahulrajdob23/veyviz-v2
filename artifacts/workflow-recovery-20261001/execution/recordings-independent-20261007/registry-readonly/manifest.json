@@ -1,0 +1,33 @@
+{
+  "at": "2026-10-07T18:05:57.200Z",
+  "actualRegistryReadBlocked": true,
+  "registeredClientReads": 0,
+  "familyAcceptance": false,
+  "files": [
+    {
+      "file": "observation.json",
+      "bytes": 755,
+      "sha256": "d74616488822168aedd298f156ce590f840230668ba7464f67d96c77c8ff0b7d"
+    },
+    {
+      "file": "closure.json",
+      "bytes": 137,
+      "sha256": "855ee7d2d0c64b6f24cdb4a8308529f2228b62ee9e317b25581b3733967d74cb"
+    },
+    {
+      "file": "RESULT.md",
+      "bytes": 2202,
+      "sha256": "7c7cf5e470b1d2158aa067e4fd374d616cd2e425c352b9ba359b746e9ae999a3"
+    },
+    {
+      "file": "visible-blocker.png",
+      "bytes": 7750,
+      "sha256": "e312f929f369d873d7174d4f0cf5dd8107b58240461300aa0fa97be37e8526af"
+    },
+    {
+      "file": "verify.cjs",
+      "bytes": 1744,
+      "sha256": "5f6e97c705e7d0da38f0c9d5f797d4c1797f58927be047e4906b54037316a0e3"
+    }
+  ]
+}

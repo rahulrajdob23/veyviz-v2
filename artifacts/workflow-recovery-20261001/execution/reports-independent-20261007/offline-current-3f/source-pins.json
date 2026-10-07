@@ -1,0 +1,58 @@
+{
+  "sourceCommit": "3f0f04f6431854c04fd05ff0e4cc13d870e4cae1",
+  "sourceCheckout": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2",
+  "sources": {
+    "services/reports/src/services/report-pdf.renderer.ts": "4f7255122bf4bcb9c68ff287cbf076c6ac068fa465cb843046cb9ee8702198a8",
+    "services/reports/src/services/report-pdf.ts": "a9b0c4e575c377eb6766601f11cef6b7554e7013bcea331a8df951b7659a6f36",
+    "services/reports/src/services/report-charts.ts": "0522161773561ed95e9f2cae277eff8743b53643174eaac5a855fba28ce4de67",
+    "services/reports/src/services/report-html.renderer.ts": "da249d761948e87185ce0ef34f0a7d2ccbfe427260ce45022b395e365c65657e",
+    "services/reports/src/services/report-enterprise-html.renderer.ts": "053d267397bbbd03c46515e00a5dada29b1f50989358bafe676bf5fcbef1e29e",
+    "services/reports/src/services/report-forecast-renderer.ts": "292c48dbbaa91a54b91a1514757a7eb98c2f6d1f03034c965bcc6bf018c2784a",
+    "services/reports/src/i18n/report-i18n.ts": "1cb29f663b0b20cd06007f9d66d6bad34595a9d502d250c5dd6f01b70637902e",
+    "services/reports/src/i18n/en/report.ts": "de04d48e6bf32ab5c140a0638e1298f543a90aeadac2a4c63462fd48afa5b239",
+    "services/reports/src/i18n/ar/report.ts": "3fd9e8e217e4bcbed02fa8ac9cac7ff8c9321dda7027037eabb9763d10a6fe77",
+    "services/reports/src/utils/html.ts": "51bcc38cba582bb59054c2fa194e8adafb25540d8201a7e5688ebad5f1736435",
+    "services/reports/src/utils/sort.ts": "2494f2d237bcdad28a0141899587bf539defcae21bd320c94b89ba8e99208256"
+  },
+  "packages": {
+    "ts-node": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\ts-node\\package.json",
+      "version": "10.9.2",
+      "sha256": "80961faab4990ab53d33976bf716aa32444d70c64f73a487c23c21b0ca81398e"
+    },
+    "typescript": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\typescript\\package.json",
+      "version": "5.9.3",
+      "sha256": "822ef7ca6452205657b6288b066481ecf508bfbf43455d715cf7d3ec457561e6"
+    },
+    "playwright": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\playwright\\package.json",
+      "version": "1.59.1",
+      "sha256": "f5c873af32da3a56849a77a73eb4e6acf9629d58564ba420077feea88800225c"
+    },
+    "playwright-core": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\playwright-core\\package.json",
+      "version": "1.59.1",
+      "sha256": "d4b8727c495ff2632084e922ee1c7f19a608ed23d86e8f3b0ba0ff317eea58ec"
+    },
+    "browser-manifest": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\playwright-core\\browsers.json",
+      "sha256": "469f17a82348978f79738981bc8af9b4e8516aac5a020018911fff39b755fe60"
+    }
+  },
+  "admissionFreeFloorMiB": 3072,
+  "memoryQualification": "Conservative admission floor, not a measured Chromium peak; exclusive ROOT lease still required.",
+  "chromium": {
+    "name": "chromium",
+    "revision": "1217",
+    "installByDefault": true,
+    "browserVersion": "147.0.7727.15",
+    "title": "Chrome for Testing",
+    "path": "C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium-1217\\chrome-win64\\chrome.exe"
+  },
+  "snapshot": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports-independent-20261007\\pdf-readonly\\frozen-snapshot.json",
+    "bytes": 112857,
+    "sha256": "a05e734b10c0a76d74c99f3512217a03dd15c7ff410587bb81bc4f4bd6f5eedf"
+  }
+}

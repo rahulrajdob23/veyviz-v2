@@ -1,0 +1,15 @@
+People here now = latest valid direct reading for one named area.
+Latest movement = most recent entry and exit change at one boundary.
+Reporting-day totals = saved entries and exits for the site business day.
+Mall people estimate = opening balance + reporting-day entries - reporting-day exits.
+A real zero is shown as 0; missing or invalid owner data is shown as unavailable.
+Pre-cutover crossing history is sampled, can undercount, and is not auditable; it is excluded from verified people￾count totals.
+Evidence Appendix
+Supported Claims: 1
+Partial Claims: 1
+Unavailable Claims: 3
+E-001 - Camera health snapshot (aggregate, records: 1) supports C-001, C-005
+E-002 - Grouped incident aggregate (aggregate, records: 1) supports C-002, C-005
+E-003 - Analytics owner reporting-day crossings (aggregate, records: 0) supports C-003, C-005
+E-004 - Analytics owner people-count facts (aggregate, records: 0) supports C-004, C-005
+E-005 - Report summary facts (llm-summary, records: 1) supports C-005

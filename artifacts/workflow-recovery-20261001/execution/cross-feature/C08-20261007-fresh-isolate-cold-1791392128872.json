@@ -1,0 +1,39 @@
+{
+  "kind": "C03-C05-independent-cold",
+  "chain": "C05",
+  "completed": false,
+  "authFlows": 0,
+  "ownerWrites": 0,
+  "familyAccepted": false,
+  "error": {
+    "type": "object",
+    "name": "AssertionError",
+    "message": "[unrecognized-message-redacted]",
+    "safeSHA256": "002b0cf016372fd6a9c8601eb4f4872eb36867993caf0c248124c1b1ce807b6c",
+    "assertion": {
+      "code": "ERR_ASSERTION",
+      "operator": "match",
+      "actual": {
+        "type": "string",
+        "sha256": "6f49cdbd80e1b95d5e6427e1501fc217790daee87055fa5b4e71064288bddede",
+        "inspectedBytes": 2
+      },
+      "expected": {
+        "type": "object",
+        "sha256": "fdc746c11d0f847ecedfa602b46087fc0c9467acd812ffacc45a2e48167c67fc",
+        "inspectedBytes": 16,
+        "constructor": "RegExp",
+        "keys": []
+      },
+      "stackFrames": [
+        "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run05-bootstrap-10.cjs:3:148",
+        "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run05-bootstrap-10.cjs:4:36",
+        "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run05-bootstrap-12.cjs:3:618",
+        "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-run05-bootstrap-recovery.cjs:3:1619",
+        "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-bootstrap.cjs:3:468",
+        "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-bootstrap02.cjs:3:338",
+        "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-cold02.cjs:3:376"
+      ]
+    }
+  }
+}

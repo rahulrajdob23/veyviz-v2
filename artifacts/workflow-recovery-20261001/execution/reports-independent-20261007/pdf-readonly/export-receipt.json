@@ -1,0 +1,22 @@
+{
+  "startedAt": "2026-10-07T18:20:36.568Z",
+  "status": "stopped",
+  "familyAccepted": [],
+  "queries": [],
+  "dataWrites": 0,
+  "serviceStarts": 0,
+  "reportGeneration": 0,
+  "maxClientRssDeltaBytes": 24289280,
+  "maxProcessRssBytes": 58044416,
+  "maxHeapUsedBytes": 12999856,
+  "minimumFreeBytes": 2364137472,
+  "failure": "memory_gate",
+  "clientClosed": true,
+  "completedAt": "2026-10-07T18:20:36.569Z",
+  "memoryBudget": {
+    "clientIncrementalRssMiB": 50,
+    "heapUsedMiB": 128,
+    "freeFloorMiB": 2300,
+    "meaning": "client incremental RSS measured from process before Mongo SDK import; total RSS separately retained"
+  }
+}

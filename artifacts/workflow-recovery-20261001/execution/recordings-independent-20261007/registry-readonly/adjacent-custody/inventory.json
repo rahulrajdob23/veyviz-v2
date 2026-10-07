@@ -1,0 +1,211 @@
+{
+  "at": "2026-10-07T18:37:48.416Z",
+  "filenameOnly": true,
+  "rootsSearched": 2,
+  "indexedFilenameCount": 10196,
+  "matchingFilenameCount": 277,
+  "selected": [
+    {
+      "kind": ".json",
+      "exactTargetName": true,
+      "pathSHA256": "8813fc3f4deb9a58ded2a74a0a566337dcc94ee9b83f5dc381dc9460679e0cf2"
+    },
+    {
+      "kind": ".json",
+      "exactTargetName": true,
+      "pathSHA256": "371d19671f65de063845d805bb8eeca191dfe13556adea226b9e99bef0061048"
+    },
+    {
+      "kind": ".json",
+      "exactTargetName": true,
+      "pathSHA256": "e5ed6e016e788923e6a8bf0c47b9279a51cb832709fab0752fde5d1a61c59f24"
+    },
+    {
+      "kind": ".json",
+      "exactTargetName": true,
+      "pathSHA256": "f437ff76c6678b37e347e29c74a073a2ea981d0712013f020966cfc6ff1f1118"
+    },
+    {
+      "kind": ".json",
+      "exactTargetName": true,
+      "pathSHA256": "d9af1c05495845b477c29042e1bd9966b0bbaac36597f67bc4872e17bbf20074"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "3661a64683e9f0c1c49010e20ff217b63ccb6b32a2371aa7c0f820554d84699b"
+    },
+    {
+      "kind": ".yaml",
+      "exactTargetName": false,
+      "pathSHA256": "e9d75821189960dbb4c562c7ef112ae8fdd40355293a30ab23fd8de12c1aee77"
+    },
+    {
+      "kind": ".yaml",
+      "exactTargetName": false,
+      "pathSHA256": "cc146972f744381cbe4b10b339e4207df4354feeb053e8a6896c0acc126aa183"
+    },
+    {
+      "kind": ".yaml",
+      "exactTargetName": false,
+      "pathSHA256": "d2405d98eb3f2aae076644367de21adeb3abf0ec4b6e89ee76c0f49a62bc6817"
+    },
+    {
+      "kind": ".yaml",
+      "exactTargetName": false,
+      "pathSHA256": "1b891176538a1e9829a2c93bd1667b28b8c0de8bee8fedd65301de035976c331"
+    },
+    {
+      "kind": ".yaml",
+      "exactTargetName": false,
+      "pathSHA256": "89ce8f2d57e12ba8ef7da7c1e1029d7fbfce9deb385d7f4eb6ddec575c2cccec"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "a3233058949537c19ea2fdbac776e21bbed1a5abfa3ee4f50a27dddd4714b12c"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "567af07a2d5200e0f4776929da96f6c6b20b36bc0e7abc06bed0a8326eaa1176"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "bd1f5c31284f1bfef7cbee15bd7f7af473e814c39aa42af7095766cb7c279edd"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "2ff7c550dae004f889a6e2204f8f3ab522c21c755262b592ed599bd498964086"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "f54d32a08927100962c7c17bebbae6599976f222e5215f0c8e426dc8524a2320"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "d1807ac50655708c24aa92bd9afb32ca873c2a2fdb135b4db4fe867b7b7c1cfe"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "37c2fba02a997265102af83b9eedfd597875ef91b86e5ffcc2f8aca9d0fe96d0"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "0b6899b6f5f601d16ae62287abc5c4eda2318894bab7815ec16f282a9e8ff28d"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "94f3ecdcedc9606573ea601e46d3d1dc960020d0d26419aeb6317a8357152dd3"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "ea4e41378cc777f7914ea7f87765f0d94c63a029614cdcdc9928d40e079df457"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "93daea7c24943e3f3c9d8c685c1e758d320d498284a4601fc595e09ef7abd8cf"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "e168765d3d99712537cde961ab61528fd44f5f01b563f08b5715c9aa79a7d0bf"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "52d4c2d8d34a1725bb30de3f81aa67de2ea04904b2b77b412ba6f7d95f05ab73"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "e0c86092ecdeca4f3b5b4ae8282e89ee667eb2c9d6dda2ba8320945508075d62"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "3e9293d8f03b0e905094a88acd6cbc4faea7c490a94289afcb8940cbd3a561e4"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "dd98d8194e5ac290c644db01add048e9c087dd6ec70a5f80fd47e892cafe1149"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "7cc8be93aa8a40ca07805cc7a58e1742aa6b281ee048e81449104ec074a58812"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "2652ad935427f96d6fdd6141b73e9f5431a0a9f630fcb986ba3c014407526403"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "d1d95ed4da83f6851cd9f46c231509658948de2c11b9321ff646d5f87fa50bb8"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "571309a2fad05868a3da3143e5fa6a785c0a03939792a7583dd5ad273414ab57"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "71164ec4ef26839dff374cfe9ebd5d98c946c1ced851f5bcda4bb169468e9ef8"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "9ae03e87e13c8a93450b4c6f7d153bd6b0dbb2708ce3af49e69ee5353ee67e8a"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "e64a5c531d17b18d7a495ae79fbd3fb617fdcb59b37f82fff9521a37da13d69e"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "8f9a1f7a53e746246fa8b6a831d95a908b8a8a7878e132e1204b20f76858c48f"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "000ff9a9dd3436b91c33e87755fc79f06cf50f3f7859f65a3ce97262c3cc9a4f"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "1c871e62a3c91a8bde4b523d09ae6e5db976232b12c5fee43e50407e91f06877"
+    },
+    {
+      "kind": ".js",
+      "exactTargetName": false,
+      "pathSHA256": "98909e22504e4110d20428aa78fb5ea9636f04e7f0cc28bc96e54d70aef65124"
+    },
+    {
+      "kind": ".yaml",
+      "exactTargetName": false,
+      "pathSHA256": "6708e6717a9a546ee9e65e53ca8c144206a3aace4f5667d271901b4b8c7f50f0"
+    },
+    {
+      "kind": ".yaml",
+      "exactTargetName": false,
+      "pathSHA256": "f626e56d001f23d440a07ad05aef3107b00c934caadefe47255b4282da539f87"
+    }
+  ],
+  "secureReceiptReference": "recordings-independent-20261008-adjacent-custody-inventory.json",
+  "secretContentsRead": false
+}

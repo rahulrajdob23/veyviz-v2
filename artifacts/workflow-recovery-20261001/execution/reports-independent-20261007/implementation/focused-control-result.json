@@ -1,0 +1,51 @@
+{
+  "at": "2026-10-07T17:20:03.762Z",
+  "result": "PASS",
+  "evidenceType": "mocked isolated component and generated CSS",
+  "browserDisabledBlur": "explicit platform seam; JSDOM does not implement it",
+  "familyAccepted": [],
+  "results": {
+    "original": {
+      "failure": {
+        "focusRestoredOrPreserved": false,
+        "errorAlert": false,
+        "pendingCleared": true,
+        "summaryLive": true
+      },
+      "movedFocus": {
+        "focusRestoredOrPreserved": true,
+        "errorAlert": false,
+        "pendingCleared": true,
+        "summaryLive": true
+      },
+      "success": {
+        "focusRestoredOrPreserved": false,
+        "errorAlert": true,
+        "pendingCleared": true,
+        "summaryLive": true
+      },
+      "selectedValueTruncates": false
+    },
+    "patched": {
+      "failure": {
+        "focusRestoredOrPreserved": true,
+        "errorAlert": true,
+        "pendingCleared": true,
+        "summaryLive": true
+      },
+      "movedFocus": {
+        "focusRestoredOrPreserved": true,
+        "errorAlert": true,
+        "pendingCleared": true,
+        "summaryLive": true
+      },
+      "success": {
+        "focusRestoredOrPreserved": true,
+        "errorAlert": true,
+        "pendingCleared": true,
+        "summaryLive": true
+      },
+      "selectedValueTruncates": true
+    }
+  }
+}

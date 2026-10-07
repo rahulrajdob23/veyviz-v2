@@ -1,0 +1,29 @@
+{
+  "at": "2026-10-07T18:31:44.893Z",
+  "clientId": "n100-local-ai-gated-community",
+  "kind": "bounded-offline-custody-pointer-read",
+  "selectedManifestSHA256": "c369613f305e87befa82ef808a83fe5e9fd6970b5d1057fa9402080a2fe9f4cb",
+  "selectedManifestHasExactClientId": false,
+  "selectedManifestTopLevelKeys": [
+    "scripts"
+  ],
+  "certificatePath": null,
+  "privateKeyPath": null,
+  "certificateRead": false,
+  "privateKeyRead": false,
+  "certificateFingerprint": null,
+  "certificateSerial": null,
+  "certificateClientIdVerified": false,
+  "privateKeyExists": null,
+  "inMemoryPairMatch": null,
+  "retainedActiveCertificateIdentifierAvailable": false,
+  "currentCameraScopeQualified": false,
+  "browserStarted": false,
+  "serverStarted": false,
+  "secretDirectoryContentsScanned": false,
+  "privateKeyBytesPrinted": false,
+  "remoteWrites": 0,
+  "requiredInput": "Exact existing N100 execution profile or certificate/key path pointers, plus active registry serial/fingerprint.",
+  "secureReceiptReference": "recordings-independent-20261007-n100-privatecustody-offline.json",
+  "privateCustodyQualified": false
+}

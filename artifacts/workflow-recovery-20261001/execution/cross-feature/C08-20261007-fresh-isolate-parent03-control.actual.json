@@ -1,0 +1,29 @@
+{
+  "kind": "C02-detached-diagnostic-capture-and-owned-MQTT-controls",
+  "passed": true,
+  "original15UndefinedOwnPropertiesRejected": true,
+  "correctedExact15CasePassed": true,
+  "serializedBytesIdentical": true,
+  "serializedSHA256": "c7b9960883e2d1208f22b12ec827d190c4a24b87d7f56938a6ef56a6ec5716dc",
+  "nativeInputUnchanged": true,
+  "sharedSealFunctionByteIdentical": true,
+  "definedNestedMutationRejected": true,
+  "definedNestedDeletionRejected": true,
+  "mqtt": {
+    "positiveStopped": true,
+    "positiveAbsent": true,
+    "negativeRunning": true,
+    "negativeNameReusedWrongId": true,
+    "negativeIdNameMismatch": true,
+    "negativeQueryFailed": true,
+    "negativeOwnershipMissing": true,
+    "pureOnly": true
+  },
+  "stateSHA256": "7e4ed06e70c28771384d1a333a0fc04f80b921a404ba37a0fdce59f47934c024",
+  "diagnosticFailureSourceRetained": true,
+  "ownerLaunches": 0,
+  "authFlows": 0,
+  "databaseWrites": 0,
+  "browserLaunches": 0,
+  "privateValuesPrinted": 0
+}

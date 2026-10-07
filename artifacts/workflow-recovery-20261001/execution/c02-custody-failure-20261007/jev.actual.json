@@ -1,0 +1,21 @@
+{
+  "kind": "Jev-advisory-C02-capture-boundary-remedy",
+  "modelRequested": "~typesafe/jev-latest",
+  "modelReturned": "typesafe/jev-1.13-20260917",
+  "provider": "TypeSafe",
+  "id": "gen-dec-1791395800-2zTnfnWxINRB0Klo0ttc",
+  "question": "Which smallest change is supported while preserving durable preimages and archive/removal guards?",
+  "sanitizedEvidence": "Exact retained archive reconstruction reproduces both operand hashes by restoring only 15 undefined own properties. All defined calibration/UI values match. Shared custody also protects Mongo raw BSON, PostgreSQL and Redis inventories.",
+  "choice": "capture_normalization",
+  "probabilities": {
+    "capture_normalization": 0.94,
+    "remove_custody_assert": 0,
+    "concurrency_fix": 0,
+    "insufficient": 0.06,
+    "native_lossless_codec": 0
+  },
+  "confidence": 0.92,
+  "advisoryOnly": true,
+  "runtimeOrAcceptanceProof": false,
+  "privateValuesSent": false
+}

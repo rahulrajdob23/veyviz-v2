@@ -1,0 +1,7 @@
+Browser tab: 1, Title: "Veyviz", URL: "https://staging.veyviz.com/en/reports/template".
+0 AXWebArea Veyviz, URL: staging.veyviz.com/en/reports/template
+	47 text We could not load the figures for this period. Try a shorter period or a different site, then refresh.
+	45 container Notifications (F8)
+		46 content list
+
+The focused UI element is 0 AXWebArea Veyviz, URL: staging.veyviz.com/en/reports/template

@@ -1,0 +1,41 @@
+{
+  "head": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+  "sources": [
+    {
+      "file": "services/api-gateway/src/dto/service-client.dto.ts",
+      "sha256": "3df01317070c4477eb107348cd554aa176ed285c1e6aee5a110faf93447510e4"
+    },
+    {
+      "file": "services/api-gateway/src/dto/iam.dto.ts",
+      "sha256": "55937f12528c8840c3421e681207c5fc8eb5e87971073d45067effca13d8b2e6"
+    },
+    {
+      "file": "services/api-gateway/src/api/service-clients/service-clients.controller.ts",
+      "sha256": "f123173f6bb5206603a4d639565b62b8c922c98e1cc57ed4c8382670073cd7ff"
+    },
+    {
+      "file": "services/api-gateway/src/api/service-clients/service-clients.service.ts",
+      "sha256": "5a54f8cafe652cb27de04f344abee920355ea1e08666af21c8a9f4dac49e602e"
+    },
+    {
+      "file": "services/device-identity/src/domain/service-client-lifecycle-owner.service.ts",
+      "sha256": "217ed4aa875453fe2042c8ec0470157f8a6386c2c9d2d9c847cef9a193b84dc7"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity-authority.service.ts",
+      "sha256": "cde156087eb51691523ad4b805e41c4b02ced6f6555e84b64ff62d160e0070f4"
+    },
+    {
+      "file": "services/device-identity/src/persistence/device-identity.store.ts",
+      "sha256": "4a7a17d6725dcef6a871d9a4dd673820a528599d1a838321f3e6a8726ac65f27"
+    },
+    {
+      "file": "services/iam/src/domain/iam.service.ts",
+      "sha256": "d94067ed6c68488bbf5bc905892d8432c8846b1a59b62664552ede989d1ca098"
+    },
+    {
+      "file": "services/iam/src/iam.controller.ts",
+      "sha256": "4bd47f824212e13fe6d4045f3766371165fad5ac80d92cb7d8f06fe812c43fd8"
+    }
+  ]
+}

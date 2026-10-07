@@ -1,0 +1,186 @@
+{
+  "startedAt": "2026-10-07T16:36:47.045Z",
+  "environment": "veyviz-staging",
+  "source": "Older deployed app; candidate mapping unestablished",
+  "familyAccepted": [],
+  "businessWrites": null,
+  "observations": [
+    {
+      "kind": "keyboard",
+      "profileMenuEnterOpens": true,
+      "escapeReturnsFocusToProfileMenu": true,
+      "sitePickerEnterOpens": true,
+      "escapeReturnsFocusToSitePicker": true,
+      "authorizedTenantVisible": "Gated Community",
+      "existingAuthenticatedBrowserSession": true,
+      "ownOidcBootstrap": false
+    },
+    {
+      "kind": "existingPreview",
+      "path": "/en/reports/template",
+      "result": "Could not load figures; shorter-period/different-site instruction but no page controls",
+      "screenshot": "preview-error.png",
+      "aria": "preview-error.aria.txt"
+    },
+    {
+      "kind": "browserZoomAttempt",
+      "input": "ctrl+plus four times",
+      "before": {
+        "documentWidth": 1280,
+        "dpr": 1,
+        "height": 720,
+        "visualScale": 1,
+        "width": 1280
+      },
+      "after": {
+        "documentWidth": 1280,
+        "dpr": 1,
+        "height": 720,
+        "visualScale": 1,
+        "width": 1280
+      },
+      "qualified": false
+    },
+    {
+      "kind": "perTabScope",
+      "tab1Route": "/en/reports",
+      "tab1HeaderScope": "Aluva",
+      "tab1ReportsSite": "",
+      "tab2Route": "/en/inventory#sites",
+      "tab2HeaderScope": "All sites",
+      "note": "Header scope differs across tabs; Reports payload field is separate. Not a stale-response correctness oracle."
+    },
+    {
+      "kind": "summaryKeyboard",
+      "authorizedSiteId": "aluva-ekm",
+      "windowMinutes": 15,
+      "action": "Enter on Load summary",
+      "loadingVisible": true,
+      "focusDuringLoading": "AXWebArea/body",
+      "result": "The summary could not be loaded. Please try again in a moment.",
+      "focusAfterFailure": "AXWebArea/body",
+      "errorAlertOrLiveRegion": false,
+      "liveRegions": [
+        "Report email recipients are configured."
+      ],
+      "previewHref": "/en/reports/template",
+      "previewPreservesChosenSiteWindow": false,
+      "actualSpeechObserved": false
+    },
+    {
+      "kind": "longExistingScope",
+      "value": "workflow-owner-20261002-5d7adb8f synthetic media site",
+      "keyboardSelection": true,
+      "reportSiteRemains": "aluva-ekm",
+      "geometry": {
+        "comboboxes": [
+          {
+            "name": null,
+            "right": 433.5625,
+            "scrollWidth": 218,
+            "text": "workflow-owner-20261002-5d7adb8f synthetic media site",
+            "width": 220
+          },
+          {
+            "name": "Change language",
+            "right": 1176,
+            "scrollWidth": 118,
+            "text": "ENEnglish",
+            "width": 120
+          }
+        ],
+        "documentWidth": 1280,
+        "primaryButtons": [
+          {
+            "right": 303.375,
+            "text": "Run report",
+            "width": 102.375
+          },
+          {
+            "right": 442.796875,
+            "text": "Load summary",
+            "width": 131.421875
+          },
+          {
+            "right": 778.34375,
+            "text": "Start a new report",
+            "width": 152.53125
+          }
+        ],
+        "width": 1280
+      },
+      "visual": {
+        "reviewedScreenshot": "long-scope.png",
+        "defect": "Selected label wraps across three lines beyond fixed-height selector border, overlapping upper/lower edges",
+        "source": "apps/web/components/ui/select.tsx:19 fixed h-10; current candidate top-bar aria label adds naming only",
+        "exactVerticalMetricsMeasured": false
+      }
+    },
+    {
+      "kind": "rapidKeyboardHeaderScope",
+      "startedAt": "2026-10-07T16:42:26.671Z",
+      "endedAt": "2026-10-07T16:42:28.085Z",
+      "switches": 4,
+      "selectedValues": [
+        "All sites",
+        "Aluva",
+        "All sites",
+        "Aluva"
+      ],
+      "secondReportsHeaderScope": "All sites",
+      "tab1ReportSite": "aluva-ekm",
+      "tab2ReportSite": "",
+      "tab2ReportWindow": "60",
+      "staleResponseOracle": false,
+      "bodyRequestsObserved": false,
+      "priorProbeObstruction": "Locator.press refocused listbox and left dropdown open; native focused-key path resolved once"
+    },
+    {
+      "kind": "scopedPreview",
+      "route": "/en/reports/template",
+      "query": {
+        "site": "aluva-ekm",
+        "windowMs": 900000
+      },
+      "result": "Could not load figures",
+      "downloadControlsVisible": false,
+      "historyControlsVisible": false,
+      "sourceBoundary": "One source-supported deep link; not an existing stored PDF"
+    }
+  ],
+  "gaps": [
+    "No genuine 200% browser zoom: supported shortcuts did not change viewport or DPR; no zoom percentage control available",
+    "No actual OS screen-reader/speech task: only IAB surface; native apps disabled",
+    "No downloadable existing PDF in deployed Reports UI; both unscoped and authorized-site scoped preview fail",
+    "No report generated: deployed history/download path absent; UI has no explicit report title/reason; exact deployed send-disabled transport contract not captured",
+    "No stale-response cross-scope oracle; header selection is separate from Reports Site form",
+    "Candidate selector/history/scope-link/PDF changes not yet verified after rollout",
+    "Parent send_message_to_thread requires approval, but this chat approval policy never; progress/handoff files are available to parent"
+  ],
+  "resourcesClosed": true,
+  "authentication": {
+    "existingHumanSession": true,
+    "visibleTenant": "Gated Community",
+    "approvedCredentialAccountMatches": true,
+    "ownOidcBootstrap": false,
+    "credentialsEntered": false
+  },
+  "actions": {
+    "reportRunClicks": 0,
+    "sendClicks": 0,
+    "summaryAttempts": 1,
+    "grantPolicyFixtureCameraWrites": 0,
+    "termsAcceptances": 0,
+    "mockedResponses": 0,
+    "backendSummaryDurableEffects": "unmeasured"
+  },
+  "hostMemory": {
+    "at": "2026-10-07T16:38:07.392Z",
+    "freeMiB": 2657,
+    "totalMiB": 16003,
+    "includesIndependentIabBrowser": true,
+    "cimDenied": true,
+    "source": "node os.freemem/totalmem"
+  },
+  "completedAt": "2026-10-07T16:43:49.249Z"
+}

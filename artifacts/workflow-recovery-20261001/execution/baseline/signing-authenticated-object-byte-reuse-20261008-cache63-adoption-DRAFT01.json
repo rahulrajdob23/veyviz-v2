@@ -1,0 +1,28 @@
+{
+  "kind": "ROOT-pending-cache-adoption-from-qualified38-and-actual25-only",
+  "rootReviewed": false,
+  "qualified": false,
+  "executorSourceCommit": "3f0f04f6431854c04fd05ff0e4cc13d870e4cae1",
+  "candidateCache": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-authenticated-object-byte-reuse-20261008-cache63-manifest-DRAFT01.json",
+    "sha256": "2a999fc5b1f2745b7220035cf5218468eb7e2b77865e01a5b19ceadee5a5aabd"
+  },
+  "original38Qualification": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/original-authenticated-byte-receipts-ROOT-20261007.actual.json",
+    "sha256": "e9a6742eb4c7703f4cdc6bae1e7eb76a4f5477b40b4e4e7c7dc0daafeed81891"
+  },
+  "requiredFresh25Plan": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-plan-DRAFT01.json",
+    "sha256": "854aaefb1e123876b32293345e579af6d63f0554b6a56355077e4f472877e6f3"
+  },
+  "actualFresh25ReceiptRequired": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008.actual.json",
+  "actual25MustReplaceOld25Entries": true,
+  "retired2Excluded": true,
+  "cacheEntriesAfterActualPass": 63,
+  "originalJobs": 38,
+  "freshNativeInspectionJobs": 85,
+  "retiredNativeInspectionJobs": 17,
+  "newJobs": 0,
+  "newScans": 0,
+  "runtimeAdmissionClaim": false
+}

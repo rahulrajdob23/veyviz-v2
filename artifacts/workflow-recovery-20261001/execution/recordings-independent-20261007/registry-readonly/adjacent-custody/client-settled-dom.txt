@@ -1,0 +1,124 @@
+- complementary:
+  - navigation "Main navigation":
+    - link "Dashboard":
+      - /url: /en
+      - img "Veyviz"
+      - img "Veyviz"
+    - list:
+      - link "Dashboard":
+        - /url: /en
+        - generic: Dashboard
+      - link "Alert Notifications":
+        - /url: /en/alerts
+        - generic: Alert Notifications
+      - link "Watchlist":
+        - /url: /en/watchlist
+        - generic: Watchlist
+      - link "Analytics":
+        - /url: /en/analytics
+        - generic: Analytics
+      - link "Live Feed":
+        - /url: /en/live
+        - generic: Live Feed
+      - link "LPR":
+        - /url: /en/lnpr
+        - generic: LPR
+      - link "Recordings":
+        - /url: /en/recordings
+        - generic: Recordings
+      - link "Forensics":
+        - /url: /en/forensics
+        - generic: Forensics
+      - link "Site Topology":
+        - /url: /en/inventory
+        - generic: Site Topology
+      - list:
+        - link "Devices":
+          - /url: /en/devices
+          - generic: Devices
+        - link "Drawings":
+          - /url: /en/admin/tools/drawing
+          - generic: Drawings
+    - list:
+      - link "Access Control":
+        - /url: /en/iam
+        - generic: Access Control
+      - link "System Settings":
+        - /url: /en/settings
+        - generic: System Settings
+      - button "Sign out":
+        - generic: Sign out
+- banner:
+  - generic: Gated Community
+  - combobox:
+    - generic: All sites
+  - combobox "Change language":
+    - generic: English
+  - button "Switch to light mode":
+  - button "Open profile menu":
+    - generic: R
+- main:
+  - link "Back to service clients":
+    - /url: /settings/service-clients
+    - text: Back to service clients
+  - heading "N100 Local AI - Gated Community" [level=1]
+  - paragraph: n100-local-ai-gated-community
+  - button "Issue bootstrap" [disabled]
+  - button "Actions"
+  - button "Refresh":
+    - text: Refresh
+  - generic: Certificate active
+  - generic: Active
+  - generic: Scoped runtime bundle v2
+  - tablist:
+    - tab "Overview" [selected]
+    - tab "Credentials"
+    - tab "Webhooks"
+    - tab "Delivery logs"
+    - tab "Audit"
+  - tabpanel "Overview":
+    - heading "N100 Local AI - Gated Community" [level=3]
+    - paragraph: n100-local-ai-gated-community
+    - generic: Description
+    - generic: Tenant-scoped N100 edge AI for camera alerts, LPR, watchlist sync, topology/rule sync, calibration readiness, AI measurements, recording ingest, and certificate rotation.
+    - generic: Vendor
+    - generic: Veyviz
+    - generic: Owner
+    - generic: Quadbridge
+    - generic: Contact email
+    - generic: [account]
+    - generic: Environment
+    - generic: prod
+    - generic: Admin status
+    - generic: Active
+    - generic: Requested capabilities
+    - generic: Alerts ingest (alerts.ingest.write)
+    - generic: Recordings ingest (recordings.ingest.write)
+    - generic: LPR recognitions ingest (lpr.recognitions.ingest)
+    - generic: Watchlist sync (watchlist.sync.read)
+    - generic: Topology sync (topology.sync.read)
+    - generic: Calibration readiness (topology.calibration_readiness.write)
+    - generic: AI rule measurements ingest (topology.ai_rule_measurements.ingest)
+    - generic: Self cert rotation (service_identity.cert_rotation.execute)
+    - generic: Effective runtime permissions
+    - generic: alerts.ingest.write
+    - generic: recordings.ingest.write
+    - generic: lpr.recognitions.ingest
+    - generic: watchlist.sync.read
+    - generic: topology.sync.read
+    - generic: topology.calibration_readiness.write
+    - generic: topology.ai_rule_measurements.ingest
+    - generic: service_identity.cert_rotation.execute
+    - button "Edit metadata"
+    - button "Issue bootstrap token" [disabled]
+    - button "Withdraw the active certificate"
+    - heading "Lifecycle summary" [level=3]
+    - generic: Onboarding state
+    - generic: Certificate active
+    - generic: Last bootstrap issued
+    - generic: Sep 25, 2026, 3:40 PM
+    - generic: Permission model
+    - generic: Scoped runtime bundle v2
+- region "Notifications (F8)":
+  - list
+- alert

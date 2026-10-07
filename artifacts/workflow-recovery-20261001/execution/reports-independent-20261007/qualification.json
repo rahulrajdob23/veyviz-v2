@@ -1,0 +1,27 @@
+{
+  "qualifiedAt": "2026-10-07T16:46:04.003Z",
+  "familyAccepted": [],
+  "resourcesClosed": true,
+  "secretPatternFindings": 0,
+  "actualZoomQualified": false,
+  "screenReaderQualified": false,
+  "staleResponseOracleQualified": false,
+  "storedPdfQualified": false,
+  "reportGenerationInvoked": false,
+  "summaryAttempts": 1,
+  "files": {
+    "actual.json": "1cafb36c5d263b19e826089dd3dd5ad3da9db57a79ae0a1b06dcbf936128e202",
+    "long-scope.aria.txt": "aea2fe979362b1ec5f8b0999ce94b09c2f5960cfa52cc94b87a6e2efb6898d0d",
+    "long-scope.png": "cff91b753d60b7eb97fe54998c2b7f73afa0972e5603af84a956bf18d83d43d0",
+    "preview-error.aria.txt": "84d2462da631df7cce1eb636ea99f48abcc7d7541ce60e63f13d8c449ecf11c8",
+    "preview-error.png": "ab056dbe20ed06fd849327870cd371549920b2f0501d435d8ab7791ef6aa34f1",
+    "progress.json": "1cafb36c5d263b19e826089dd3dd5ad3da9db57a79ae0a1b06dcbf936128e202",
+    "rapid-scope-states.json": "179f870317446b82cb094391a4bb97fee2291841372155e6dfa0b68258f9d376",
+    "RESULT.md": "31998559e46e2f909b53b1518969eaf4be2eb81eb954a2e1f9658c9b2a56ce88",
+    "scoped-preview-error.aria.txt": "b32f750fa2be45f45163691d62221da5d5a98ba319e600f23cd454573342875d",
+    "scoped-preview-error.png": "086289dc49d5fc055e1b5433c007ed468ce0334c79aeb2c3b4e051251e97c3d8",
+    "summary-keyboard-error.png": "1c1d20e5a140e65266683634073d89d85318e3b87dbe558d6b6731bc01f15909",
+    "summary-keyboard.aria.txt": "19fcd8ecb0ccb1eacaaa8f705e704600be7e59056a50d61db74420c3d4f81cc7",
+    "two-tabs-second.aria.txt": "2ad7e904e829db5191d4cab354b4338c6e9cde8bfb024ec1eb837e02f5f8e536"
+  }
+}

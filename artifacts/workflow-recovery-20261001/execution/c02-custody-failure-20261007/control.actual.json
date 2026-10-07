@@ -1,0 +1,49 @@
+{
+  "kind": "C02-read-only-JSON-native-shape-diagnosis",
+  "at": "2026-10-07T17:56:16.178Z",
+  "pure": {
+    "passed": true,
+    "undefinedOwnPropertyMismatchReproduced": true,
+    "byteRoundTripExact": true,
+    "normalizedDiagnosticSnapshotEqual": true
+  },
+  "actual": {
+    "passed": true,
+    "stateSHA256": "7e4ed06e70c28771384d1a333a0fc04f80b921a404ba37a0fdce59f47934c024",
+    "failureCipherSHA256": "86acb1872745161477b32c9bb3d8aafda2259a9af203e49f6b1812af42506396",
+    "observationCipherSHA256": "5ab7c417a78bffc98fd251662c832399a4fd17cc270caff917c21f24d117b1bb",
+    "observationPayloadSHA256": "c7b9960883e2d1208f22b12ec827d190c4a24b87d7f56938a6ef56a6ec5716dc",
+    "actualOperandHashExact": true,
+    "expectedOperandHashExact": true,
+    "undefinedOnlyDifferences": [
+      "nativeCalibration.draft.audit.deletedAt",
+      "nativeCalibration.draft.audit.deletedBy",
+      "nativeCalibration.draft.audit.disabledAt",
+      "nativeCalibration.draft.audit.disabledBy",
+      "nativeCalibration.draft.audit.invalidatedAt",
+      "nativeCalibration.draft.audit.invalidatedBy",
+      "nativeCalibration.draft.audit.invalidatedReason",
+      "nativeCalibration.draft.audit.publishedAt",
+      "nativeCalibration.draft.audit.publishedBy",
+      "nativeCalibration.draft.calibrationVersion",
+      "nativeCalibration.draft.detectionGate",
+      "nativeCalibration.draft.zoneId",
+      "nativeCalibration.draft.frame.capturedAt",
+      "nativeCalibration.draft.frame.crop",
+      "nativeCalibration.draft.frame.letterbox"
+    ],
+    "allDefinedNativeAndUIValuesIdentical": true,
+    "archiveJSONExactlyMatchesOriginalJSON": true,
+    "publishClickNotReached": true,
+    "sourcePins": {
+      "C08-20261007-fresh-isolate-owned-custody04.cjs": "4c5e0abe2e61bdd77df6c661862eefe5e1fd5d84de42d5fa696b2a707e577b09",
+      "C08-20261007-fresh-isolate-drawing03.cjs": "748d88e7467eda339cbaa5a38a18da38ef400d3814d0b6e0d963e3facfb96aaa"
+    }
+  },
+  "liveClients": 0,
+  "ownerWrites": 0,
+  "sourceEdits": 0,
+  "newAuthOrBrowsers": 0,
+  "privateValuesPrinted": 0,
+  "familyAccepted": false
+}

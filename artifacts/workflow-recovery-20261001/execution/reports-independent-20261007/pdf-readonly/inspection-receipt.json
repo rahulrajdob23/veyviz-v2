@@ -1,0 +1,229 @@
+{
+  "inspectedAt": "2026-10-07T18:42:47.622165+00:00",
+  "mode": "offline_retained_bytes_only",
+  "databaseQueries": 0,
+  "runtimeActions": 0,
+  "inputs": {
+    "retained-W06.pdf": {
+      "bytes": 4837,
+      "sha256": "db819e8a9d3cc9185302403fdfc1a12ea6b6e4189b2140f0a453f1e2b8a20768"
+    },
+    "frozen-snapshot.json": {
+      "bytes": 112857,
+      "sha256": "a05e734b10c0a76d74c99f3512217a03dd15c7ff410587bb81bc4f4bd6f5eedf"
+    }
+  },
+  "pageCount": 2,
+  "pdfMetadata": {
+    "/Producer": "PDFKit",
+    "/Creator": "PDFKit",
+    "/CreationDate": "D:20261005040657Z",
+    "/Title": "Veyviz Intelligence Report - RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906",
+    "/Author": "Veyviz Edge Analytics Engine",
+    "/Subject": "Report RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906"
+  },
+  "catalog": {
+    "keys": [
+      "/Type",
+      "/Pages",
+      "/Names"
+    ],
+    "lang": null,
+    "structureTree": false,
+    "markInfo": "None",
+    "outlines": false,
+    "outlineCount": 0
+  },
+  "pages": [
+    {
+      "number": 1,
+      "widthPt": 595.28,
+      "heightPt": 841.89,
+      "characters": 2090,
+      "outsidePageCharacters": [],
+      "pypdfReplacementCharacters": 0,
+      "pdfiumReplacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F2",
+          "baseFont": "/Helvetica-Bold",
+          "encoding": "/WinAnsiEncoding",
+          "toUnicode": false,
+          "embedded": false
+        },
+        {
+          "resource": "/F1",
+          "baseFont": "/Helvetica",
+          "encoding": "/WinAnsiEncoding",
+          "toUnicode": false,
+          "embedded": false
+        }
+      ],
+      "image": "inspection-page-1.png",
+      "text": "inspection-page-1.txt",
+      "imageSha256": "23e8feea8eeb455d86ab58b33f50410ec4b73e6c23e380e6f54b61e4de8f55d2"
+    },
+    {
+      "number": 2,
+      "widthPt": 595.28,
+      "heightPt": 841.89,
+      "characters": 980,
+      "outsidePageCharacters": [],
+      "pypdfReplacementCharacters": 0,
+      "pdfiumReplacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F1",
+          "baseFont": "/Helvetica",
+          "encoding": "/WinAnsiEncoding",
+          "toUnicode": false,
+          "embedded": false
+        },
+        {
+          "resource": "/F2",
+          "baseFont": "/Helvetica-Bold",
+          "encoding": "/WinAnsiEncoding",
+          "toUnicode": false,
+          "embedded": false
+        }
+      ],
+      "image": "inspection-page-2.png",
+      "text": "inspection-page-2.txt",
+      "imageSha256": "92d9ab5516fb9f295b7c89fc62e029640ea6231539655544a02007ca892f1a4d"
+    }
+  ],
+  "frozenFacts": {
+    "meta": {
+      "reportId": "RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906",
+      "siteName": "owned-site",
+      "siteLocation": null,
+      "preparedFor": "Mall Stakeholders",
+      "generatedAt": "2026-10-05T03:41:26.035Z",
+      "dateFrom": "2026-10-02T00:00:00.000Z",
+      "dateTo": "2026-10-02T00:00:16.470Z",
+      "classification": "CONFIDENTIAL / INTERNAL",
+      "window": "00:00 - 00:00 (UTC)",
+      "locale": "en",
+      "direction": "ltr",
+      "runContext": {
+        "tenantId": "f06-8c48a3cf",
+        "site": "owned-site",
+        "reportRunId": "RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906",
+        "from": "2026-10-02T00:00:00.000Z",
+        "to": "2026-10-02T00:00:16.470Z",
+        "generatedAt": "2026-10-05T03:41:26.035Z",
+        "locale": "en",
+        "timezone": "UTC"
+      }
+    },
+    "summary": {
+      "status": "Operational snapshot",
+      "text": "Source coverage is partial; available counts are not complete totals. 0 of 1 configured cameras were confirmed offline. Retained camera status snapshot captured at 2026-10-05T03:41:26.175Z; available dated source observation times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable. 1 incident was recorded in the selected window. Current tenant-wide Watchlist inventory was 1 profiles at 2026-10-05T03:41:26.185Z; site attribution is unavailable. Source coverage is partial; these are not complete totals. Retained tenant-wide profile synchronization events by occurrence time during [2026-10-02T00:00:00.000Z, 2026-10-02T00:00:16.470Z): 0 events, 0 combined create/update upserts and 0 deletions. Stream trimming and projection gaps prevent complete mutation history; selected-site attribution is unavailable. Reporting-day entry totals are unavailable. The people estimate is unavailable."
+    },
+    "kpis": {
+      "mallPeopleEstimate": null,
+      "peakOccupancy": null,
+      "peakTime": null,
+      "avgDwellTime": null,
+      "cameraHealth": null,
+      "cameraTotal": 1,
+      "cameraOffline": 0,
+      "totalEntries": null,
+      "floorsMonitored": 1,
+      "activeZones": null
+    },
+    "operatorFacts": {
+      "status": "unavailable",
+      "reason": "analytics_owner_facts_report_window_mismatch",
+      "siteId": "owned-site",
+      "siteLabel": "Controlled F06 context site",
+      "reportingTime": null,
+      "areas": [],
+      "boundaries": []
+    },
+    "incidentTotal": 1,
+    "incidentTypes": [
+      {
+        "type": "watchlist_match",
+        "count": 1
+      }
+    ],
+    "watchlistSources": {
+      "watchlistProfiles": {
+        "source": "watchlist.report_summary",
+        "timeBasis": "Current tenant-wide profile inventory at capture time; no selected-site attribution.",
+        "status": "available",
+        "capturedAt": "2026-10-05T03:41:26.185Z",
+        "dataThrough": null,
+        "completeness": "complete",
+        "basis": "current_tenant_profile_inventory",
+        "reason": "current_tenant_profile_inventory",
+        "metrics": {
+          "profileInventory": 1
+        },
+        "attribution": "tenant_wide"
+      },
+      "watchlistProfileChanges": {
+        "source": "watchlist.report_summary",
+        "timeBasis": "Retained tenant-wide profile synchronization events by occurrence time in [from,to); upserts combine creates and updates, without selected-site attribution.",
+        "status": "partial",
+        "capturedAt": "2026-10-05T03:41:26.185Z",
+        "dataThrough": null,
+        "completeness": "partial",
+        "basis": "retained_profile_sync_events",
+        "reason": "Retained tenant-wide synchronization events only; stream trimming and projection gaps prevent complete profile mutation history. Upserts combine creates and updates.",
+        "metrics": {
+          "profileChangeEvents": 0,
+          "profileUpserts": 0,
+          "profileDeletions": 0
+        },
+        "attribution": "tenant_wide"
+      },
+      "watchlist": {
+        "source": "watchlist.report_summary",
+        "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+        "status": "partial",
+        "capturedAt": "2026-10-05T03:41:26.185Z",
+        "dataThrough": null,
+        "completeness": "partial",
+        "basis": "retained_owner_records",
+        "reason": "Counts distinct Watchlist owner records by camera and [from, to). Only explicit matched decisions count as confirmed; below-threshold, indeterminate, and legacy or unknown decisions remain separate. Retained matches lack a completeness watermark; profile deletion and retention may remove history.",
+        "metrics": {
+          "confirmedMatchAlerts": 1,
+          "belowThresholdMatchAlerts": 0,
+          "indeterminateMatchAlerts": 0,
+          "unknownDecisionMatchAlerts": 0
+        }
+      }
+    }
+  },
+  "rendererQualification": "Historical enterprise-pdf-v1:pdfkit; not candidate Chromium proof",
+  "visualInspection": {
+    "pagesViewed": [
+      1,
+      2
+    ],
+    "renderer": "installed pypdfium2 at 1.5 scale",
+    "clippingObserved": false,
+    "overlapObserved": false,
+    "missingGlyphObserved": false,
+    "orphanedHeading": {
+      "page": 1,
+      "heading": "Methodology & Caveats",
+      "bodyPage": 2
+    },
+    "uptimeDisplay": "U+2014 followed by percent sign; unavailable semantic retained in summary",
+    "qualification": "English historical pages only; Arabic and candidate fonts untested"
+  },
+  "reconciliation": {
+    "executiveSummaryWhitespaceNormalizedMatch": true,
+    "printedIncidentTotal": 1,
+    "printedProfileInventory": 1,
+    "frozenConfirmedWatchlistMatches": 1,
+    "confirmedWatchlistMatchCountPrintedSeparately": false,
+    "printedEvidenceCoverageMatchesSnapshot": true,
+    "printedEvidenceSourceRowsMatchSnapshot": true,
+    "missingOwnerCountsShownUnavailable": true,
+    "familyClosures": []
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "kind": "fresh-isolation-independent-archive-absence-closure",
+  "at": "2026-10-07T18:21:10.382Z",
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03.state.json",
+    "sha256": "1eb73d69168095b367ea4ece0cbb9b87edd696d0fd19a29571c3e23fec76aeee"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03.monitor.json",
+    "sha256": "21e8d9655ed68be32e58f0609110b9aea9aa15ffa0b696a81bdce65712419452"
+  },
+  "scope": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-scope05.json",
+    "sha256": "289008510c09f2e0a1805edd3e94aeedfc93382537d26f2fece7948077defaf9"
+  },
+  "oldWholeCleanupQualified": false,
+  "oldOwnedDataRemoval": false,
+  "familyAccepted": false,
+  "mainAndColdPassed": false,
+  "archives": [
+    {
+      "identity": {
+        "kind": "mongo",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "database": "workflow_d21_1a33c82b158540bdae93dda28d4caebe"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-parent03-baseline-mongo-c9ed7beeac46.dpapi",
+      "sha256": "9a100ee7eb22d77fe3e6868f228f35b591134d3453a99a72d0a97d30cd6648de",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "mongo",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "database": "workflow_d21_1a33c82b158540bdae93dda28d4caebe"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-parent03-terminal-mongo-c9ed7beeac46.dpapi",
+      "sha256": "0cfe63d48116b0acbd5190548151dfa3d291782809615a18365f0e79354b48b4",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "mongo",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "database": "workflow_d21_1a33c82b158540bdae93dda28d4caebe_telemetry"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-parent03-baseline-mongo-21c95062eb08.dpapi",
+      "sha256": "86b798acabefbed007d9dac859454a5676521e1e3ea577789c29b129c18fbbeb",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "mongo",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "database": "workflow_d21_1a33c82b158540bdae93dda28d4caebe_telemetry"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-parent03-terminal-mongo-21c95062eb08.dpapi",
+      "sha256": "6b567ea7e67d9accf75d5c490b5625dccf7461a18ea6e720e4e13bf609166a3e",
+      "completeReadableVerified": true
+    }
+  ],
+  "originals": [
+    {
+      "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+      "sha256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+      "sha256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+      "sha256": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182",
+      "unchanged": true
+    }
+  ],
+  "absentDatabases": [
+    "workflow_d21_1a33c82b158540bdae93dda28d4caebe",
+    "workflow_d21_1a33c82b158540bdae93dda28d4caebe_telemetry",
+    "workflow_d21_1a33c82b158540bdae93dda28d4caebe_human_audit",
+    "workflow_c05_adbcd6980321437f82e07958ad84bd7d",
+    "workflow_ah_identity_5331ba21d5104c228ed2447f814ed3ab"
+  ],
+  "remainingOwnedPids": [],
+  "databaseWrites": 0,
+  "authFlows": 0,
+  "selectedSourceAndGrantCustody": {
+    "nativeSourcePinsChecked": 1858,
+    "exactBeforeRedisBeforeAuthPhase": true,
+    "privateGrantCustodyNeverCreated": true,
+    "authFlows": 0,
+    "grantEffects": 0,
+    "wholeFreshDatabaseAbsenceRequired": true
+  },
+  "originalIdentity": {
+    "database": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+    "sha256": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+    "unchanged": true
+  },
+  "listeners": [
+    {
+      "port": 3001,
+      "refused": true
+    },
+    {
+      "port": 55415,
+      "refused": true
+    }
+  ],
+  "physicalResourcesClosedQualified": true,
+  "finiteOwnedAbsenceQualified": true,
+  "archiveCompletenessAndReadabilityQualified": true,
+  "protectedOriginalsUnchanged": true,
+  "readbackCompleted": true,
+  "independentReadClientsClosed": true,
+  "qualified": true
+}

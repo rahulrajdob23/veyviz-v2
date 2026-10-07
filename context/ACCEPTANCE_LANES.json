@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "updatedUtc": "2026-10-07T19:24:42.3400720Z",
+  "verified": 111,
+  "total": 133,
+  "policy": "After every terminal result, consume its evidence and record or dispatch the next concrete task. A sent message is not proof of running work. Poll live chats with compact cursor snapshots at most five minutes apart during active orchestration; a terminal wake may contain only one target, so inspect every target. No repeated tests without a named failure or regression. Dependency holds must name the exact release, access or lease condition.",
+  "lanes": [
+    {
+      "id": "local-cross-feature",
+      "agent": "/root/desktop_accessibility_finish",
+      "status": "READY02_checkpoint_writer_hold",
+      "actualRun": "C08-20261007-fresh-isolate-parent04",
+      "nativeSession": 70874,
+      "result": "Parent04 exited1: Next ECONNRESET before response headers on public Legal GET; proxy generated502. Independent cleanup e957 qualified. Windows crash/OOM event queries returned0; initiating cause unknown.",
+      "next": "ROOT run exact legal-probe-command02/READYf9a3c1c7 only after checkpoint, fresh2248MiB/VM1536 admission; original HTTP200 and ownedRedis836.../twoLegalcollections/archive-drop unchanged."
+    },
+    {
+      "id": "canonical-release",
+      "agent": "/root/signing_history_fix",
+      "status": "cache63_ROOT_qualified_checkpoint_writer_hold",
+      "nativeSession": 98995,
+      "planSha256": "4d9c286ba37560ac2e3d2b1a488ceff24b517f1aaac3bfcea34a07f17fbaf610",
+      "result": "Actual20+remaining5 native proofs passed; ROOT independently qualified63jobs/189objects, receipt8d21cf0cb23fb2253ff4f471711e5db601bee9a35fdd220807939ccd7d6cc47f. No application rollout/observer/message.",
+      "next": "After checkpoint hold releases, prepare exact observer/config/custody using qualified63; start one observer only at fresh canonical Runtime admission. All85/38/currentpolicy/security gates still mandatory.",
+      "sourceCommit": "3f0f04f6431854c04fd05ff0e4cc13d870e4cae1"
+    },
+    {
+      "id": "reports-pdf",
+      "threadId": "01a11736-fe4d-7a20-a013-558d52715792",
+      "cursor": "25843104-a82b-4b78-8930-fd46b921845c:18",
+      "status": "checkpoint_writer_hold",
+      "result": "Consumed actual2page historicalPDFKit inspection; no tags/language/bookmarks, orphanheading/matchfactomission. Does not qualify currentChromium or closeR18/P05/P06.",
+      "next": "ROOT consume prepared exactsavedrow.summary export then current nativeChromium command; after checkpoint and fresh3072MiB/exclusivelease. Current exportedtemplate alone cannot replace missingactualrow.summary."
+    },
+    {
+      "id": "recordings-registry",
+      "threadId": "01a11720-1850-77e1-ba30-48cecca714fa",
+      "cursor": "cb0aefbe-e53a-42aa-82d6-14526ee4b034:13",
+      "status": "checkpoint_writer_hold",
+      "result": "Consumed action-ready exactclient/role/camera/CSR and typedinverses; genuinecurrentUI proves absence/canonicalscope. Bootstrap mustuseowner-returned endpoint. Ownedtabclosed; noidentities/grants/CSR executed.",
+      "next": "ROOT completepacketreview/standingauthorization, then scopedisolatedsetup withfreshabsence, nativeallowedcamera and certificatecustody, zeroevents/sends. Releasewriterhold explicitly."
+    },
+    {
+      "id": "native-playback-accessibility",
+      "status": "dependency_hold",
+      "dependency": "Confirmed staging IAM/native sign-in release",
+      "next": "Use installed Veyviz Android app, actual device and retained approved Metro setup; no Chrome substitute."
+    },
+    {
+      "id": "notifications-N09",
+      "status": "dependency_hold",
+      "dependency": "Confirmed candidate Alerts release and provider/runtime custody",
+      "next": "Execute exact approved synthetic messages with actual event time and unknown-acceptance retry stop; qualify provider and recipient receipt."
+    }
+  ]
+}

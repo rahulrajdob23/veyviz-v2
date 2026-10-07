@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "actualUiSamplesVerified": true,
+  "familyAcceptance": false,
+  "limitations": [
+    "No fresh-range status or media-byte hash",
+    "No expired/revoked-session execution",
+    "No independent cookie context",
+    "No background or slow-network proof",
+    "Native remains parent-owned"
+  ],
+  "indexMatchesParentBaseline": true,
+  "indexHash": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "credentialFindings": 0,
+  "at": "2026-10-07T16:27:54.115Z"
+}

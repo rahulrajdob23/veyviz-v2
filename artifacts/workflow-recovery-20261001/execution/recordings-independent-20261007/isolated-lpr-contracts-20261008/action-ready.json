@@ -1,0 +1,144 @@
+{
+  "status": "qualified-readonly; HOLD all writes for ROOT review",
+  "tenant": "gated-community",
+  "target": "veyviz-staging",
+  "sourceHead": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+  "runtimeCleanupExecuted": false,
+  "creationExecuted": false,
+  "namespace": {
+    "clientId": "workflow-playback-20261008-lpr-client",
+    "roleId": "workflow-playback-20261008-lpr-role",
+    "cameraScopeId": "workflow-owner-20261002-fde507d6-camera"
+  },
+  "currentReadPredicates": {
+    "clientIdAbsentInUnrestrictedRegistrySearch": true,
+    "roleIdAndNameAbsentInCurrentOwnerSelector": true,
+    "noBindingRenderedForProposedClient": true,
+    "bindingId": "owner-generated UUID; no proposed binding ID collision inferred",
+    "canonicalCameraScopeIdAndAgentRendered": true,
+    "lprPermissionPresentInCurrentCatalog": true,
+    "existingHumanSessionReused": true,
+    "sourceCleanupSemanticsRead": true,
+    "newPrincipalNativeAllowedCameraRuntimeVerified": false
+  },
+  "writePredicates": [
+    "ROOT review authorizes these exact new objects; applicable action-time access approval satisfied",
+    "Re-read exact ID/name absence and camera ownership immediately before writes; no concurrent owner of this namespace",
+    "Human administrative requests remain human; later LPR mTLS requests use only this newly issued client certificate",
+    "Role postcondition: exact new ID/name, builtIn false, permissionIds exactly [lpr.recognitions.ingest]",
+    "Binding postcondition: exactly one natural key for new client/new role/exact camera; retain actual returned binding UUID",
+    "Native iam.allowed_cameras.resolve through genuine authorized owner context must return exactly this canonical camera/local alias set; omit supplied cameras to use current Topology",
+    "Bootstrap client read must show correct tenant/purpose, active admin status and no active certificate",
+    "CSR private key exists only in approved secure custody; token and CSR private runtime references never logged; verify returned tenant/client/SAN/CA, validity and in-memory public-key match",
+    "No LPR event, Alert type, callback, Forensics identity, message or delivery authorized by this packet"
+  ],
+  "requests": [
+    {
+      "phase": "registry",
+      "method": "POST",
+      "path": "/web-api/service-clients",
+      "permission": "topology.service_identity.configure",
+      "nativeCommand": "service-client.registry.create",
+      "body": {
+        "clientId": "workflow-playback-20261008-lpr-client",
+        "displayName": "Synthetic playback acceptance LPR client",
+        "environment": "isolated-workflow-fixture",
+        "requestedPurposes": ["lpr_recognitions_ingest"],
+        "adminStatus": "active"
+      }
+    },
+    {
+      "phase": "role",
+      "method": "POST",
+      "path": "/web-api/iam/roles",
+      "permission": "iam.roles.write",
+      "nativeCommand": "iam.roles.upsert",
+      "body": {
+        "id": "workflow-playback-20261008-lpr-role",
+        "name": "workflow-playback-20261008-lpr-role",
+        "builtIn": false,
+        "permissionIds": ["lpr.recognitions.ingest"]
+      }
+    },
+    {
+      "phase": "binding",
+      "method": "POST",
+      "path": "/web-api/iam/bindings",
+      "permission": "iam.bindings.grant",
+      "nativeCommand": "iam.bindings.upsert",
+      "body": {
+        "principalType": "client",
+        "principalId": "workflow-playback-20261008-lpr-client",
+        "roleId": "workflow-playback-20261008-lpr-role",
+        "scope": "camera",
+        "scopeId": "workflow-owner-20261002-fde507d6-camera"
+      }
+    },
+    {
+      "phase": "one-time-bootstrap-token",
+      "method": "POST",
+      "path": "/web-api/service-clients/bootstrap-token",
+      "permission": "topology.service_identity.configure",
+      "nativeCommand": "service-client.bootstrap-token.issue",
+      "body": {
+        "clientId": "workflow-playback-20261008-lpr-client",
+        "ttlMinutes": 5
+      }
+    },
+    {
+      "phase": "CSR-certificate",
+      "method": "POST",
+      "endpointTemplate": "{{owner-bootstrap-token-response.data.bootstrapEndpoint}}",
+      "gatewayPath": "/api/service-clients/bootstrap-cert",
+      "routePredicate": "Owner-returned HTTPS endpoint only; host staging.veyviz.com or ingest-staging.veyviz.com; path /api/service-clients/bootstrap-cert or /ingest-bootstrap/api/service-clients/bootstrap-cert; no query/hash or unexpected redirect. Do not POST the unsupported browser clientId route.",
+      "authentication": "owner-issued one-time token bound to exact tenant/client; not a human ingest credential",
+      "nativeCommand": "service-client.bootstrap-cert",
+      "bodyTemplateOnly": true,
+      "body": {
+        "clientId": "workflow-playback-20261008-lpr-client",
+        "tenantId": "gated-community",
+        "bootstrapToken": "{{private-memory.oneTimeToken}}",
+        "csr": "{{private-memory.pemCsr}}"
+      }
+    }
+  ],
+  "cleanupInOrder": [
+    {
+      "method": "POST",
+      "path": "/web-api/service-clients/workflow-playback-20261008-lpr-client/revoke-active-certificate",
+      "permission": "topology.service_identity.configure",
+      "nativeCommand": "service-client.certificate.revoke-active",
+      "body": {},
+      "predicate": "Current active serial/fingerprint equals only this packet's created certificate; stop if replaced or unrelated",
+      "effect": "Owner transaction revokes selected active certificate, records revocation and schedules device_identity.certificate_revoked.v1 runtime projection; verify convergence"
+    },
+    {
+      "method": "DELETE",
+      "pathTemplate": "/web-api/iam/bindings/{{actual-returned-owned-binding-UUID}}",
+      "permission": "iam.bindings.revoke",
+      "nativeCommand": "iam.bindings.delete",
+      "predicate": "Returned UUID resolves to exact new client/new role/exact camera/constraints; entire equivalent natural-key set is packet-owned and count one",
+      "effect": "Deletes equivalent bindings, not necessarily just named row; appends scoped principal invalidation and audit; expect deletedEquivalentBindings=1"
+    },
+    {
+      "method": "DELETE",
+      "path": "/web-api/iam/roles/workflow-playback-20261008-lpr-role",
+      "permission": "iam.roles.delete",
+      "nativeCommand": "iam.roles.delete",
+      "predicate": "Exact newly created non-built-in role, same one-permission set, zero remaining bindings or foreign users/clients",
+      "effect": "Deletes role permission rows and all bindings for that role plus role; appends invalidations/audit. Never run against a shared role"
+    },
+    {
+      "method": "PUT",
+      "path": "/web-api/service-clients/workflow-playback-20261008-lpr-client",
+      "permission": "topology.service_identity.configure",
+      "nativeCommand": "service-client.registry.update",
+      "body": {"adminStatus": "bootstrap_blocked", "requestedPurposes": []},
+      "predicate": "Exact client owned by packet; no foreign grants, assignments or active certificate",
+      "effect": "Preserves auditable registry row, blocks future bootstrap and clears requested capability bundle; schedules runtime projection. No supported registry DELETE claimed"
+    }
+  ],
+  "partialFailure": "Stop next write. Execute only root-reviewed inverses for actually created IDs. Unconsumed token TTL expires after five minutes; no token revoke endpoint invented. Retain secure receipts; never delete database rows or revoke N100/shared sessions.",
+  "resources": {"existingIab": true,"ownedTabsUsed": 1,"tabClosed": true,"extraSignIns": 0,"newServers": 0,"newBrowserProcesses": 0,"freeMemoryBeforeMiB": 2813},
+  "policyNeeds": "ROOT narrow review plus authorization for new security-sensitive access; secure key custody; canonical owner calls; no shared/global scope or runtime deployment in this lane"
+}

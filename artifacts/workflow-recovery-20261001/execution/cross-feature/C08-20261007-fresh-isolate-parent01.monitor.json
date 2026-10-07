@@ -1,0 +1,85 @@
+﻿{
+    "mode":  "business",
+    "nativeExit":  -1,
+    "signal":  null,
+    "abortReason":  "fresh1800_host_or_actualVM_refusal",
+    "error":  "fresh1800_host_or_actualVM_refusal\r\nAt line:39 char:142\r\n+ ... 36){$taskAbort=\u0027fresh1800_host_or_actualVM_refusal\u0027;throw $taskAbort}\r\n+                                                         ~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : OperationStopped: (fresh1800_host_or_actualVM_refusal:String) [], RuntimeException\r\n    + FullyQualifiedErrorId : fresh1800_host_or_actualVM_refusal\r\n \r\n",
+    "identityEstablished":  false,
+    "rootIdentity":  {
+                         "creationDate":  "2026-10-07T17:25:44.8921960Z",
+                         "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-fresh-isolate-entry02.cjs --execute --freeze E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-fresh-isolate-descriptor-ROOT-ADMITTED02.json --freeze-sha 25b8995cd77a007f03ec960b13277caec5097347bd0ae2dd0d3e400bbb4253f3 --prefix E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-fresh-isolate-parent01",
+                         "pid":  8584,
+                         "name":  "node.exe",
+                         "parentPid":  11036
+                     },
+    "owned":  [
+                  {
+                      "creationDate":  "2026-10-07T17:25:44.8921960Z",
+                      "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-fresh-isolate-entry02.cjs --execute --freeze E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-fresh-isolate-descriptor-ROOT-ADMITTED02.json --freeze-sha 25b8995cd77a007f03ec960b13277caec5097347bd0ae2dd0d3e400bbb4253f3 --prefix E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-fresh-isolate-parent01",
+                      "pid":  8584,
+                      "name":  "node.exe",
+                      "parentPid":  11036
+                  }
+              ],
+    "samples":  [
+
+                ],
+    "killedOwned":  [
+                        {
+                            "creationDate":  "2026-10-07T17:25:44.8921960Z",
+                            "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-fresh-isolate-entry02.cjs --execute --freeze E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-fresh-isolate-descriptor-ROOT-ADMITTED02.json --freeze-sha 25b8995cd77a007f03ec960b13277caec5097347bd0ae2dd0d3e400bbb4253f3 --prefix E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-fresh-isolate-parent01",
+                            "pid":  8584,
+                            "name":  "node.exe",
+                            "parentPid":  11036
+                        }
+                    ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "closed":  true,
+    "peakNodeRssMiB":  0,
+    "peakAggregateNodeRssMiB":  0,
+    "freeze":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-fresh-isolate-descriptor-ROOT-ADMITTED02.json",
+    "freezeSHA":  "25b8995cd77a007f03ec960b13277caec5097347bd0ae2dd0d3e400bbb4253f3",
+    "wrapperSHA":  "dd51e03f566986c77f6b087db95c97f4789982fa8d2d1b8c44aa319155140dc8",
+    "monitorSHA":  "75abd46cbebd88a4bbab20f66adad49863c1b5536595b0f346ce6cecd7f3b327",
+    "request":  {
+                    "mode":  "business",
+                    "pid":  8584,
+                    "parentPid":  11036,
+                    "nonce":  "bc478c90-b783-425a-ad1d-ded942dd55b0",
+                    "freezePath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-fresh-isolate-descriptor-ROOT-ADMITTED02.json",
+                    "freezeSHA":  "25b8995cd77a007f03ec960b13277caec5097347bd0ae2dd0d3e400bbb4253f3",
+                    "wrapperSHA":  "dd51e03f566986c77f6b087db95c97f4789982fa8d2d1b8c44aa319155140dc8",
+                    "stdinTTY":  true,
+                    "stdoutTTY":  false,
+                    "stderrTTY":  false,
+                    "startedAt":  "2026-10-07T17:25:50.390Z",
+                    "streams":  {
+                                    "runnerStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-fresh-isolate-parent01.runner.stdout.log",
+                                    "runnerStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-fresh-isolate-parent01.runner.stderr.log"
+                                }
+                },
+    "runnerSummary":  {
+                          "type":  "c03_c05_root_progress",
+                          "phase":  "pure_bootstrap_requested",
+                          "graphImports":  0,
+                          "owners":  0,
+                          "pid":  8584
+                      },
+    "monitorStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-fresh-isolate-parent01.monitor.stdout.log",
+    "monitorStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-fresh-isolate-parent01.monitor.stderr.log",
+    "bounds":  {
+                   "hostConsecutiveSamples":  2,
+                   "aggregateNodeRssMaximumMiB":  1536,
+                   "eachNodeRssMaximumMiB":  850,
+                   "sampleSeconds":  2,
+                   "maximumSeconds":  600,
+                   "hostAbortMiB":  512,
+                   "heapMiB":  512,
+                   "coldHeapMiB":  128,
+                   "vmMinimumMiB":  1536,
+                   "hostMinimumMiB":  1800
+               },
+    "passed":  false
+}

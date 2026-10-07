@@ -1,0 +1,17 @@
+{
+  "kind": "minimum-native-transport-diagnostic-source-control",
+  "at": "2026-10-07T19:01:34.975Z",
+  "fullOriginalErrorStackAndCauseSerialized": true,
+  "definedStackMutationRefused": true,
+  "inputErrorUnchanged": true,
+  "nextExitBeforeCleanupCaptured": true,
+  "cleanupExitDistinct": true,
+  "originalHttpBodiesAfterFourExactDiagnosticInsertions": true,
+  "http200AssertionsUnchanged": true,
+  "proxy502SemanticsUnchanged": true,
+  "nativePrivateEncryptionNotExercised": true,
+  "emitterControlIsNotNativeRuntimeProof": true,
+  "owners": 0,
+  "authFlows": 0,
+  "databaseWrites": 0
+}

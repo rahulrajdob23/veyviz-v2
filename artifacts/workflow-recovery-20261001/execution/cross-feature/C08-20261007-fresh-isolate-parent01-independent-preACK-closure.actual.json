@@ -1,0 +1,55 @@
+{
+  "kind": "fresh-preACK-independent-physical-originals-absence-qualification",
+  "at": "2026-10-07T17:39:56.188Z",
+  "graphImports": 0,
+  "owners": 0,
+  "authFlows": 0,
+  "fixtureWrites": 0,
+  "ackAbsent": true,
+  "stateAbsent": true,
+  "remainingOwnedPids": [],
+  "scopeSHA256": "aa00ca459926f067d33878ddb09d1cc42a4c01986a6653000c62abc5377a4278",
+  "monitorSHA256": "b3880b8a5849ca44144e7fe5369a758af775d1ccfdfcc9b02ff52ae6eff8d3d9",
+  "originals": [
+    {
+      "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+      "sha256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+      "sha256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+      "sha256": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182",
+      "unchanged": true
+    }
+  ],
+  "newMongoAbsence": [
+    "workflow_d21_1a33c82b158540bdae93dda28d4caebe",
+    "workflow_d21_1a33c82b158540bdae93dda28d4caebe_telemetry"
+  ],
+  "newPgAbsence": [
+    "workflow_d21_1a33c82b158540bdae93dda28d4caebe_human_audit",
+    "workflow_c05_adbcd6980321437f82e07958ad84bd7d",
+    "workflow_ah_identity_5331ba21d5104c228ed2447f814ed3ab"
+  ],
+  "oldWholeCleanupQualified": false,
+  "nativeMongoPrimary": true,
+  "originalPGUnchanged": true,
+  "newRedisContainerAbsent": true,
+  "retainedRedisAll16Empty": true,
+  "parentAndMonitorPIDsAbsent": true,
+  "processes": {
+    "remainingOwnedPids": []
+  },
+  "recordedFinalDataQualified": false,
+  "readbackCompleted": true,
+  "independentReadClientsClosed": true,
+  "physicalResourcesClosedQualified": true,
+  "protectedOriginalsUnchanged": true,
+  "newFiveDatabasesAbsent": true,
+  "qualified": true
+}

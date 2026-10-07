@@ -1,0 +1,33 @@
+{
+  "kind": "fresh-isolate-native-PS5-preparation-receipt",
+  "actual": true,
+  "exitCode": 0,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-descriptor-DRAFT.json",
+    "sha256": "8550e78069e8e466340f1f5cec2480c6a8dac4dbf9ce8a64205704af1d159a1c"
+  },
+  "invoker": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-invoke.ps1",
+    "sha256": "e4d65076cb39e974fd70b7f29a267dac4834e02648030b1f2424c12bd891f422"
+  },
+  "invocation": "rtk proxy powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C08-20261007-fresh-isolate-invoke.ps1 -DescriptorPath <exactDRAFT> -DescriptorSHA256 8550e78069e8e466340f1f5cec2480c6a8dac4dbf9ce8a64205704af1d159a1c -PreparationCheck",
+  "output": {
+    "runtimeLaunches": 0,
+    "owners": 0,
+    "part": "launcher",
+    "parserErrors": 0,
+    "sourceOnly": true
+  },
+  "sourceControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-sourcecontrol.actual.json",
+    "sha256": "c910e61c987061a5ff853f582e3d7dcd4b8d0c6b45979365e984159398e6b8ae"
+  },
+  "priorWithoutExecutionPolicy": {
+    "exitCode": 1,
+    "error": "AuthorizationManager check failed",
+    "effects": 0
+  },
+  "nativeArchiveCaptured": false,
+  "authFlows": 0,
+  "databaseWrites": 0
+}

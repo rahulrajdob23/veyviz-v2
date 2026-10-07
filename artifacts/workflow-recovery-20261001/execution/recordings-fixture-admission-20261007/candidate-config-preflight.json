@@ -1,0 +1,59 @@
+{
+  "kind": "exact-candidate-forensics-callback-configuration-preflight",
+  "capturedAt": "2026-10-07T17:27:02.124Z",
+  "tenantId": "gated-community",
+  "status": "HELD",
+  "acceptedWorkflow": false,
+  "remoteRequests": 0,
+  "remoteWrites": 0,
+  "authSubmissions": 0,
+  "pins": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings-fixture-admission-20261007\\retained-preflight.json",
+      "sha256": "a0ee4e5915bf7131103fdce9357140359d62ef9a9031459b58025db9b6c7b248"
+    },
+    {
+      "path": "C:/secure/acceptance-runtime-70d5675f-20261007-iam06/runtime-current-values-candidate-IAM-DRAFT01.yaml",
+      "sha256": "1958afba22e878baebe4844457f2aa74ee782dd3697d36ee29c66210dadfffd9"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\deploy\\helm\\veyviz-hub\\templates\\_helpers.tpl",
+      "sha256": "20475c4a5e04daa716230aa2ca330d9878d4833f178d74d783a7b46eab4e48da"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\deploy\\helm\\veyviz-hub\\templates\\runtime-bundle.yaml",
+      "sha256": "31dd85de63086a6393074ee172478d80a468f3bca0086fde71c9030b5102f2cc"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\deploy\\helm\\veyviz-hub\\templates\\runtime-bundle-cost-cell.yaml",
+      "sha256": "35a063b9ecb5ab91fc75f270250ab7c8c4afb23a2ddda7c6507e9bfedef2b70e"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings-fixture-admission-20261007\\candidate-config-preflight.cjs",
+      "sha256": "5a8864b57f14494e446874d2e603a22248124d490a6b528bb6e3197aad7cf68e"
+    }
+  ],
+  "callbackOwner": {
+    "candidateGlobalClientConfigured": false,
+    "candidateTenantClientConfigured": false,
+    "missingValuesField": "runtimePlaceholders.forensics-callback-client-ids-by-tenant-json[gated-community]",
+    "missingNativeOwnerField": "FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON[gated-community]",
+    "matchingRegisteredCallbackClient": null,
+    "existingPrivateCertificateCustodyReference": null
+  },
+  "lpr": {
+    "clientId": "workflow-owner-20261002-fde507d6-client",
+    "effectiveRuntimePermissions": [
+      "recordings.ingest.write"
+    ],
+    "hasRequiredLprPermission": false,
+    "reusablePrivateCredentialRetained": false,
+    "cameraScopeForLpr": "UNPROVEN: retained recording binding does not grant lpr.recognitions.ingest"
+  },
+  "result": "Retained Helm139 and parent-supplied exact candidate values both lack a callback owner for the target tenant. Stop before search/processor dispatch/callback. Retained fde client lacks LPR permission and reusable credential custody; an existing authorized LPR principal and exact native camera scope remain unproven.",
+  "resourcesClosed": true,
+  "limitations": [
+    "Candidate values and source mapping are configuration preparation, not fresh deployed runtime evidence.",
+    "No new identities, grants, certificates, policies, fixtures, authentication, processor claims, builds, services or network calls."
+  ]
+}

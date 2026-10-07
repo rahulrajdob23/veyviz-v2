@@ -1,0 +1,50 @@
+Browser tab: 2, Title: "Veyviz", URL: "https://staging.veyviz.com/en/reports".
+1 AXWebArea Veyviz, URL: staging.veyviz.com/en/reports
+	7 container Main navigation
+		8 link Description: Dashboard, Value: staging.veyviz.com/en
+		9 content list
+			10 link Description: Dashboard, Value: staging.veyviz.com/en
+			11 link Description: Alert Notifications, Value: staging.veyviz.com/en/alerts
+			12 link Description: Watchlist, Value: staging.veyviz.com/en/watchlist
+			13 link Description: Analytics, Value: staging.veyviz.com/en/analytics
+			14 link Description: Live Feed, Value: staging.veyviz.com/en/live
+			15 link Description: LPR, Value: staging.veyviz.com/en/lnpr
+			16 link Description: Recordings, Value: staging.veyviz.com/en/recordings
+			17 link Description: Forensics, Value: staging.veyviz.com/en/forensics
+			18 link Description: Site Topology, Value: staging.veyviz.com/en/inventory
+			19 content list
+				20 link Description: Devices, Value: staging.veyviz.com/en/devices
+				21 link Description: Drawings, Value: staging.veyviz.com/en/admin/tools/drawing
+		22 content list
+			23 link Description: Access Control, Value: staging.veyviz.com/en/iam
+			24 link Description: System Settings, Value: staging.veyviz.com/en/settings
+			25 button Sign out
+	26 container
+		27 image
+		28 text Gated Community
+		29 combo box (collapsed) Value: All sites, Secondary Actions: Expand
+			30 text All sites
+		31 combo box (collapsed) Description: Change language, Value: English, Secondary Actions: Expand
+			32 image
+			33 text English
+		34 button Switch to light mode
+			35 image
+		36 pop up button (collapsed) Description: Open profile menu, Secondary Actions: Expand
+	37 container
+		38 heading Reports, Value: 1
+			39 text Reports
+		40 text Create a report for a time period and site, load a quick summary, or open the report preview.
+		41 text field (settable) Description: Report window, Value: 60
+		42 text field (settable) Site
+		43 checkbox (settable, integer) Description: Email the report when it is ready, Value: 0
+		44 text Report email recipients are configured.
+		45 button Run report
+		46 button Load summary
+		47 link Description: Open report preview, Value: staging.veyviz.com/en/reports/template
+		48 button Start a new report
+		49 button (collapsed) Support details, Secondary Actions: Expand
+			50 text Support details
+	5 container Notifications (F8)
+		6 content list
+
+The focused UI element is 1 AXWebArea Veyviz, URL: staging.veyviz.com/en/reports

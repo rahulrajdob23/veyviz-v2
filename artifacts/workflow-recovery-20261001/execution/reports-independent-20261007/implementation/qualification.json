@@ -1,0 +1,29 @@
+{
+  "at": "2026-10-07T17:25:18.580Z",
+  "baseCommit": "6d719c83e979f575fd2cee88fc4d15ce2a5c3244",
+  "patchApplyCheckExit": 0,
+  "focusedControl": "PASS",
+  "evidenceType": "isolated component with mocked reads and explicit disabled-blur seam; actual generated CSS",
+  "helperMatchesCandidateSHA256": "d5fc71aecc0472c2b59d6051f00987d8ba0eec77a094fc833d21f5e544d9b1bb",
+  "applicationSourceEdited": false,
+  "candidateFileHashesUnchanged": true,
+  "indexTouched": false,
+  "reportGenerated": false,
+  "stagingProbesRepeated": false,
+  "browserTabsOpened": 0,
+  "resourcesClosed": true,
+  "familyAccepted": [],
+  "secretPatternFindings": 0,
+  "files": {
+    "focused-control-result.json": "06a7bd3548df0268ee6fc93a760686f2b281b203721b23b6b39b317712b85ec4",
+    "focused-control.cjs": "b8976f2112a6be87c2c8f975ca48bba5fc7072472603b4d8d02205a366a6a5c8",
+    "jev-review.json": "80a665897117f0761badc2a0d5cca60089178cc095eecc236c62461113fcd83d",
+    "original/apps/web/app/[locale]/reports/page.tsx": "f602ef415bf8779d87c2f8d813d95766865fce62cfc818b2ba1d6ee239acc40a",
+    "original/apps/web/components/layout/top-bar.tsx": "dbc20315bef0ab419c4affaab03578128018564d007d0941c17a9b6ce05986c9",
+    "patched/apps/web/app/[locale]/reports/page.tsx": "60e7222b3a70a2ade7a9d8fe666093fa11f3e2e784a9be88012a2f2ce378bba0",
+    "patched/apps/web/components/layout/top-bar.tsx": "5c2c3397a0102382c48982eae0c41c2cb60265e879c802f521aa85797c01857e",
+    "picker-utilities.css": "e5c389086eefb699f12bb5f1fe9448b6f8b3c81694bec5002004edcb493f4f3d",
+    "source-manifest.json": "569ef938901654ae76439e5b319d4b5d124851a43a06bb930ad89a84e627498a",
+    "ui-repair.patch": "0cc8b8f85361d9fadf1dc938e1bf662fe6c3fa28f5046f36cbcc4382188f0560"
+  }
+}

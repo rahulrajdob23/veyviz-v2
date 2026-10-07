@@ -1,0 +1,95 @@
+- complementary:
+  - navigation "Main navigation":
+    - link "Dashboard":
+      - /url: /en
+      - img "Veyviz"
+      - img "Veyviz"
+    - list:
+      - link "Dashboard":
+        - /url: /en
+        - generic: Dashboard
+      - link "Alert Notifications":
+        - /url: /en/alerts
+        - generic: Alert Notifications
+      - link "Watchlist":
+        - /url: /en/watchlist
+        - generic: Watchlist
+      - link "Analytics":
+        - /url: /en/analytics
+        - generic: Analytics
+      - link "Live Feed":
+        - /url: /en/live
+        - generic: Live Feed
+      - link "LPR":
+        - /url: /en/lnpr
+        - generic: LPR
+      - link "Recordings":
+        - /url: /en/recordings
+        - generic: Recordings
+      - link "Forensics":
+        - /url: /en/forensics
+        - generic: Forensics
+      - link "Site Topology":
+        - /url: /en/inventory
+        - generic: Site Topology
+      - list:
+        - link "Devices":
+          - /url: /en/devices
+          - generic: Devices
+        - link "Drawings":
+          - /url: /en/admin/tools/drawing
+          - generic: Drawings
+    - list:
+      - link "Access Control":
+        - /url: /en/iam
+        - generic: Access Control
+      - link "System Settings":
+        - /url: /en/settings
+        - generic: System Settings
+      - button "Sign out":
+        - generic: Sign out
+- banner:
+  - generic: Gated Community
+  - combobox:
+    - generic: All sites
+  - combobox "Change language":
+    - generic: English
+  - button "Switch to light mode":
+  - button "Open profile menu":
+    - generic: R
+- main:
+  - link "Back to service clients":
+    - /url: /settings/service-clients
+    - text: Back to service clients
+  - heading "N100 Local AI - Gated Community" [level=1]
+  - paragraph: n100-local-ai-gated-community
+  - button "Issue bootstrap" [disabled]
+  - button "Actions"
+  - button "Refresh":
+    - text: Refresh
+  - generic: Certificate active
+  - generic: Active
+  - generic: Scoped runtime bundle v2
+  - tablist:
+    - tab "Overview"
+    - tab "Credentials" [active] [selected]
+    - tab "Webhooks"
+    - tab "Delivery logs"
+    - tab "Audit"
+  - tabpanel "Credentials":
+    - heading "Certificate inventory" [level=3]
+    - paragraph: Active, revoked, and expired certificates for this service-client.
+    - generic: 190f1842789ed7dc890f2971d4f36d34
+    - generic: 383e5cee52e1884abd6421229e1fcdfe8a6a33ac481c4ac6530816bb17043240
+    - generic: Active
+    - text: Valid from
+    - generic: Sep 25, 2026, 3:44 PM
+    - text: Valid until
+    - generic: Sep 25, 2027, 3:44 PM
+    - text: Issued by
+    - generic: veyviz-staging service-client CA
+    - text: Withdrawn on
+    - generic: Still valid
+- region "Notifications (F8)":
+  - list
+- alert

@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "mode": "Proof",
+  "authenticatedReadOnly": true,
+  "originalRecords": 38,
+  "submittedIds": 1,
+  "retainedProofIndex": "",
+  "retainedProofIndexSha256": "",
+  "newNativeIdReads": 1,
+  "nativeSuccesses": 1,
+  "nativeProofEligibleReuses": 1,
+  "admittedReuses": 1,
+  "rootExecutorAdmissionPending": false,
+  "allAdmitted": true,
+  "results": [
+    {
+      "key": "mqtt-bridge",
+      "id": "f226b186-4ee6-405e-b911-a26025437f86",
+      "nativeStatus": "SUCCESS",
+      "nativeProofEligible": true,
+      "admitted": true,
+      "blocker": null,
+      "proof": {
+        "key": "mqtt-bridge",
+        "buildId": "f226b186-4ee6-405e-b911-a26025437f86",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge@sha256:644642975e69b409284a38c3923d83e5c4b06d0fe8942d7f108884293177a867",
+        "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+        "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "currentPolicySHA256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+        "objects": [
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/mqtt-bridge/image-sbom.cdx.json",
+            "generation": "1791305582460934",
+            "sha256": "0131ace65f48fef5787a725458cfaeabf460d8eb6e49a54c72b68747632ae5cc",
+            "md5": "v2dR0BOMzAsl9RaiAvNHeQ=="
+          },
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/mqtt-bridge/image-provenance.json",
+            "generation": "1791305589761922",
+            "sha256": "005cdfe6994bd57551eedaee0ece56e5880802175addfcf8bb3dab03830c1293",
+            "md5": "rDVaMqfOtVv3+097bb1Reg=="
+          },
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/mqtt-bridge/image-vulnerabilities.json",
+            "generation": "1791305597145082",
+            "sha256": "698bd8be3ba29b716640374368978bc9a8bb7f14a212a0c305e66b8be2f7db69",
+            "md5": "Aje8lNZXCvyH6BIGXg3JQA=="
+          }
+        ],
+        "security": {
+          "nativeBuildId": "f226b186-4ee6-405e-b911-a26025437f86",
+          "scannerImage": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+          "scannerVersion": "0.112.0",
+          "scanTimestamp": "2026-10-06T16:52:01.410058004Z",
+          "databaseBuilt": "2026-10-06T06:32:14Z",
+          "databaseArchiveSHA256": "sha256:1535cef8f13c12f3b7cdfc652722bb59d99fab934d0ac80d810a0462466d97cb",
+          "maximumDatabaseAgeNanoseconds": 432000000000000,
+          "expiresAt": "2026-10-11T06:32:14Z",
+          "criticalActive": 0,
+          "newScanPerformed": false
+        },
+        "kmsVerification": {
+          "nativeBuildId": "f226b186-4ee6-405e-b911-a26025437f86",
+          "atBuildTime": true,
+          "newLocalVerification": false
+        },
+        "provenanceBuildIdOmitted": true
+      },
+      "verifiedNativeConditions": null
+    }
+  ],
+  "receiptDirectory": "C:\\secure\\veyviz-staging-readonly-prequal-5-remaining-20261008-01\\mqtt-bridge.f226b186-4ee6-405e-b911-a26025437f86",
+  "cloudSubmissions": 0,
+  "remoteObjectWrites": 0,
+  "permissionsChanges": 0,
+  "deployments": 0
+}

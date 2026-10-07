@@ -1,0 +1,61 @@
+{
+  "kind": "retained-native-transport-boundary-diagnosis",
+  "at": "2026-10-07T18:54:47.085Z",
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent04.state.json",
+    "sha256": "f23ce7564457100e860151704f226458fdf7b1a23516a15007848fe71ef20cba"
+  },
+  "independentClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent04-independent-closure.actual.json",
+    "sha256": "e957a75a18dd332016b40a39490d291c5be14b1a5d6c05d1b79ff261de95f542"
+  },
+  "stage": "fresh-C35-native-Gateway-warm",
+  "endpoint": "GET /api/legal/public/current",
+  "transport": [
+    {
+      "event": "upstreamRequestError",
+      "code": "ECONNRESET",
+      "name": "Error",
+      "messageSHA256": "87a099a38e3dc3321a44794bcdba8759fd861e1a6acd1d5f831c4a708bdf7ac0"
+    }
+  ],
+  "response": {
+    "event": "publicLegalResponse",
+    "status": 502,
+    "bytes": 0,
+    "bodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "publicProblemCode": null,
+    "truncated": false,
+    "observedBytes": 0
+  },
+  "actualErrorMessageSHAReconciled": true,
+  "actualErrorMessage": "read ECONNRESET",
+  "firstFailedBoundary": "transparent loopback proxy to native Next HTTP server; connection reset before HTTP reply",
+  "proxyGenerated502": true,
+  "gatewayOrLegal502Proven": false,
+  "nativeGatewayReadyAndWarmPassed": true,
+  "nextPID": 20784,
+  "internalWebPort": 61697,
+  "retainedNativeLog": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-http-2026-10-07T18-43-30.530Z.log",
+    "sha256": "87209dbaad59e225ca7df211c64bb085d328da0877dc4f79479af2b425443381"
+  },
+  "retainedPrivateFailure": {
+    "path": "C:/secure/C08-20261007-fresh-isolate-parent04-failure.dpapi",
+    "sha256": "4b4fb82ff30178a4fc1e3f2c4a4242549b62ce99c01f07374feefc4a0b6515ec",
+    "currentUserDPAPI": true,
+    "plaintextDisk": false,
+    "fullErrorAndNativeChildLogRetained": true
+  },
+  "monitorAbort": null,
+  "monitorError": null,
+  "initiatingCloseCauseRecoverable": false,
+  "missingRetainedFields": [
+    "native Next pre-cleanup exitCode/signal/time",
+    "original proxy error stack/cause"
+  ],
+  "nativeLogHasCorrespondingFatalError": false,
+  "productFaultProven": false,
+  "coldOrSoakAccepted": false,
+  "runtimeOrSourceChanges": 0
+}

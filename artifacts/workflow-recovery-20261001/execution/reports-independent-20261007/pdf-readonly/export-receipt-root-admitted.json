@@ -1,0 +1,51 @@
+{
+  "startedAt": "2026-10-07T18:35:28.586Z",
+  "status": "exported_verified",
+  "familyAccepted": [],
+  "queries": [
+    {
+      "collection": "w06_owned_media_objects",
+      "filter": {
+        "bucket": "w06-26ad8a14",
+        "objectKey": "reports/2950dbef9fe422df2c52daa07422e70672f32c1222b2fa9710ae0ee2b4c837fd/fbd49c267691a47519539019299dd9ea3e8504f07d13a9f25b0de57cd33b5370.pdf"
+      },
+      "limit": 1
+    },
+    {
+      "collection": "reportRuns",
+      "filter": {
+        "tenantId": "f06-8c48a3cf",
+        "reportRunId": "RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906"
+      },
+      "limit": 1
+    }
+  ],
+  "dataWrites": 0,
+  "serviceStarts": 0,
+  "reportGeneration": 0,
+  "maxClientRssDeltaBytes": 23023616,
+  "maxProcessRssBytes": 78372864,
+  "maxHeapUsedBytes": 15648432,
+  "minimumFreeBytes": 2589667328,
+  "clientCreated": true,
+  "connectionAttempted": true,
+  "pdf": {
+    "bytes": 4837,
+    "sha256": "db819e8a9d3cc9185302403fdfc1a12ea6b6e4189b2140f0a453f1e2b8a20768",
+    "generation": "1",
+    "output": "retained-W06.pdf"
+  },
+  "snapshot": {
+    "bytes": 112857,
+    "sha256": "a05e734b10c0a76d74c99f3512217a03dd15c7ff410587bb81bc4f4bd6f5eedf",
+    "output": "frozen-snapshot.json"
+  },
+  "clientClosed": true,
+  "completedAt": "2026-10-07T18:35:28.651Z",
+  "memoryBudget": {
+    "clientIncrementalRssMiB": 50,
+    "heapUsedMiB": 128,
+    "freeFloorMiB": 2300,
+    "meaning": "client incremental RSS measured from process before Mongo SDK import; total RSS separately retained"
+  }
+}

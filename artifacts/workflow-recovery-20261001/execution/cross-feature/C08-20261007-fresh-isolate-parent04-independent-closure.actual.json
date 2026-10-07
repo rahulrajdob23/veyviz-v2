@@ -1,0 +1,265 @@
+{
+  "kind": "fresh-isolation-independent-archive-absence-closure",
+  "at": "2026-10-07T18:49:45.174Z",
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent04.state.json",
+    "sha256": "f23ce7564457100e860151704f226458fdf7b1a23516a15007848fe71ef20cba"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent04.monitor.json",
+    "sha256": "e047c06f327d292a36fc09ffacb3bd3a49fbaa6b8ca1506a7dda35adfc927255"
+  },
+  "scope": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-scope06.json",
+    "sha256": "819a81253e8466eb2e7a8518b328d7defc95789f889b8a62e054cecba328ddb3"
+  },
+  "oldWholeCleanupQualified": false,
+  "oldOwnedDataRemoval": false,
+  "familyAccepted": false,
+  "mainAndColdPassed": false,
+  "archives": [
+    {
+      "identity": {
+        "kind": "mongo",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "database": "workflow_d21_1a33c82b158540bdae93dda28d4caebe"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-parent04-baseline-mongo-c9ed7beeac46.dpapi",
+      "sha256": "a7c7c4400b05a116e841f3956c8b497d4200b795caa07818786abc1e83b994df",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "mongo",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "database": "workflow_d21_1a33c82b158540bdae93dda28d4caebe"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-parent04-terminal-mongo-c9ed7beeac46.dpapi",
+      "sha256": "b161c41d6629310c136c75c5eaa2792dfc40220cf7b286d572a2014157c2f841",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "mongo",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "database": "workflow_d21_1a33c82b158540bdae93dda28d4caebe_telemetry"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-parent04-baseline-mongo-21c95062eb08.dpapi",
+      "sha256": "ad71db9be5ca6569238e398887fdf53f91c3f3f57badf434f0c94cac2513c9f9",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "mongo",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "database": "workflow_d21_1a33c82b158540bdae93dda28d4caebe_telemetry"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-parent04-terminal-mongo-21c95062eb08.dpapi",
+      "sha256": "34b89100d2009b2b2c2b2b09537b9e61add7a88a45a5938ca938387db486b810",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "pg",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "database": "workflow_d21_1a33c82b158540bdae93dda28d4caebe_human_audit"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-parent04-baseline-pg-272144a32a02.dpapi",
+      "sha256": "6062ec591b7d2d12686122beaa90c3dfe4978e52c81da056380d041d2d98ba08",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "pg",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "database": "workflow_d21_1a33c82b158540bdae93dda28d4caebe_human_audit"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-parent04-terminal-pg-272144a32a02.dpapi",
+      "sha256": "633b5956e5286f66399adaf308f10808e918bf310e4c99604e879e7770776a42",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "pg",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "database": "workflow_c05_adbcd6980321437f82e07958ad84bd7d"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-parent04-baseline-pg-8cf36e8ef440.dpapi",
+      "sha256": "a60a996a90731d395c6f45294128d098989f6f364642d1a68f33882222a4b55f",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "pg",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "database": "workflow_c05_adbcd6980321437f82e07958ad84bd7d"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-parent04-terminal-pg-8cf36e8ef440.dpapi",
+      "sha256": "f775e9d8a380a5989e67c2727e5d0a596f6db7f6389dbdbc7c64e2bdfd9afb75",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "pg",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "database": "workflow_ah_identity_5331ba21d5104c228ed2447f814ed3ab"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-parent04-baseline-pg-043808c1156b.dpapi",
+      "sha256": "cc1c9f4144efadb9037587471c284f64acdedffa84107114ad8f812ec399a87f",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "pg",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "database": "workflow_ah_identity_5331ba21d5104c228ed2447f814ed3ab"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-parent04-terminal-pg-043808c1156b.dpapi",
+      "sha256": "0428fe38b6929fa07d3ca39ad3d19d1cb858eab9b78d25b07a8c64ce62cc0331",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "redis",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "container": "workflow-d21-067d9f0eb77043e98bc832753beb25a6"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-parent04-baseline-redis.dpapi",
+      "sha256": "4bf9e9a19911e7f834599afa670d09d99c6ec5579e2e28bef5c6a2141a2e2f21",
+      "completeReadableVerified": true
+    },
+    {
+      "identity": {
+        "kind": "redis",
+        "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+        "container": "workflow-d21-067d9f0eb77043e98bc832753beb25a6"
+      },
+      "path": "C:/secure/C08-20261007-fresh-isolate-parent04-terminal-redis.dpapi",
+      "sha256": "e15314261c0a9ca463943f6058f0e077f1337ebf436a2871fc9cbd553366fa04",
+      "completeReadableVerified": true
+    }
+  ],
+  "originals": [
+    {
+      "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+      "sha256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+      "sha256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+      "unchanged": true
+    },
+    {
+      "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+      "sha256": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182",
+      "unchanged": true
+    }
+  ],
+  "absentDatabases": [
+    "workflow_d21_1a33c82b158540bdae93dda28d4caebe",
+    "workflow_d21_1a33c82b158540bdae93dda28d4caebe_telemetry",
+    "workflow_d21_1a33c82b158540bdae93dda28d4caebe_human_audit",
+    "workflow_c05_adbcd6980321437f82e07958ad84bd7d",
+    "workflow_ah_identity_5331ba21d5104c228ed2447f814ed3ab"
+  ],
+  "remainingOwnedPids": [],
+  "databaseWrites": 0,
+  "authFlows": 0,
+  "selectedSourceAndGrantCustody": {
+    "nativeSourcePinsChecked": 1874,
+    "privateGrantBeforeCustodyReadable": true,
+    "grantCustodySHA256": "9d79b1a3f1454025ed0e28e64ba6fcd1dfbac40db5296eb186d3ac54657def95",
+    "recordedTypedGrantInverseRestored": true,
+    "originalIAMCatalogExact": true,
+    "unknownNativeAuditRows": 0,
+    "wholeFreshDatabaseAbsenceRequired": true
+  },
+  "originalIdentity": {
+    "database": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+    "sha256": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+    "unchanged": true
+  },
+  "redis": {
+    "id": "8378758eb6acc8ab797b62eeac0269254eb9d4570286086c911e36cdebfae436",
+    "name": "workflow-d21-067d9f0eb77043e98bc832753beb25a6",
+    "stopped": true
+  },
+  "keycloak": {
+    "id": "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e",
+    "name": "workflow-w06-keycloak-recovery-20261007",
+    "stopped": true
+  },
+  "mqtt": {
+    "id": "c5bf19105d37c9d1f855a7ed30668e5d74d17184ba7f380714c620fe97623308",
+    "name": "veyviz-c01-4d974362",
+    "removed": true,
+    "nativeNameAndIdAbsent": true,
+    "recordedOwnedCleanupClosed": true
+  },
+  "listeners": [
+    {
+      "port": 3001,
+      "refused": true
+    },
+    {
+      "port": 55415,
+      "refused": true
+    },
+    {
+      "port": 59680,
+      "refused": true
+    },
+    {
+      "port": 59715,
+      "refused": true
+    },
+    {
+      "port": 59716,
+      "refused": true
+    },
+    {
+      "port": 59728,
+      "refused": true
+    },
+    {
+      "port": 59749,
+      "refused": true
+    },
+    {
+      "port": 59910,
+      "refused": true
+    },
+    {
+      "port": 59919,
+      "refused": true
+    },
+    {
+      "port": 59921,
+      "refused": true
+    },
+    {
+      "port": 59922,
+      "refused": true
+    },
+    {
+      "port": 59953,
+      "refused": true
+    },
+    {
+      "port": 59960,
+      "refused": true
+    },
+    {
+      "port": 59962,
+      "refused": true
+    }
+  ],
+  "physicalResourcesClosedQualified": true,
+  "finiteOwnedAbsenceQualified": true,
+  "archiveCompletenessAndReadabilityQualified": true,
+  "protectedOriginalsUnchanged": true,
+  "readbackCompleted": true,
+  "independentReadClientsClosed": true,
+  "qualified": true
+}

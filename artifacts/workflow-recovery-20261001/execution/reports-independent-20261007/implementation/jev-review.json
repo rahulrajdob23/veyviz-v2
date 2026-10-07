@@ -1,0 +1,11 @@
+{
+  "model": "typesafe/jev-1.13-20260917",
+  "endpointModel": "~typesafe/jev-latest",
+  "provider": "TypeSafe",
+  "id": "gen-dec-1791393711-fyvPF1pQBUVI1j29iE6f",
+  "choice": "acceptable",
+  "probabilities": {"insufficient": 0.04, "acceptable": 0.52, "correct": 0.44},
+  "confidence": 0.28,
+  "interpretation": "Uncertain advisory judgment, not approval or acceptance. Existing overlapping run/summary loading remains a stated limit.",
+  "familyAccepted": []
+}

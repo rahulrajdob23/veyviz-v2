@@ -1,0 +1,7 @@
+Browser tab: 2, Title: "Veyviz", URL: "https://staging.veyviz.com/en/reports/template?site=aluva-ekm&windowMs=900000".
+1 AXWebArea Veyviz, URL: staging.veyviz.com/en/reports/template?site=aluva-ekm&windowMs=900000
+	5 text We could not load the figures for this period. Try a shorter period or a different site, then refresh.
+	3 container Notifications (F8)
+		4 content list
+
+The focused UI element is 1 AXWebArea Veyviz, URL: staging.veyviz.com/en/reports/template?site=aluva-ekm&windowMs=900000

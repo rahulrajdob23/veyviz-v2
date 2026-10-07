@@ -1,0 +1,30 @@
+{
+    "configurationChanges":  0,
+    "recreated":  0,
+    "containers":  [
+                       {
+                           "id":  "4489186894b44fcc4578611c16af9c973cd1420165d7ac71d8896fefda42718b",
+                           "name":  "workflow-forensics-pg-20261002",
+                           "recreated":  false,
+                           "image":  "sha256:f7d23353e1b15400d22ebe31189f4d314b87a4c129cc400c8c2d8d4ca127bf81",
+                           "startIssued":  true,
+                           "volumes":  [
+                                           "865a87a8f6abc4c2e8e03ecb05602075bb01e5b42535a3cd316147d731402812"
+                                       ],
+                           "wasRunning":  false
+                       },
+                       {
+                           "id":  "d83f2ca12a44a60d9761aa63208e9e9acfcd21e1c0356702d4e2bed8bed84d41",
+                           "name":  "workflow-watchlist-redis-20261002",
+                           "recreated":  false,
+                           "image":  "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+                           "startIssued":  true,
+                           "volumes":  [
+                                           "af9655defdc1b79b57b9c0ab7768d5d9ae3e1ed6c6e92872ca69b178492dfc26"
+                                       ],
+                           "wasRunning":  false
+                       }
+                   ],
+    "restores":  0,
+    "at":  "2026-10-07T17:31:58.2789854Z"
+}

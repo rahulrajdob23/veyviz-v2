@@ -1,0 +1,23 @@
+{
+  "kind": "qualified-exact-owned-redis-lifecycle-removal-preparation",
+  "qualified": true,
+  "physicalIdExact": true,
+  "stoppedPid0": true,
+  "privateRedisBaselineAndTerminalReadable": true,
+  "all16LogicalDatabasesArchived": true,
+  "immutableArchivesPreserved": true,
+  "noActiveConsumers": true,
+  "baseContainersExcluded": true,
+  "removalBudget": 1,
+  "volumesAndImagesMustBePreserved": true,
+  "priorParent03Closure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03-independent-closure.actual.json",
+    "sha256": "a63d77ae7a8bf49293bde94f4b1d553ec855ccf3347cef6a164d975748c1f652"
+  },
+  "nativeProof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03-owned-redis-native-proof02.actual.json",
+    "sha256": "4ab5d96daec47f836bbeb11da26fab820c7d91ee64f0bf6bf9c944ee8718b6df"
+  },
+  "rootAdmissionPending": true,
+  "containersRemoved": 0
+}

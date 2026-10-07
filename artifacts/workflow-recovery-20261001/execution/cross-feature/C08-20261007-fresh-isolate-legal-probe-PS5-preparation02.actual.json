@@ -1,0 +1,32 @@
+{
+  "kind": "actual-PS5-ROOT-probe-command-preparation",
+  "at": "2026-10-07T19:18:07.365Z",
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-legal-probe-command02.ps1",
+    "sha256": "d4f4efd266c10a0e0194dfab91c25eaa83bb611a79d231abd9e0e83fa40a5b20"
+  },
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-legal-probe-READY02.json",
+    "sha256": "69a5d88830c83e3ba74d77591e4207b67d48055307848ead149eeb2cad0abcaf"
+  },
+  "nativeToolChunk": "761312",
+  "nativeExit": 0,
+  "preparationPassed": true,
+  "selectedPredecessorPinsChecked": 1874,
+  "exactOwnedRedisStopped": true,
+  "consumer0": true,
+  "ownerStarts": 0,
+  "authFlows": 0,
+  "databaseWrites": 0,
+  "privateWrites": 0,
+  "sourceCheckNotAcceptance": true,
+  "priorPreparationFailure": {
+    "toolChunk": "8ccdda",
+    "kind": "PS5-native-argument-quote-loss",
+    "owners": 0,
+    "preimage": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-legal-probe-command02-preparation-preimage.ps1",
+      "sha256": "48a6e15302c51dc4f0cb145366a8307c9508046949a5e98cacef68e2057b70f6"
+    }
+  }
+}

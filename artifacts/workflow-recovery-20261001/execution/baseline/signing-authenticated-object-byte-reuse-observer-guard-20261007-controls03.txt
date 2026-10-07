@@ -1,0 +1,4 @@
+Actual native observer guard PASS:14 controls; actual Win32 live/stopped PID; PID reuse/argv/stop/prefix/failure/timeout/pin and live prior-hook-selection refused.
+node --test --test-name-pattern=reviewed observer guard tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs
+Exit0;tests1;pass1;fail0;duration3967.7038ms. No cloud/service owners.
+Prior controller AST7.6.5/en-IN and diffcheck retained; corrected helper/test syntax executed by focused actual test.

@@ -1,0 +1,27 @@
+{
+  "kind": "actual-final-PS5-ROOT-probe-command-preparation",
+  "at": "2026-10-07T19:21:05.675Z",
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-legal-probe-READY02.json",
+    "sha256": "f9a3c1c7e13555037bd02a7fe7bd1ca1f1a940127d3f29ae2cdf443a78a9eade"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-legal-probe-command02.ps1",
+    "sha256": "1c6560202bd4a742840f0db070c1e11231f3fc896590dd6e55fb18b51a947cb1"
+  },
+  "nativeToolChunk": "1890ac",
+  "nativeExit": 0,
+  "preparationPassed": true,
+  "selectedPredecessorPinsChecked": 1874,
+  "exactOwnedRedisStopped": true,
+  "exactJournalId": "8378758eb6acc8ab797b62eeac0269254eb9d4570286086c911e36cdebfae436",
+  "currentRootArchiveClosureBindingVerified": true,
+  "priorNativeRedisBaselineAndTerminalArchivesReadable": true,
+  "consumer0": true,
+  "nativeConsumerQueryFailClosed": true,
+  "ownerStarts": 0,
+  "authFlows": 0,
+  "databaseWrites": 0,
+  "privateWrites": 0,
+  "sourceCheckNotAcceptance": true
+}

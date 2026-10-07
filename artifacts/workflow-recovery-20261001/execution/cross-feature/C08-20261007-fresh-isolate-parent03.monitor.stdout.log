@@ -1,0 +1,3 @@
+{"phase":"waiting_for_explicit_PTY_request","monitorPid":27664,"mode":"business"}
+{"dockerNativeExit":0,"creationDate":"2026-10-07T18:12:31.2212110Z","parentPid":8356,"pid":2468,"hostFreeMiB":2508,"actualVmFreeMiB":3060,"phase":"exact_PTY_node_ACK"}
+{"passed":false,"receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C08-20261007-fresh-isolate-parent03.monitor.json","nativeExit":1,"abortReason":null,"phase":"final_business_monitor_receipt","closed":true}

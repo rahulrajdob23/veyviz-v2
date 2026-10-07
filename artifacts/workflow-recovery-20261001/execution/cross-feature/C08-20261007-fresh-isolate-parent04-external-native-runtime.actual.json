@@ -1,0 +1,78 @@
+{
+  "kind": "bounded-external-native-event-and-runtime-readback",
+  "at": "2026-10-07T19:01:55.999Z",
+  "target": {
+    "pid": 20784,
+    "birthUTC": "2026-10-07T18:43:33.6278700Z",
+    "ledgerExecutable": "C:/Program Files/nodejs/node.exe"
+  },
+  "window": {
+    "startUTC": "2026-10-07T18:43:33.6278700Z",
+    "endUTC": "2026-10-07T18:44:15Z"
+  },
+  "eventQueries": [
+    {
+      "log": "Application",
+      "ids": [
+        1000,
+        1001
+      ]
+    },
+    {
+      "log": "System",
+      "ids": [
+        2004
+      ]
+    }
+  ],
+  "nativeQueriesSucceeded": true,
+  "eventCount": 0,
+  "hardCrashOrResourceExhaustionEventRecovered": false,
+  "historicalExecutableVersionOrHashCaptured": false,
+  "currentLedgerPathExecutable": {
+    "path": "C:\\Program Files\\nodejs\\node.exe",
+    "version": "v25.9.0",
+    "sha256": "98843732431bad6c2c165908bb7dde6fe2a221ddbc491a955d548a2e6ab9ebff"
+  },
+  "configuredBundledExecutable": {
+    "path": "C:/Users/rahul/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+    "version": "v24.19.0",
+    "sha256": "3602f2bb1a10f2cbab4c36886218a33c1ab3db87290e73b033c46c77147d0237"
+  },
+  "rootEngine": {
+    "node": ">=20.10.0"
+  },
+  "webEngines": null,
+  "nextVersion": "15.5.24",
+  "dockerfile": {
+    "path": "apps/web/Dockerfile",
+    "sha256": "04f91be885ba5d5e556ce55b9b74f6fb2a1f23a9d8747b26ea1e6355bc08e587"
+  },
+  "dockerBaseDigest": "sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+  "pinnedBaseImageLocallyCached": false,
+  "baseRuntimeVersionVerified": false,
+  "imagePulls": 0,
+  "runtimeParityProven": false,
+  "resetInitiatorStillUnknown": true,
+  "diagnosticDerivatives": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-native-transport-diagnostics01.cjs",
+      "sha256": "48b1e9816736a01fd3848e1cbe9b2ac620248a218959281f3a2d03c26ec54dd9"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-full-http-diagnostics01.cjs",
+      "sha256": "b5e209228e4eec6289866a92a099e7010c0c6a37cdde7e0462f0009a482ab92f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-public-http-diagnostics01.cjs",
+      "sha256": "959da6fd3171f889a4dc9a8dfdb72ed775234685b2cbfe467bc16451b317f1a0"
+    }
+  ],
+  "control": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-native-transport-control01.actual.json",
+    "sha256": "f9a12cf5cd72181d624894c71a21f6e1f0007fe5dbdad6c5bd40890c8460ef49"
+  },
+  "sourceControlIsNotNativeExecutionProof": true,
+  "owners": 0,
+  "authFlows": 0
+}

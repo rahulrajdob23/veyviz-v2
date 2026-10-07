@@ -1,0 +1,18 @@
+{
+  "kind": "fresh-parent02-exact-ROOT-command-native-PS5-preparation",
+  "actual": true,
+  "commandToolChunk": "1c6d6a",
+  "monitorToolChunk": "1abdf1",
+  "commandExitCode": 0,
+  "monitorExitCode": 0,
+  "commandSHA256": "e56df91226be7dfc54d9c5710fa3e9427a83a07e4de50033be1e4d8517a62e9c",
+  "readySHA256": "f08eac0aebcabb837e5e10ab732fce1f2e3fa5e9d3416d99c38c9d09a8a952f2",
+  "descriptorSHA256": "ee18557152abfe0529080269e0c8d53fe7a5e27b250344f4f523eadc9ace6aac",
+  "nativeDependencyReadback": {"dockerNativeExit": 0, "hostFreeMiB": 3356, "hostRequiredMiB": 2248, "actualVmFreeMiB": 3109, "actualVmRequiredMiB": 1536, "passed": true},
+  "observed": {"runtimeLaunches": 0, "owners": 0, "launcherParserErrors": 0, "monitorParserErrors": 0, "sourceOnly": true},
+  "unchangedPredecessorPins": 1821,
+  "totalSourcePins": 1842,
+  "databaseIdentitiesChanged": false,
+  "oldOwnedDataModified": false,
+  "familyAccepted": false
+}

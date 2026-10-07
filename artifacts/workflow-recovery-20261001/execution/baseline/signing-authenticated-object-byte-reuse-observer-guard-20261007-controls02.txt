@@ -1,0 +1,4 @@
+Native lightweight guard controls: PASS, 13 controls, actual Win32 live PID/birth/argv and dead PID queries; zero cloud calls; zero service owners.
+node --test --test-name-pattern=reviewed observer guard tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs
+Exit 0; tests 1; pass 1; fail 0; duration 3664.4369 ms.
+Native controller AST parse: PASS, pwsh 7.6.5, en-IN. node --check helper/test and git diff --check: PASS.

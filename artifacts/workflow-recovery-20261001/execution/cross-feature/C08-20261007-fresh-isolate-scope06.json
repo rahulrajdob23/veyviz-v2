@@ -1,0 +1,273 @@
+{
+  "kind": "C08-fresh-isolation-finite-owned-archive-removal",
+  "schemaVersion": 1,
+  "prepared": true,
+  "rootAdmitted": false,
+  "fullWorkflowReady": true,
+  "runtimeLaunched": false,
+  "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+  "artifactPrefix": "C08-20261007-fresh-isolate-parent04",
+  "oldScopeQuarantined": true,
+  "oldOwnedDataModified": false,
+  "oldWholeCleanupQualified": false,
+  "priorScopedClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent01-rootclosure-independent.actual.json",
+    "sha256": "d3f5120ba42576998aef3a9ce61c73e1814483dccb3a8402049fe888a8ac18de"
+  },
+  "originalFailure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent01.state.json",
+    "sha256": "bb3b1e63c4a66ecc9242a8415419f6d7cabb2519662979f11d2a0e8f813561b5"
+  },
+  "immutablePredecessor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent07b-descriptor-ROOT-ADMITTED.json",
+    "sha256": "445c570fbfba07d43a4d19973975e37b37563b6647783d94b3bfd0c16e299098"
+  },
+  "correctedMainPredecessor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/image12-full07-main-error-scope-successor.cjs",
+    "sha256": "ae431c3697c8bbc001cc1b6f0c4974ae2460748492d6de23eb062ec56bf7b1f7"
+  },
+  "quarantinedNames": [
+    "workflow_d21_70a1f6fcd39a4f10a541c1bb0b3d5160",
+    "workflow_d21_70a1f6fcd39a4f10a541c1bb0b3d5160_telemetry",
+    "workflow_d21_70a1f6fcd39a4f10a541c1bb0b3d5160_human_audit",
+    "workflow_c05_2af7e11031ed43e59ba74543fbb526d1",
+    "workflow_ah_identity_7df115c65c914b0da0d402dabb455ae8",
+    "workflow-d21-1b42c152060447588426ff6a24ab19c5"
+  ],
+  "quarantinedArtifactPrefix": "C08-20261007-parent01",
+  "allowedIdentities": [
+    {
+      "kind": "mongo",
+      "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+      "database": "workflow_d21_1a33c82b158540bdae93dda28d4caebe"
+    },
+    {
+      "kind": "mongo",
+      "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+      "database": "workflow_d21_1a33c82b158540bdae93dda28d4caebe_telemetry"
+    },
+    {
+      "kind": "pg",
+      "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+      "database": "workflow_d21_1a33c82b158540bdae93dda28d4caebe_human_audit"
+    },
+    {
+      "kind": "pg",
+      "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+      "database": "workflow_c05_adbcd6980321437f82e07958ad84bd7d"
+    },
+    {
+      "kind": "pg",
+      "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+      "database": "workflow_ah_identity_5331ba21d5104c228ed2447f814ed3ab"
+    },
+    {
+      "kind": "redis",
+      "scopeId": "1a33c82b-1585-40bd-ae93-dda28d4caebe",
+      "container": "workflow-d21-067d9f0eb77043e98bc832753beb25a6"
+    }
+  ],
+  "originalReadOnlyBases": {
+    "mongo": [
+      {
+        "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+        "sha256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd"
+      },
+      {
+        "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+        "sha256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09"
+      },
+      {
+        "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+        "sha256": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182"
+      }
+    ],
+    "identityPG": {
+      "database": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+      "sha256": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372"
+    },
+    "verifyBeforeAndAfterClone": true,
+    "sourceWritesPermitted": false
+  },
+  "newPins": {
+    "main": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-main.cjs",
+      "sha256": "4ff6b47ee49383fc78bc8b2569bc013030d2d3dfb9b54bd122cabb836e2fbf85"
+    },
+    "inventory": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-inventory.cjs",
+      "sha256": "cc893dff19c8f86d82c38c447b7092145b493f4e53b758ac79c62b493c4a15fd"
+    },
+    "control": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-control.cjs",
+      "sha256": "5e6065205f1dc208d3b512fcff75ddecf894657f0d667650e0e6b09819064a27"
+    },
+    "controlReceipt": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-control.actual.json",
+      "sha256": "0eecae10714d3d948fc7ecc5658619d4ee0a82ce63be06ed59112f480287f74d"
+    }
+  },
+  "mandatoryAdmission": {
+    "rootActualTTY": true,
+    "freshHostMinimumMiB": 2248,
+    "vmRSSMaximumMiB": 1536,
+    "bodyHostMinimumMiB": 1800,
+    "timeoutSeconds": 600,
+    "originalProductAssertionsUnchanged": true,
+    "mainColdC08BoundsUnchanged": true,
+    "oldP02PinsNeverRetagged": true,
+    "currentOldNativePIDsListenersGone": true,
+    "noActiveConfigTargetsQuarantined": true,
+    "allClientsCloseOnSuccessFailure": true
+  },
+  "expectedStateContract": {
+    "finiteOwnedFinalAbsence": true,
+    "archiveNativeAuditAndInvalidation": true,
+    "oldWholeCleanupQualified": false,
+    "sharedOriginalsUnchanged": true
+  },
+  "remainingPreflight": null,
+  "names": {
+    "mongo": "workflow_d21_1a33c82b158540bdae93dda28d4caebe",
+    "identity": "workflow_ah_identity_5331ba21d5104c228ed2447f814ed3ab",
+    "forensics": "workflow_c05_adbcd6980321437f82e07958ad84bd7d",
+    "redis": "workflow-d21-067d9f0eb77043e98bc832753beb25a6"
+  },
+  "failedMonitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-parent01.monitor.json",
+    "sha256": "2ec9eec13a62b505ff9da6fbe76d3cf7ba56fb431e49fc5f5b67d491770e9c72"
+  },
+  "archiveBeforeAnyRemoval": true,
+  "originalsAndOldOwnedMayNeverBeRemoved": true,
+  "creationAbsenceRequired": true,
+  "zeroUnknownConsumersRequired": true,
+  "completeArchiveVerifiedRequired": true,
+  "selectedPins": {
+    "C08-20261007-fresh-isolate-inventory02.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-inventory02.cjs",
+      "sha256": "0f3fedb47017022e890940fd4b386965363305aa4b5eb0da5e75424983e8a64b"
+    },
+    "C08-20261007-fresh-isolate-owned-custody06.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-owned-custody06.cjs",
+      "sha256": "c9e6b26f1323025f5f2413aecb4051dc7fc92503e0d244b3ec5cb4132db47113"
+    },
+    "C08-20261007-fresh-isolate-selectors05.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-selectors05.cjs",
+      "sha256": "70f879cfa6a01ef3bce0f3d43914a73a9cd648f9bfe5a95e9ee9232b1262c9e0"
+    },
+    "C08-20261007-fresh-isolate-bootstrap05.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-bootstrap05.cjs",
+      "sha256": "5200929691643cf8db5a96baebedb1ceb99e786328f3663d003320feca750c39"
+    },
+    "C08-20261007-fresh-isolate-main06.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-main06.cjs",
+      "sha256": "f23bf04f9b001646250e4179920f9680828ceb745b453b88974545696280ae64"
+    },
+    "C08-20261007-fresh-isolate-cold05.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-cold05.cjs",
+      "sha256": "16d952c2f376688c70d083841d041d9bfc6e1527e6182ceb86797d07be209a33"
+    },
+    "C08-20261007-fresh-isolate-graph05.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-graph05.cjs",
+      "sha256": "1058c379614870bf4cec34d1f1f4d17faa20edbcf91f6865275642cb125cf62f"
+    },
+    "C08-20261007-fresh-isolate-drawing05.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-drawing05.cjs",
+      "sha256": "f3ae70e3c9381a54ed8413cf76fef33b5387ae5932b19f931f8997d121ff2018"
+    },
+    "C08-20261007-fresh-isolate-failure-custody04.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-failure-custody04.cjs",
+      "sha256": "7750500cf5dbe35c98e504f50f22bdf1cd25869d44c397eeb239bc6e1aa47531"
+    },
+    "C08-20261007-fresh-isolate-lpr-child04.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-lpr-child04.cjs",
+      "sha256": "6340da3dfd21500698a98a8fc5c3ccb34e67ce266714b28c112c2e1be82b6a2c"
+    },
+    "C08-20261007-fresh-isolate-crash04.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-crash04.cjs",
+      "sha256": "05970478ecbda3f7bd4ebe5819f0bf72881c2f448da5b683f1a46107a5c06d04"
+    },
+    "C08-20261007-fresh-isolate-independent-reader07.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-independent-reader07.cjs",
+      "sha256": "51e97860766249f5597174cfee6596052514f5ee8cd798837f4b96e1153148be"
+    }
+  },
+  "mongoResume": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/original-mongo-resume-again-20261007.json",
+    "sha256": "de8652bb1869f0738518536e05fec06658f4ebbab5caf656de84dee3326a8742"
+  },
+  "measurementFixture": {
+    "onlySelectedExistingTenant": true,
+    "afterFinalPreload": true,
+    "mainColdReplacementChild": true,
+    "sourceDiagnosis": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C02-publish-diagnosis-20261007/preload-capabilities.actual.json",
+      "sha256": "a581663b6aae26812e702765f86a3bb0ec44824d39a99d37107047aca211a5ba"
+    },
+    "stagingConfigChanged": false,
+    "productDefaultsChanged": false,
+    "permissionAssertionsUnchanged": true
+  },
+  "nativeHelperRecipes": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image07-machine.cjs",
+      "beforeSHA256": "b80144d7e74b20f5a7aef5b9715fe4409ed899e48faad9a59c102a47ac96b7ac",
+      "afterSHA256": "985cd13e144c21afa23505be4e53f499dd3005c818433af8a9a8a1ec8b1b044c"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-business.cjs",
+      "beforeSHA256": "7bfbbee558d08aa5236ca57cf8d86a37f7c054f39fea3f8f30708b97d5248bf5",
+      "afterSHA256": "b3b1a898dd2c9256e8bf50b13b41c7a1910841e4b93095b506d57156696ce1fb"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-iam.cjs",
+      "beforeSHA256": "44533edf58b3bf8a55bb75e0199ca7e51d900ae9def33e996762d7cdbb51f44c",
+      "afterSHA256": "153b328b07d6aa964842cf9f6b51d33079fc8cd6bd36ded1769f9ab52f451fdf"
+    }
+  ],
+  "immutableConsumedAttempt": {
+    "ready": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-ROOT-READY04.json",
+      "sha256": "b06fc6b36ff2d77d9fba926a72ea875ed92dfa72564aea54e013c7b9cd086d00"
+    },
+    "descriptor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-descriptor-ROOT-ADMITTED04.json",
+      "sha256": "2bf251d1b0497b486a8afb67fdc6d29240d0a9899ccb3a035ebc04bb1a583dc0"
+    },
+    "monitor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03.monitor.json",
+      "sha256": "21e8d9655ed68be32e58f0609110b9aea9aa15ffa0b696a81bdce65712419452"
+    },
+    "state": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03.state.json",
+      "sha256": "1eb73d69168095b367ea4ece0cbb9b87edd696d0fd19a29571c3e23fec76aeee"
+    }
+  },
+  "latestNoEffectClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03-independent-closure.actual.json",
+    "sha256": "a63d77ae7a8bf49293bde94f4b1d553ec855ccf3347cef6a164d975748c1f652"
+  },
+  "currentHeldOriginalMongo": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/original-mongo-held-terminal-20261007.actual.json",
+    "sha256": "44475cdbc232cb1e7eaba4ab62e4fbe298b5bca5dcb167787d6c38c565975d80"
+  },
+  "retainedDatabaseNativeRestart": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/retained-local-databases-start-20261007.actual.json",
+    "sha256": "633ca09972c2c1b849a1face61474a53128a10e178f3eba81577cdc3abf5e65f"
+  },
+  "diagnosticCapture": {
+    "boundary": "c02Observation only",
+    "detachedJSON": true,
+    "nativeInputMutation": false,
+    "sharedCustodyUnchanged": true,
+    "nativeBSONArchivesUnchanged": true,
+    "focusedControl": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03-control.actual.json",
+      "sha256": "db7da213e9d85e61a4082ee2691d49660d085523780023ccd47592388c0065cb"
+    }
+  },
+  "rootOwnedRedisRemoval": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03-owned-redis-removal-ROOT.actual.json",
+    "sha256": "023ca9f46ff426b22a28d6df2de5bb22b7a5c1930c09824b0ef072b863dddf90"
+  }
+}

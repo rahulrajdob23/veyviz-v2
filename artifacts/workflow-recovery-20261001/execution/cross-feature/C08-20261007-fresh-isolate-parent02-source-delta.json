@@ -1,0 +1,713 @@
+{
+  "kind": "fresh-output-prefix-and-dependency-readback-successor",
+  "substitutions": [
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-bootstrap02.cjs",
+        "sha256": "533a6789761a0498925ad2b6e1ec3226f6a7778090fd1eb42445ed91379267cd"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-bootstrap03.cjs",
+        "sha256": "d0c450877f53058319ba132401bead5b62b86f2328c625608c04ac6d1c09ff68"
+      },
+      "onlyLiteralSubstitutions": [
+        [
+          "C08-20261007-fresh-isolate-bootstrap02.cjs",
+          "C08-20261007-fresh-isolate-bootstrap03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-main03.cjs",
+          "C08-20261007-fresh-isolate-main04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-cold02.cjs",
+          "C08-20261007-fresh-isolate-cold03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-graph02.cjs",
+          "C08-20261007-fresh-isolate-graph03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-selectors02.cjs",
+          "C08-20261007-fresh-isolate-selectors03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-owned-custody03.cjs",
+          "C08-20261007-fresh-isolate-owned-custody04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-drawing02.cjs",
+          "C08-20261007-fresh-isolate-drawing03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-independent-reader02.cjs",
+          "C08-20261007-fresh-isolate-independent-reader03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-lpr-child.cjs",
+          "C08-20261007-fresh-isolate-lpr-child02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-crash.cjs",
+          "C08-20261007-fresh-isolate-crash02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-failure-custody.cjs",
+          "C08-20261007-fresh-isolate-failure-custody02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-scope03.json",
+          "C08-20261007-fresh-isolate-scope04.json"
+        ],
+        [
+          "C08-20261007-fresh-isolate-parent01",
+          "C08-20261007-fresh-isolate-parent02"
+        ]
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-main03.cjs",
+        "sha256": "79bb490bc4a192beaffc38545b4028e73a878db63dd5e7a92b42f80b8251415a"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-main04.cjs",
+        "sha256": "f5ecb48393d9541cfd4170ce48262a49c4aa427c656c5f6419ef15b4363531b0"
+      },
+      "onlyLiteralSubstitutions": [
+        [
+          "C08-20261007-fresh-isolate-bootstrap02.cjs",
+          "C08-20261007-fresh-isolate-bootstrap03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-main03.cjs",
+          "C08-20261007-fresh-isolate-main04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-cold02.cjs",
+          "C08-20261007-fresh-isolate-cold03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-graph02.cjs",
+          "C08-20261007-fresh-isolate-graph03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-selectors02.cjs",
+          "C08-20261007-fresh-isolate-selectors03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-owned-custody03.cjs",
+          "C08-20261007-fresh-isolate-owned-custody04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-drawing02.cjs",
+          "C08-20261007-fresh-isolate-drawing03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-independent-reader02.cjs",
+          "C08-20261007-fresh-isolate-independent-reader03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-lpr-child.cjs",
+          "C08-20261007-fresh-isolate-lpr-child02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-crash.cjs",
+          "C08-20261007-fresh-isolate-crash02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-failure-custody.cjs",
+          "C08-20261007-fresh-isolate-failure-custody02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-scope03.json",
+          "C08-20261007-fresh-isolate-scope04.json"
+        ],
+        [
+          "C08-20261007-fresh-isolate-parent01",
+          "C08-20261007-fresh-isolate-parent02"
+        ]
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-cold02.cjs",
+        "sha256": "6f062e81a3ceae0bdef51a5dc98171cb434fc77a04fea06641dbed2689f75d61"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-cold03.cjs",
+        "sha256": "700dc540c0bb794609e9353fde1673f3b3c274f954b5f28a9ddec97ee7f958e4"
+      },
+      "onlyLiteralSubstitutions": [
+        [
+          "C08-20261007-fresh-isolate-bootstrap02.cjs",
+          "C08-20261007-fresh-isolate-bootstrap03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-main03.cjs",
+          "C08-20261007-fresh-isolate-main04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-cold02.cjs",
+          "C08-20261007-fresh-isolate-cold03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-graph02.cjs",
+          "C08-20261007-fresh-isolate-graph03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-selectors02.cjs",
+          "C08-20261007-fresh-isolate-selectors03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-owned-custody03.cjs",
+          "C08-20261007-fresh-isolate-owned-custody04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-drawing02.cjs",
+          "C08-20261007-fresh-isolate-drawing03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-independent-reader02.cjs",
+          "C08-20261007-fresh-isolate-independent-reader03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-lpr-child.cjs",
+          "C08-20261007-fresh-isolate-lpr-child02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-crash.cjs",
+          "C08-20261007-fresh-isolate-crash02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-failure-custody.cjs",
+          "C08-20261007-fresh-isolate-failure-custody02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-scope03.json",
+          "C08-20261007-fresh-isolate-scope04.json"
+        ],
+        [
+          "C08-20261007-fresh-isolate-parent01",
+          "C08-20261007-fresh-isolate-parent02"
+        ]
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-graph02.cjs",
+        "sha256": "a299bfc3f81b7af57a0e479e1a5d00f088301f7aed637037851bc5a1a220ee1c"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-graph03.cjs",
+        "sha256": "92fcd78d9e0c227bc8ff88d28554886296ada9874f57ce9a1c4a809a30c03e34"
+      },
+      "onlyLiteralSubstitutions": [
+        [
+          "C08-20261007-fresh-isolate-bootstrap02.cjs",
+          "C08-20261007-fresh-isolate-bootstrap03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-main03.cjs",
+          "C08-20261007-fresh-isolate-main04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-cold02.cjs",
+          "C08-20261007-fresh-isolate-cold03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-graph02.cjs",
+          "C08-20261007-fresh-isolate-graph03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-selectors02.cjs",
+          "C08-20261007-fresh-isolate-selectors03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-owned-custody03.cjs",
+          "C08-20261007-fresh-isolate-owned-custody04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-drawing02.cjs",
+          "C08-20261007-fresh-isolate-drawing03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-independent-reader02.cjs",
+          "C08-20261007-fresh-isolate-independent-reader03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-lpr-child.cjs",
+          "C08-20261007-fresh-isolate-lpr-child02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-crash.cjs",
+          "C08-20261007-fresh-isolate-crash02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-failure-custody.cjs",
+          "C08-20261007-fresh-isolate-failure-custody02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-scope03.json",
+          "C08-20261007-fresh-isolate-scope04.json"
+        ],
+        [
+          "C08-20261007-fresh-isolate-parent01",
+          "C08-20261007-fresh-isolate-parent02"
+        ]
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-selectors02.cjs",
+        "sha256": "3c85e28028d16da8e50b63b28f4384c9314a75e4aa6f659eefd8bc5cda68bdeb"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-selectors03.cjs",
+        "sha256": "25df2fa1ae15c8f0505b7bddcab1846d1a7f84a9932d2c1780cd470b8c20fdca"
+      },
+      "onlyLiteralSubstitutions": [
+        [
+          "C08-20261007-fresh-isolate-bootstrap02.cjs",
+          "C08-20261007-fresh-isolate-bootstrap03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-main03.cjs",
+          "C08-20261007-fresh-isolate-main04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-cold02.cjs",
+          "C08-20261007-fresh-isolate-cold03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-graph02.cjs",
+          "C08-20261007-fresh-isolate-graph03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-selectors02.cjs",
+          "C08-20261007-fresh-isolate-selectors03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-owned-custody03.cjs",
+          "C08-20261007-fresh-isolate-owned-custody04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-drawing02.cjs",
+          "C08-20261007-fresh-isolate-drawing03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-independent-reader02.cjs",
+          "C08-20261007-fresh-isolate-independent-reader03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-lpr-child.cjs",
+          "C08-20261007-fresh-isolate-lpr-child02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-crash.cjs",
+          "C08-20261007-fresh-isolate-crash02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-failure-custody.cjs",
+          "C08-20261007-fresh-isolate-failure-custody02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-scope03.json",
+          "C08-20261007-fresh-isolate-scope04.json"
+        ],
+        [
+          "C08-20261007-fresh-isolate-parent01",
+          "C08-20261007-fresh-isolate-parent02"
+        ]
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-owned-custody03.cjs",
+        "sha256": "e66c2a6c77dce3a1b6ea45142026ffe0f28cc2a830903c96224209d8106c8d72"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-owned-custody04.cjs",
+        "sha256": "4c5e0abe2e61bdd77df6c661862eefe5e1fd5d84de42d5fa696b2a707e577b09"
+      },
+      "onlyLiteralSubstitutions": [
+        [
+          "C08-20261007-fresh-isolate-bootstrap02.cjs",
+          "C08-20261007-fresh-isolate-bootstrap03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-main03.cjs",
+          "C08-20261007-fresh-isolate-main04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-cold02.cjs",
+          "C08-20261007-fresh-isolate-cold03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-graph02.cjs",
+          "C08-20261007-fresh-isolate-graph03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-selectors02.cjs",
+          "C08-20261007-fresh-isolate-selectors03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-owned-custody03.cjs",
+          "C08-20261007-fresh-isolate-owned-custody04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-drawing02.cjs",
+          "C08-20261007-fresh-isolate-drawing03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-independent-reader02.cjs",
+          "C08-20261007-fresh-isolate-independent-reader03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-lpr-child.cjs",
+          "C08-20261007-fresh-isolate-lpr-child02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-crash.cjs",
+          "C08-20261007-fresh-isolate-crash02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-failure-custody.cjs",
+          "C08-20261007-fresh-isolate-failure-custody02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-scope03.json",
+          "C08-20261007-fresh-isolate-scope04.json"
+        ],
+        [
+          "C08-20261007-fresh-isolate-parent01",
+          "C08-20261007-fresh-isolate-parent02"
+        ]
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-drawing02.cjs",
+        "sha256": "7393cfa3d8a72029ffefc76499dc7bc99c4d48e3a174c9b94e1ed1ea99acb381"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-drawing03.cjs",
+        "sha256": "748d88e7467eda339cbaa5a38a18da38ef400d3814d0b6e0d963e3facfb96aaa"
+      },
+      "onlyLiteralSubstitutions": [
+        [
+          "C08-20261007-fresh-isolate-bootstrap02.cjs",
+          "C08-20261007-fresh-isolate-bootstrap03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-main03.cjs",
+          "C08-20261007-fresh-isolate-main04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-cold02.cjs",
+          "C08-20261007-fresh-isolate-cold03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-graph02.cjs",
+          "C08-20261007-fresh-isolate-graph03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-selectors02.cjs",
+          "C08-20261007-fresh-isolate-selectors03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-owned-custody03.cjs",
+          "C08-20261007-fresh-isolate-owned-custody04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-drawing02.cjs",
+          "C08-20261007-fresh-isolate-drawing03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-independent-reader02.cjs",
+          "C08-20261007-fresh-isolate-independent-reader03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-lpr-child.cjs",
+          "C08-20261007-fresh-isolate-lpr-child02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-crash.cjs",
+          "C08-20261007-fresh-isolate-crash02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-failure-custody.cjs",
+          "C08-20261007-fresh-isolate-failure-custody02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-scope03.json",
+          "C08-20261007-fresh-isolate-scope04.json"
+        ],
+        [
+          "C08-20261007-fresh-isolate-parent01",
+          "C08-20261007-fresh-isolate-parent02"
+        ]
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-independent-reader02.cjs",
+        "sha256": "a22323e16c1b65df3582a43ef4cefc75932c5e35d77a7a029926719257af29d2"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-independent-reader03.cjs",
+        "sha256": "990011aa224c44e55253e9b445aada5d3f39387ac11903cf257041e73e4ae6d2"
+      },
+      "onlyLiteralSubstitutions": [
+        [
+          "C08-20261007-fresh-isolate-bootstrap02.cjs",
+          "C08-20261007-fresh-isolate-bootstrap03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-main03.cjs",
+          "C08-20261007-fresh-isolate-main04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-cold02.cjs",
+          "C08-20261007-fresh-isolate-cold03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-graph02.cjs",
+          "C08-20261007-fresh-isolate-graph03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-selectors02.cjs",
+          "C08-20261007-fresh-isolate-selectors03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-owned-custody03.cjs",
+          "C08-20261007-fresh-isolate-owned-custody04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-drawing02.cjs",
+          "C08-20261007-fresh-isolate-drawing03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-independent-reader02.cjs",
+          "C08-20261007-fresh-isolate-independent-reader03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-lpr-child.cjs",
+          "C08-20261007-fresh-isolate-lpr-child02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-crash.cjs",
+          "C08-20261007-fresh-isolate-crash02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-failure-custody.cjs",
+          "C08-20261007-fresh-isolate-failure-custody02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-scope03.json",
+          "C08-20261007-fresh-isolate-scope04.json"
+        ],
+        [
+          "C08-20261007-fresh-isolate-parent01",
+          "C08-20261007-fresh-isolate-parent02"
+        ]
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-lpr-child.cjs",
+        "sha256": "d1dee4b5b17a09741b8f7e73e5306ffb5491d5d3afb95aaa4c4c7512ffbc88c0"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-lpr-child02.cjs",
+        "sha256": "b26f93627545c390afb1af272f8ef29e03aeae0fa39e4507c6685adf55de884d"
+      },
+      "onlyLiteralSubstitutions": [
+        [
+          "C08-20261007-fresh-isolate-bootstrap02.cjs",
+          "C08-20261007-fresh-isolate-bootstrap03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-main03.cjs",
+          "C08-20261007-fresh-isolate-main04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-cold02.cjs",
+          "C08-20261007-fresh-isolate-cold03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-graph02.cjs",
+          "C08-20261007-fresh-isolate-graph03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-selectors02.cjs",
+          "C08-20261007-fresh-isolate-selectors03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-owned-custody03.cjs",
+          "C08-20261007-fresh-isolate-owned-custody04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-drawing02.cjs",
+          "C08-20261007-fresh-isolate-drawing03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-independent-reader02.cjs",
+          "C08-20261007-fresh-isolate-independent-reader03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-lpr-child.cjs",
+          "C08-20261007-fresh-isolate-lpr-child02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-crash.cjs",
+          "C08-20261007-fresh-isolate-crash02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-failure-custody.cjs",
+          "C08-20261007-fresh-isolate-failure-custody02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-scope03.json",
+          "C08-20261007-fresh-isolate-scope04.json"
+        ],
+        [
+          "C08-20261007-fresh-isolate-parent01",
+          "C08-20261007-fresh-isolate-parent02"
+        ]
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-crash.cjs",
+        "sha256": "cad04480f20e94e46d972b85b3a2e62251265c7a2665bb7b843b2abcbf44ba37"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-crash02.cjs",
+        "sha256": "7db004e49cdfad3415335af4ebcd3ee7c0efbf75de2dd5f78fb70acf99a5a91d"
+      },
+      "onlyLiteralSubstitutions": [
+        [
+          "C08-20261007-fresh-isolate-bootstrap02.cjs",
+          "C08-20261007-fresh-isolate-bootstrap03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-main03.cjs",
+          "C08-20261007-fresh-isolate-main04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-cold02.cjs",
+          "C08-20261007-fresh-isolate-cold03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-graph02.cjs",
+          "C08-20261007-fresh-isolate-graph03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-selectors02.cjs",
+          "C08-20261007-fresh-isolate-selectors03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-owned-custody03.cjs",
+          "C08-20261007-fresh-isolate-owned-custody04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-drawing02.cjs",
+          "C08-20261007-fresh-isolate-drawing03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-independent-reader02.cjs",
+          "C08-20261007-fresh-isolate-independent-reader03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-lpr-child.cjs",
+          "C08-20261007-fresh-isolate-lpr-child02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-crash.cjs",
+          "C08-20261007-fresh-isolate-crash02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-failure-custody.cjs",
+          "C08-20261007-fresh-isolate-failure-custody02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-scope03.json",
+          "C08-20261007-fresh-isolate-scope04.json"
+        ],
+        [
+          "C08-20261007-fresh-isolate-parent01",
+          "C08-20261007-fresh-isolate-parent02"
+        ]
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-failure-custody.cjs",
+        "sha256": "433db2ad55aca480cd509995539cffa45ecb26fc7e84d81c53712064f7cd8140"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-failure-custody02.cjs",
+        "sha256": "81e88ac784d117a00f0cdf1919be0818b48a60cbf3a6f8b657fb7107d8edc239"
+      },
+      "onlyLiteralSubstitutions": [
+        [
+          "C08-20261007-fresh-isolate-bootstrap02.cjs",
+          "C08-20261007-fresh-isolate-bootstrap03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-main03.cjs",
+          "C08-20261007-fresh-isolate-main04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-cold02.cjs",
+          "C08-20261007-fresh-isolate-cold03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-graph02.cjs",
+          "C08-20261007-fresh-isolate-graph03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-selectors02.cjs",
+          "C08-20261007-fresh-isolate-selectors03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-owned-custody03.cjs",
+          "C08-20261007-fresh-isolate-owned-custody04.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-drawing02.cjs",
+          "C08-20261007-fresh-isolate-drawing03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-independent-reader02.cjs",
+          "C08-20261007-fresh-isolate-independent-reader03.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-lpr-child.cjs",
+          "C08-20261007-fresh-isolate-lpr-child02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-crash.cjs",
+          "C08-20261007-fresh-isolate-crash02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-failure-custody.cjs",
+          "C08-20261007-fresh-isolate-failure-custody02.cjs"
+        ],
+        [
+          "C08-20261007-fresh-isolate-scope03.json",
+          "C08-20261007-fresh-isolate-scope04.json"
+        ],
+        [
+          "C08-20261007-fresh-isolate-parent01",
+          "C08-20261007-fresh-isolate-parent02"
+        ]
+      ]
+    }
+  ],
+  "preservedOldSourcePins": 1821,
+  "newPins": 1836,
+  "nativePrelaunchRequired": true,
+  "owners": 0
+}

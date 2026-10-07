@@ -1,0 +1,39 @@
+{
+  "id": "8378758eb6acc8ab797b62eeac0269254eb9d4570286086c911e36cdebfae436",
+  "name": "/workflow-d21-067d9f0eb77043e98bc832753beb25a6",
+  "image": "redis:7-alpine",
+  "imageId": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+  "command": [
+    "redis-server",
+    "--save",
+    "",
+    "--appendonly",
+    "no"
+  ],
+  "memoryBytes": 67108864,
+  "configEnvSHA256": "f8895e654462872d2383bcd3e1130e3dce53c849bd08c18fcb225b78a14a5bc6",
+  "labelsSHA256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "mountsSHA256": "91f7012af35b147ea556cc05a0740a8e950f2a69149a926703951c03b07439d6",
+  "mounts": [
+    {
+      "Type": "volume",
+      "Name": "fa6a9e669df7519ba1e97381f65914e8cd7145859abb3b6c8d8d7c560348a5cc",
+      "Source": "/var/lib/docker/volumes/fa6a9e669df7519ba1e97381f65914e8cd7145859abb3b6c8d8d7c560348a5cc/_data",
+      "Destination": "/data",
+      "Driver": "local",
+      "Mode": "",
+      "RW": true,
+      "Propagation": ""
+    }
+  ],
+  "ports": {
+    "6379/tcp": [
+      {
+        "HostIp": "127.0.0.1",
+        "HostPort": "59680"
+      }
+    ]
+  },
+  "stopped": true,
+  "pid": 0
+}

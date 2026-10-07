@@ -1,0 +1,20 @@
+{
+  "at": "2026-10-07T18:05:21.727Z",
+  "requestedRoute": "/en/settings/service-clients",
+  "initialVisibleHeading": "Legal acceptance required",
+  "initialVisibleText": "Opening the current legal acceptance page before product access continues.",
+  "finalRoute": "/keycloak/realms/gated-community/protocol/openid-connect/logout",
+  "invalidRedirectVisible": true,
+  "registryLoaded": false,
+  "registeredClientReads": 0,
+  "extraSignIn": false,
+  "signOutClicked": false,
+  "appAutomaticLogoutRedirectObserved": true,
+  "legalAcceptanceClicked": false,
+  "registrationMutation": false,
+  "grantMutation": false,
+  "callbackMutation": false,
+  "restrictedNetworkInspection": false,
+  "rawStateTokenUrlEmittedOnce": true,
+  "queryValuesPersisted": false
+}

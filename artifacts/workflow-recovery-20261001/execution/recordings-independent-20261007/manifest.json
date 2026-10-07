@@ -1,0 +1,186 @@
+{
+  "at": "2026-10-07T16:27:54.115Z",
+  "files": [
+    {
+      "file": "alerts-exact-recording-window-ax.txt",
+      "bytes": 816,
+      "sha256": "0ff0d659a8f29ad3ecbaff43cf37cd621a8bd1f13d81a78576287418795ded88"
+    },
+    {
+      "file": "alerts-exact-window-ready-ax.txt",
+      "bytes": 2619,
+      "sha256": "0466ee0c42302388391b9e802396f18784e76b39429c494085ba88abfb334d04"
+    },
+    {
+      "file": "alerts-existing-detail-ax.txt",
+      "bytes": 1709,
+      "sha256": "7108569996e4eb5cbe8ffec4036aea2edef86296a3431a7f93e70a8575333b99"
+    },
+    {
+      "file": "alerts-existing-results-ax.txt",
+      "bytes": 38964,
+      "sha256": "7d4499493bddeee1baa7bc2799a297e00689400991701c3fd23449abb9824d8d"
+    },
+    {
+      "file": "alerts-recording-link-cold-settled-dom.txt",
+      "bytes": 2397,
+      "sha256": "790a52425e49f55393a20ef288552b444529319164b2e781fbed87c10d8c2d6e"
+    },
+    {
+      "file": "alerts-reset-ready-ax.txt",
+      "bytes": 1679,
+      "sha256": "a9b6c54e9bd4f89edab1c98ba99eaf29ae57e8c1faea7f897ecffeb64549cdd6"
+    },
+    {
+      "file": "alerts-to-recordings-ax.txt",
+      "bytes": 2676,
+      "sha256": "fad1e273602ae85d3ee9f333f9b71d912c4470eceb413388c963fcc0a5e6debb"
+    },
+    {
+      "file": "alerts-to-recordings-settled-ax.txt",
+      "bytes": 262,
+      "sha256": "0884e58abc4e68b9ae78d251a2f3596679958ba8a4fa38acba2391f465540867"
+    },
+    {
+      "file": "browser-observations.jsonl",
+      "bytes": 3150,
+      "sha256": "b642558365ab8bdd0877bba81994bf6ffff59aea9f15ed6469069fe2d73e26b8"
+    },
+    {
+      "file": "browser.cjs",
+      "bytes": 5359,
+      "sha256": "7e63018ad27cd40ed4568747bf7563159ad0cbccac6bae1a367fac368b783bd0"
+    },
+    {
+      "file": "closure.json",
+      "bytes": 267,
+      "sha256": "1df5a8008d479a62058093177139be84d39af1bb475ba7b1f212f1dba31ae44c"
+    },
+    {
+      "file": "cold-forensics-selected-source-dom.txt",
+      "bytes": 4996,
+      "sha256": "cff23f87cc5ab724ba9c4d878904dd8d3959f55e3cf55be7c5dbf866e6b71e7a"
+    },
+    {
+      "file": "cold-landscape-playing.png",
+      "bytes": 52599,
+      "sha256": "b61ed315cb8a7dd899d1207a41dc91f11863d85679f4b8082a186eefe20cf9aa"
+    },
+    {
+      "file": "cold-portrait-playing.png",
+      "bytes": 41443,
+      "sha256": "48e2cb9e94f90c462d251137ae65c0abba1d97aa705bbe18173fd7c1f6794130"
+    },
+    {
+      "file": "cold-recording-ax.txt",
+      "bytes": 1688,
+      "sha256": "d1eb351ddcd4aa4d27ce9ca8153877e35019f26d3ca5601661dcaba56a62ac0f"
+    },
+    {
+      "file": "cold-recording-to-forensics-ax.txt",
+      "bytes": 5020,
+      "sha256": "473bc4a5181505f86b91fad6b65c3ba1c5567f3dd1ca78d1d2c33330d653d403"
+    },
+    {
+      "file": "cold-recording.png",
+      "bytes": 77139,
+      "sha256": "a009c3435b6f66af6c5449fea1ccc0dc892b5041c13028d7875cf6c311ea3644"
+    },
+    {
+      "file": "dashboard-ax.txt",
+      "bytes": 354,
+      "sha256": "fc1974a09d54219a6a4e6b11ac06c6c6689da24982b577035fc85d6c6073acdc"
+    },
+    {
+      "file": "dashboard-ready-ax.txt",
+      "bytes": 2070,
+      "sha256": "9cd239cbadb6253fd3e50514ab93419ca8cd96dae7c8653396c4f17e956da0cb"
+    },
+    {
+      "file": "dashboard-recording-site-ax.txt",
+      "bytes": 3376,
+      "sha256": "50098212818b71f10baa2d594085264a45e804e3f912f82d87e6042523af8f23"
+    },
+    {
+      "file": "forensics-ready-ax.txt",
+      "bytes": 3568,
+      "sha256": "6c049e2520802375bd0e35209c66613ec8247a3c6a84cce07b415c333a03f4d5"
+    },
+    {
+      "file": "forensics-visible-dom.txt",
+      "bytes": 3212,
+      "sha256": "3ddd63b987e7ae6eb115f0285b2164af546d33226918bb02f0be32021f3b0a08"
+    },
+    {
+      "file": "landscape-player.png",
+      "bytes": 50487,
+      "sha256": "7d209ec5244789331831180d2f8c1cf6631cad91e8ad0084423762bf507c2ec0"
+    },
+    {
+      "file": "lpr-current-page-dom.txt",
+      "bytes": 27889,
+      "sha256": "182bda9861ecb130bd72b0d2f00fae5b3f5d42d893a0039286ee7aaa458a5783"
+    },
+    {
+      "file": "lpr-selected-visit-ax.txt",
+      "bytes": 2002,
+      "sha256": "1ad60a46dbaf186902df2952fd70ec438789689c3bbc4d02f7d798e247de47b4"
+    },
+    {
+      "file": "lpr-settled-ax.txt",
+      "bytes": 1724,
+      "sha256": "591c0edd8d73e4a1a715d08a42e22bdd4496bc56fbb498f79e1dadbdbb65353c"
+    },
+    {
+      "file": "lpr-visible-ax.txt",
+      "bytes": 1682,
+      "sha256": "2740b496af682da209525a6adb584358e8934ecbd1c300f36a331fc0c80459cb"
+    },
+    {
+      "file": "observations.jsonl",
+      "bytes": 2248,
+      "sha256": "04034cc26624988ed98f2b70c5287f566771b3413aa9c8a28a33f0c12697ac0d"
+    },
+    {
+      "file": "phone-player-ax.txt",
+      "bytes": 182,
+      "sha256": "5bfa7a796a3c57a05ffa753dc3bcab5e0e3f9f14396b4e6a0232f4194226d28c"
+    },
+    {
+      "file": "phone-player.png",
+      "bytes": 38688,
+      "sha256": "00409bdc494bc042c60d3ee64ae458f0bcb9e85090b8f08d7548f95f0978d8be"
+    },
+    {
+      "file": "PROGRESS.md",
+      "bytes": 5192,
+      "sha256": "9e7c4d2ad7cf9a79acc45c9047f69b773a205787957b002b34ec6c49f892a133"
+    },
+    {
+      "file": "recording-open-ax.txt",
+      "bytes": 1331,
+      "sha256": "172460709295a47b48980ce7a494562b8c06fa7ce82a9e246c148af662e5ce6b"
+    },
+    {
+      "file": "recording-player.png",
+      "bytes": 74939,
+      "sha256": "8c3375dcdc2a74f56e083bef5c0aa40b8d8e35b070033cae2498bd8e5fb6eb5d"
+    },
+    {
+      "file": "recordings-initial-ax.txt",
+      "bytes": 438,
+      "sha256": "8299b8d9901a654a50349600d08340f32fd1c0ab82aa2eed62b02b7821c2bf3f"
+    },
+    {
+      "file": "recordings-legal-gate-ax.txt",
+      "bytes": 6367,
+      "sha256": "e03dd5426fdead6c314b761bcb377c1549c80a15b48cb676016d055e1a170174"
+    },
+    {
+      "file": "verify.cjs",
+      "bytes": 2609,
+      "sha256": "f7f5ebc01a0f76aadb99f598e67b0a30351a5943d3abae54ed080110a201d49a"
+    }
+  ],
+  "credentialFindings": 0
+}

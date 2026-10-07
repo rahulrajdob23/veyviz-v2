@@ -1,0 +1,19 @@
+{
+  "kind": "C03-C05-independent-cold",
+  "chain": "C05",
+  "completed": true,
+  "authFlows": 0,
+  "ownerWrites": 0,
+  "familyAccepted": false,
+  "preloadAdmission": {
+    "kind": "actual-entry-native-measurement-preload-admission",
+    "entry": "cold",
+    "selectedAvailable": true,
+    "unrelatedAvailable": false,
+    "allowlistOnlySelectedTenant": true,
+    "evaluatorVersion": "scalar-v2-1",
+    "owners": 0,
+    "authFlows": 0,
+    "databaseClientsConnected": 0
+  }
+}

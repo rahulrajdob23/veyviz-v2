@@ -1,0 +1,104 @@
+- complementary:
+  - navigation "Main navigation":
+    - link "Dashboard":
+      - /url: /en
+      - img "Veyviz"
+      - img "Veyviz"
+    - list:
+      - link "Dashboard":
+        - /url: /en
+        - generic: Dashboard
+      - link "Alert Notifications":
+        - /url: /en/alerts
+        - generic: Alert Notifications
+      - link "Watchlist":
+        - /url: /en/watchlist
+        - generic: Watchlist
+      - link "Analytics":
+        - /url: /en/analytics
+        - generic: Analytics
+      - link "Live Feed":
+        - /url: /en/live
+        - generic: Live Feed
+      - link "LPR":
+        - /url: /en/lnpr
+        - generic: LPR
+      - link "Recordings":
+        - /url: /en/recordings
+        - generic: Recordings
+      - link "Forensics":
+        - /url: /en/forensics
+        - generic: Forensics
+      - link "Site Topology":
+        - /url: /en/inventory
+        - generic: Site Topology
+      - list:
+        - link "Devices":
+          - /url: /en/devices
+          - generic: Devices
+        - link "Drawings":
+          - /url: /en/admin/tools/drawing
+          - generic: Drawings
+    - list:
+      - link "Access Control":
+        - /url: /en/iam
+        - generic: Access Control
+      - link "System Settings":
+        - /url: /en/settings
+        - generic: System Settings
+      - button "Sign out":
+        - generic: Sign out
+- banner:
+  - generic: Gated Community
+  - combobox:
+    - generic: All sites
+  - combobox "Change language":
+    - generic: English
+  - button "Switch to light mode":
+  - button "Toggle options panel":
+  - button "Open profile menu":
+    - generic: R
+- main:
+  - heading "Recordings" [level=1]
+  - paragraph: Browse recorded clips and request short-lived playback links.
+  - generic: Site
+  - combobox:
+    - generic: Workflow Owner 20261002 Fde507d6 Site
+  - generic: Floor
+  - combobox:
+    - generic: All floors
+  - generic: Zone
+  - combobox:
+    - generic: All zones
+  - generic: Camera
+  - combobox:
+    - generic: Workflow Owner 20261002 Fde507d6 Synthetic Camera
+  - generic: Label contains
+  - textbox "e.g. motion"
+  - button "Reset"
+  - generic: Time range
+  - generic: From
+  - textbox "From 07:28": 2026-10-02
+  - textbox: 07:28
+  - generic: To
+  - textbox "To 07:29": 2026-10-02
+  - textbox: 07:29
+  - button "Last 15m"
+  - button "Last 1h"
+  - button "Last 4h"
+  - button "Site Workflow Owner 20261002 Fde507d6 Site":
+    - generic: Site
+    - generic: Workflow Owner 20261002 Fde507d6 Site
+  - button "Floor Workflow Owner 20261002 Fde507d6 Synthetic Floor":
+    - generic: Floor
+    - generic: Workflow Owner 20261002 Fde507d6 Synthetic Floor
+  - generic: Workflow Owner 20261002 Fde507d6 Synthetic Camera
+  - paragraph: Workflow Owner 20261002 Fde507d6 Site
+  - generic: 1 clip
+  - 'button "Open recording: Recording segment (0m 16s)"':
+    - 'generic "Recording thumbnail: Recording segment"':
+    - text: Recording segment
+    - generic: 0m 16s
+- region "Notifications (F8)":
+  - list
+- alert

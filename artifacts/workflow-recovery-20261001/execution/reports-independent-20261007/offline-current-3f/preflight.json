@@ -1,0 +1,26 @@
+{
+  "status": "source_import_preflight_passed",
+  "sourceCommit": "3f0f04f6431854c04fd05ff0e4cc13d870e4cae1",
+  "freeMiB": 2998,
+  "rssMiB": 109,
+  "playwrightVersion": "1.59.1",
+  "chromium": {
+    "name": "chromium",
+    "revision": "1217",
+    "installByDefault": true,
+    "browserVersion": "147.0.7727.15",
+    "title": "Chrome for Testing",
+    "path": "C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium-1217\\chrome-win64\\chrome.exe"
+  },
+  "snapshot": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports-independent-20261007\\pdf-readonly\\frozen-snapshot.json",
+    "bytes": 112857,
+    "sha256": "a05e734b10c0a76d74c99f3512217a03dd15c7ff410587bb81bc4f4bd6f5eedf"
+  },
+  "chromiumLaunched": false,
+  "databaseQueries": 0,
+  "reportWrites": 0,
+  "authActions": 0,
+  "deliveries": 0,
+  "familiesAccepted": []
+}

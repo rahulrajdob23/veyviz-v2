@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "mode": "Proof",
+  "authenticatedReadOnly": true,
+  "originalRecords": 38,
+  "submittedIds": 1,
+  "retainedProofIndex": "",
+  "retainedProofIndexSha256": "",
+  "newNativeIdReads": 1,
+  "nativeSuccesses": 1,
+  "nativeProofEligibleReuses": 1,
+  "admittedReuses": 1,
+  "rootExecutorAdmissionPending": false,
+  "allAdmitted": true,
+  "results": [
+    {
+      "key": "coturn",
+      "id": "ccf82882-a32d-4340-afea-6cd9955e35f7",
+      "nativeStatus": "SUCCESS",
+      "nativeProofEligible": true,
+      "admitted": true,
+      "blocker": null,
+      "proof": {
+        "key": "coturn",
+        "buildId": "ccf82882-a32d-4340-afea-6cd9955e35f7",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "currentPolicySHA256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+        "objects": [
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/coturn/image-sbom.cdx.json",
+            "generation": "1791302947060844",
+            "sha256": "0cee72ae5442dd3f3638e4cbc6618c353f32ffaefdd44a1d6c104ed56232d594",
+            "md5": "JgXQQ3mqHeR/EiTbZM1aFA=="
+          },
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/coturn/image-provenance.json",
+            "generation": "1791302954262308",
+            "sha256": "0a7681b9bd7f4412349fd14f431a68632d548637a98d7092632f2a01767614bb",
+            "md5": "+MinyXBlwJn8+19okG60zw=="
+          },
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/coturn/image-vulnerabilities.json",
+            "generation": "1791302961516515",
+            "sha256": "7b06a430bbf3e70e83c2e37b8fcde8b6262d3db2780cc03200eb26b7128836df",
+            "md5": "rWCcmdycNaj934vEygMvqg=="
+          }
+        ],
+        "security": {
+          "nativeBuildId": "ccf82882-a32d-4340-afea-6cd9955e35f7",
+          "scannerImage": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+          "scannerVersion": "0.112.0",
+          "scanTimestamp": "2026-10-06T16:08:14.274567475Z",
+          "databaseBuilt": "2026-10-06T06:32:14Z",
+          "databaseArchiveSHA256": "sha256:1535cef8f13c12f3b7cdfc652722bb59d99fab934d0ac80d810a0462466d97cb",
+          "maximumDatabaseAgeNanoseconds": 432000000000000,
+          "expiresAt": "2026-10-11T06:32:14Z",
+          "criticalActive": 0,
+          "newScanPerformed": false
+        },
+        "kmsVerification": {
+          "nativeBuildId": "ccf82882-a32d-4340-afea-6cd9955e35f7",
+          "atBuildTime": true,
+          "newLocalVerification": false
+        },
+        "provenanceBuildIdOmitted": true
+      },
+      "verifiedNativeConditions": null
+    }
+  ],
+  "receiptDirectory": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\coturn.ccf82882-a32d-4340-afea-6cd9955e35f7",
+  "cloudSubmissions": 0,
+  "remoteObjectWrites": 0,
+  "permissionsChanges": 0,
+  "deployments": 0
+}

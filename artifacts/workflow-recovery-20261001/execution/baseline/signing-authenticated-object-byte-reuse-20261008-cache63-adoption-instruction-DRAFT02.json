@@ -1,0 +1,49 @@
+{
+  "kind": "ROOT-pending-actual25-plus-original38-byte-custody-adoption",
+  "rootReviewed": false,
+  "helper": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/adopt-signing-byte-reuse-observer-20261008-v04.cjs",
+    "sha256": "d2b005a38cc5043c07a1a4587b9bcea87dcda82549c05e2d232db2563042326c"
+  },
+  "manifest": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-authenticated-object-byte-reuse-20261008-cache63-manifest-DRAFT01.json",
+    "sha256": "2a999fc5b1f2745b7220035cf5218468eb7e2b77865e01a5b19ceadee5a5aabd"
+  },
+  "original38Qualification": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/original-authenticated-byte-receipts-ROOT-20261007.actual.json",
+    "sha256": "e9a6742eb4c7703f4cdc6bae1e7eb76a4f5477b40b4e4e7c7dc0daafeed81891"
+  },
+  "actual25Plan": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-plan-ROOT-READY01.json",
+    "sha256": "4d9c286ba37560ac2e3d2b1a488ceff24b517f1aaac3bfcea34a07f17fbaf610"
+  },
+  "actual25Result": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008.actual.json",
+    "sha256": "4c3f19f1274a6db62ff14d1d117fa71a063621998a80927b6498a94bff44ca53"
+  },
+  "rootWitnessedInvocation": {
+    "session": 56452,
+    "sourceCommit": "3f0f04f6431854c04fd05ff0e4cc13d870e4cae1",
+    "startedByROOT": true,
+    "successfulJobs": 20,
+    "terminalOutcome": "memory refusal before21",
+    "remaining5NotExecuted": true
+  },
+  "output": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-authenticated-object-byte-reuse-20261008-cache63-ROOT-qualified01.json",
+  "notYetExecutable": "ROOT must pin successful actual25 terminal result and independently witness its invocation, then adopt a NEW instruction. No old unqualified25 report/capture is an output cache entry; no partial success adopted.",
+  "cacheEntriesIfActual25Pass": 63,
+  "objectsIfActual25Pass": 189,
+  "oldRetired2Excluded": true,
+  "freshNative85AndSelected38StillRequired": true,
+  "cloudCalls": 0,
+  "owners": 0,
+  "actual5Plan": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal5-remaining-20261008-plan-DRAFT01.json",
+    "sha256": "f706c4fdb35302d39c22628d17d53a78a5efead1d7f1018aede7f96fd2cc3397"
+  },
+  "actual5Result": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal5-remaining-20261008.actual.json",
+    "sha256": null
+  },
+  "boundary": "Only ROOT-qualified38 + witnessed authenticated20 successes from stopped25 + future successful exact5; failed original batch is never relabeled passed. Pending5 pins/readiness remain false. No cloud calls or Runtime admission substitution."
+}

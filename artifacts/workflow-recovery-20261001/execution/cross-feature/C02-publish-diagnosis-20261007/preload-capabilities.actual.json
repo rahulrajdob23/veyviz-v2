@@ -1,0 +1,44 @@
+{
+  "kind": "pinned-native-pure-capabilities-preload-diagnosis",
+  "at": "2026-10-07T16:37:27.341Z",
+  "pins": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-graph.cjs",
+      "sha256": "74a7582d0b62ee8540a83276ab537619a1430d7c861dd846406169fb3288281f",
+      "frozenExact": true
+    },
+    {
+      "path": "services/analytics/dist/services/measurement-v2.service.js",
+      "sha256": "8afc356a75ee86df72fdb9f1b7f36ec33d388e428b242156c49e5ae60ae91af1",
+      "frozenExact": true
+    },
+    {
+      "path": "libs/shared/dist/domain/measurement-v2-flags.js",
+      "sha256": "a7fbb29b76a7f8b2b250ea00f6f25cf29420c8f36f315145da8ebeb3fda8f875",
+      "frozenExact": true
+    }
+  ],
+  "allowlistAbsentAfterActualPreload": true,
+  "selectedMainFlagReassignment": {
+    "ingestEnabled": "true",
+    "ruleEngineMode": "active",
+    "allowlistRestored": false
+  },
+  "actualNativeCapabilitiesAvailable": false,
+  "oneVariableControlAvailable": true,
+  "supportedPredicates": [
+    "queue_depth",
+    "occupancy_count"
+  ],
+  "supportedMeasurementKinds": [
+    "queue_depth",
+    "occupancy"
+  ],
+  "networkRequests": 0,
+  "ownersStarted": 0,
+  "authFlows": 0,
+  "databaseWrites": 0,
+  "privateValuesPrinted": 0,
+  "originalC02ExceptionProven": false,
+  "familyAccepted": false
+}

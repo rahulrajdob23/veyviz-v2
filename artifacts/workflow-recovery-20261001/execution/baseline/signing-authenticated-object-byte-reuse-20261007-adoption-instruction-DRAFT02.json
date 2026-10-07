@@ -1,0 +1,385 @@
+{
+  "kind": "ROOT-review-pending-local-byte-custody-adoption-instruction",
+  "rootReviewed": false,
+  "helper": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/adopt-signing-byte-reuse-observer-20261007-v02.cjs",
+    "sha256": "72787340a0be14b1cd45bde4e0e982b152f405a826414b006623f8afd4a3c5b3"
+  },
+  "manifest": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-authenticated-object-byte-reuse-20261007-cache-manifest-DRAFT01.json",
+    "sha256": "21fb83b59611dff67bc3a574b54f618ffa11446df89d9da5b9b6f51122498a86"
+  },
+  "original38Qualification": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/original-authenticated-byte-receipts-ROOT-20261007.actual.json",
+    "sha256": "e9a6742eb4c7703f4cdc6bae1e7eb76a4f5477b40b4e4e7c7dc0daafeed81891"
+  },
+  "authenticatedOriginalReportCustody": [
+    {
+      "key": "cloud-sql-proxy",
+      "id": "214d03ec-c994-4b01-915d-2fe69e8cb032",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T184159159Z-fd76f5857c64482c8e92b8ec13c9904d/cloud-sql-proxy.proof.request.json",
+        "sha256": "25922a67670ba3a0e8bea70d2136ccb16a0520512697cf76e69ddefe3df82091"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T184159159Z-fd76f5857c64482c8e92b8ec13c9904d/report.json",
+        "sha256": "b3679f3d92f0fdc45d198bd2ee13186147db722c1224a48d25f8c17b85e28747"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "runtime-config-controller",
+      "id": "225529ea-50ec-43d6-8750-d5d1805a5533",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T191015474Z-7cf816bc335e4c599c728b2ba27c0293/runtime-config-controller.proof.request.json",
+        "sha256": "9ebef22b5fa33098e041cf0fd833cf49713236541c18919d9219c48ccaf53954"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T191015474Z-7cf816bc335e4c599c728b2ba27c0293/report.json",
+        "sha256": "e43874825792f2591af240906c572d13e0c8683ff123b1402888cdc48eb6dda2"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "reports-service",
+      "id": "2552f0cf-653e-40ea-9512-7e2d1581cda9",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T190901915Z-88d8b5d9fdbc4b40be6513bce2a4f78b/reports-service.proof.request.json",
+        "sha256": "ed20e2657b68aa7525b6253be401c816492823cb92437e2ee32aaae39e64e367"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T190901915Z-88d8b5d9fdbc4b40be6513bce2a4f78b/report.json",
+        "sha256": "2dab13aa5dfe11ada78e064d55f116e54a7b62d1dc8700c7d73e8314dd311d6a"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "integration-dispatcher",
+      "id": "37e7d0ce-9e3c-4ae9-8064-39cbe3d2c645",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T184928252Z-8da88d96793f49e191b43c2f8c2603c8/integration-dispatcher.proof.request.json",
+        "sha256": "2640a420d03fe609e975967c1146560c1d7d01fdbbcaad46d2ebab5d2b3e4f4c"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T184928252Z-8da88d96793f49e191b43c2f8c2603c8/report.json",
+        "sha256": "07f5a97885c3caf73462c4162bfb9060c11c67100a7160d691caa2664ee50a6f"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "kubectl",
+      "id": "47f87afc-62df-49e2-85e2-a26a18d01781",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T185155952Z-b7be3db8297e4fb2b3ddae5e73b056dc/kubectl.proof.request.json",
+        "sha256": "41eab1bef9ae4f77372f77113d770fcf5a5586819093ede0f63f3638ef4b4664"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T185155952Z-b7be3db8297e4fb2b3ddae5e73b056dc/report.json",
+        "sha256": "562a846d8f78bace49114c2e102519b1c08a5c6d56307ab3608c72904dbfc325"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "api-gateway",
+      "id": "507a8b65-4bed-423f-9679-8c8565b4fd7c",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T183655549Z-30b93fdab40b4503b935f70a1c1a1101/api-gateway.proof.request.json",
+        "sha256": "2f45aacf03d8badfc4ab10bc2d06a26dd9b178ee47ce6066421a4af0ea0e7be0"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T183655549Z-30b93fdab40b4503b935f70a1c1a1101/report.json",
+        "sha256": "8e5656bb2a782ca673e10b0e3e0e37da416386ba1e06c00f17706df5d41347a7"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "iam-service",
+      "id": "677f3843-67eb-4253-9108-8839903332a0",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T184814794Z-25ca6c53f69048b8ba314918ed47d0e8/iam-service.proof.request.json",
+        "sha256": "138937ef7438091fda7ec69df7c900363cf37598865126280f2915f0acaa391d"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T184814794Z-25ca6c53f69048b8ba314918ed47d0e8/report.json",
+        "sha256": "b141f9b8bb23ec9aec77e254065518379e5a00f28c9e2eaa7722d267c989c428"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "vernemq",
+      "id": "6b0fe90a-6abe-4339-8d70-a75d1d271d83",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T191747943Z-aed2bea4347b4e61822747e9a513891d/vernemq.proof.request.json",
+        "sha256": "b2d7fbed476122cc8ec3d077fe62dcd42a9676befff9ff8f0c75e69cf8d752a3"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T191747943Z-aed2bea4347b4e61822747e9a513891d/report.json",
+        "sha256": "57b8adb23ddcccce75ed031057b70a0f5e77c46ee36672bca9db931fccc589c7"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "cloud-processor",
+      "id": "6c88c9b0-c2ed-4334-a27f-2ce06b91b6a8",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T183920585Z-f69ba5f81a0c4b338a5a79bd63a64dfc/cloud-processor.proof.request.json",
+        "sha256": "5ca9c8f8a68a479578d5417a33e22f8e64cf931990f5e8a4c4f2b943338847d9"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T183920585Z-f69ba5f81a0c4b338a5a79bd63a64dfc/report.json",
+        "sha256": "bc5358d0bc60dcb68669c6a84c753d5bc47533c0fb82fa2f3ea2daaaa75fa5b4"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "policy-audit-service",
+      "id": "82b685cd-f851-44df-bf03-d43f44ac79f8",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T190300631Z-16d240cfbfa241e6adeb3b14aa19aa98/policy-audit-service.proof.request.json",
+        "sha256": "4d93e85f31d431e79c782dd5c8429271f9b0dd42c4f1ce4e42d2ea3933ace313"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T190300631Z-16d240cfbfa241e6adeb3b14aa19aa98/report.json",
+        "sha256": "cffaa49321f814b86c9a5f7cbd47fa745351cdfbda027e40addbc8f60b0d86c6"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "live-transcoder",
+      "id": "90a578b3-4306-49d5-bad4-64b45c43acf6",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T185423977Z-a3293438061c457baeb52806b5f27d98/live-transcoder.proof.request.json",
+        "sha256": "c0b9aa1a663a84c148b7c30abfd377a11023c4d09083792e7f650e0cda267319"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T185423977Z-a3293438061c457baeb52806b5f27d98/report.json",
+        "sha256": "d63f3bdf65d9230dd4577a2620afe434fd1cf36df6fc5e0bb0fa5a009ae61f4c"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "cloud-sdk",
+      "id": "9567005e-470d-43db-a166-e3191a9a5fe4",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T184038509Z-0af63885e7524c2a87ab2d7827a7eb70/cloud-sdk.proof.request.json",
+        "sha256": "c7a3c4a137c762a8ca88831cea0f0fe61c606e00a99846bb6d6e9a978634e3f2"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T184038509Z-0af63885e7524c2a87ab2d7827a7eb70/report.json",
+        "sha256": "daaf0fc9be4a2bb1f7ff8058d42ca04f26eeb1342cbc27f08e882c30c9955ab5"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "lpr-service",
+      "id": "9d465822-2784-42f0-a2cb-a406c7de1ada",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T185536427Z-4847b22e1fa84f36b98e5ef7cdf21224/lpr-service.proof.request.json",
+        "sha256": "025bc287ce8d5c1b7c7c47edc3e6d6fdd80f2380e9a92aeb501d72426c98ea38"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T185536427Z-4847b22e1fa84f36b98e5ef7cdf21224/report.json",
+        "sha256": "03932d57de67eab392145cf1741efdd5da363377af273dcf397d7b577b96e282"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "analytics-service",
+      "id": "aaa4f849-dc4f-4ee7-9819-4810db806e3f",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T183541878Z-af5e621286af4614a1c50ee3e5ce1c3b/analytics-service.proof.request.json",
+        "sha256": "f34e50bef3a2717ad33eb0f6f79949af82f597878c9637bc33ac9bef7a3d6d81"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T183541878Z-af5e621286af4614a1c50ee3e5ce1c3b/report.json",
+        "sha256": "b9f549730f6562609630f1a2bdb0e7b24a938440af9c2a975201ee837832f534"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "web",
+      "id": "aafedd93-3575-403c-b8e5-5c52350e7737",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T192012110Z-c2bc9921b66046978bfc6aed9f2dd635/web.proof.request.json",
+        "sha256": "245ddf9b717aead6b3549f434344b64cfd7e3d91013d7e01f5d1c8ba9bc01e88"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T192012110Z-c2bc9921b66046978bfc6aed9f2dd635/report.json",
+        "sha256": "49d5a1677c1d7990dd92cfc8c9923f42983ec48902eb652a929d3a5f9f31a7a6"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "mediamtx",
+      "id": "b08d9143-69d7-4b62-aac5-b68d76dad2d8",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T185655107Z-5320fb384af5439ca27b806c13690c11/mediamtx.proof.request.json",
+        "sha256": "087d637199bedb66fa56c9125dd01a4471fcae9615218e55ab0f87d4bb607fcf"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T185655107Z-5320fb384af5439ca27b806c13690c11/report.json",
+        "sha256": "64541fb57507164f3b324e7241720caee58a72b0a2adc850ae57d6066ceed801"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "mongodb",
+      "id": "bbf9bbf2-7877-405a-a2a9-08c07ce6f492",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T185920787Z-93c4781148804be783414004dabe6fcd/mongodb.proof.request.json",
+        "sha256": "c574c214cd7f7c074c6f8dae35c1ae46d1003cee6ce1de89d608638c40a5fd18"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T185920787Z-93c4781148804be783414004dabe6fcd/report.json",
+        "sha256": "716b4eb8c08aacaa056a3f6cff2dea458b036a3f370b2b3f18f30e7c060832d9"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "alerts-service",
+      "id": "c6db8572-0131-4b5c-9624-60b51bcb6d9b",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T224251648Z-54ab046e74514bab99d21b7a5094ee8e/alerts-service.proof.request.json",
+        "sha256": "8dd46fc247730fbf5a0023c918851764176bab400048d24040bf3c009f74acda"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T224251648Z-54ab046e74514bab99d21b7a5094ee8e/report.json",
+        "sha256": "7097c63025c5ca1e20cf3c13d940cc9bdacecdfc3467ab1205ad4bcd1be53018"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "coturn",
+      "id": "ccf82882-a32d-4340-afea-6cd9955e35f7",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T184313779Z-629bb71a90b643e4b7e3e0b27a3727bc/coturn.proof.request.json",
+        "sha256": "f4171de7ea4f22e8ecc3239a55577157823ebdc7c831947ef0c9c415eb5d343a"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T184313779Z-629bb71a90b643e4b7e3e0b27a3727bc/report.json",
+        "sha256": "9d345595e16957c213863801175fc467cd2647be4f774fa148e3ce77e29afa4e"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "clamav",
+      "id": "d6fce163-2f8f-471c-97f4-f479852c223a",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T183808832Z-0a6d3daae28c45bbb688857b63d24fe8/clamav.proof.request.json",
+        "sha256": "589a14055cbc613c435fb3a916ebd5f380fcab7a81505ffd0bcbe39ccd2e807f"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T183808832Z-0a6d3daae28c45bbb688857b63d24fe8/report.json",
+        "sha256": "c8b355ec573bf68ec2d2d7460ab8d9a2a0ac5f836fb6ce0b7a30b3eaadd915fa"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "redis-publisher-gateway",
+      "id": "d7246397-2b0c-4295-be55-4bbc6ae7c226",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T190639946Z-a1bf39ff27664788ae7e490e6f7ac789/redis-publisher-gateway.proof.request.json",
+        "sha256": "a603592dba65928790d36739367a8aa5d4af0e8b854c77a353df2ee888965fa9"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T190639946Z-a1bf39ff27664788ae7e490e6f7ac789/report.json",
+        "sha256": "16d957bf6df5c199407eafc48d6c05adde419d5d604eb7798334f5de90547380"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "device-identity-service",
+      "id": "d73ea101-2ad1-49cd-8361-dadbea7f5297",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T184428072Z-e87a9229a808403383b01acea806c0bc/device-identity-service.proof.request.json",
+        "sha256": "31b055f566eea893ae49e8c5cab8500c550e78498c1d8725f2d5c61acf7195f8"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T184428072Z-e87a9229a808403383b01acea806c0bc/report.json",
+        "sha256": "20e4b708ec28c6994cf1d9969a82263244eb5e349e1644e9a0e1feebe5c059fb"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "web",
+      "id": "e0e73f9b-15c4-4a13-ba0d-8bf42cbbc7b0",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T230158584Z-4410a703a8f94805bfad6145e9782771/web.proof.request.json",
+        "sha256": "9c2a5547cc3a0df4f85a4338c541d5a73d615d7febfb7799d1c69a83b28ccc9c"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T230158584Z-4410a703a8f94805bfad6145e9782771/report.json",
+        "sha256": "623efb6c4e298d317670818cf7550d41837e84805b4649c3897a089e9c2ff6fd"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "mqtt-bridge",
+      "id": "f226b186-4ee6-405e-b911-a26025437f86",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T190033960Z-bfa36aa621cb48f5919a33851db1885f/mqtt-bridge.proof.request.json",
+        "sha256": "40fc450a5e1bf05021ea82dbf7efcea14660e4daf7230676d877fd34ded1ac18"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T190033960Z-bfa36aa621cb48f5919a33851db1885f/report.json",
+        "sha256": "4a23dac251512740980ef2711c9543e61c7169c72c56f8c127adaeccb0e5d2ea"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "haproxy",
+      "id": "f85ecb12-cfe7-482b-a995-063e67984d60",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T184701619Z-b8240497bda04f8da00adb67ff698c8a/haproxy.proof.request.json",
+        "sha256": "b4df60278f196d9d665514395b6f8a9f9ec72b0749cc327000b7dad89e5d024c"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T184701619Z-b8240497bda04f8da00adb67ff698c8a/report.json",
+        "sha256": "9c7f8da81348fe69f79ae717da5240ce181f7695988608efe0790f86642d4d14"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "forensics-service",
+      "id": "f9b074ec-0760-4bb5-93be-794fc894ad34",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T184543700Z-f113decdbe3143b68ecd521095dfc745/forensics-service.proof.request.json",
+        "sha256": "34ddcb1391052efe8a0212cc871b290f540b3630f824ae34060b0914e6f7538c"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T184543700Z-f113decdbe3143b68ecd521095dfc745/report.json",
+        "sha256": "642d86bb47155b0f9b2ac0c04ffb5bfe279fa594485c85d7f7bae14d3ee89ffe"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    },
+    {
+      "key": "watchlist-service",
+      "id": "fbe61ddd-005a-430b-9327-4b4f96bb7dd9",
+      "request": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T191900688Z-de07e70a83364eba988fa846d682f041/watchlist-service.proof.request.json",
+        "sha256": "925c99f2f1cf9d29926dad022a109069b44cd865390c0ff21f8be5296bcb7dac"
+      },
+      "report": {
+        "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/signing-validation/signing-validator-readback-20261006T191900688Z-de07e70a83364eba988fa846d682f041/report.json",
+        "sha256": "a4dd42e0a52edec4ef451ea6347ee63e3e54d1858cba177976994bb907552a9d"
+      },
+      "originalNativeCaptureInvocationRequiredFromRoot": true
+    }
+  ],
+  "output": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-authenticated-object-byte-reuse-20261007-cache-ROOT-qualified01.json",
+  "pending": "ROOT must independently qualify27 canonical native wrapper captures and pin their original native capture invocation custody; no auth trust inferred from report flags. Existing ROOT e9a674 qualification already covers38.",
+  "discoveryCounts": {
+    "plannedFiles": 39,
+    "uniqueNativeJobs": 85,
+    "retiredNativeOnly": 17,
+    "nonRetiredSuccessfulCandidateCaches": 63,
+    "otherNonRetiredFailureExpired": 5
+  },
+  "collectorBudget": "Hub guard requires35min remaining of60min; fresh native/metadata/current security still mandatory and no elapsed PASS promised.",
+  "sourcePublication": "3f0f04f6431854c04fd05ff0e4cc13d870e4cae1",
+  "priorDraft": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-authenticated-object-byte-reuse-20261007-adoption-instruction-DRAFT01.json",
+    "sha256": "ae2ee67cc28c51d17a1cf867da0a5220dee2de70d516a97703d28865804f0dd8"
+  },
+  "qualificationWork": "Reuse ROOT e9a674 qualification of38; only27 pending historical native captures receive local program/object qualification."
+}

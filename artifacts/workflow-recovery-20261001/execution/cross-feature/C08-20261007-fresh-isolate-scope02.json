@@ -149,7 +149,7 @@
     },
     "C08-20261007-fresh-isolate-owned-custody02.cjs": {
       "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-owned-custody02.cjs",
-      "sha256": "32a024771bb58189a9326c70450171a587fbb3542f00be6cfb1e310dee69d030"
+      "sha256": "6cb16e0ed4255250b41249453d750bf728b968448f917a480dee462f0e62bef2"
     },
     "C08-20261007-fresh-isolate-selectors.cjs": {
       "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-selectors.cjs",
@@ -178,6 +178,27 @@
     "C08-20261007-fresh-isolate-failure-custody.cjs": {
       "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-failure-custody.cjs",
       "sha256": "433db2ad55aca480cd509995539cffa45ecb26fc7e84d81c53712064f7cd8140"
+    },
+    "C08-20261007-fresh-isolate-independent-reader.cjs": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-independent-reader.cjs",
+      "sha256": "ac9b163f5aae2ce2f23b94d2ef512771f5867b9c347e7b51f498b032574842f5"
     }
-  }
+  },
+  "nativeHelperRecipes": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image07-machine.cjs",
+      "beforeSHA256": "b80144d7e74b20f5a7aef5b9715fe4409ed899e48faad9a59c102a47ac96b7ac",
+      "afterSHA256": "c0590db8962ad2d1cdb9b74baa569fd1d18047fe3855446ee5d95766a0547c54"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-business.cjs",
+      "beforeSHA256": "7bfbbee558d08aa5236ca57cf8d86a37f7c054f39fea3f8f30708b97d5248bf5",
+      "afterSHA256": "13115783636d67eaa5529dcf11cf856ca349560c7f13ac0523dca5a8d43e9aad"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/applying-human/Applying-human-iam.cjs",
+      "beforeSHA256": "44533edf58b3bf8a55bb75e0199ca7e51d900ae9def33e996762d7cdbb51f44c",
+      "afterSHA256": "1a5d547480623b18d3451b4a9c469331f51e148c4ec25b2b0ccb41579e7e8049"
+    }
+  ]
 }

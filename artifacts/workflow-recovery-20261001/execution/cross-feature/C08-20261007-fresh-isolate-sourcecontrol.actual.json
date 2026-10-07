@@ -1,0 +1,21 @@
+{
+  "kind": "fresh-isolate-selected-callee-archive-source-control",
+  "passed": true,
+  "scopeSHA256": "19c251d8e77ce2e32fcce9c23624d196fc94fd02e1a9d4a4c196bda5a6d1085a",
+  "exactHelperRecipes": 3,
+  "main": {
+    "originalC02Retained": true,
+    "finalSaveFailureRetained": true,
+    "cleanupClosed": true
+  },
+  "nativeArchiveNotCaptured": true,
+  "negativeControls": {
+    "unverifiedArchiveCannotRemove": true,
+    "oldOwnedNamespaceCannotRemove": true
+  },
+  "owners": 0,
+  "authFlows": 0,
+  "databaseReads": 0,
+  "databaseWrites": 0,
+  "networkRequests": 0
+}

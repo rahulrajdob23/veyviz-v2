@@ -1,0 +1,12 @@
+{
+  "at": "2026-10-07T16:41:50.083Z",
+  "testTabsClosed": true,
+  "ownedTabIds": [
+    "4",
+    "5"
+  ],
+  "noSignout": true,
+  "noSessionRevocation": true,
+  "rawCdpRetried": false,
+  "blockedNetworkExtractionRetried": false
+}

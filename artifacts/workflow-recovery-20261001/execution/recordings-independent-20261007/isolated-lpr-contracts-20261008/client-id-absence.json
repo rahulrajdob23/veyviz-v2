@@ -1,0 +1,10 @@
+{
+  "at": "2026-10-07T19:08:05.362Z",
+  "tenant": "gated-community",
+  "query": "workflow-playback-20261008-lpr-client",
+  "allOnboardings": true,
+  "allStatuses": true,
+  "shownClients": 0,
+  "noMatchesVisible": true,
+  "existingSessionReused": true
+}

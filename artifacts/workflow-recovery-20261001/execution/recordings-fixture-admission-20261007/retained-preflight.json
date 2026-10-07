@@ -1,0 +1,82 @@
+{
+  "kind": "retained-native-recordings-linked-fixture-admission",
+  "capturedAt": "2026-10-07T17:26:05.659Z",
+  "tenantId": "gated-community",
+  "status": "HELD",
+  "acceptedWorkflow": false,
+  "remoteRequests": 0,
+  "remoteWrites": 0,
+  "authSubmissions": 0,
+  "sourcePins": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\staging-machine-recording.json",
+      "sha256": "314c14053383643053cd9c3a50e0de193d04920f40d99a7f426a01a687e8a050"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\staging-forensics.json",
+      "sha256": "c223b39a33a537c68b0f22095882753236507adda2d1318c305367706ceda9d0"
+    },
+    {
+      "path": "C:/secure/acceptance-helm-release-139-20261006.json",
+      "sha256": "cd5381f059f0bacd998dc1a2281fafdc8b48d2d1c4d11cf8a112064cc62e7181"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\src\\domains\\forensics\\forensics-owner.facade.ts",
+      "sha256": "99ee5efc68470cb8d5670f44642888f13cbe6455998ea9778fceab1ad90d131f"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics-owner.facade.js",
+      "sha256": "ec4ab551cf446767397709e245398ebc909854973bca9523f005307f11d13e54"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "sha256": "9a325412634c44c61793f72ff14181d542d986d76e1c038c47b5650e4444d027"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway\\dist\\auth\\internal-or-service-client-media-ingest.guard.js",
+      "sha256": "da9489fd3abca5854b484d9a851a4e5a0a76e5b6e69ea0241cca30f6c10b0a82"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings-fixture-admission-20261007\\retained-preflight.cjs",
+      "sha256": "fe36da0f89be4165293bdbef656f08b05de6aee7bd674c9a11aba3e53b93e293"
+    }
+  ],
+  "recordingClient": {
+    "clientId": "workflow-owner-20261002-fde507d6-client",
+    "effectiveRuntimePermissions": [
+      "recordings.ingest.write"
+    ],
+    "hasRequiredLprPermission": false,
+    "reusablePrivateCredentialRetained": false,
+    "cameraScopeForLpr": "UNPROVEN: retained recording binding does not grant lpr.recognitions.ingest"
+  },
+  "callbackOwner": {
+    "retainedHelmRevision": 139,
+    "configMap": "forensics-service-config",
+    "globalClientConfigured": false,
+    "tenantClientConfigured": false,
+    "consumingDeployments": [
+      "forensics-dependency-facade",
+      "forensics-service"
+    ],
+    "matchingCallbackOwnerClient": null,
+    "missingField": "FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON[gated-community]",
+    "acceptedSearchTaskRetained": false
+  },
+  "checks": [
+    "Native owner rejects user principal and rejects machine principal with retained unconfigured callback identity",
+    "Native gateway refuses retained recording-only permissions on exact proposed LPR route before camera admission"
+  ],
+  "resourcesClosed": true,
+  "missingEvidence": [
+    "Current native registered service-client list: tenant, active status, purpose/capability, certificate-active status; no client-name inference.",
+    "Current native IAM allowed-camera resolution for existing authorized lpr.recognitions.ingest principal IDs and exact canonical camera.",
+    "Private reference to existing registered, unrevoked, valid matching mTLS certificate/key; fde credential was ephemeral and not retained.",
+    "Current deployed owner callback configuration and exact registered callback principal IDs; retained Helm139 has no configured tenant callback owner.",
+    "Parent-admitted candidate release preserving recording.id, canonical topology/media metadata, no-match policy/downstream effect qualification, typed snapshot reference, and exact search/task/processor association."
+  ],
+  "limitations": [
+    "Read-only retained evidence plus bounded native controls; no current live registry completeness, current certificate status, current Helm freshness, or native camera grant claim.",
+    "No new identities, grants, certificates, policy changes, fixtures, search/callback requests, external messages, listeners, builds or services."
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "mode": "Proof",
+  "authenticatedReadOnly": true,
+  "originalRecords": 38,
+  "submittedIds": 1,
+  "retainedProofIndex": "",
+  "retainedProofIndexSha256": "",
+  "newNativeIdReads": 1,
+  "nativeSuccesses": 1,
+  "nativeProofEligibleReuses": 1,
+  "admittedReuses": 1,
+  "rootExecutorAdmissionPending": false,
+  "allAdmitted": true,
+  "results": [
+    {
+      "key": "haproxy",
+      "id": "f85ecb12-cfe7-482b-a995-063e67984d60",
+      "nativeStatus": "SUCCESS",
+      "nativeProofEligible": true,
+      "admitted": true,
+      "blocker": null,
+      "proof": {
+        "key": "haproxy",
+        "buildId": "f85ecb12-cfe7-482b-a995-063e67984d60",
+        "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+        "originBuildId": "9c7c8524-860b-4193-bb5c-159310b9e186",
+        "signingConfigDigest": "sha256:afadfb19040d37421a45ea631d820a0a6b6fa150a4084be224ebf0b09aa4b7b1",
+        "currentPolicySHA256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+        "objects": [
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/haproxy/image-sbom.cdx.json",
+            "generation": "1791303593106440",
+            "sha256": "177c506290aad5f2eaac0525e2c69901c87d8ba7cd481f5cc9e86d58bee08bbc",
+            "md5": "ezPHlAKlfl+UmKayJ0N+MQ=="
+          },
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/haproxy/image-provenance.json",
+            "generation": "1791303600495521",
+            "sha256": "4f91ba329d1ad5af73ed77f9965b4886305c5c1f1a59828e9325c1506c5dacee",
+            "md5": "9TZmY0EZ1E1vEIMwkowtjg=="
+          },
+          {
+            "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/haproxy/image-vulnerabilities.json",
+            "generation": "1791303607951921",
+            "sha256": "b98a72c61a55ec6d209cfd7eb7b0ab48cd33a2adcb2e1cb03d3b155d08ad211d",
+            "md5": "Ebrrse+0hBqjDdo1Hm66aA=="
+          }
+        ],
+        "security": {
+          "nativeBuildId": "f85ecb12-cfe7-482b-a995-063e67984d60",
+          "scannerImage": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+          "scannerVersion": "0.112.0",
+          "scanTimestamp": "2026-10-06T16:18:58.229740425Z",
+          "databaseBuilt": "2026-10-06T06:32:14Z",
+          "databaseArchiveSHA256": "sha256:1535cef8f13c12f3b7cdfc652722bb59d99fab934d0ac80d810a0462466d97cb",
+          "maximumDatabaseAgeNanoseconds": 432000000000000,
+          "expiresAt": "2026-10-11T06:32:14Z",
+          "criticalActive": 0,
+          "newScanPerformed": false
+        },
+        "kmsVerification": {
+          "nativeBuildId": "f85ecb12-cfe7-482b-a995-063e67984d60",
+          "atBuildTime": true,
+          "newLocalVerification": false
+        },
+        "provenanceBuildIdOmitted": true
+      },
+      "verifiedNativeConditions": null
+    }
+  ],
+  "receiptDirectory": "C:\\secure\\veyviz-staging-readonly-prequal-5-remaining-20261008-01\\haproxy.f85ecb12-cfe7-482b-a995-063e67984d60",
+  "cloudSubmissions": 0,
+  "remoteObjectWrites": 0,
+  "permissionsChanges": 0,
+  "deployments": 0
+}

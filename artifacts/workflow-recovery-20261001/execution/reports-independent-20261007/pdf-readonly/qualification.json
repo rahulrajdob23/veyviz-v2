@@ -1,0 +1,42 @@
+{
+  "at": "2026-10-07T18:10:18.068Z",
+  "status": "blocked_offline_bytes_required",
+  "artifactId": "RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906",
+  "metadata": {
+    "bucket": "w06-26ad8a14",
+    "objectKey": "reports/2950dbef9fe422df2c52daa07422e70672f32c1222b2fa9710ae0ee2b4c837fd/fbd49c267691a47519539019299dd9ea3e8504f07d13a9f25b0de57cd33b5370.pdf",
+    "generation": "1",
+    "sha256": "db819e8a9d3cc9185302403fdfc1a12ea6b6e4189b2140f0a453f1e2b8a20768",
+    "sizeBytes": 4837,
+    "contentType": "application/pdf",
+    "filename": "Veyviz_Report_RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906.pdf",
+    "createdAt": "2026-10-05T04:06:57.345Z",
+    "reportBinding": "f833de54cb32836899c4afaf14d20e895c9b78a5037af7c2bb018327d9b35e01",
+    "rendererVersion": "enterprise-pdf-v1:pdfkit"
+  },
+  "snapshotSHA256": "a05e734b10c0a76d74c99f3512217a03dd15c7ff410587bb81bc4f4bd6f5eedf",
+  "byteStore": {
+    "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+    "collection": "w06_owned_media_objects",
+    "field": "bytes"
+  },
+  "mainReceiptCustodyMatches": true,
+  "coldReceiptCustodyMatches": true,
+  "pdfBytesRead": false,
+  "snapshotRead": false,
+  "templateRead": false,
+  "pages": null,
+  "tags": null,
+  "language": null,
+  "clipping": null,
+  "candidateRendererQualified": false,
+  "familyAccepted": [],
+  "runtimeCalls": 0,
+  "reportGenerationCalls": 0,
+  "inputs": {
+    "lpr-watchlist/W06-continuation-2026-10-05T08-55-33.262Z.json": "9496b3f3dd35ed49a2cfa7c08041cb40559681e757a7a9535f6beb0dd02ff514",
+    "lpr-watchlist/W06-cold-2026-10-05T08-55-31.208Z.json": "18eddeec5f2e7806c29e1e9ae5e98a3c9899d0d409abba204446ef8ed5ded9bb",
+    "baseline/W06-final-independent-verification.json": "91a32ecb8655382bd3ea834f3a5c34812b778392fd26a4b3890341c737f30736"
+  },
+  "resultSHA256": "fd74e64f88307cf7c61a09bccf85a232e9f07b82144db666df6f69db3864bf54"
+}

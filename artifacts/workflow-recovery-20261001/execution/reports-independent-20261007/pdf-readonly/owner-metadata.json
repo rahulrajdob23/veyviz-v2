@@ -1,0 +1,18 @@
+{
+  "tenantId": "f06-8c48a3cf",
+  "reportRunId": "RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906",
+  "frozenAt": "2026-10-05T03:41:28.904Z",
+  "scope": "{\"site\":\"owned-site\",\"windowMs\":16470,\"locale\":\"en\",\"timezone\":\"UTC\",\"from\":1790899200000,\"to\":1790899216470}",
+  "artifact": {
+    "bucket": "w06-26ad8a14",
+    "objectKey": "reports/2950dbef9fe422df2c52daa07422e70672f32c1222b2fa9710ae0ee2b4c837fd/fbd49c267691a47519539019299dd9ea3e8504f07d13a9f25b0de57cd33b5370.pdf",
+    "generation": "1",
+    "sha256": "db819e8a9d3cc9185302403fdfc1a12ea6b6e4189b2140f0a453f1e2b8a20768",
+    "sizeBytes": 4837,
+    "contentType": "application/pdf",
+    "filename": "Veyviz_Report_RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906.pdf",
+    "createdAt": "2026-10-05T04:06:57.345Z",
+    "reportBinding": "f833de54cb32836899c4afaf14d20e895c9b78a5037af7c2bb018327d9b35e01",
+    "rendererVersion": "enterprise-pdf-v1:pdfkit"
+  }
+}

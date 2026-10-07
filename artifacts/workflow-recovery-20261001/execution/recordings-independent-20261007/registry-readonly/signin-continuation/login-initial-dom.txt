@@ -1,0 +1,14 @@
+- main:
+  - main:
+    - heading "Find your workspace" [level=1]
+    - paragraph: Enter your work email and we will route you to the right secure sign-in.
+    - generic: Work email
+    - textbox "Work email":
+      - /placeholder: [account]
+    - checkbox "Remember this email on this device Uncheck before continuing to clear the saved email. Password saving stays in your browser."
+    - generic: Remember this email on this device
+    - generic: Uncheck before continuing to clear the saved email. Password saving stays in your browser.
+    - button "Continue to Secure Sign In"
+- region "Notifications (F8)":
+  - list
+- alert

@@ -1,0 +1,20 @@
+{
+  "at": "2026-10-07T17:36:17.9940297Z",
+  "sourceBase": "6d719c83e979f575fd2cee88fc4d15ce2a5c3244",
+  "commit": "f3cad655e821d6470b2246204b4d3c160d94fb62",
+  "branch": "codex/reports-accessibility-20261007",
+  "remote": "origin",
+  "patchSHA256": "0cc8b8f85361d9fadf1dc938e1bf662fe6c3fa28f5046f36cbcc4382188f0560",
+  "controlSHA256": "06a7bd3548df0268ee6fc93a760686f2b281b203721b23b6b39b317712b85ec4",
+  "secretPatternMatches": 0,
+  "committedPaths": [
+    "apps/web/app/[locale]/reports/page.tsx",
+    "apps/web/components/layout/top-bar.tsx"
+  ],
+  "mainHeadBeforeAndAfter": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+  "mainIndexSHA256BeforeAndAfter": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "releaseRefBeforeAndAfter": "6d719c83e979f575fd2cee88fc4d15ce2a5c3244",
+  "remoteRefVerified": true,
+  "temporaryIndexSHA256": "12af39f91b70cd4066b43cd7fda1fe60cd036836535799c38d724cd720cb56a5",
+  "controlEvidence": "mocked isolated component and generated CSS; no acceptance inferred"
+}

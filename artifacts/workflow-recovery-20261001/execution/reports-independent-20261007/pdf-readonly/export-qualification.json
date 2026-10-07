@@ -1,0 +1,19 @@
+{
+  "at": "2026-10-07T18:21:53.543Z",
+  "status": "stopped_before_connection_memory_gate",
+  "queries": 0,
+  "mongoClientCreated": false,
+  "connectionAttempted": false,
+  "outputsAbsent": true,
+  "processExited": true,
+  "clientDeltaMiB": 24,
+  "processRssMiB": 56,
+  "heapUsedMiB": 13,
+  "minimumFreeMiB": 2254,
+  "familyAccepted": [],
+  "files": {
+    "export-exact.cjs": "66505176050e6ca716e7d39129a65cd42585f839e8ad765e0e65074a15b6fe78",
+    "export-receipt.json": "79b0c43cdb9814512a34112dea912cbd1bcf59619cede268ca9fe3895ab92fe7",
+    "EXPORT-HANDOFF.md": "43dc1fca1142a3b821904bb4668a587462a5fcd8f927cc88cce164934b2e1e31"
+  }
+}

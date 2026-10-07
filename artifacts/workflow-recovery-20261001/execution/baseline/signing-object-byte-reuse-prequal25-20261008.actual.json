@@ -1,0 +1,846 @@
+{
+  "kind": "actual-exact25-native-readonly-byte-prequalification",
+  "plan": {
+    "sha256": "4d9c286ba37560ac2e3d2b1a488ceff24b517f1aaac3bfcea34a07f17fbaf610",
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-plan-ROOT-READY01.json"
+  },
+  "sourceCommit": "3f0f04f6431854c04fd05ff0e4cc13d870e4cae1",
+  "program": {
+    "runner": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/run-signing-object-byte-reuse-prequal25-20261008.ps1",
+      "sha256": "bd7d166c3ccef5bd3f86a5c66c3e0ab4aed0cffb76bb844baf51d3e27b70514e"
+    },
+    "core": {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+      "sha256": "8d9415db13a4bd2fd4d7556814f69d74d28cb48c24d4e0f0a9134bca639b30f6"
+    },
+    "controller": {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "bf808637c716508a3e9de01dff849cf8761067dfebcbf23e9d088fe644542af1"
+    },
+    "validator": {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-20261006.ps1",
+      "sha256": "eabaec7c0a4378791acd6efc331328635b7b8d4d5aa0a4c06014e3d03ca42126"
+    }
+  },
+  "currentPolicy": {
+    "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/cloudbuild.sign-image.yaml",
+    "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+  },
+  "historicContinuation": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-runtime-retired-lineage-continuation-ROOT-READY01.json",
+    "sha256": "af361dfedd5888585b2afa4135b689ef9352be42c479aaf862ab6e43b6c5cd6f"
+  },
+  "nativePowerShell": "7.6.5",
+  "culture": "en-IN",
+  "pid": 25888,
+  "birth": "2026-10-07T18:53:03.7826350Z",
+  "argv": [
+    "C:\\Users\\rahul\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\pwsh.dll",
+    "-NoProfile",
+    "-File",
+    "artifacts/workflow-recovery-20261001/execution/baseline/run-signing-object-byte-reuse-prequal25-20261008.ps1",
+    "-PlanPath",
+    "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-plan-ROOT-READY01.json",
+    "-PlanSha256",
+    "4d9c286ba37560ac2e3d2b1a488ceff24b517f1aaac3bfcea34a07f17fbaf610"
+  ],
+  "startedUtc": "2026-10-07T18:53:05.2409335+00:00",
+  "newJobs": 0,
+  "newScans": 0,
+  "remoteWrites": 0,
+  "deployments": 0,
+  "observerStarted": false,
+  "runtimeAdmissionClaim": false,
+  "rows": [
+    {
+      "key": "cloud-sql-proxy",
+      "id": "214d03ec-c994-4b01-915d-2fe69e8cb032",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "fb04d6628bdc61299fa686fd671ab4934d45271b95b9815541c6db921c068ea4",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-cloud-sql-proxy.214d03ec-c994-4b01-915d-2fe69e8cb032.request.json"
+      },
+      "report": {
+        "sha256": "b45e15252a73edb2988b8aee150e3de783e6ba48bd2b16e1ef7076d4108370db",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-cloud-sql-proxy.214d03ec-c994-4b01-915d-2fe69e8cb032.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-sql-proxy/image-sbom.cdx.json",
+          "generation": "1791302668668355",
+          "sha256": "3559def3dd98fc300d047bb9ed88eba73e8ca5f8bf63a0a683236c9dc9927bc1",
+          "md5": "E3QnnUb24KXoy59pkVaSHg=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-sql-proxy/image-provenance.json",
+          "generation": "1791302676244396",
+          "sha256": "dbafafd70cea46ccbe857e1bb81a0009fad2d20cc6e718880745aa1cfb75e947",
+          "md5": "nFrvvaqjFg4TIsMbUMA+hg=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-sql-proxy/image-vulnerabilities.json",
+          "generation": "1791302683849229",
+          "sha256": "478367995259a94dd8564b1e79152c3c967297cfebc7ae2e2af7f9a5fb8dba07",
+          "md5": "PLTu3SKpT1znnskjZz6aig=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "59ef16ba1a6396147ac80335c0ce1d2883fe9a9cc12ca881f8c879c00debaa11",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\cloud-sql-proxy.214d03ec-c994-4b01-915d-2fe69e8cb032.invocation.json"
+      }
+    },
+    {
+      "key": "runtime-config-controller",
+      "id": "225529ea-50ec-43d6-8750-d5d1805a5533",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "7bd67b22e45c43c8aa9ceebfa7c3706dce3a563be07223ee2d4dcdd63121e05d",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-runtime-config-controller.225529ea-50ec-43d6-8750-d5d1805a5533.request.json"
+      },
+      "report": {
+        "sha256": "dc3a4528b5c7ca514482eb43a470b2715034fb8f6db9005ad320dbe575c16ec1",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-runtime-config-controller.225529ea-50ec-43d6-8750-d5d1805a5533.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/runtime-config-controller/image-sbom.cdx.json",
+          "generation": "1791306811058139",
+          "sha256": "31303d2cb0a32b863bbf448b363ca47a0f229c420f5ad77d03a22177d28ceed0",
+          "md5": "APkwumB1BPgdK5UbOdnW4w=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/runtime-config-controller/image-provenance.json",
+          "generation": "1791306818822988",
+          "sha256": "dac9dfd3dbb0e2df81f03ded36f75ab944fc070d12487698a1f98e19aa124c9d",
+          "md5": "jLXU3gNQoBx20cXlRCb9QQ=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/runtime-config-controller/image-vulnerabilities.json",
+          "generation": "1791306826900639",
+          "sha256": "8940fde9995154a1cd94b4a3fee1dcf98fca7ff1d7d57c0ee9083175ee454302",
+          "md5": "nPRqWDFW+i7DndV19phPQw=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "e285212a2b3faec420dc2d60145e36a797055cf609e336b142449d6cea03fe06",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\runtime-config-controller.225529ea-50ec-43d6-8750-d5d1805a5533.invocation.json"
+      }
+    },
+    {
+      "key": "reports-service",
+      "id": "2552f0cf-653e-40ea-9512-7e2d1581cda9",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "6b57dbe72c570c26f842784a628fccaa6607aa65d9308940f00006d8ddad6871",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-reports-service.2552f0cf-653e-40ea-9512-7e2d1581cda9.request.json"
+      },
+      "report": {
+        "sha256": "8378aaa5a1d729458bf33e12ef2fc8c8cb05096251c1d4f6052ad84f038a3aa1",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-reports-service.2552f0cf-653e-40ea-9512-7e2d1581cda9.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/reports-service/image-sbom.cdx.json",
+          "generation": "1791307149616990",
+          "sha256": "77ddb339cfc711963a96b62b3a048cfaa1fb21d5f0b2c85a214d1352e3183fea",
+          "md5": "PYZAl/w7DHBuu8f8MjtCbg=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/reports-service/image-provenance.json",
+          "generation": "1791307156949352",
+          "sha256": "dfb69d6219f1c096651e24e7d32c24e41706418791a3c2ba2ef723cfc97b83c7",
+          "md5": "C4V6R3Kf0mRnQ9dAPyaBCQ=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/reports-service/image-vulnerabilities.json",
+          "generation": "1791307164614308",
+          "sha256": "2f4e35da76360d947dc56b7489b8da91dd430fb1aecfd056d6ff9ae8f7508009",
+          "md5": "D9NqyYdVx7SzMbQXSXY+bg=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "1c88a5865466050c1796e6d64be6f57b99e904bb804870474f7c4ad324b13687",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\reports-service.2552f0cf-653e-40ea-9512-7e2d1581cda9.invocation.json"
+      }
+    },
+    {
+      "key": "integration-dispatcher",
+      "id": "37e7d0ce-9e3c-4ae9-8064-39cbe3d2c645",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "9182d4ef40381b440b10b73ba95ff92bcb225dc95b9d267ebe7bd998003c78d0",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-integration-dispatcher.37e7d0ce-9e3c-4ae9-8064-39cbe3d2c645.request.json"
+      },
+      "report": {
+        "sha256": "084d040320e40cb48ec214c1871f9203ca3883831910ff628a3f63a5d65eb4a7",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-integration-dispatcher.37e7d0ce-9e3c-4ae9-8064-39cbe3d2c645.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/integration-dispatcher/image-sbom.cdx.json",
+          "generation": "1791303906774473",
+          "sha256": "8ac309794e5c8012d1ae08575a0da8a6ccc6e7144735493076585baee47959f6",
+          "md5": "T8rvGibhQKKl18WTkVc/Fg=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/integration-dispatcher/image-provenance.json",
+          "generation": "1791303914131765",
+          "sha256": "22f8ce3ce6d281ca8e63e07e66cbd92c2652c6f76d2e9c54c595d4ffa21a7269",
+          "md5": "O/L+nY+k7ELl2vxIzHVs2Q=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/integration-dispatcher/image-vulnerabilities.json",
+          "generation": "1791303921541437",
+          "sha256": "8753ecfe4083a1bba1e7f4d516ff6fc8e45f130601ca4dcaef20937e8396ef25",
+          "md5": "t0JAd/9jcL8nqXW7qLDldQ=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "6002c60b66f018b020ecc7bdb9d4f894a5f94759e05c749a1927d154dadc573d",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\integration-dispatcher.37e7d0ce-9e3c-4ae9-8064-39cbe3d2c645.invocation.json"
+      }
+    },
+    {
+      "key": "kubectl",
+      "id": "47f87afc-62df-49e2-85e2-a26a18d01781",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "31fb47711ba789bd93bce7e66ff235c9dd0582eab13da19bf56f34b495b25bfe",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-kubectl.47f87afc-62df-49e2-85e2-a26a18d01781.request.json"
+      },
+      "report": {
+        "sha256": "ee91e2798feaf4b0a78f78b2af1ae07f9ed799b4c72dcf6f080867336c3ae4fe",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-kubectl.47f87afc-62df-49e2-85e2-a26a18d01781.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/kubectl/image-sbom.cdx.json",
+          "generation": "1791303926746900",
+          "sha256": "87694a54dba7e1e2b8ac31d8e3d2a6631c9b248255be629803261b781f4ae967",
+          "md5": "fwnecljzDraI+lQxuFIXrA=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/kubectl/image-provenance.json",
+          "generation": "1791303934794509",
+          "sha256": "b3f67831cd2a9fa2ab30812453a7d4f2392810e664952f425766a04510d2486b",
+          "md5": "yZhs1th0/eZvLf2Z7PxMbA=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/kubectl/image-vulnerabilities.json",
+          "generation": "1791303942793040",
+          "sha256": "47c7e041bfc03a9767daf0c708685b7d09f9c04d530f0ba521c5a7ff2bda6787",
+          "md5": "REZ0CJ1YHeApgaG80s3tog=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "313b2e0891d398a4e285448247048cb08df2f3b8339b880b37ced25060d5d97e",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\kubectl.47f87afc-62df-49e2-85e2-a26a18d01781.invocation.json"
+      }
+    },
+    {
+      "key": "api-gateway",
+      "id": "507a8b65-4bed-423f-9679-8c8565b4fd7c",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "9ea796246b0fedac2baeb514d873c8afe7a72b40d403b7f6b52bb95ecfdcfed1",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-api-gateway.507a8b65-4bed-423f-9679-8c8565b4fd7c.request.json"
+      },
+      "report": {
+        "sha256": "1adc51605e14ee760a1037b832d1f8bb4565455839df1817acd868ebdda94f2a",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-api-gateway.507a8b65-4bed-423f-9679-8c8565b4fd7c.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/api-gateway/image-sbom.cdx.json",
+          "generation": "1791302239369783",
+          "sha256": "e04a2008598c8b558b909516087fd5b651a99de903f8199e6b2073f81dd9a441",
+          "md5": "d69LNBd32Iukgoo8hC+6Kg=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/api-gateway/image-provenance.json",
+          "generation": "1791302246928749",
+          "sha256": "762701bdfc725fc5c3b4baff81b8ccf5b053661ccddab7dd8b2a8c0bb5e8868b",
+          "md5": "l6wPmloFmcU3cmYqlX4pJw=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/api-gateway/image-vulnerabilities.json",
+          "generation": "1791302254511897",
+          "sha256": "47a90038050fb97a5460da3b4949221bcdf6542b8af5da7d1ac81f7d7d071cbd",
+          "md5": "hwH4tmX7fjT3l4UbAwbCvA=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "8f22c5043b3ffb17b885378f4a909a56562c3b9d03a874d0cc7fc223809bfb11",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\api-gateway.507a8b65-4bed-423f-9679-8c8565b4fd7c.invocation.json"
+      }
+    },
+    {
+      "key": "iam-service",
+      "id": "677f3843-67eb-4253-9108-8839903332a0",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "e8df8f6e2ddf4687feeed73c5b1ceca808b9edb7148ea22b6531751b4bb51510",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-iam-service.677f3843-67eb-4253-9108-8839903332a0.request.json"
+      },
+      "report": {
+        "sha256": "61412f3e6dc0f8caced2072fe54f9eab7306618d5d2466330c717e269158d404",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-iam-service.677f3843-67eb-4253-9108-8839903332a0.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/iam-service/image-sbom.cdx.json",
+          "generation": "1791303615560348",
+          "sha256": "e73517c896b9058bb3833e4e513ce5feb0bdd613096ef4674400c6585612117c",
+          "md5": "Ytub4tk2dj9I0e/VonPcSg=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/iam-service/image-provenance.json",
+          "generation": "1791303632700023",
+          "sha256": "17f754f38b4031e5cd221ce77ca0b61f74a7bada9dbcfce89c1a7478d7c14e11",
+          "md5": "FyDzzvcDtwL6L0QQ1Lqrnw=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/iam-service/image-vulnerabilities.json",
+          "generation": "1791303641110706",
+          "sha256": "378344774730049abe98947c29290b2d560295fab2c766087cf3c39878d7d4eb",
+          "md5": "Loux1NZxN+LTso47AENssw=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "0628ade0f4d5681b358db0e07aedd8bb32a70daa51b002b46dcfeed11c6b6016",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\iam-service.677f3843-67eb-4253-9108-8839903332a0.invocation.json"
+      }
+    },
+    {
+      "key": "vernemq",
+      "id": "6b0fe90a-6abe-4339-8d70-a75d1d271d83",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "75643b249e3f68a430eb8311187476813a67a41f601af4b8a017ab51e60a5075",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-vernemq.6b0fe90a-6abe-4339-8d70-a75d1d271d83.request.json"
+      },
+      "report": {
+        "sha256": "19cda46c38b02066adcea78cb0131b61c3f16975899da51b17ee492d1d90188c",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-vernemq.6b0fe90a-6abe-4339-8d70-a75d1d271d83.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/vernemq/image-sbom.cdx.json",
+          "generation": "1791308439959691",
+          "sha256": "29a2c7439ae61c82ace6492736df410867bdd9b33f60c16103c929bf5ee8c343",
+          "md5": "NRKN1OUFDfMef+EAc2Iqog=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/vernemq/image-provenance.json",
+          "generation": "1791308446953765",
+          "sha256": "5cfabd38cdcfe81995d0c834f994ae7663669c8163bbdf432efa371a15d19fff",
+          "md5": "l5gnAFW/RUfB0q7aBsMXZQ=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/vernemq/image-vulnerabilities.json",
+          "generation": "1791308453922418",
+          "sha256": "531b8d067e70407f973edcb9382d3408d389928a7d6e4fcb61ebde6db39c7137",
+          "md5": "/F50zgTV7KR8lybmph0Y5g=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "2a7f7e8789998d96c1b1375346ea0441da45f6eb74ed4f846b13f11292f8ba57",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\vernemq.6b0fe90a-6abe-4339-8d70-a75d1d271d83.invocation.json"
+      }
+    },
+    {
+      "key": "cloud-processor",
+      "id": "6c88c9b0-c2ed-4334-a27f-2ce06b91b6a8",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "153a6035cb626203f9406694fb9a567bef3c7f7140e338c194d86520c753dc55",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-cloud-processor.6c88c9b0-c2ed-4334-a27f-2ce06b91b6a8.request.json"
+      },
+      "report": {
+        "sha256": "4b11f59d240e6f90213d2d29a1d962c005656596a35f75508b49239a06432d12",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-cloud-processor.6c88c9b0-c2ed-4334-a27f-2ce06b91b6a8.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-processor/image-sbom.cdx.json",
+          "generation": "1791301885974142",
+          "sha256": "c41e9459f344ba13bfb3b251437a8b0b6d2a613764ef2eb94ef3c74730f886d1",
+          "md5": "ibQBJY/oNkT+0OAK3o+xZg=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-processor/image-provenance.json",
+          "generation": "1791301893999302",
+          "sha256": "0cea9977e1c617e3d2400cf56cd694ff2f5cc3793337c99cf88dfad30f5197c9",
+          "md5": "bq2tANmCXNUFUFlP6grcYQ=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-processor/image-vulnerabilities.json",
+          "generation": "1791301901989525",
+          "sha256": "070d3a91545fb4e7bfaebd9d4c18532fc58f6b67c75b50919c0329664ed162cf",
+          "md5": "fMfMJpGpaZjQReuM6QWzbw=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "dd1c5376815043ba07130755a5004b37e07be4b4034f71403d9b378816e8723b",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\cloud-processor.6c88c9b0-c2ed-4334-a27f-2ce06b91b6a8.invocation.json"
+      }
+    },
+    {
+      "key": "policy-audit-service",
+      "id": "82b685cd-f851-44df-bf03-d43f44ac79f8",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "54668a2c95fcdc6725d66b441e8c9051c425fa654849a0aa95b825f2d9ef1507",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-policy-audit-service.82b685cd-f851-44df-bf03-d43f44ac79f8.request.json"
+      },
+      "report": {
+        "sha256": "bca674ecd4c9a386928376a5540f5d6b923b35423b1557d526ca8c842727e97a",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-policy-audit-service.82b685cd-f851-44df-bf03-d43f44ac79f8.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/policy-audit-service/image-sbom.cdx.json",
+          "generation": "1791305925569296",
+          "sha256": "a98dedb97b15890483e39075d9247c5c0f3d7ccf6f00cc00d156b3c1c005a21f",
+          "md5": "GHjX5hZ+o2XtwWSXXj4TGQ=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/policy-audit-service/image-provenance.json",
+          "generation": "1791305932569290",
+          "sha256": "e1a69abd8b0c8982d07af6f44cf197eef58dfc74866f04d9b71e2282158089f0",
+          "md5": "TQvmrRz1MmqdF3n0JDueUw=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/policy-audit-service/image-vulnerabilities.json",
+          "generation": "1791305939558718",
+          "sha256": "68f98be9b491237e8c95c2baef5e2638d57b96bd10bde84186d7dcfe0cf706d6",
+          "md5": "OeD17iQNid+OE3wOBCCxag=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "8fc8e742472513f929fb4677486259df09d99131aad1c253f355c63d2e7d8adc",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\policy-audit-service.82b685cd-f851-44df-bf03-d43f44ac79f8.invocation.json"
+      }
+    },
+    {
+      "key": "live-transcoder",
+      "id": "90a578b3-4306-49d5-bad4-64b45c43acf6",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "585155f29b238a47be9d583c0ab9fa423fb86d5c0bfe031c713a044c59a0257b",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-live-transcoder.90a578b3-4306-49d5-bad4-64b45c43acf6.request.json"
+      },
+      "report": {
+        "sha256": "3f0fc4cc974e25e4ccec061110edcead508d47d47a81104a8e2bcfa67345742d",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-live-transcoder.90a578b3-4306-49d5-bad4-64b45c43acf6.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/live-transcoder/image-sbom.cdx.json",
+          "generation": "1791304653705710",
+          "sha256": "b7ac5c52f18d8bc44be8fdfeba9cd2d92a1e4e97713f36d7ab225a8c457b9f31",
+          "md5": "653XHyvZhr4pvafqcCH5vA=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/live-transcoder/image-provenance.json",
+          "generation": "1791304660897965",
+          "sha256": "7f61837d6f474bb420e4eaee67c4d969890bfb52df6a0e59441dd6625f557779",
+          "md5": "6Vqtkr9WIFmsLhVt9GhGnQ=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/live-transcoder/image-vulnerabilities.json",
+          "generation": "1791304668135796",
+          "sha256": "9646488c4a2de13ba9c94981533e0f9eaed52a18f4a2eb6d0b9d8864525a7164",
+          "md5": "CM0TNNvIIGnZ4lhmZLoJ7A=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "ee70b6d96740b01a26f462214da649da430ac60ce7a92dda451e8f5d99e06233",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\live-transcoder.90a578b3-4306-49d5-bad4-64b45c43acf6.invocation.json"
+      }
+    },
+    {
+      "key": "cloud-sdk",
+      "id": "9567005e-470d-43db-a166-e3191a9a5fe4",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "bfc5613e6949c12392e2762db498036f3e7c6fb68c3272474b8ce8f92864571a",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-cloud-sdk.9567005e-470d-43db-a166-e3191a9a5fe4.request.json"
+      },
+      "report": {
+        "sha256": "14eb8e4000665203e27c64883bc96cfd47f9fc9d7d9924590ad7e88a92c8626c",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-cloud-sdk.9567005e-470d-43db-a166-e3191a9a5fe4.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-sdk/image-sbom.cdx.json",
+          "generation": "1791302727248994",
+          "sha256": "840f94475ecaf2baf48a2d0871783924be857fdc0def934ee3611274df3c5f21",
+          "md5": "Ln7d13SXhbSux3Fs7Av7gg=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-sdk/image-provenance.json",
+          "generation": "1791302734510953",
+          "sha256": "d4ae716988c796bb192c955b7963860a9b9129e998c45f002aeb2b8cfce2a785",
+          "md5": "Mufv7Dnm9zEQG/Qqh9CZxQ=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/cloud-sdk/image-vulnerabilities.json",
+          "generation": "1791302742011349",
+          "sha256": "1eff48eef2bb29ddd725c50850b5bb1fde3cd31d5df60e363a46ca923f2f20ba",
+          "md5": "FXE57PAEB+o/iGfmDpehlA=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "0ec0fc5c686f3acdfac50feb0a106938645c08b48d932506567043476db5b18a",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\cloud-sdk.9567005e-470d-43db-a166-e3191a9a5fe4.invocation.json"
+      }
+    },
+    {
+      "key": "lpr-service",
+      "id": "9d465822-2784-42f0-a2cb-a406c7de1ada",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "444ded6ba89ea8589c130759a0fa9e7b7b3bf2fe4dd3a415d1398532de9c0a44",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-lpr-service.9d465822-2784-42f0-a2cb-a406c7de1ada.request.json"
+      },
+      "report": {
+        "sha256": "d8d30a46563881b194f785554e11dec31d8456c5e530f88085fd2e5962a6703f",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-lpr-service.9d465822-2784-42f0-a2cb-a406c7de1ada.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/lpr-service/image-sbom.cdx.json",
+          "generation": "1791304895277481",
+          "sha256": "dd20f5b47ff6cdecf3c5e588893cb378b917aef28b926c2e7b68335f11c03780",
+          "md5": "poxHqwJ/w83rjJqOsYalDg=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/lpr-service/image-provenance.json",
+          "generation": "1791304903151222",
+          "sha256": "6119758852431a553db12b73fcf72d337ce3f6ad42b10b331e3223035a6d76f4",
+          "md5": "7oYTGZhJehCKG6i8UfMVmg=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/lpr-service/image-vulnerabilities.json",
+          "generation": "1791304910855504",
+          "sha256": "4d66215c1d5783fdbfa82bd49e340f6b71104468a3054968ca91fc8864bf3d2a",
+          "md5": "F4Tu9UjO4n2zvNxsBD00qA=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "e5877c4832d7c5569d6d9df2985cf30ecc4a3c419a5c44257bffe61065d786a6",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\lpr-service.9d465822-2784-42f0-a2cb-a406c7de1ada.invocation.json"
+      }
+    },
+    {
+      "key": "analytics-service",
+      "id": "aaa4f849-dc4f-4ee7-9819-4810db806e3f",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "d1d18c79161785f927fbf10ef9f8033280e83f0e5053795736470a7d4b1fcbff",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-analytics-service.aaa4f849-dc4f-4ee7-9819-4810db806e3f.request.json"
+      },
+      "report": {
+        "sha256": "d7d372b0b7b7053ba7b198450c1fcfe9cbdb0d41f38b9c5b48673ce562600ac7",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-analytics-service.aaa4f849-dc4f-4ee7-9819-4810db806e3f.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/analytics-service/image-sbom.cdx.json",
+          "generation": "1791301526377961",
+          "sha256": "853ff1d7dba4916ba29ffba8741bbdbe6f6c4411bb0c09bc39839e23593923e4",
+          "md5": "kUjPjjOOyz2JtoplgEIotg=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/analytics-service/image-provenance.json",
+          "generation": "1791301533559735",
+          "sha256": "adf95dc36aa4c32a69c9b2b83f436bc5c4d0123fa0d14b3148304bab10db3be0",
+          "md5": "4V+moniesUde5YWAvf8uVw=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/analytics-service/image-vulnerabilities.json",
+          "generation": "1791301540796528",
+          "sha256": "9a9efc043d82196fd5167c601bfc0b41abe3535303304383863fae4978c02364",
+          "md5": "KSX/AgAKBr5ec2yYnaeO6w=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "5d384845699b2f02d51a8866868e501ae1081b15133cbb08b318f77c707ff396",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\analytics-service.aaa4f849-dc4f-4ee7-9819-4810db806e3f.invocation.json"
+      }
+    },
+    {
+      "key": "web",
+      "id": "aafedd93-3575-403c-b8e5-5c52350e7737",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "285bc5e28bcd3a1cfd2757e33611aa939214c4a79c68d02bd8e0ed9a8834afb6",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-web.aafedd93-3575-403c-b8e5-5c52350e7737.request.json"
+      },
+      "report": {
+        "sha256": "2d9990d06b02d071c48d086cb894a83e92854db403c0dbbb76d78e0cdf6fe153",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-web.aafedd93-3575-403c-b8e5-5c52350e7737.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/web/image-sbom.cdx.json",
+          "generation": "1791308749440649",
+          "sha256": "aac44fe5e94aaf115c146e46a05e7d78e1aae5546253856bf75afcdec5317849",
+          "md5": "beP+7zEGdx+h4NlPRSKw8w=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/web/image-provenance.json",
+          "generation": "1791308756952025",
+          "sha256": "e909d3af3ad67c3a32f680afe25a518fce5300781eeab9cf7fa94a9877258769",
+          "md5": "23bjWJQzfF/YYpQNFVXJZQ=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/web/image-vulnerabilities.json",
+          "generation": "1791308764483866",
+          "sha256": "9c139663b0bba314497d6c47ab6ec70bc7ee7d3f422c67d64099f695be36f21e",
+          "md5": "ozjSkLtsAt3BiJCkbaFGsQ=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "127229951eeeae0f589141af6ccc878721c7178e7c613ac5df13fccbc02d29c2",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\web.aafedd93-3575-403c-b8e5-5c52350e7737.invocation.json"
+      }
+    },
+    {
+      "key": "mediamtx",
+      "id": "b08d9143-69d7-4b62-aac5-b68d76dad2d8",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "8ef5c8e762b61ab1063f03273576faf3acb628bf2cc340f6cae0b44be5d8a820",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-mediamtx.b08d9143-69d7-4b62-aac5-b68d76dad2d8.request.json"
+      },
+      "report": {
+        "sha256": "a7d3b6199fe13dc4f7bc2889e802fffab0c2c7937946b5250e5187165842a65d",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-mediamtx.b08d9143-69d7-4b62-aac5-b68d76dad2d8.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/mediamtx/image-sbom.cdx.json",
+          "generation": "1791305207783076",
+          "sha256": "9a64823f6bfc47d3772a11d59f67fdc09ac72827ee3895f3c6fba43241066203",
+          "md5": "8wiukqBtpQAzsOLo1McOJg=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/mediamtx/image-provenance.json",
+          "generation": "1791305215151200",
+          "sha256": "24d5a70f06bc734faf58e0ddf7b954bd53afe1682a9de60c14c0d1edc946204c",
+          "md5": "v8mYjqSoYzvCb2UFuKE/tA=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/mediamtx/image-vulnerabilities.json",
+          "generation": "1791305222588091",
+          "sha256": "3bc245d41e3c261144ce412a13951e7af491a6da6d7d25897d93af56dc105792",
+          "md5": "gq+hCRLEP3OtJqYlB3CMuQ=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "03a1f8e08a2256b99b68291eda2e447ebf9b4834395215983f534c0c25215bbc",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\mediamtx.b08d9143-69d7-4b62-aac5-b68d76dad2d8.invocation.json"
+      }
+    },
+    {
+      "key": "mongodb",
+      "id": "bbf9bbf2-7877-405a-a2a9-08c07ce6f492",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "da83e70250e58f6c4614c6a264485032b64aadcd752bcceb03b8bc506489b155",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-mongodb.bbf9bbf2-7877-405a-a2a9-08c07ce6f492.request.json"
+      },
+      "report": {
+        "sha256": "8a59c6369213afb41ce4543e96e7809fc05744e2d41b73a1fa556ddc4d2d5d78",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-mongodb.bbf9bbf2-7877-405a-a2a9-08c07ce6f492.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/mongodb/image-sbom.cdx.json",
+          "generation": "1791305641227414",
+          "sha256": "ff8a9080c458465297ef013a886e5b1429b4d74efe263d97a9afc5d9fe4ed982",
+          "md5": "RrnMnv+KZjzAJWKuiNW14Q=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/mongodb/image-provenance.json",
+          "generation": "1791305648957575",
+          "sha256": "83e987b6c32f54e29ab9408a3ca066f49d9e4a1dd7bafa5da8c87cb73741bd21",
+          "md5": "G4UeCLK1I1uyLpxeRr20Wg=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/mongodb/image-vulnerabilities.json",
+          "generation": "1791305656931300",
+          "sha256": "dae98cc579e3696b9df2669b96bdbd91c1c954b3a876827d8da841c237fc099d",
+          "md5": "rsKQqDlyoQ86vc/hgs0v+Q=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "b1eee56b804382ee9d888a095649842acbb92e6f4e6bacf32e2749f99d41d5c2",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\mongodb.bbf9bbf2-7877-405a-a2a9-08c07ce6f492.invocation.json"
+      }
+    },
+    {
+      "key": "coturn",
+      "id": "ccf82882-a32d-4340-afea-6cd9955e35f7",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "d50f733deda9e0f514143a6cf6818698dd9d93b571c3ef34a69f77620d0e7864",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-coturn.ccf82882-a32d-4340-afea-6cd9955e35f7.request.json"
+      },
+      "report": {
+        "sha256": "2eaf335389c5d3f3b1a652e118fb8dda6e1e6849d5ed775391c98ef069616d1c",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-coturn.ccf82882-a32d-4340-afea-6cd9955e35f7.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/coturn/image-sbom.cdx.json",
+          "generation": "1791302947060844",
+          "sha256": "0cee72ae5442dd3f3638e4cbc6618c353f32ffaefdd44a1d6c104ed56232d594",
+          "md5": "JgXQQ3mqHeR/EiTbZM1aFA=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/coturn/image-provenance.json",
+          "generation": "1791302954262308",
+          "sha256": "0a7681b9bd7f4412349fd14f431a68632d548637a98d7092632f2a01767614bb",
+          "md5": "+MinyXBlwJn8+19okG60zw=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/coturn/image-vulnerabilities.json",
+          "generation": "1791302961516515",
+          "sha256": "7b06a430bbf3e70e83c2e37b8fcde8b6262d3db2780cc03200eb26b7128836df",
+          "md5": "rWCcmdycNaj934vEygMvqg=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "4ba5110b2cf14ae0178abe96ad066da74be452ccedb169ccc52958a98d3365ef",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\coturn.ccf82882-a32d-4340-afea-6cd9955e35f7.invocation.json"
+      }
+    },
+    {
+      "key": "clamav",
+      "id": "d6fce163-2f8f-471c-97f4-f479852c223a",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "0641d18aee16277e6b1173dd1c8fdba0fbfcc66a82c276231470bbce5027fd09",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-clamav.d6fce163-2f8f-471c-97f4-f479852c223a.request.json"
+      },
+      "report": {
+        "sha256": "abb8d097db31d6589472686791aa92cda9c33d10ae001bcaf9d5d95e464665e8",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-clamav.d6fce163-2f8f-471c-97f4-f479852c223a.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/clamav/image-sbom.cdx.json",
+          "generation": "1791301839031919",
+          "sha256": "06d17a33bf1c4ce6073bf604ab22c9ac2ab82e1cb6214496fa4677a9ab5ed0db",
+          "md5": "MuIbPnQpRkStlpjc8qOpDQ=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/clamav/image-provenance.json",
+          "generation": "1791301846351518",
+          "sha256": "47489b107b2915a1b858b79cfec06a9522476dceae44472d0f5c003aea34b782",
+          "md5": "KmcQ9xmC/lMcYat00ysDcg=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/clamav/image-vulnerabilities.json",
+          "generation": "1791301853714833",
+          "sha256": "313eebf0aaa7685b24eb275338e424dbaea19824762342a802eb73957a6730c5",
+          "md5": "wakx85VMm/VNzFuT7wE4pg=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "bd41e4360f2dd00604666bac8fa25fbbe0839d4127adc51f07d56301a4580022",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\clamav.d6fce163-2f8f-471c-97f4-f479852c223a.invocation.json"
+      }
+    },
+    {
+      "key": "redis-publisher-gateway",
+      "id": "d7246397-2b0c-4295-be55-4bbc6ae7c226",
+      "passed": true,
+      "wrapperReturnedTrue": true,
+      "nativeCoreExitCode": 0,
+      "request": {
+        "sha256": "0ba36fcba6c2be35b7c95dedd1e127781636f9e9daa879fda39446c84d580f88",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-redis-publisher-gateway.d7246397-2b0c-4295-be55-4bbc6ae7c226.request.json"
+      },
+      "report": {
+        "sha256": "512571b2daa373129ca48a409a12eca30b51b2629375254ab8b8a1d83c90ff90",
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal25-20261008-redis-publisher-gateway.d7246397-2b0c-4295-be55-4bbc6ae7c226.report.json"
+      },
+      "objects": [
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/redis-publisher-gateway/image-sbom.cdx.json",
+          "generation": "1791306514138658",
+          "sha256": "ceb443bd5f9e484e63bf6760edec50154f55a363c0e459f02c84cd47014e18b8",
+          "md5": "fkOBEa/9ooylnDp5aIMtAg=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/redis-publisher-gateway/image-provenance.json",
+          "generation": "1791306521557434",
+          "sha256": "78213b4ea5fec55dffb6163705105d69c1d1397dfba50e44d1562b466bc2b9a0",
+          "md5": "L1Lr/JzqAEqrlmNf0w8onQ=="
+        },
+        {
+          "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/redis-publisher-gateway/image-vulnerabilities.json",
+          "generation": "1791306529014371",
+          "sha256": "c355efd522236612fd6de0245aff2a6eb55180a262bfd0223cf245e4cb2bff01",
+          "md5": "pYs1hDr2B7Ttp8hWOoGXTg=="
+        }
+      ],
+      "actualInvocation": {
+        "sha256": "9978c8cd5128dcf93b4a3a545d55ca917554cdb88ab0572892c8c201ad95e0b5",
+        "path": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\redis-publisher-gateway.d7246397-2b0c-4295-be55-4bbc6ae7c226.invocation.json"
+      }
+    }
+  ],
+  "failure": {
+    "key": "device-identity-service",
+    "id": "d73ea101-2ad1-49cd-8361-dadbea7f5297",
+    "code": "native_readonly_memory_admission_refused",
+    "privateError": "C:\\secure\\veyviz-staging-readonly-prequal-25-20261008-01\\terminal-error.txt"
+  },
+  "passed": false,
+  "finishedUtc": "2026-10-07T19:08:20.6465654+00:00",
+  "credentialEnvironmentRestored": true
+}

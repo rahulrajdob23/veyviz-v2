@@ -1,0 +1,14 @@
+{
+  "kind": "fresh-isolate-exact-ROOT-command-native-PS5-preparation",
+  "actual": true,
+  "toolChunk": "639f24",
+  "exitCode": 0,
+  "commandSHA256": "84d8ab783c49b9d01c6c99dcac4a9c49d4ce42997c81065501d5df08d2588a24",
+  "readySHA256": "9453985a9cb9fbf3ee006cdffef58f2fd99242f1e8f917e879fd3dde9ef72a2d",
+  "descriptorSHA256": "9e99a9808cf24c1331bb45c0f0e93b092d8193f414d4e6f1ca3160816bb95dc0",
+  "nativeInvocation": "rtk proxy powershell.exe -NoProfile -ExecutionPolicy Bypass -File C08-20261007-fresh-isolate-ROOT-command02.ps1 -ReadySHA256 9453985a9cb9fbf3ee006cdffef58f2fd99242f1e8f917e879fd3dde9ef72a2d -PreparationCheck",
+  "observed": {"runtimeLaunches": 0, "owners": 0, "part": "launcher", "parserErrors": 0, "sourceOnly": true},
+  "familyAccepted": false,
+  "nativeBaselinesCaptured": false,
+  "oldWholeCleanupQualified": false
+}

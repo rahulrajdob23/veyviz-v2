@@ -1,0 +1,185 @@
+--- approved-byte-reuse/invoke-veyviz-product-greenfield-deploy.ps1
++++ candidate/invoke-veyviz-product-greenfield-deploy.ps1
+@@ -930,6 +930,7 @@
+     $null = Assert-ReviewedRuntimeCustody
+     $entries += [pscustomobject]@{ path = 'reviewed-runtime-custody'; sha256 = Get-Sha256Digest $ReviewedRuntimeCustodyPath }
+     $entries += [pscustomobject]@{ path = 'reviewed-runtime-checker'; sha256 = Get-Sha256Digest (Join-Path $repoRoot 'tools\deploy\assert-reviewed-runtime-custody.mjs') }
++    $entries += [pscustomobject]@{ path = 'reviewed-runtime-observer-checker'; sha256 = Get-Sha256Digest (Join-Path $repoRoot 'tools\deploy\assert-native-iam-creation-observer.mjs') }
+     $entries += [pscustomobject]@{ path = 'preserve-admin-runtime'; sha256 = Get-TextSha256Digest ([string]$PreserveAdminRuntime.IsPresent) }
+   }
+   $canonical = @($entries | ForEach-Object { "$($_.path)=$($_.sha256)" }) -join "`n"
+@@ -2152,6 +2153,17 @@
+   $result = Invoke-NativeProcess -FilePath 'node' -Arguments $arguments
+   if ($result.ExitCode -ne 0) { throw 'Reviewed runtime custody admission refused.' }
+   return ($result.Output -join [Environment]::NewLine) | ConvertFrom-Json
++}
++function Assert-ReviewedRuntimeObserver {
++  param([int]$MinimumWaitSeconds)
++  if (-not $ReviewedRuntimeCustodyPath) { return }
++  $null = Assert-ReviewedRuntimeCustody
++  $custody = Get-Content -LiteralPath $ReviewedRuntimeCustodyPath -Raw | ConvertFrom-Json
++  if (-not $custody.PSObject.Properties['externalCreationReceiptCollector']) { return }
++  Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
++    (Join-Path $repoRoot 'tools\deploy\assert-native-iam-creation-observer.mjs'),
++    '--custody', $ReviewedRuntimeCustodyPath, '--sha256', $ReviewedRuntimeCustodySha256,
++    '--minimum-wait-seconds', [string]$MinimumWaitSeconds)
+ }
+ function Write-SigningContinuationImmutable {
+   param([string]$Path, $Document)
+@@ -3463,6 +3475,8 @@
+           if ($PreserveAdminRuntime) { $reviewedCheckArguments += '--preserve-admin' }
+           Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments $reviewedCheckArguments
+         }
++        # Observer failure must escape the deferred Tailscale catch and block hub effects.
++        Assert-ReviewedRuntimeObserver -MinimumWaitSeconds $(if ($PreserveAdminRuntime) { 1800 } else { 1200 })
+         # DEFERRED on purpose: a dead tailscale operator shuts the admin door and touches
+         # no customer, so it must not stop the product upgrade below. It still fails the
+         # run, at the end of the phase.
+@@ -3585,6 +3599,7 @@
+           # Do not use --wait or --atomic here: post-install user reconciliation
+           # must run before unrelated application readiness. The closed policy
+           # keeps unauthenticated Mongo reachable only by its Helm bootstrap jobs.
++          Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
+           Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
+               'upgrade', '--install', $release, $chartPath,
+               '--namespace', $namespace, '--create-namespace'
+@@ -3621,6 +3636,7 @@
+             Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
+                 'lint', $chartPath
+               ) + $turnTcpTransitionArguments)
++            Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
+             Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
+                 'upgrade', $release, $chartPath, '--namespace', $namespace
+               ) + $turnTcpTransitionArguments + $atomicArguments + @(
+@@ -3651,6 +3667,7 @@
+           if (-not $PreserveAdminRuntime) { $finalReviewedCheckArguments += '--hub-only' }
+           Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments $finalReviewedCheckArguments
+         }
++        Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
+         Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
+             'upgrade', $release, $chartPath, '--namespace', $namespace
+           ) + $enforcedHelmValueArguments + $atomicArguments + @(
+--- approved-byte-reuse/invoke-veyviz-product-greenfield-deploy.test.mjs
++++ candidate/invoke-veyviz-product-greenfield-deploy.test.mjs
+@@ -3819,3 +3819,62 @@
+     assert.throws(() => evaluate(request), /expired|database_age/, 'valid unchanged bytes still expire');
+   } finally { Date.now = now; rmSync(directory, { recursive: true, force: true }); }
+ });
++
++
++test('reviewed observer guard binds native live process and refuses lost custody before Helm', async () => {
++  const { spawn } = await import('node:child_process');
++  const { once } = await import('node:events');
++  const { verifyObserver, nativeProcess } = await import('./assert-native-iam-creation-observer.mjs');
++  const directory = mkdtempSync(path.join(tmpdir(), 'signing-observer-guard-'));
++  const hash = p => crypto.createHash('sha256').update(readFileSync(p)).digest('hex');
++  const pin = p => ({ path: p, sha256: hash(p) });
++  const helper = path.join(directory, 'observer.cjs'), planPath = path.join(directory, 'plan.json');
++  const journal = path.join(directory, 'journal.jsonl'), descriptorPath = path.join(directory, 'start.json');
++  writeFileSync(helper, `const fs=require('fs');const p=JSON.parse(fs.readFileSync(process.argv[3]));fs.writeFileSync(p.output,JSON.stringify({event:'collector_ready',startedAt:new Date().toISOString(),planSHA256:process.argv[5],pid:process.pid,remoteWrites:0})+'\\n');console.log('ready');setInterval(()=>{},1000);`);
++  const plan = { rootReviewed: true, remoteWrites: 0, namespace: 'veyviz-staging', jobName: 'tenant-client-reconcile', tenantId: 'gated-community', collector: helper, collectorSHA256: hash(helper), output: journal, stopPath: path.join(directory, 'stop'), waitForHookSeconds: 3600, maxSeconds: 1800 };
++  writeFileSync(planPath, JSON.stringify(plan));
++  const child = spawn(process.execPath, [helper, '--plan', planPath, '--sha256', hash(planPath)], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
++  let stopped = false;
++  try {
++    await once(child.stdout, 'data');
++    const actual = nativeProcess(child.pid);
++    assert.equal(actual.pid, child.pid, 'actual Win32 PID');
++    const prefix = readFileSync(journal);
++    const descriptor = { schema: 1, kind: 'native-iam-creation-observer-start', rootReviewed: true, pid: child.pid, birth: actual.birth, executable: pin(actual.executablePath), argv: actual.argv, helper: pin(helper), plan: pin(planPath), journal, readyPrefix: { bytes: prefix.length, sha256: crypto.createHash('sha256').update(prefix).digest('hex') } };
++    writeFileSync(descriptorPath, JSON.stringify(descriptor));
++    const custody = { rootReviewed: true, project: 'veyviz-staging', namespace: 'veyviz-staging', externalCreationReceiptCollector: { plan: pin(planPath), startDescriptor: pin(descriptorPath), schedulingMarginSeconds: 300 } };
++    const check = (value = custody, proc = actual, now) => verifyObserver(value, 1800, proc, now);
++    assert.equal(check().observerAlive, true, 'actual native live identity');
++    assert.equal(verifyObserver(custody, 1200, actual).observerAlive, true, 'Tailscale floor');
++    const changed = structuredClone(actual); changed.birth = 'reused-pid';
++    assert.throws(() => check(custody, changed), /process_changed/, 'PID reuse');
++    assert.throws(() => check(custody, { ...actual, argv: [...actual.argv, 'foreign'] }), /process_changed/, 'native argv drift');
++    writeFileSync(plan.stopPath, 'stop'); assert.throws(() => check(), /stop_requested/); rmSync(plan.stopPath);
++    writeFileSync(journal, Buffer.concat([prefix, Buffer.from(JSON.stringify({ event: 'collector_failed' })+'\n')]));
++    assert.throws(() => check(), /terminal_or_failure/); writeFileSync(journal, prefix);
++    writeFileSync(journal, Buffer.concat([prefix, Buffer.from(JSON.stringify({ event: 'native_logs_closed' })+'\n')]));
++    assert.throws(() => check(), /terminal_or_failure/); writeFileSync(journal, prefix);
++    const changedPrefix = Buffer.from(prefix); changedPrefix[0] ^= 1;
++    writeFileSync(journal, changedPrefix); assert.throws(() => check(), /prefix_changed/); writeFileSync(journal, prefix);
++    assert.throws(() => check(custody, actual, Date.parse(JSON.parse(prefix).startedAt) + 1501*1000), /budget_insufficient/);
++    const missingMargin = structuredClone(custody); delete missingMargin.externalCreationReceiptCollector.schedulingMarginSeconds;
++    assert.throws(() => check(missingMargin), /scheduling_margin_missing/);
++    const badPin = structuredClone(custody); badPin.externalCreationReceiptCollector.startDescriptor.sha256 = '0'.repeat(64);
++    assert.throws(() => check(badPin), /pin_changed/);
++    const exit = once(child, 'exit'); child.kill(); await exit; stopped = true;
++    assert.equal(nativeProcess(descriptor.pid), null, 'actual native stopped process');
++    assert.throws(() => verifyObserver(custody, 1800), /process_changed/, 'actual dead process has no birth/argv');
++    const first = source.indexOf('Assert-ReviewedRuntimeObserver -MinimumWaitSeconds $(if');
++    const tailTry = source.indexOf('try {', first);
++    const tailUpgrade = source.indexOf("'upgrade', '--install', 'tailscale-operator'", first);
++    assert.ok(first > 0 && first < tailTry && tailTry < tailUpgrade, 'initial guard outside deferred Tailscale catch');
++    const hubUpgrades = [...source.matchAll(/Invoke-NativeCommand -Stage \$currentPhase -FilePath 'helm' -Arguments \(@\(\s*'upgrade', (?:'--install', )?\$release/g)];
++    assert.equal(hubUpgrades.length, 3);
++    for (const upgrade of hubUpgrades) assert.match(source.slice(upgrade.index-110, upgrade.index), /Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800\s*$/);
++    assert.match(source, /\$null = Assert-ReviewedRuntimeCustody\s*\$custody = Get-Content -LiteralPath \$ReviewedRuntimeCustodyPath -Raw \| ConvertFrom-Json/);
++    console.log(JSON.stringify({ observerGuard: 'PASS', controls: 13, actualNativeProcess: true, cloudCalls: 0, serviceOwners: 0 }));
++  } finally {
++    if (!stopped) { const exit = once(child, 'exit'); child.kill(); await exit; }
++    rmSync(directory, { recursive: true, force: true });
++  }
++});
+--- /dev/null
++++ candidate/assert-native-iam-creation-observer.mjs
+@@ -0,0 +1,56 @@
++import fs from 'node:fs';
++import path from 'node:path';
++import crypto from 'node:crypto';
++import { spawnSync } from 'node:child_process';
++import { pathToFileURL } from 'node:url';
++const demand = (ok, reason) => { if (!ok) throw new Error(reason); };
++const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
++const samePath = (a,b) => typeof a === 'string' && typeof b === 'string' && path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
++const readPin = pin => { demand(pin && /^[a-f0-9]{64}$/.test(pin.sha256), 'observer_pin_missing'); const bytes=fs.readFileSync(pin.path); demand(sha(bytes)===pin.sha256,'observer_pin_changed'); return bytes; };
++export function nativeProcess(pid) {
++  demand(Number.isInteger(pid) && pid>0,'observer_pid_invalid');
++  const script=String.raw`$ErrorActionPreference='Stop'
++Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public static class ObserverArgv{[DllImport("shell32.dll",SetLastError=true)]static extern IntPtr CommandLineToArgvW([MarshalAs(UnmanagedType.LPWStr)]string s,out int n);[DllImport("kernel32.dll")]static extern IntPtr LocalFree(IntPtr p);public static string[] Split(string s){int n;var p=CommandLineToArgvW(s,out n);if(p==IntPtr.Zero)throw new Exception("argv_parse_failed");try{var a=new string[n];for(int i=0;i<n;i++)a[i]=Marshal.PtrToStringUni(Marshal.ReadIntPtr(p,i*IntPtr.Size));return a;}finally{LocalFree(p);}}}'
++$p=Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}'
++if($null -eq $p){'null';exit}
++@{pid=[int]$p.ProcessId;birth=$p.CreationDate.ToUniversalTime().ToString('o');executablePath=$p.ExecutablePath;argv=@([ObserverArgv]::Split($p.CommandLine))}|ConvertTo-Json -Compress -Depth 5`;
++  const result=spawnSync('C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe',['-NoProfile','-NonInteractive','-Command',script],{encoding:'utf8',windowsHide:true,timeout:15000,maxBuffer:16384});
++  demand(result.status===0,'observer_native_process_read_failed');
++  return JSON.parse(result.stdout.trim());
++}
++export function verifyObserver(custody, minimumWaitSeconds, processRow, now=Date.now()) {
++  demand(custody.rootReviewed===true && custody.project==='veyviz-staging' && custody.namespace==='veyviz-staging','observer_custody_target_changed');
++  demand([1200,1800].includes(minimumWaitSeconds),'observer_timeout_floor_invalid');
++  const observer=custody.externalCreationReceiptCollector;
++  demand(observer && Number.isInteger(observer.schedulingMarginSeconds) && observer.schedulingMarginSeconds>=300,'observer_scheduling_margin_missing');
++  const d=JSON.parse(readPin(observer.startDescriptor)), plan=JSON.parse(readPin(observer.plan));
++  demand(d.schema===1 && d.rootReviewed===true && d.kind==='native-iam-creation-observer-start','observer_start_not_admitted');
++  demand(plan.rootReviewed===true && plan.remoteWrites===0 && plan.namespace===custody.namespace && plan.jobName==='tenant-client-reconcile' && plan.tenantId==='gated-community','observer_plan_target_changed');
++  demand(samePath(d.plan.path,observer.plan.path) && d.plan.sha256===observer.plan.sha256 && samePath(d.helper.path,plan.collector) && d.helper.sha256===plan.collectorSHA256 && samePath(d.journal,plan.output),'observer_start_binding_changed');
++  readPin(d.helper); readPin(d.executable);
++  demand(!fs.existsSync(plan.stopPath),'observer_stop_requested');
++  const bytes=fs.readFileSync(d.journal);
++  demand(Number.isInteger(d.readyPrefix.bytes) && d.readyPrefix.bytes>0 && d.readyPrefix.bytes<=4096 && bytes.length>=d.readyPrefix.bytes && sha(bytes.subarray(0,d.readyPrefix.bytes))===d.readyPrefix.sha256,'observer_ready_prefix_changed');
++  const prefix=bytes.subarray(0,d.readyPrefix.bytes);
++  demand(prefix.at(-1)===10 && prefix.toString('utf8').trim().split(/\r?\n/).length===1,'observer_ready_prefix_not_whole_row');
++  const rows=bytes.toString('utf8').trim().split(/\r?\n/).map(line=>JSON.parse(line));
++  const ready=rows[0];
++  demand(ready.event==='collector_ready' && ready.planSHA256===observer.plan.sha256 && ready.pid===d.pid && ready.remoteWrites===0 && rows.filter(row=>row.event==='collector_ready').length===1,'observer_readiness_changed');
++  demand(rows.every(row=>row.event!=='collector_failed' && row.event!=='native_logs_closed'),'observer_terminal_or_failure');
++  demand(Number.isInteger(plan.waitForHookSeconds) && plan.waitForHookSeconds<=3600 && plan.waitForHookSeconds>=300 && plan.maxSeconds===1800,'observer_windows_changed');
++  const started=Date.parse(ready.startedAt);
++  demand(Number.isFinite(started) && started<=now && started+plan.waitForHookSeconds*1000-now>=(minimumWaitSeconds+observer.schedulingMarginSeconds)*1000,'observer_wait_budget_insufficient');
++  const actual=processRow ?? nativeProcess(d.pid);
++  demand(actual && actual.pid===d.pid && actual.birth===d.birth && samePath(actual.executablePath,d.executable.path) && JSON.stringify(actual.argv)===JSON.stringify(d.argv),'observer_dead_or_process_changed');
++  let args=d.argv.slice(1);
++  if(/^--max-old-space-size=([0-9]+)$/.test(args[0]??'')){demand(Number(args[0].split('=')[1])>0 && Number(args[0].split('=')[1])<=512,'observer_node_memory_option_changed');args=args.slice(1);}
++  demand(samePath(d.argv[0],d.executable.path) && args.length===5 && samePath(args[0],d.helper.path) && args[1]==='--plan' && samePath(args[2],d.plan.path) && args[3]==='--sha256' && args[4]===d.plan.sha256,'observer_argv_binding_changed');
++  return {observerAlive:true,minimumWaitSeconds,schedulingMarginSeconds:observer.schedulingMarginSeconds,remoteWrites:0};
++}
++if(process.argv[1] && import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
++  try {
++    const value=key=>process.argv[process.argv.indexOf(key)+1];
++    const custody=JSON.parse(readPin({path:value('--custody'),sha256:value('--sha256')}));
++    console.log(JSON.stringify(verifyObserver(custody,Number(value('--minimum-wait-seconds')))));
++  }catch(error){console.error(String(error.message));process.exitCode=1;}
++}

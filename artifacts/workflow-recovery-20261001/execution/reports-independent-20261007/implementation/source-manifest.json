@@ -1,0 +1,17 @@
+{
+  "baseCommit": "6d719c83e979f575fd2cee88fc4d15ce2a5c3244",
+  "files": {
+    "apps/web/components/layout/top-bar.tsx": {
+      "originalSHA256": "dbc20315bef0ab419c4affaab03578128018564d007d0941c17a9b6ce05986c9",
+      "patchedSHA256": "5c2c3397a0102382c48982eae0c41c2cb60265e879c802f521aa85797c01857e",
+      "liveCandidateFileUnchanged": true
+    },
+    "apps/web/app/[locale]/reports/page.tsx": {
+      "originalSHA256": "f602ef415bf8779d87c2f8d813d95766865fce62cfc818b2ba1d6ee239acc40a",
+      "patchedSHA256": "60e7222b3a70a2ade7a9d8fe666093fa11f3e2e784a9be88012a2f2ce378bba0",
+      "liveCandidateFileUnchanged": true
+    }
+  },
+  "patchSHA256": "0cc8b8f85361d9fadf1dc938e1bf662fe6c3fa28f5046f36cbcc4382188f0560",
+  "controlSHA256": "06a7bd3548df0268ee6fc93a760686f2b281b203721b23b6b39b317712b85ec4"
+}

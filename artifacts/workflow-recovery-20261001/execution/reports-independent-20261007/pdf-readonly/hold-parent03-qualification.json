@@ -1,0 +1,17 @@
+{
+  "at": "2026-10-07T18:26:59.050Z",
+  "status": "dependency_hold_2300MiB",
+  "minimumFreeMiB": 2217,
+  "clientCreated": false,
+  "connectionAttempted": false,
+  "queries": 0,
+  "clientClosed": true,
+  "processExited": true,
+  "outputsAbsent": true,
+  "familyAccepted": [],
+  "files": {
+    "export-receipt-parent03-terminal.json": "51f4fa9bbd3e33fddc8e18716e1689f5e0dc25217dce55d3745010a0bd53a6c3",
+    "HOLD-parent03-terminal.md": "36028d7772948ce69743e1d5acf548af64fbf77fcea6b6f1c9f3aae72f93de5c",
+    "export-exact.cjs": "0201e344aada9fba1f9b08759b2fe870faea6602dada4806ead901d7807ed86c"
+  }
+}

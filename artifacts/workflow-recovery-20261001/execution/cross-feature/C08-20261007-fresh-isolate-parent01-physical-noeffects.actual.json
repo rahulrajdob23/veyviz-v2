@@ -1,0 +1,20 @@
+{
+  "kind": "fresh-parent01-preACK-independent-physical-noeffects-observation",
+  "actual": true,
+  "nativeCIMChunk": "9907a9",
+  "ownedPID": 8584,
+  "ownedBirthUTC": "2026-10-07T17:25:44.892196Z",
+  "launcherParentPID": 11036,
+  "monitorPID": 23536,
+  "allThreeNativePIDsAbsent": true,
+  "monitorClosed": true,
+  "remainingOwnedPids": [],
+  "ACKAbsent": true,
+  "stateAbsent": true,
+  "retainedProgress": {"phase": "pure_bootstrap_requested", "graphImports": 0, "owners": 0},
+  "fixtureEffectsBeforeACK": 0,
+  "originalsAndNewDatabaseAbsenceQualified": false,
+  "readOnlyDatabaseQualificationFailure": "Mongo51469ServerSelectionError",
+  "oldWholeCleanupQualified": false,
+  "familyAccepted": false
+}

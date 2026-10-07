@@ -1,0 +1,96 @@
+{
+  "kind": "source-only-native-observer-guard-focused-review",
+  "baseCommit": "6d719c83e979f575fd2cee88fc4d15ce2a5c3244",
+  "branch": "codex/signing-object-byte-reuse",
+  "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2",
+  "patch": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-authenticated-object-byte-reuse-observer-guard-20261007-patch03.diff",
+    "sha256": "b4945911c0d12b05d372e96ec15bec47fcc9147c299a9510fadb5bd5d168ac25"
+  },
+  "controls": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-authenticated-object-byte-reuse-observer-guard-20261007-controls03.txt",
+    "sha256": "19e19cd5d4b43c87ce260a9a64d36dc7e55b93c0a09d7dc8b7b26eec03ae0aed"
+  },
+  "passed": true,
+  "nativeGuardControls": 14,
+  "nativeProcessEvidence": "actual Win32 live identity and stopped PID queries; owned temporary no-socket child removed",
+  "engine": "Node + Windows native PowerShell CIM/CommandLineToArgvW",
+  "controllerAST": {
+    "engine": "7.6.5",
+    "culture": "en-IN",
+    "passed": true
+  },
+  "priorByteReuseReview": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-authenticated-object-byte-reuse-20261007-review01.json",
+    "sha256": "1adef24c32b890d5feaf5b0f1ee3eb9f368d3d590e30b7a81685514cf952bea5"
+  },
+  "priorByteReuseFunctionsAndTestsByteExact": true,
+  "priorControlsRetained": {
+    "helperAndCopy": 28,
+    "freshProofAndKMS": 5
+  },
+  "files": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "bf808637c716508a3e9de01dff849cf8761067dfebcbf23e9d088fe644542af1"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "sha256": "14e96bcf497fca1e3b08fc64ffdebd7e2b98540a48e3ef3af76aff4e329d79da"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/assert-native-iam-creation-observer.mjs",
+      "sha256": "29a877d35c94c22168813fbfc51ea7a804726cf03ff803067b3f645902c62d6a"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1",
+      "sha256": "e1ac5232890a633809b72b9b78e2664c0c89fdd09301205e534b63ca9cbe4055"
+    }
+  ],
+  "cloudCalls": 0,
+  "serviceOwners": 0,
+  "runtimeLaunched": false,
+  "rootAdoptionPending": true,
+  "requiredCustodyExtension": {
+    "externalCreationReceiptCollector": {
+      "startDescriptor": {
+        "path": "ROOT-created immutable actual-start descriptor",
+        "sha256": "ROOT-qualified actual bytes"
+      },
+      "schedulingMarginSeconds": "ROOT-reviewed integer >=300"
+    }
+  },
+  "startDescriptorSchema": {
+    "schema": 1,
+    "kind": "native-iam-creation-observer-start",
+    "rootReviewed": true,
+    "pid": "actual native integer",
+    "birth": "actual Win32 CreationDate UTC o",
+    "executable": {
+      "path": "actual native executable path",
+      "sha256": "actual executable bytes"
+    },
+    "argv": "actual Windows CommandLineToArgvW array",
+    "helper": {
+      "path": "same admitted plan.collector",
+      "sha256": "same admitted plan.collectorSHA256"
+    },
+    "plan": "exact admitted plan path/SHA pin",
+    "journal": "same admitted plan.output",
+    "readyPrefix": {
+      "bytes": "whole first ready JSONL row incl newline <=4096",
+      "sha256": "exact immutable prefix SHA256"
+    }
+  },
+  "floors": {
+    "beforeFirstHelmOutsideDeferredCatch": 1200,
+    "beforeEveryHubUpgrade": 1800,
+    "marginMinimum": 300
+  },
+  "limits": "Current liveness snapshot only; future consumer success/terminal custody remains mandatory. ROOT must independently qualify original authenticated byte reuse receipts before adoption.",
+  "priorGuardReview": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-authenticated-object-byte-reuse-observer-guard-20261007-review02.json",
+    "sha256": "89c506d254ab2ec2372b0b7211f8562c2c7915b9cd4207f9f69156c3290b88a8"
+  },
+  "singleUseGuard": "Exactly one admitted ready row before every Helm mutation; any prior hook selection/creation row refuses. No claim one collector covers multiple hook executions."
+}

@@ -1,0 +1,10 @@
+{
+  "model": "typesafe/jev-1.13-20260917",
+  "id": "gen-dec-1791395718-WTGVU5kGsoISEoMxW7HQ",
+  "advisoryOnly": true,
+  "state": "JSON diagnostic seal assertion compares parsed plaintext against native object; 15 undefined keys omitted. Native/UI defined values unchanged. Complete BSON archives independent. Removed owned MQTT container rejected by stopped-only reader.",
+  "seal": {"choice":"plaintext_control","probabilities":{"plaintext_control":0.65,"typed_serializer":0.01,"insufficient":0.34},"confidence":0.48},
+  "cleanup": {"choice":"admit_if_controls","probabilities":{"admit_if_controls":0.83,"require_stopped":0.1,"insufficient":0.07},"confidence":0.74},
+  "usage":{"input_tokens":742,"output_tokens":91,"cost":0.000031164},
+  "acceptanceClosed":[]
+}

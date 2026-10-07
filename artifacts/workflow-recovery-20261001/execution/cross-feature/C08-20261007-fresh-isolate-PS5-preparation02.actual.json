@@ -1,0 +1,16 @@
+{
+  "kind": "fresh-isolate-native-PS5-preparation",
+  "actual": true,
+  "exitCode": 0,
+  "nativeTool": "rtk proxy powershell.exe -NoProfile -ExecutionPolicy Bypass",
+  "invocation": "C08-20261007-fresh-isolate-invoke02.ps1 -PreparationCheck",
+  "observed": {
+    "runtimeLaunches": 0,
+    "owners": 0,
+    "part": "launcher",
+    "parserErrors": 0,
+    "sourceOnly": true
+  },
+  "preparedDescriptorBeforeEvidencePinsSHA256": "4741683eb23875d2c9a2c0466fbf229c57173d9953997d6c4c64dffd15314e17",
+  "notAcceptance": true
+}

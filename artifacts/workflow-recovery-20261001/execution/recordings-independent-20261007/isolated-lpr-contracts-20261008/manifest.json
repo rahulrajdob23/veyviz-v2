@@ -1,0 +1,90 @@
+{
+  "at": "2026-10-07T19:17:47.532Z",
+  "currentUiPredicatesVerified": true,
+  "writePacketVerified": true,
+  "rootReviewRequired": true,
+  "runtimeWrites": 0,
+  "familyAcceptance": false,
+  "files": [
+    {
+      "file": "RESULT.md",
+      "bytes": 2045,
+      "sha256": "764ebcfe3b9e9c3464fe133520ce1e17e58e3be2002298cb319d04c412ca80e6"
+    },
+    {
+      "file": "action-ready.json",
+      "bytes": 7761,
+      "sha256": "d2ffa3b632e9d2e45a88326308cc2cf169b14ad8cadbb7a11b08e826241d31bb"
+    },
+    {
+      "file": "browser-resource-closure.json",
+      "bytes": 349,
+      "sha256": "2473e04b73e22e32c518ad188eaf81d2cdb75e0419ce97f991a4f6cafdf894d5"
+    },
+    {
+      "file": "camera-owner-filtered-dom.txt",
+      "bytes": 5814,
+      "sha256": "33242e1478467664bd6722273c54e20b66b7e6fd88819ed79f74648e811c8397"
+    },
+    {
+      "file": "camera-owner-visible.png",
+      "bytes": 390060,
+      "sha256": "35b9dc4f7e539a36b39258eba18d7b34150f30d8e1bbc6e1c70285147fe78a6c"
+    },
+    {
+      "file": "client-id-absence.json",
+      "bytes": 253,
+      "sha256": "12029ca181bb61ea167313d49d68eb60108fb2505b33864d8061c812ca3ef5ac"
+    },
+    {
+      "file": "client-id-search-dom.txt",
+      "bytes": 3563,
+      "sha256": "63f5522925a2a51d4b1aecab25bf6f9d9f53d4dd93187bc82d6c4c34913671fe"
+    },
+    {
+      "file": "closure.json",
+      "bytes": 224,
+      "sha256": "9450aa63685c67e1866b4cad1d35dd780a771bd02af4afa802d1b4ce6a6a2dab"
+    },
+    {
+      "file": "iam-id-absence-qualified.json",
+      "bytes": 512,
+      "sha256": "77493625a55e35f836ea99a82d0f21a222b9e9f100a15afc1872fe103773cb2f"
+    },
+    {
+      "file": "iam-id-absence.json",
+      "bytes": 343,
+      "sha256": "88817f4c589964e020b41098bdd02e48880191aa964c33e954e170e3bcaf46a2"
+    },
+    {
+      "file": "machine-binding-dom.txt",
+      "bytes": 8899,
+      "sha256": "0ace9690ad994c1973c42a0777a080c31f748589fc2c99d8c12f50eb1c2e8ea8"
+    },
+    {
+      "file": "roles-machines-dom.txt",
+      "bytes": 22311,
+      "sha256": "aceb528a48e699dc7d13c166031393efd9dcf1906985baeb943f4b06b5ced6d1"
+    },
+    {
+      "file": "seal.cjs",
+      "bytes": 3213,
+      "sha256": "35c02ffc562885690745eac4bdb28bf73e7b9564f221dd0521561841ba333825"
+    },
+    {
+      "file": "source-pins.json",
+      "bytes": 1622,
+      "sha256": "57efee93d65e405e45c16e2b99f508e3d3bbf85d1ebd4de75930e9568e82ece9"
+    },
+    {
+      "file": "synthetic-camera-owner-dom.txt",
+      "bytes": 339,
+      "sha256": "0b1b16b9697b1da626292aee5c72ee65a6b350c4b7c5a0e625e7c7bd9f123dcc"
+    },
+    {
+      "file": "synthetic-camera-owner.json",
+      "bytes": 536,
+      "sha256": "44646fafb6211fdf250a014a13c6b241cd46f9dde80e491d3d55c5f1eae62acd"
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "kind": "one-exact-stopped-test-owned-redis-removal-ROOT-review",
+  "schemaVersion": 1,
+  "rootExecutorAdmissionPending": true,
+  "budget": 1,
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03-owned-redis-removal02.ps1",
+    "sha256": "a20f8bad3ca99fa5c44869e59e1039ad8c0b9401684c4359878fcc7f951764c1"
+  },
+  "qualification": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03-owned-redis-removal-qualification02.actual.json",
+    "sha256": "881d49816f5e9303bee3fd907f0a54175e6b8cfce91299588369a7a0c1cd51c5"
+  },
+  "currentClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03-independent-closure.actual.json",
+    "sha256": "a63d77ae7a8bf49293bde94f4b1d553ec855ccf3347cef6a164d975748c1f652"
+  },
+  "previousClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent02-independent-closure.actual.json",
+    "sha256": "add6b503f2427fccb85d1a2548319bc136c77c814573824f29f65580e33b5d0f"
+  },
+  "previousState": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent02.state.json",
+    "sha256": "7e4ed06e70c28771384d1a333a0fc04f80b921a404ba37a0fdce59f47934c024"
+  },
+  "nativeProof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03-owned-redis-native-proof02.actual.json",
+    "sha256": "4ab5d96daec47f836bbeb11da26fab820c7d91ee64f0bf6bf9c944ee8718b6df"
+  },
+  "redisBaseline": {
+    "path": "C:/secure/C08-20261007-fresh-isolate-parent02-baseline-redis.dpapi",
+    "sha256": "54f7a94d0e9c4d3bab38c3ecff124f54c184d3ca9d5cbdb688cf619333c278fd",
+    "bytes": 502,
+    "payloadSHA256": "c24ae096c84c405c5b5d80fa6c3cae949382d5ada059bc3cbc6c9d070bcff412",
+    "packedSHA256": "b32e9dd6742906174b56b140b0cf84ee5268bc0c7dfc02c8e13b99ac049e4b66",
+    "currentUserDPAPI": true,
+    "completeReadableVerified": true,
+    "plaintextDisk": false
+  },
+  "redisArchive": {
+    "path": "C:/secure/C08-20261007-fresh-isolate-parent02-terminal-redis.dpapi",
+    "sha256": "6beef0ebd7448ddfe2d95c3725c053cac1215c3eac95e47e6e5cc96dd2450e3c",
+    "bytes": 12646,
+    "payloadSHA256": "b6a6af51574668ed520c0d842e023e7771d2e26f8f0ac817a798cf223cc6421d",
+    "packedSHA256": "24f47b5134c951c58cdff016a6be65b08c1b25a1765ceea0f3deb1448319ac8f",
+    "currentUserDPAPI": true,
+    "completeReadableVerified": true,
+    "plaintextDisk": false
+  },
+  "protectedContainers": [
+    "4489186894b44fcc4578611c16af9c973cd1420165d7ac71d8896fefda42718b",
+    "d83f2ca12a44a60d9761aa63208e9e9acfcd21e1c0356702d4e2bed8bed84d41",
+    "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e"
+  ],
+  "expected": {
+    "id": "234ee8ed474b195d4f1fbe950b01a8d96f5db920acb35ab00a24a86abc313452",
+    "name": "workflow-d21-067d9f0eb77043e98bc832753beb25a6",
+    "image": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+    "command": [
+      "redis-server",
+      "--save",
+      "",
+      "--appendonly",
+      "no"
+    ],
+    "portBindings": {
+      "6379/tcp": [
+        {
+          "HostIp": "127.0.0.1",
+          "HostPort": "56260"
+        }
+      ]
+    },
+    "mounts": [
+      {
+        "Type": "volume",
+        "Name": "7892e390785c19c58cd7c7e09c8f4171379663421f96b75ef4c45a0163014032",
+        "Source": "/var/lib/docker/volumes/7892e390785c19c58cd7c7e09c8f4171379663421f96b75ef4c45a0163014032/_data",
+        "Destination": "/data",
+        "Driver": "local",
+        "Mode": "",
+        "RW": true,
+        "Propagation": ""
+      }
+    ],
+    "environment": [
+      "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "REDIS_VERSION=7.4.11"
+    ]
+  },
+  "nativeArguments": [
+    "--context",
+    "desktop-linux",
+    "rm",
+    "234ee8ed474b195d4f1fbe950b01a8d96f5db920acb35ab00a24a86abc313452"
+  ],
+  "volumesRemoved": 0,
+  "imagesRemoved": 0,
+  "ownersStarted": 0,
+  "stagingEffects": 0
+}

@@ -1,0 +1,10 @@
+{
+  "at": "2026-10-07T19:09:20.760Z",
+  "targetRoleId": "workflow-playback-20261008-lpr-role",
+  "targetClientId": "workflow-playback-20261008-lpr-client",
+  "targetBindingId": "workflow-playback-20261008-lpr-binding",
+  "roleIdAbsent": false,
+  "targetClientBindingVisible": false,
+  "bindingsLoadFailure": false,
+  "noSubmitClicked": true
+}

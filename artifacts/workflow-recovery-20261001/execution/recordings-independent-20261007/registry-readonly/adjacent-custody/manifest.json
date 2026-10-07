@@ -1,0 +1,65 @@
+{
+  "at": "2026-10-07T18:44:44.571Z",
+  "publicCertificateIdentityVerified": true,
+  "privateCustodyQualified": false,
+  "cameraScopeQualified": false,
+  "remoteFixtureWrites": 0,
+  "familyAcceptance": false,
+  "files": [
+    {
+      "file": "ISOLATED-CLIENT-PACKET.md",
+      "bytes": 4892,
+      "sha256": "53e3fc25e70984e4a7075abb423e1b9ee84f7bbbc67acfffb160896beddcb7d5"
+    },
+    {
+      "file": "RESULT.md",
+      "bytes": 2587,
+      "sha256": "1dbba49393f2d62428bcd2ffd0125c43cbc652754b0433bbec83d724949b0980"
+    },
+    {
+      "file": "active-certificate-dom.txt",
+      "bytes": 2731,
+      "sha256": "bfe96c07b62dbb8b3d977ae4bf1c859f9edea61f9812972e66b4bbb3e6e98adc"
+    },
+    {
+      "file": "active-certificate-ui.json",
+      "bytes": 1274,
+      "sha256": "d6eab1a0f6f554f56618358598be5e6b96555649b822def3b8f7549a9655916d"
+    },
+    {
+      "file": "active-certificate-visible.png",
+      "bytes": 57997,
+      "sha256": "c8c7b62dca685fec3b394f8da5f9b9dcd73d82472585e4798870d4276f33c9b3"
+    },
+    {
+      "file": "client-initial-dom.txt",
+      "bytes": 141,
+      "sha256": "5107c5144d3f867b6bda1100571bb18e99b038d4e7a0ea63addaf5567ba2dc09"
+    },
+    {
+      "file": "client-settled-dom.txt",
+      "bytes": 4067,
+      "sha256": "d1932b0befd2eeadef34b1ca64d16d9d00267ca6494424583a68ebf7a07406d2"
+    },
+    {
+      "file": "closure.json",
+      "bytes": 157,
+      "sha256": "09a2f9c6ae7ca774a8b0f4b871e199aa1c873c5eedc5051bacacc3783f01a38a"
+    },
+    {
+      "file": "inventory.cjs",
+      "bytes": 1626,
+      "sha256": "2129e8bf78f7fa0afd312e239f821db36b3fc4bd579c5d2d88f90f9c53d14b47"
+    },
+    {
+      "file": "inventory.json",
+      "bytes": 6435,
+      "sha256": "649dbf5bd8ed38ac3ef6243a20248be99371afd6034ac35810a9abfcd2f568fa"
+    },
+    {
+      "file": "seal.cjs",
+      "bytes": 1635,
+      "sha256": "ca669421f467356097b380bcd2da351372a007283791222b5fecdca8964f7486"
+    }
+  ]
+}

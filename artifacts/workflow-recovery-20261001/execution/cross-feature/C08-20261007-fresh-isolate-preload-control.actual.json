@@ -1,0 +1,59 @@
+{
+  "kind": "fresh-isolate-actual-main-cold-replacement-pure-preload-control",
+  "passed": true,
+  "records": [
+    {
+      "kind": "actual-entry-native-measurement-preload-admission",
+      "entry": "main",
+      "selectedAvailable": true,
+      "unrelatedAvailable": false,
+      "allowlistOnlySelectedTenant": true,
+      "evaluatorVersion": "scalar-v2-1",
+      "owners": 0,
+      "authFlows": 0,
+      "databaseClientsConnected": 0,
+      "exitCode": 0,
+      "stdoutSHA256": "e892d68ab5db1ccd4338c2051d3ccc7e7c0b8285a6cf6f37a115fdee8b4db86b",
+      "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "childPID": 24332
+    },
+    {
+      "kind": "actual-entry-native-measurement-preload-admission",
+      "entry": "cold",
+      "selectedAvailable": true,
+      "unrelatedAvailable": false,
+      "allowlistOnlySelectedTenant": true,
+      "evaluatorVersion": "scalar-v2-1",
+      "owners": 0,
+      "authFlows": 0,
+      "databaseClientsConnected": 0,
+      "exitCode": 0,
+      "stdoutSHA256": "3c275da49804712ec4c29cf2453df55ce4a3295495eb38b23150cd71a9540a9d",
+      "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "childPID": 25136
+    },
+    {
+      "kind": "actual-entry-native-measurement-preload-admission",
+      "entry": "replacement-child",
+      "selectedAvailable": true,
+      "unrelatedAvailable": false,
+      "allowlistOnlySelectedTenant": true,
+      "evaluatorVersion": "scalar-v2-1",
+      "owners": 0,
+      "authFlows": 0,
+      "databaseClientsConnected": 0,
+      "signedNativeBinding": true,
+      "exitCode": 0,
+      "stdoutSHA256": "e07d6e5d81a9b6c7c133abfc0df91b3377306e37ea1a76bf3d61ce1c9c7c32ac",
+      "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "childPID": 24396
+    }
+  ],
+  "nativeAvailableSelected": true,
+  "nativeAvailableUnrelated": false,
+  "owners": 0,
+  "authFlows": 0,
+  "networkRequests": 0,
+  "databaseWrites": 0,
+  "nativeDatabaseClientsConnected": 0
+}

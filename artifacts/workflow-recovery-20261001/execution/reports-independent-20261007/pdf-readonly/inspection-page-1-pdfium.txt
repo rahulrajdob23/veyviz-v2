@@ -1,0 +1,41 @@
+owned-site
+Automated Video Analytics & Security Summary
+Report ID: RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906
+Classification: CONFIDENTIAL / INTERNAL
+Generated At: Monday, October 5, 2026 at 3:41 AM
+Reporting Window: 00:00 - 00:00 (UTC)
+Prepared For: Mall Stakeholders
+Executive Summary
+Operational snapshot
+Source coverage is partial; available counts are not complete totals. 0 of 1 configured cameras were confirmed 
+offline. Retained camera status snapshot captured at 2026-10-05T03:41:26.175Z; available dated source observation 
+times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable. 1 
+incident was recorded in the selected window. Current tenant-wide Watchlist inventory was 1 profiles at 
+2026-10-05T03:41:26.185Z; site attribution is unavailable. Source coverage is partial; these are not complete totals. 
+Retained tenant-wide profile synchronization events by occurrence time during [2026-10-02T00:00:00.000Z, 
+2026-10-02T00:00:16.470Z): 0 events, 0 combined create/update upserts and 0 deletions. Stream trimming and 
+projection gaps prevent complete mutation history; selected-site attribution is unavailable. Reporting-day entry totals 
+are unavailable. The people estimate is unavailable.
+Daily Detection Forecast
+Forecast unavailable: complete owner history or accepted backtest is required.
+Key Metrics
+Reporting-day Entries: Unavailable
+Mall People Estimate: Unavailable
+Alerts: 1
+System Uptime: —%
+Verified People Counts
+Verified people-count data is unavailable for this report. It has not been replaced with zero.
+Operational Highlights
+Verified people counts are unavailable.
+Camera availability was tracked across 1 cameras during the report window.
+Top Risks
+Priority anomaly: High: 00:00 - suspicious at Unknown zone
+Highest alert category: Suspicious: 1 suspicious alert were recorded.
+Recommended Actions
+High - Security: Investigate the priority anomaly
+High - Operations: Review suspicious alerts
+Alerts and Infrastructure
+Alert Breakdown: suspicious=1
+Offline Cameras: None
+Classification: CONFIDENTIAL / INTERNAL
+Methodology & Caveats

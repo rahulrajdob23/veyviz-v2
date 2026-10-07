@@ -1,0 +1,5 @@
+- heading "Signing you in..." [level=1]
+- paragraph: Verifying your session and permissions.
+- region "Notifications (F8)":
+  - list
+- alert

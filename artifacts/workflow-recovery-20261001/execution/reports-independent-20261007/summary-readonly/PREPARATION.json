@@ -1,0 +1,15 @@
+{
+  "status": "prepared_not_executed",
+  "syntaxCheck": "passed",
+  "dataQueriesExecuted": 0,
+  "clientCreated": false,
+  "rendererPacketModified": false,
+  "sourceBytes": 4703,
+  "sourceSHA256": "930add469f099c98af9cc4c04e82fe0307cb2add75732cb6161a745113315014",
+  "qualificationSHA256": "13de3249395ee3d977c4ff390df6dd19abe20908b023a81b65706c3f8dc81ca3",
+  "dependencyHold": "ROOT98995 terminal + fresh >=3072MiB RAM + exclusive local lease",
+  "artifactWriterHold": "Acknowledged after saving this packet; await ROOT release",
+  "summaryByteSHA256": null,
+  "summaryHashReason": "Actual saved summary has not been queried",
+  "handoffSHA256": "8f15768e5a792fbcb177c17e1c52e6286190b0815031019e37775920801f58d0"
+}

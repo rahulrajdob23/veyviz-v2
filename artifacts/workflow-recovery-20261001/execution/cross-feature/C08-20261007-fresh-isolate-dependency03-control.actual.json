@@ -1,0 +1,13 @@
+{
+  "kind": "native-PS5-dependency-reason-controls",
+  "toolChunk": "7e7e21",
+  "actual": true,
+  "exitCode": 0,
+  "passed": true,
+  "checks": 6,
+  "owners": 0,
+  "network": 0,
+  "vmGate": 1536,
+  "preLaunchHostGate": 2248,
+  "innerHostGate": 1800
+}

@@ -1,0 +1,27 @@
+{
+  "kind": "actual-current-parent02-independent-reader-custody",
+  "nativeToolChunk": "006a56",
+  "exitCode": 0,
+  "reader": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-independent-reader04.cjs",
+    "sha256": "b5701aad0b04fbbda2ed6e702a0ff44f5f6d68b74e4462bdffff1ec013b12482"
+  },
+  "proof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent02-independent-closure.actual.json",
+    "sha256": "add6b503f2427fccb85d1a2548319bc136c77c814573824f29f65580e33b5d0f"
+  },
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent02.state.json",
+    "sha256": "7e4ed06e70c28771384d1a333a0fc04f80b921a404ba37a0fdce59f47934c024"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent02.monitor.json",
+    "sha256": "02f861b763f3779bd31e455b808a0ec28f9bdabd0127295e098098420fdad061"
+  },
+  "qualified": true,
+  "oldSelectedReaderPreserved": true,
+  "selectedProductAndWorkflowSourcesModified": false,
+  "mainAndColdPassed": false,
+  "coldAndSoakNotRun": true,
+  "ownerLaunches": 0
+}

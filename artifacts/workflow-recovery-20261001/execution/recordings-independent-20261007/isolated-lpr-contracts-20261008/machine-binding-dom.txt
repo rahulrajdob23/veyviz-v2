@@ -1,0 +1,163 @@
+- heading "Machine and device bindings" [level=3]
+    - paragraph: Bind service clients and devices to roles and scoped access. Use machine.live.reader for read-only machine access to live camera resources.
+    - text: Principal type
+    - combobox:
+      - option "Client" [selected]
+      - option "Device"
+    - text: Client ID
+    - combobox:
+      - option "service-client-id" [selected]
+      - option "E2E AI rule service client (e2e-ai-rule-client-1790498338184)"
+      - option "E2E AI rule service client (e2e-ai-rule-client-1790498456626)"
+      - option "N100 Local AI - Gated Community (n100-local-ai-gated-community)"
+      - option "Windows local recorder (windows-local-recorder)"
+      - option "workflow-owner-20261002-5d7adb8f synthetic recording client (workflow-owner-20261002-5d7adb8f-client)"
+      - option "workflow-owner-20261002-9be34bf0 synthetic recording client (workflow-owner-20261002-9be34bf0-client)"
+      - option "workflow-owner-20261002-fde507d6 synthetic recording client (workflow-owner-20261002-fde507d6-client)"
+    - text: Role
+    - combobox:
+      - option "Select role" [selected]
+      - option "Device Runtime Publisher (device.runtime-publisher)"
+      - option "Forensics Admin (forensics.admin)"
+      - option "Forensics Operator (forensics.operator)"
+      - option "Forensics Viewer (forensics.viewer)"
+      - option "machine.live.reader (6f6c0ea1-ee72-47d8-96c2-bb471fe499cd)"
+      - option "machine.lpr.ingest (aa3a4e46-bb01-4276-ae6b-4f21ea640afd)"
+      - option "prod.admin (prod.admin)"
+      - option "prod.viewer (prod.viewer)"
+      - option "windows-camera-reader (42fc282d-8790-4cba-9d6c-3b61e20d738c)"
+      - option "workflow-owner-20261002-5d7adb8f-role (workflow-owner-20261002-5d7adb8f-role)"
+      - option "workflow-owner-20261002-9be34bf0-role (workflow-owner-20261002-9be34bf0-role)"
+      - option "workflow-owner-20261002-fde507d6-role (workflow-owner-20261002-fde507d6-role)"
+    - text: Scope
+    - combobox:
+      - option "global"
+      - option "site"
+      - option "zone"
+      - option "camera" [selected]
+    - text: Scope ID
+    - textbox "Internal camera scope ID"
+    - paragraph: Use client bindings for service-to-service integrations authenticated with confidential clients.
+    - paragraph: Camera-scoped bindings should use the internal camera entity ID, not the camera alias shown on video overlays.
+    - heading "Camera scope picker" [level=4]
+    - paragraph: Pick the exact camera scope ID from inventory instead of entering it manually.
+    - text: Search cameras
+    - textbox "Search by name, alias, site, or floor"
+    - generic: Dubbing Studio
+    - generic: "Site: Aluva | Agent: kgf-studio"
+    - generic: "Alias: cam-01"
+    - generic: "Scope ID: kgf-studio-cam-01"
+    - button "Use ID"
+    - generic: Floor Entrance
+    - generic: "Site: Aluva | Agent: kgf-studio"
+    - generic: "Alias: cam-05"
+    - generic: "Scope ID: kgf-studio-cam-05"
+    - button "Use ID"
+    - generic: Gate Camera
+    - generic: "Site: Aluva | Agent: kgf-studio"
+    - generic: "Alias: cam-04"
+    - generic: "Scope ID: kgf-studio-cam-04"
+    - button "Use ID"
+    - generic: Reception
+    - generic: "Site: Aluva | Agent: kgf-studio"
+    - generic: "Alias: cam-02"
+    - generic: "Scope ID: kgf-studio-cam-02"
+    - button "Use ID"
+    - generic: Refresh Area
+    - generic: "Site: Aluva | Agent: kgf-studio"
+    - generic: "Alias: cam-03"
+    - generic: "Scope ID: kgf-studio-cam-03"
+    - button "Use ID"
+    - generic: TEST REPLAY - License Plate Gate
+    - generic: "Site: Aluva | Agent: n100-edge"
+    - generic: "Alias: replay-lpr"
+    - generic: "Scope ID: n100-edge-replay-lpr"
+    - button "Use ID"
+    - generic: TEST REPLAY - Package Entrance
+    - generic: "Site: Aluva | Agent: n100-edge"
+    - generic: "Alias: replay-package"
+    - generic: "Scope ID: n100-edge-replay-package"
+    - button "Use ID"
+    - generic: TEST REPLAY - Parking and Vehicle
+    - generic: "Site: Aluva | Agent: n100-edge"
+    - generic: "Alias: replay-parking"
+    - generic: "Scope ID: n100-edge-replay-parking"
+    - button "Use ID"
+    - generic: TEST REPLAY - Watchlist Entrance
+    - generic: "Site: Aluva | Agent: n100-edge"
+    - generic: "Alias: replay-watchlist"
+    - generic: "Scope ID: n100-edge-replay-watchlist"
+    - button "Use ID"
+    - generic: Workflow Owner 20261002 5d7adb8f Synthetic Camera
+    - generic: "Site: workflow-owner-20261002-5d7adb8f synthetic media site | Agent: workflow-owner-20261002-5d7adb8f-floor"
+    - generic: "Alias: workflow-owner-20261002-5d7adb8f-camera"
+    - generic: "Scope ID: workflow-owner-20261002-5d7adb8f-camera"
+    - button "Use ID"
+    - generic: Workflow Owner 20261002 964765e9 Synthetic Camera
+    - generic: "Site: workflow-owner-20261002-964765e9 synthetic media site | Agent: workflow-owner-20261002-964765e9-floor"
+    - generic: "Alias: workflow-owner-20261002-964765e9-camera"
+    - generic: "Scope ID: workflow-owner-20261002-964765e9-camera"
+    - button "Use ID"
+    - generic: Workflow Owner 20261002 9be34bf0 Synthetic Camera
+    - generic: "Site: workflow-owner-20261002-9be34bf0 synthetic media site | Agent: workflow-owner-20261002-9be34bf0-floor"
+    - generic: "Alias: workflow-owner-20261002-9be34bf0-camera"
+    - generic: "Scope ID: workflow-owner-20261002-9be34bf0-camera"
+    - button "Use ID"
+    - generic: Workflow Owner 20261002 Fde507d6 Synthetic Camera
+    - generic: "Site: workflow-owner-20261002-fde507d6 synthetic media site | Agent: workflow-owner-20261002-fde507d6-floor"
+    - generic: "Alias: workflow-owner-20261002-fde507d6-camera"
+    - generic: "Scope ID: workflow-owner-20261002-fde507d6-camera"
+    - button "Use ID"
+    - generic: Workflow Recovery Drawing 20261002 6136987f Synthetic Camera
+    - generic: "Site: workflow-recovery-drawing-20261002-6136987f synthetic Drawing test | Agent: workflow-recovery-drawing-20261002-6136987f-floor"
+    - generic: "Alias: workflow-recovery-drawing-20261002-6136987f-camera"
+    - generic: "Scope ID: workflow-recovery-drawing-20261002-6136987f-camera"
+    - button "Use ID"
+    - text: Constraints JSON (optional)
+    - 'textbox "{\"network\":{\"sourceCidrs\":[\"10.0.0.0/8\"]}}"'
+    - paragraph: One camera = scope=camera. One site = scope=site. Every camera = scope=global.
+    - button "Reset"
+    - button "Save machine binding"
+    - heading "Existing machine and device bindings" [level=4]
+    - generic: "Client: workflow-owner-20261002-fde507d6-client"
+    - generic: role=workflow-owner-20261002-fde507d6-role · workflow-owner-20261002-fde507d6-role [Camera:workflow-owner-20261002-fde507d6-camera]
+    - button "Delete"
+    - generic: "Client: workflow-owner-20261002-5d7adb8f-client"
+    - generic: role=workflow-owner-20261002-5d7adb8f-role · workflow-owner-20261002-5d7adb8f-role [Camera:workflow-owner-20261002-5d7adb8f-camera]
+    - button "Delete"
+    - generic: "Client: workflow-owner-20261002-9be34bf0-client"
+    - generic: role=workflow-owner-20261002-9be34bf0-role · workflow-owner-20261002-9be34bf0-role [Camera:workflow-owner-20261002-9be34bf0-camera]
+    - button "Delete"
+    - generic: "Client: windows-local-recorder"
+    - generic: role=42fc282d-8790-4cba-9d6c-3b61e20d738c · windows-camera-reader [Camera:kgf-studio-cam-03]
+    - button "Delete"
+    - generic: "Client: windows-local-recorder"
+    - generic: role=42fc282d-8790-4cba-9d6c-3b61e20d738c · windows-camera-reader [Camera:kgf-studio-cam-02]
+    - button "Delete"
+    - generic: "Client: windows-local-recorder"
+    - generic: role=42fc282d-8790-4cba-9d6c-3b61e20d738c · windows-camera-reader [Camera:kgf-studio-cam-04]
+    - button "Delete"
+    - generic: "Client: windows-local-recorder"
+    - generic: role=42fc282d-8790-4cba-9d6c-3b61e20d738c · windows-camera-reader [Camera:kgf-studio-cam-05]
+    - button "Delete"
+    - generic: "Client: windows-local-recorder"
+    - generic: role=42fc282d-8790-4cba-9d6c-3b61e20d738c · windows-camera-reader [Camera:kgf-studio-cam-01]
+    - button "Delete"
+    - generic: "Device: pi-box"
+    - generic: role=device.runtime-publisher · Device Runtime Publisher [Global]
+    - button "Delete"
+    - generic: "Client: n100-local-ai-gated-community"
+    - generic: role=aa3a4e46-bb01-4276-ae6b-4f21ea640afd · machine.lpr.ingest [Camera:n100-edge-replay-lpr]
+    - button "Delete"
+    - generic: "Client: n100-local-ai-gated-community"
+    - generic: role=6f6c0ea1-ee72-47d8-96c2-bb471fe499cd · machine.live.reader [Camera:n100-edge-replay-lpr]
+    - button "Delete"
+    - generic: "Client: n100-local-ai-gated-community"
+    - generic: role=6f6c0ea1-ee72-47d8-96c2-bb471fe499cd · machine.live.reader [Global]
+    - button "Delete"
+    - generic: "Device: n100-gated-community-media"
+    - generic: role=device.runtime-publisher · Device Runtime Publisher [Global]
+    - button "Delete"
+- region "Notifications (F8)":
+  - list
+- alert

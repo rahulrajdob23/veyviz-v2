@@ -1,0 +1,16 @@
+{
+  "kind": "ROOT-observed-live-native-five-only-executor",
+  "nativePtySession": 98995,
+  "observedUtc": "2026-10-07T19:16:56.3071956Z",
+  "pid": 5484,
+  "parentPid": 20264,
+  "birth": "2026-10-07T19:14:56.4732690Z",
+  "executable": "C:\\Users\\rahul\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\pwsh.exe",
+  "executableSha256": "362a356ce7f0940ec74f73a8fc2c990a2cc24a38a11c90bbd8eca947110ad139",
+  "commandLine": "\"C:\\Users\\rahul\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\pwsh.exe\" -NoProfile -File artifacts/workflow-recovery-20261001/execution/baseline/run-signing-object-byte-reuse-prequal5-remaining-20261008.ps1 -PlanPath E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal5-remaining-20261008-plan-ROOT-READY01.json -PlanSha256 a9515d9846c226e56d1bf7b966b962453f6aa7abb4bee49dce178414c9d8068f",
+  "planPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-object-byte-reuse-prequal5-remaining-20261008-plan-ROOT-READY01.json",
+  "planSha256": "a9515d9846c226e56d1bf7b966b962453f6aa7abb4bee49dce178414c9d8068f",
+  "runnerSha256": "87c71bca6e93aa1183093356d8992d672bae947fce817591c9d06e45fabeabf7",
+  "freshLaunchFreeMiB": 3133,
+  "completeRuntimeAdmissionClaim": false
+}

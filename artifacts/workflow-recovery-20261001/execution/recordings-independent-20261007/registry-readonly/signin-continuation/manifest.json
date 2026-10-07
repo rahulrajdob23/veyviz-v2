@@ -1,0 +1,82 @@
+{
+  "at": "2026-10-07T18:21:52.938Z",
+  "actualUiEvidenceVerified": true,
+  "signInSubmissions": 1,
+  "registryReadable": true,
+  "lprPermissionRendered": true,
+  "cameraScopeQualified": false,
+  "callbackIdentityQualified": false,
+  "familyAcceptance": false,
+  "files": [
+    {
+      "file": "RESULT.md",
+      "bytes": 3239,
+      "sha256": "27238e35e652ad42a61a21c2e7f3dcc1ee2b9e54d174ddb3e71ecbae012aeaa2"
+    },
+    {
+      "file": "auth-ready-dom.txt",
+      "bytes": 1292,
+      "sha256": "a5c3819a6169dca04c277b08e2f859f1a96ff000f0f2f31e53ed0d5cc8f59f71"
+    },
+    {
+      "file": "closure.json",
+      "bytes": 134,
+      "sha256": "3c22279f2b91f7c004bfc2b9244fb04e90b393e60f1ac9f63cd31dd70a45bd30"
+    },
+    {
+      "file": "login-initial-dom.txt",
+      "bytes": 629,
+      "sha256": "6ccb431b610f1dcaca081870caed900a27928bbf8bfd50f20396263e9efae6e4"
+    },
+    {
+      "file": "n100-initial-dom.txt",
+      "bytes": 13689,
+      "sha256": "5edcd06b9b8b5bb672f88fb75cabf2d61127061f724e21df0f1a369823afa44b"
+    },
+    {
+      "file": "n100-settled-dom.txt",
+      "bytes": 4068,
+      "sha256": "69f18965f02d737b1c54817f4a96dd069290d9487e2fcd4eba098cd7910c39e8"
+    },
+    {
+      "file": "observation.json",
+      "bytes": 1800,
+      "sha256": "9785953199c70f1bc4a87f38ec39318b08e560f4b014b0317f3caff93b1031c6"
+    },
+    {
+      "file": "post-signin-dom.txt",
+      "bytes": 141,
+      "sha256": "5107c5144d3f867b6bda1100571bb18e99b038d4e7a0ea63addaf5567ba2dc09"
+    },
+    {
+      "file": "registry-initial-dom.txt",
+      "bytes": 141,
+      "sha256": "5107c5144d3f867b6bda1100571bb18e99b038d4e7a0ea63addaf5567ba2dc09"
+    },
+    {
+      "file": "registry-settled-dom.txt",
+      "bytes": 13680,
+      "sha256": "03b47ff354c36c9c3c3080897b1e990ecadfc798a6da0fe597777f87d533c8f8"
+    },
+    {
+      "file": "registry-visible.png",
+      "bytes": 90742,
+      "sha256": "87935c5e1a72b9b564543ef1f7e5c4ff8c508fe80366ad7fe76aa08ba03389d7"
+    },
+    {
+      "file": "secure-signin-dom.txt",
+      "bytes": 675,
+      "sha256": "724367d67bb650f0f1bc1a558ec229f40a4a9d1b7959d4f06877745f813673d7"
+    },
+    {
+      "file": "signin-settled-dom.txt",
+      "bytes": 3340,
+      "sha256": "6633861ce188653043a283fdcecd9415662617b770316f0fde30d13e11e990d0"
+    },
+    {
+      "file": "verify.cjs",
+      "bytes": 2550,
+      "sha256": "264ddd1f780af7356ab11d03b58c040c5efa971b4996536ca1efd90d7e6f6065"
+    }
+  ]
+}

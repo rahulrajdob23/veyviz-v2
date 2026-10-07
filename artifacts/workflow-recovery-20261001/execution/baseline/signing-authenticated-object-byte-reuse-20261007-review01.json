@@ -1,0 +1,85 @@
+{
+  "kind": "actual-native-retained-object-byte-reuse-focused-checks",
+  "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2",
+  "branch": "codex/signing-object-byte-reuse",
+  "baseCommit": "6d719c83e979f575fd2cee88fc4d15ce2a5c3244",
+  "startedUtc": "2026-10-07T17:33:53.520509+00:00",
+  "finishedUtc": "2026-10-07T17:34:03.180781+00:00",
+  "elapsedSeconds": 9.660270800000035,
+  "command": [
+    "node",
+    "--test",
+    "--test-name-pattern=authenticated object byte reuse|cached authenticated bytes",
+    "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs"
+  ],
+  "exitCode": 0,
+  "passed": true,
+  "nativePowerShell": "7.6.5",
+  "culture": "en-IN",
+  "strictMode": "2.0",
+  "helperAndCopyBranchControls": 28,
+  "freshNativeCoreOutcomes": 5,
+  "oldWrapperUnchanged": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+    "sha256": "eabaec7c0a4378791acd6efc331328635b7b8d4d5aa0a4c06014e3d03ca42126"
+  },
+  "unchangedNativeCore": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.cjs",
+    "sha256": "8d9415db13a4bd2fd4d7556814f69d74d28cb48c24d4e0f0a9134bca639b30f6"
+  },
+  "files": [
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "05fde9d652222430bb1c28a4adf1fcfa4db9ce9c026ff8b59a15ff5bf00ae11a"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "sha256": "1ad0559cc0d081eea570296ef19f4f9626cc8acc5d9615f2a107166c36dc38ed"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\policy-audit-integrity-v2\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-byte-reuse-20261007.ps1",
+      "sha256": "e1ac5232890a633809b72b9b78e2664c0c89fdd09301205e534b63ca9cbe4055"
+    }
+  ],
+  "patch": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-authenticated-object-byte-reuse-20261007-patch01.diff",
+    "sha256": "2c510b0a24f6a1fa7a0e5d0c341e738ca62241a33505a778b0ba6fc2f4143683"
+  },
+  "stdout": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-authenticated-object-byte-reuse-20261007-focused-checks01.txt",
+    "sha256": "bed54fabf8bc16b802b7abcb175768a76b1f2addcdf4299f828dfdd95b820854"
+  },
+  "diffCheckExitCode": 0,
+  "trustedActualControls": {
+    "priorRequest": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-authenticated-proof38-01\\alerts-service\\alerts-service.proof.request.json",
+      "sha256": "40175d1c47a6d66eb5ca12cc854f2790e639b640c1df4af959f5a8e46e181a21"
+    },
+    "priorAuthenticatedReport": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-authenticated-proof38-01\\alerts-service\\report.json",
+      "sha256": "0d383279762cb6877562f3bf1ca4683c4f9e416f6edbc8485513f0c059e19eeb"
+    },
+    "rootIndependentFull38Closure": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-four-authenticated-full38-closure01.json",
+      "sha256": "419e50af92b278c6591bc3b905c33297573a66e6b4b2af66e7c6d0d485290962"
+    }
+  },
+  "controlSummary": [
+    "both layers verified native retained bytes",
+    "both exact hit branches copied with no download",
+    "both generation changes required download transport",
+    "receipt pin/local SHA+MD5/job/duplicate refused",
+    "wrapper caller custody and bytes refused",
+    "current core evaluated actual retained objects",
+    "current native identity/KMS/current-policy pin/expiry refused despite byte cache"
+  ],
+  "transportMarkersAreEffectFreeNotAuthenticatedRemoteReadbacks": true,
+  "currentFreshAuthenticationUnexecuted": true,
+  "cloudCalls": 0,
+  "newJobs": 0,
+  "newScans": 0,
+  "nativeOwners": 0,
+  "runtimeEffects": 0,
+  "rootSourceReviewPending": true,
+  "releaseCacheEntriesStillNeedRootIndependentCustodyAdoption": true
+}

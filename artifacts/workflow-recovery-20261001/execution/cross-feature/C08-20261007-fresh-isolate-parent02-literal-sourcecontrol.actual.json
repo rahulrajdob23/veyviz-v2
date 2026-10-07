@@ -1,0 +1,13 @@
+{
+  "kind": "exact-selected-prefix-literal-sourcecontrol",
+  "toolChunk": "0514cf",
+  "actual": true,
+  "exitCode": 0,
+  "passed": true,
+  "bodyDerivativeCount": 11,
+  "onlyLiteralSubstitutions": true,
+  "unchangedDatabaseIdentities": true,
+  "predecessor1821PinsUnchanged": true,
+  "originalProductAssertionsUnchanged": true,
+  "ownerLaunches": 0
+}

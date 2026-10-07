@@ -1,0 +1,101 @@
+- complementary:
+  - navigation "Main navigation":
+    - link "Dashboard":
+      - /url: /en
+      - img "Veyviz"
+      - img "Veyviz"
+    - list:
+      - link "Dashboard":
+        - /url: /en
+        - generic: Dashboard
+      - link "Alert Notifications":
+        - /url: /en/alerts
+        - generic: Alert Notifications
+      - link "Watchlist":
+        - /url: /en/watchlist
+        - generic: Watchlist
+      - link "Analytics":
+        - /url: /en/analytics
+        - generic: Analytics
+      - link "Live Feed":
+        - /url: /en/live
+        - generic: Live Feed
+      - link "LPR":
+        - /url: /en/lnpr
+        - generic: LPR
+      - link "Recordings":
+        - /url: /en/recordings
+        - generic: Recordings
+      - link "Forensics":
+        - /url: /en/forensics
+        - generic: Forensics
+      - link "Site Topology":
+        - /url: /en/inventory
+        - generic: Site Topology
+      - list:
+        - link "Devices":
+          - /url: /en/devices
+          - generic: Devices
+        - link "Drawings":
+          - /url: /en/admin/tools/drawing
+          - generic: Drawings
+    - list:
+      - link "Access Control":
+        - /url: /en/iam
+        - generic: Access Control
+      - link "System Settings":
+        - /url: /en/settings
+        - generic: System Settings
+      - button "Sign out":
+        - generic: Sign out
+- banner:
+  - generic: Gated Community
+  - combobox:
+    - generic: All sites
+  - combobox "Change language":
+    - generic: English
+  - button "Switch to light mode":
+  - button "Toggle options panel":
+  - button "Open profile menu":
+    - generic: R
+- main:
+  - heading "Dashboard" [level=1]
+  - generic "383 high/critical detections | 25 attention incidents": Status | CRITICAL
+  - generic "383 high/critical detections | 25 attention incidents"
+  - button "Send report"
+  - button "Refresh data":
+    - text: Refresh data
+  - link "Manage inventory":
+    - /url: /inventory
+  - main:
+    - paragraph: Estimated people in this place
+    - heading "Select a site" [level=2]
+    - paragraph: Choose one site to view its people estimate and history.
+    - paragraph: Past 24 hours
+    - paragraph: Choose one site to view its people estimate and history.
+    - link "Cameras Online UNAVAILABLE — Choose a site to see its cameras.":
+      - /url: /live
+      - paragraph: Cameras Online
+      - generic: UNAVAILABLE
+      - generic: —
+      - generic: Choose a site to see its cameras.
+    - link "System Incidents INCIDENTS DETECTED 29 Grouped incidents with detections today":
+      - /url: /en/alerts?view=incidents&timeBasis=detection_event_time&from=1791311400000&to=1791397020000
+      - paragraph: System Incidents
+      - generic: INCIDENTS DETECTED
+      - generic: "29"
+      - generic: Grouped incidents with detections today
+    - heading "Floor Overview" [level=2]
+    - generic: 0 registered floors
+    - generic: No registered floors yet. Connect an agent to start monitoring floor layouts.
+  - complementary:
+    - button "Collapse alerts panel":
+    - button "Operational0"
+    - button "Suspicious0"
+    - generic: 0 high/critical detections
+    - button "Minimize Operational alerts":
+      - generic: Minimize Operational alerts
+    - generic: All Operational alerts resolved. Monitoring 14 registered cameras.
+- region "Notifications (F8)":
+  - list
+- alert

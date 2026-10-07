@@ -1,0 +1,103 @@
+{
+  "kind": "one-anonymous-public-Legal-owned-store-ROOT-ready",
+  "prepared": true,
+  "rootReviewPending": true,
+  "runtimeLaunched": false,
+  "featureAccepted": false,
+  "executor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-legal-probe02.cjs",
+    "sha256": "6e023b965a9c2a768e9e462483a9b2f20376fab774bcc8de82a2f2209c345783"
+  },
+  "scope": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-scope06.json",
+    "sha256": "819a81253e8466eb2e7a8518b328d7defc95789f889b8a62e054cecba328ddb3"
+  },
+  "selectedDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-descriptor-ROOT-ADMITTED05.json",
+    "sha256": "6b46274b8a5a09911d91fcb2d207b07e158f810f1a3b997c79e56474e8ac03e4"
+  },
+  "failedState": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent04.state.json",
+    "sha256": "f23ce7564457100e860151704f226458fdf7b1a23516a15007848fe71ef20cba"
+  },
+  "latestCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent04-independent-closure.actual.json",
+    "sha256": "e957a75a18dd332016b40a39490d291c5be14b1a5d6c05d1b79ff261de95f542"
+  },
+  "nativeExternalReadback": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent04-external-native-runtime.actual.json",
+    "sha256": "ff429fee603aafb58cc88adcb9ba41f1a398a8f27dbcc3fcd8a3e0dc8864e1dd"
+  },
+  "sourcecontrol": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-native-transport-control01.actual.json",
+    "sha256": "f9a12cf5cd72181d624894c71a21f6e1f0007fe5dbdad6c5bd40890c8460ef49"
+  },
+  "ownedLegalDatabase": "workflow_d21_1a33c82b158540bdae93dda28d4caebe",
+  "ownedCollections": [
+    "legal_documents",
+    "legal_acceptances"
+  ],
+  "nativeDefaultUpserts": 3,
+  "node": {
+    "executable": "C:\\Program Files\\nodejs\\node.exe",
+    "version": "v25.9.0",
+    "sha256": "98843732431bad6c2c165908bb7dde6fe2a221ddbc491a955d548a2e6ab9ebff",
+    "runtimeParityProven": false
+  },
+  "configuredNodeChoice": {
+    "executable": "C:/Users/rahul/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+    "version": "v24.19.0",
+    "selected": false
+  },
+  "bounds": {
+    "hostMinimumMiB": 2248,
+    "innerHostMinimumMiB": 1800,
+    "vmMinimumMiB": 1536,
+    "webHeapMiB": 384,
+    "gatewayHeapMiB": 256,
+    "maximumProbeSeconds": 120
+  },
+  "sourcePins": {
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-legal-probe-custody01.cjs": "2d8956f09e483ba443f6d88db7cfd1aedea8f46b3767137e0511229aa73d6797",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-public-http-diagnostics01.cjs": "959da6fd3171f889a4dc9a8dfdb72ed775234685b2cbfe467bc16451b317f1a0",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-native-transport-diagnostics01.cjs": "48b1e9816736a01fd3848e1cbe9b2ac620248a218959281f3a2d03c26ec54dd9",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-native-transport-control01.cjs": "5402e6e64ffa02a4d325f1352e3a0719d410be05c5d2c85a3f4888bcd89a0796",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-native-transport-control01.actual.json": "f9a12cf5cd72181d624894c71a21f6e1f0007fe5dbdad6c5bd40890c8460ef49",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-scope06.json": "819a81253e8466eb2e7a8518b328d7defc95789f889b8a62e054cecba328ddb3",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-descriptor-ROOT-ADMITTED05.json": "6b46274b8a5a09911d91fcb2d207b07e158f810f1a3b997c79e56474e8ac03e4",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent04.state.json": "f23ce7564457100e860151704f226458fdf7b1a23516a15007848fe71ef20cba",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent04-independent-closure.actual.json": "e957a75a18dd332016b40a39490d291c5be14b1a5d6c05d1b79ff261de95f542",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-legal-probe02.cjs": "6e023b965a9c2a768e9e462483a9b2f20376fab774bcc8de82a2f2209c345783",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-legal-probe-command02.ps1": "1c6560202bd4a742840f0db070c1e11231f3fc896590dd6e55fb18b51a947cb1",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-legal-probe-reader01.cjs": "7c456146de5ebb2dce1cfdd02183dca257464157c54eefcc8880fa090c12c529",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-legal-probe-redis-guard01.json": "8965fc1889192b086ba6b25a8fbfbf4d050261ede6d6d05a8e52ec49ea736e16",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-legal-probe-failure02.cjs": "2458fdf7ecaaaef8c87316a22a1231ad3012f315f08cf5e7aed180148a85c767"
+  },
+  "authFlows": 0,
+  "scenarioFixtures": 0,
+  "quarantinedWrites": 0,
+  "archiveBeforeOwnedDrop": true,
+  "onePublicRequest": true,
+  "no200RetryWaiver": true,
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-legal-probe-command02.ps1",
+    "sha256": "1c6560202bd4a742840f0db070c1e11231f3fc896590dd6e55fb18b51a947cb1"
+  },
+  "independentReader": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-legal-probe-reader01.cjs",
+    "sha256": "7c456146de5ebb2dce1cfdd02183dca257464157c54eefcc8880fa090c12c529"
+  },
+  "redisGuard": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-legal-probe-redis-guard01.json",
+    "sha256": "8965fc1889192b086ba6b25a8fbfbf4d050261ede6d6d05a8e52ec49ea736e16"
+  },
+  "redisMapping": {
+    "AUTH_REDIS_URL": "redis://127.0.0.1:59680/15",
+    "REDIS_URL": "redis://127.0.0.1:59680/15",
+    "WATCHLIST_REDIS_URL": "redis://127.0.0.1:59680/15",
+    "WEB_RATE_LIMIT_REDIS_URL": "redis://127.0.0.1:59680/15"
+  },
+  "retainedBaseRedisExposure": false,
+  "rootOwnedRedisStartOnly": true,
+  "redisArchivesBeforeStop": true
+}

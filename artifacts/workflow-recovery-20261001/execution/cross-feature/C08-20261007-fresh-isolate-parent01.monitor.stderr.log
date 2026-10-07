@@ -1,0 +1,7 @@
+fresh1800_host_or_actualVM_refusal
+At line:39 char:142
++ ... 36){$taskAbort='fresh1800_host_or_actualVM_refusal';throw $taskAbort}
++                                                         ~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (fresh1800_host_or_actualVM_refusal:String) [], RuntimeException
+    + FullyQualifiedErrorId : fresh1800_host_or_actualVM_refusal
+ 

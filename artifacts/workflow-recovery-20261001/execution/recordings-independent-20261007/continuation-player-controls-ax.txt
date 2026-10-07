@@ -1,0 +1,30 @@
+Browser tab: 4, Title: "Veyviz", URL: "https://staging.veyviz.com/en/recordings?recordingId=workflow-owner-20261002-fde507d6-recording&cameraId=workflow-owner-20261002-fde507d6-camera&siteId=workflow-owner-20261002-fde507d6-site&from=1790906336156&to=1790906352623".
+0 AXWebArea Veyviz, URL: staging.veyviz.com/en/recordings?recordingId=workflow-owner-20261002-fde507d6-recording&cameraId=workflow-owner-20261002-fde507d6-camera&siteId=workflow-owner-20261002-fde507d6-site&from=1790906336156&to=1790906352623
+	1 container Recording segment, ID: radix-_r_d_
+		2 heading Recording segment, Value: 2, ID: radix-_r_e_
+			3 text Recording segment
+		4 container radix-_r_f_
+			5 text 02/10/2026, 07:28:56  — 02/10/2026, 07:29:12
+		6 text Workflow Owner 20261002 Fde507d6 Camera · Workflow Owner 20261002 Fde507d6 Floor · Workflow Owner 20261002 Fde507d6 Zone
+		7 container
+			8 container
+				9 button
+				10 button
+				11 pop up button
+			12 slider video time scrubber
+		13 text Private clip link
+		14 text /web-api/media/recordings/workf...261002-fde507d6-recording/clip
+		15 button Copy private clip link
+		16 button Refresh link
+			17 image
+			18 text Refresh link
+		19 link Description: Send to Forensics, Value: staging.veyviz.com/en/forensics?recordingId=workflow-owner-20261002-fde507d6-recording&cameraId=workflow-owner-20261002-fde507d6-camera&zoneId=workflow-owner-20261002-fde507d6-zone&siteId=workflow-owner-20261002-fde507d6-site&timeFrom=2026-10-02T01%3A58%3A56.156Z&timeTo=2026-10-02T01%3A59%3A12.623Z
+		20 button Delete recording
+			21 image
+			22 text Delete recording
+		23 button Close
+		24 button Close
+			25 image
+			26 text Close
+
+The focused UI element is 7 container
