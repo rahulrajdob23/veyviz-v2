@@ -25,7 +25,7 @@
       "physicalSHA256": "619be9ef065daee77d6f66f5e7f5b6eb1973a265e7e263d82d7b52ce5647bf17",
       "originalCandidateSHA256": "88de4a69af13fe4293b139b8bbc8336c76057ee52d468e55ea04b1fd0382c9c0",
       "selected": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-graph.cjs",
-      "executedSHA256": "adf72086ce4941ba8df799bca6c4a63526e6745fed7e73bd55b4d1df625b02fb"
+      "executedSHA256": "11cc677730552361e25c1bf115d426cf64bfff4276e422e833f562dea86aa736"
     },
     {
       "original": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-main-20261006.cjs",
@@ -83,7 +83,7 @@
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-graph.cjs",
-      "sha256": "adf72086ce4941ba8df799bca6c4a63526e6745fed7e73bd55b4d1df625b02fb"
+      "sha256": "11cc677730552361e25c1bf115d426cf64bfff4276e422e833f562dea86aa736"
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-role.cjs",
@@ -91,7 +91,7 @@
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-gateway.cjs",
-      "sha256": "9be49dff96efd47f1b738efb942c456c0d33ecab4ce808a0567afa66609a12b0"
+      "sha256": "ce58a180fe61523e16afe6c0b46d6fa3a797c0b0656645fb84c9399df90ccf9b"
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-main.cjs",
@@ -112,6 +112,10 @@
     {
       "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-launcher.ps1",
       "sha256": "71e683ce602b57776a4573172d7811c7a92e718cbb07aabb0913eef714c5d469"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-http.cjs",
+      "sha256": "a3e0d920090f049e564049435241210b988e126d0d24ad4bdad06dba64b6e805"
     }
   ],
   "compiledRequest": {
@@ -278,9 +282,66 @@
       "label": "launcher-exact-attempt04-admission",
       "before": "$taskLease=Get-Content -LiteralPath $taskDescriptor -Raw | ConvertFrom-Json",
       "after": "$taskLease=Get-Content -LiteralPath $taskDescriptor -Raw | ConvertFrom-Json\nif($taskLease.attempt -cne '04' -or $taskLease.chain -cne 'C05' -or $taskLease.image04Admission.sha256 -cne $env:C06_C07_C05_IMAGE04_PACKET_SHA){throw 'exact_image04_packet_environment_required'}"
+    },
+    {
+      "label": "Gateway-serving-module-cache-binding",
+      "before": "function membership(){",
+      "after": "function image04ServingBinding(){assert.equal(require.cache[image04DTO.binding.physicalFilename]?.exports,image04DTO.exports,'actual serving Gateway selected DTO cache required');return{...image04DTO.binding,executedFromModuleCache:true,gatewayPid:process.pid,packetSHA256:process.env.C06_C07_C05_IMAGE04_PACKET_SHA};}\nfunction membership(){"
+    },
+    {
+      "label": "Gateway-ready-executed-binding",
+      "before": "process.send({kind:'ready',port:app.getHttpServer().address().port,pins:pins(),captureCount})",
+      "after": "process.send({kind:'ready',port:app.getHttpServer().address().port,pins:pins(),captureCount,image04Binding:image04ServingBinding()})"
+    },
+    {
+      "label": "Gateway-warm-executed-binding",
+      "before": "process.send({kind:'warm',value})",
+      "after": "process.send({kind:'warm',value,image04Binding:image04ServingBinding()})"
+    },
+    {
+      "label": "Graph-actual-serving-HTTP-successor",
+      "before": "'./C03-C05-native-http-20261006.cjs'",
+      "after": "'./C06-C07-C05-image04-http.cjs'"
+    },
+    {
+      "label": "Graph-real-existing-fixture-to-native-warm",
+      "before": ".start({ auth, cleanup, receipt, webPort, gatewayPort, redisUrl, nextAuthSecret:",
+      "after": ".start({ auth, cleanup, receipt, fixture, webPort, gatewayPort, redisUrl, nextAuthSecret:"
+    },
+    {
+      "label": "HTTP-serving-binding-validator-and-real-fixture",
+      "before": "async function start({auth,cleanup,receipt,webPort,gatewayPort,redisUrl,nextAuthSecret,guard}){",
+      "after": "function validateImage04Serving(message,pid){\n const p=require('./C06-C07-C05-image04-bootstrap.cjs').packet(),b=message.image04Binding;assert(b,'actual serving Gateway binding required');assert.equal(b.gatewayPid,pid);assert.equal(b.executedFromModuleCache,true);assert.equal(b.packetSHA256,process.env.C06_C07_C05_IMAGE04_PACKET_SHA);assert.equal(b.requestSHA256,p.compiledRequest.sha256);\n assert.equal(b.physicalSHA256,'37880cf5aeff4eb88b4fa6eb4c2ca95bf7825a7d6fd81cc87d929481aa265f3c');assert.equal(b.executedSHA256,'0084bf9f4ddf56c7589735afabc7e0caad00806d39ea22bcb3a77a3d762a9995');assert.equal(b.nativeSource.sha256,'063a1f11273e1339370cb9ccf6c7b97480d0c13261a1cb4c84a7564e1bc48942');assert.equal(b.nativeSourceCommit,'c0724751e5d71525a975236b94ef3068bd161ffc');\n if(message.kind==='ready'){const row=message.pins['services/api-gateway/src/dto/lpr.dto.ts'];assert(row);assert.equal(row.physicalDistSHA,b.physicalSHA256);assert.equal(row.distSHA,b.executedSHA256);assert.equal(row.selectedNativeSource.sha256,b.nativeSource.sha256);}\n return b;\n}\nasync function start({auth,cleanup,receipt,fixture,webPort,gatewayPort,redisUrl,nextAuthSecret,guard}){"
+    },
+    {
+      "label": "HTTP-actual-serving-child-fork",
+      "before": "'C03-C05-native-gateway-20261006.cjs'",
+      "after": "'C06-C07-C05-image04-gateway.cjs'"
+    },
+    {
+      "label": "HTTP-ready-and-warm-before-web-and-business",
+      "before": "const ready=await wait('ready');assert.equal(ready.port,gatewayPort);assert.equal(ready.captureCount,1);receipt.gateway=ready;",
+      "after": "const ready=await wait('ready');assert.equal(ready.port,gatewayPort);assert.equal(ready.captureCount,1);const readyBinding=validateImage04Serving(ready,gateway.pid);receipt.gateway=ready;\n assert(fixture?.scope?.tenantId&&fixture.camera?.cameraId,'actual existing D21 fixture required');const human=auth.humans.find(x=>x.signedRole==='admin');assert(human);\n const warmPending=wait('warm');gateway.send({kind:'warm',fixture:{family:'D21',...fixture.scope,sub:human.sub,signedRole:human.signedRole,cameraId:fixture.camera.cameraId}});const initialWarm=await warmPending;assert(!initialWarm.error,'image04 actual serving native warm failed');const warmBinding=validateImage04Serving(initialWarm,gateway.pid);\n receipt.nativeClosureWarm=initialWarm.value;receipt.image04ServingGateway={pid:gateway.pid,ready:readyBinding,warm:warmBinding,readyAndWarmValidatedBeforeWeb:true,genuineHumanApiProof:false};guard.assert();"
+    },
+    {
+      "label": "HTTP-subsequent-warm-binding-guard",
+      "before": "const response=await pending;assert(!response.error,'DA06_native_dependency_closure:'+JSON.stringify(response.error));return response.value;",
+      "after": "const response=await pending;assert(!response.error,'DA06_native_dependency_closure:'+JSON.stringify(response.error));validateImage04Serving(response,gateway.pid);return response.value;"
+    },
+    {
+      "label": "HTTP-validator-review-export",
+      "before": "module.exports={start};",
+      "after": "module.exports={start,validateImage04Serving};"
     }
   ],
   "fullNativeC05BodyPreserved": true,
   "C06PhoneArabicExecuted": false,
-  "proofLayer": "source preparation; no workflow execution"
+  "proofLayer": "source preparation; no workflow execution",
+  "servingPath": {
+    "graph": "C06-C07-C05-image04-graph.cjs",
+    "http": "C06-C07-C05-image04-http.cjs",
+    "child": "C06-C07-C05-image04-gateway.cjs",
+    "readyAndWarmMustAuthenticateExecutedDTOBeforeWeb": true,
+    "readyAndWarmActualProofExecuted": false
+  }
 }

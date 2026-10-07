@@ -1,0 +1,32 @@
+{
+  "proof": {
+    "objects": [
+      {
+        "uri": "gs://offline/sbom",
+        "generation": "007",
+        "md5": "offline-md5",
+        "sha256": "98f3ae1ef67113d8140d4f6cb8d2830070e21ea48f091be519659846c771a374",
+        "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-readback-parallel-comparison-offline-f2ae49153d6a4e7a8b2668a413f6998d\\signing-validator-readback-20261007T001334596Z-a993e789f33f4286b78db37bcf5dec20\\sbom.json.metadata",
+        "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-readback-parallel-comparison-offline-f2ae49153d6a4e7a8b2668a413f6998d\\signing-validator-readback-20261007T001334596Z-a993e789f33f4286b78db37bcf5dec20\\sbom.json"
+      },
+      {
+        "uri": "gs://offline/provenance",
+        "generation": "007",
+        "md5": "offline-md5",
+        "sha256": "96d815328a42cb4ef89d5e0b7a1df6be43b484832c83a7b4596d8402c7c0b12b",
+        "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-readback-parallel-comparison-offline-f2ae49153d6a4e7a8b2668a413f6998d\\signing-validator-readback-20261007T001334596Z-a993e789f33f4286b78db37bcf5dec20\\provenance.json.metadata",
+        "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-readback-parallel-comparison-offline-f2ae49153d6a4e7a8b2668a413f6998d\\signing-validator-readback-20261007T001334596Z-a993e789f33f4286b78db37bcf5dec20\\provenance.json"
+      },
+      {
+        "uri": "gs://offline/vulnerabilities",
+        "generation": "007",
+        "md5": "offline-md5",
+        "sha256": "ff682b12711d40be4db968a4f170ddf02d0c44490abbd922d3d1d32a6aa2bd30",
+        "metadataPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-readback-parallel-comparison-offline-f2ae49153d6a4e7a8b2668a413f6998d\\signing-validator-readback-20261007T001334596Z-a993e789f33f4286b78db37bcf5dec20\\vulnerabilities.json.metadata",
+        "contentPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-readback-parallel-comparison-offline-f2ae49153d6a4e7a8b2668a413f6998d\\signing-validator-readback-20261007T001334596Z-a993e789f33f4286b78db37bcf5dec20\\vulnerabilities.json"
+      }
+    ],
+    "buildId": "Case-ID"
+  },
+  "valid": true
+}

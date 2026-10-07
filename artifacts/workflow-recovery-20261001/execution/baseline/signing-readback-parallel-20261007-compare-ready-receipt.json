@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "kind": "root-only-two-job-comparison-ready-unexecuted",
+  "pins": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-readback-parallel-20261007-compare-root.ps1",
+      "sha256": "47fc627eea28e5414757c449c590bdc0000ceab9575939ad277dad01f42f9c58"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-readback-parallel-20261007-compare-offline-test.ps1",
+      "sha256": "d73f5583060b99efd3b1ff78f486e765a947b2167b916437fdefe81a7278c12d"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-readback-parallel-20261007-function.ps1",
+      "sha256": "90195d24051d9aeb9a3b3e756029c6262f843c65eb54be720f250544bf4fae7b"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-signing-nextpair-20261007-ROOT-ADMITTED05.json",
+      "sha256": "c356c5c69ba5fd0da8c828ea201c7ca5ae3cfecfc9aed011cbcbb8326b640f7d"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-signing-nextpair-20261007-custody05.json",
+      "sha256": "0c3093f7c771048ed7920cb9393a552434a3120935fc9c4156f130a7948ed029"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\retained-signing-pair04-terminal-native-20261007.json",
+      "sha256": "0913a453af4620c762d53c9f3cab7035c822d644d9787299b8460cdec6cf9193"
+    }
+  ],
+  "baseControllerSHA256": "d60cf1296aff9212bcb3cacaedb5305ae1ed68881b36fe077b12ba86ad7e4039",
+  "selectedJobIds": [
+    "161ca9d6-0149-4ba1-8158-e5ba248df211",
+    "67780c36-5233-46f3-a808-81093ac3fc5a"
+  ],
+  "selection": "exact pair04 authenticated SUCCESS IDs from ROOT05 custody-pinned historyFiles; no fallback",
+  "selectedSubmittedSHA256": [
+    "d5cc8981e173adc63833471305ef8418c2aeb0e63ae7dbc5e9c057df98fc552b",
+    "7d77898219907a06910d884761cfa8f1169f8cb780f2251001155037d31257c0"
+  ],
+  "dependencies": "ten exact controller function bodies (includes existing immutable writer), plus Resolve-RecordSourceRevision body from exact pinned module; controller/module top level never executes; original readback/validator bodies unchanged",
+  "engine": {
+    "version": "7.6.5",
+    "edition": "Core",
+    "culture": "en-IN",
+    "nativeArgumentPassing": "Windows",
+    "nativeErrorPreference": false
+  },
+  "blockingBeforeLaunch": [
+    "canonical signing root37777 terminal AND physically closed (no pause/bypass)",
+    "KC diagnostic root95162 cleanup confirmed by root",
+    "root driver review and explicit approval gates",
+    "fresh free RAM >=1856MiB",
+    "no local graph/compiler concurrently"
+  ],
+  "commandAfterGates": "rtk proxy pwsh -NoProfile -File artifacts/workflow-recovery-20261001/execution/baseline/signing-readback-parallel-20261007-compare-root.ps1 -ApproveByRoot -DiagnosticCleanupVerifiedByRoot -CanonicalSigningClosedByRoot",
+  "allowedEffectsAfterRootGates": [
+    "fresh serial two then parallel two Cloud Build describes",
+    "generation-locked GCS reads/downloads",
+    "unchanged canonical validator native project/origin/object reads and proof",
+    "new unique serial/parallel folders under owned signing-readback-parallel-compare-*",
+    "new canonical validator UTC+GUID folders; full successful or partial captures retained/pinned",
+    "public typed comparison receipt; no source/controller/index/runtime writes"
+  ],
+  "comparison": "case-sensitive normalized typed Readback, Proof Request, Proof Result and Report for both IDs; only explicit per-attempt capture/output paths removed; object generation/hash, identity/source/config/provenance and security expiry preserved",
+  "executedOffline": {
+    "prepareOnly": "PASS exact frozen ROOT05 inputs/11 function dependencies/two selected historical IDs; nativeCalls=0 effects=0",
+    "normalizationAndCustody": "PASS identity/source/hash/generation/expiry preservation, validator project/capture path normalization, fresh GUID proof custody, ambiguous directory refusal, typed pair iteration",
+    "lastFixtureDirectory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-readback-parallel-comparison-offline-6da5eff4dcf940df8324fb8764901388"
+  },
+  "unexecutedProof": [
+    "authenticated serial2/parallel2 readbacks",
+    "actual four separate fresh generation-locked canonical validator proofs",
+    "actual output GUID uniqueness and snapshot comparison",
+    "timing/RAM observation",
+    "equivalence or speedup",
+    "NEXT-attempt enablement"
+  ],
+  "rootReviewPending": true,
+  "nativeComparisonExecuted": false,
+  "submissions": 0,
+  "remoteWrites": 0,
+  "patchEnabled": false,
+  "nextAttemptAdmitted": false,
+  "releaseAdmitted": false,
+  "runtimeAuthorized": false,
+  "acceptanceAwarded": false
+}

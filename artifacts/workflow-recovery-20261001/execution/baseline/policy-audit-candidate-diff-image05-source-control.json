@@ -1,0 +1,43 @@
+{
+  "kind": "image05-policy-audit-binding-source-control",
+  "passed": true,
+  "mainCompleteBodyReverseComparison": true,
+  "entryPathBodyReverseComparisons": [
+    "wrapper.cjs",
+    "monitor.ps1",
+    "launcher.ps1"
+  ],
+  "newExecutionSources": 6,
+  "reusedFrozenImage04Sources": 11,
+  "exactSelectedCandidateBytesCapturedWithoutEvaluation": true,
+  "originalModuleFilenameAndDependencyDirnamePreserved": true,
+  "existingCacheRejected": true,
+  "incorrectOwnerRejected": true,
+  "localHashCannotStandInForCandidate": true,
+  "physicalPolicyAuditSHA256": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93",
+  "executedPolicyAuditSHA256": "1111d3dd5ab2070c5525d982e3e75b8465be58da595ff688c805e6b2526c8d63",
+  "actualOwnerBeforeHumanRequestsAndAtFinalPredicate": true,
+  "actualOwnerExecuted": false,
+  "physicalDependenciesSealed": 40,
+  "originalGatewayReadyWarmAndColdBindingsRetained": true,
+  "originalGatewayDTOExecutedSHA256": "0084bf9f4ddf56c7589735afabc7e0caad00806d39ea22bcb3a77a3d762a9995",
+  "descriptorValidatorPassed": true,
+  "packetSHA256": "9a700286c60f036241692071844eed78ce61525ca7a46599c7ffba7aa7179d5f",
+  "descriptorSHA256": "a0439f0b35ebb37dad4c10d5fe308de975334e308153260d481a102bed12c96a",
+  "commandSHA256": "e160c71a4d1cf0f1fc9d629933d4979aaa47873eaba3a330eaf3a7ef9bff1636",
+  "effects": {
+    "productModulesExecuted": 0,
+    "owners": 0,
+    "auth": 0,
+    "DB": 0,
+    "Docker": 0,
+    "cloud": 0,
+    "productSourceWrites": 0,
+    "distWrites": 0
+  },
+  "rootReviewed": false,
+  "runtimeExecuted": false,
+  "mainColdExecuted": false,
+  "familyAccepted": false,
+  "fullSecurityReleaseAdmissionUnchanged": true
+}

@@ -1,0 +1,43 @@
+{
+  "kind": "C06-C07-C05-image04-complete-path-source-control",
+  "passed": true,
+  "sourceBodyReverseComparisons": [
+    "identity-selected.cjs",
+    "dto-source.ts",
+    "dto-spec.ts",
+    "effects.cjs",
+    "graph.cjs",
+    "role.cjs",
+    "gateway.cjs",
+    "main.cjs",
+    "cold.cjs",
+    "wrapper.cjs",
+    "monitor.ps1",
+    "launcher.ps1",
+    "http.cjs"
+  ],
+  "packetSHA256": "67bf965730849919feb67ec49cfca1df09f4412bf702e6983cff6046d71626cd",
+  "descriptorSHA256": "5d77b736f10483a12c630652b35713db07b966881520041e29a044c177f3bd7d",
+  "originalPhysicalPinsRetained": true,
+  "executedDTOSeparatelyBound": true,
+  "originalAdmissionExecutedEffectFree": true,
+  "actualWrapperDescriptorValidatorPassed": true,
+  "allAttachmentPinsPresent": true,
+  "commonJSSyntaxChecked": true,
+  "wholeMainColdPathPrepared": true,
+  "actualServingForkUsesSelectedGateway": true,
+  "servingReadyAndWarmBeforeWebPredicate": true,
+  "servingReadyWarmExecuted": false,
+  "ownerProcesses": 0,
+  "authFlows": 0,
+  "compilerBuilds": 0,
+  "cloudCalls": 0,
+  "DockerCalls": 0,
+  "primaryWrites": 0,
+  "workflowExecuted": false,
+  "familyAccepted": false,
+  "remainingMatrix": [
+    "physical phone/Arabic",
+    "full concurrent-editor/scheduler and rollback schedules"
+  ]
+}

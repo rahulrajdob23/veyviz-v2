@@ -1,0 +1,185 @@
+{
+  "kind": "policy-audit-candidate-single-module-static-diff",
+  "candidateImageDigest": "ce6750a050e583b424d911a4870a5254e48b09bf1014df6494baed6dc4276dfd",
+  "nativeOriginBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+  "custody": {
+    "inventory": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-image-inventory-actual-20261007.json",
+      "sha256": "3f648f83317462c621dd382fd57fd6897479aa2772639926960c881143c5b0d4"
+    },
+    "local": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\policy-audit\\dist\\policy-audit-runtime.service.js",
+      "sha256": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93"
+    },
+    "candidate": {
+      "path": "C:/secure/acceptance-policy-audit-ce675-compiled-20261007/policy-audit-runtime.service.js",
+      "sha256": "1111d3dd5ab2070c5525d982e3e75b8465be58da595ff688c805e6b2526c8d63"
+    },
+    "source": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\policy-audit\\src\\policy-audit-runtime.service.ts",
+      "sha256": "c88aaa9e23b2c5f374060e5a460dfe3548f013138b99948ebbd1d485890329ae"
+    }
+  },
+  "rawFilesEqual": false,
+  "localBytes": 11686,
+  "candidateBytes": 11650,
+  "difference": {
+    "onlyCRLFToLF": true,
+    "removedCarriageReturns": 36,
+    "SQLTemplateSegments": [
+      {
+        "compiledLine": 57,
+        "carriageReturns": 3,
+        "cookedTextSegmentsSHA256": "6219fe77426b1cd5d8ee2b28f9239ae278150e14f473598d210109c4664d5cdf",
+        "syntaxKind": "FirstTemplateToken"
+      },
+      {
+        "compiledLine": 90,
+        "carriageReturns": 3,
+        "cookedTextSegmentsSHA256": "a6fd5a7f21e2a1507fef966c9555dd5ccf3ddee31dae7615d52d790d92c70d7c",
+        "syntaxKind": "FirstTemplateToken"
+      },
+      {
+        "compiledLine": 100,
+        "carriageReturns": 3,
+        "cookedTextSegmentsSHA256": "a1be8b7af061615a4e1ef14b4c88eceb73b3bd9d776dd7ce2385d3b7b043f2e2",
+        "syntaxKind": "FirstTemplateToken"
+      },
+      {
+        "compiledLine": 120,
+        "carriageReturns": 3,
+        "cookedTextSegmentsSHA256": "cabf404678eeba7327ac8cc16ff94ccaf3747b656b8a152dbaf836f843a9dfef",
+        "syntaxKind": "TemplateExpression"
+      },
+      {
+        "compiledLine": 136,
+        "carriageReturns": 6,
+        "cookedTextSegmentsSHA256": "22a8295a4e27e3bbed06e22a560759ecf7a9590955f8c6b7ee4bec34a0123c2d",
+        "syntaxKind": "FirstTemplateToken"
+      },
+      {
+        "compiledLine": 164,
+        "carriageReturns": 18,
+        "cookedTextSegmentsSHA256": "2066505e760eab02bbc946d4d7b5602bcb7bd65a623ccb5ab52964b63124f132",
+        "syntaxKind": "FirstTemplateToken"
+      }
+    ]
+  },
+  "semanticParser": {
+    "name": "installed TypeScript static parser",
+    "version": "5.9.3",
+    "parseErrors": 0,
+    "semanticKindsIdentifiersLiteralsEqual": true,
+    "cookedSQLLiteralSegmentsEqual": true,
+    "semanticComparisonSHA256": "5e261737cb63f7984da6057e7d71c34fdb4d37d6f37d52965014e17d7ad204f3",
+    "hashUse": "comparison only; never image or security admission"
+  },
+  "sourceMethods": [
+    {
+      "name": "onModuleInit",
+      "sourceLine": 32
+    },
+    {
+      "name": "onModuleDestroy",
+      "sourceLine": 38
+    },
+    {
+      "name": "record",
+      "sourceLine": 42
+    },
+    {
+      "name": "list",
+      "sourceLine": 113
+    },
+    {
+      "name": "listByAction",
+      "sourceLine": 126
+    },
+    {
+      "name": "listByActions",
+      "sourceLine": 140
+    },
+    {
+      "name": "verifyChain",
+      "sourceLine": 166
+    },
+    {
+      "name": "ensureSchema",
+      "sourceLine": 208
+    },
+    {
+      "name": "requirePool",
+      "sourceLine": 237
+    },
+    {
+      "name": "lockTenantAuditChain",
+      "sourceLine": 244
+    },
+    {
+      "name": "hasDbConfig",
+      "sourceLine": 248
+    },
+    {
+      "name": "resolvePoolConfig",
+      "sourceLine": 258
+    },
+    {
+      "name": "retentionDays",
+      "sourceLine": 275
+    }
+  ],
+  "behavior": "The six SQL template literals have identical parser-cooked text and interpolation structure; all other source bytes are exact. No control-flow, parameter, tenant, storage, credential, chain-hash, retention, or redaction logic delta.",
+  "redaction": {
+    "changed": false,
+    "runtimeModuleAddsRedaction": false,
+    "contextStorage": "record() serializes supplied context into context_json; mapRow returns stored context. Existing upstream sanitization/authorization obligations remain.",
+    "sourceLines": [
+      42,
+      69,
+      80,
+      304,
+      312
+    ]
+  },
+  "bindingProposal": {
+    "conditionalOnly": true,
+    "replaceOneExpectedActualExecutableSHA256": {
+      "file": "/app/dist/policy-audit-runtime.service.js",
+      "physicalLocalSHA256": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93",
+      "actualCandidateSHA256": "1111d3dd5ab2070c5525d982e3e75b8465be58da595ff688c805e6b2526c8d63"
+    },
+    "retainOther38ActualJavaScriptPins": true,
+    "preserveNativeImageDigestAndOrigin": true,
+    "noNormalizedHashAdmission": true,
+    "requiredBeforeReuse": "Exact authenticated signing/vulnerability/SBOM/provenance and runtime config/dependency custody; use actual candidate bytes in the affected native append/list/tenant-isolation/verify-chain and caller redaction path, or explicitly qualified prior evidence under approved exact equivalence admission."
+  },
+  "proofLimits": {
+    "nativeWorkflowExecuted": false,
+    "sourceContinuityOnly": true,
+    "candidateRuntimeAccepted": false,
+    "wholeFamilyClosed": false,
+    "securityGateWaived": false
+  },
+  "effects": {
+    "PolicyAuditModuleExecuted": false,
+    "applicationProcesses": 0,
+    "DB": 0,
+    "auth": 0,
+    "Docker": 0,
+    "cloud": 0,
+    "primarySourceWrites": 0,
+    "primaryDistWrites": 0
+  },
+  "nativeSource": {
+    "receiptSHA256": "525ad2e3ca0854c7877ed949ffcfcfdfd79e1dfd647a1972f15de32af8002c16",
+    "nativeBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+    "status": "SUCCESS",
+    "connectedRepositoryRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+    "recordedSourceBlobSHA256": "e36954423e8325cf3ae17a6af63bf77f94549d1b5dd6be83cefbc8001b84d5e9",
+    "localSourceEqualModuloCRLF": true,
+    "sourceProvenancePopulated": false,
+    "sourceCommitSubstitutionProved": false,
+    "missingFieldsNotInferred": true
+  },
+  "helperSHA256": "32a790f9c29ac460a811600c0dfeac45c91ff234f438a91338eb45d955466432"
+}

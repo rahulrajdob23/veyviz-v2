@@ -1,0 +1,16 @@
+{
+  "acceptanceAwarded": false,
+  "noVolumeMutation": true,
+  "droppedCacheKind": 1,
+  "nativeExitCode": 0,
+  "noContainerStop": true,
+  "vm": "docker-desktop",
+  "hostFreeAfterMiB": 1963.0,
+  "noDockerFilesystemDeletion": true,
+  "cachedBeforeKiB": "978020",
+  "memoryGatesUnchanged": true,
+  "hostFreeBeforeMiB": 2074.0,
+  "kind": "one-shot-clean-linux-file-page-cache-reclaim",
+  "cachedAfterKiB": "450316",
+  "postReadExitCode": 0
+}

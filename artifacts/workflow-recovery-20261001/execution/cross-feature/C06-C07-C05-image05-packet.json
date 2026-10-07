@@ -1,0 +1,115 @@
+{
+  "kind": "C06-C07-C05-image05-policy-audit-execution-binding",
+  "attempt": "05",
+  "originalImage04": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-packet.json",
+    "sha256": "67bf965730849919feb67ec49cfca1df09f4412bf702e6983cff6046d71626cd"
+  },
+  "policyAudit": {
+    "imageDigest": "ce6750a050e583b424d911a4870a5254e48b09bf1014df6494baed6dc4276dfd",
+    "nativeOriginBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+    "physical": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\policy-audit\\dist\\policy-audit-runtime.service.js",
+      "sha256": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93"
+    },
+    "selected": {
+      "path": "C:/secure/acceptance-policy-audit-ce675-compiled-20261007/policy-audit-runtime.service.js",
+      "sha256": "1111d3dd5ab2070c5525d982e3e75b8465be58da595ff688c805e6b2526c8d63"
+    },
+    "nativeSource": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-candidate-native-source-20261007.json",
+      "sha256": "525ad2e3ca0854c7877ed949ffcfcfdfd79e1dfd647a1972f15de32af8002c16"
+    },
+    "inventory": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-image-inventory-actual-20261007.json",
+      "sha256": "3f648f83317462c621dd382fd57fd6897479aa2772639926960c881143c5b0d4"
+    },
+    "inventoryRequest": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-image-inventory-20261007-request.json",
+      "sha256": "4a2e43331cd09f8df0273f9c073ac4f133df8e27fc663dc913273ebdb5119ffd"
+    },
+    "comparison": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\policy-audit-candidate-diff-20261007-analysis02.json",
+      "sha256": "0187ab388be4bc167cbef58ab73e59bf45db6146cb510967e8766f4bd1e5a68e"
+    },
+    "sourceRevision": "d16ff265daa5317733ec487808b2bea3f306296e",
+    "componentOnly": true,
+    "fullSecurityAndReleaseAdmissionUnchanged": true,
+    "source": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\policy-audit\\src\\policy-audit-runtime.service.ts",
+      "sha256": "c88aaa9e23b2c5f374060e5a460dfe3548f013138b99948ebbd1d485890329ae"
+    }
+  },
+  "files": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image05-bootstrap.cjs",
+      "sha256": "c6321940d91c3774d4794b89f492057cbb801520c1ad0d851b5671b2056824c3"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image05-policy-audit.cjs",
+      "sha256": "77e9eca676247e1f2810cc59c4505c9fab2d8b72ae6f38ccf32104e06e8dbe97"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image05-main.cjs",
+      "sha256": "74b9ef036306550be56af95621b54c4d6b0cba2c8f74351d768f3585a2a0ba20"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image05-wrapper.cjs",
+      "sha256": "2e83aeb235266f65a46addfb1beee311ece4cfe202044e1e475f6ede3c134517"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image05-monitor.ps1",
+      "sha256": "8b56c78b05403ef7b1fe31c84bf6987eee89c5b44ecbae7d3568c8929f41065e"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image05-launcher.ps1",
+      "sha256": "8da31e2c1e63411b36bf190259648c45b46476fb40954735886d11ea565fe8da"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-candidate-native-source-20261007.json",
+      "sha256": "525ad2e3ca0854c7877ed949ffcfcfdfd79e1dfd647a1972f15de32af8002c16"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-image-inventory-actual-20261007.json",
+      "sha256": "3f648f83317462c621dd382fd57fd6897479aa2772639926960c881143c5b0d4"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-image-inventory-20261007-request.json",
+      "sha256": "4a2e43331cd09f8df0273f9c073ac4f133df8e27fc663dc913273ebdb5119ffd"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/policy-audit-candidate-diff-20261007-analysis02.json",
+      "sha256": "0187ab388be4bc167cbef58ab73e59bf45db6146cb510967e8766f4bd1e5a68e"
+    }
+  ],
+  "mainTransformations": [
+    {
+      "file": "C06-C07-C05-image05-main.cjs",
+      "before": "function admit(){return require('./C06-C07-C05-image04-bootstrap.cjs').effectiveFreeze();}",
+      "after": "function admit(){return require('./C06-C07-C05-image05-bootstrap.cjs').effectiveFreeze();}"
+    },
+    {
+      "file": "C06-C07-C05-image05-main.cjs",
+      "before": " try{receipt.image04IdentityBinding=",
+      "after": " let selectedPolicy;try{selectedPolicy=require('./C06-C07-C05-image05-policy-audit.cjs').bind();receipt.image05PolicyAudit=selectedPolicy.binding;save();receipt.image04IdentityBinding="
+    },
+    {
+      "file": "C06-C07-C05-image05-main.cjs",
+      "before": "prepare({receipt,cleanup,guard,privateState:{},save,freeze}),{chromium}=",
+      "after": "prepare({receipt,cleanup,guard,privateState:{},save,freeze});receipt.image05PolicyAudit=require('./C06-C07-C05-image05-policy-audit.cjs').assertOwner(selectedPolicy,graph.iam.auditOwner);save();const {chromium}="
+    },
+    {
+      "file": "C06-C07-C05-image05-main.cjs",
+      "before": "assert(cold.completed);admit();receipt.completed=true;",
+      "after": "assert(cold.completed);receipt.image05PolicyAudit=require('./C06-C07-C05-image05-policy-audit.cjs').assertOwner(selectedPolicy,graph.iam.auditOwner);save();admit();receipt.completed=true;"
+    }
+  ],
+  "rootReviewRequired": true,
+  "rootReviewed": false,
+  "runtimeExecuted": false,
+  "familyAccepted": false,
+  "retainedImage04ServingAndColdBindings": true,
+  "physicalPolicyAuditPinRetained": true,
+  "normalizedHashAdmission": false,
+  "proofLayer": "source preparation only; main/cold/READY/WARM unexecuted"
+}

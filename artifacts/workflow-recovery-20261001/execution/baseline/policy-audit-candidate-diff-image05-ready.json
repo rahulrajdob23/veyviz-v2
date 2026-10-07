@@ -1,0 +1,27 @@
+{
+  "kind": "image05-policy-audit-source-ready",
+  "rootReviewed": false,
+  "workflowExecuted": false,
+  "familyAccepted": false,
+  "packetSHA256": "9a700286c60f036241692071844eed78ce61525ca7a46599c7ffba7aa7179d5f",
+  "descriptorSHA256": "a0439f0b35ebb37dad4c10d5fe308de975334e308153260d481a102bed12c96a",
+  "commandSHA256": "e160c71a4d1cf0f1fc9d629933d4979aaa47873eaba3a330eaf3a7ef9bff1636",
+  "sourceControlSHA256": "159e8ae94426787b1c0e9fc5aebafce98bcc11933d6e052bd27ccdd792b17567",
+  "syntax": {
+    "powershellFiles": 3,
+    "parserErrors": 0
+  },
+  "modifiedMainLogic": "Exact candidate module bind before graph preload; actual graph.iam.auditOwner.constructor and cache export assertions before human requests and after cold",
+  "unchangedImage04": "graph/HTTP/serving Gateway/READY+WARM admission/cold/role/effects/identity/DTO-source/spec reused by reference",
+  "bounds": {
+    "startupHostMiB": 2248,
+    "mainHostMiB": 1800,
+    "VMFreeMiB": 1536,
+    "heapMiB": 512,
+    "coldHeapMiB": 128
+  },
+  "securityAndReleaseAdmissionUnchanged": true,
+  "actualPolicyModuleExecuted": false,
+  "productSourceWrites": 0,
+  "distWrites": 0
+}

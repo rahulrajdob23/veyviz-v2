@@ -1,0 +1,49 @@
+{
+  "kind": "keycloak-readiness05-transport-source-control",
+  "status": "PASS",
+  "exactFrozenOwnerAndVmGuards": true,
+  "missingRootGateRefusedBeforeEffects": true,
+  "markerParserAndFirstLineParserPassed": true,
+  "noReadUntilEOF": true,
+  "transportBudgetMs": 90000,
+  "outerMinimumMiB": 1856,
+  "innerMinimumMiB": 1728,
+  "nativeCalls": 0,
+  "ownerStarts": 0,
+  "authRequests": 0,
+  "privateCheckpointReads": 0,
+  "runtimeExecuted": false,
+  "familyAccepted": false,
+  "pins": [
+    {
+      "name": "keycloak-upgrade-readiness05-transport-20261007.cjs",
+      "sha256": "028a1e850fd6133625651aea312ba7ba7f30edbf869af114ed63586bee06a875"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-transport-root-command-DRAFT-20261007.ps1",
+      "sha256": "5e7a7c0e56f5087e9f7855a36c0d3d185e1742edb486d7efeb9b0b259b53aff8"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-transport-source-control-20261007.cjs",
+      "sha256": "129ab6987986f93b4e7cef57048e45a1d2b8e42aab6ba0fa9353568a9aaf1ac7"
+    }
+  ],
+  "frozenSourcePins": [
+    {
+      "name": "keycloak-upgrade-common02-20261007.cjs",
+      "sha256": "ddbf7bb55509e70afb888ab829e218a1b5d7614aeb79d6165ad50d2899be6e37"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-http-diagnostic-20261007.cjs",
+      "sha256": "a1af26e6d9b08023d833d20e91c10d7c99d8f39ff6ae3246f464b574da21d7d0"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-http-diagnostic-actual-20261007.json",
+      "sha256": "7c4f5b53e83fb63a53aa7953c839c466791f11c8ba88edf69722e4f96cb0c1e5"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-startup-evidence-20261007.json",
+      "sha256": "50c9dc48b79af52a58e4df5f60afb8f4c9d6dae45395afa78b03b8101dca7000"
+    }
+  ]
+}

@@ -1,0 +1,183 @@
+{
+  "schema": 1,
+  "kind": "next-canonical-signing-parallel-readback-source-only",
+  "baseController": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+    "sha256": "d60cf1296aff9212bcb3cacaedb5305ae1ed68881b36fe077b12ba86ad7e4039"
+  },
+  "artifacts": [
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-readback-parallel-20261007.patch",
+      "sha256": "86143dbc15549ce6e157663f77f3dc32f362e02f9997c50758f864b68e1ca664"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-readback-parallel-20261007-function.ps1",
+      "sha256": "90195d24051d9aeb9a3b3e756029c6262f843c65eb54be720f250544bf4fae7b"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-readback-parallel-20261007-test.ps1",
+      "sha256": "ce8885dfc1e30098c94628cbca51dd4903a1475d8ebec2ad378df8111dc3800a"
+    }
+  ],
+  "dependencySources": [
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\operator-assertion-rotation.ps1",
+      "sha256": "4e8d5f2f0033b7736536fb22bb0386ba7a7c73957962e7e784cadb95436751de"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-authenticated-20261006.ps1",
+      "sha256": "e2f51dc3a4b89095656c2e908af5c17ee97d000867bae88ef8e7bdd5286bad6f"
+    },
+    {
+      "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\signing-validator-native-20261006.cjs",
+      "sha256": "4780b30f7accb7da1389fe1ea9aa8d338998c152b29b957591cb671cd3025f91"
+    }
+  ],
+  "runspaceFunctions": [
+    {
+      "name": "Format-CommandArgument",
+      "source": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "startLine": 759,
+      "bodySHA256": "58eeb67c3a09ba13325f79ff345a8a7d86bd59467585e46ca973dd94eb8b5a46"
+    },
+    {
+      "name": "Write-PlannedCommand",
+      "source": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "startLine": 772,
+      "bodySHA256": "61c21ed470f51a0286710db00d770fa341913d59270cab304d31a3ec0c6ed0ca"
+    },
+    {
+      "name": "Invoke-NativeProcess",
+      "source": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "startLine": 782,
+      "bodySHA256": "36f1ec200244b29a854a2a7c7aafc467052667b1ebeee40859d7571d205d2a52"
+    },
+    {
+      "name": "Invoke-NativeCommand",
+      "source": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "startLine": 803,
+      "bodySHA256": "7146e94cb8f87911d579e80fb81ac9c21fbf4e93c3127b5a390a491295d33c8e"
+    },
+    {
+      "name": "Invoke-NativeCapture",
+      "source": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "startLine": 820,
+      "bodySHA256": "8402f35d075c183646a926dab379cacce9d13b5cc306558553f218a74cf3ab14"
+    },
+    {
+      "name": "Get-SigningContinuationHash",
+      "source": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "startLine": 2120,
+      "bodySHA256": "ec00f0a502e52ec0fbba2ae8b7b0996501f56029deaaa373c6f3c53aa4ba00c2"
+    },
+    {
+      "name": "Get-SigningContinuationRetiredSubmission",
+      "source": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "startLine": 2211,
+      "bodySHA256": "dab81510e240e6c7b99d085d29ebe99a0578bce07dd7da6e41db2f4d759b60f0"
+    },
+    {
+      "name": "Assert-SigningContinuationJob",
+      "source": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "startLine": 2242,
+      "bodySHA256": "4053818d0740176cee7f448243b6beb707499911428e4c1a8e0789a79e9eff90"
+    },
+    {
+      "name": "Resolve-RecordSourceRevision",
+      "source": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\tools\\deploy\\operator-assertion-rotation.ps1",
+      "startLine": 256,
+      "bodySHA256": "ed0d958b29e4fbbfefc1ed1c26b3aca09eafad425373276b7a16b52b2f990dfb"
+    },
+    {
+      "name": "Invoke-SigningContinuationReadback",
+      "source": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "startLine": 2279,
+      "bodySHA256": "f07aa6fcac316eefd3425c868b48f69922a500b2cd1e48ddc61e8e1faeb60f40"
+    }
+  ],
+  "bindings": [
+    "project",
+    "region",
+    "RunId",
+    "gcloudCommand",
+    "preview",
+    "script:RedactedPrivateValues",
+    "current FileSystem location",
+    "CurrentCulture.Name",
+    "CurrentUICulture.Name",
+    "PSEdition",
+    "PSVersion",
+    "current process engine path",
+    "PSNativeCommandArgumentPassing",
+    "PSNativeCommandUseErrorActionPreference"
+  ],
+  "immutableWorkerArguments": [
+    "ordinal job index",
+    "continuation JSON string",
+    "one job JSON string",
+    "attempt directory string",
+    "bindings JSON string"
+  ],
+  "isolation": {
+    "inputObjects": "independent ConvertFrom-Json per worker",
+    "state": "one runspace per active worker, no parent readbacks/errors/LASTEXITCODE mutation",
+    "maxActiveCompleteReadbacks": 2,
+    "downloads": "synchronous within the same two complete readbacks",
+    "joining": "both workers joined on every fixed pair, then continue all remaining jobs; sort ordinal index once",
+    "result": "same prior-readbacks.json write and pre-submission errors refusal",
+    "validatorOutput": "unchanged UTC+GUID directory per invocation, existing-directory refusal; per-key paths inside fresh directory"
+  },
+  "defaultSerialUnchanged": true,
+  "newSwitch": "SigningParallelReadbacks",
+  "parallelRetainedCacheRefused": true,
+  "readbackBodyUnchanged": true,
+  "validatorBodyUnchanged": true,
+  "executedProof": {
+    "offlineOnly": true,
+    "command": "rtk proxy pwsh -NoProfile -File artifacts/workflow-recovery-20261001/execution/baseline/signing-readback-parallel-20261007-test.ps1",
+    "nativeExit": 0,
+    "checks": [
+      "original index order despite reversed completion",
+      "two failures retained independently",
+      "every later job attempted and joined",
+      "at most two simulated complete readbacks active",
+      "same process engine/version/cultures/native options",
+      "no parent exit/error/culture/preference mutation",
+      "no shared job/continuation objects",
+      "single and empty batches",
+      "duplicate output path refusal before workers"
+    ],
+    "lastTraceDirectory": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-readback-parallel-offline-02ee515b1424422ab7181e49fe29ea17",
+    "gitApplyCheckNativeExit": 0,
+    "helperAndTestParseErrors": 0,
+    "candidateParseErrors": 0,
+    "unchangedExistingFunctionBodies": 47,
+    "inMemoryUnifiedPatchHashMatchesParsedCandidate": true
+  },
+  "unexecutedProof": [
+    "authenticated two-job serial versus parallel comparison by root",
+    "fresh Cloud Build describes, generation-locked GCS downloads and canonical validator execution using new batch",
+    "wall time/RAM observation",
+    "reviewed new controller source/config/engine custody for NEXT continuation"
+  ],
+  "noCalls": [
+    "GCP",
+    "authentication",
+    "Docker",
+    "DB",
+    "network",
+    "signing submissions",
+    "existing active root37777 mutation"
+  ],
+  "releaseAdmitted": false,
+  "runtimeAuthorized": false,
+  "acceptanceAwarded": false,
+  "patchApplied": false,
+  "patchedControllerSHA256": "1f4222e7b352d56ab8c09c9e5222a001a8048e46dce692c1bad9f627568da803",
+  "externalDependencies": {
+    "readback": "bound gcloudCommand, resolved using the same parent FileSystem location and inherited PATH",
+    "validator": "unchanged Get-Command node.exe and gcloud.ps1, exact validator/core pins",
+    "credentials": "already configured inherited process environment (GOOGLE_APPLICATION_CREDENTIALS); no environment writes in the batch or injected functions",
+    "coreNativeCalls": "unchanged synchronous child commands; no inner worker fan-out"
+  }
+}

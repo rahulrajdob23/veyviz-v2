@@ -1,0 +1,240 @@
+{
+  "kind": "keycloak-upgrade-readiness05-existing-owner-public-http-diagnostic",
+  "parent": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-runtime.json",
+    "sha256": "4079d9fd3d46353bd82395848b4e768392277e4ad4b49e09c69c6d5251b8a25d"
+  },
+  "completed": true,
+  "ownersFinallyStopped": true,
+  "hostSamples": [
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    }
+  ],
+  "containerSamples": [
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "exitCode": null,
+      "expired": true,
+      "status": null,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    }
+  ],
+  "authRequests": 0,
+  "existingStoreWrites": 0,
+  "configChanges": 0,
+  "newContainers": 0,
+  "privateCheckpointReads": 0,
+  "startupHostFreeBytes": 2035867648,
+  "networkInternal": true,
+  "containerPublicOIDCReady": false,
+  "hostPublicOIDCReady": false,
+  "hostExpectedIssuerObserved": false,
+  "containerExpectedIssuerObserved": false
+}

@@ -1,0 +1,161 @@
+{
+  "kind": "C08-attached-workflow-SLO",
+  "rootReviewed": false,
+  "readOnlyBaselineReused": false,
+  "scope": null,
+  "externalSendsAllowed": 0,
+  "sourcePins": [
+    {
+      "path": "services/lpr/src/domains/lpr-authority.service.ts",
+      "sha256": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a"
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-outbox.service.ts",
+      "sha256": "e85bafabc83cfab41b151189ef1228f40b5e0604f7ea3fe41e01b38d11455069"
+    },
+    {
+      "path": "services/reports/src/services/reports.service.ts",
+      "sha256": "14fcc71d5c5777349aadf0dc90681fd8a36553d057580a25493a50511b22bef3"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-effects-20261006.cjs",
+      "sha256": "999ac6044ab09c08ebb1e6dc0b8dcb2a140f4499355807a15e028b6abcc04376"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-native-worker-20261006.cjs",
+      "sha256": "0833e07d5bbe2583c52e7824c3d42bc76a402f2e83bc940be38e4a7b290fb1b6"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-bindings02-20261007.cjs",
+      "sha256": "c0b02de2e62d0334b516c0833f879e73a572916d5e58ab29550a2c4dc3e87c93"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-collector02-20261007.cjs",
+      "sha256": "03e919cce86509aae9c126272418a03092a7209f5f781ae3a47212dd1e40ebda"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-smtp-leaf-20261007.cjs",
+      "sha256": "30e01a2154dfdc590e1c8ab48966302126ccb58d4472be36762f73988e6f2ff3"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-attached-workflow-collector-20261007.cjs",
+      "sha256": "4a533dfa39f1b246e8e33e408c134b8a3949c09f9f0c5d175206520849fd58b1"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-attached-workflow-SLO-DRAFT-20261007.json",
+      "sha256": "ae555b81e7575cbe690dfb6e07485f5be318c41c0b74924c63f27b91bedbc25e"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-mqtt-20261006.cjs",
+      "sha256": "c2bc5392d4d895a4f70da3296b789f03bdc697d7e38745b4e749706421e49e6b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-native-worker-20261006.cjs",
+      "sha256": "0833e07d5bbe2583c52e7824c3d42bc76a402f2e83bc940be38e4a7b290fb1b6"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-reports-20261006.cjs",
+      "sha256": "7bd367f86a95a6bf63ca94228aff490daefc47eb2ce0988e02e3d369d6a7fba7"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/scheduler-recipient-scope-real-owner.cjs",
+      "sha256": "c47b5f1cfd5f2794f40dd77182104900c6ba5ca99a8b1460dbc61f9d84a57056"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-graph-inverse-custody20-20261006.cjs",
+      "sha256": "844513563811453b0ba17e12b31be0e6979eac56cdfa5165ca78b344b53616d1"
+    }
+  ],
+  "producerBindings": {
+    "sync": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-bindings02-20261007.cjs",
+      "sha256": "c0b02de2e62d0334b516c0833f879e73a572916d5e58ab29550a2c4dc3e87c93",
+      "export": "sync"
+    },
+    "outbox": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-bindings02-20261007.cjs",
+      "sha256": "c0b02de2e62d0334b516c0833f879e73a572916d5e58ab29550a2c4dc3e87c93",
+      "export": "outbox"
+    },
+    "playback": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-bindings02-20261007.cjs",
+      "sha256": "c0b02de2e62d0334b516c0833f879e73a572916d5e58ab29550a2c4dc3e87c93",
+      "export": "playback"
+    },
+    "schedule": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-bindings02-20261007.cjs",
+      "sha256": "c0b02de2e62d0334b516c0833f879e73a572916d5e58ab29550a2c4dc3e87c93",
+      "export": "schedule"
+    }
+  },
+  "limits": {
+    "repeats": 2,
+    "concurrency": 1,
+    "minDurationMs": 120000,
+    "maxDurationMs": 360000,
+    "maxOperations": 8,
+    "maxOperationsPerSecond": 1,
+    "coldDeadlineMs": 75000,
+    "deadlinesMs": {
+      "sync": 15000,
+      "outbox": 75000,
+      "playback": 15000,
+      "schedule": 90000
+    },
+    "maxFailureRate": {
+      "sync": 0,
+      "outbox": 0,
+      "playback": 0,
+      "schedule": 0
+    },
+    "maxLostEffects": 0,
+    "maxDuplicateEffects": 0,
+    "maxBacklogAtCold": 0
+  },
+  "limitStatus": "proposal only; exact root approval and native parent/scheduler/typed inverse handoffs required before effects",
+  "derivation": {
+    "sync": "existing15s native HTTP bound; stateful registered machine worker fetch/apply must serialize; synthetic processor disclosed",
+    "outbox": "5s active/30s idle poll; stale processing claim30s; event claim30s, retry15s multiples; existing75s recovery bound",
+    "playback": "existing real video seek15s, exact bytes and offset; no fallback",
+    "schedule": "native Cron EVERY_MINUTE, scheduled tick lease5min; proposed90s deadline covers one tick plus bounded generation, must be reviewed; sandbox delivery required, external sends0",
+    "repeats": "two is the minimum repeated workflow observation; proposed120s spans two native scheduler periods; root selects final duration/rate/repeats"
+  },
+  "requiredParentBindings": [
+    "same genuine parent actor context/current private session custody",
+    "exact native four producer code paths/exports with hashes",
+    "existing CurrentUserDPAPI typed inverse registered before repeated writes",
+    "native scheduler enabled for owned tenant only and native delivery dry-run, actual tick/Run linkage",
+    "owned LPR command-outbox publisher/backlog readback",
+    "existing root whole-store/source/resource cleanup qualification",
+    "actual same-live-parent visitId and recordingId plus existing genuine actor context",
+    "actual typed inverse callback registered before C08 effects: cloned Mongo rows/settings/media/scheduled ticks/delivery state and worker active-config file; existing parent cleanup must retain effects until independent cold then qualify exact inverse",
+    "root review of new collector analytics-fact publish contract and positive natural Cron/native loopback SMTP scope; all original14 refusal guards retained"
+  ],
+  "contracts": {
+    "outbox": {
+      "publishedEventType": "lpr.analytics-summary-fact.v1",
+      "consumer": "lpr_analytics_summary_facts",
+      "commandStatus": "pending",
+      "commandAuditCountedAsPublishBacklog": false
+    },
+    "schedule": {
+      "emailOutcome": "native_loopback_smtp",
+      "maximumMessages": 2,
+      "externalSends": 0,
+      "recipient": "c08-owned@fixture.invalid",
+      "nativeClockMutation": false
+    }
+  },
+  "collectorBinding": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-collector02-20261007.cjs",
+    "sha256": "03e919cce86509aae9c126272418a03092a7209f5f781ae3a47212dd1e40ebda",
+    "export": "start"
+  },
+  "attachmentBinding": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-bindings02-20261007.cjs",
+    "sha256": "c0b02de2e62d0334b516c0833f879e73a572916d5e58ab29550a2c4dc3e87c93",
+    "export": "attach"
+  },
+  "runtimeLaunchReady": false,
+  "collectorDelta": "Only LPR published contract changed to actual analytics-summary producer/receiver; requested command remains pending durable audit. No source/app contract changed."
+}

@@ -1,0 +1,19 @@
+{
+  "authFlows": 0,
+  "startedLinePresent": true,
+  "privateLogPath": "C:\\secure\\keycloak-upgrade-readiness05-startup-20261007.log",
+  "configChanges": 0,
+  "startupUnknownHostPostgres": false,
+  "http8080Listening": true,
+  "oomKilled": false,
+  "stopped": true,
+  "errorCount": 0,
+  "kind": "exact-stopped-keycloak-startup-readonly",
+  "warningCount": 3,
+  "logLines": 70,
+  "exitCode": 143,
+  "logSHA256": "fffb142fcb7492ba068f09784f8b22348229a220bd74df4f69e2ec4a972796ca",
+  "ownerId": "3f5472cb49cf2b18fa4db3a6c13414f6f3200c35ab99d1f61c365df121672ccf",
+  "exceptionClasses": [],
+  "ownerStarts": 0
+}

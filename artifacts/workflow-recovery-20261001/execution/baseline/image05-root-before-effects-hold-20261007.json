@@ -1,0 +1,16 @@
+{
+  "fixtureWrites": 0,
+  "reserveMiB": 448,
+  "packetSHA256": "9a700286c60f036241692071844eed78ce61525ca7a46599c7ffba7aa7179d5f",
+  "authenticationFlows": 0,
+  "requiredAdmissionMiB": 2248,
+  "kind": "image05-root-postpin-capacity-hold",
+  "sourceCommandSHA256": "e160c71a4d1cf0f1fc9d629933d4979aaa47873eaba3a330eaf3a7ef9bff1636",
+  "actualPostpinHostMiB": 2064,
+  "acceptanceAwarded": false,
+  "exitCode": 1,
+  "rootSession": 66267,
+  "admissionPassed": false,
+  "owners": 0,
+  "strictHostMiB": 1800
+}

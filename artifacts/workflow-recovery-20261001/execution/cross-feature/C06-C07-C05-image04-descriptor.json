@@ -1431,7 +1431,7 @@
     "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-owner-availability-fix-20261006/root-reviewed-delta.json": "1b7570d5f3daff08313738cd90c03c50422c917568dd7bb8691a9e26feefc228",
     "artifacts/workflow-recovery-20261001/execution/permissions/P02-Forensics400-root-reviewed-delta-20261006.json": "78d4a4ac8a73cf58684328a0cacc77f76e1ff637034a7bfdfc89adec537017bb",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-current-reviewed-admission-20261007.json": "c60e3abf0814460ecc60cd709b6de5d314225bb867bbe1d6e0668a419924a441",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-packet.json": "24f5e9860eb22fef2c5eb5d4a4066963e259c7a741b0ea06d7cb68dc30781e55",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-packet.json": "67bf965730849919feb67ec49cfca1df09f4412bf702e6983cff6046d71626cd",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C05-native-role-handoff-20261007.cjs": "a850e4569fe202e2a597107b3bfb02a26495488c74da441e0200d32696320276",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C07-C05-native-crash-attach-20261007.cjs": "eafd8f6d1461d1343e18f1388e17706e1024aa16adbc7583fcb771cbcae69b7a",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C07-native-lpr-process-20261007.cjs": "d493cf437e8fb0e4609174a7a91f713ac2fdb5d86d7c60c9ed05d8fcda087fa0",
@@ -1444,14 +1444,15 @@
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-dto-source.ts": "063a1f11273e1339370cb9ccf6c7b97480d0c13261a1cb4c84a7564e1bc48942",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-dto-spec.ts": "70a317e51e953f478d0556a2b2e07835252055fadbe5115c58b2391830192558",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-effects.cjs": "f26990996808d6aea795472f3d36a91bf6699510ddb8c5234e209247eaceb545",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-graph.cjs": "adf72086ce4941ba8df799bca6c4a63526e6745fed7e73bd55b4d1df625b02fb",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-graph.cjs": "11cc677730552361e25c1bf115d426cf64bfff4276e422e833f562dea86aa736",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-role.cjs": "6cb1607e0da7623e19d54cb2d2a1c075eaf4ba769392586de445040c4049dd45",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-gateway.cjs": "9be49dff96efd47f1b738efb942c456c0d33ecab4ce808a0567afa66609a12b0",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-gateway.cjs": "ce58a180fe61523e16afe6c0b46d6fa3a797c0b0656645fb84c9399df90ccf9b",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-main.cjs": "09f84d2a14891616be9591fd698a1c1c1ba23c71c8b706128a01316125b3504f",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-cold.cjs": "ad6508e364f320c0fbc598582740b044c8b7d11f0b3c5a0693788dff780cceab",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-wrapper.cjs": "88b064afc5850439ce934b91e4edd1ab914b21caf4b1e35793c0e62b16a2d9f8",
     "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-monitor.ps1": "4c643aa2cdda3e9669d84e0a2df7e619537db29af7af56574541cd4d31957ee9",
-    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-launcher.ps1": "71e683ce602b57776a4573172d7811c7a92e718cbb07aabb0913eef714c5d469"
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-launcher.ps1": "71e683ce602b57776a4573172d7811c7a92e718cbb07aabb0913eef714c5d469",
+    "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-http.cjs": "a3e0d920090f049e564049435241210b988e126d0d24ad4bdad06dba64b6e805"
   },
   "oracle": {
     "artifact": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-oracle-20261006.json",
@@ -1516,6 +1517,6 @@
   "attempt": "04",
   "image04Admission": {
     "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image04-packet.json",
-    "sha256": "24f5e9860eb22fef2c5eb5d4a4066963e259c7a741b0ea06d7cb68dc30781e55"
+    "sha256": "67bf965730849919feb67ec49cfca1df09f4412bf702e6983cff6046d71626cd"
   }
 }

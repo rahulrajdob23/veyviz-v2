@@ -1,0 +1,14 @@
+{
+  "submittedIds": 1,
+  "permissionsChanges": 0,
+  "cloudSubmissions": 0,
+  "remoteObjectWrites": 0,
+  "deployments": 0,
+  "results": [
+    {
+      "admitted": true
+    }
+  ],
+  "nativeSuccesses": 1,
+  "allAdmitted": true
+}

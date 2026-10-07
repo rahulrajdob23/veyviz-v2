@@ -1,0 +1,74 @@
+{
+  "network": "none",
+  "readOnly": true,
+  "dockerExitCode": 1,
+  "memoryMiB": 128,
+  "result": {
+    "kind": "policy-audit-image-inventory",
+    "requestValid": true,
+    "candidateDigest": "ce6750a050e583b424d911a4870a5254e48b09bf1014df6494baed6dc4276dfd",
+    "originBuildId": "5b33a6d3-3abb-487d-8d57-d1784a259e9e",
+    "inventorySha256": "c8f3997d60a7bb96ec89ea95688b3ce094ae553060c30b3d2903a5e8c58c9720",
+    "resolvedRoots": {
+      "/app/dist": "/app/dist",
+      "/app/node_modules/@veyviz/contracts/dist": "/app/node_modules/.pnpm/@veyviz+contracts@file+libs+contracts/node_modules/@veyviz/contracts/dist"
+    },
+    "runtimeJavaScript": {
+      "expected": 39,
+      "matched": 38,
+      "missing": [],
+      "wrongHash": [
+        "/app/dist/policy-audit-runtime.service.js"
+      ]
+    },
+    "nonRuntimeDeclarations": {
+      "expected": 60,
+      "matched": 30,
+      "missing": [
+        "/app/node_modules/@veyviz/contracts/dist/ai-assignment-resolution-v1.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/ai-scope-v1.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/ai-wakeup-v1.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/api-gateway-commands.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/billing-commands.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/billing-entitlements.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/contract-error.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/customer-stabilization-v1-3.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/device-identity-commands.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/direct-feed-ticket.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/forensics-assignment-validation-v1.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/generated/internal-command-catalog.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/health/health-contract.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/health/index.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/iam-commands.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/index.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/live-readiness.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/measurement-v2-commands.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/media-endpoints-v3.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/mobile-v1-p0.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/mobile-v1.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/observability-boundary.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/operations-ledger-commands.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/operator-facts.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/private-media.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/report-artifact-access.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/report-owner-summary.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/rpc-envelope.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/tenancy-commands.d.ts",
+        "/app/node_modules/@veyviz/contracts/dist/tenant-context.d.ts"
+      ],
+      "wrongHash": []
+    },
+    "allRuntimeJavaScriptMatch": false,
+    "all99InventoryPathsMatch": false,
+    "executionAuthorized": false,
+    "connectedRpcProof": false,
+    "releaseAdmitted": false
+  },
+  "releaseAdmitted": false,
+  "checkerFileSHA256": "580147704b1aa65ba174ae5b5c311d07733600aeb3ab0f9370b7e6f2d6aaf026",
+  "acceptanceClosed": false,
+  "ownersRemoved": true,
+  "executedCheckerSHA256": "3b105ab69aa030864f740306e5adb2c3283a0cbb66b055e6f23d71c6b102ee00",
+  "requestSHA256": "4a2e43331cd09f8df0273f9c073ac4f133df8e27fc663dc913273ebdb5119ffd",
+  "kind": "policy-audit-candidate-actual-readonly-file-inventory"
+}

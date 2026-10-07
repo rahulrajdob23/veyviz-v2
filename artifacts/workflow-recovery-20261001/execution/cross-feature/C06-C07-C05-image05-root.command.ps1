@@ -1,0 +1,5 @@
+$env:C01_C02_RUNTIME_LEASE='exclusive'
+$env:C06_C07_ATTACH='approved'
+$env:C06_C07_C05_IMAGE04_PACKET_SHA='67bf965730849919feb67ec49cfca1df09f4412bf702e6983cff6046d71626cd'
+$env:C06_C07_C05_IMAGE05_PACKET_SHA='9a700286c60f036241692071844eed78ce61525ca7a46599c7ffba7aa7179d5f'
+& 'E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\cross-feature\C06-C07-C05-image05-launcher.ps1' -DescriptorPath 'E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\cross-feature\C06-C07-C05-image05-descriptor.json' -DescriptorSHA256 'a0439f0b35ebb37dad4c10d5fe308de975334e308153260d481a102bed12c96a'

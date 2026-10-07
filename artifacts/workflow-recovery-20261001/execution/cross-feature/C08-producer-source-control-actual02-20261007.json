@@ -1,0 +1,70 @@
+{
+  "kind": "C08-producer-source-control",
+  "status": "pass",
+  "original14RefusalsRetained": 14,
+  "fourBindingsCallable": true,
+  "existingSmtpProtocolExact": true,
+  "newCollectorContractExplicit": true,
+  "rootReviewed": false,
+  "scopeBound": false,
+  "actualNativeProducersExecuted": false,
+  "actualTypedInverseRegistered": false,
+  "actualColdExecuted": false,
+  "producerCallsWithAdmittedScope": 0,
+  "ownersStarted": 0,
+  "authFlows": 0,
+  "ownerWrites": 0,
+  "cloudCalls": 0,
+  "familyAccepted": false,
+  "pins": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-bindings02-20261007.cjs",
+      "sha256": "c0b02de2e62d0334b516c0833f879e73a572916d5e58ab29550a2c4dc3e87c93"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-collector02-20261007.cjs",
+      "sha256": "03e919cce86509aae9c126272418a03092a7209f5f781ae3a47212dd1e40ebda"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-smtp-leaf-20261007.cjs",
+      "sha256": "30e01a2154dfdc590e1c8ab48966302126ccb58d4472be36762f73988e6f2ff3"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-attached-workflow-collector-20261007.cjs",
+      "sha256": "4a533dfa39f1b246e8e33e408c134b8a3949c09f9f0c5d175206520849fd58b1"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-attached-workflow-SLO-DRAFT-20261007.json",
+      "sha256": "ae555b81e7575cbe690dfb6e07485f5be318c41c0b74924c63f27b91bedbc25e"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-mqtt-20261006.cjs",
+      "sha256": "c2bc5392d4d895a4f70da3296b789f03bdc697d7e38745b4e749706421e49e6b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-native-worker-20261006.cjs",
+      "sha256": "0833e07d5bbe2583c52e7824c3d42bc76a402f2e83bc940be38e4a7b290fb1b6"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-reports-20261006.cjs",
+      "sha256": "7bd367f86a95a6bf63ca94228aff490daefc47eb2ce0988e02e3d369d6a7fba7"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/scheduler-recipient-scope-real-owner.cjs",
+      "sha256": "c47b5f1cfd5f2794f40dd77182104900c6ba5ca99a8b1460dbc61f9d84a57056"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-graph-inverse-custody20-20261006.cjs",
+      "sha256": "844513563811453b0ba17e12b31be0e6979eac56cdfa5165ca78b344b53616d1"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-SLO-DRAFT02-20261007.json",
+      "sha256": "45949ff48ac9cf93629ed90e66582ea82e3f225e45e7a2a4dd87700a324c5c27"
+    }
+  ],
+  "remaining": [
+    "root live same-parent scope/actor/visit/recording and typed inverse registration",
+    "root reviewed proposal2repeats/concurrency1/120–360s/rate/deadlines plus localSMTP2messages",
+    "actual native repeat/independent cold/root cleanup execution"
+  ]
+}
