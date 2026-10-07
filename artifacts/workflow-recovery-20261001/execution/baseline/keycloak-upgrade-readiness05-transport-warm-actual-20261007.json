@@ -1,0 +1,75 @@
+{
+  "kind": "keycloak-upgrade-readiness05-existing-owner-public-transport-control",
+  "parent": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\keycloak-upgrade-51d4c55c-cf36-42c7-9ff8-027048b8da25-runtime.json",
+    "sha256": "4079d9fd3d46353bd82395848b4e768392277e4ad4b49e09c69c6d5251b8a25d"
+  },
+  "completed": true,
+  "ownersFinallyStopped": true,
+  "hostSamples": [
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    },
+    {
+      "status": null,
+      "errorName": "TypeError",
+      "nativeCode": "ECONNREFUSED"
+    }
+  ],
+  "containerSamples": [
+    {
+      "kind": "first-http-status-line",
+      "latencyMs": 3554,
+      "exitCode": 0,
+      "expired": false,
+      "stdoutBytes": 17,
+      "stderrBytes": 0,
+      "status": 200,
+      "markerObserved": false
+    }
+  ],
+  "sourcePins": [
+    {
+      "name": "keycloak-upgrade-common02-20261007.cjs",
+      "sha256": "ddbf7bb55509e70afb888ab829e218a1b5d7614aeb79d6165ad50d2899be6e37"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-http-diagnostic-20261007.cjs",
+      "sha256": "a1af26e6d9b08023d833d20e91c10d7c99d8f39ff6ae3246f464b574da21d7d0"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-http-diagnostic-actual-20261007.json",
+      "sha256": "7c4f5b53e83fb63a53aa7953c839c466791f11c8ba88edf69722e4f96cb0c1e5"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-startup-evidence-20261007.json",
+      "sha256": "50c9dc48b79af52a58e4df5f60afb8f4c9d6dae45395afa78b03b8101dca7000"
+    }
+  ],
+  "transportLimitMs": 90000,
+  "authRequests": 0,
+  "existingStoreWrites": 0,
+  "configChanges": 0,
+  "newContainers": 0,
+  "privateCheckpointReads": 0,
+  "startupHostFreeBytes": 2319716352,
+  "networkInternal": true,
+  "marker": {
+    "kind": "bash-marker",
+    "latencyMs": 3283,
+    "exitCode": 0,
+    "expired": false,
+    "stdoutBytes": 37,
+    "stderrBytes": 0,
+    "status": null,
+    "markerObserved": true
+  },
+  "activePortPublication": [],
+  "nativeBashMarkerObserved": true,
+  "containerPublicOIDCReady": true,
+  "hostPublicOIDCReady": false,
+  "hostExpectedIssuerObserved": false,
+  "transportElapsedMs": 11165
+}

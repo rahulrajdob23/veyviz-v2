@@ -1,0 +1,15 @@
+{
+  "kind": "reviewed-two-file-DTO-source-integration",
+  "at": "2026-10-07T00:47:53.9040190Z",
+  "priorReleaseSHA": "7814f3c384f27589d5336a8167245b84d18500ed",
+  "reviewedCommit": "fc2454ba124c525c2bd286f99d97d89132e4acb9",
+  "releaseSHA": "e9b9d7cbd454d211fb88b15ab854ce5dd46946c3",
+  "remote": "origin/codex/release-v2",
+  "sourceOnly": true,
+  "primaryIndexUnchanged": true,
+  "deployments": 0,
+  "acceptanceAward": 0,
+  "gatewayCandidateActualSourceRemains": "c0724751e5d71525a975236b94ef3068bd161ffc",
+  "oldPacketsPreserved": true,
+  "nextExecutorAdmissionRequiresFreshReview": true
+}

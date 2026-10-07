@@ -3,10 +3,10 @@
 // --contract-check is effect-free. Only explicit --save writes Git objects/ref.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'), assert = require('node:assert/strict'), { execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '../../../..'), execution = 'artifacts/workflow-recovery-20261001/execution', baseline = execution + '/baseline';
-const prior = '97af6efe56be4ce452847a8c876bc625f2d18444', ref = 'refs/heads/codex/acceptance-evidence-checkpoint-20261005', releaseRef = 'refs/heads/codex/release-v2';
-const receiptPath = baseline + '/preservation-delta-checkpoint-1791329834440-receipt.json', receiptSHA = '9f0e9d8ffc67e01e570e7a11dc72b610973675329e8fe790c55cec447d63cde3';
+const prior = 'd9dd5681ab6e835c0ab76d49a7fb5f83f6a202b6', ref = 'refs/heads/codex/acceptance-evidence-checkpoint-20261005', releaseRef = 'refs/heads/codex/release-v2';
+const receiptPath = baseline + '/preservation-delta-checkpoint-1791332478974-receipt.json', receiptSHA = '09a98e357b6c42da36e8dcf8f1a7470b226eee21749416e30b34290c803652b5';
 const historicalReceiptPath = baseline + '/preservation-checkpoint-20261006-receipt.json', historicalReceiptSHA = 'e48199cbd749b94f381c0b373b051c2361ce2739b73424c443fa215ba4778a34';
-const expectedReleaseSHA = '7814f3c384f27589d5336a8167245b84d18500ed';
+const expectedReleaseSHA = 'e9b9d7cbd454d211fb88b15ab854ce5dd46946c3';
 const held = new Set([
   execution + '/dashboard-alerts/DA06-clone-copy-2026-10-05T20-13-21.316Z.json', execution + '/dashboard-alerts/DA06-clone-copy.cjs',
   execution + '/drawing/editor-browser-after.json', execution + '/drawing/editor-browser-full.json', execution + '/drawing/editor-browser-rerun.log', execution + '/drawing/history-pointer-after.json'
@@ -45,7 +45,7 @@ function historicalHeld(receipt) { assert.deepEqual(new Set(receipt.scannerHeld.
 function assertHeldAbsent(treeRows) { assert.equal(treeRows, '', 'six historical private files must be absent independently of current scanner findings'); }
 function contractCheck() {
   historicalHeld({ scannerHeld: [...held].map(path => ({ path })) }); assert.throws(() => historicalHeld({ scannerHeld: [] })); assertHeldAbsent(''); assert.throws(() => assertHeldAbsent('unexpected-private-tree-entry'));
-  assert.equal(prior, '97af6efe56be4ce452847a8c876bc625f2d18444'); assert.equal(expectedReleaseSHA, '7814f3c384f27589d5336a8167245b84d18500ed');
+  assert.equal(prior, 'd9dd5681ab6e835c0ab76d49a7fb5f83f6a202b6'); assert.equal(expectedReleaseSHA, 'e9b9d7cbd454d211fb88b15ab854ce5dd46946c3');
   for (const file of held) assert(!eligible(file, 1, true)); assert(!eligible(execution + '/lane/current.worker-state.json', 1, true)); assert(!eligible(execution + '/lane/current_worker_state.log', 1, true));
   for (const file of [execution + '/permissions/P02-active.state.json', execution + '/lane/worker-state/data.json', execution + '/lane/run-worker-state/identity.json', execution + '/lane/identity.dpapi']) assert(!eligible(file, 1, false));
   assert(eligible(execution + '/permissions/P02-closed.json', 1, true));

@@ -1,0 +1,39 @@
+{
+  "kind": "keycloak-relay-local-noncredential-control",
+  "status": "PASS",
+  "guardNegativeCases": 7,
+  "rawBinaryEchoBytes": 131072,
+  "occupiedPortRejected": true,
+  "boundFourConnections": true,
+  "idleTimeoutObserved": true,
+  "errorChildSettled": true,
+  "listenerAndAllFixtureChildrenJoined": true,
+  "missingRootGateBeforeEffects": true,
+  "frozenOwnerAndMemoryGuards": true,
+  "publicPhaseMs": 90000,
+  "outerMinimumMiB": 1856,
+  "innerMinimumMiB": 1728,
+  "nativeCalls": 0,
+  "ownerStarts": 0,
+  "authRequests": 0,
+  "runtimeExecuted": false,
+  "acceptanceAwarded": false,
+  "pins": [
+    {
+      "name": "keycloak-upgrade-readiness05-relay-leaf-20261007.cjs",
+      "sha256": "2521d1ee626e70e31fa5dc857ef83c67dc335f6e78f633684522b6f31d6ff906"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-relay-public-20261007.cjs",
+      "sha256": "b6c9f83f42472bd9f4114e948ea4f28f3a616abbebb51c9350bd91d37ad81523"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-relay-root-command-DRAFT-20261007.ps1",
+      "sha256": "491c67427accb2939fdffda0e98ab5199560eef7313bec1a6a683f9152acab9d"
+    },
+    {
+      "name": "keycloak-upgrade-readiness05-relay-control-20261007.cjs",
+      "sha256": "3f06a15b70697fd4f4abaa125233d12a77f9ab90eb513fec7b6d82cc37801e46"
+    }
+  ]
+}

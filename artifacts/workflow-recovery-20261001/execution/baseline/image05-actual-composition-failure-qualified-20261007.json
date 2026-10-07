@@ -1,0 +1,34 @@
+{
+  "kind": "actual-image05-composition-failure-root-qualified-closure",
+  "completed": false,
+  "familyAccepted": false,
+  "actualPty": true,
+  "nativeExit": 1,
+  "cleanupPasses": 25,
+  "allOwnedPidsClosed": true,
+  "threeOriginalStoresUnchanged": true,
+  "authFlows": 0,
+  "brokerActualTLSMQTT5": true,
+  "actualSubackValidated": true,
+  "error": {
+    "stage": "fresh-C35-native-owner-composition",
+    "name": "TypeError",
+    "message": "Cannot read properties of undefined (reading 'record')",
+    "sourceFrames": [
+      "    at CamerasService.recordCapabilityAudit (E:\\vw\\veyviz-mobile-app-v2\\services\\topology\\dist\\services\\cameras.service.js:349:36)",
+      "    at CamerasService.upsert (E:\\vw\\veyviz-mobile-app-v2\\services\\topology\\dist\\services\\cameras.service.js:202:24)",
+      "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+      "    at async Object.prepare (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C03-C05-native-topology-scope-20261006.cjs:3:369)",
+      "    at async Object.prepare (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-image04-graph.cjs:18:191)"
+    ]
+  },
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image05-run01.state.json",
+    "sha256": "7825ee27e39d08f99b7fb1f368adfc7e69192ed75ba6dbddd1492e0363b1af29"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image05-run01.monitor.json",
+    "sha256": "23497776771815e0e982a20eb9ca0253ef399df4000b7a613e3ca593a8b21ffe"
+  },
+  "nextRequired": "native Topology constructor dependencies; no unchanged rerun"
+}

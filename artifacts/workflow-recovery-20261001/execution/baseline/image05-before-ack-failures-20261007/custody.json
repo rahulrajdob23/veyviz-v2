@@ -1,0 +1,26 @@
+{
+  "auth": 0,
+  "nativeOwners": 0,
+  "fixtures": 0,
+  "requests": 0,
+  "preserved": [
+    {
+      "sha256": "c43174b190e0e962fc8a1ad5a5d3e86d3e0a33e515286884791dc53ebd8f182b",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\image05-before-ack-failures-20261007\\C06-C07-C05-image05-run01.monitor.stdout.log"
+    },
+    {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\image05-before-ack-failures-20261007\\C06-C07-C05-image05-run01.monitor.stderr.log"
+    },
+    {
+      "sha256": "76af5dece43aa928d40c419111591445c09eda3ba5884fa31772f5410ab29f11",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\image05-before-ack-failures-20261007\\C06-C07-C05-image05-run01-root-pty02.monitor.stdout.log"
+    },
+    {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\image05-before-ack-failures-20261007\\C06-C07-C05-image05-run01-root-pty02.monitor.stderr.log"
+    }
+  ],
+  "originalRuntimePrefixNowUnused": true,
+  "exactOwnedMonitorClosed": true
+}

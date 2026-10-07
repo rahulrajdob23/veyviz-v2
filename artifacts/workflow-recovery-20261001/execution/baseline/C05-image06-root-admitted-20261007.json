@@ -1,0 +1,23 @@
+{
+  "kind": "root-reviewed-default-C05-image06-source-admission",
+  "at": "2026-10-07T00:55:37.885Z",
+  "oldDescriptorSHA": "e8d0e3aee54fa27d3cbcf3ebed1c563197327faf768752313ecc48289515f493",
+  "newDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-descriptor-ROOT-ADMITTED-20261007.json",
+    "sha256": "f593aa0596a02ea728f7421baa705c8eb3f436ec27941540ea7f9c5841ba5508"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-ROOT-ADMITTED-command-20261007.ps1",
+    "sha256": "7ccea7ea677999f36a11e62e73d6a2a4d874207411fc4277247529c9f3f5cd5e"
+  },
+  "readySHA": "97d499384fb91fbcca72e3f594c85217020470e2c4935f5b53ca1eb1bfbc3f5a",
+  "onlyChangedDescriptorFields": [
+    "rootReviewed",
+    "runtimeLaunchReady"
+  ],
+  "C08Enabled": false,
+  "sourcePinsVerified": true,
+  "qualifiedPriorClosure": "baseline/image05-actual-composition-failure-qualified-20261007.json",
+  "runtimeLaunched": false,
+  "familyAccepted": false
+}

@@ -1,0 +1,165 @@
+{
+  "kind": "C08-image06-source-ready",
+  "at": "2026-10-07T00:52:43.593Z",
+  "sourceOnly": true,
+  "checksPassed": true,
+  "cameraDI": {
+    "sourceAndCompiledConstructorNames": [
+      "cameraModel",
+      "aiRegistry",
+      "runtimeConfigRefresh",
+      "policyAudit",
+      "topologySyncOutbox"
+    ],
+    "nativeAuditRPCBeforeCameraScope": true,
+    "realOwnedRedisAIRegistry": true,
+    "nativeMongoRefreshRequestAndSnapshotPersistence": true,
+    "renderOrApplyClaimed": false
+  },
+  "files": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-alerts.cjs",
+      "sha256": "5e2e405b1f917ff3d250c1c634c05155185fafb7defb9cd0d13901bbcb8bec1e"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-attachment.cjs",
+      "sha256": "6e4d74c06c2531e37770b306dd2a606d7a52e2008add7691785c07a4ab9d50c2"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-bindings.cjs",
+      "sha256": "636a5e228aee7165251ec45e6cec9773e3cefec7feee3601774cf6c1c647082f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-bootstrap.cjs",
+      "sha256": "fa5315b136408a4ce373b784682f10f29d67970ebac7e3060084cd5ed02373a1"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-business.cjs",
+      "sha256": "7bfbbee558d08aa5236ca57cf8d86a37f7c054f39fea3f8f30708b97d5248bf5"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-check.cjs",
+      "sha256": "4200303bb5e4b5f77d8c26a5de6981c52fe918fc505eca67bd286c84322dcdf7"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-cold.cjs",
+      "sha256": "725bf71da88ebbf99333a879505bb9525677ad215052cd1008f2f4e375047214"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-crash-attach.cjs",
+      "sha256": "dbcd38b89aea823ff2a563253548b21d152af0db23e38520b1ab71407dc1ea16"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-descriptor.json",
+      "sha256": "e8d0e3aee54fa27d3cbcf3ebed1c563197327faf768752313ecc48289515f493"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-effects.cjs",
+      "sha256": "fb2bae460a619dd84735497a70886a762e019c09e79044d9434b38fc61c0f657"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-graph.cjs",
+      "sha256": "5d65ab9d58a77877d898170dfa3d4c18ebc17f29a272a02e1fe91a22824ef95f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-inverse.cjs",
+      "sha256": "27ceb8384f3e77af89fc6e640a30bd7c05d1ec321a39fda62c7f41d11a37b927"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-launcher.ps1",
+      "sha256": "6a8240dfba3f9231ce881f1ab520fa2b0290f5c8e672796fbc6a5fdfffc4b9e6"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-lifecycle.cjs",
+      "sha256": "9a334cf810ad4f4e2b4320b9fcb88b8198f4444beef80aa1b7e01c055f785b98"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-lpr-process.cjs",
+      "sha256": "ccc2c92fbc16220dd83ec866337923584d0b95fda632405c29d626ca08e8062a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-main.cjs",
+      "sha256": "6c4325e70648bcd3de654c0076707a76feaed4495f50f42e944809644322c487"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-monitor.ps1",
+      "sha256": "629517dc5da8b8746dec068f4e55569baa7d1a0a657d88c5a89cbfd506538e81"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-mqtt.cjs",
+      "sha256": "dc1f1103034c3d84fc298721eeec8f2cd1a6017703431b0056f4cc57c8d74f48"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-owners.cjs",
+      "sha256": "aa72008629af66c525db44b8939a12f6e9eea2f1864a9e37f04d5f9d370334c6"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-packet.json",
+      "sha256": "1eaae107c2cdef9f13a536ea170e96b21f42de5f70579ce3083ffadfe64a7b5c"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-prepare.cjs",
+      "sha256": "41278044577a633fccb9a3a4acb69884eae7d3ea441ce3fef7cbc3b7877290bc"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-reports.cjs",
+      "sha256": "3a36c7de6b3c2ae6215f85e1badfca2179c7c771c0562aba121445424c080312"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-role.cjs",
+      "sha256": "20bf05c527c77f09e639f820510398143b599ae6c30343b5f5229a0d9a51ea34"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-root.command.ps1",
+      "sha256": "c38387dfd665fd8052b2b1d3d35b8538852f34a5486ed8911000fa9cc70fb968"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-SLO-DRAFT.json",
+      "sha256": "989373b6750b8f086b82038adac743093bf2ea08dacd44be72e2734fcbdc38ae"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-topology.cjs",
+      "sha256": "16d3d1e12acd7153d289ae7f39646f453da573a308ae929ee4b2b18e7a0333c9"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-worker.cjs",
+      "sha256": "34744c696825cf1f38925107d31ba2ed0aaa19113ee039008ee7fd17c6223dea"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-wrapper.cjs",
+      "sha256": "dc0b68f8777a72ab8f673007588728848dcfdd1bf8b2325a5b51c38412264b22"
+    }
+  ],
+  "parentPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image05-packet.json",
+    "sha256": "9a700286c60f036241692071844eed78ce61525ca7a46599c7ffba7aa7179d5f"
+  },
+  "parentDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image05-descriptor.json",
+    "sha256": "a0439f0b35ebb37dad4c10d5fe308de975334e308153260d481a102bed12c96a"
+  },
+  "image05FrozenBytesExact": true,
+  "attachmentPlacement": "after independent C05/C06/C07 cold, before final admit",
+  "optionalC08": true,
+  "unreviewedAttachmentRefused": true,
+  "unreviewedImage06LaunchRefused": true,
+  "booleanWithoutNativeSettlementRefused": true,
+  "pendingPromiseJoinedBeforeShutdownReturn": true,
+  "nativeOwnersStarted": 0,
+  "nativeImports": 0,
+  "authFlows": 0,
+  "fixtureCreates": 0,
+  "networkRequests": 0,
+  "builds": 0,
+  "deploys": 0,
+  "acceptanceAwarded": false,
+  "runtimeLaunchReady": false,
+  "rootReviewed": false,
+  "missingDependencies": [
+    "exact Astra/root source review and current image06 launch admission",
+    "fresh >=2248MiB local exclusive lease and qualified previous runtime closure",
+    "C05/C06/C07 actual independent cold success on this corrected native composition",
+    "separate root-reviewed C08 descriptor with exact live-parent database/tenant/camera/actor scope before C08 effects",
+    "native C08 repeated workflow, independent cold and root-qualified final cleanup; source controls do not qualify these"
+  ]
+}

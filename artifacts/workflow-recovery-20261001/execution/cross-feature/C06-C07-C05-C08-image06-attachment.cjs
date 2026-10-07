@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+function descriptor(parent){const file=path.resolve(process.env.C08_IMAGE06_REVIEWED_DESCRIPTOR_PATH??'');assert.equal(path.dirname(file),__dirname,'separate reviewed descriptor must stay scoped');const hash=process.env.C08_IMAGE06_REVIEWED_DESCRIPTOR_SHA;assert.match(hash??'',/^[a-f0-9]{64}$/);const bytes=fs.readFileSync(file);assert.equal(sha(bytes),hash);const d=JSON.parse(bytes);assert.equal(d.rootReviewed,true,'C08 separate actual root review required');assert.deepEqual(d.scope,{database:parent.graph.fixture.database,tenantId:parent.graph.fixture.scope.tenantId,cameraId:parent.graph.fixture.camera.id,actorId:parent.graph.human.sub});assert.equal(d.limits.repeats,2);assert.equal(d.limits.concurrency,1);assert.equal(d.limits.maxOperations,8);assert.equal(d.limits.minDurationMs,120000);assert.equal(d.limits.maxDurationMs,360000);return{file,hash};}
+async function run(parent){
+ assert.equal(parent.receipt.independentCold?.code,0);assert.equal(parent.receipt.independentCold?.completed,true);assert(parent.receipt.c06?.completed&&parent.receipt.c07?.completed);assert(parent.receipt.c06PredecessorC03?.visitId&&parent.proof?.recording?.id);
+ const review=descriptor(parent);assert.equal(typeof parent.graph.stopC08Producers,'function');
+ const handle=await require('./C06-C07-C05-C08-image06-bindings.cjs').attach({...parent,visitId:parent.receipt.c06PredecessorC03.visitId,recordingId:parent.proof.recording.id,descriptorPath:review.file,descriptorSha256:review.hash,persistInverse:input=>require('./C06-C07-C05-C08-image06-inverse.cjs').register(parent,input),stopOwnedProducers:()=>parent.graph.stopC08Producers()});
+ parent.graph.c08Attachment=handle;parent.receipt.stage='C08-attached-after-independent-C05-C06-C07-cold';parent.save();
+ for(let repeat=0;repeat<2;repeat++)for(const kind of ['sync','outbox','playback','schedule'])await handle[kind]({operationId:path.basename(parent.prefix)+'-c08-'+repeat+'-'+kind});
+ await handle.finish();return handle;
+}
+async function stopForCleanup({graph,receipt,save}){if(!receipt.c08)return;if(!graph.c08Attachment)throw Error('C08 attachment shutdown handle missing; inverses refused');const stopped=await graph.c08Attachment.stop();assert.equal(stopped.settled,true);require('./C06-C07-C05-C08-image06-inverse.cjs').assertSettled({...receipt,c08:{...receipt.c08,producersSettled:true}},graph);receipt.c08.producersSettled=true;receipt.c08.rootShutdown={...graph.c08Shutdown,cronAndNativeJoined:true};save();}
+module.exports={run,descriptor,stopForCleanup};

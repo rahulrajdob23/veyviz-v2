@@ -1,0 +1,92 @@
+{
+  "schema": "veyviz.native-terminal-build-receipt.v1",
+  "capturedAt": "2026-10-07T00:38:01Z",
+  "source": {
+    "tool": "gcloud builds describe",
+    "project": "veyviz-staging",
+    "region": "asia-south1",
+    "readOnly": true,
+    "credentialPath": "C:/secure/veyviz-staging-terraform-sa.json",
+    "note": "Existing IDs described once after canonical root session37777 ended; no polling.",
+    "command": "gcloud builds describe {ID} --project=veyviz-staging --region=asia-south1 --format=json",
+    "captureEncoding": "UTF-8 encoding of stdout JSON rejoined with LF; SHA-256"
+  },
+  "builds": [
+    {
+      "key": "kubectl",
+      "id": "751419d4-783c-414a-ae6b-89a8d8865d26",
+      "nativeStatus": "SUCCESS",
+      "createTime": "2026-10-07T00:31:45.656105064Z",
+      "startTime": "2026-10-07T00:31:47.500326299Z",
+      "finishTime": "2026-10-07T00:36:28.499373Z",
+      "digestBinding": {
+        "plannedImageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl@sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89",
+        "submittedImageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl@sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89",
+        "nativeImageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/kubectl@sha256:122ab23663c0b753346b0ee1ab863d8b5825b91347464260a24bbe19dcbeac89",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+        "match": true
+      },
+      "stepStatuses": [
+        "validate-digest-ref=SUCCESS",
+        "generate-image-sbom=SUCCESS",
+        "write-vulnerability-policy=SUCCESS",
+        "scan-image-vulnerabilities=SUCCESS",
+        "generate-provenance-predicate=SUCCESS",
+        "cosign-sign=SUCCESS",
+        "cosign-attest-sbom=SUCCESS",
+        "cosign-attest-provenance=SUCCESS",
+        "export-release-evidence=SUCCESS",
+        "export-provenance-evidence=SUCCESS",
+        "export-vulnerability-evidence=SUCCESS",
+        "cosign-verify=SUCCESS",
+        "cosign-verify-sbom-attestation=SUCCESS",
+        "cosign-verify-provenance-attestation=SUCCESS"
+      ],
+      "nativeCaptureSha256": "566BD7A48E2AACA5BFA384AB7737270C7CEB1AE65D41A0A5260CE6B3854FA124",
+      "plannedSha256": "7A4904EA19E976FF00E9B192FBCADB5DCE6EAE374D01B0CFB8B671B70B72F1A2",
+      "submittedSha256": "1852D11C7EED810583C297A1BC12886D09DF07EBA20B0CC80D30868B8838CAA4"
+    },
+    {
+      "key": "legal-service",
+      "id": "e30cb3b1-f402-4795-a23c-17db0a868b0a",
+      "nativeStatus": "FAILURE",
+      "createTime": "2026-10-07T00:31:52.424108008Z",
+      "startTime": "2026-10-07T00:31:54.203430706Z",
+      "finishTime": "2026-10-07T00:35:46.985526Z",
+      "digestBinding": {
+        "plannedImageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:2ff3fb734954df16812d33ef61310739d42e70ab863b48802c6c574533c1e2e7",
+        "submittedImageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:2ff3fb734954df16812d33ef61310739d42e70ab863b48802c6c574533c1e2e7",
+        "nativeImageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:2ff3fb734954df16812d33ef61310739d42e70ab863b48802c6c574533c1e2e7",
+        "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+        "releaseConfigDigest": "sha256:75b740ec6e93b94f499a929eaf6cb649d2ba5cf12bfa5bd8e4b1e2167339ecf6",
+        "match": true
+      },
+      "stepStatuses": [
+        "validate-digest-ref=SUCCESS",
+        "generate-image-sbom=SUCCESS",
+        "write-vulnerability-policy=SUCCESS",
+        "scan-image-vulnerabilities=FAILURE(exitCode=2)",
+        "generate-provenance-predicate=QUEUED",
+        "cosign-sign=QUEUED",
+        "cosign-attest-sbom=QUEUED",
+        "cosign-attest-provenance=QUEUED",
+        "export-release-evidence=QUEUED",
+        "export-provenance-evidence=QUEUED",
+        "export-vulnerability-evidence=QUEUED",
+        "cosign-verify=QUEUED",
+        "cosign-verify-sbom-attestation=QUEUED",
+        "cosign-verify-provenance-attestation=QUEUED"
+      ],
+      "nativeCaptureSha256": "9F8FABDCE46EE29968C219DFF9175B33321F9F033BB3A1E63E84180FB89D99DD",
+      "plannedSha256": "9105D698D8BED04EEED952CA9613025EA041E308440E30F9D48701B616FC1B02",
+      "submittedSha256": "91CADE9F4C483E0BDC28D4D3B73E72D6E47155B34DD252DE7587CBCF66E746CF"
+    }
+  ],
+  "errors": [
+    "legal-service failed during scan-image-vulnerabilities with exit code 2; all subsequent steps remained QUEUED."
+  ],
+  "excluded": [
+    "No signing continuation rerun, build, deployment, registry push, or historical75 replay."
+  ]
+}

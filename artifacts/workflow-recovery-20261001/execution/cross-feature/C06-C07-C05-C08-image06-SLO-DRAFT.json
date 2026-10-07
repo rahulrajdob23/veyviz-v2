@@ -1,0 +1,258 @@
+{
+  "kind": "C08-attached-workflow-SLO",
+  "rootReviewed": false,
+  "readOnlyBaselineReused": false,
+  "scope": null,
+  "externalSendsAllowed": 0,
+  "sourcePins": [
+    {
+      "path": "services/lpr/src/domains/lpr-authority.service.ts",
+      "sha256": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a"
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-outbox.service.ts",
+      "sha256": "e85bafabc83cfab41b151189ef1228f40b5e0604f7ea3fe41e01b38d11455069"
+    },
+    {
+      "path": "services/reports/src/services/reports.service.ts",
+      "sha256": "14fcc71d5c5777349aadf0dc90681fd8a36553d057580a25493a50511b22bef3"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C03-C05-native-effects-20261006.cjs",
+      "sha256": "999ac6044ab09c08ebb1e6dc0b8dcb2a140f4499355807a15e028b6abcc04376"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-native-worker-20261006.cjs",
+      "sha256": "0833e07d5bbe2583c52e7824c3d42bc76a402f2e83bc940be38e4a7b290fb1b6"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-bindings04-20261007.cjs",
+      "sha256": "c09fcec1f734dbba7640399308bcbc0fcda8539e58488720c5f3c4a370851e5e"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-collector04-20261007.cjs",
+      "sha256": "0a0d40fddb3cc69fd4203c4779f351b64ba9b4413ccf97d25dd451063b41e536"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-smtp-leaf-20261007.cjs",
+      "sha256": "30e01a2154dfdc590e1c8ab48966302126ccb58d4472be36762f73988e6f2ff3"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-attached-workflow-collector-20261007.cjs",
+      "sha256": "4a533dfa39f1b246e8e33e408c134b8a3949c09f9f0c5d175206520849fd58b1"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-attached-workflow-SLO-DRAFT-20261007.json",
+      "sha256": "ae555b81e7575cbe690dfb6e07485f5be318c41c0b74924c63f27b91bedbc25e"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-mqtt-20261006.cjs",
+      "sha256": "c2bc5392d4d895a4f70da3296b789f03bdc697d7e38745b4e749706421e49e6b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-native-worker-20261006.cjs",
+      "sha256": "0833e07d5bbe2583c52e7824c3d42bc76a402f2e83bc940be38e4a7b290fb1b6"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-reports-20261006.cjs",
+      "sha256": "7bd367f86a95a6bf63ca94228aff490daefc47eb2ce0988e02e3d369d6a7fba7"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/scheduler-recipient-scope-real-owner.cjs",
+      "sha256": "c47b5f1cfd5f2794f40dd77182104900c6ba5ca99a8b1460dbc61f9d84a57056"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-graph-inverse-custody20-20261006.cjs",
+      "sha256": "844513563811453b0ba17e12b31be0e6979eac56cdfa5165ca78b344b53616d1"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-alerts.cjs",
+      "sha256": "5e2e405b1f917ff3d250c1c634c05155185fafb7defb9cd0d13901bbcb8bec1e"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-attachment.cjs",
+      "sha256": "6e4d74c06c2531e37770b306dd2a606d7a52e2008add7691785c07a4ab9d50c2"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-bindings.cjs",
+      "sha256": "636a5e228aee7165251ec45e6cec9773e3cefec7feee3601774cf6c1c647082f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-bootstrap.cjs",
+      "sha256": "fa5315b136408a4ce373b784682f10f29d67970ebac7e3060084cd5ed02373a1"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-business.cjs",
+      "sha256": "7bfbbee558d08aa5236ca57cf8d86a37f7c054f39fea3f8f30708b97d5248bf5"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-check.cjs",
+      "sha256": "4200303bb5e4b5f77d8c26a5de6981c52fe918fc505eca67bd286c84322dcdf7"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-cold.cjs",
+      "sha256": "725bf71da88ebbf99333a879505bb9525677ad215052cd1008f2f4e375047214"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-crash-attach.cjs",
+      "sha256": "dbcd38b89aea823ff2a563253548b21d152af0db23e38520b1ab71407dc1ea16"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-effects.cjs",
+      "sha256": "fb2bae460a619dd84735497a70886a762e019c09e79044d9434b38fc61c0f657"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-graph.cjs",
+      "sha256": "5d65ab9d58a77877d898170dfa3d4c18ebc17f29a272a02e1fe91a22824ef95f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-inverse.cjs",
+      "sha256": "27ceb8384f3e77af89fc6e640a30bd7c05d1ec321a39fda62c7f41d11a37b927"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-launcher.ps1",
+      "sha256": "6a8240dfba3f9231ce881f1ab520fa2b0290f5c8e672796fbc6a5fdfffc4b9e6"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-lifecycle.cjs",
+      "sha256": "9a334cf810ad4f4e2b4320b9fcb88b8198f4444beef80aa1b7e01c055f785b98"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-lpr-process.cjs",
+      "sha256": "ccc2c92fbc16220dd83ec866337923584d0b95fda632405c29d626ca08e8062a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-main.cjs",
+      "sha256": "6c4325e70648bcd3de654c0076707a76feaed4495f50f42e944809644322c487"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-monitor.ps1",
+      "sha256": "629517dc5da8b8746dec068f4e55569baa7d1a0a657d88c5a89cbfd506538e81"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-mqtt.cjs",
+      "sha256": "dc1f1103034c3d84fc298721eeec8f2cd1a6017703431b0056f4cc57c8d74f48"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-owners.cjs",
+      "sha256": "aa72008629af66c525db44b8939a12f6e9eea2f1864a9e37f04d5f9d370334c6"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-prepare.cjs",
+      "sha256": "41278044577a633fccb9a3a4acb69884eae7d3ea441ce3fef7cbc3b7877290bc"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-reports.cjs",
+      "sha256": "3a36c7de6b3c2ae6215f85e1badfca2179c7c771c0562aba121445424c080312"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-role.cjs",
+      "sha256": "20bf05c527c77f09e639f820510398143b599ae6c30343b5f5229a0d9a51ea34"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-topology.cjs",
+      "sha256": "16d3d1e12acd7153d289ae7f39646f453da573a308ae929ee4b2b18e7a0333c9"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-worker.cjs",
+      "sha256": "34744c696825cf1f38925107d31ba2ed0aaa19113ee039008ee7fd17c6223dea"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-wrapper.cjs",
+      "sha256": "dc0b68f8777a72ab8f673007588728848dcfdd1bf8b2325a5b51c38412264b22"
+    }
+  ],
+  "producerBindings": {
+    "sync": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-bindings.cjs",
+      "sha256": "636a5e228aee7165251ec45e6cec9773e3cefec7feee3601774cf6c1c647082f",
+      "export": "sync"
+    },
+    "outbox": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-bindings.cjs",
+      "sha256": "636a5e228aee7165251ec45e6cec9773e3cefec7feee3601774cf6c1c647082f",
+      "export": "outbox"
+    },
+    "playback": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-bindings.cjs",
+      "sha256": "636a5e228aee7165251ec45e6cec9773e3cefec7feee3601774cf6c1c647082f",
+      "export": "playback"
+    },
+    "schedule": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-bindings.cjs",
+      "sha256": "636a5e228aee7165251ec45e6cec9773e3cefec7feee3601774cf6c1c647082f",
+      "export": "schedule"
+    }
+  },
+  "limits": {
+    "repeats": 2,
+    "concurrency": 1,
+    "minDurationMs": 120000,
+    "maxDurationMs": 360000,
+    "maxOperations": 8,
+    "maxOperationsPerSecond": 1,
+    "coldDeadlineMs": 75000,
+    "deadlinesMs": {
+      "sync": 15000,
+      "outbox": 75000,
+      "playback": 15000,
+      "schedule": 90000
+    },
+    "maxFailureRate": {
+      "sync": 0,
+      "outbox": 0,
+      "playback": 0,
+      "schedule": 0
+    },
+    "maxLostEffects": 0,
+    "maxDuplicateEffects": 0,
+    "maxBacklogAtCold": 0
+  },
+  "limitStatus": "proposal only; exact root approval and native parent/scheduler/typed inverse handoffs required before effects",
+  "derivation": {
+    "sync": "existing15s native HTTP bound; stateful registered machine worker fetch/apply must serialize; synthetic processor disclosed",
+    "outbox": "5s active/30s idle poll; stale processing claim30s; event claim30s, retry15s multiples; existing75s recovery bound",
+    "playback": "existing real video seek15s, exact bytes and offset; no fallback",
+    "schedule": "native Cron EVERY_MINUTE, scheduled tick lease5min; proposed90s deadline covers one tick plus bounded generation, must be reviewed; sandbox delivery required, external sends0",
+    "repeats": "two is the minimum repeated workflow observation; proposed120s spans two native scheduler periods; root selects final duration/rate/repeats"
+  },
+  "requiredParentBindings": [
+    "same genuine parent actor context/current private session custody",
+    "exact native four producer code paths/exports with hashes",
+    "existing CurrentUserDPAPI typed inverse registered before repeated writes",
+    "native scheduler enabled for owned tenant only and native delivery dry-run, actual tick/Run linkage",
+    "owned LPR command-outbox publisher/backlog readback",
+    "existing root whole-store/source/resource cleanup qualification",
+    "actual same-live-parent visitId and recordingId plus existing genuine actor context",
+    "actual typed inverse callback registered before C08 effects: cloned Mongo rows/settings/media/scheduled ticks/delivery state and worker active-config file; existing parent cleanup must retain effects until independent cold then qualify exact inverse",
+    "root review of new collector analytics-fact publish contract and positive natural Cron/native loopback SMTP scope; all original14 refusal guards retained",
+    "actual stopOwnedProducers callback closes and joins native worker, MQTT and image04 replacement LPR producer before returning {settled:true}; EVERY typed inverse restorer MUST call assertBeforeEachRestoreWrite immediately before its first write; it refuses unless receipt.c08.producersSettled is true (custody metadata alone is insufficient)"
+  ],
+  "contracts": {
+    "outbox": {
+      "publishedEventType": "lpr.analytics-summary-fact.v1",
+      "consumer": "lpr_analytics_summary_facts",
+      "commandStatus": "pending",
+      "commandAuditCountedAsPublishBacklog": false
+    },
+    "schedule": {
+      "emailOutcome": "native_loopback_smtp",
+      "maximumMessages": 2,
+      "externalSends": 0,
+      "recipient": "c08-owned@fixture.invalid",
+      "nativeClockMutation": false
+    }
+  },
+  "collectorBinding": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-producer-collector04-20261007.cjs",
+    "sha256": "0a0d40fddb3cc69fd4203c4779f351b64ba9b4413ccf97d25dd451063b41e536",
+    "export": "start"
+  },
+  "attachmentBinding": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-bindings.cjs",
+    "sha256": "636a5e228aee7165251ec45e6cec9773e3cefec7feee3601774cf6c1c647082f",
+    "export": "attach"
+  },
+  "runtimeLaunchReady": false,
+  "collectorDelta": "Native analytics-fact publish/pending audit plus producer deadline cancellation/stop/join and inverse refusal until producersSettled; natural Cron stops immediately at second admission and joins native callbacks; exact C08 source IDs/kinds scope backlog. Frozen originals unchanged."
+}

@@ -474,3 +474,92 @@ Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff26
 Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/haproxy/image-vulnerabilities.json#1791315636215322 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\haproxy.1e7bc088-a85e-40ea-9272-da9638676162.image-vulnerabilities.json
   
 ........................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/integration-dispatcher/image-sbom.cdx.json#1791318058218307 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\integration-dispatcher.8f356d45-0b3b-47cc-9459-344d7f2376ce.image-sbom.cdx.json
+  
+..........................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/integration-dispatcher/image-provenance.json#1791318065552335 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\integration-dispatcher.8f356d45-0b3b-47cc-9459-344d7f2376ce.image-provenance.json
+  
+........................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/integration-dispatcher/image-vulnerabilities.json#1791318072854903 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\integration-dispatcher.8f356d45-0b3b-47cc-9459-344d7f2376ce.image-vulnerabilities.json
+  
+........................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/live-transcoder/image-sbom.cdx.json#1791315329317314 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\live-transcoder.58c0823a-a039-4e34-b6e9-4915337ba360.image-sbom.cdx.json
+  
+..........................
+
+Average throughput: 6.5MiB/s
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/live-transcoder/image-provenance.json#1791315337210889 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\live-transcoder.58c0823a-a039-4e34-b6e9-4915337ba360.image-provenance.json
+  
+.......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/live-transcoder/image-vulnerabilities.json#1791315345095596 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\live-transcoder.58c0823a-a039-4e34-b6e9-4915337ba360.image-vulnerabilities.json
+  
+.........................
+
+Average throughput: 8.6MiB/s
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/mediamtx/image-sbom.cdx.json#1791316897441121 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\mediamtx.94a67b80-af4b-4996-94e0-21e444292cc7.image-sbom.cdx.json
+  
+......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/mediamtx/image-provenance.json#1791316905127612 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\mediamtx.94a67b80-af4b-4996-94e0-21e444292cc7.image-provenance.json
+  
+......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/mediamtx/image-vulnerabilities.json#1791316912688132 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\mediamtx.94a67b80-af4b-4996-94e0-21e444292cc7.image-vulnerabilities.json
+  
+.......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/mongodb/image-sbom.cdx.json#1791316602513057 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\mongodb.6da0401f-1ac6-4008-970e-de014b00b358.image-sbom.cdx.json
+  
+.......................
+
+Average throughput: 262.8MiB/s
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/mongodb/image-provenance.json#1791316609667479 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\mongodb.6da0401f-1ac6-4008-970e-de014b00b358.image-provenance.json
+  
+.......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/mongodb/image-vulnerabilities.json#1791316616952991 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\mongodb.6da0401f-1ac6-4008-970e-de014b00b358.image-vulnerabilities.json
+  
+.............................
+
+Average throughput: 4.1MiB/s
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/mqtt-bridge/image-sbom.cdx.json#1791316744297572 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\mqtt-bridge.c6545f7c-9895-4de3-88e6-7fbf330d3c5d.image-sbom.cdx.json
+  
+.......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/mqtt-bridge/image-provenance.json#1791316751779092 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\mqtt-bridge.c6545f7c-9895-4de3-88e6-7fbf330d3c5d.image-provenance.json
+  
+......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/mqtt-bridge/image-vulnerabilities.json#1791316758938758 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\mqtt-bridge.c6545f7c-9895-4de3-88e6-7fbf330d3c5d.image-vulnerabilities.json
+  
+.......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/redis-publisher-gateway/image-sbom.cdx.json#1791315334823322 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\redis-publisher-gateway.6963ac46-7e5d-4fe5-9a9b-b09a3dd0eb73.image-sbom.cdx.json
+  
+......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/redis-publisher-gateway/image-provenance.json#1791315343253058 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\redis-publisher-gateway.6963ac46-7e5d-4fe5-9a9b-b09a3dd0eb73.image-provenance.json
+  
+......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/redis-publisher-gateway/image-vulnerabilities.json#1791315351655276 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\redis-publisher-gateway.6963ac46-7e5d-4fe5-9a9b-b09a3dd0eb73.image-vulnerabilities.json
+  
+........................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/runtime-config-controller/image-sbom.cdx.json#1791316249814326 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\runtime-config-controller.9143d21b-e565-48e8-ab79-f558f9a6a1f4.image-sbom.cdx.json
+  
+.........................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/runtime-config-controller/image-provenance.json#1791316257052063 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\runtime-config-controller.9143d21b-e565-48e8-ab79-f558f9a6a1f4.image-provenance.json
+  
+.......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/runtime-config-controller/image-vulnerabilities.json#1791316264221464 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\runtime-config-controller.9143d21b-e565-48e8-ab79-f558f9a6a1f4.image-vulnerabilities.json
+  
+........................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/web/image-sbom.cdx.json#1791316150248289 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\web.e0e73f9b-15c4-4a13-ba0d-8bf42cbbc7b0.image-sbom.cdx.json
+  
+........................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/web/image-provenance.json#1791316157604981 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\web.e0e73f9b-15c4-4a13-ba0d-8bf42cbbc7b0.image-provenance.json
+  
+.......................
+Copying gs://veyviz-staging-release-evidence/release-evidence/acceptance-d16ff265d-20261006-builds03/continuations/effective-retained35-20261006-sign03/web/image-vulnerabilities.json#1791316164996596 to file://C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\artifacts\deploy\veyviz-staging-greenfield\acceptance-d16ff265d-20261006-builds03\image-signing-builds\continuations\effective-retained35-20261007-retry-kubectl-legal05\web.e0e73f9b-15c4-4a13-ba0d-8bf42cbbc7b0.image-vulnerabilities.json
+  
+........................
+Created [https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/asia-south1/builds/751419d4-783c-414a-ae6b-89a8d8865d26].
+Logs are available at [ https://console.cloud.google.com/cloud-build/builds;region=asia-south1/751419d4-783c-414a-ae6b-89a8d8865d26?project=687844045024 ].
+Created [https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/asia-south1/builds/e30cb3b1-f402-4795-a23c-17db0a868b0a].
+Logs are available at [ https://console.cloud.google.com/cloud-build/builds;region=asia-south1/e30cb3b1-f402-4795-a23c-17db0a868b0a?project=687844045024 ].
+Exception: C:\Users\rahul\.codex\worktrees\acceptance-integration\veyviz-mobile-app-v2\tools\deploy\invoke-veyviz-product-greenfield-deploy.ps1:2423
+Line |
+2423 |  … ompleted) { throw 'Signing continuation is incomplete; Runtime remain …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Signing continuation is incomplete; Runtime remains refused.

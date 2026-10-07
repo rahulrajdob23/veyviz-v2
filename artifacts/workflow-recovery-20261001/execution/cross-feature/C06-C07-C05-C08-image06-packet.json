@@ -1,0 +1,154 @@
+{
+  "kind": "C06-C07-C05-C08-image06-optional-source-attachment",
+  "attempt": "06",
+  "runtimePrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C06-C07-C05-C08-image06-run01",
+  "originalImage05": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-image05-packet.json",
+    "sha256": "9a700286c60f036241692071844eed78ce61525ca7a46599c7ffba7aa7179d5f"
+  },
+  "files": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-alerts.cjs",
+      "sha256": "5e2e405b1f917ff3d250c1c634c05155185fafb7defb9cd0d13901bbcb8bec1e"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-attachment.cjs",
+      "sha256": "6e4d74c06c2531e37770b306dd2a606d7a52e2008add7691785c07a4ab9d50c2"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-bindings.cjs",
+      "sha256": "636a5e228aee7165251ec45e6cec9773e3cefec7feee3601774cf6c1c647082f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-bootstrap.cjs",
+      "sha256": "fa5315b136408a4ce373b784682f10f29d67970ebac7e3060084cd5ed02373a1"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-business.cjs",
+      "sha256": "7bfbbee558d08aa5236ca57cf8d86a37f7c054f39fea3f8f30708b97d5248bf5"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-check.cjs",
+      "sha256": "4200303bb5e4b5f77d8c26a5de6981c52fe918fc505eca67bd286c84322dcdf7"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-cold.cjs",
+      "sha256": "725bf71da88ebbf99333a879505bb9525677ad215052cd1008f2f4e375047214"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-crash-attach.cjs",
+      "sha256": "dbcd38b89aea823ff2a563253548b21d152af0db23e38520b1ab71407dc1ea16"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-effects.cjs",
+      "sha256": "fb2bae460a619dd84735497a70886a762e019c09e79044d9434b38fc61c0f657"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-graph.cjs",
+      "sha256": "5d65ab9d58a77877d898170dfa3d4c18ebc17f29a272a02e1fe91a22824ef95f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-inverse.cjs",
+      "sha256": "27ceb8384f3e77af89fc6e640a30bd7c05d1ec321a39fda62c7f41d11a37b927"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-launcher.ps1",
+      "sha256": "6a8240dfba3f9231ce881f1ab520fa2b0290f5c8e672796fbc6a5fdfffc4b9e6"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-lifecycle.cjs",
+      "sha256": "9a334cf810ad4f4e2b4320b9fcb88b8198f4444beef80aa1b7e01c055f785b98"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-lpr-process.cjs",
+      "sha256": "ccc2c92fbc16220dd83ec866337923584d0b95fda632405c29d626ca08e8062a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-main.cjs",
+      "sha256": "6c4325e70648bcd3de654c0076707a76feaed4495f50f42e944809644322c487"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-monitor.ps1",
+      "sha256": "629517dc5da8b8746dec068f4e55569baa7d1a0a657d88c5a89cbfd506538e81"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-mqtt.cjs",
+      "sha256": "dc1f1103034c3d84fc298721eeec8f2cd1a6017703431b0056f4cc57c8d74f48"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-owners.cjs",
+      "sha256": "aa72008629af66c525db44b8939a12f6e9eea2f1864a9e37f04d5f9d370334c6"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-prepare.cjs",
+      "sha256": "41278044577a633fccb9a3a4acb69884eae7d3ea441ce3fef7cbc3b7877290bc"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-reports.cjs",
+      "sha256": "3a36c7de6b3c2ae6215f85e1badfca2179c7c771c0562aba121445424c080312"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-role.cjs",
+      "sha256": "20bf05c527c77f09e639f820510398143b599ae6c30343b5f5229a0d9a51ea34"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-topology.cjs",
+      "sha256": "16d3d1e12acd7153d289ae7f39646f453da573a308ae929ee4b2b18e7a0333c9"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-worker.cjs",
+      "sha256": "34744c696825cf1f38925107d31ba2ed0aaa19113ee039008ee7fd17c6223dea"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C06-C07-C05-C08-image06-wrapper.cjs",
+      "sha256": "dc0b68f8777a72ab8f673007588728848dcfdd1bf8b2325a5b51c38412264b22"
+    }
+  ],
+  "dependencies": [
+    {
+      "path": "services/topology/src/services/cameras.service.ts",
+      "sha256": "ecf0e135b37d515f7072a44dd1711223aa6e29f247557173a6dcb10c5993c127"
+    },
+    {
+      "path": "services/topology/dist/services/cameras.service.js",
+      "sha256": "40dce0ee4a4100af4910631584aaeee9d6ccb9c1df423155f96d222d6bfb2387"
+    },
+    {
+      "path": "services/topology/src/services/ai-camera-registry.service.ts",
+      "sha256": "d79935819c1a5d2b10274d87cf664e9e1db1bcf2ee8127acc58966dedfe9a5fe"
+    },
+    {
+      "path": "services/topology/dist/services/ai-camera-registry.service.js",
+      "sha256": "61e2e202438fbc52b83c6cb87ced0c12bed9275b2523b46c0793af0d8165ed9c"
+    },
+    {
+      "path": "services/topology/src/services/runtime-config-refresh.service.ts",
+      "sha256": "a871f424808c95940160b7b0333e1cd7e4807f977afd8ca83eaaf1ff3b7c1505"
+    },
+    {
+      "path": "services/topology/dist/services/runtime-config-refresh.service.js",
+      "sha256": "841ac93c974b8b6350e144e1dd6e5dc7c8498031ac345e0eaac6432a21b1327c"
+    },
+    {
+      "path": "services/topology/src/services/policy-audit.service.ts",
+      "sha256": "c6f7001c39df36632d4b8e8282e69bf1eb15fa89f7757c6fab5c07f6174e7aac"
+    },
+    {
+      "path": "services/topology/dist/services/policy-audit.service.js",
+      "sha256": "61dbeb6e4be8148d3fb9311c670ed36f05f067684d53b88218188296b86af648"
+    },
+    {
+      "path": "services/runtime-config-controller/src/authority-store.ts",
+      "sha256": "0aef3fedbdf6eae3b3501cf6fb050254067a9cc1c273e48dee83ddd4b67ba1b5"
+    },
+    {
+      "path": "services/runtime-config-controller/dist/authority-store.js",
+      "sha256": "bd9ffcf638b5493b3440eaf98ff1441e3b83f2978fc58033b000f00c6c5531f7"
+    }
+  ],
+  "rootReviewed": false,
+  "runtimeLaunchReady": false,
+  "runtimeExecuted": false,
+  "familyAccepted": false,
+  "optionalC08RequiresSeparateRootReviewedExactScopeDescriptor": true
+}
