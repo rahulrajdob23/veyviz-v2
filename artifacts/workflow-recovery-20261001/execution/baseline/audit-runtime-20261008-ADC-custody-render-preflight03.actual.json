@@ -1,0 +1,12 @@
+{
+  "utc": "2026-10-08T00:23:20.0486636+00:00",
+  "kind": "actual_canonical_readonly_ADC_custody_render_preflight",
+  "exitCode": 0,
+  "source": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+  "custodySha256": "b498922e7c17e9e1d970cdb378729a8253c4de2740d14074dbf5bf85ca68e49c",
+  "argvSha256": "f07c70a3464d6b29fbd0bf1ec5c9cbd90b3dc16a1ce0f30490bc154eea26d4fc",
+  "readOnly": true,
+  "observerStarted": false,
+  "helmMutation": false,
+  "privateLogSha256": "511466edbae2a21d33e5570c3ae93ec2a449f46aadfdf7c2522660a1743a309c"
+}

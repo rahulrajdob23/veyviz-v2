@@ -1,0 +1,24 @@
+{
+  "utc": "2026-10-08T00:18:30.5743566+00:00",
+  "kind": "actual_readonly_ADC_auth_and_post_Runtime58813_effects",
+  "project": "veyviz-staging",
+  "cluster": "veyviz-staging-gke-asia-south1",
+  "location": "asia-south1-b",
+  "adcFlag": true,
+  "nativeExecCredentialValidated": true,
+  "hub": {
+    "release": "veyviz-staging",
+    "namespace": "veyviz-staging",
+    "revision": 139,
+    "status": "deployed"
+  },
+  "tailscale": {
+    "release": "tailscale-operator",
+    "namespace": "tailscale",
+    "revision": 98,
+    "status": "deployed"
+  },
+  "helmMutation": false,
+  "lateObserverStarted": false,
+  "priorReceiptInvalid": "58813-ADC-auth-effects.actual.json was null due to PowerShell boolean-literal typo; retained without acceptance use"
+}

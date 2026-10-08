@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedUtc": "2026-10-07T23:27:56.3903740+00:00",
+  "updatedUtc": "2026-10-08T00:28:23.3329091+00:00",
   "verified": 111,
   "total": 133,
   "policy": "After every terminal result, consume its evidence and record or dispatch the next concrete task. A sent message is not proof of running work. Poll live chats with compact cursor snapshots at most five minutes apart during active orchestration; a terminal wake may contain only one target, so inspect every target. No repeated tests without a named failure or regression. Dependency holds must name the exact release, access or lease condition. For subagents, use list_agents after dispatch and every terminal. send_message does NOT restart a completed agent: use followup_task, then verify running. Waiting without a running agent is not execution; record it and correct immediately.",
@@ -17,14 +17,15 @@
     {
       "id": "canonical-release",
       "agent": "/root",
-      "status": "canonical_Runtime58813_active_late_observer_corrected_authority_index",
+      "status": "auth_and_canonical_custody_render_proved_ready_next_gated_Runtime",
       "nativeSession": 58813,
       "planSha256": "4d9c286ba37560ac2e3d2b1a488ceff24b517f1aaac3bfcea34a07f17fbaf610",
-      "result": "Source09/configb3/custodyb498/request836 sealed; Astra exact authority/source GO+Jev.92; fresh2549MiB admitted uniqueaudit-runtime-09efa-current85-01. Old46667/observerclosed/effectsqualified; noobserverlateStarted or deployment success claimed.",
-      "next": "Poll58813 only, no duplicate Runtime/build/signers/observer. Fresh85/current38/nativeimageorigins/exactrender before canonical starts boundlateobserver, everyguard retained; afterconvergence run mandatoryruntime/auth/protectedroute and resumeheldwork.",
+      "result": "Actual86782 EXIT0: unchanged canonical custody/full live release preservation/server render passed with explicit ADC routing, receipt160c6950984f3cc0059c89afa60b265c8d6cf48b7b20ad7a040fb1e0013b9351. Hub139/Tail98 unchanged, no observer or Helm effect. Failed58813 fully qualified by actual native ADC auth/effects a9e8882e. No source/secret change; source09/configb3/request836/custodyb498 unchanged.",
+      "next": "After actual bounded checkpoint, fresh admission and exact source/input/absence pins, launch one unique audit-runtime-09efa-current85-adc02 canonical Runtime with process-only CLOUDSDK_CONTAINER_USE_APPLICATION_DEFAULT_CREDENTIALS=true. Same fresh proof/security/render/observer guards, no cached acceptance.",
       "sourceCommit": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
       "cloudBuildId": "e49c603d-fe0b-41d4-ad35-ba417b3c496c",
-      "signerBuildId": "71ec12ee-044d-4498-9d44-4fbb22c2fba5"
+      "signerBuildId": "71ec12ee-044d-4498-9d44-4fbb22c2fba5",
+      "activeReadOnlySession": null
     },
     {
       "id": "reports-pdf",
@@ -32,18 +33,18 @@
       "cursor": "25843104-a82b-4b78-8930-fd46b921845c:20",
       "status": "memory_and_exclusive_lease_hold",
       "result": "Consumed actual terminal20: pinned saved-row export is prepared, no Mongo query or Chromium render executed; current3072MiB/exclusive lease remains mandatory.",
-      "next": "Actual saved-row summary export READY; run once when fresh3072MiB gate admits and exclusive lease free. Fresh host2252MiB, no query/render execution.",
-      "lastCheckedUtc": "2026-10-07T23:24:42Z",
+      "next": "Saved-row export READY but held: actual fresh2224MiB below3072MiB; ROOT canonical read-only preflight86782 owns heavy lease. No query/render launched.",
+      "lastCheckedUtc": "2026-10-08T05:52:32.8695538+05:30",
       "releaseCondition": "Fresh host RAM >=3072MiB and exclusive local runtime lease free; ROOT owns admission/follow-up."
     },
     {
       "id": "recordings-registry",
       "threadId": "01a11720-1850-77e1-ba30-48cecca714fa",
-      "cursor": "cb0aefbe-e53a-42aa-82d6-14526ee4b034:27",
+      "cursor": "cb0aefbe-e53a-42aa-82d6-14526ee4b034:28",
       "status": "confirmed_release_dependency_hold",
-      "result": "Consumed terminal27: NO encrypted session checkpoint saved. Initial carrier cleared after failed runner; later checkpoint attempt stopped at memory gate. No setup/admin writes/sign-in in this continuation. Status receipt10bcfa7feedfd3e924181c971fb67c9559293dd7d80c4979f3f555b79081005f.",
+      "result": "Actual revision28 terminal consumed. No encrypted checkpoint/hash/expiry available; initial carrier cleared, later checkpoint memory-gated; NativePG hold cleared. No fresh sign-in/admin writes. Corrected staging Audit actual digest plus runtimePASS remains exact hold; receipt10bcfa7feedfd3e924181c971fb67c9559293dd7d80c4979f3f555b79081005f.",
       "next": "After corrected PolicyAudit image is deployed and native runtime checks pass, resume prepared genuine sign-in/checkpoint once, then existing isolated machine setup. No repeated preparation while release condition unchanged.",
-      "lastCheckedUtc": "2026-10-07T23:24:42Z",
+      "lastCheckedUtc": "2026-10-08T05:52:32.8695538+05:30",
       "releaseCondition": "Corrected PolicyAudit actual deployed digest plus passing runtime verification; ROOT owns notification/follow-up."
     },
     {
@@ -60,10 +61,27 @@
     },
     {
       "id": "incremental-preservation",
-      "agent": "/root/desktop_accessibility_finish",
+      "agent": "/root",
       "status": "actual_checkpoint_pushed_remote_verified",
-      "result": "Checkpoint9ce6d076b7c199600e729f38da3f134b758ae6fa;900paths/63MB/0findings;primary index and HEAD unchanged, remote verified.",
-      "next": "Preserve next completed runtime artifacts at boundary; do not reuse saver02 pinned prior d110."
+      "result": "Checkpoint56872445255e366918774a4dd0b96c9be61f22ad actual nonforce-push/remote verified;52paths/2.64MB/0held findings;workingHEAD/index/release09 unchanged. Receipt4f315b8d, saver04 final17fdb consumed; livefilesexcluded.",
+      "next": "Derive next bounded saver from568 checkpoint/4f receipt; never rerun consumed04. CurrentTask latestpublication receipt metadata is newer thancheckpoint, preserve nextboundary."
+    }
+  ],
+  "subagents": [
+    {
+      "agent": "/root/astra_release_reader_convergence",
+      "actualStatus": "completed",
+      "next": "Auth rootcause consumed: process-only documented ADC flag, actual native plugin+Helm status passed. Hold new consequential failure; no duplicate review."
+    },
+    {
+      "agent": "/root/late_observer_artifact_adapter",
+      "actualStatus": "completed",
+      "next": "Saver05 cc4ceeb4 effect-free contract e7ab1a0e consumed; ready actual bounded checkpoint only after current readonly writer86782 terminal/qualified boundary. No duplicate prep."
+    },
+    {
+      "agent": "/root/side_chat_followup_monitor",
+      "actualStatus": "running",
+      "next": "Actual separate polls00:21:07Z; both unchanged cursors20/28. Running monitor deadline00:49:48Z verified. Continue120sec polls."
     }
   ]
 }

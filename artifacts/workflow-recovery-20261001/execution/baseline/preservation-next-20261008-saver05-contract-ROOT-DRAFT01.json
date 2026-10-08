@@ -1,0 +1,40 @@
+{
+  "kind": "ROOT-preservation-saver05-contract-only",
+  "rootReviewed": false,
+  "predecessor": {
+    "path": "preservation-next-20261008-saver04.cjs",
+    "sha256": "17fdb131666eba891f3906ae0d75d3674ed7f59c857bd372e72cf50dddd11ee3",
+    "checkpoint": "9ce6d076b7c199600e729f38da3f134b758ae6fa",
+    "receiptSHA256": "5da9369170f546a84086dbcef670a221705b005fa469df9e70faf0eecdf38611"
+  },
+  "successor": {
+    "path": "preservation-next-20261008-saver05.cjs",
+    "sha256": "cc4ceeb4f2ced4a0c0bad1bc860f40231a8e40edbc9d4d30ce520e2c015c8f39",
+    "checkpoint": "56872445255e366918774a4dd0b96c9be61f22ad",
+    "receiptPath": "preservation-delta-checkpoint-1791415837771-receipt.json",
+    "receiptSHA256": "4f315b8d79afc2186664ea5d82335f6d18e87cf5adc2a6446e4e71ac0f9d82c3",
+    "releaseSHA": "09efa595d80101aa2a90ea3be3b3f02696d3689c"
+  },
+  "exclusions": [
+    "side-chat-monitor-20261008.actual.json",
+    "side-chat-monitor-20261008.actual.jsonl",
+    "audit-runtime-20261008-observer-late01.actual.jsonl",
+    "audit-runtime-20261008-observer-late01.start.failed.json",
+    "audit-runtime-20261008-observer-late01.start.actual.json",
+    "audit-runtime-20261008-observer-late01.start.actual.json.failed.json"
+  ],
+  "contractCheck": {
+    "passed": true,
+    "gitCommands": 0,
+    "contentScans": 0,
+    "saveInvoked": false
+  },
+  "effects": {
+    "save": false,
+    "commit": false,
+    "push": false,
+    "indexMutation": false,
+    "runtimeMutation": false,
+    "privateLogsRead": false
+  }
+}
