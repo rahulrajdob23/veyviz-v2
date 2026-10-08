@@ -144,7 +144,11 @@ export async function renderReportPdf({
     const page = await browser.newPage({
       viewport: { width: 1440, height: 1600 },
       deviceScaleFactor: 1,
+      javaScriptEnabled: false,
+      offline: true,
+      serviceWorkers: 'block',
     });
+    await page.context().route('**/*', (route) => route.abort());
     await page.setContent(html, { waitUntil: 'load' });
     await page.emulateMedia({ media: 'print' });
     const pdfBuffer = await page.pdf({
@@ -188,7 +192,12 @@ export async function assertReportRendererAvailable(logger: {
   }
 
   try {
-    const page = await browser.newPage();
+    const page = await browser.newPage({
+      javaScriptEnabled: false,
+      offline: true,
+      serviceWorkers: 'block',
+    });
+    await page.context().route('**/*', (route) => route.abort());
     await page.setContent('<html><body>veyviz report renderer probe</body></html>', {
       waitUntil: 'load',
     });

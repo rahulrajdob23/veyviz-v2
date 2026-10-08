@@ -226,7 +226,9 @@ function createReportData(): ReportPdfData {
 }
 
 function createBrowserMock() {
+  const context = { route: jest.fn().mockResolvedValue(undefined) };
   const page = {
+    context: () => context,
     setContent: jest.fn().mockResolvedValue(undefined),
     emulateMedia: jest.fn().mockResolvedValue(undefined),
     pdf: jest.fn().mockResolvedValue(Buffer.from('%PDF-1.4\nmock pdf')),
