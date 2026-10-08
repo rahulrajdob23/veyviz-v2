@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedUtc": "2026-10-08T02:45:16.2252815Z",
+  "updatedUtc": "2026-10-08T05:12:44.5009267Z",
   "verified": 111,
   "total": 133,
   "policy": "After every terminal result, consume its evidence and record or dispatch the next concrete task. A sent message is not proof of running work. Poll live chats with compact cursor snapshots at most five minutes apart during active orchestration; a terminal wake may contain only one target, so inspect every target. No repeated tests without a named failure or regression. Dependency holds must name the exact release, access or lease condition. For subagents, use list_agents after dispatch and every terminal. send_message does NOT restart a completed agent: use followup_task, then verify running. Waiting without a running agent is not execution; record it and correct immediately.",
@@ -17,76 +17,99 @@
     {
       "id": "canonical-release",
       "agent": "/root",
-      "status": "IAM_build_SUCCESS_selector_published_signer_preparing",
-      "nativeSession": 96791,
+      "status": "uniqueCanonicalRuntime03_native41992_running",
+      "nativeSession": 41992,
       "planSha256": "4d9c286ba37560ac2e3d2b1a488ceff24b517f1aaac3bfcea34a07f17fbaf610",
-      "result": "New IAM build SUCCESS/1fa/e26/8326 provenance qualified; exactselector integrated/published ee0; primaryindex intact. No new rollout.",
-      "next": "Finish/review one IAM signer; actual native signing/current38/runtime gates preserve old37 and Audit.",
-      "sourceCommit": "ee0c0d63dba3918b699a9ccf8c8f0a8767249f4c",
+      "result": "READY0301a6 all23refs/sourcehashes exact, whole85predicatesqualified; AstraMEDGO17retirements/historytarget-only scope. LaunchedONCE41992.",
+      "next": "Canonicalfreshproof/render thenobserver/Helm; actualpoststate/poolSQL/nativeauth protectedroutes. Nojobs/scansduplicates.",
+      "sourceCommit": "9a8f130f76190b6001dccdf8dbdd85c64ce23471",
       "cloudBuildId": "f01d0efd-5d11-4854-80ec-ff26410d17dc",
-      "signerBuildId": null,
+      "signerBuildId": "02230c21-c636-404f-815c-4e9f6f2f9d61",
       "activeReadOnlySession": null
     },
     {
       "id": "reports-pdf",
       "threadId": "01a11736-fe4d-7a20-a013-558d52715792",
-      "cursor": "25843104-a82b-4b78-8930-fd46b921845c:51",
-      "status": "actual_PDF_repair_completed_ROOT_integration_review_running",
-      "result": "Dates/wrapped Arabic sentences repaired and verified in actualPDF/10pages40bookmarks; lease returned.",
-      "next": "ROOT two-file patch integration then affectedimage; remaining R18/P05/P06 UI/device/keyboard/screenreader proof.",
-      "lastCheckedUtc": "2026-10-08T01:20:20.3148871Z",
-      "releaseCondition": "Localheavy returned toRecordings; no Reports browser/parser overlap."
+      "cursor": "25843104-a82b-4b78-8930-fd46b921845c:109",
+      "status": "active_narrow_renderer_security_review",
+      "result": "Both14signerstepsPASS/securitygenerationreadback. Reports65ignoredcriticalChromiumunknownfixstates underexistingonlyfixedpolicy; activecritical0 not nofindings. Webignoredcritical0.",
+      "next": "AstraMEDhold; supportedpackage sameversion. MinimalJS/networkdenyownedcopy +focusedcheck; pairpatch1d3 remainssealed/unintegrated",
+      "lastCheckedUtc": "2026-10-08T05:12:44.5009267Z",
+      "releaseCondition": "Cloudbuildremote independent; no localheavyowners."
     },
     {
       "id": "recordings-registry",
       "threadId": "01a11720-1850-77e1-ba30-48cecca714fa",
-      "cursor": "cb0aefbe-e53a-42aa-82d6-14526ee4b034:63",
-      "status": "prefix03_clone_integrity_failure_effects_cleanup_active",
-      "result": "Actualprefix03 stopped beforelogin at clonehash afterownersstartup; main/cold didnotexecute.",
-      "next": "Qualify exacteffects/processcleanup, fix reproduced cause once; no repeatedfixture recreation.",
-      "lastCheckedUtc": "2026-10-08T01:21:02.3022025Z",
-      "releaseCondition": "Owns localheavy until physical cleanup qualified."
+      "cursor": "cb0aefbe-e53a-42aa-82d6-14526ee4b034:130",
+      "status": "actual_prefix07_native22851_running",
+      "result": "b37715refs exact/AstraMEDGO. Earlierlaunchrefusedbeforeeffects1589RAM. IdleROOTArchex30828stopped/indexuntouched. ActualACK2603host/3039VM,22188child/29700monitor.",
+      "next": "Same actual main/cold then qualification of realm900restore/resources/originals; no duplicate login or owners",
+      "lastCheckedUtc": "2026-10-08T05:12:44.5009267Z",
+      "releaseCondition": "ROOTsoleheavy lease V05prefix07; P01/C08/Metro waitqualifiedcleanup",
+      "nativeSession": 22851
     },
     {
       "id": "native-playback-accessibility",
-      "status": "failedhook_readonly_qualification_active_native_device_absent",
-      "dependency": "AuthorizedADBdeviceabsent; replacementKCnotready. Actualinstalled-appcredentialform/gatewayauthcontract, notChromeOAuthsubstitute.",
-      "next": "Worker qualifies actualhook/image/currentIAMeffects; nativeapp requiresdevice+repairedconfirmedservices."
+      "status": "device_authorized_Metro_paused_during_V05",
+      "dependency": "CurrentrolledbackKCnative-directabsent; actualrepairedservicesneededforgenuine appauth/playback. Screenshots0bytes; no visualproof.",
+      "next": "RestartexistingapprovedMetroonceafterqualifiedV05cleanup; genuinenativeauth/playback afteractualrepairedRuntime."
     },
     {
       "id": "notifications-N09",
-      "status": "tested_successor_ready_genuine_release_auth_hold",
-      "dependency": "ActualauthEntry/protectedRoutes/genuineDPAPI/retention/rootcustodygates pending; KCJDBCfailure. IMAGEcatalogpreverification alone is NOTsecuritydependency givenexacthumanapprovedunverifiedattempt.",
+      "status": "actual38_PASS_runtime_auth_delivery_gates_pending",
+      "dependency": "FreshRuntime/authentry/protectedroutes/genuinesession/deployedguard/retention/rootcustodyrequired.",
       "next": "Runner1b6fb2cd exactpositive/6negativecontrols PASS; genuinefull38/signatures/runtime/authEntry/protectedRoutes/deployedGuard/retention/DPAPI/root signal stillrequired."
     },
     {
       "id": "incremental-preservation",
       "agent": "/root",
-      "status": "actual_checkpoint_aea45_pushed_remote_verified",
-      "result": "Actual saver06 c3da35ab consumed, checkpointaea45d6e325ba7634d5016a9d07ecd5f82eb470e committed/nonforce-pushed+remote verified.13delta paths/53911scanned bytes/zeroheldfindings; receipt4955fb935e50471259a4293fa347648560c7b89201e2ef1ed079ccfb8cd4a446. Primaryindex7edde/release09 unchanged.",
-      "next": "At next qualified writer boundary derive bounded successor fromaea45/receipt4955; no rerun consumed06. Source retry preserved separately as publishedafeb7a."
+      "status": "closed_signing_chunk_checkpoint2ac_pushed",
+      "result": "35files217730bytes/zero scannerfindings;2ac1ef96b2d90c98c70cb51a550596d62898fe4d localremote. Receipt01ef7da7 exact; primaryHEAD/index/release preserved.",
+      "next": "Future delta fromreceipt1791432511432 retains deferredcutoff; active/newerfiles excluded remain ondisk; no fullrescan."
+    },
+    {
+      "id": "permissions-P01",
+      "agent": "/root/native_actual_auth",
+      "status": "active03_native_provider_constructor_fix_noowners",
+      "readyPath": "artifacts/workflow-recovery-20261001/execution/permissions-p01-20261008/READY.json",
+      "readySHA256": "895aabad3be5f22fae84dfc6603ffa9057e956b712dd5a87347d2a5a117c639c",
+      "result": "Missing ANALYTICS_RUN_PACKET; existingP02 native admission declaration selected for minimal03. OriginalMongo+clone exact, all3PG exact to cf1ce231; cleanup6596352 qualified.",
+      "next": "Actual preowner constructor check; freeze03 afterV05qualifiedcleanup",
+      "dependency": "V05prefix07 owns solelocallease/sharedW06 legitimate lifecycle effects"
+    },
+    {
+      "id": "cross-feature-c07-c08",
+      "agent": "/root/cross_feature_c07_c08_execution",
+      "status": "READY_parent07_hold_V05_lease",
+      "next": "ee4b7 handoff/3888ready passedactualfreshleaseconsumer; ROOT3072host/VM +qualifiedV05cleanup required beforeonefullmaincold",
+      "dependency": "V05prefix07 exclusivelease; freshW06baseline captured atadmission, notoldhistoricalhash"
     }
   ],
   "subagents": [
     {
-      "agent": "/root/astra_release_reader_convergence",
-      "actualStatus": "completed",
-      "next": "Exact4fileGO+IAM successor review consumed; coding delegation after availableworker."
+      "agent": "/root/n09_actual_delivery",
+      "actualStatus": "running",
+      "next": "Actual41992/poststateowner/no repeatpreflight"
     },
     {
       "agent": "/root/native_actual_auth",
       "actualStatus": "running",
-      "next": "OneIAM signer exactimage1fa/originf01/sourcee26/config8326 dryrunPASS; focusedrefusaltests no cloudsubmission."
+      "next": "P01minimal03 existingP02input binding, compact stdout, actual preowner check"
     },
     {
-      "agent": "/root/n09_actual_delivery",
+      "agent": "/root/cross_feature_c07_c08_execution",
       "actualStatus": "running",
-      "next": "Review exact Reports two-file realPDF patch for ROOT integration; selector completedpublished."
+      "next": "Parent07 fresh protectedW06 input at actual lease; retain1958pins/fullmaincold"
+    },
+    {
+      "agent": "/root/astra_runtime_closure_review",
+      "actualStatus": "completed",
+      "next": "Runtime03GOconsumed; waitchangedconsequentialinputaftercurrentworkers"
     },
     {
       "agent": "/root/side_chat_followup_monitor",
-      "actualStatus": "running",
-      "next": "Actualrestart02:42:40/deadline03:12:40; gapretained; Reports51idle/Recordings63active."
+      "actualStatus": "completed",
+      "next": "ROOTactual05:00 both snapshots; prior04:47 to05:00 gap recorded; next05:05"
     }
   ]
 }

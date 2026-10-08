@@ -1,0 +1,126 @@
+{
+  "kind": "sealed-Reports-Web-pair-selector-owned-review-copy-with-physical-calls-and-explicit-current-proof-refusal",
+  "sealedAt": "2026-10-08T05:00:51.322Z",
+  "sourceCommit": "9a8f130f76190b6001dccdf8dbdd85c64ce23471",
+  "prepared": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/patch-prepared-v2.json",
+    "sha256": "057589e30347b42833244ea44e70090a0440fddd4c9afd32d5fabbd680cc1751"
+  },
+  "nativeCandidate": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/candidate/tools/deploy/signing-validator-native-20261006.cjs",
+    "sha256": "f8dda9df73ffe5c5f1a6254541c8e5839d93cc2ee014d37a1e3787be836c3eaa"
+  },
+  "controllerCandidate": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/candidate-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+    "sha256": "fa0fedb9512999ec636b82505d256ab23d23bc41f4544450e67ea5def1ab6c9d"
+  },
+  "nativePatch": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/native.patch",
+    "sha256": "7c5bbcb1ba9d577fbe47a9ea496d8bda5b23687a740ded80a37b8e8eeb9e0e60"
+  },
+  "controllerPatch": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/controller-v2.patch",
+    "sha256": "c24958bca5cc39ef0b666e827b9847aef115b453fa1dcc3febcce866017a494d"
+  },
+  "report": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/PAIR-REVIEW.md",
+    "sha256": "b819c53ce8fffb8ff68fa1f9afdd48a369f2b36b8e89ae367b414e4837e10ec2"
+  },
+  "nativeCheck": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/native-pair-check-v2.actual.json",
+    "sha256": "1a516e145c1a8c019e04b5237f1b17af3f305dded19c0bd51b28d0d2663c4e50"
+  },
+  "controllerCheck": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/controller-pair-check-v3.actual.json",
+    "sha256": "07b73b0101f27c810d96a89057286d0cb81831703888bd718fc93db95a02f47d"
+  },
+  "sourcePreservation": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/source-preservation.actual.json",
+    "sha256": "eedce17535cb56e1de03fcdc42f2efeab66f6088cf7b14fc8480010396f574cd"
+  },
+  "actualCurrentProducerReviewPacket": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/test-fixtures-v2/current-ROOT03-unadmitted-review.packet.json",
+    "sha256": "45e1e2e39477c57925bbb6f3084c77067a5550379bf38ab502ac7750d0f088f6"
+  },
+  "currentFailedOperands": {
+    "completedRequest": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-full38-continuation-READY02.json",
+      "sha256": "4aabc2683c3d01a17718ef14a0a3037ccb11f2ad79e15b76fc33094570d22cad"
+    },
+    "currentPredecessor": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-continuation-ROOT03.json",
+      "sha256": "863a5f0acf70962926f038163d713881cebb50bc6ec16ba6f64c4fb5a34fca75"
+    },
+    "requestEqualsPredecessor": false,
+    "selectedPlanPacket": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-full38-continuation-READY02.json",
+      "sha256": "4aabc2683c3d01a17718ef14a0a3037ccb11f2ad79e15b76fc33094570d22cad"
+    }
+  },
+  "actualReviewFlagsUnreviewed": true,
+  "positiveFixtureFlagsSimulatedOnly": true,
+  "nativeControlsPassed": 27,
+  "controllerCasesPassed": 4,
+  "prior27BindingCheckRetainedNotRerun": true,
+  "activeImports": 8,
+  "nonPairImportsUnchanged": 6,
+  "otherRecordsUnchanged": 36,
+  "originalAndRetiredNativeJobsPreserved": true,
+  "oldPairSelectedProofsInPredecessor": true,
+  "exactNativeReadbackHandoff": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-readback-r01/reports-web-signing-20261008-readback-r01-HANDOFF.json",
+    "sha256": "70a1beaa3097ef0f5cf37b5a42fafac4267c6182a7ece2b8879b491f408c7e2c"
+  },
+  "sealedSecurityPacket": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-security-review-r01/HANDOFF.json",
+    "sha256": "cc184affbe33ebaaee53d5d94cc834e7fec3ea95c3909f76583315d6d1fe1102"
+  },
+  "securityReport": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-security-review-r01/Reports-browser-security-review.md",
+    "sha256": "f51bc71edfb952ddd5db6fe8cea7aac1f67b141edfb97022b0fb9ba714728d62"
+  },
+  "ignoredCriticalFindings": 65,
+  "browserSandboxDisabled": true,
+  "securityJudgmentPending": true,
+  "contractWordingClarification": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/prior-security-report-contract-note.json",
+    "sha256": "0a8e56bf6c2100acd0d777ae411789fb1a11e29d2753e3f63148dee4a44d4918"
+  },
+  "originalStoppedArtifactsPreserved": [
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/preserved-first-check-stop.json",
+      "sha256": "cab70beba03d1aa0f99f98d1c8bce2d5d1845ae719e10c17dbdf8fbc5dbd6663"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/controller-first-check-stop.json",
+      "sha256": "a2afcd50b9300819fbfd5efcf1044b5bcf2e17f020cdb953f77d28f0ad520bc0"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/controller-v2-check-stop.json",
+      "sha256": "045be407d7d7c724ec240cb838fd631e4f81e7a91ab0d895dc05139d370769a9"
+    }
+  ],
+  "primaryIndex": {
+    "path": "E:/vw/veyviz-mobile-app-v2/.git/index",
+    "sha256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024"
+  },
+  "managedSourceUnchanged": true,
+  "implementationReviewCopyPrepared": true,
+  "integrated": false,
+  "full38RegistrationPASS": false,
+  "runtimeAuthorized": false,
+  "effects": {
+    "scans": 0,
+    "cloudJobs": 0,
+    "imageRebuilds": 0,
+    "imagePulls": 0,
+    "imageExtractions": 0,
+    "pdfRenders": 0,
+    "browserLaunches": 0,
+    "ownerLaunches": 0,
+    "deployment": 0,
+    "remoteWrites": 0,
+    "sharedSourceWrites": 0,
+    "indexRebuilds": 0
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "wholeControllerNotInvoked": true,
+  "managedSourceChanged": false,
+  "actualFunctionsExtractedByAST": true,
+  "fixtureFlagsNotRootAdmission": true,
+  "remoteCalls": 0,
+  "passed": true,
+  "newScans": 0,
+  "full38RegistrationPASS": false,
+  "checks": [
+    {
+      "pairImports": [],
+      "source": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/original/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+        "sha256": "16b8b9256426a2b2587472ccbb04280812e9d223e7aff308308066be3bccb689"
+      },
+      "passed": true,
+      "packet": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/test-fixtures-v2/current-ROOT03-unadmitted-review.packet.json",
+        "sha256": "45e1e2e39477c57925bbb6f3084c77067a5550379bf38ab502ac7750d0f088f6"
+      },
+      "full38RegistrationPASS": false,
+      "actualStop": "Final candidate requires exactly reviewed LPR/Web/Reports."
+    },
+    {
+      "pairImports": [],
+      "source": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/candidate-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+        "sha256": "fa0fedb9512999ec636b82505d256ab23d23bc41f4544450e67ea5def1ab6c9d"
+      },
+      "passed": true,
+      "packet": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/test-fixtures-v2/current-ROOT03-unadmitted-review.packet.json",
+        "sha256": "45e1e2e39477c57925bbb6f3084c77067a5550379bf38ab502ac7750d0f088f6"
+      },
+      "full38RegistrationPASS": false,
+      "actualStop": "IAM candidate requires exactly four reviewed services."
+    },
+    {
+      "pairImports": [],
+      "source": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/candidate-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+        "sha256": "fa0fedb9512999ec636b82505d256ab23d23bc41f4544450e67ea5def1ab6c9d"
+      },
+      "passed": true,
+      "packet": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/test-fixtures-v2/current-ROOT03-simulated-review-flags.packet.json",
+        "sha256": "fdca33992ad932c955af567e2b71861e0af3f2788ff5a8791ed46ad90c7cdeb4"
+      },
+      "full38RegistrationPASS": false,
+      "actualStop": "IAM candidate requires exact completed predecessor coverage."
+    },
+    {
+      "pairImports": [
+        {
+          "id": "ff5f8285-37b4-4859-8c30-a22fc1c2c03d",
+          "kind": "one-native-ReportsWeb-image-signing-root-review",
+          "key": "reports-service"
+        },
+        {
+          "id": "b3e8b000-663e-4acf-b7cc-7649bdaa47b2",
+          "kind": "one-native-ReportsWeb-image-signing-root-review",
+          "key": "web"
+        }
+      ],
+      "source": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/candidate-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+        "sha256": "fa0fedb9512999ec636b82505d256ab23d23bc41f4544450e67ea5def1ab6c9d"
+      },
+      "passed": true,
+      "packet": {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/test-fixtures-v2/qualified-READY02-simulated-review-flags.packet.json",
+        "sha256": "504118cc2a2cfa80f2a37aa8fdd11f69153f395efad0398092ae287c59fe8137"
+      },
+      "full38RegistrationPASS": false,
+      "actualStop": null
+    }
+  ]
+}

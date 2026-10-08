@@ -1,0 +1,5 @@
+{
+  "passed": false,
+  "guardRelaxed": false,
+  "reason": "The current-target negative fixture shared its effective-record object with the active import/effectiveRecords views. Mutating it triggered earlier selected-custody refusal; v2 disconnects only this fixture alias to reach the current-target guard. The candidate code is unchanged. Original check and created fixtures are retained."
+}

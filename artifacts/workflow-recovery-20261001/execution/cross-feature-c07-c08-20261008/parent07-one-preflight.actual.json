@@ -1,0 +1,70 @@
+{
+  "kind": "C08-parent07-one-real-changed-consumer-preflight",
+  "at": "2026-10-08T05:03:39.399Z",
+  "passed": true,
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-descriptor-DRAFT.json",
+    "sha256": "dcfe062d6cf118230b685d3f21c08e34674d2f4401d0151cc294ecc35cb18115"
+  },
+  "scope": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-scope-preflight.json",
+    "sha256": "b44e0b3eb114c8967856da685025a303974c1f802f8366c13ecb5500989273f8"
+  },
+  "actualReadOnlyLeasePreimageProducer": true,
+  "actualOwnedCustodyAdmissionConsumer": true,
+  "fullExistingBootstrapConsumer": true,
+  "actualLaunchDescriptorValidation": true,
+  "readback": {
+    "at": "2026-10-08T05:03:34.963Z",
+    "mongo": [
+      {
+        "database": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+        "previousSHA256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd",
+        "sha256": "d0b7ada12848364405004ea7145cb9801af56a9342078eb588fc562d4cf1dfcd",
+        "readOnly": true
+      },
+      {
+        "database": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+        "previousSHA256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+        "sha256": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+        "readOnly": true
+      },
+      {
+        "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+        "previousSHA256": "a1f217e73f80a7f2bf8d55ded9aa7855bad9dea39748ec181497360ad667a52a",
+        "sha256": "a1f217e73f80a7f2bf8d55ded9aa7855bad9dea39748ec181497360ad667a52a",
+        "readOnly": true
+      }
+    ],
+    "identityPG": {
+      "database": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+      "sha256": "6f273f3bb47b810c4192bc147497693723099be80c44a13ae11ab78b2518a372",
+      "unchanged": true
+    },
+    "fiveOwnedDatabaseNamesAbsent": true,
+    "uniqueRedisAbsent": true,
+    "owners": 0,
+    "authFlows": 0,
+    "grantEffects": 0,
+    "databaseWrites": 0,
+    "readClientsClosed": true
+  },
+  "currentW06PreimagePassed": true,
+  "priorW06FailurePreserved": true,
+  "original1958PinsPreserved": true,
+  "current1289PinsPreserved": true,
+  "sourcePinsChecked": 1976,
+  "emittedSourceSHA256": {
+    "wrapper": "175a539dd1abe7f95474a71fb43c6f59cfdc223e424fb81a2969e39d569b31b0",
+    "launcher": "4264f2bbd77b04ed5c32aa44af8ff947147cf9e2ec952278a73d6346f6f563e8",
+    "monitor": "c6953ec8b4f1947dc671e29a8ce91450ebb73fd8d4bea5f2151e6cfd75bd2218"
+  },
+  "fullMainColdAndC03C05C06C07C08Preserved": true,
+  "owners": 0,
+  "authFlows": 0,
+  "grantEffects": 0,
+  "databaseWrites": 0,
+  "componentTestsRepeated": 0,
+  "acceptance": false,
+  "actualLeaseWillRecapture": true
+}

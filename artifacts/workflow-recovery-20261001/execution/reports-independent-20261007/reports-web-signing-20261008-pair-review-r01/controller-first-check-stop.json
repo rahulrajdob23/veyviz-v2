@@ -1,0 +1,4 @@
+{
+  "passed": false,
+  "reason": "Expected refusal text used a paraphrase; actual frozen controller correctly refused the schema5 review with Final candidate requires exactly reviewed LPR/Web/Reports. V2 matches the exact message. Candidate code and original check remain unchanged."
+}

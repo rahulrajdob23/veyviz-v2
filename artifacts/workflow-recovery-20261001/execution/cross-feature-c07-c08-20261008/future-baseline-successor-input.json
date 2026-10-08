@@ -1,0 +1,31 @@
+{
+  "kind": "C08-future-read-only-protected-preimage-input",
+  "oldScope": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-scope.json",
+    "sha256": "79996ff11d3b4e939e8851a9fc6d4dbd8137d4a67c27c8501bdc16f012d14a08"
+  },
+  "stoppedAttempt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature-c07-c08-20261008/run01-terminal.actual.json",
+    "sha256": "19f8e8d5afab3464f616be68bcb5e4c64010931932e58ba901d38d6c56f48fe3"
+  },
+  "field": "originalReadOnlyBases.mongo[2].sha256",
+  "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+  "immutableOldValue": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182",
+  "observedPreGraphValue": "a1f217e73f80a7f2bf8d55ded9aa7855bad9dea39748ec181497360ad667a52a",
+  "rootAuthorizedCause": "Earlier V05 normal native legal reads changed three legal timestamps and twenty taxonomy records inside approved W06 clone; precise field trace pending sidechat",
+  "adoptionGate": "After P01 actual workflow attempt and independent cleanup, and all other authorized lane effects complete, read entire W06 through existing common.whole with autoCreate/autoIndex false; adopt that then-current value in a fresh append-only scope only",
+  "mustRetain": {
+    "oldScope": true,
+    "stoppedAttempt": true,
+    "allNativeSourceGuards": true,
+    "allCurrent1289Pins": true,
+    "allOriginal1893Pins": true,
+    "fullMainColdAndC03C05C06C07C08Prerequisites": true,
+    "sourceWritesPermitted": false
+  },
+  "runtimeLaunchReady": false,
+  "rootAdmitted": false,
+  "currentValueIsCandidateOnly": true,
+  "dataRepairOrRestoreAllowed": false,
+  "acceptance": false
+}

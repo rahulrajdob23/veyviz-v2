@@ -1,0 +1,42 @@
+{
+  "kind": "one-actual-producer-consumer-selection-preflight",
+  "at": "2026-10-08T04:29:14.146Z",
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-descriptor-DRAFT.json",
+    "sha256": "1a12c5168d7ba9cf349cde28f644152b918c38a882a383f36da71d15d676e8ab"
+  },
+  "passed": true,
+  "existingDescriptorConsumer": true,
+  "sourcePinsChecked": 1958,
+  "current1289PinsPreserved": true,
+  "emittedSourceSHA256": {
+    "wrapper": "c7d2dfa0a7bdbed6f7272bc3de8195dcb27f35c29f2af7440aa915f32e734b63",
+    "launcher": "e0d3a03a50dc8fa7ec447cc8541ed2b325aa531837749fc7007922944086f039",
+    "monitor": "e5323ecbd01d12c537fe9191bedd6babf0959d5fe29c97b9b0966a697ff02acc"
+  },
+  "correctedNativeAudit": {
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6",
+    "sourceRevision": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
+    "compiledSHA256": "e8aa3539119979d1fd060b0db28b1c8baa8280895358ae11e386c6c760cb1e7a",
+    "samePhysicalModuleKey": true,
+    "nativeControllerMetadataMatches": true,
+    "priorImageSelectionPreserved": true
+  },
+  "actualPriorFailure": "host_memory_below_abort_bound",
+  "uniqueRedisName": "workflow-c08-parent06-20261008",
+  "requiredHostMiB": 3072,
+  "fullPrerequisites": [
+    "C03",
+    "C05",
+    "C06",
+    "C07",
+    "independentCold",
+    "C08"
+  ],
+  "owners": 0,
+  "authFlows": 0,
+  "databaseOperations": 0,
+  "componentTestsRepeated": 0,
+  "acceptance": false,
+  "fullExistingBootstrapConsumer": true
+}

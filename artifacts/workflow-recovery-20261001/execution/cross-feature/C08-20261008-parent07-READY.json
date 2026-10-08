@@ -1,0 +1,188 @@
+{
+  "kind": "fresh-isolate-ROOT-review-ready",
+  "prepared": true,
+  "rootAdmitted": false,
+  "runtimeLaunched": false,
+  "nativeBaselinesCaptured": false,
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-command.ps1",
+    "sha256": "689b32563d56230d4fbbe79caf3d870495f08d43173bc96034d14c828606c239"
+  },
+  "draft": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-descriptor-DRAFT.json",
+    "sha256": "dcfe062d6cf118230b685d3f21c08e34674d2f4401d0151cc294ecc35cb18115"
+  },
+  "scope": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-scope-DRAFT.json",
+    "sha256": "6ccc0ab80dc43c56c0984f8a2653c749699a3ecb09e7fb55484764c045a9bd46"
+  },
+  "plan": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-SLO-DRAFT.json",
+    "sha256": "bffddc78f38a2d5fc0b6f787896c01d15fb3f6ee4e5375681e372227febc1744"
+  },
+  "preparation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-PS5-preparation02.actual.json",
+    "sha256": "90472e9b7d1ed519a578827b0af2f7d63b3605863b3a25466da619fe0baeab14"
+  },
+  "sourceControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03-control.actual.json",
+    "sha256": "db7da213e9d85e61a4082ee2691d49660d085523780023ccd47592388c0065cb"
+  },
+  "sourceControlScript": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent03-control.cjs",
+    "sha256": "dfb1263fbee90bd3175516372c293f72a60a341986090421fcd9a4aaed9bd15e"
+  },
+  "independentReader": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-independent-reader.cjs",
+    "sha256": "20cdbd36b1dff3f44aac609f54eb7b8ab59496ef962cd6d48c0601aa25a8dc28"
+  },
+  "prefix": "C08-20261008-parent07-run01",
+  "oldWholeCleanupQualified": false,
+  "oldOwnedDataQuarantined": true,
+  "rootActualTTYRequired": true,
+  "hostMinimumMiB": 3072,
+  "vmRSSMaximumMiB": 1536,
+  "nativeBodyHostMinimumMiB": 1800,
+  "maxSeconds": 600,
+  "finiteNewOwnedDatabases": [
+    "workflow_d21_1a33c82b158540bdae93dda28d4caebe",
+    "workflow_d21_1a33c82b158540bdae93dda28d4caebe_telemetry",
+    "workflow_d21_1a33c82b158540bdae93dda28d4caebe_human_audit",
+    "workflow_c05_adbcd6980321437f82e07958ad84bd7d",
+    "workflow_ah_identity_5331ba21d5104c228ed2447f814ed3ab"
+  ],
+  "newMachineOrHumanIdentities": 0,
+  "sharedWrites": 0,
+  "originalRun06CauseResolved": false,
+  "sourceControlIsNotAcceptance": true,
+  "risks": [
+    "Native complete archives not yet captured; archival failure stops all database removal.",
+    "Any remaining PostgreSQL consumer refuses DROP without terminating it.",
+    "Actual workflow may still fail original C02; click diagnostics and original error now retained.",
+    "Root must supply actual exec_command tty:true and fresh RAM including current observers/browsers."
+  ],
+  "preloadControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-preload-control.actual.json",
+    "sha256": "afd31ec2addd377490e6ae2bd8bb1e0770b4819b5776a1fd24b17a2798825867"
+  },
+  "preloadControlScript": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-preload-control.cjs",
+    "sha256": "afcbfbcb8c719cd22b9b1253868894709c44b06aafce81b02851d5082e505406"
+  },
+  "pins": 1976,
+  "measurementFixtureSelectedOnly": true,
+  "archiveBeforeAnyRemoval": true,
+  "actualMainColdReplacementPureControlPassed": true,
+  "dependencyHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-dependency03.ps1",
+    "sha256": "88b8271f917f4e68179de33e536c2dea811443769c0e223f0d21a71e85205885"
+  },
+  "latestNoEffectClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-run01-pre-custody-independent-closure.actual.json",
+    "sha256": "d7f256d571b74886418ef673c5764752aa238eee073a15bd17e11f1208b04059"
+  },
+  "prefixSourceControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature-c07-c08-20261008/prepare-parent07.cjs",
+    "sha256": "cea5f4fa3d2ca82bfac3387200100fef8a33b584867312bad75caad2e2b9be15"
+  },
+  "dependencyControl": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-dependency03-control.actual.json",
+    "sha256": "5fe395320dd4234c8f277e328f47e3f4fcf48b1e64d5c00ca32c9be4cc111db3"
+  },
+  "databaseIdentitiesUnchanged": true,
+  "predecessor1821PinsPreserved": true,
+  "priorPrefixConsumed": true,
+  "sourceDelta": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature-c07-c08-20261008/prepare.cjs",
+    "sha256": "346294aa92d7d1b30153301039f69006688d653e149795a75e7a248db76cbf3e"
+  },
+  "predecessor1842PinsPreserved": true,
+  "onlyC02CaptureJSONNormalization": true,
+  "serializedObservationBytesIdentical": true,
+  "nativeInputUnchanged": true,
+  "rootRedisRemoval": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent04-owned-redis-removal-ROOT.actual.json",
+    "sha256": "b5e6e357296627213b902195ef16625bf2d290aa5c3bdac60495e27222966144"
+  },
+  "predecessor1858PinsPreserved": true,
+  "sourceControlsRepeated": false,
+  "fullRunResourceAdmissionPendingROOT": true,
+  "latestDiagnosticProbeCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-transport-probe01-independent-closure.actual.json",
+    "sha256": "09a943393a784173ab8c6b93c6b861fb7bb0f630bb58313217032eabbcc5df25"
+  },
+  "predecessor1874PinsPreserved": true,
+  "workflowBodyUnchangedExceptTransportDiagnostics": true,
+  "originalCauseResolved": false,
+  "fullMainColdSoakAndInverseRequired": true,
+  "current1289Producer": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-descriptor-actual14-20261008.json",
+    "sha256": "cdaf8b3a9d0e79f4605e6cf31d44ef676e801296e69fba413c87a2ec0631dbfa"
+  },
+  "sameNecessaryEffectsSuccessor": {
+    "originalDescriptor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-descriptor-ROOT-ADMITTED06.json",
+      "sha256": "d732a0ee6fdefb202b8ad14d2a0c4d3531a13acdefb291f545032169c2e4b288"
+    },
+    "originalFailure": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent05.state.json",
+      "sha256": "50201574dd1e8cc9037ee8d8d5d9e41f894261f791372131bed735ebd560945b"
+    },
+    "closure": {
+      "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261007-fresh-isolate-parent05-independent-closure.actual.json",
+      "sha256": "832d3cc570161a97cc144bd54f0ef0a77117b57c51fc4ef4285e1cc26926c2da"
+    },
+    "prefixOnly": true,
+    "uniqueOwnedRedis": "workflow-c08-parent07-20261008",
+    "correctedAuditProof": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/audit-chain-fix-20261008-image-proof-independent.actual.json",
+      "sha256": "bec66f36c8f1fa063b7343dc2f968bb3c1991a9bcfd300b44d100815ba4cbdbc"
+    },
+    "allOriginal1893PinsPreserved": true,
+    "allCurrent1289PinsPreserved": true,
+    "originalGuardsUnchanged": true,
+    "fullPrerequisitesRetained": true,
+    "priorAttempt": {
+      "scope": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-scope.json",
+        "sha256": "79996ff11d3b4e939e8851a9fc6d4dbd8137d4a67c27c8501bdc16f012d14a08"
+      },
+      "descriptor": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-descriptor-ROOT-ADMITTED.json",
+        "sha256": "6273d45c702e5d2e9ea7a402562c1271c5d3bfa8aa71433432d17a9fb7b8271f"
+      },
+      "state": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-run01.state.json",
+        "sha256": "2ac856bbf61b79fe5c582c0873b17464b3ee90e61febce764f44bbd8183e5023"
+      },
+      "monitor": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-run01.monitor.json",
+        "sha256": "c8190d0e48ab32f21a4e7ce6903747426aeb3a7074cf9084d5a544960771861b"
+      },
+      "closure": {
+        "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-run01-pre-custody-independent-closure.actual.json",
+        "sha256": "d7f256d571b74886418ef673c5764752aa238eee073a15bd17e11f1208b04059"
+      },
+      "oldHashEqualityPassed": false,
+      "authorizedLegalLifecycleFieldUncertaintyPreserved": true,
+      "sourceWritesPermitted": false
+    },
+    "actualLeaseReadOnlyPreimageRequired": true,
+    "prior1958PinsPreserved": true
+  },
+  "preparedIsNotAcceptance": true,
+  "leasePreimageHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature-c07-c08-20261008/parent07-lease-preimage.cjs",
+    "sha256": "c6c2a3a49e0716ee2436a2a50d72f063faec1bca67b6975c668deacbaeb7c3b3"
+  },
+  "realProducerConsumerPreflight": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature-c07-c08-20261008/parent07-one-preflight.actual.json",
+    "sha256": "b7cb9db0c8051bdbec45fbd390bce0d0d36d2d308ff4ffddd603f8f6db116019"
+  },
+  "inheritedExecutorParser": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature-c07-c08-20261008/parent07-parse-inherited.actual.json",
+    "sha256": "488e87b733ed06af05d7542f8dbe2ab54a0da68173be7631de49f479305457d3"
+  },
+  "actualLeaseReadOnlyPreimageRequired": true,
+  "priorW06LegalFieldUncertaintyPreserved": true
+}

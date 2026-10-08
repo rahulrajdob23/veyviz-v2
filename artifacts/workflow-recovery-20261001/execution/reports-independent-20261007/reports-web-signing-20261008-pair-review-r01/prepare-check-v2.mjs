@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const here=path.dirname(fileURLToPath(import.meta.url));
+let body=fs.readFileSync(path.join(here,'check-pair-review.mjs'),'utf8');
+body=body.replaceAll('test-fixtures/','test-fixtures-v2/').replace('test-fixture-index.json','test-fixture-index-v2.json').replace('native-pair-check.actual.json','native-pair-check-v2.actual.json');
+body=body.replace("c=>{c.replacements.find(r=>r.key==='web').effective.originBuildId+='x'}",()=>"c=>{const row=c.replacements.find(r=>r.key==='web');row.effective=structuredClone(row.effective);row.effective.originBuildId+='x'}");
+body=body.replace(" ['unaccepted-pair-config',",()=>" ['pair-image',c=>{c.importedSelectedProofs.find(r=>r.key==='web').job.record.imageRef+='x'},'iam_candidate_selected_custody_mismatch'],\n ['pair-native-ID',c=>{c.importedSelectedProofs.find(r=>r.key==='web').job.id+='x'},'iam_candidate_selected_custody_mismatch'],\n ['unaccepted-pair-config',");
+fs.writeFileSync(path.join(here,'check-pair-review-v2.mjs'),body,{flag:'wx'});
+fs.writeFileSync(path.join(here,'preserved-first-check-stop.json'),JSON.stringify({passed:false,guardRelaxed:false,reason:'The current-target negative fixture shared its effective-record object with the active import/effectiveRecords views. Mutating it triggered earlier selected-custody refusal; v2 disconnects only this fixture alias to reach the current-target guard. The candidate code is unchanged. Original check and created fixtures are retained.'},null,2)+'\n',{flag:'wx'});

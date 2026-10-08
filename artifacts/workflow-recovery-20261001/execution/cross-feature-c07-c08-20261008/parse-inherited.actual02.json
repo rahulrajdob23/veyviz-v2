@@ -1,0 +1,17 @@
+{
+    "runtimeLaunches":  0,
+    "owners":  0,
+    "parts":  [
+                  {
+                      "part":  "launcher",
+                      "parserErrors":  0,
+                      "passed":  true
+                  },
+                  {
+                      "part":  "monitor",
+                      "parserErrors":  0,
+                      "passed":  true
+                  }
+              ],
+    "kind":  "existing-executor-emitted-PS5-parser"
+}

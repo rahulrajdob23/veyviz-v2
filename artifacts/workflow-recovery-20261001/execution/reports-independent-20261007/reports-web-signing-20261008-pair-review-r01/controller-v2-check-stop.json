@@ -1,0 +1,12 @@
+{
+  "passed": false,
+  "actualStop": "Reports/Web inherited authority changed.",
+  "operands": {
+    "actualKeys": "[{\"Length\":15},{\"Length\":3}]",
+    "expectedKeys": "[\"reports-service\",\"web\"]",
+    "iamBindingEqual": true,
+    "readbackImagesCount": 2
+  },
+  "fix": "Cast sorted key operands to string[] before existing canonical serializer; pipeline-decorated strings serialized as Length objects. Preserve canonical helper and old branches.",
+  "originalCandidatePreserved": true
+}

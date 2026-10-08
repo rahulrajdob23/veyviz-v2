@@ -1,0 +1,45 @@
+{
+  "kind": "C08-parent06-run01-terminal-actual-cause",
+  "at": "2026-10-08T04:37:29.616Z",
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-run01.state.json",
+    "sha256": "2ac856bbf61b79fe5c582c0873b17464b3ee90e61febce764f44bbd8183e5023"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-run01.monitor.json",
+    "sha256": "c8190d0e48ab32f21a4e7ce6903747426aeb3a7074cf9084d5a544960771861b"
+  },
+  "scope": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-scope.json",
+    "sha256": "79996ff11d3b4e939e8851a9fc6d4dbd8137d4a67c27c8501bdc16f012d14a08"
+  },
+  "rootDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-descriptor-ROOT-ADMITTED.json",
+    "sha256": "6273d45c702e5d2e9ea7a402562c1271c5d3bfa8aa71433432d17a9fb7b8271f"
+  },
+  "completed": false,
+  "fullChainComplete": false,
+  "resourcesClosed": true,
+  "monitorClosed": true,
+  "remainingOwnedPids": [],
+  "nativeExit": 1,
+  "gatewayConstructorPassed": true,
+  "resourceGuardFailure": null,
+  "blockedBeforeOwnedGraph": true,
+  "blockingField": "scope.originalReadOnlyBases.mongo[2].sha256",
+  "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+  "expectedWholeSHA256": "0b6a2b22f6ae1c0143154fcaa8c50017221f781348a83db1933e80d544450182",
+  "currentWholeSHA256": "a1f217e73f80a7f2bf8d55ded9aa7855bad9dea39748ec181497360ad667a52a",
+  "actualOperandMatchesTerminalDiagnostic": true,
+  "earlierMongoBasesPassed": [
+    "mongo[0]",
+    "mongo[1]"
+  ],
+  "writesFromReadback": 0,
+  "readClientsClosed": true,
+  "coldExecuted": false,
+  "c02Executed": false,
+  "acceptance": false,
+  "baselineRefreshed": false,
+  "restorePerformed": false
+}

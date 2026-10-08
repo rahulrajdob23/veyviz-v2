@@ -1,0 +1,151 @@
+{
+  "passed": true,
+  "controls": [
+    {
+      "name": "prior27-binding-controls-retained-without-rerun",
+      "passed": true
+    },
+    {
+      "name": "current-ROOT03-physical-producer-pin",
+      "passed": true
+    },
+    {
+      "name": "current-other36-preserved",
+      "passed": true
+    },
+    {
+      "name": "current-six-other-imports-preserved",
+      "passed": true
+    },
+    {
+      "name": "current-exact-eight-active-imports",
+      "passed": true
+    },
+    {
+      "name": "old-pair-imports-retained-in-pinned-predecessor",
+      "passed": true
+    },
+    {
+      "name": "current-original-history-preserved-jobs",
+      "passed": true
+    },
+    {
+      "name": "current-original-history-preserved-original",
+      "passed": true
+    },
+    {
+      "name": "current-original-history-preserved-retainedExternalSelectedProofs",
+      "passed": true
+    },
+    {
+      "name": "current-retired-native-jobs-and-terminal-custody-preserved",
+      "passed": true
+    },
+    {
+      "name": "current-pair-retired-targets-corrected-without-other-retired-changes",
+      "passed": true
+    },
+    {
+      "name": "current-original-replacement-records-preserved",
+      "passed": true
+    },
+    {
+      "name": "original-consumer-refuses-new-schema5-review",
+      "passed": true
+    },
+    {
+      "name": "candidate-refuses-unreviewed-current-manifest",
+      "passed": true
+    },
+    {
+      "name": "candidate-current-packet-refuses-stale-completed-predecessor-proof",
+      "passed": true
+    },
+    {
+      "name": "candidate-qualified-pinned-predecessor-transition-physical-call",
+      "passed": true
+    },
+    {
+      "name": "reports-service-actual-generation-native14-policy-import-physical-call",
+      "passed": true
+    },
+    {
+      "name": "web-actual-generation-native14-policy-import-physical-call",
+      "passed": true
+    },
+    {
+      "name": "negative-other36-record-refused",
+      "passed": true
+    },
+    {
+      "name": "negative-other-six-import-refused",
+      "passed": true
+    },
+    {
+      "name": "negative-retired-history-refused",
+      "passed": true
+    },
+    {
+      "name": "negative-current-target-refused",
+      "passed": true
+    },
+    {
+      "name": "negative-original-job-refused",
+      "passed": true
+    },
+    {
+      "name": "negative-duplicate-import-refused",
+      "passed": true
+    },
+    {
+      "name": "negative-pair-image-refused",
+      "passed": true
+    },
+    {
+      "name": "negative-pair-native-ID-refused",
+      "passed": true
+    },
+    {
+      "name": "negative-unaccepted-pair-config-refused",
+      "passed": true
+    }
+  ],
+  "controlsPassed": 27,
+  "originalConsumerStop": "final_candidate_exact_three_required",
+  "candidateCurrentRefusal": "iam_candidate_completed_predecessor_required",
+  "failedOperands": {
+    "completedRequest": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-full38-continuation-READY02.json",
+      "sha256": "4aabc2683c3d01a17718ef14a0a3037ccb11f2ad79e15b76fc33094570d22cad"
+    },
+    "currentPredecessor": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-continuation-ROOT03.json",
+      "sha256": "863a5f0acf70962926f038163d713881cebb50bc6ec16ba6f64c4fb5a34fca75"
+    },
+    "requestEqualsPredecessor": false,
+    "selectedPlanPacket": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-full38-continuation-READY02.json",
+      "sha256": "4aabc2683c3d01a17718ef14a0a3037ccb11f2ad79e15b76fc33094570d22cad"
+    }
+  },
+  "qualifiedPredecessorPositiveUsesActualProof": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-successor38-actual-result02.json",
+    "sha256": "51a3a51bbe8886d5a8c38d93f66fb35182a488e2a3b0c549b1ea3ef26472f0ce"
+  },
+  "testFixtureFlagsAreNotRootAdmission": true,
+  "fixtures": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/test-fixture-index-v2.json",
+    "sha256": "17c223888f1e2748b4f635138124c8cd1fdfc64e949815ab885b35bc69f74aa4"
+  },
+  "original27NotRerun": true,
+  "securityReview": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-security-review-r01/HANDOFF.json",
+    "sha256": "cc184affbe33ebaaee53d5d94cc834e7fec3ea95c3909f76583315d6d1fe1102"
+  },
+  "noSandboxAnd65IgnoredCriticalUnchanged": true,
+  "full38RegistrationPASS": false,
+  "managedSourceChanged": false,
+  "cloudCalls": 0,
+  "scans": 0,
+  "remoteWrites": 0
+}

@@ -1,0 +1,17 @@
+{
+  "kind": "append-only-clarification-of-prior-retained-contract-gap-report",
+  "priorSecurityPacket": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-security-review-r01/HANDOFF.json",
+    "sha256": "cc184affbe33ebaaee53d5d94cc834e7fec3ea95c3909f76583315d6d1fe1102"
+  },
+  "correction": "The native importer uses the pinned configSnapshot.digest and source run sourceCommit; it does not require sourceRun.config.digest at this branch. The earlier narrative about an additional old config shape requirement was imprecise. The demonstrated incompatibility is sourceRun.runId === signer admission.runId, while the genuine pair build uses admission.originRunId. The patch retains the existing snapshot/config-file checks and adds equality with the genuine build admission configSnapshot.",
+  "priorPacketsNotOverwritten": true,
+  "sourceEvidence": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/original/tools/deploy/signing-validator-native-20261006.cjs",
+    "sha256": "86b7cca11bde8c52a22b805ea6a825b7e279834c0a2bb9944c02c9a87ba2bb87"
+  },
+  "actualPairImporterChecks": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/native-pair-check-v2.actual.json",
+    "sha256": "1a516e145c1a8c019e04b5237f1b17af3f305dded19c0bd51b28d0d2663c4e50"
+  }
+}

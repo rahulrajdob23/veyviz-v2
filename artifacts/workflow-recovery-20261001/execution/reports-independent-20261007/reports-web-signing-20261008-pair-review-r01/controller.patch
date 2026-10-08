@@ -1,0 +1,117 @@
+diff --git a/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/original/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 b/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/candidate/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
+index 381b9d6f4..86b137b9b 100644
+--- a/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/original/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
++++ b/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/candidate/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
+@@ -2322,13 +2322,15 @@ function Get-SigningContinuationFinalCandidate {
+   if ((Get-SigningContinuationHash $Continuation.finalCandidate.path) -cne $Continuation.finalCandidate.sha256) { throw 'Final candidate pin changed.' }
+   $manifest = Get-Content -LiteralPath $Continuation.finalCandidate.path -Raw | ConvertFrom-Json
+   $keys = @('lpr-service','reports-service','web')
+-  if ($manifest.schema -in @(2,3,4)) {
++  if ($manifest.schema -in @(2,3,4,5)) {
+     $auditSuccessor = $manifest.schema -eq 3
+     $iamSuccessor = $manifest.schema -eq 4
++    $pairSuccessor = $manifest.schema -eq 5
++    $changedKeys = if ($pairSuccessor) { @('reports-service','web') } elseif ($auditSuccessor) { @('policy-audit-service') } else { @('iam-service') }
+     $changedKey = if ($auditSuccessor) { 'policy-audit-service' } else { 'iam-service' }
+-    $predecessorSchema = if ($iamSuccessor) { 3 } elseif ($auditSuccessor) { 2 } else { 1 }
+-    $successorKeys = $keys + @('iam-service') + $(if ($auditSuccessor -or $iamSuccessor) { @('policy-audit-service') } else { @() })
+-    if ($manifest.kind -cne $(if ($iamSuccessor) { 'five-native-IAM-successor-root-review' } elseif ($auditSuccessor) { 'five-native-selected-candidate-root-review' } else { 'four-native-selected-candidate-root-review' }) -or $manifest.rootReviewed -ne $true -or
++    $predecessorSchema = if ($pairSuccessor) { 4 } elseif ($iamSuccessor) { 3 } elseif ($auditSuccessor) { 2 } else { 1 }
++    $successorKeys = $keys + @('iam-service') + $(if ($auditSuccessor -or $iamSuccessor -or $pairSuccessor) { @('policy-audit-service') } else { @() })
++    if ($manifest.kind -cne $(if ($pairSuccessor) { 'five-native-ReportsWeb-successor-root-review' } elseif ($iamSuccessor) { 'five-native-IAM-successor-root-review' } elseif ($auditSuccessor) { 'five-native-selected-candidate-root-review' } else { 'four-native-selected-candidate-root-review' }) -or $manifest.rootReviewed -ne $true -or
+         $manifest.submissionBudget -ne 0 -or @($manifest.selected).Count -ne $successorKeys.Count -or
+         @($manifest.selected.key | Sort-Object -Unique).Count -ne $successorKeys.Count -or @($manifest.selected | Where-Object { $_.key -cnotin $successorKeys }).Count) { throw 'IAM candidate requires exactly four reviewed services.' }
+     if ((Get-SigningContinuationHash $manifest.predecessor.path) -cne $manifest.predecessor.sha256) { throw 'IAM candidate predecessor pin changed.' }
+@@ -2369,21 +2371,41 @@ function Get-SigningContinuationFinalCandidate {
+     }
+     if (@($prior.jobs).Count -ne 38 -or @($prior.effectiveRecords).Count -ne 38 -or @($prior.effectiveRecords.key | Sort-Object -Unique).Count -ne 38 -or
+         @($Continuation.effectiveRecords).Count -ne 38 -or @($Continuation.effectiveRecords.key | Sort-Object -Unique).Count -ne 38 -or
+-        (ConvertTo-SigningContinuationCanonicalJson @($prior.effectiveRecords | Where-Object key -CNE $changedKey)) -cne
+-        (ConvertTo-SigningContinuationCanonicalJson @($Continuation.effectiveRecords | Where-Object key -CNE $changedKey))) { throw 'IAM candidate current37 changed.' }
+-    $retainedImports = if ($auditSuccessor -or $iamSuccessor) { @($prior.importedSelectedProofs | Where-Object key -CNE $changedKey) } else { @($prior.importedSelectedProofs) }
+-    $currentRetainedImports = if ($auditSuccessor -or $iamSuccessor) { @($Continuation.importedSelectedProofs | Where-Object key -CNE $changedKey) } else { @($Continuation.importedSelectedProofs | Where-Object schema -NE 5) }
+-    if (@($prior.importedSelectedProofs).Count -ne $(if ($auditSuccessor -or $iamSuccessor) { 8 } else { 7 }) -or @($Continuation.importedSelectedProofs).Count -ne 8 -or
++        (ConvertTo-SigningContinuationCanonicalJson @($prior.effectiveRecords | Where-Object { $_.key -cnotin $changedKeys })) -cne
++        (ConvertTo-SigningContinuationCanonicalJson @($Continuation.effectiveRecords | Where-Object { $_.key -cnotin $changedKeys }))) { throw $(if ($pairSuccessor) { 'Reports/Web candidate current36 changed.' } else { 'IAM candidate current37 changed.' }) }
++    $retainedImports = if ($auditSuccessor -or $iamSuccessor -or $pairSuccessor) { @($prior.importedSelectedProofs | Where-Object { $_.key -cnotin $changedKeys }) } else { @($prior.importedSelectedProofs) }
++    $currentRetainedImports = if ($auditSuccessor -or $iamSuccessor -or $pairSuccessor) { @($Continuation.importedSelectedProofs | Where-Object { $_.key -cnotin $changedKeys }) } else { @($Continuation.importedSelectedProofs | Where-Object schema -NE 5) }
++    if (@($prior.importedSelectedProofs).Count -ne $(if ($auditSuccessor -or $iamSuccessor -or $pairSuccessor) { 8 } else { 7 }) -or @($Continuation.importedSelectedProofs).Count -ne 8 -or
+         (ConvertTo-SigningContinuationCanonicalJson $retainedImports) -cne (ConvertTo-SigningContinuationCanonicalJson $currentRetainedImports) -or
+         @($prior.acceptedSigningConfigDigests | Where-Object { $_ -cnotin $Continuation.acceptedSigningConfigDigests }).Count) { throw 'IAM candidate retained imports changed.' }
+     foreach ($entry in $manifest.selected) {
+       $selected = @($Continuation.importedSelectedProofs | Where-Object key -CEQ $entry.key)
+       if ($selected.Count -ne 1 -or (ConvertTo-SigningContinuationCanonicalJson $entry) -cne (ConvertTo-SigningContinuationCanonicalJson $selected[0]) -or
+-          ($entry.key -ceq $changedKey -and $entry.schema -ne $(if ($iamSuccessor) { 6 } elseif ($auditSuccessor) { 1 } else { 5 })) -or
+-          ($entry.key -cne $changedKey -and (ConvertTo-SigningContinuationCanonicalJson $entry) -cne (ConvertTo-SigningContinuationCanonicalJson @($priorManifest.selected | Where-Object key -CEQ $entry.key)[0])) -or
++          ($entry.key -cin $changedKeys -and $entry.schema -ne $(if ($pairSuccessor) { 7 } elseif ($iamSuccessor) { 6 } elseif ($auditSuccessor) { 1 } else { 5 })) -or
++          ($entry.key -cnotin $changedKeys -and (ConvertTo-SigningContinuationCanonicalJson $entry) -cne (ConvertTo-SigningContinuationCanonicalJson @($priorManifest.selected | Where-Object key -CEQ $entry.key)[0])) -or
+           $entry.job.record.classification -cne 'first-party' -or $entry.job.record.mirroredSource -cne 'NONE' -or
+           $entry.job.record.imageRef -cnotmatch ('^asia-south1-docker\.pkg\.dev/veyviz-staging/veyviz/'+$entry.key+'@sha256:[a-f0-9]{64}$')) { throw 'IAM candidate selected custody changed.' }
+     }
++    if ($pairSuccessor) {
++      if ($manifest.reportsWebReadback.sha256 -cne '70a1beaa3097ef0f5cf37b5a42fafac4267c6182a7ece2b8879b491f408c7e2c' -or
++          (Get-SigningContinuationHash $manifest.reportsWebReadback.path) -cne $manifest.reportsWebReadback.sha256) { throw 'Reports/Web exact readback required.' }
++      $readback = Get-Content -LiteralPath $manifest.reportsWebReadback.path -Raw | ConvertFrom-Json
++      if ((ConvertTo-SigningContinuationCanonicalJson $manifest.iamSuccessor) -cne (ConvertTo-SigningContinuationCanonicalJson $priorManifest.iamSuccessor) -or
++          @($readback.images).Count -ne 2 -or (ConvertTo-SigningContinuationCanonicalJson @($readback.images.key | Sort-Object)) -cne (ConvertTo-SigningContinuationCanonicalJson $changedKeys)) { throw 'Reports/Web inherited authority changed.' }
++      foreach ($image in $readback.images) {
++        if ((Get-SigningContinuationHash $image.custodyCandidate.path) -cne $image.custodyCandidate.sha256) { throw 'Reports/Web custody pin changed.' }
++        $custody = Get-Content -LiteralPath $image.custodyCandidate.path -Raw | ConvertFrom-Json
++        $expected = [ordered]@{schema=7}
++        foreach ($property in $custody.PSObject.Properties) { if ($property.Name -cnotin @('schemaVersion','kind','registrationSchema')) { $expected[$property.Name]=$property.Value } }
++        if ($null -ne $custody.registrationSchema -or (ConvertTo-SigningContinuationCanonicalJson $expected) -cne (ConvertTo-SigningContinuationCanonicalJson @($manifest.selected | Where-Object key -CEQ $image.key)[0])) { throw 'Reports/Web exact native custody required.' }
++      }
++      if ((ConvertTo-SigningContinuationCanonicalJson $prior.retainedExternalSelectedProofs) -cne (ConvertTo-SigningContinuationCanonicalJson $Continuation.retainedExternalSelectedProofs)) { throw 'Reports/Web external history changed.' }
++      $expectedState = $prior | ConvertTo-Json -Depth 100 | ConvertFrom-Json
++      foreach ($row in $expectedState.replacements) { if ($row.key -cin $changedKeys) { $selectedPair=@($manifest.selected | Where-Object key -CEQ $row.key)[0]; $row.effective=$selectedPair.job.record; $row.originEvidence=$selectedPair.nativeOrigin } }
++      foreach ($row in $expectedState.retiredSubmissions) { if ($row.key -cin $changedKeys) { $row.replacement.effective=@($manifest.selected | Where-Object key -CEQ $row.key)[0].job.record } }
++      if ((ConvertTo-SigningContinuationCanonicalJson $expectedState.replacements) -cne (ConvertTo-SigningContinuationCanonicalJson $Continuation.replacements) -or
++          (ConvertTo-SigningContinuationCanonicalJson $expectedState.retiredSubmissions) -cne (ConvertTo-SigningContinuationCanonicalJson $Continuation.retiredSubmissions)) { throw 'Reports/Web current targets or history changed.' }
++    }
+     if ($iamSuccessor) {
+       $binding = $manifest.iamSuccessor
+       $old = @($prior.importedSelectedProofs | Where-Object { $_.key -ceq 'iam-service' -and $_.schema -eq 5 })
+@@ -2440,7 +2462,7 @@ function Get-SigningContinuationImportedSelection {
+   if (-not $property -or -not @($property.Value).Count) { return $null }
+   $entries = @($property.Value)
+   $legacyIds = @{'analytics-service'='4e5bdc3a-e96d-46a4-b509-3c3de0cb7671';'api-gateway'='a630d0e2-939b-418f-a449-49142d9d6e67';'device-identity-service'='09823090-ec6d-4f80-a2d3-9ef47e160928'}
+-  if ($entries.Count -gt $(if ($candidateSchema -in @(2,3,4)) { 8 } elseif ($candidatePrior) { 7 } else { 5 }) -or @($entries.key | Sort-Object -Unique).Count -ne $entries.Count -or
++  if ($entries.Count -gt $(if ($candidateSchema -in @(2,3,4,5)) { 8 } elseif ($candidatePrior) { 7 } else { 5 }) -or @($entries.key | Sort-Object -Unique).Count -ne $entries.Count -or
+       @($entries.job.id | Sort-Object -Unique).Count -ne $entries.Count -or $Continuation.submissionBudget -ne 0 -or
+       @($Continuation.newEligibleKeys).Count -or @($Continuation.retryBuildIds).Count) { throw 'Imported signing selection requires exact read-only jobs and zero retry/submission budget.' }
+   foreach ($entry in $entries) {
+@@ -2449,7 +2471,8 @@ function Get-SigningContinuationImportedSelection {
+          -not ($entry.schema -eq 3 -and $entry.key -ceq 'lpr-service') -and
+          -not ($candidatePrior -and $entry.schema -eq 4 -and $entry.key -cin @('web','reports-service')) -and
+          -not ($candidateSchema -in @(2,3) -and $entry.schema -eq 5 -and $entry.key -ceq 'iam-service') -and
+-         -not ($candidateSchema -eq 4 -and $entry.schema -eq 6 -and $entry.key -ceq 'iam-service')) -or $entry.job.key -cne $entry.key -or
++         -not ($candidateSchema -in @(4,5) -and $entry.schema -eq 6 -and $entry.key -ceq 'iam-service') -and
++         -not ($candidateSchema -eq 5 -and $entry.schema -eq 7 -and $entry.key -cin @('reports-service','web'))) -or $entry.job.key -cne $entry.key -or
+         @($Continuation.jobs | Where-Object id -CEQ $entry.job.id).Count -or
+         @($Continuation.effectiveRecords | Where-Object { (ConvertTo-SigningContinuationCanonicalJson $_) -ceq (ConvertTo-SigningContinuationCanonicalJson $entry.job.record) }).Count -ne 1) { throw 'Imported signing selection key/ID/record is not admitted.' }
+   }
+@@ -2485,7 +2508,7 @@ function Get-SigningContinuationImportedSelection {
+         $Job.record.originBuildId -cne '1edca25d-16c4-4b8e-af1f-898adde0cc1b' -or $Job.record.classification -cne 'first-party' -or $Job.record.mirroredSource -cne 'NONE' -or
+         $Job.record.imageRef -cnotmatch '^asia-south1-docker\.pkg\.dev/veyviz-staging/veyviz/lpr-service@sha256:[a-f0-9]{64}$') { throw 'Imported LPR exact source/origin/config required.' }
+   }
+-  if ($candidateSchema -in @(3,4) -and $selection.key -ceq 'policy-audit-service' -and
++  if ($candidateSchema -in @(3,4,5) -and $selection.key -ceq 'policy-audit-service' -and
+       ($admission.kind -cne 'one-native-Audit-signing-root-review' -or $admission.schemaVersion -ne 1 -or
+        $admission.importedSelectionSchema -ne 1 -or $admission.submissionBudget -ne 1 -or
+        $admission.sourceCommit -cne '53a72655beb41c7de64c52e8eaa9e12e93a9e23b' -or
+@@ -2506,9 +2529,14 @@ function Get-SigningContinuationImportedSelection {
+   if ($selection.schema -eq 6) {
+     $currentManifest = Get-Content -LiteralPath $Continuation.finalCandidate.path -Raw | ConvertFrom-Json
+     $expected = [ordered]@{sourceCommit=$admission.sourceCommit;releaseConfigDigest=$admission.releaseConfigDigest;originBuildId=$Job.record.originBuildId;imageRef=$Job.record.imageRef}
+-    if ($candidateSchema -ne 4 -or ($admission.importedSelectionSchema -ne 6 -and -not $frozenIamAdmission) -or $admission.submissionBudget -ne 1 -or
++    if ($candidateSchema -notin @(4,5) -or ($admission.importedSelectionSchema -ne 6 -and -not $frozenIamAdmission) -or $admission.submissionBudget -ne 1 -or
+         (ConvertTo-SigningContinuationCanonicalJson $expected) -cne (ConvertTo-SigningContinuationCanonicalJson $currentManifest.iamSuccessor)) { throw 'Imported IAM successor exact authority required.' }
+   }
++  if ($selection.schema -eq 7 -and ($admission.kind -cne 'one-native-ReportsWeb-image-signing-root-review' -or $admission.schemaVersion -ne 1 -or
++      $admission.importedSelectionSchema -ne 1 -or $admission.rootReviewPending -ne $false -or $admission.submissionBudget -ne 1 -or $admission.imageBuildBudget -ne 0 -or $admission.rolloutBudget -ne 0 -or
++      (ConvertTo-SigningContinuationCanonicalJson $admission.record) -cne (ConvertTo-SigningContinuationCanonicalJson $Job.record) -or
++      $admission.sourceCommit -cne $Job.record.sourceRevision -or $admission.releaseConfigDigest -cne $Job.signingConfigDigest -or
++      $Job.record.releaseConfigDigest -cne $admission.releaseConfigDigest)) { throw 'Reports/Web genuine native role/record required.' }
+   if ($selection.schema -in @(4,5,6) -and ($admission.kind -cne $(if ($frozenIamAdmission) { 'one-native-IAM-signing-root-review' } else { 'one-native-selected-candidate-signing-root-review' }) -or $admission.schemaVersion -ne 1 -or
+       (ConvertTo-SigningContinuationCanonicalJson $admission.record) -cne (ConvertTo-SigningContinuationCanonicalJson $Job.record) -or
+       $admission.sourceCommit -cne $Job.record.sourceRevision -or $admission.releaseConfigDigest -cne $Job.signingConfigDigest -or

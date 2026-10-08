@@ -1,0 +1,72 @@
+{
+  "kind": "C08-parent07-existing-fullgraph-actual-lease-preimage-handoff",
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-READY.json",
+    "sha256": "3888d4a7527dc75fa23b40834cdf047959625a64187fc7878389af75ae16edb5"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-command.ps1",
+    "sha256": "689b32563d56230d4fbbe79caf3d870495f08d43173bc96034d14c828606c239"
+  },
+  "draft": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-descriptor-DRAFT.json",
+    "sha256": "dcfe062d6cf118230b685d3f21c08e34674d2f4401d0151cc294ecc35cb18115"
+  },
+  "scopeDraft": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-scope-DRAFT.json",
+    "sha256": "6ccc0ab80dc43c56c0984f8a2653c749699a3ecb09e7fb55484764c045a9bd46"
+  },
+  "leasePreimageHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature-c07-c08-20261008/parent07-lease-preimage.cjs",
+    "sha256": "c6c2a3a49e0716ee2436a2a50d72f063faec1bca67b6975c668deacbaeb7c3b3"
+  },
+  "preflight": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature-c07-c08-20261008/parent07-one-preflight.actual.json",
+    "sha256": "b7cb9db0c8051bdbec45fbd390bce0d0d36d2d308ff4ffddd603f8f6db116019"
+  },
+  "parser": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature-c07-c08-20261008/parent07-parse-inherited.actual.json",
+    "sha256": "488e87b733ed06af05d7542f8dbe2ab54a0da68173be7631de49f479305457d3"
+  },
+  "priorNoEffectsClosure": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-run01-pre-custody-independent-closure.actual.json",
+    "sha256": "d7f256d571b74886418ef673c5764752aa238eee073a15bd17e11f1208b04059"
+  },
+  "runCommand": "$env:C01_C02_RUNTIME_LEASE='exclusive'; $env:ROOT_C08_FRESH_ADOPT='approved'; & powershell.exe -NoProfile -File 'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-command.ps1' -ReadySHA256 '3888d4a7527dc75fa23b40834cdf047959625a64187fc7878389af75ae16edb5' -Adopt -Execute",
+  "postRunCommand": "$env:ROOT_C08_FRESH_INDEPENDENT_CLOSURE='approved'; $taskC08=Get-Content -LiteralPath 'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-descriptor-ROOT-ADMITTED.json' -Raw | ConvertFrom-Json; $env:C08_FRESH_SCOPE_SHA=$taskC08.freshIsolationScope.sha256; $env:C08_FRESH_SCOPE_PATH=Join-Path 'E:/vw/veyviz-mobile-app-v2' $taskC08.freshIsolationScope.path; rtk proxy node --max-old-space-size=128 'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-independent-reader.cjs' --execute",
+  "requiresActualTTY": true,
+  "requiresROOTExclusiveLease": true,
+  "hostMinimumMiB": 3072,
+  "vmMinimumMiB": 1536,
+  "preflightPassed": true,
+  "preflightOwners": 0,
+  "preflightDatabaseWrites": 0,
+  "allOriginal1958PinsPreserved": true,
+  "allCurrent1289PinsPreserved": true,
+  "pinsBeforeAdmission": 1976,
+  "pinsAfterAdmission": 1977,
+  "admissionWrites": {
+    "onlyFreshLocalArtifactFiles": [
+      "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-scope-ROOT-ADMITTED.json",
+      "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-lease-preimage.actual.json",
+      "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-SLO-ROOT-ADMITTED.json",
+      "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent07-descriptor-ROOT-ADMITTED.json"
+    ],
+    "databaseWrites": 0,
+    "authFlows": 0,
+    "grants": 0
+  },
+  "fullPrerequisites": [
+    "C03",
+    "C05",
+    "C06",
+    "C07",
+    "independentCold",
+    "C08"
+  ],
+  "freshOwnedRedis": "workflow-c08-parent07-20261008",
+  "allowedCleanup": "Only five exact run-owned databases after complete verified private archives; no originals, W06, shared identities, raw restore or audit deletion",
+  "priorW06LegalLifecycleFieldUncertaintyPreserved": true,
+  "runtimeLaunched": false,
+  "acceptance": false
+}

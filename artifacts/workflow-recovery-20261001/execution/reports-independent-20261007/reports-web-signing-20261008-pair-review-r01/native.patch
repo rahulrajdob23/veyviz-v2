@@ -1,0 +1,159 @@
+diff --git a/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/original/tools/deploy/signing-validator-native-20261006.cjs b/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/candidate/tools/deploy/signing-validator-native-20261006.cjs
+index 3f4d25d10..0d2607a22 100644
+--- a/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/original/tools/deploy/signing-validator-native-20261006.cjs
++++ b/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-web-signing-20261008-pair-review-r01/candidate/tools/deploy/signing-validator-native-20261006.cjs
+@@ -204,19 +204,23 @@ function candidateSelection(c) {
+   const m = JSON.parse(pin(c.finalCandidate)),
+     keys = ['lpr-service', 'reports-service', 'web'],
+     prior = JSON.parse(pin(m.predecessor));
+-  if (m.schema === 2 || m.schema === 3 || m.schema === 4) {
++  if (m.schema === 2 || m.schema === 3 || m.schema === 4 || m.schema === 5) {
+     const auditSuccessor = m.schema === 3,
+       iamSuccessor = m.schema === 4,
++      pairSuccessor = m.schema === 5,
+       changedKey = auditSuccessor ? 'policy-audit-service' : 'iam-service',
+-      predecessorSchema = iamSuccessor ? 3 : auditSuccessor ? 2 : 1;
++      changedKeys = pairSuccessor ? ['reports-service', 'web'] : [changedKey],
++      predecessorSchema = pairSuccessor ? 4 : iamSuccessor ? 3 : auditSuccessor ? 2 : 1;
+     const successorKeys = [
+       ...keys,
+       'iam-service',
+-      ...(auditSuccessor || iamSuccessor ? ['policy-audit-service'] : []),
++      ...(auditSuccessor || iamSuccessor || pairSuccessor ? ['policy-audit-service'] : []),
+     ];
+     demand(
+       m.kind ===
+-        (iamSuccessor
++        (pairSuccessor
++          ? 'five-native-ReportsWeb-successor-root-review'
++          : iamSuccessor
+           ? 'five-native-IAM-successor-root-review'
+           : auditSuccessor
+             ? 'five-native-selected-candidate-root-review'
+@@ -313,21 +317,21 @@ function candidateSelection(c) {
+         new Set(prior.effectiveRecords.map((r) => r.key)).size === 38 &&
+         c.effectiveRecords.length === 38 &&
+         new Set(c.effectiveRecords.map((r) => r.key)).size === 38 &&
+-        canonical(prior.effectiveRecords.filter((r) => r.key !== changedKey)) ===
+-          canonical(c.effectiveRecords.filter((r) => r.key !== changedKey)),
+-      'iam_candidate_current37_changed',
++        canonical(prior.effectiveRecords.filter((r) => !changedKeys.includes(r.key))) ===
++          canonical(c.effectiveRecords.filter((r) => !changedKeys.includes(r.key))),
++      pairSuccessor ? 'reports_web_candidate_current36_changed' : 'iam_candidate_current37_changed',
+     );
+     demand(
+-      prior.importedSelectedProofs.length === (auditSuccessor || iamSuccessor ? 8 : 7) &&
++      prior.importedSelectedProofs.length === (auditSuccessor || iamSuccessor || pairSuccessor ? 8 : 7) &&
+         c.importedSelectedProofs.length === 8 &&
+         canonical(
+-          auditSuccessor || iamSuccessor
+-            ? prior.importedSelectedProofs.filter((s) => s.key !== changedKey)
++          auditSuccessor || iamSuccessor || pairSuccessor
++            ? prior.importedSelectedProofs.filter((s) => !changedKeys.includes(s.key))
+             : prior.importedSelectedProofs,
+         ) ===
+           canonical(
+             c.importedSelectedProofs.filter((s) =>
+-              auditSuccessor || iamSuccessor ? s.key !== changedKey : s.schema !== 5,
++              auditSuccessor || iamSuccessor || pairSuccessor ? !changedKeys.includes(s.key) : s.schema !== 5,
+             ),
+           ) &&
+         prior.acceptedSigningConfigDigests.every((x) => c.acceptedSigningConfigDigests.includes(x)),
+@@ -336,8 +340,8 @@ function candidateSelection(c) {
+     for (const s of m.selected)
+       demand(
+         canonical(s) === canonical(c.importedSelectedProofs.find((x) => x.key === s.key)) &&
+-          (s.key === changedKey
+-            ? s.schema === (iamSuccessor ? 6 : auditSuccessor ? 1 : 5)
++          (changedKeys.includes(s.key)
++            ? s.schema === (pairSuccessor ? 7 : iamSuccessor ? 6 : auditSuccessor ? 1 : 5)
+             : canonical(s) ===
+               canonical(qualified.manifest.selected.find((x) => x.key === s.key))) &&
+           s.job.record.classification === 'first-party' &&
+@@ -349,6 +353,26 @@ function candidateSelection(c) {
+           ).test(s.job.record.imageRef),
+         'iam_candidate_selected_custody_mismatch',
+       );
++    if (pairSuccessor) {
++      demand(m.reportsWebReadback?.sha256 === '70a1beaa3097ef0f5cf37b5a42fafac4267c6182a7ece2b8879b491f408c7e2c', 'reports_web_exact_readback_required');
++      const readback = JSON.parse(pin(m.reportsWebReadback));
++      demand(canonical(m.iamSuccessor) === canonical(qualified.manifest.iamSuccessor) && readback.images?.length === 2 &&
++        canonical(readback.images.map((x) => x.key).sort()) === canonical(changedKeys), 'reports_web_inherited_authority_changed');
++      for (const image of readback.images) {
++        const custody = JSON.parse(pin(image.custodyCandidate));
++        const expected = Object.fromEntries(Object.entries(custody).filter(([k]) => !['schemaVersion', 'kind', 'registrationSchema'].includes(k)));
++        demand(custody.registrationSchema === null && canonical(m.selected.find((s) => s.key === image.key)) === canonical({ schema: 7, ...expected }), 'reports_web_exact_native_custody_required');
++      }
++      demand(canonical(prior.retainedExternalSelectedProofs) === canonical(c.retainedExternalSelectedProofs), 'reports_web_external_history_changed');
++      const replacements = prior.replacements.map((r) => changedKeys.includes(r.key) ? {
++        ...r, effective: m.selected.find((s) => s.key === r.key).job.record,
++        originEvidence: m.selected.find((s) => s.key === r.key).nativeOrigin,
++      } : r);
++      const retired = prior.retiredSubmissions.map((r) => changedKeys.includes(r.key) ? {
++        ...r, replacement: { ...r.replacement, effective: m.selected.find((s) => s.key === r.key).job.record },
++      } : r);
++      demand(canonical(replacements) === canonical(c.replacements) && canonical(retired) === canonical(c.retiredSubmissions), 'reports_web_current_targets_or_history_changed');
++    }
+     if (iamSuccessor) {
+       const binding = m.iamSuccessor,
+         old = prior.importedSelectedProofs.filter((s) => s.key === 'iam-service' && s.schema === 5),
+@@ -468,7 +492,7 @@ function importedSelection(c, j) {
+   const entries = c.importedSelectedProofs ?? [];
+   demand(
+     Array.isArray(entries) &&
+-      entries.length <= ([2, 3, 4].includes(candidate?.manifest.schema) ? 8 : candidate ? 7 : 5) &&
++      entries.length <= ([2, 3, 4, 5].includes(candidate?.manifest.schema) ? 8 : candidate ? 7 : 5) &&
+       new Set(entries.map((s) => s.key)).size === entries.length &&
+       new Set(entries.map((s) => s.job?.id)).size === entries.length,
+     'imported_selected_exact_audit_legacy_three_or_lpr_only',
+@@ -483,7 +507,8 @@ function importedSelection(c, j) {
+         ([2, 3].includes(candidate?.manifest.schema) &&
+           s.schema === 5 &&
+           s.key === 'iam-service') ||
+-        (candidate?.manifest.schema === 4 && s.schema === 6 && s.key === 'iam-service')) &&
++        ([4, 5].includes(candidate?.manifest.schema) && s.schema === 6 && s.key === 'iam-service') ||
++        (candidate?.manifest.schema === 5 && s.schema === 7 && ['reports-service', 'web'].includes(s.key))) &&
+         s.job?.key === s.key &&
+         s.job.id &&
+         s.job.record?.key === s.key &&
+@@ -524,7 +549,9 @@ function importedSelection(c, j) {
+     demand(frozenIamAdmission, 'frozen_iam_admission_changed');
+   demand(
+     p.kind ===
+-      (s.schema === 3
++      (s.schema === 7
++        ? 'one-native-ReportsWeb-image-signing-root-review'
++        : s.schema === 3
+         ? 'one-native-LPR-signing-root-review'
+         : s.schema === 4 || s.schema === 5 || s.schema === 6
+           ? frozenIamAdmission
+@@ -538,7 +565,7 @@ function importedSelection(c, j) {
+       /^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(p.signingAttemptId),
+     'imported_selected_true_root_run_required',
+   );
+-  if ([3, 4].includes(candidate?.manifest.schema) && s.key === 'policy-audit-service')
++  if ([3, 4, 5].includes(candidate?.manifest.schema) && s.key === 'policy-audit-service')
+     demand(
+       p.importedSelectionSchema === 1 &&
+         p.submissionBudget === 1 &&
+@@ -562,7 +589,7 @@ function importedSelection(c, j) {
+     );
+   if (s.schema === 6)
+     demand(
+-      candidate?.manifest.schema === 4 &&
++      [4, 5].includes(candidate?.manifest.schema) &&
+         (p.importedSelectionSchema === 6 || frozenIamAdmission) &&
+         p.submissionBudget === 1 &&
+         canonical({
+@@ -649,7 +676,10 @@ function importedSelection(c, j) {
+     'imported_selected_root_custody_mismatch',
+   );
+   demand(
+-    run.runId === p.runId &&
++    (s.schema === 7 ?
++      p.importedSelectionSchema === 1 && p.submissionBudget === 1 && p.imageBuildBudget === 0 && p.rolloutBudget === 0 &&
++      p.rootReviewPending === false && run.rootReviewPending === false && run.rootExecutorAdmissionPending === false &&
++      run.runId === p.originRunId && canonical(run.configSnapshot) === canonical(s.configSnapshot) : run.runId === p.runId) &&
+       run.sourceCommit === p.sourceCommit &&
+       run.project === c.project &&
+       run.region === c.region &&

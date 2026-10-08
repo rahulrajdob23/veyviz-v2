@@ -1,0 +1,24 @@
+{
+    "runtimeLaunches":  0,
+    "commandSHA256":  "689b32563d56230d4fbbe79caf3d870495f08d43173bc96034d14c828606c239",
+    "parts":  [
+                  {
+                      "part":  "launcher",
+                      "parserErrors":  0,
+                      "passed":  true
+                  },
+                  {
+                      "part":  "monitor",
+                      "parserErrors":  0,
+                      "passed":  true
+                  },
+                  {
+                      "part":  "command",
+                      "parserErrors":  0,
+                      "passed":  true
+                  }
+              ],
+    "owners":  0,
+    "kind":  "C08-parent07-existing-executor-and-lease-command-PS5-parser",
+    "descriptorSHA256":  "dcfe062d6cf118230b685d3f21c08e34674d2f4401d0151cc294ecc35cb18115"
+}

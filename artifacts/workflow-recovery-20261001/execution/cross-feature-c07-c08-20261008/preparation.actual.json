@@ -1,0 +1,27 @@
+{
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-READY.json",
+    "sha256": "dc3c0132d64d1ce98d32d1962806220a52e6498c99c5d504a35bd47c2787d08d"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-command.ps1",
+    "sha256": "ef6579f2587b3655feacf37cc002de9d024e0d0b0378c39a7a007d8dad42c8eb"
+  },
+  "draft": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-descriptor-DRAFT.json",
+    "sha256": "1a12c5168d7ba9cf349cde28f644152b918c38a882a383f36da71d15d676e8ab"
+  },
+  "scope": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent06-scope.json",
+    "sha256": "79996ff11d3b4e939e8851a9fc6d4dbd8137d4a67c27c8501bdc16f012d14a08"
+  },
+  "pins": 1958,
+  "unchangedCurrent1289Pins": true,
+  "unchangedOriginal1893Pins": true,
+  "redis": "workflow-c08-parent06-20261008",
+  "fullMainColdPreserved": true,
+  "owners": 0,
+  "authFlows": 0,
+  "databaseOperations": 0,
+  "acceptance": false
+}
