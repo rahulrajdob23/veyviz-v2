@@ -233,7 +233,17 @@ async function launchReportBrowser(): Promise<Browser> {
     headless: true,
     // --disable-dev-shm-usage: Kubernetes gives a container a 64 MiB /dev/shm,
     // which Chromium overruns while laying out a full report page.
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+    chromiumSandbox: true,
+    args: ['--disable-dev-shm-usage'],
+    // Only allowlisted environment variables are inherited.
+    env: {
+      HOME: '/tmp',
+      ...Object.fromEntries(
+        ['PATH', 'SystemRoot', 'TEMP', 'TMP', 'LANG'].flatMap((name) =>
+          process.env[name] === undefined ? [] : [[name, process.env[name]]],
+        ),
+      ),
+    },
     executablePath:
       process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?.trim() ||
       process.env.CHROMIUM_PATH?.trim() ||
