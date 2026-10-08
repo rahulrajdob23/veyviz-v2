@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { MongoModule } from './config/mongo.module';
+import { TopologyCameraReferencesClient } from './clients/topology-camera-references.client';
 import { PolicyAuditClient } from './clients/policy-audit.client';
 import { KeycloakAdminService } from './clients/keycloak-admin.service';
 import { IamService } from './domain/iam.service';
@@ -92,6 +93,7 @@ import {
     // resolution loudly — which is the property this module's header claims, demonstrated.
     LiveReaderSecurityOutboxService,
     PolicyAuditClient,
+    TopologyCameraReferencesClient,
     KeycloakAdminService,
     KeycloakProvisionerService,
     TenantInvitationService,
