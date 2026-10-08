@@ -445,5 +445,13 @@
     "highConfidenceTokenPrivateKeyJWTSignatureFindings": 0,
     "quotedCredentialAssignmentFindings": 0,
     "limitations": "Gitleaks unavailable; bounded pattern/manual path review, not comprehensive automated scanner certification. Six of eight alternative/evidence tips already published at exact same heads."
-  }
+  },
+  "postCommitVerification": {
+    "activeProductSourceEqualsTested651354186": true,
+    "tenReviewedTipsAreAncestors": true,
+    "threeFrozenEvidenceDocumentsByteExact": true,
+    "primaryProductContextAndIndexUnchangedDuringConsolidation": true,
+    "integrationCheckoutCleanAtVerification": true
+  },
+  "hookObservation": "Initial handover commit formatter tasks passed; lint-staged reported ignored artifacts during automatic re-add despite process exit0. All17 explicit paths were committed and frozen bytes/source/index independently verified. Final docs-only commit runs normal hooks separately; no bypass."
 }

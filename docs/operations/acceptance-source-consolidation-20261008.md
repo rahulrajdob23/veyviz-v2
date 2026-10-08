@@ -146,3 +146,9 @@ pinned1.64.0 runtime, containment or customer PDF appearance on that runtime.
 No staging deployment, device workflow or notification send occurred.
 Frozen evidence is excluded from formatting to retain exact receipt hashes.
 No test, security or memory gate was reduced.
+
+The initial handover commit ran formatting successfully, but lint-staged reported
+ignored artifacts during its re-add step despite returning zero. All 17 explicitly
+staged paths were committed. Independent verification confirmed exact frozen evidence
+bytes, ten retained tips, unchanged tested product source and primary index/files.
+The final documentation commit runs the normal hooks separately; no bypass is used.
