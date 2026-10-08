@@ -1,0 +1,509 @@
+{{- $auth := .Values.mongodb.auth | default dict -}}
+{{- $authPhase := $auth.phase | default "disabled" -}}
+{{- if not (has $authPhase (list "disabled" "bootstrap" "enforced")) -}}
+{{- fail "mongodb.auth.phase must be disabled, bootstrap, or enforced" -}}
+{{- end -}}
+{{- $authManaged := ne $authPhase "disabled" -}}
+{{- $authEnforced := eq $authPhase "enforced" -}}
+{{- if and $authEnforced (not .Values.mongodb.userReconcile.enabled) -}}
+{{- fail "mongodb.userReconcile.enabled must remain true when mongodb.auth.phase=enforced" -}}
+{{- end -}}
+{{- $adoptDisk := .Values.mongodb.adoptDisk | default dict -}}
+{{- if and $adoptDisk.enabled .Values.mongodb.enabled -}}
+{{- if not $adoptDisk.diskName -}}
+{{- fail "mongodb.adoptDisk.diskName is required when mongodb.adoptDisk.enabled=true" -}}
+{{- end -}}
+{{- if not $adoptDisk.zone -}}
+{{- fail "mongodb.adoptDisk.zone is required when mongodb.adoptDisk.enabled=true" -}}
+{{- end -}}
+{{- if not $adoptDisk.projectId -}}
+{{- fail "mongodb.adoptDisk.projectId is required when mongodb.adoptDisk.enabled=true" -}}
+{{- end -}}
+{{- end -}}
+{{- if .Values.mongodb.enabled }}
+{{- if $adoptDisk.enabled }}
+# Statically provisioned PersistentVolume over the Terraform-owned MongoDB disk
+# (google_compute_disk "<cluster>-mongodb-data"). Without this the CSI driver
+# provisions a fresh pvc-<uuid> disk that Terraform cannot name, cannot attach a
+# snapshot schedule to, and does not know exists.
+#
+# The StatefulSet's volumeClaimTemplate creates a PVC with the deterministic name
+# data-<mongodb.name>-0. claimRef below pre-binds this PV to exactly that claim in
+# exactly this namespace, so nothing else in the cluster can take the disk, and
+# storageClassName matches the claim template so the binder pairs them.
+# persistentVolumeReclaimPolicy Retain means deleting the PVC never deletes the
+# disk. nodeAffinity pins the pod to the disk's zone, which is what makes this
+# work on a regional cluster.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ printf "%s-%s-data" .Release.Namespace .Values.mongodb.name }}
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mongodb
+  annotations:
+    pv.kubernetes.io/provisioned-by: pd.csi.storage.gke.io
+spec:
+  capacity:
+    storage: {{ .Values.mongodb.storageSize | quote }}
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: {{ .Values.mongodb.storageClassName | quote }}
+  volumeMode: Filesystem
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    namespace: {{ .Release.Namespace }}
+    name: {{ printf "data-%s-0" .Values.mongodb.name }}
+  csi:
+    driver: pd.csi.storage.gke.io
+    volumeHandle: {{ printf "projects/%s/zones/%s/disks/%s" $adoptDisk.projectId $adoptDisk.zone $adoptDisk.diskName | quote }}
+    fsType: ext4
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: topology.gke.io/zone
+              operator: In
+              values:
+                - {{ $adoptDisk.zone | quote }}
+---
+{{- end }}
+{{- if $authManaged }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mongodb
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mongodb
+  annotations:
+    iam.gke.io/gcp-service-account: '{{ include "veyviz-hub.gsaEmail" (dict "root" . "name" "mongodb") }}'
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: mongodb-authority-secret-manager
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mongodb
+  annotations:
+    secrets.veyviz.com/delivery: csi-file-mount
+    secrets.veyviz.com/no-live-secret-values: "true"
+spec:
+  provider: gke
+  parameters:
+    secrets: |
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-mongodb-admin-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "ADMIN_URI"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-mongodb-keyfile/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "KEYFILE"
+      {{- range .Values.mongodb.userReconcile.users }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" $ "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" $ "name" "secret-prefix") }}-{{ .secretSuffix }}/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" $ "name" "version") }}"
+        path: {{ .secretPath | quote }}
+      {{- end }}
+---
+{{- end }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.mongodb.name }}
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mongodb
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: {{ .Values.mongodb.name }}
+    app.kubernetes.io/component: mongodb
+  ports:
+    - name: mongodb
+      port: {{ .Values.mongodb.port }}
+      targetPort: mongodb
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Values.mongodb.name }}
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mongodb
+spec:
+  serviceName: {{ .Values.mongodb.name }}
+  replicas: {{ .Values.mongodb.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Values.mongodb.name }}
+      app.kubernetes.io/component: mongodb
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ .Values.mongodb.name }}
+        app.kubernetes.io/component: mongodb
+        app.kubernetes.io/part-of: veyviz-hub
+    spec:
+      {{- if $authManaged }}
+      serviceAccountName: mongodb
+      {{- end }}
+      {{- with .Values.mongodb.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        fsGroup: 999
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
+      {{- if $authEnforced }}
+      initContainers:
+        - name: prepare-keyfile
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "mongodb" "default" "mongo:7") }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - install -m 0400 /run/secrets/veyviz/KEYFILE /run/mongodb-auth/keyfile
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+            - name: mongodb-auth
+              mountPath: /run/mongodb-auth
+      {{- end }}
+      containers:
+        - name: mongodb
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "mongodb" "default" "mongo:7") }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - mongod
+          args:
+            - --bind_ip_all
+            - --replSet={{ .Values.mongodb.replicaSetName }}
+            - --dbpath=/data/db
+            {{- if .Values.mongodb.wiredTigerCacheSizeGB }}
+            - --wiredTigerCacheSizeGB={{ .Values.mongodb.wiredTigerCacheSizeGB }}
+            {{- end }}
+            {{- if $authEnforced }}
+            - --auth
+            - --keyFile=/run/mongodb-auth/keyfile
+            {{- end }}
+          ports:
+            - name: mongodb
+              containerPort: {{ .Values.mongodb.port }}
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                {{- if $authEnforced }}
+                - {{ "mongosh \"$(cat /run/secrets/veyviz/ADMIN_URI)\" --quiet --eval \"db.adminCommand('ping').ok\"" | quote }}
+                {{- else }}
+                - {{ "mongosh --quiet --eval \"db.adminCommand('ping').ok\"" | quote }}
+                {{- end }}
+            initialDelaySeconds: {{ .Values.mongodb.readinessProbe.initialDelaySeconds | default 10 }}
+            periodSeconds: {{ .Values.mongodb.readinessProbe.periodSeconds | default 10 }}
+            timeoutSeconds: {{ .Values.mongodb.readinessProbe.timeoutSeconds | default 5 }}
+            failureThreshold: {{ .Values.mongodb.readinessProbe.failureThreshold | default 3 }}
+          livenessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - {{ ternary "mongosh \"$(cat /run/secrets/veyviz/ADMIN_URI)\" --quiet --eval \"db.adminCommand('ping').ok\"" "mongosh --quiet --eval \"db.adminCommand('ping').ok\"" $authEnforced | quote }}
+            initialDelaySeconds: {{ .Values.mongodb.livenessProbe.initialDelaySeconds | default 30 }}
+            periodSeconds: {{ .Values.mongodb.livenessProbe.periodSeconds | default 20 }}
+            timeoutSeconds: {{ .Values.mongodb.livenessProbe.timeoutSeconds | default 5 }}
+            failureThreshold: {{ .Values.mongodb.livenessProbe.failureThreshold | default 3 }}
+          resources:
+            {{- toYaml .Values.mongodb.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+            # mongod creates and unlinks /tmp/mongodb-27017.sock on every start and
+            # (angle brackets are deliberately avoided here: the rendered manifest is
+            # scanned by validate-helm-runtime-chart.mjs --reject-placeholders)
+            # aborts fatally if it cannot. That socket is the only thing it writes
+            # outside its data volume, so this scratch mount is what lets the database
+            # run with an otherwise read-only root filesystem.
+            - name: tmp
+              mountPath: /tmp
+            {{- if $authManaged }}
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+            - name: mongodb-auth
+              mountPath: /run/mongodb-auth
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        {{- if $authManaged }}
+        - name: mongodb-auth
+          emptyDir:
+            medium: Memory
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: mongodb-authority-secret-manager
+        {{- end }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: {{ .Values.mongodb.storageClassName | quote }}
+        resources:
+          requests:
+            storage: {{ .Values.mongodb.storageSize | quote }}
+{{- $initJob := .Values.mongodb.initJob | default dict -}}
+{{- if or (not (hasKey $initJob "enabled")) $initJob.enabled }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ ternary (printf "%s-auth-init" .Values.mongodb.name) (printf "%s-init" .Values.mongodb.name) $authManaged }}
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mongodb
+  {{- if $authManaged }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+    "helm.sh/hook-weight": "10"
+    secrets.veyviz.com/no-live-secret-values: "true"
+  {{- end }}
+spec:
+  backoffLimit: 6
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ .Values.mongodb.name }}-init
+        app.kubernetes.io/component: mongodb
+    spec:
+      restartPolicy: OnFailure
+      {{- if $authManaged }}
+      serviceAccountName: mongodb
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: init
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "mongodb" "default" "mongo:7") }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -ec
+          args:
+            - |
+              {{- if $authEnforced }}
+              MONGO_CONNECTION="$(cat /run/secrets/veyviz/ADMIN_URI)"
+              {{- else }}
+              MONGO_CONNECTION="mongodb://{{ .Values.mongodb.name }}-0.{{ .Values.mongodb.name }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.mongodb.port }}/admin?directConnection=true"
+              {{- end }}
+              until mongosh "$MONGO_CONNECTION" --quiet --eval "db.adminCommand('ping').ok"; do
+                sleep 5
+              done
+              mongosh "$MONGO_CONNECTION" --quiet --eval "
+                let initialized = false
+                try {
+                  initialized = rs.status().ok === 1
+                } catch (error) {
+                  if (error.code !== 94 && error.codeName !== 'NotYetInitialized') {
+                    throw error
+                  }
+                }
+                if (!initialized) {
+                  const result = rs.initiate({
+                    _id: '{{ .Values.mongodb.replicaSetName }}',
+                    members: [
+                      {
+                        _id: 0,
+                        host: '{{ .Values.mongodb.name }}-0.{{ .Values.mongodb.name }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.mongodb.port }}'
+                      }
+                    ]
+                  })
+                  if (!result || result.ok !== 1) {
+                    throw new Error('MongoDB replica-set initiation did not succeed')
+                  }
+                }
+              "
+              until mongosh "$MONGO_CONNECTION" --quiet --eval "quit(db.hello().isWritablePrimary ? 0 : 1)"; do
+                sleep 2
+              done
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          {{- if $authEnforced }}
+          volumeMounts:
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+          {{- end }}
+      {{- if $authEnforced }}
+      volumes:
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: mongodb-authority-secret-manager
+      {{- end }}
+{{- end }}
+{{- end }}
+{{- if and .Values.mongodb.enabled $authManaged .Values.mongodb.userReconcile.enabled }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Values.mongodb.name }}-user-reconcile
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mongodb-user-reconcile
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+    "helm.sh/hook-weight": "15"
+    secrets.veyviz.com/no-live-secret-values: "true"
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ .Values.mongodb.name }}-user-reconcile
+        app.kubernetes.io/component: mongodb-user-reconcile
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: mongodb
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: reconcile
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "mongodb" "default" "mongo:7") }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MONGODB_HOST
+              value: {{ printf "%s-0.%s.%s.svc.cluster.local" .Values.mongodb.name .Values.mongodb.name .Release.Namespace | quote }}
+            - name: MONGODB_PORT
+              value: {{ .Values.mongodb.port | quote }}
+            - name: MONGO_AUTH_PHASE
+              value: {{ $authPhase | quote }}
+            - name: MONGO_USER_SPECS_JSON
+              value: {{ toJson .Values.mongodb.userReconcile.users | quote }}
+          command:
+            - /bin/sh
+            - -ec
+          args:
+            - |
+              if [ "$MONGO_AUTH_PHASE" = "enforced" ]; then
+                MONGO_CONNECTION="$(cat /run/secrets/veyviz/ADMIN_URI)"
+              else
+                MONGO_CONNECTION="mongodb://${MONGODB_HOST}:${MONGODB_PORT}/admin?directConnection=true"
+              fi
+              until mongosh "$MONGO_CONNECTION" --quiet --eval "quit(db.hello().isWritablePrimary ? 0 : 1)" >/dev/null; do
+                sleep 5
+              done
+              cat >/tmp/reconcile-users.js <<'JS'
+              const { readFileSync } = require('fs');
+
+              function parseUri(path) {
+                const parsed = new URL(readFileSync(`/run/secrets/veyviz/${path}`, 'utf8').trim());
+                const database = decodeURIComponent(parsed.pathname.replace(/^\//, '')) || 'admin';
+                return {
+                  username: decodeURIComponent(parsed.username),
+                  password: decodeURIComponent(parsed.password),
+                  database,
+                };
+              }
+
+              function reconcile(targetDb, username, password, roles) {
+                if (targetDb.getUser(username)) {
+                  targetDb.updateUser(username, { pwd: password, roles });
+                } else {
+                  targetDb.createUser({ user: username, pwd: password, roles });
+                }
+              }
+
+              const root = parseUri('ADMIN_URI');
+              reconcile(db.getSiblingDB('admin'), root.username, root.password, [{ role: 'root', db: 'admin' }]);
+              print('mongo-root-reconciled');
+
+              const specs = JSON.parse(process.env.MONGO_USER_SPECS_JSON || '[]');
+              for (let index = 0; index < specs.length; index += 1) {
+                const spec = specs[index];
+                const credential = parseUri(spec.secretPath);
+                const roles = Array.isArray(spec.roles) && spec.roles.length > 0
+                  ? spec.roles
+                  : [{ role: 'readWrite', db: credential.database }];
+                const authDb = spec.authDatabase || credential.database;
+                reconcile(db.getSiblingDB(authDb), credential.username, credential.password, roles);
+                print(`mongo-user-reconciled index=${index} authority=${spec.name}`);
+              }
+              JS
+              mongosh "$MONGO_CONNECTION" --quiet /tmp/reconcile-users.js
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            # This job writes its reconcile script to /tmp before handing it to
+            # mongosh, so /tmp has to stay writable while the root filesystem is not.
+            - name: tmp
+              mountPath: /tmp
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: mongodb-authority-secret-manager
+{{- end }}

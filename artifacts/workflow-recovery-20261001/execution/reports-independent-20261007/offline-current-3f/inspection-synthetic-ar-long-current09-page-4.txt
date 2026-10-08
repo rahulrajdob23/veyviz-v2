@@ -1,0 +1,35 @@
+أﺣﺪاث ﻣﺰاﻣﻨﺔ اﻟﻤﻠﻔﺎت اﻟﻤﺤﺘﻔﻆ ﺑﻬﺎ ﻋﻠﻰ ﻣﺴﺘﻮى اﻟﻤﺴﺘﺄﺟﺮ — ﺟﺰﺋﻲ
+Retained tenant-wide synchronization events only; stream trimming and projection gaps prevent complete profile
+mutation history. Upserts combine creates and updates. Retained tenant-wide profile synchronization events by
+.occurrence time in [from,to); upserts combine creates and updates, without selected-site attribution
+.retained_profile_sync_events؛ اﻟﺒﻴﺎﻧﺎت ﺣﺘﻰ ﻏﻴﺮ ﻣﺜﺒﺖ؛ أﺳﺎس اﻟﺤﺴﺎب05T03:41:26.185Z-10-2026وﻗﺖ الاﻟﺘﻘﺎط
+اﻟﻤﻘﻴﺎساﻟﻘﻴﻤﺔ
+ﻋﺪد أﺣﺪاث ﻣﺰاﻣﻨﺔ اﻟﻤﻠﻔﺎت اﻟﻤﺤﺘﻔﻆ ﺑﻬﺎ٠
+ﻋﻤﻠﻴﺎت إﺿﺎﻓﺔ أو ﺗﺤﺪﻳﺚ اﻟﻤﻠﻔﺎت ﻣﺠﻤﻌﺔ٠
+ﻋﻤﻠﻴﺎت ﺣﺬف اﻟﻤﻠﻔﺎت٠
+ﻣﻄﺎﺑﻘﺎت ﻗﺎﺋﻤﺔ اﻟﻤﺮاﻗﺒﺔ اﻟﻤﺤﺘﻔﻆ ﺑﻬﺎ — ﺟﺰﺋﻲ
+Counts distinct Watchlist owner records by camera and [from, to). Only explicit matched decisions count as confirmed;
+below-threshold, indeterminate, and legacy or unknown decisions remain separate. Retained matches lack a
+completeness watermark; profile deletion and retention may remove history. Watchlist decision records in the half-open
+.(report window [from, to
+.retained_owner_records؛ اﻟﺒﻴﺎﻧﺎت ﺣﺘﻰ ﻏﻴﺮ ﻣﺜﺒﺖ؛ أﺳﺎس اﻟﺤﺴﺎب05T03:41:26.185Z-10-2026وﻗﺖ الاﻟﺘﻘﺎط
+اﻟﻤﻘﻴﺎساﻟﻘﻴﻤﺔ
+ﻣﻄﺎﺑﻘﺎت ﻣﺆﻛﺪة١
+ﻣﻄﺎﺑﻘﺎت دون اﻟﺤﺪ٠
+ﻣﻄﺎﺑﻘﺎت ﻏﻴﺮ ﺣﺎﺳﻤﺔ٠
+ﻗﺮارات ﻣﻄﺎﺑﻘﺔ ﻣﺠﻬﻮﻟﺔ٠
+ﺗﻮاﻓﺮ وﺳﺎﺋﻂ اﻟﺘﺴﺠﻴﻞ اﻟﻤﺆﻛﺪ — ﺟﺰﺋﻲ
+Historical unverified identities excluded. Retained index has no historical completeness watermark or retention coverage
+proof. Confirmed media interval unions clipped to [from,to), summed separately per camera; unknown availability
+.remains unknown
+.current_owner_object_metadata_checks؛ اﻟﺒﻴﺎﻧﺎت ﺣﺘﻰ ﻏﻴﺮ ﻣﺜﺒﺖ؛ أﺳﺎس اﻟﺤﺴﺎب05T03:41:26.186Z-10-2026وﻗﺖ الاﻟﺘﻘﺎط
+اﻟﻤﻘﻴﺎساﻟﻘﻴﻤﺔ
+ﻣﻘﺎﻃﻊ ﻣﺆﻛﺪة اﻟﺘﻮاﻓﺮ٠
+ﻣﻘﺎﻃﻊ ﻣﻔﻘﻮدة٠
+ﻣﻘﺎﻃﻊ ﻣﺠﻬﻮﻟﺔ اﻟﺘﻮاﻓﺮ٠
+ﺗﻐﻄﻴﺔ اﻟﻮﺳﺎﺋﻂ اﻟﻤﺆﻛﺪة )ﺛﻮاﻧﻲ ﻛﺎﻣﻴﺮا(٠
+اﻟﻔﺠﻮات ﻓﻲ اﻟﻮﺳﺎﺋﻂ اﻟﻤﺆﻛﺪة )ﺛﻮاﻧﻲ ﻛﺎﻣﻴﺮا(٧٤٫٦١
+دﻟﻴﻞ ﺗﺸﻐﻴﻞ اﻟﺘﺴﺠﻴلات — ﻏﻴﺮ ﻣﺘﺎح
+Object metadata checks do not prove decoded playback. Playback requires independent decoded media evidence;
+.object keys and signed links are insufficient
+.decoded_playback؛ اﻟﺒﻴﺎﻧﺎت ﺣﺘﻰ ﻏﻴﺮ ﻣﺜﺒﺖ؛ أﺳﺎس اﻟﺤﺴﺎب05T03:41:26.186Z-10-2026وﻗﺖ الاﻟﺘﻘﺎط

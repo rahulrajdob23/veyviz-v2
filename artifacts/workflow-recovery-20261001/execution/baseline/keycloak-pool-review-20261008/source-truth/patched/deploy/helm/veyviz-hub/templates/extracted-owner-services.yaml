@@ -1,0 +1,1065 @@
+{{- $iam := .Values.iamService | default dict -}}
+{{- $lifecycle := .Values.redisPublisherLifecycleService | default dict -}}
+{{- $redisGateway := .Values.redisPublisherGateway | default dict -}}
+{{- $redisGatewayTailscale := $redisGateway.tailscale | default dict -}}
+{{- $redisExternalHost := $redisGatewayTailscale.hostname | default "veyviz-redis-publisher" -}}
+{{- if $redisGatewayTailscale.tailnetDomain -}}
+{{- $redisExternalHost = printf "%s.%s" $redisExternalHost $redisGatewayTailscale.tailnetDomain -}}
+{{- end -}}
+{{- $iamMigration := $iam.migration | default dict -}}
+{{- $lifecycleMigration := $lifecycle.migration | default dict -}}
+{{- if or $iam.enabled $lifecycle.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: extracted-owner-tls-client-proxies
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: extracted-owner-tls
+data:
+  topology-to-iam.cfg: |
+    global
+      log stdout format raw local0
+    defaults
+      mode tcp
+      timeout connect 5s
+      timeout client 30s
+      timeout server 30s
+    frontend iam_plaintext
+      bind 127.0.0.1:17013
+      default_backend iam_tls
+    backend iam_tls
+      server iam iam-service:7013 ssl verify required ca-file /run/internal-http-pki/internal-http-ca.crt sni str(iam-service) init-addr last,libc,none
+  iam-to-topology.cfg: |
+    global
+      log stdout format raw local0
+    defaults
+      mode tcp
+      timeout connect 5s
+      timeout client 30s
+      timeout server 30s
+    frontend topology_plaintext
+      bind 127.0.0.1:17001
+      default_backend topology_tls
+    backend topology_tls
+      server topology topology-service:7001 ssl verify required ca-file /run/internal-http-pki/internal-http-ca.crt sni str(topology-service) init-addr last,libc,none
+{{- end }}
+{{- if $iam.enabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: iam-service
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: iam
+    app.kubernetes.io/name: iam-service
+  annotations:
+    iam.gke.io/gcp-service-account: '{{ include "veyviz-hub.gsaEmail" (dict "root" . "name" "iam-service") }}'
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: iam-service-config
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: iam
+    app.kubernetes.io/name: iam-service
+data:
+  IAM_HOST: 0.0.0.0
+  IAM_PORT: "7013"
+  TENANCY_SERVICE_HOST: tenancy-service
+  TENANCY_SERVICE_PORT: "7015"
+  IAM_MONGO_DB: {{ $iam.databaseName | default "veyviz_iam" | quote }}
+  IAM_CATALOG_GOVERNANCE_TENANT: "platform"
+  IAM_CATALOG_MUTATION_ENABLED: "true"
+  IAM_SERVICE_TLS_ENABLED: "true"
+  INTERNAL_SERVICE_TLS_ENABLED: "true"
+  INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
+  KEYCLOAK_BASE_URL: http://keycloak:8080/keycloak
+  KEYCLOAK_ADMIN_REALM: master
+  POLICY_AUDIT_SERVICE_HOST: policy-audit-service
+  POLICY_AUDIT_SERVICE_PORT: "7001"
+  TOPOLOGY_SERVICE_HOST: 127.0.0.1
+  SIGNALING_INTERNAL_BASE_URL: http://signaling:5000
+  SIGNALING_INTERNAL_ALLOWED_BASE_URLS: http://signaling:5000
+  TOPOLOGY_SERVICE_PORT: "17001"
+  # The realm clients' redirect URIs, web origins and root URL are built from this.
+  # Same value the Keycloak bootstrap Job uses (keycloak-prod-bootstrap.yaml APP_HOST)
+  # so a realm the saga converges cannot disagree with one the Job bootstrapped.
+  APP_HOST: {{ .Values.tenant.domains.hub | quote }}
+  # Realm SMTP block. Same runtimePlaceholders the alerts and reports services read
+  # (deploy/k8s/base/alerts/alerts-service/configmap.yaml,
+  # deploy/k8s/base/reports/reports-service/configmap.yaml) -- one relay identity per
+  # cell, not a second copy that can drift.
+  SMTP_HOST: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "smtp-host") | quote }}
+  SMTP_PORT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "smtp-port") | quote }}
+  SMTP_SECURE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "smtp-secure") | quote }}
+  SMTP_FROM: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "smtp-from-address") | quote }}
+  SMTP_USER: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-smtp-user") | quote }}
+  SMTP_FROM_DISPLAY_NAME: "Veyviz"
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: iam-service-secret-manager
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: iam
+    app.kubernetes.io/name: iam-service
+  annotations:
+    secrets.veyviz.com/delivery: csi-file-mount
+    secrets.veyviz.com/provider: google-secret-manager
+spec:
+  provider: gke
+  parameters:
+    secrets: |
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-iam-mongo-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "IAM_MONGO_URI"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "INTERNAL_SERVICE_TOKEN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-iam-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "IAM_INTERNAL_SERVICE_TOKEN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-redis-url/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "REDIS_URL"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-signaling-live-control-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-iam-live-reader-security-signing-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "IAM_LIVE_READER_SECURITY_SIGNING_SECRET"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-keycloak-admin-username/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "KEYCLOAK_ADMIN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-keycloak-admin-password/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "KEYCLOAK_ADMIN_PASSWORD"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-keycloak-api-client-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "KEYCLOAK_CLIENT_SECRET_API"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-keycloak-bridge-client-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "KEYCLOAK_CLIENT_SECRET_BRIDGE"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-web-oidc-client-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "KEYCLOAK_CLIENT_SECRET_WEB"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-keycloak-mobile-native-direct-client-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "MOBILE_OIDC_NATIVE_CLIENT_SECRET"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-keycloak-smtp-password/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "SMTP_PASS"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-iam-keycloak-smtp-hash-key/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "IAM_KEYCLOAK_SMTP_HASH_KEY"
+      # Authorizes iam.operator-realm.bootstrap and nothing else. Deliberately NOT the mesh
+      # token: IAM_INTERNAL_SERVICE_TOKEN is one key mounted into every pod in the cell, so
+      # anything that compromised any workload could otherwise mint a Veyviz operator over
+      # every customer. Only iam-service is bound to this one (secret_access_bindings), and
+      # OperatorRealmBootstrapService refuses with operator_bootstrap_authorization_unconfigured
+      # while it is absent — never falling back to another key.
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-iam-operator-bootstrap-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "IAM_OPERATOR_BOOTSTRAP_SECRET"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: iam-service
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: iam
+    app.kubernetes.io/name: iam-service
+spec:
+{{- if ne (include "veyviz-hub.hpaManagesReplicas" (dict "root" . "name" "iam-service")) "true" }}
+  replicas: {{ $iam.replicas | default 1 }}
+{{- end }}
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: iam
+      app.kubernetes.io/name: iam-service
+      app.kubernetes.io/part-of: veyviz-hub
+  template:
+    metadata:
+      annotations:
+        checksum.veyviz.com/iam-service: '{{ toJson $iam | sha256sum }}'
+        checksum.veyviz.com/iam-keycloak-discovery-secret-contract: v1
+        checksum.veyviz.com/iam-live-reader-signing-secret-contract: v2
+        checksum.veyviz.com/iam-catalog-governance: v2
+        # PLATFORM_OPERATOR_REALM arrives by optional configMapKeyRef and an env var is fixed at
+        # container start. Without this annotation, setting platformOperator.realm is a values-only
+        # change that alters no pod template: `helm upgrade` succeeds, iam-service never restarts,
+        # platformOperatorRealm() keeps returning null and NOBODY may hold a platform.* permission
+        # — the deploy goes green while the feature stays dead.
+        checksum.veyviz.com/platform-operator-realm: '{{ .Values.platformOperator.realm | default "" | sha256sum }}'
+        checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+        db.veyviz.com/authority-rollout: {{ (.Values.mongodb.auth.rolloutNonce | default "") | quote }}
+        secrets.veyviz.com/delivery: csi-file-mount
+      labels:
+        app.kubernetes.io/component: iam
+        app.kubernetes.io/name: iam-service
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        security.veyviz.com/wif: required
+    spec:
+      automountServiceAccountToken: false
+      serviceAccountName: iam-service
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: iam-service
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "iam-service" "default" "iam-service:tpc-final") | quote }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: IAM_MONGO_URI_FILE
+              value: /run/secrets/veyviz/IAM_MONGO_URI
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: IAM_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN
+            - name: REDIS_URL_FILE
+              value: /run/secrets/veyviz/REDIS_URL
+            - name: SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN
+            - name: IAM_LIVE_READER_SECURITY_SIGNING_SECRET_FILE
+              value: /run/secrets/veyviz/IAM_LIVE_READER_SECURITY_SIGNING_SECRET
+            - name: KEYCLOAK_ADMIN_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_ADMIN
+            - name: KEYCLOAK_ADMIN_PASSWORD_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_ADMIN_PASSWORD
+            # readKeycloakSecret(directKey, fileKey) accepts either form; CSI file
+            # mounts are the AUTH-001 preference, so no client secret is ever an env var.
+            - name: KEYCLOAK_CLIENT_SECRET_API_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_CLIENT_SECRET_API
+            - name: KEYCLOAK_CLIENT_SECRET_BRIDGE_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_CLIENT_SECRET_BRIDGE
+            - name: KEYCLOAK_CLIENT_SECRET_WEB_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_CLIENT_SECRET_WEB
+            - name: MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE
+              value: /run/secrets/veyviz/MOBILE_OIDC_NATIVE_CLIENT_SECRET
+            - name: SMTP_PASS_FILE
+              value: /run/secrets/veyviz/SMTP_PASS
+            - name: IAM_KEYCLOAK_SMTP_HASH_KEY_FILE
+              value: /run/secrets/veyviz/IAM_KEYCLOAK_SMTP_HASH_KEY
+            # readKeycloakSecret(directKey, fileKey) again — the file form only, so the
+            # bootstrap secret is never an env var. Absence is a refusal, not a fallback.
+            - name: IAM_OPERATOR_BOOTSTRAP_SECRET_FILE
+              value: /run/secrets/veyviz/IAM_OPERATOR_BOOTSTRAP_SECRET
+            # The realm a Veyviz operator signs in to. iam.service.ts platformOperatorRealm()
+            # returns null when this is absent, empty or whitespace, and NOBODY may then hold a
+            # platform.* permission — including a would-be operator. Optional on purpose: the
+            # platform-operator-realm ConfigMap renders only when platformOperator.realm is set,
+            # so absent is the fail-closed day-one state rather than a CrashLoop. There is no
+            # fallback to IAM_CATALOG_GOVERNANCE_TENANT — that is the catalog-write authority,
+            # a different population from operators.
+            - name: PLATFORM_OPERATOR_REALM
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-operator-realm
+                  key: realm
+                  optional: true
+            - name: NODE_EXTRA_CA_CERTS
+              value: /run/internal-http-pki/node-extra-ca-bundle.crt
+          envFrom:
+            - configMapRef:
+                name: iam-service-config
+          ports:
+            - name: tcp
+              containerPort: 7013
+              protocol: TCP
+          livenessProbe:
+            tcpSocket:
+              port: tcp
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            tcpSocket:
+              port: tcp
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+{{ toYaml $iam.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+        - name: topology-tls-client
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "haproxy" "default" "haproxy:3.1-alpine") | quote }}
+          args: ["haproxy", "-W", "-db", "-f", "/usr/local/etc/haproxy/iam-to-topology.cfg"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
+            - name: tls-client-proxies
+              mountPath: /usr/local/etc/haproxy
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: internal-http-pki
+          secret:
+            secretName: {{ .Values.internalHttpPki.secretName | quote }}
+        - name: tls-client-proxies
+          configMap:
+            name: extracted-owner-tls-client-proxies
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: iam-service-secret-manager
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: iam-service
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: iam
+    app.kubernetes.io/name: iam-service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/component: iam
+    app.kubernetes.io/name: iam-service
+    app.kubernetes.io/part-of: veyviz-hub
+  ports:
+    - name: tcp
+      port: 7013
+      targetPort: tcp
+      protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: iam-service-boundary
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: iam
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: iam-service
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-alerts
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: topology-service
+        # Mobile Experience checks revocation before a provider send. This is
+        # a dedicated least-privilege caller of IAM's internal TCP endpoint.
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mobile-experience-service
+        # Device Identity reconciles the dedicated runtime IAM binding during
+        # enrollment/bootstrap. Keep the permission boundary explicit.
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
+        # Tenancy converges a new tenant's realm, clients and roles through IAM
+        # during provisioning (pack 03 steps 4 and 5). Converge-only and
+        # binding-free: it creates no principal and holds no user credential.
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: forensics-dependency-facade
+      ports:
+        - port: 7013
+          protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mongodb
+      ports:
+        - port: 27017
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: policy-audit-service
+      ports:
+        - port: 7001
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: topology-service
+      ports:
+        - port: 7001
+          protocol: TCP
+    # Tenancy holds the entitlement snapshot IAM reads while bootstrapping a new
+    # customer's roles (`TenantRoleBootstrapService`, pack 03 step 5). WITHOUT THIS RULE
+    # EVERY CUSTOMER CREATION FAILS, and it fails in the least legible way available:
+    # `connect ETIMEDOUT <tenancy>:7015` retried eight times, surfacing to the operator as
+    # `iam_converge_incomplete` / "Provisioning failed" with nothing naming the network.
+    # Measured on 2026-08-17 against two real customers created from the console.
+    #
+    # THE OTHER HALF OF THIS DOOR WAS ALREADY OPEN, which is why the gap survived review:
+    # `tenancy-service-ingress-boundary` admits `iam-service` on 7015. Ingress was granted
+    # and the matching egress was never added, so each policy looked correct in isolation.
+    # A NetworkPolicy pair is one decision written in two files; changing either alone is
+    # how you get a door that is open on one side.
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
+      ports:
+        - port: 7015
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: keycloak
+      ports:
+        - port: 8080
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: signaling
+      ports:
+        - port: 5000
+          protocol: TCP
+{{- if .Values.redisCore.enabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis-core
+      ports:
+        - port: 6379
+          protocol: TCP
+{{- else }}
+    - to:
+        - ipBlock:
+            cidr: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "api-redis-host") }}/32
+      ports:
+        - port: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "api-redis-port") }}
+          protocol: TCP
+{{- end }}
+{{- end }}
+{{- if $lifecycle.enabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: redis-publisher-lifecycle-service
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: redis-publisher-lifecycle
+    app.kubernetes.io/name: redis-publisher-lifecycle-service
+  annotations:
+    iam.gke.io/gcp-service-account: '{{ include "veyviz-hub.gsaEmail" (dict "root" . "name" "redis-publisher-lifecycle-service") }}'
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-publisher-lifecycle-service-config
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: redis-publisher-lifecycle
+data:
+  REDIS_PUBLISHER_LIFECYCLE_HOST: 0.0.0.0
+  REDIS_PUBLISHER_LIFECYCLE_PORT: "7013"
+  REDIS_PUBLISHER_LIFECYCLE_MONGO_DB: {{ $lifecycle.databaseName | default "veyviz_redis_publisher_lifecycle" | quote }}
+  INTERNAL_SERVICE_TLS_ENABLED: "true"
+  INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
+  INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
+  POLICY_AUDIT_SERVICE_HOST: policy-audit-service
+  POLICY_AUDIT_SERVICE_PORT: "7001"
+  REDIS_PUBLISHER_GATEWAY_SERVICE_HOST: redis-publisher-gateway
+  REDIS_PUBLISHER_GATEWAY_SERVICE_PORT_REDIS: "6379"
+  REDIS_PUBLISHER_GATEWAY_TLS_SERVERNAME: redis-publisher-gateway
+  REDIS_EXTERNAL_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
+  REDIS_EXTERNAL_HOST: {{ $redisExternalHost | quote }}
+  REDIS_EXTERNAL_PORT: "16379"
+  REDIS_PUBLISHER_DATA_PLANE_ACTIVE: {{ ternary "true" "false" (and .Values.redisPublisherBridge.enabled .Values.redisPublisherGateway.enabled) | quote }}
+  REDIS_PUBLISHER_GATEWAY_REACHABLE: {{ ternary "true" "false" .Values.redisPublisherGateway.enabled | quote }}
+  REDIS_PUBLISHER_ACL_STATUS: {{ ternary "applied" "not_applicable" .Values.redisPublisherGateway.enabled | quote }}
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: redis-publisher-lifecycle-service-secret-manager
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: redis-publisher-lifecycle
+  annotations:
+    secrets.veyviz.com/delivery: csi-file-mount
+    secrets.veyviz.com/provider: google-secret-manager
+spec:
+  provider: gke
+  parameters:
+    secrets: |
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-redis-publisher-lifecycle-mongo-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "REDIS_PUBLISHER_LIFECYCLE_MONGO_URI"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "INTERNAL_SERVICE_TOKEN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-redis-publisher-lifecycle-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-publisher-lifecycle-service
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: redis-publisher-lifecycle
+    app.kubernetes.io/name: redis-publisher-lifecycle-service
+spec:
+{{- if ne (include "veyviz-hub.hpaManagesReplicas" (dict "root" . "name" "redis-publisher-lifecycle-service")) "true" }}
+  replicas: {{ $lifecycle.replicas | default 1 }}
+{{- end }}
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: redis-publisher-lifecycle
+      app.kubernetes.io/name: redis-publisher-lifecycle-service
+      app.kubernetes.io/part-of: veyviz-hub
+  template:
+    metadata:
+      annotations:
+        checksum.veyviz.com/redis-publisher-lifecycle-service: '{{ toJson $lifecycle | sha256sum }}'
+        checksum.veyviz.com/redis-publisher-topology-runtime: '{{ toJson (dict "bridge" .Values.redisPublisherBridge "gateway" $redisGateway) | sha256sum }}'
+        checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+        db.veyviz.com/authority-rollout: {{ (.Values.mongodb.auth.rolloutNonce | default "") | quote }}
+        secrets.veyviz.com/delivery: csi-file-mount
+      labels:
+        app.kubernetes.io/component: redis-publisher-lifecycle
+        app.kubernetes.io/name: redis-publisher-lifecycle-service
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        security.veyviz.com/wif: required
+    spec:
+      automountServiceAccountToken: false
+      serviceAccountName: redis-publisher-lifecycle-service
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis-publisher-lifecycle-service
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "redis-publisher-lifecycle-service" "default" "redis-publisher-lifecycle-service:tpc-final") | quote }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: REDIS_PUBLISHER_LIFECYCLE_MONGO_URI_FILE
+              value: /run/secrets/veyviz/REDIS_PUBLISHER_LIFECYCLE_MONGO_URI
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN
+            - name: NODE_EXTRA_CA_CERTS
+              value: /run/internal-http-pki/node-extra-ca-bundle.crt
+          envFrom:
+            - configMapRef:
+                name: redis-publisher-lifecycle-service-config
+          ports:
+            - name: tcp
+              containerPort: 7013
+              protocol: TCP
+          livenessProbe:
+            tcpSocket:
+              port: tcp
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            tcpSocket:
+              port: tcp
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+{{ toYaml $lifecycle.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: internal-http-pki
+          secret:
+            secretName: {{ .Values.internalHttpPki.secretName | quote }}
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: redis-publisher-lifecycle-service-secret-manager
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-publisher-lifecycle-service
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: redis-publisher-lifecycle
+    app.kubernetes.io/name: redis-publisher-lifecycle-service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/component: redis-publisher-lifecycle
+    app.kubernetes.io/name: redis-publisher-lifecycle-service
+    app.kubernetes.io/part-of: veyviz-hub
+  ports:
+    - name: tcp
+      port: 7013
+      targetPort: tcp
+      protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-publisher-lifecycle-service-boundary
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: redis-publisher-lifecycle
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: redis-publisher-lifecycle-service
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis-publisher-bridge
+      ports:
+        - port: 7013
+          protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mongodb
+      ports:
+        - port: 27017
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: policy-audit-service
+      ports:
+        - port: 7001
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis-publisher-gateway
+      ports:
+        - port: 6379
+          protocol: TCP
+{{- end }}
+{{- if or $iam.enabled $lifecycle.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: policy-audit-extracted-owner-ingress
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: policy-audit
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: policy-audit-service
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [iam-service, redis-publisher-lifecycle-service]
+      ports:
+        - port: 7001
+          protocol: TCP
+{{- end }}
+{{- if or (and $iam.enabled $iamMigration.enabled) (and $lifecycle.enabled $lifecycleMigration.enabled) }}
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: mongodb-owner-migration-bootstrap-secrets
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: authority-migration-bootstrap
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-weight: "-50"
+    secrets.veyviz.com/delivery: csi-file-mount
+    secrets.veyviz.com/no-live-secret-values: "true"
+spec:
+  provider: gke
+  parameters:
+    secrets: |
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-mongodb-admin-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "ADMIN_URI"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-mongodb-iam-migration-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "IAM_MIGRATION_URI"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-mongodb-redis-publisher-lifecycle-migration-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "REDIS_PUBLISHER_LIFECYCLE_MIGRATION_URI"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-mongodb-bootstrap-iam-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "IAM_RUNTIME_URI"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-mongodb-bootstrap-redis-publisher-lifecycle-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "REDIS_PUBLISHER_LIFECYCLE_RUNTIME_URI"
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mongodb-owner-migration-bootstrap-egress
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: authority-migration-bootstrap
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-weight: "-45"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mongodb-owner-migration-bootstrap
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mongodb
+      ports:
+        - port: 27017
+          protocol: TCP
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mongodb-owner-migration-bootstrap
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: authority-migration-bootstrap
+    app.kubernetes.io/name: mongodb-owner-migration-bootstrap
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-weight: "-40"
+    migration.veyviz.com/purpose: reconcile-least-privilege-owner-migration-users
+    secrets.veyviz.com/no-live-secret-values: "true"
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: authority-migration-bootstrap
+        app.kubernetes.io/name: mongodb-owner-migration-bootstrap
+        app.kubernetes.io/part-of: veyviz-hub
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      serviceAccountName: mongodb
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: reconcile
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "mongodb" "default" "mongo:7") }}
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              MONGO_CONNECTION="$(cat /run/secrets/veyviz/ADMIN_URI)"
+              until mongosh "$MONGO_CONNECTION" --quiet --eval "quit(db.hello().isWritablePrimary ? 0 : 1)" >/dev/null; do
+                sleep 5
+              done
+              cat >/tmp/reconcile-migration-users.js <<'JS'
+              const { readFileSync } = require('fs');
+              function parseUri(path) {
+                const parsed = new URL(readFileSync(`/run/secrets/veyviz/${path}`, 'utf8').trim());
+                return {
+                  username: decodeURIComponent(parsed.username),
+                  password: decodeURIComponent(parsed.password),
+                };
+              }
+              function reconcile(credential, roles, authDatabase = 'admin') {
+                const authority = db.getSiblingDB(authDatabase);
+                if (authority.getUser(credential.username)) {
+                  authority.updateUser(credential.username, { pwd: credential.password, roles });
+                } else {
+                  authority.createUser({ user: credential.username, pwd: credential.password, roles });
+                }
+              }
+              reconcile(parseUri('IAM_MIGRATION_URI'), [
+                { role: 'read', db: 'veyviz_prod_topology' },
+                { role: 'readWrite', db: 'veyviz_iam' },
+              ]);
+              print('mongo-migration-user-reconciled authority=iam');
+              reconcile(parseUri('REDIS_PUBLISHER_LIFECYCLE_MIGRATION_URI'), [
+                { role: 'read', db: 'veyviz_prod_topology' },
+                { role: 'readWrite', db: 'veyviz_redis_publisher_lifecycle' },
+              ]);
+              print('mongo-migration-user-reconciled authority=redis-publisher-lifecycle');
+              const iamRuntime = parseUri('IAM_RUNTIME_URI');
+              reconcile(iamRuntime, [{ role: 'readWrite', db: 'veyviz_iam' }], 'veyviz_iam');
+              print('mongo-runtime-user-reconciled authority=iam');
+              const redisPublisherRuntime = parseUri('REDIS_PUBLISHER_LIFECYCLE_RUNTIME_URI');
+              reconcile(
+                redisPublisherRuntime,
+                [{ role: 'readWrite', db: 'veyviz_redis_publisher_lifecycle' }],
+                'veyviz_redis_publisher_lifecycle',
+              );
+              print('mongo-runtime-user-reconciled authority=redis-publisher-lifecycle');
+              JS
+              mongosh "$MONGO_CONNECTION" --quiet /tmp/reconcile-migration-users.js
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: migration-secrets
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: migration-secrets
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: mongodb-owner-migration-bootstrap-secrets
+{{- end }}
+{{- range $name, $spec := dict "iam" $iam "redis-publisher-lifecycle" $lifecycle }}
+{{- $migration := $spec.migration | default dict -}}
+{{- if and $spec.enabled $migration.enabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}-migration
+  labels:
+{{ include "veyviz-hub.commonLabels" $ | nindent 4 }}
+    app.kubernetes.io/component: authority-migration
+    app.kubernetes.io/name: {{ $name }}-migration
+  annotations:
+    iam.gke.io/gcp-service-account: '{{ include "veyviz-hub.gsaEmail" (dict "root" $ "name" (printf "%s-migration" $name)) }}'
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-weight: "-30"
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: {{ $name }}-migration-secret-manager
+  labels:
+{{ include "veyviz-hub.commonLabels" $ | nindent 4 }}
+    app.kubernetes.io/component: authority-migration
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-weight: "-25"
+    secrets.veyviz.com/delivery: csi-file-mount
+spec:
+  provider: gke
+  parameters:
+    secrets: |
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" $ "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" $ "name" "secret-prefix") }}-mongodb-{{ $name }}-migration-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" $ "name" "version") }}"
+        path: "MIGRATION_URI"
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-migration-egress
+  labels:
+{{ include "veyviz-hub.commonLabels" $ | nindent 4 }}
+    app.kubernetes.io/component: authority-migration
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-weight: "-20"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}-migration
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mongodb
+      ports:
+        - port: 27017
+          protocol: TCP
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}-authority-migration
+  labels:
+{{ include "veyviz-hub.commonLabels" $ | nindent 4 }}
+    app.kubernetes.io/component: authority-migration
+    app.kubernetes.io/name: {{ $name }}-migration
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-weight: "-10"
+    migration.veyviz.com/nonce: {{ $migration.nonce | default "" | quote }}
+    migration.veyviz.com/source-preserved: "true"
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: authority-migration
+        app.kubernetes.io/name: {{ $name }}-migration
+        app.kubernetes.io/part-of: veyviz-hub
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      serviceAccountName: {{ $name }}-migration
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate-and-readback
+          image: {{ include "veyviz-hub.image" (dict "root" $ "name" (ternary "iam-service" "redis-publisher-lifecycle-service" (eq $name "iam")) "default" (printf "%s-service:tpc-final" $name)) | quote }}
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-ec"]
+          {{- if eq $name "iam" }}
+          args:
+            - |
+              export TOPOLOGY_MONGO_URI="$(cat /run/migration-secrets/MIGRATION_URI)"
+              export IAM_MONGO_URI="$TOPOLOGY_MONGO_URI"
+              export TOPOLOGY_MONGO_DB={{ $migration.sourceDatabase | default "veyviz_prod_topology" | quote }}
+              export IAM_MONGO_DB={{ $spec.databaseName | default "veyviz_iam" | quote }}
+              exec node dist/migration/migrate-topology-iam.js
+          {{- else }}
+          args:
+            - exec node dist/migration/migrate-topology-redis-publishers.js
+          env:
+            - name: REDIS_PUBLISHER_MIGRATION_SOURCE_URI_FILE
+              value: /run/migration-secrets/MIGRATION_URI
+            - name: REDIS_PUBLISHER_MIGRATION_SOURCE_DB
+              value: {{ $migration.sourceDatabase | default "veyviz_prod_topology" | quote }}
+            - name: REDIS_PUBLISHER_LIFECYCLE_MONGO_URI_FILE
+              value: /run/migration-secrets/MIGRATION_URI
+            - name: REDIS_PUBLISHER_LIFECYCLE_MONGO_DB
+              value: {{ $spec.databaseName | default "veyviz_redis_publisher_lifecycle" | quote }}
+          {{- end }}
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: migration-secrets
+              mountPath: /run/migration-secrets
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: migration-secrets
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: {{ $name }}-migration-secret-manager
+{{- end }}
+{{- end }}

@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "kind": "genuine-schema1-initial-signer-generation-bound-native-security-component",
+  "valid": true,
+  "componentOnly": true,
+  "key": "policy-audit-service",
+  "jobId": "71ec12ee-044d-4498-9d44-4fbb22c2fba5",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:cd8451928118cd3d698b192d08cc660d12c3639b8d2b380d118ee3946b5887c6",
+  "originBuildId": "e49c603d-fe0b-41d4-ad35-ba417b3c496c",
+  "sourceCommit": "53a72655beb41c7de64c52e8eaa9e12e93a9e23b",
+  "signerReleaseConfigDigest": "sha256:7a8572ac780ebce7a04a2277b4e870bf76ae40752f5e24cb13a1eb29d3e47bc3",
+  "trueSignerRun": "acceptance-policy-audit-order-53a72655b-20261008-build01",
+  "exact14NativeStepsAndCurrentSigningYamlPassed": true,
+  "allElevenGenuineSubmittedSubstitutionsMatched": true,
+  "core": {
+    "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2/tools/deploy/signing-validator-native-20261006.cjs",
+    "sha256": "e88c80ab9b085f79acb141a1e5404f7589733fc0e3f8dc345f5c621a77200e90"
+  },
+  "unchangedCoreBodySHA256": "e88c80ab9b085f79acb141a1e5404f7589733fc0e3f8dc345f5c621a77200e90",
+  "compiledCoreBodyBeforeSingleExportSHA256": "e88c80ab9b085f79acb141a1e5404f7589733fc0e3f8dc345f5c621a77200e90",
+  "currentSigningPolicy": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\acceptance-integration\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+    "sha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+  },
+  "currentApplicablePolicy": [],
+  "nativeBuild": {
+    "path": "C:\\secure\\audit-chain-fix-20261008-native-capture-20261007T212114474Z-87cc8f02df9c4d71a0c84f9610245227\\policy-audit-service\\authenticated-signing-build.json",
+    "sha256": "4ec22088c39f63f146c781b33e7eabbd1957e024e2d97f270b72692146a72f38"
+  },
+  "nativeOrigin": {
+    "path": "C:\\secure\\audit-chain-fix-20261008-native-capture-20261007T212114474Z-87cc8f02df9c4d71a0c84f9610245227\\policy-audit-service\\authenticated-origin-build.json",
+    "sha256": "a97351c8a2e4f7e900045fd22649e1fa84cd587510a3e658178a09272d1c4593"
+  },
+  "authenticatedProject": {
+    "path": "C:\\secure\\audit-chain-fix-20261008-native-capture-20261007T212114474Z-87cc8f02df9c4d71a0c84f9610245227\\authenticated-project.json",
+    "sha256": "dbcd0349dd0cfa8fb3a4b9461e423745923a186c958fc22b4a787a7ae23e3fa3"
+  },
+  "security": {
+    "nativeBuildId": "71ec12ee-044d-4498-9d44-4fbb22c2fba5",
+    "scannerImage": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+    "scannerVersion": "0.112.0",
+    "scanTimestamp": "2026-10-07T21:10:33.669348384Z",
+    "databaseBuilt": "2026-10-07T06:31:48Z",
+    "databaseArchiveSHA256": "sha256:008449eb30e10988569b3bd54eb46158f33187211ba723f41ed9326ccfa1e174",
+    "maximumDatabaseAgeNanoseconds": 432000000000000,
+    "expiresAt": "2000-01-01T00:00:00Z",
+    "criticalActive": 0,
+    "newScanPerformed": false
+  },
+  "ignoredCriticalFindings": 0,
+  "ignoredCriticalDisposition": {
+    "fixStates": {},
+    "packages": {},
+    "artifactTypes": {},
+    "allFixVersionsEmpty": true,
+    "allAppliedNativeOnlyFixedRulesMatched": true
+  },
+  "allCriticalAbsenceClaim": false,
+  "ignoredCriticalHarmlessnessClaim": false,
+  "canonicalOnlyFixedGateUnchanged": true,
+  "disclosureAdoptedByRoot": false,
+  "componentAdapter": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-chain-fix-20261008-native-component-entry01.cjs",
+    "sha256": "182c1735b3a608d272fa4bb3a22650e42991f6c79c79ed4f4ad3d8b5ce80bd5b"
+  },
+  "objects": [
+    {
+      "contentPath": "C:\\secure\\audit-chain-fix-20261008-native-capture-20261007T212114474Z-87cc8f02df9c4d71a0c84f9610245227\\policy-audit-service\\image-sbom.cdx.json",
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-policy-audit-order-53a72655b-20261008-build01/continuations/audit-order-initial-sign01/policy-audit-service/image-sbom.cdx.json",
+      "metadataPath": "C:\\secure\\audit-chain-fix-20261008-native-capture-20261007T212114474Z-87cc8f02df9c4d71a0c84f9610245227\\policy-audit-service\\image-sbom.cdx.json.metadata.json",
+      "generation": "1791407491848350",
+      "sha256": "a8f7f157cbf1b7d76c3e218681b80ab75a8ce4960c4663da0e4e689106fe479f",
+      "md5": "fpgJWDdY6RmUXx8X3C6hiw==",
+      "metadata": {
+        "path": "C:\\secure\\audit-chain-fix-20261008-native-capture-20261007T212114474Z-87cc8f02df9c4d71a0c84f9610245227\\policy-audit-service\\image-sbom.cdx.json.metadata.json",
+        "sha256": "ca168121c4179a2badfd1ad52a6820bd8bfc813c1613ee9f1c613006c3648812"
+      },
+      "content": {
+        "path": "C:\\secure\\audit-chain-fix-20261008-native-capture-20261007T212114474Z-87cc8f02df9c4d71a0c84f9610245227\\policy-audit-service\\image-sbom.cdx.json",
+        "sha256": "a8f7f157cbf1b7d76c3e218681b80ab75a8ce4960c4663da0e4e689106fe479f"
+      }
+    },
+    {
+      "contentPath": "C:\\secure\\audit-chain-fix-20261008-native-capture-20261007T212114474Z-87cc8f02df9c4d71a0c84f9610245227\\policy-audit-service\\image-provenance.json",
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-policy-audit-order-53a72655b-20261008-build01/continuations/audit-order-initial-sign01/policy-audit-service/image-provenance.json",
+      "metadataPath": "C:\\secure\\audit-chain-fix-20261008-native-capture-20261007T212114474Z-87cc8f02df9c4d71a0c84f9610245227\\policy-audit-service\\image-provenance.json.metadata.json",
+      "generation": "1791407498856091",
+      "sha256": "4b42cd52c267b0f073402953c1b763a3dcd2b468cb47d413330497afb4aa529f",
+      "md5": "wdC/NBmbQFmId+scZ0z9DA==",
+      "metadata": {
+        "path": "C:\\secure\\audit-chain-fix-20261008-native-capture-20261007T212114474Z-87cc8f02df9c4d71a0c84f9610245227\\policy-audit-service\\image-provenance.json.metadata.json",
+        "sha256": "ecb36f477e9745e458ff592175df2578f7460e8dcd1551951a970faf8d012192"
+      },
+      "content": {
+        "path": "C:\\secure\\audit-chain-fix-20261008-native-capture-20261007T212114474Z-87cc8f02df9c4d71a0c84f9610245227\\policy-audit-service\\image-provenance.json",
+        "sha256": "4b42cd52c267b0f073402953c1b763a3dcd2b468cb47d413330497afb4aa529f"
+      }
+    },
+    {
+      "contentPath": "C:\\secure\\audit-chain-fix-20261008-native-capture-20261007T212114474Z-87cc8f02df9c4d71a0c84f9610245227\\policy-audit-service\\image-vulnerabilities.json",
+      "uri": "gs://veyviz-staging-release-evidence/release-evidence/acceptance-policy-audit-order-53a72655b-20261008-build01/continuations/audit-order-initial-sign01/policy-audit-service/image-vulnerabilities.json",
+      "metadataPath": "C:\\secure\\audit-chain-fix-20261008-native-capture-20261007T212114474Z-87cc8f02df9c4d71a0c84f9610245227\\policy-audit-service\\image-vulnerabilities.json.metadata.json",
+      "generation": "1791407505925813",
+      "sha256": "4bc35a0e6083e40fd6d06d886217ef6cea1be21c119f9b7ac43d87c80619f69b",
+      "md5": "fxVbD+b0Kqx23truX5PNNw==",
+      "metadata": {
+        "path": "C:\\secure\\audit-chain-fix-20261008-native-capture-20261007T212114474Z-87cc8f02df9c4d71a0c84f9610245227\\policy-audit-service\\image-vulnerabilities.json.metadata.json",
+        "sha256": "5c3830e857550da0f7246b767b945be6cdbfdcc695fd5735ada5ee61323ab99e"
+      },
+      "content": {
+        "path": "C:\\secure\\audit-chain-fix-20261008-native-capture-20261007T212114474Z-87cc8f02df9c4d71a0c84f9610245227\\policy-audit-service\\image-vulnerabilities.json",
+        "sha256": "4bc35a0e6083e40fd6d06d886217ef6cea1be21c119f9b7ac43d87c80619f69b"
+      }
+    }
+  ],
+  "provenanceBuildInvocationIdOmitted": true,
+  "provenanceGenerationAndNativeStepTimesBound": true,
+  "nativeKmsAndAttestationVerificationsAtBuildTime": true,
+  "newLocalKmsVerification": false,
+  "nativeOriginSourceProvenanceObserved": {},
+  "sourceProvenanceEmbellished": false,
+  "entryPreparedForFull38Schema1": true,
+  "full38Schema1AdmissionStillRequired": true,
+  "releaseAdmitted": false,
+  "runtimeAuthorized": false,
+  "newCloudJobs": 0,
+  "newScans": 0,
+  "remoteWrites": 0
+}

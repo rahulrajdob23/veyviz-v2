@@ -1,0 +1,107 @@
+{
+  "checkedAt": "2026-10-08T02:25:22.7639270Z",
+  "pass": true,
+  "helperSHA256": "b24ed17d62a53193691af76a854e06bd1cf6820e1ee5c8e5207a700a4f432888",
+  "packetSHA256": "f143942a973a2fb9bc0dc0080aacba3f252fc5e2438c4215ad27119c96c358e9",
+  "controls": [
+    {
+      "control": "actual-dry-run-one-iam-source-config",
+      "passed": true
+    },
+    {
+      "control": "packet-hash-tamper-refused",
+      "passed": true
+    },
+    {
+      "control": "extra-image-refused",
+      "passed": true
+    },
+    {
+      "control": "wrong-project-refused",
+      "passed": true
+    },
+    {
+      "control": "wrong-source-refused",
+      "passed": true
+    },
+    {
+      "control": "config-digest-refused",
+      "passed": true
+    },
+    {
+      "control": "source-custody-refused",
+      "passed": true
+    },
+    {
+      "control": "canonical-config-inventory-refused",
+      "passed": true
+    },
+    {
+      "control": "source-tree-refused",
+      "passed": true
+    },
+    {
+      "control": "unadmitted-execution-refused",
+      "passed": true
+    },
+    {
+      "control": "helper-parser-clean",
+      "passed": true
+    },
+    {
+      "control": "1535MiB-refused",
+      "passed": true
+    },
+    {
+      "control": "1536MiB-boundary-admitted",
+      "passed": true
+    },
+    {
+      "control": "unknown-native-id-refused",
+      "passed": true
+    },
+    {
+      "control": "unknown-attempt-preserved",
+      "passed": true
+    },
+    {
+      "control": "one-native-id-captured",
+      "passed": true
+    },
+    {
+      "control": "native-id-overwrite-refused",
+      "passed": true
+    },
+    {
+      "control": "actual-occupancy-guard-unique",
+      "passed": true
+    },
+    {
+      "control": "occupied-attempt-refused-no-retry",
+      "passed": true
+    },
+    {
+      "control": "budget-expansion-refused",
+      "passed": true
+    },
+    {
+      "control": "single-submit-call-no-retry-loop",
+      "passed": true
+    },
+    {
+      "control": "fresh-memory-before-immutable-attempt-before-submit",
+      "passed": true
+    }
+  ],
+  "freshActualRam": {
+    "utc": "2026-10-08T02:25:22.6214864Z",
+    "freeMiB": 3762.0,
+    "minimumMiB": 1536
+  },
+  "cloudCalls": 0,
+  "submissionCalls": 0,
+  "fullExecuteInvokedOnlyWithPendingAdmission": true,
+  "guardTestsUseActualParsedHelper": true,
+  "nativeIdTestsUseLocalFixturesOnly": true,
+  "acceptance": false
+}

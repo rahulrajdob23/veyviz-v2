@@ -1,0 +1,117 @@
+{
+  "kind": "V05-early-Analytics-admission-successor-root-review-request",
+  "wiringImplemented": true,
+  "focusedCheckPassed": true,
+  "sourceAdmissionPassed": false,
+  "rootReviewRequired": true,
+  "rootReviewed": false,
+  "reviewScope": [
+    {
+      "path": "services/lpr/src/domains/lpr-authority.service.ts",
+      "expected": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a",
+      "actual": "c9891bf99b6fb914ebf480a789417990ddb73030da405af62bc13bb70b1dec47",
+      "rootApproved": null,
+      "sourceCommit": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+      "committedSourceSHA256": "2810efdd59b84ab08492a1504df56a010cacecc59c34d0e1e82913fb85da8f74",
+      "currentMatchesCommittedAST": true,
+      "astSHA256": "427e230b0962c9fa74fa34fed50925ae3327cf86e5972b9c17ab92071dd9c299",
+      "baseCommit": "ca3e0df5d75328ddda6256c5b43eadce64235e09"
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-read.service.ts",
+      "expected": "3063a8bb1da0bdd21201a6c88b3a60d02aa5ab8f6ab3a159319131787af9f56a",
+      "actual": "5fba91a56bb84ff81ec1d2994b6da5c2f7287ecbe5c3b055babfaf49c3370ec7",
+      "rootApproved": null,
+      "sourceCommit": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+      "committedSourceSHA256": "5fba91a56bb84ff81ec1d2994b6da5c2f7287ecbe5c3b055babfaf49c3370ec7",
+      "currentMatchesCommittedAST": true,
+      "astSHA256": "b8ff6b2f190d6b28b15defbc7248d61b80731dc21b80385967c725268a7d08f5",
+      "baseCommit": "ca3e0df5d75328ddda6256c5b43eadce64235e09"
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-write.controller.ts",
+      "expected": "045ffb5a1c5d58fa7337b16dcb07e057a5bcebfe86cc74247ed5b419ba6c612a",
+      "actual": "e3d3c97afd6cd113015c801e199e96d99563f8adc5e93319c3e0ab089e5e03fe",
+      "rootApproved": null,
+      "sourceCommit": "d148e5c8fd449c0a8f38e26d0b68541c28281135",
+      "committedSourceSHA256": "4cb44e53f22afac68c7d3ca9ec22b327ae8aeaacf5984dbe30dc40dc97ec0442",
+      "currentMatchesCommittedAST": true,
+      "astSHA256": "a34e04c3165cadc330fea5922b27bc424e1bc6f55a8deaf7ecca0c4750485803",
+      "baseCommit": "ca3e0df5d75328ddda6256c5b43eadce64235e09"
+    }
+  ],
+  "existingEvidence": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-denied-command-real-mongo-20261007.actual.json",
+      "sha256": "7d7f2abb7256b996de950ce6bc3b86634e8678783aac0109402a8560d6ad5d89"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-d148-compiled-real-mongo-20261007.actual.json",
+      "sha256": "e5bbd1882c8568b83dce7a050224431ecb8f8869607ba96e7e8a4db57f52b087"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/LP-lpr-commit-format-custody-20261007.json",
+      "sha256": "417e7999097ea569e6c78e2fc256afbc5d4a243e0098041318c15ba34cb2f7dd"
+    }
+  ],
+  "rootDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-descriptor-actual13-20261008.json",
+    "sha256": "51899a2f044a5a856f56c6f3a31d066000968c5b05a0f4c389414656041008a2"
+  },
+  "rootPinsVerified": 1286,
+  "rootDescriptorContainsTheseThreeLPRPins": false,
+  "existingContract": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-24-20261006-run-packet.json",
+      "sha256": "598b8e0b22baf2dd17b337a13563dc5e73fd0b87287d731075fe711678056e1d"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-LP10-Web10-memoized-reviewed-admission-20261006.cjs",
+      "sha256": "b2259127a4ff1697d21c0255181b496fc864719f051f68865268ab3497fc6a54"
+    }
+  ],
+  "successors": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-actual-native-parent-20261008.cjs",
+      "sha256": "666555bfc021d3652ab6476288bf7a2b9b8d453e36b56155f9f9b8c1b0c2060d"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-actual-native-monitor-20261008.ps1",
+      "sha256": "6b219247df903389617c99cc65ab3d73c3fcb8d94a3a1d41e6576716736abac8"
+    }
+  ],
+  "immutablePredecessors": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-actual-native-parent-20261006.cjs",
+      "sha256": "3fc7edaee616fa327ffb68a70091a6f127e414b31f33ea2e7ad1ae53f850f406"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-actual-native-monitor-20261006.ps1",
+      "sha256": "1d89ccaeb3ee1f35fe3913f8db1013f15c996e68f9cb92e46106902925e9ad87"
+    }
+  ],
+  "focusedCheck": {
+    "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/admission-check.actual.json",
+    "sha256": "dcbf9aada00bd8c5b841bb37f61c7960c1e083e4dcc60aa358d1fa5b46b0e936"
+  },
+  "monitorSyntaxErrors": 0,
+  "changedProductFiles": 0,
+  "newGrants": 0,
+  "newFixtures": 0,
+  "owners": 0,
+  "auth": 0,
+  "workflowRerun": false,
+  "familyAccepted": false,
+  "nextAdmission": {
+    "rootReviewedThreeLPRDeltaRequired": true,
+    "allOriginal252AnalyticsSourcePredicatesMustPass": true,
+    "newExclusiveLocalLeaseRequired": true,
+    "freshHostMiB": 2300,
+    "nativeHostMiB": 1800,
+    "nativeVmMiB": 1536,
+    "immutableConsumedPrefix": "V05-independent-local-20261008-02",
+    "nextUniquePrefix": "V05-independent-local-20261008-03",
+    "successorMode": "--run-p01",
+    "currentSourceAndCheckpointCustodyRequired": true
+  }
+}

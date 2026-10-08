@@ -1,0 +1,44 @@
+{{- $privateAdmin := .Values.keycloakAdminPrivateAccess | default dict -}}
+{{- if $privateAdmin.enabled }}
+{{- $adminHost := include "veyviz-hub.keycloakAdminUrl" . -}}
+{{- $ingressClassName := default "tailscale" $privateAdmin.ingressClassName -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: keycloak-admin-tailscale
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: platform-core
+    connectivity.veyviz.com/private-admin-path: tailscale-https-ingress
+    connectivity.veyviz.com/public-service: "false"
+    veyviz.io/service-pack: platform-core
+    {{- with $privateAdmin.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  annotations:
+    {{- with $privateAdmin.hostname }}
+    tailscale.com/hostname: {{ . | quote }}
+    {{- end }}
+    {{- with $privateAdmin.proxyClass }}
+    tailscale.com/proxy-class: {{ . | quote }}
+    {{- end }}
+    {{- with $privateAdmin.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  ingressClassName: {{ $ingressClassName | quote }}
+  tls:
+    - hosts:
+        - {{ $adminHost | quote }}
+  rules:
+    - host: {{ $adminHost | quote }}
+      http:
+        paths:
+          - path: /keycloak
+            pathType: Prefix
+            backend:
+              service:
+                name: keycloak
+                port:
+                  number: 8080
+{{- end }}

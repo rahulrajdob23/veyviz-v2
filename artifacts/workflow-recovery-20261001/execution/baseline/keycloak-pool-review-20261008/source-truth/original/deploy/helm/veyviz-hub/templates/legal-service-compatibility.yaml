@@ -1,0 +1,22 @@
+{{- if and (not (.Values.legalService.enabled | default false)) .Values.legalService.compatibilityAlias.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: legal-service
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: legal-compatibility
+    app.kubernetes.io/name: legal-service
+  annotations:
+    compatibility.veyviz.com/target-owner: topology-service
+    compatibility.veyviz.com/reason: legal-service-extraction-not-deployed-in-this-cell
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: topology-service
+    app.kubernetes.io/component: platform-core
+  ports:
+    - name: tcp
+      port: 7001
+      targetPort: http
+{{- end }}

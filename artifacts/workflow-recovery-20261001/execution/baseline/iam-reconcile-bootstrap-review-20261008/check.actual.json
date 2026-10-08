@@ -1,0 +1,154 @@
+{
+  "kind": "IAM-reconcile-real-Nest-graph-component-check",
+  "checkedAtUtc": "2026-10-08T02:01:10.461Z",
+  "baseCommit": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+  "check": "PASS",
+  "componentOnly": true,
+  "originalResolutionFailureReproduced": true,
+  "patchedResolutionPassed": true,
+  "missingProviderControlPassed": true,
+  "safeRejectedBootstrapHandlerPassed": true,
+  "ownerRefusalClosesContext": true,
+  "sourceDiffOnlyExistingProviderAndAbortOption": true,
+  "primaryHeadAndIndexPreserved": true,
+  "checkSha256": "629f0405373e70e64b9ac0a27f2cbe48828b5d4dacb1af71b94fbff4afdbaf54",
+  "results": [
+    {
+      "variant": "original-graph",
+      "effects": {
+        "ensureClients": 0,
+        "transactionGuards": 0,
+        "bindingReads": 0,
+        "topologyRequests": 0,
+        "timers": 0,
+        "closedContexts": 0,
+        "missingTopologyRefused": true,
+        "contextConstructed": false
+      },
+      "dependencyPins": {
+        "services/iam/src/operator-realm-bootstrap.module.ts": "f3da35ae6d8f578c9c8fef133f97bd2071b217da4a3a90d7326351cbea7fa609",
+        "services/iam/src/domain/iam.service.ts": "d94067ed6c68488bbf5bc905892d8432c8846b1a59b62664552ede989d1ca098",
+        "services/iam/src/models/iam-permission.model.ts": "ca418f01818412015a3c594239e6ee31880ac18d0a1a5eb8e9e8341f926251ad",
+        "services/iam/src/models/iam-role.model.ts": "2dfa780fd582eb6e2a192160c4b074b4887b84ccf65cef185e31de065529e6cc",
+        "services/iam/src/models/iam-role-permission.model.ts": "e366c2a8ba2f467931bfd8bb5c14eaf34549d13de28820381d17b4c27f38a228",
+        "services/iam/src/models/iam-destroyed-principal.model.ts": "d2f25b0fa4a30be65bf208b05225ff64d8ebfded5482b0069eaa29a37fee8b8f",
+        "services/iam/src/models/iam-principal-binding.model.ts": "38fee529ee11f318aa73f86fea1e761fcab25b095d512f169af2093cad984603",
+        "services/iam/src/clients/topology-camera-references.client.ts": "48631158bfdd6618c48a813ceab43c0d6812c0e6aa1e7bfc94acb09d259dd855",
+        "services/iam/src/clients/internal-token.ts": "f91e90001ee2991dd7e541ae3decbd6897fefe7cf109e8fbbadb2f0970490b08",
+        "services/iam/src/models/iam-invitation.model.ts": "46f0b14c50668fab47a4b6dfd3d09faff6cfb7bf85f991b096e63dba0179c103",
+        "services/iam/src/models/live-reader-security-outbox.model.ts": "a0ce7d3293705ca513ddd9372c8d00fd667d2fca0d7163a50b12f32eb263c5f8",
+        "services/iam/src/domain/live-reader-security-event.ts": "4a6a1def4816b98fba5b3eca1cec2ecc32b48c25cfea11f50c29cd2eb77c9498",
+        "services/iam/src/tenant-client-reconcile.main.ts": "bd4d452c99d6519db052f753e2263f7dd06ee2fb856fd9c0464eb1c8ef3de941"
+      },
+      "exitCode": 1,
+      "rssMiB": 159
+    },
+    {
+      "variant": "patched-graph",
+      "effects": {
+        "ensureClients": 1,
+        "transactionGuards": 1,
+        "bindingReads": 2,
+        "topologyRequests": 0,
+        "timers": 0,
+        "closedContexts": 1,
+        "missingTopologyRefused": false,
+        "contextConstructed": true
+      },
+      "dependencyPins": {
+        "services/iam/src/operator-realm-bootstrap.module.ts": "0363c38db1f3ff544c340ac50b65483f73528fe461dc6e54e4be9751f1930c68",
+        "services/iam/src/clients/topology-camera-references.client.ts": "48631158bfdd6618c48a813ceab43c0d6812c0e6aa1e7bfc94acb09d259dd855",
+        "services/iam/src/clients/internal-token.ts": "f91e90001ee2991dd7e541ae3decbd6897fefe7cf109e8fbbadb2f0970490b08",
+        "services/iam/src/domain/iam.service.ts": "d94067ed6c68488bbf5bc905892d8432c8846b1a59b62664552ede989d1ca098",
+        "services/iam/src/models/iam-permission.model.ts": "ca418f01818412015a3c594239e6ee31880ac18d0a1a5eb8e9e8341f926251ad",
+        "services/iam/src/models/iam-role.model.ts": "2dfa780fd582eb6e2a192160c4b074b4887b84ccf65cef185e31de065529e6cc",
+        "services/iam/src/models/iam-role-permission.model.ts": "e366c2a8ba2f467931bfd8bb5c14eaf34549d13de28820381d17b4c27f38a228",
+        "services/iam/src/models/iam-destroyed-principal.model.ts": "d2f25b0fa4a30be65bf208b05225ff64d8ebfded5482b0069eaa29a37fee8b8f",
+        "services/iam/src/models/iam-principal-binding.model.ts": "38fee529ee11f318aa73f86fea1e761fcab25b095d512f169af2093cad984603",
+        "services/iam/src/models/iam-invitation.model.ts": "46f0b14c50668fab47a4b6dfd3d09faff6cfb7bf85f991b096e63dba0179c103",
+        "services/iam/src/models/live-reader-security-outbox.model.ts": "a0ce7d3293705ca513ddd9372c8d00fd667d2fca0d7163a50b12f32eb263c5f8",
+        "services/iam/src/domain/live-reader-security-event.ts": "4a6a1def4816b98fba5b3eca1cec2ecc32b48c25cfea11f50c29cd2eb77c9498",
+        "services/iam/src/tenant-client-reconcile.main.ts": "bd4d452c99d6519db052f753e2263f7dd06ee2fb856fd9c0464eb1c8ef3de941"
+      },
+      "exitCode": 0,
+      "rssMiB": 162
+    },
+    {
+      "variant": "missing-provider",
+      "effects": {
+        "ensureClients": 0,
+        "transactionGuards": 0,
+        "bindingReads": 0,
+        "topologyRequests": 0,
+        "timers": 0,
+        "closedContexts": 0,
+        "missingTopologyRefused": true,
+        "contextConstructed": false
+      },
+      "dependencyPins": {
+        "services/iam/src/operator-realm-bootstrap.module.ts": "0363c38db1f3ff544c340ac50b65483f73528fe461dc6e54e4be9751f1930c68",
+        "services/iam/src/clients/topology-camera-references.client.ts": "48631158bfdd6618c48a813ceab43c0d6812c0e6aa1e7bfc94acb09d259dd855",
+        "services/iam/src/clients/internal-token.ts": "f91e90001ee2991dd7e541ae3decbd6897fefe7cf109e8fbbadb2f0970490b08",
+        "services/iam/src/domain/iam.service.ts": "d94067ed6c68488bbf5bc905892d8432c8846b1a59b62664552ede989d1ca098",
+        "services/iam/src/models/iam-permission.model.ts": "ca418f01818412015a3c594239e6ee31880ac18d0a1a5eb8e9e8341f926251ad",
+        "services/iam/src/models/iam-role.model.ts": "2dfa780fd582eb6e2a192160c4b074b4887b84ccf65cef185e31de065529e6cc",
+        "services/iam/src/models/iam-role-permission.model.ts": "e366c2a8ba2f467931bfd8bb5c14eaf34549d13de28820381d17b4c27f38a228",
+        "services/iam/src/models/iam-destroyed-principal.model.ts": "d2f25b0fa4a30be65bf208b05225ff64d8ebfded5482b0069eaa29a37fee8b8f",
+        "services/iam/src/models/iam-principal-binding.model.ts": "38fee529ee11f318aa73f86fea1e761fcab25b095d512f169af2093cad984603",
+        "services/iam/src/models/iam-invitation.model.ts": "46f0b14c50668fab47a4b6dfd3d09faff6cfb7bf85f991b096e63dba0179c103",
+        "services/iam/src/models/live-reader-security-outbox.model.ts": "a0ce7d3293705ca513ddd9372c8d00fd667d2fca0d7163a50b12f32eb263c5f8",
+        "services/iam/src/domain/live-reader-security-event.ts": "4a6a1def4816b98fba5b3eca1cec2ecc32b48c25cfea11f50c29cd2eb77c9498",
+        "services/iam/src/tenant-client-reconcile.main.ts": "bd4d452c99d6519db052f753e2263f7dd06ee2fb856fd9c0464eb1c8ef3de941"
+      },
+      "exitCode": 1,
+      "rssMiB": 161
+    },
+    {
+      "variant": "owner-refusal",
+      "effects": {
+        "ensureClients": 1,
+        "transactionGuards": 1,
+        "bindingReads": 2,
+        "topologyRequests": 0,
+        "timers": 0,
+        "closedContexts": 1,
+        "missingTopologyRefused": false,
+        "contextConstructed": true
+      },
+      "dependencyPins": {
+        "services/iam/src/operator-realm-bootstrap.module.ts": "0363c38db1f3ff544c340ac50b65483f73528fe461dc6e54e4be9751f1930c68",
+        "services/iam/src/clients/topology-camera-references.client.ts": "48631158bfdd6618c48a813ceab43c0d6812c0e6aa1e7bfc94acb09d259dd855",
+        "services/iam/src/clients/internal-token.ts": "f91e90001ee2991dd7e541ae3decbd6897fefe7cf109e8fbbadb2f0970490b08",
+        "services/iam/src/domain/iam.service.ts": "d94067ed6c68488bbf5bc905892d8432c8846b1a59b62664552ede989d1ca098",
+        "services/iam/src/models/iam-permission.model.ts": "ca418f01818412015a3c594239e6ee31880ac18d0a1a5eb8e9e8341f926251ad",
+        "services/iam/src/models/iam-role.model.ts": "2dfa780fd582eb6e2a192160c4b074b4887b84ccf65cef185e31de065529e6cc",
+        "services/iam/src/models/iam-role-permission.model.ts": "e366c2a8ba2f467931bfd8bb5c14eaf34549d13de28820381d17b4c27f38a228",
+        "services/iam/src/models/iam-destroyed-principal.model.ts": "d2f25b0fa4a30be65bf208b05225ff64d8ebfded5482b0069eaa29a37fee8b8f",
+        "services/iam/src/models/iam-principal-binding.model.ts": "38fee529ee11f318aa73f86fea1e761fcab25b095d512f169af2093cad984603",
+        "services/iam/src/models/iam-invitation.model.ts": "46f0b14c50668fab47a4b6dfd3d09faff6cfb7bf85f991b096e63dba0179c103",
+        "services/iam/src/models/live-reader-security-outbox.model.ts": "a0ce7d3293705ca513ddd9372c8d00fd667d2fca0d7163a50b12f32eb263c5f8",
+        "services/iam/src/domain/live-reader-security-event.ts": "4a6a1def4816b98fba5b3eca1cec2ecc32b48c25cfea11f50c29cd2eb77c9498",
+        "services/iam/src/tenant-client-reconcile.main.ts": "bd4d452c99d6519db052f753e2263f7dd06ee2fb856fd9c0464eb1c8ef3de941"
+      },
+      "exitCode": 1,
+      "rssMiB": 162
+    }
+  ],
+  "externalEffects": {
+    "DB": 0,
+    "Keycloak": 0,
+    "topology": 0,
+    "timers": 0,
+    "deployment": 0
+  },
+  "controlledBoundaries": [
+    "Mongo/models (empty binding rows)",
+    "transaction-store edge",
+    "non-Iam owner providers"
+  ],
+  "limitations": [
+    "Native IamService constructor and initialization execute; transaction storage itself is controlled.",
+    "Original module failure is executed with patched abortOnError:false to permit bounded safe observation.",
+    "No actual clone/Keycloak/auth or deployed acceptance proof."
+  ]
+}

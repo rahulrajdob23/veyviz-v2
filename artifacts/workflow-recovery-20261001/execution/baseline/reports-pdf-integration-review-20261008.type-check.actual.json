@@ -1,0 +1,18 @@
+{
+  "kind": "exact-optional-basis-type-control",
+  "passed": true,
+  "typescriptVersion": "5.9.3",
+  "strict": true,
+  "actualSourceSha256": "ab2afe15265f45d42f19a70561d958c88a35900432f65ff184fd05ed3353009d",
+  "actualSiteFactsSha256": "4b453daef12e360c623b2c65d8f4c482394e24f16a9500e6a60cbede1bed7a01",
+  "originalDiagnostics": [
+    {
+      "code": 2345,
+      "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'."
+    }
+  ],
+  "minimumContractControlDiagnostics": [],
+  "recommendedChange": "ltr(value: unknown), matching existing escapeHtml(unknown)",
+  "effects": 0,
+  "rssMiB": 115
+}

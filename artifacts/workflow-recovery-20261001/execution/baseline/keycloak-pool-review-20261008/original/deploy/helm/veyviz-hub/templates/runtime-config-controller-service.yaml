@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    cloud.google.com/app-protocols: '{"http":"HTTP"}'
+    connectivity.veyviz.com/internal-routes: runtime-config.request,runtime-config.status
+    connectivity.veyviz.com/public-https-routes: none-direct-service-internal-only
+  labels:
+    app.kubernetes.io/component: runtime-config
+    app.kubernetes.io/name: runtime-config-controller
+    app.kubernetes.io/part-of: veyviz-hub
+  name: runtime-config-controller
+spec:
+  ports:
+    - name: http
+      port: 4012
+      targetPort: health
+  selector:
+    app.kubernetes.io/component: runtime-config
+    app.kubernetes.io/name: runtime-config-controller
+    app.kubernetes.io/part-of: veyviz-hub
+  type: ClusterIP

@@ -1,0 +1,28 @@
+{
+  "at": "2026-10-08T01:59:51.800Z",
+  "rootReviewed": true,
+  "authorizedBy": "root",
+  "predecessor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-descriptor-actual12-20261006.json",
+    "sha256": "98ae434a5065ed8046e59e798d230ec78f3372fd219bdef9ea6b5c5aa7fbdb92"
+  },
+  "successor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-descriptor-actual13-20261008.json",
+    "sha256": "51899a2f044a5a856f56c6f3a31d066000968c5b05a0f4c389414656041008a2"
+  },
+  "changedSource": {
+    "path": "services/reports/src/services/report-pdf.renderer.ts",
+    "before": "b633b0994b6d5a333375f61e7d8046f9767d4d45425dcbe754f794828038e70c",
+    "after": "5d1c7ebc52319f648900f8d5c0d417337e6b58cc60eed010cfc67ff78463fd12",
+    "onlyChanges": [
+      "page.pdf tagged:true",
+      "page.pdf outline:true"
+    ],
+    "ASTEquivalentToReviewedNativeSource09": true
+  },
+  "otherPinsVerifiedUnchanged": 1285,
+  "sourceOrIndexWrites": 0,
+  "privateInputsOpened": 0,
+  "ownersStarted": 0,
+  "familyAccepted": false
+}

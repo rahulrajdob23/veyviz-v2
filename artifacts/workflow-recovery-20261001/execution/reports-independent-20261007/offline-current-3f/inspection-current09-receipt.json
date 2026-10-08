@@ -1,0 +1,921 @@
+{
+  "status": "actual_pages_inspected_reading_order_partial",
+  "inputPDF": {
+    "filename": "Veyviz_Report_RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906.pdf",
+    "bytes": 705811,
+    "sha256": "929d455e2adc5c3e21ea15c390112f376ca6559c44d30bbd68cfa608858adba1"
+  },
+  "pageCount": 10,
+  "mode": "offline_actual_Chromium_bytes",
+  "databaseQueries": 0,
+  "chromiumLaunches": 0,
+  "minimumFreeMiB": 3173,
+  "metadata": {
+    "/Title": "VEYVIZ INTELLIGENCE REPORT",
+    "/Creator": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/147.0.0.0 Safari/537.36",
+    "/Producer": "Skia/PDF m147",
+    "/CreationDate": "D:20261008013407+00'00'",
+    "/ModDate": "D:20261008013407+00'00'"
+  },
+  "catalog": {
+    "lang": "en-US",
+    "markInfo": "{'/Type': '/MarkInfo', '/Marked': True}",
+    "structureTree": true,
+    "outlineEntries": 40
+  },
+  "structure": {
+    "roleCounts": {
+      "/Document": 1,
+      "/NonStruct": 386,
+      "/H1": 1,
+      "/P": 37,
+      "/H2": 9,
+      "/Strong": 6,
+      "/Art": 8,
+      "/H3": 28,
+      "/Table": 12,
+      "/TR": 73,
+      "/TH": 29,
+      "/TD": 139,
+      "/L": 5,
+      "/LI": 13,
+      "/Lbl": 13,
+      "/H4": 2
+    },
+    "contentLeaves": 411,
+    "invalidContentReferences": [],
+    "headings": [
+      {
+        "role": "/H1",
+        "page": 1,
+        "contentPages": [
+          1
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 1,
+        "contentPages": [
+          1
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 1,
+        "contentPages": [
+          1
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 3,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          4
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          4
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          4
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          6
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          7
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          7
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 8,
+        "contentPages": [
+          9
+        ]
+      },
+      {
+        "role": "/H4",
+        "page": 8,
+        "contentPages": [
+          9
+        ]
+      },
+      {
+        "role": "/H4",
+        "page": 8,
+        "contentPages": [
+          9
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 8,
+        "contentPages": [
+          9
+        ]
+      }
+    ],
+    "firstContentLeaves": [
+      {
+        "page": 1,
+        "mcid": 1,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 2,
+        "heading": 0
+      },
+      {
+        "page": 1,
+        "mcid": 3,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 4,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 5,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 6,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 7,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 8,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 9,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 10,
+        "heading": 1
+      },
+      {
+        "page": 1,
+        "mcid": 11,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 12,
+        "heading": 2
+      },
+      {
+        "page": 1,
+        "mcid": 13,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 14,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 15,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 16,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 17,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 18,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 19,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 20,
+        "heading": null
+      }
+    ],
+    "lastContentLeaves": [
+      {
+        "page": 9,
+        "mcid": 52,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 53,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 54,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 55,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 56,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 57,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 58,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 59,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 60,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 61,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 62,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 63,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 6,
+        "heading": null
+      },
+      {
+        "page": 10,
+        "mcid": 2,
+        "heading": null
+      },
+      {
+        "page": 10,
+        "mcid": 1,
+        "heading": null
+      },
+      {
+        "page": 10,
+        "mcid": 3,
+        "heading": null
+      },
+      {
+        "page": 10,
+        "mcid": 4,
+        "heading": null
+      },
+      {
+        "page": 8,
+        "mcid": 0,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 0,
+        "heading": null
+      },
+      {
+        "page": 10,
+        "mcid": 0,
+        "heading": null
+      }
+    ]
+  },
+  "pages": [
+    {
+      "number": 1,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F18",
+          "baseFont": "/CAAAAA+Consolas-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F23",
+          "baseFont": "/DAAAAA+SegoeUIBlack",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "VEYVIZ INTELLIGENCE REPORT",
+        "owned-site Operations,",
+        "Security & Infrastructure"
+      ],
+      "lastLines": [
+        "cutover crossing history is sampled, can undercount, and is not auditable.",
+        "67% data",
+        "coverage"
+      ],
+      "image": "inspection-current09-page-1.png",
+      "imageSHA256": "d33123ca30caf3781165e92b348607cae381f28d7b0f1c54f5af1fbfcae24d81"
+    },
+    {
+      "number": 2,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F23",
+          "baseFont": "/DAAAAA+SegoeUIBlack",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "Key Metrics at a Glance",
+        "Metrics valid for the saved report window. CONFIDENTIAL / INTERNAL",
+        "REPORTING-DAY ENTRIES"
+      ],
+      "lastLines": [
+        "Hourly buckets available",
+        "Daily buckets available",
+        "Frozen revisions 0 through 1"
+      ],
+      "image": "inspection-current09-page-2.png",
+      "imageSHA256": "58cc54d22f600c536d9312a1da5cd3227bb30b3cee888cef0d1a681e8f959168"
+    },
+    {
+      "number": 3,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "FIELD VALUE",
+        "Legacy alert coverage complete",
+        "Projection freshness unavailable"
+      ],
+      "lastLines": [
+        "Watchlist Profiles \u2014 Available",
+        "current_tenant_profile_inventory Current tenant-wide profile inventory at capture time; no selected-site attribution.",
+        "Captured 2026-10-05T03:41:26.185Z; data through not established; basis current_tenant_profile_inventory."
+      ],
+      "image": "inspection-current09-page-3.png",
+      "imageSHA256": "be28a07a2b56ca8aebf3b5f6f9423ae49deeba069555115dc9a7453c7cbe7938"
+    },
+    {
+      "number": 4,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "METRIC VALUE",
+        "Profile Inventory 1",
+        "Watchlist Profile Changes \u2014 Partial"
+      ],
+      "lastLines": [
+        "Unknown Segments 0",
+        "Media Coverage (camera-seconds) 0",
+        "Media Gaps (camera-seconds) 16.47"
+      ],
+      "image": "inspection-current09-page-4.png",
+      "imageSHA256": "01695c2209467ebb8226d0cf2ec884fbbc1ee64b9b4cfc716252a8985b63fca8"
+    },
+    {
+      "number": 5,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "Recording Playback \u2014 Unavailable",
+        "Object metadata checks do not prove decoded playback. Playback requires independent decoded media evidence;",
+        "object keys and signed links are insufficient."
+      ],
+      "lastLines": [
+        "Online Cameras 0",
+        "Degraded Cameras 0",
+        "Confirmed Offline Cameras 0"
+      ],
+      "image": "inspection-current09-page-5.png",
+      "imageSHA256": "38dbcce47f79c001f3e7666fdf1660f90cf9521817ee666635e25175176b6e5d"
+    },
+    {
+      "number": 6,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "METRIC VALUE",
+        "Unreported Cameras 1",
+        "Report coverage"
+      ],
+      "lastLines": [
+        "lprPolicyHits Unavailable",
+        "System health Partial",
+        "Forecast Unavailable"
+      ],
+      "image": "inspection-current09-page-6.png",
+      "imageSHA256": "705f39205e4f9b04948935b1a62351a9d83b5a4d92b9dadc5d252f1954e99e91"
+    },
+    {
+      "number": 7,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F92",
+          "baseFont": "/EAAAAA+Consolas",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "Top Risks & Exceptions",
+        "1. Priority anomaly: High",
+        "00:00 - suspicious at Unknown zone"
+      ],
+      "lastLines": [
+        "2. Review suspicious alerts",
+        "Owner: Operations \u00b7 Priority: High",
+        "Generated Monday, October 5, 2026 at 3:41 AM (UTC) - Site owned-site RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906"
+      ],
+      "image": "inspection-current09-page-7.png",
+      "imageSHA256": "f3b79eec50e5f37fd52932ddbf6b3844be9dab922110369436af32bc71d3c962"
+    },
+    {
+      "number": 8,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F23",
+          "baseFont": "/DAAAAA+SegoeUIBlack",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "Alerts, Anomalies & Infrastructure",
+        "Security and infrastructure findings for this report window. 1 incidents in window",
+        "Alert Breakdown"
+      ],
+      "lastLines": [
+        "data",
+        "Operator Note",
+        "Camera health evidence is unavailable."
+      ],
+      "image": "inspection-current09-page-8.png",
+      "imageSHA256": "9deb111e5e4943269a48a80e00a838304d89e95fdbbe4ad3f4bce9ac581ccbcb"
+    },
+    {
+      "number": 9,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F23",
+          "baseFont": "/DAAAAA+SegoeUIBlack",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "Methodology & Caveats",
+        "Definitions used for the people-count section.",
+        "METRIC SEMANTICS"
+      ],
+      "lastLines": [
+        "mar",
+        "y",
+        "1 C-005: Executive summary is generated from the report fact set."
+      ],
+      "image": "inspection-current09-page-9.png",
+      "imageSHA256": "52707f1a0e32d47224520b2275b8c785c6a8f317ac82e2b8c2d9e92df672d57f"
+    },
+    {
+      "number": 10,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F92",
+          "baseFont": "/EAAAAA+Consolas",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "C-003 has no usable evidence source. C-004 has no usable evidence source. C-005 has no usable evidence source.",
+        "Generated automatically by Veyviz Edge Analytics Engine RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906"
+      ],
+      "lastLines": [
+        "C-003 has no usable evidence source. C-004 has no usable evidence source. C-005 has no usable evidence source.",
+        "Generated automatically by Veyviz Edge Analytics Engine RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906"
+      ],
+      "image": "inspection-current09-page-10.png",
+      "imageSHA256": "3b532b79aa9823cee2dec43409ad8fc4a51ce9aa8738a5c46f03eaf6b0193832"
+    }
+  ],
+  "printedFacts": {
+    "confirmedMatchAlerts": true,
+    "profileInventory": true,
+    "watchlistIncident": true,
+    "fullWindowEnd": true,
+    "missingWatermark": true,
+    "evidenceWarning": true
+  },
+  "visualReview": {
+    "pagesActuallyViewed": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    "clippingObserved": false,
+    "overlapObserved": false,
+    "missingEnglishGlyphObserved": false,
+    "methodologyHeadingOrphaned": false,
+    "evidenceTableColumns": "Tight wrapping; measured E-004 kind/count boxes are separated by 22.54 points, not overlapping",
+    "warningsOnSeparatePage": 10,
+    "sparsePages": [7, 10],
+    "screenReaderTaskCompletion": "Unqualified",
+    "supplementalReadingOrderCheck": "Admission assertion failed before traversal; no retry"
+  },
+  "familiesAccepted": []
+}

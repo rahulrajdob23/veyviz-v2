@@ -1,0 +1,53 @@
+{
+  "status": "native_synthetic_ar_long_checks_passed",
+  "qualification": "Synthetic display-name/locale variation of retained facts; not saved Arabic owner/PDF/layout proof",
+  "databaseQueries": 0,
+  "chromiumLaunches": 0,
+  "ownerWrites": 0,
+  "authActions": 0,
+  "deliveries": 0,
+  "familiesAccepted": [],
+  "memoryGate": {
+    "freeFloorMiB": 3072,
+    "heapUsedLimitMiB": 128,
+    "nodeRssLimitMiB": 192
+  },
+  "variations": [
+    {
+      "name": "ar",
+      "displayNameChars": 10,
+      "displayNameSource": "Retained snapshot",
+      "allowedChanges": [
+        "localeInput.locale"
+      ],
+      "frozenFactsUnchanged": true,
+      "runContextUnchanged": true,
+      "cameraRatiosIsolated": 2,
+      "html": {
+        "output": "native-ar-synthetic-20261008.html",
+        "bytes": 33255,
+        "sha256": "c59ddfe4742278d8fd7c5bcfdba7028c068f2734b015c3a1f9e3e6d250bd549f"
+      }
+    },
+    {
+      "name": "ar-long",
+      "displayNameChars": 239,
+      "displayNameSource": "Existing Reports test fixture Demo Site repeated24",
+      "allowedChanges": [
+        "meta.siteName",
+        "localeInput.locale"
+      ],
+      "frozenFactsUnchanged": true,
+      "runContextUnchanged": true,
+      "cameraRatiosIsolated": 2,
+      "html": {
+        "output": "native-ar-long-synthetic-20261008.html",
+        "bytes": 33713,
+        "sha256": "db46aa9909b8c5cd46fbc5ea6f06a620b6a6f24620e9843365a3b2356201ae24"
+      }
+    }
+  ],
+  "minimumFreeMiB": 3706,
+  "maxRssMiB": 114,
+  "maxHeapMiB": 49
+}

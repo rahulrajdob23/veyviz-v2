@@ -1,0 +1,20 @@
+{{- $liveVideo := index .Values "liveVideo" | default dict -}}
+{{- $mqtt := index $liveVideo "mqtt" | default dict -}}
+{{- $clientCaBundle := index $mqtt "clientCaBundle" | default dict -}}
+{{- $certs := index $clientCaBundle "extraCertificates" | default list -}}
+{{- if $certs }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vernemq-extra-client-ca
+  labels:
+    app.kubernetes.io/name: vernemq
+    app.kubernetes.io/component: live-video
+    app.kubernetes.io/part-of: veyviz-hub
+    connectivity.veyviz.com/private-machine-media: connector-mqtts
+data:
+{{- range $index, $cert := $certs }}
+  ca-{{ $index }}.crt: |
+{{ $cert | trim | nindent 4 }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,27 @@
+{{- /*
+Keycloak realm a Veyviz operator signs in to.
+
+apps/web reads this as PLATFORM_OPERATOR_REALM (optional configMapKeyRef) and
+gates the whole /platform console on it: platformOperatorRealm() returns null for
+an absent, empty or whitespace value, and the route then answers a real Next 404.
+api-gateway's PlatformRealmGuard reads the same variable name and denies on the
+same condition.
+
+Rendered only when the value is set: an empty default means no ConfigMap, the env
+var stays absent, and the operator console does not exist — the intended
+fail-closed day-one state. Do NOT point this at a customer realm to "test" it.
+The check is a plain string equality against the caller's realm, so setting it to
+kgf-studio would make every customer admin of that realm a Veyviz operator with a
+cross-tenant inventory view. It stays empty until an operator-only realm exists.
+*/ -}}
+{{- if .Values.platformOperator.realm }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: platform-operator-realm
+  namespace: {{ .Values.tenant.namespace | quote }}
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+data:
+  realm: {{ .Values.platformOperator.realm | quote }}
+{{- end }}

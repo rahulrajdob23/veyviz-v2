@@ -1,0 +1,47 @@
+{
+  "sealedAt": "2026-10-08T02:45:49.428Z",
+  "ready": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-signing-20261008-READY.json",
+    "sha256": "43b4f48c1aeb07b4de53e58f89ddd8dec1a74fc4bf7bf5597f84ad26a692fc60"
+  },
+  "executor": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-signing-20261008-executor.ps1",
+    "sha256": "178639187ae0d4d8a94194b50c5269612231603b459d0437e3c922859e03389c"
+  },
+  "nativeHelper": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-signing-20261008-native-readback.cjs",
+    "sha256": "dc8d72189703b1873d4b72e3d530b6d62223954ce7196cb023035027df527b35"
+  },
+  "originalCheck": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-signing-20261008-check.actual.json",
+    "sha256": "fd3dec3deebf3af40135c15052a2f10f4f63d815dda3bb256d71ad62c69f48a3"
+  },
+  "securityCheck": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-signing-20261008-security-check.actual.json",
+    "sha256": "43b0eea782a91ecbc1944fea210eb2dc0268c56603d5f110eb63394267de2433"
+  },
+  "originalControls": 31,
+  "actualCanonicalPolicyControls": 5,
+  "readyDerivativeDryRunPassed": true,
+  "newExecutorSourcePinRefused": true,
+  "executorSourceCommit": "ee0c0d63dba3918b699a9ccf8c8f0a8767249f4c",
+  "imageSourceCommit": "e26c058cff96ffa6c74691eee7a5e996a2860471",
+  "imageOriginBuild": "f01d0efd-5d11-4854-80ec-ff26410d17dc",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:1fa2ad3d9a8793644aa431a7624ae962cd140487cec8b023310fcee9eaaac644",
+  "imageReleaseConfigDigest": "sha256:8326f25b40c51c4b6c1402e6689f57d9a8aa7886372fa8a7d5306635535bb5da",
+  "signingPolicySha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+  "retainedJobs": {
+    "existingIam": "f88d7e2c-b04b-4387-875d-6d43059ee3e6",
+    "currentAudit": "71ec12ee-044d-4498-9d44-4fbb22c2fba5",
+    "resubmissionAllowed": false,
+    "other37SelectionMustRemainUnchanged": true
+  },
+  "signerBudget": 1,
+  "cloudCalls": 0,
+  "signerSubmissions": 0,
+  "newImageSecurityProofAvailable": false,
+  "compiledImageProofAvailable": false,
+  "rootAdmissionRequired": true,
+  "runtimeAuthorized": false,
+  "acceptance": false
+}

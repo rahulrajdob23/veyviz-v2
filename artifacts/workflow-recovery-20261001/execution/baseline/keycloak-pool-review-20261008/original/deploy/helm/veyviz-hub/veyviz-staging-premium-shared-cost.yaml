@@ -1,0 +1,1327 @@
+global:
+  environment: staging
+  gcpProjectId: veyviz-staging
+  region: asia-south1
+  imageRegistry: asia-south1-docker.pkg.dev/veyviz-staging/veyviz
+
+imagePolicy:
+  requireDigestImages: true
+
+tenant:
+  id: veyviz-staging
+  displayName: Veyviz Staging
+  isolationTier: premium-cell
+  createNamespace: true
+  namespace: veyviz-staging
+  domains:
+    hub: staging.veyviz.com
+    ingest: ingest-staging.veyviz.com
+  resourceIsolation:
+    namespaceMode: tenant-dedicated
+    redisMode: tenant-dedicated
+    postgresMode: tenant-dedicated
+    mongoMode: tenant-dedicated-database
+    objectStorageMode: tenant-dedicated-bucket
+    servicePackMode: tenant-dedicated
+
+runtimeBundle:
+  profile: cost-cell
+  sourceOverlay: deploy/k8s/overlays/env/cost-cell
+
+cleanInstall:
+  enabled: true
+
+terraform:
+  namePrefix: veyviz
+
+runtimeConfig:
+  statusConfigMap:
+    enabled: false
+
+cloudProcessor:
+  enabled: false
+  replicas: 1
+
+terraformEdgeServices:
+  enabled: true
+
+observability:
+  operationsLedger:
+    enabled: true
+    provider: gke-managed-prometheus
+    metricsPath: /observability/metrics
+    runtimeContractPath: /observability/runtime-contract
+    interval: 30s
+    scrapeTimeout: 10s
+    alertFor: 10m
+    prometheusOperator:
+      enabled: false
+
+# Set either to false to stop deploying that service entirely (no Deployment,
+# Service, ConfigMap, ServiceAccount, SecretProviderClass or observability
+# object). See docs/product-readiness/veyviz-staging-greenfield-deployment-runbook.md.
+forensics:
+  enabled: true
+
+operationsLedger:
+  enabled: true
+  rolloutNonce: ''
+
+# Tenant-provisioning control plane (services/tenancy). Production keeps this off:
+# the release verdict is NOT_READY and nothing in the shipped product calls tenancy
+# yet. Rendered environments switch it on -- see
+# tools/deploy/render-greenfield-target-profile.mjs.
+tenancy:
+  enabled: true
+  rolloutNonce: ''
+
+# The Keycloak realm a Veyviz OPERATOR signs in to. Not a customer realm, and it must
+# never become one: isPlatformOperatorTenant() and PlatformRealmGuard both admit any
+# session whose realm string-equals this value, so pointing it at kgf-studio would make
+# every customer admin of that realm a Veyviz operator over every other tenant.
+#
+# Set here in the base profile rather than per environment because the operator realm is
+# one product-wide name, not a per-cell one -- every rendered cell must agree on it or an
+# operator's token is verified against the wrong issuer. The chart DEFAULT in values.yaml
+# stays empty, so a consumer with no profile is still fail-closed.
+#
+# Setting the name does not by itself let anybody in. The realm does not exist in Keycloak
+# until iam.operator-realm.bootstrap is invoked (docs/operations/operator-realm-bootstrap.md),
+# and nobody can sign in to a realm that is not there. What it does do is switch on the three
+# readers -- web (/platform exists), api-gateway (PlatformRealmGuard admits) and iam
+# (platform.* keys may be granted to this tenant and no other).
+platformOperator:
+  realm: veyviz-operators
+
+apiGateway:
+  rolloutNonce: ''
+
+deviceIdentity:
+  rolloutNonce: ''
+
+mobileApi:
+  enabled: true
+  allowedTenants:
+    - sparemate
+    - kgf-studio
+    - pukalakkatt-builders
+    - bhive-workspace
+  nativeCredentialClientEnabled: true
+  nativeCredentialLoginEnabled: true
+  nativeCredentialLoginAllowedTenants:
+    - kgf-studio
+    - pukalakkatt-builders
+    - sparemate
+  streamEnabled: true
+  recordingExportEnabled: true
+  lnprEnabled: true
+  pushEnabled: false
+  # Do not activate delivery or mount a key until an operator provisions the
+  # corresponding Secret Manager version and provider canary evidence.
+  pushProviderMode: no-send
+  # Durable Alerts/Reports facts are projected into the in-app inbox. Push
+  # provider delivery remains independently disabled in no-send mode.
+  alertFactConsumerEnabled: true
+  pushKeySecretEnabled: false
+  pushRegistrationMigrationEnabled: false
+  pushRegistrationAuthority: alerts
+
+publicAppIngress:
+  # Terraform owns the public browser/admin edge. Helm owns only standalone
+  # NEG services, so a GKE Ingress must not compete for the same static IP.
+  enabled: false
+  name: app-veyviz-staging
+  domain: staging.veyviz.com
+  staticIpName: veyviz-staging-browser-admin-ip
+  managedCertificateName: app-veyviz-staging-v2
+  frontendConfigName: app-veyviz-staging
+  redirectToHttps: false
+  allowHttp: false
+
+legalService:
+  enabled: true
+  replicas: 1
+  mongoDb: veyviz_legal
+  compatibilityAlias:
+    enabled: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+
+policyAuditService:
+  enabled: true
+  replicas: 1
+  trafficSwitched: true
+  databaseName: veyviz_policy_audit
+  databaseUser: veyviz_policy_audit_app
+  retentionDays: 365
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+
+internalHttpPki:
+  # First install generates this Helm-owned CA. The deployment workflow reads
+  # and pins its fingerprint before subsequent upgrades.
+  expectedCaSha256: ''
+  rotation:
+    enabled: false
+    nonce: ''
+
+deviceIdentityMigration:
+  # Idempotently creates current authority schema before Device Identity starts.
+  enabled: true
+  schemaOnly: true
+  sourceDatabase: veyviz_staging_topology
+  nonce: ''
+
+runtime:
+  apiRateLimitLimit: '12000'
+  liveTranscoderOwnershipRequired: 'true'
+  forensicsRunMigrations: true
+  webAuthSessionRateLimitLimit: '12000'
+  webBffRateLimitLimit: '12000'
+
+dayOneTopologyBootstrap:
+  enabled: false
+  tenantId: veyviz-staging
+  spec:
+    tenantId: veyviz-staging
+
+availability:
+  criticalWorkloads:
+    enabled: true
+    minAvailable: 1
+    minDomains: 1
+    topologyKey: topology.kubernetes.io/zone
+    workloads:
+      web: {}
+      api-gateway-core: {}
+      api-gateway-alerts: {}
+      topology-service: {}
+      signaling: {}
+      mobile-experience-service: {}
+
+autoscaling:
+  hpa:
+    enabled: true
+    defaults:
+      cpuAverageUtilization: 65
+      memoryAverageUtilization: 80
+      # Use absolute targets for the right-sized cost cell. Percentage targets
+      # turn normal Node.js idle memory into false scale-out when requests are
+      # intentionally small (for example 49Mi used against a 64Mi request).
+      cpuAverageValue: 150m
+      memoryAverageValue: 256Mi
+      scaleUpStabilizationWindowSeconds: 30
+      scaleDownStabilizationWindowSeconds: 120
+      scaleDownPercentPolicy: 100
+    workloads:
+      web:
+        minReplicas: 1
+        maxReplicas: 10
+        # Both idle well under the shared 256Mi absolute memory target, so that
+        # metric never tracked load here - it just pinned a second replica
+        # permanently. Scale on CPU alone and accept one replica each: on a
+        # single-node cluster a second replica survives a pod crash but not the
+        # node loss that already takes the whole product down.
+        memoryMetricEnabled: false
+      api-gateway-core:
+        minReplicas: 1
+        maxReplicas: 6
+      api-gateway-alerts:
+        minReplicas: 1
+        maxReplicas: 6
+      alerts-service:
+        minReplicas: 1
+        maxReplicas: 2
+      topology-service:
+        minReplicas: 1
+        maxReplicas: 8
+      analytics-service:
+        minReplicas: 1
+        maxReplicas: 6
+      recordings-service:
+        minReplicas: 1
+        maxReplicas: 2
+        cpuAverageValue: 200m
+      watchlist-service:
+        minReplicas: 1
+        maxReplicas: 2
+        cpuAverageValue: 150m
+      # reports-service has no HPA, and the reason is cost, not safety. A second
+      # replica is safe now: the scheduling tick is leased in report_scheduled_ticks
+      # and delivery is claimed in notification_delivery_jobs, both tenant-scoped
+      # unique indexes. One replica is enough for today's load, so it stays on its
+      # declared replica count and no HPA is declared. Adding one is a spend
+      # decision, not a code blocker.
+      device-identity-service:
+        minReplicas: 1
+        maxReplicas: 4
+      integration-dispatcher:
+        minReplicas: 1
+        maxReplicas: 4
+      iam-service:
+        minReplicas: 1
+        maxReplicas: 4
+        # See web above.
+        memoryMetricEnabled: false
+      redis-publisher-lifecycle-service:
+        minReplicas: 1
+        maxReplicas: 4
+      lpr-service:
+        minReplicas: 1
+        maxReplicas: 6
+      legal-service:
+        minReplicas: 1
+        maxReplicas: 4
+      policy-audit-service:
+        minReplicas: 1
+        maxReplicas: 4
+      live-transcoder:
+        minReplicas: 1
+        maxReplicas: 8
+        cpuAverageValue: 700m
+        memoryAverageValue: 1024Mi
+      signaling:
+        minReplicas: 1
+        maxReplicas: 4
+        cpuAverageValue: 300m
+        memoryAverageValue: 384Mi
+      mobile-experience-service:
+        minReplicas: 1
+        maxReplicas: 4
+      mqtt-bridge:
+        minReplicas: 1
+        maxReplicas: 3
+        cpuAverageValue: 300m
+        memoryAverageValue: 384Mi
+      turn:
+        minReplicas: 1
+        maxReplicas: 3
+        cpuAverageValue: 500m
+        memoryAverageValue: 512Mi
+  vpa:
+    enabled: true
+    defaults:
+      updateMode: 'Off'
+      controlledValues: RequestsOnly
+    workloads:
+      mediamtx:
+        updateMode: InPlaceOrRecreate
+        containerName: mediamtx
+        minAllowed:
+          cpu: 50m
+          memory: 128Mi
+        maxAllowed:
+          cpu: '2'
+          memory: 2Gi
+      # Only mediamtx has an acting VPA. Recommendation-only VPAs
+      # (updateMode: 'Off') for live-transcoder, signaling, mqtt-bridge, turn,
+      # api-gateway-core, api-gateway-alerts and web were removed: nothing
+      # consumed their recommendations, so they had no runtime effect.
+  keda:
+    enabled: false
+    blocker: no-durable-backlog-metric-exposed-for-qa-preonboarding
+    workloads:
+      integration-dispatcher:
+        enabled: false
+        blocker: no-durable-pending-integration-outbox-metric-exposed
+      operations-ledger-service:
+        enabled: false
+        blocker: no-durable-ledger-outbox-backlog-metric-exposed
+      alerts-service:
+        enabled: false
+        blocker: no-durable-alerts-outbox-backlog-metric-exposed
+      lpr-service:
+        enabled: false
+        blocker: lpr-backlog-metric-exposed-keda-query-backend-not-enabled
+      forensics-service:
+        enabled: false
+        blocker: no-durable-forensics-dispatch-backlog-metric-exposed
+
+mongodb:
+  adoptDisk:
+    enabled: true
+    diskName: veyviz-staging-gke-asia-south1-mongodb-data
+    zone: asia-south1-b
+    projectId: veyviz-staging
+  auth:
+    # Deployment must first override this to bootstrap, prove authenticated
+    # service URIs, then apply this committed enforced state.
+    phase: enforced
+    rolloutNonce: ''
+    proofJob:
+      enabled: true
+      ttlSecondsAfterFinished: 86400
+  networkPolicy:
+    enabled: true
+    mode: clients
+  wiredTigerCacheSizeGB: 0.5
+  readinessProbe:
+    timeoutSeconds: 15
+    failureThreshold: 6
+  livenessProbe:
+    timeoutSeconds: 15
+    failureThreshold: 6
+  resources:
+    requests:
+      cpu: 300m
+      memory: 1Gi
+    limits:
+      cpu: '1'
+      memory: 2Gi
+  userReconcile:
+    enabled: true
+    # How many of the users below are SERVICE AUTHORITIES (an entry with no `roles:` key, which
+    # owns exactly one database and must be denied every other one). The Mongo authority proof
+    # Job compares this against what it actually proved at runtime, so a profile that silently
+    # loses an authority fails the upgrade instead of quietly stopping that service's isolation
+    # proof. Keep it in step with the list: tools/deploy/mongodb-authority-count.test.mjs fails
+    # if it drifts.
+    expectedAuthorities: 15
+    users:
+      - name: analytics
+        secretSuffix: mongodb-bootstrap-analytics-uri
+        secretPath: ANALYTICS_URI
+      - name: lpr
+        secretSuffix: mongodb-bootstrap-lpr-uri
+        secretPath: LPR_URI
+      - name: mobile-experience
+        secretSuffix: mongodb-bootstrap-mobile-experience-uri
+        secretPath: MOBILE_EXPERIENCE_URI
+      - name: alerts
+        secretSuffix: mongodb-bootstrap-alerts-uri
+        secretPath: ALERTS_URI
+      - name: integrations
+        secretSuffix: mongodb-bootstrap-integrations-uri
+        secretPath: INTEGRATIONS_URI
+      - name: iam
+        secretSuffix: mongodb-bootstrap-iam-uri
+        secretPath: IAM_URI
+      - name: legal
+        secretSuffix: mongodb-bootstrap-legal-uri
+        secretPath: LEGAL_URI
+      - name: operations-ledger
+        secretSuffix: mongodb-bootstrap-operations-ledger-uri
+        secretPath: OPERATIONS_LEDGER_URI
+      - name: recordings
+        secretSuffix: mongodb-bootstrap-recordings-uri
+        secretPath: RECORDINGS_URI
+      - name: reports
+        secretSuffix: mongodb-bootstrap-reports-uri
+        secretPath: REPORTS_URI
+      - name: redis-publisher-lifecycle
+        secretSuffix: mongodb-bootstrap-redis-publisher-lifecycle-uri
+        secretPath: REDIS_PUBLISHER_LIFECYCLE_URI
+      - name: runtime-config
+        secretSuffix: mongodb-bootstrap-runtime-config-uri
+        secretPath: RUNTIME_CONFIG_URI
+      - name: tenancy
+        secretSuffix: mongodb-bootstrap-tenancy-uri
+        secretPath: TENANCY_URI
+      - name: topology
+        secretSuffix: mongodb-bootstrap-topology-uri
+        secretPath: TOPOLOGY_URI
+      - name: watchlist
+        secretSuffix: mongodb-bootstrap-watchlist-uri
+        secretPath: WATCHLIST_URI
+      - name: backup
+        secretSuffix: mongodb-backup-uri
+        secretPath: BACKUP_URI
+        authDatabase: admin
+        roles:
+          - role: backup
+            db: admin
+          - role: restore
+            db: admin
+          - role: clusterMonitor
+            db: admin
+          - role: dbAdminAnyDatabase
+            db: admin
+      - name: operations-ledger-migration
+        secretSuffix: mongodb-operations-ledger-migration-uri
+        secretPath: LEDGER_MIGRATION_URI
+        authDatabase: admin
+        roles:
+          - role: read
+            db: veyviz_staging_analytics
+          - role: readWrite
+            db: veyviz_operations_ledger
+      - name: iam-migration
+        secretSuffix: mongodb-iam-migration-uri
+        secretPath: IAM_MIGRATION_URI
+        authDatabase: admin
+        roles:
+          - role: read
+            db: veyviz_staging_topology
+          - role: readWrite
+            db: veyviz_iam
+      - name: redis-publisher-lifecycle-migration
+        secretSuffix: mongodb-redis-publisher-lifecycle-migration-uri
+        secretPath: REDIS_PUBLISHER_LIFECYCLE_MIGRATION_URI
+        authDatabase: admin
+        roles:
+          - role: read
+            db: veyviz_staging_topology
+          - role: readWrite
+            db: veyviz_redis_publisher_lifecycle
+  backup:
+    enabled: true
+    bucket: veyviz-staging-mongodb-backups
+    prefix: ops-backups/mongodb
+    schedule: '17 20 * * *'
+    serviceAccountName: mongodb
+    restoreDatabases:
+      - veyviz_staging_alerts
+      - veyviz_staging_analytics
+      - veyviz_staging_integrations
+      - veyviz_iam
+      - veyviz_legal
+      - veyviz_lpr
+      - veyviz_mobile_experience
+      - veyviz_operations_ledger
+      - veyviz_staging_recordings
+      - veyviz_staging_reports
+      - veyviz_redis_publisher_lifecycle
+      - veyviz_runtime_config
+      - veyviz_staging_topology
+      - veyviz_staging_watchlist
+    restoreSmokeSuffix: restore_smoke
+    # Takes a fresh dump straight off the live database server, restores it into a
+    # throwaway copy of each database, and compares collection counts. It is off because
+    # it runs as a release hook that fails the whole deploy if any listed database has no
+    # collections - which is exactly the state of a brand new project on day one, and of
+    # any database a customer has not used yet.
+    #
+    # It never opens last night's archive in the bucket, so a green run only says the
+    # server can be dumped and reloaded. It proves nothing about the nightly backups.
+    # THE veyviz-staging NIGHTLY ARCHIVES HAVE NEVER BEEN PROVEN RESTORABLE, and each one
+    # is about 5 KB and has barely grown while the product took in gigabytes, so they very
+    # likely hold no customer data. Proving that is a manual job and this switch is not it.
+    # The drill that does it, against a real object in the bucket, is one command:
+    #   node tools/deploy/run-mongodb-restore-drill.mjs --values <this file>
+    proofJob:
+      enabled: false
+      runId: ''
+      ttlSecondsAfterFinished: 86400
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+workloadResources:
+  web:
+    requests:
+      cpu: 150m
+      memory: 384Mi
+    limits:
+      cpu: 1500m
+      memory: 1Gi
+  topologyService:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  analyticsService:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  apiGatewayCore:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  clamav:
+    requests:
+      # clamd idles at ~1m CPU measured live; the 250m request only reserved
+      # scheduler headroom it never used. Memory stays at 1Gi because that is
+      # the resident virus-signature database, not slack. The 1 CPU limit is
+      # kept so a burst of concurrent scans is not throttled.
+      cpu: 50m
+      memory: 1Gi
+    limits:
+      cpu: '1'
+      memory: 2Gi
+  keycloak:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  liveTranscoder:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  vernemq:
+    requests:
+      cpu: 50m
+      memory: 384Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+
+lprService:
+  mongoDb: veyviz_lpr
+  syntheticDispatcherProofEnabled: 'false'
+  syntheticReadModelRebuildProofEnabled: 'false'
+  workflowDispatcherProofEnabled: 'false'
+  workflowReplayFailedProofEnabled: 'false'
+  readModelRebuildProofEnabled: 'false'
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+
+externalSecrets:
+  externalSecretSync:
+    enabled: false
+  clusterSecretStore:
+    enabled: false
+  gkeSecretSync:
+    renderSecretSyncObjects: false
+    csiSecretObjectSync:
+      enabled: true
+      jobTtlSecondsAfterFinished: 300
+      materializer:
+        enabled: true
+        kubectlImage: registry.k8s.io/kubectl:v1.30.0
+        hookWeight: -10
+    rbac:
+      enabled: false
+      serviceAccountName: secrets-store-csi-driver-gke
+      serviceAccountNamespace: kube-system
+    keycloakRuntime:
+      enabled: true
+      serviceAccountName: keycloak
+    webRuntime:
+      enabled: true
+      serviceAccountName: web
+    integrationDispatcherRuntime:
+      enabled: true
+      serviceAccountName: integration-dispatcher
+
+images:
+  haproxy:
+    repository: docker.io/library/haproxy
+    digest: ''
+  clamav:
+    repository: clamav/clamav
+    digest: ''
+  cloud-sql-proxy:
+    repository: gcr.io/cloud-sql-connectors/cloud-sql-proxy
+    digest: ''
+  cloud-sdk:
+    repository: gcr.io/google.com/cloudsdktool/google-cloud-cli
+    digest: ''
+  coturn:
+    repository: coturn/coturn
+    digest: ''
+  mediamtx:
+    repository: bluenviron/mediamtx
+    digest: ''
+  mongodb:
+    repository: mongo
+    digest: ''
+  vernemq:
+    repository: vernemq/vernemq
+    digest: ''
+  kubectl:
+    repository: registry.k8s.io/kubectl
+    digest: ''
+  alerts-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service
+    digest: ''
+  analytics-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service
+    digest: ''
+  api-gateway:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway
+    digest: ''
+  cloud-processor:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor
+    digest: ''
+  device-identity-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service
+    digest: ''
+  forensics-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service
+    digest: ''
+  integration-dispatcher:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher
+    digest: ''
+  iam-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service
+    digest: ''
+  keycloak:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak
+    digest: ''
+  lpr-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service
+    digest: ''
+  mobile-experience-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service
+    digest: ''
+  legal-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service
+    digest: ''
+  policy-audit-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service
+    digest: ''
+  redis-publisher-bridge:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge
+    digest: ''
+  redis-publisher-lifecycle-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service
+    digest: ''
+  live-transcoder:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder
+    digest: ''
+  mqtt-bridge:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge
+    digest: ''
+  operations-ledger-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service
+    digest: ''
+  recordings-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service
+    digest: ''
+  reports-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service
+    digest: ''
+  runtime-config-controller:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller
+    digest: ''
+  signaling:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling
+    digest: ''
+  tenancy-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service
+    digest: ''
+  topology-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service
+    digest: ''
+  watchlist-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service
+    digest: ''
+  web:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web
+    digest: ''
+
+runtimePlaceholders:
+  internal-http-pki-rotation-nonce: ''
+  secret-prefix: veyviz-staging-premium-cell
+  project-id: veyviz-staging
+  cluster-dns-ip: 10.53.0.10
+  api-redis-host: TERRAFORM_OUTPUT_REQUIRED
+  api-redis-port: '6379'
+  gcs-project-id: veyviz-staging
+  env: staging
+  cell-or-tier: premium-cell
+  tenancy-cell-id: veyviz-staging-asia-south1
+  # Environment-owned plan catalogue. Keep machine-only capability packs out of human plans.
+  #
+  # commercialTerms.amountMinor is the pack-13 section 3 monthly FLOOR, not a fixed price:
+  # the subscription amount is computed from usage. It is a MONTHLY floor on every cadence --
+  # computeSubscriptionCharge floors one month and then multiplies by the term, so a yearly
+  # plan would carry 500 rupees here and bill 5,000, never 50,000. Both plans below are
+  # monthly; a yearly plan added here MUST also carry commercialTerms.amountBasis:
+  # monthly_floor, or planCatalogueSchema refuses the catalogue and tenancy refuses to boot.
+  # That literal is the schema saying out loud what this paragraph used to say alone.
+  # Nothing reads amountMinor yet. A billing lane that charges it verbatim would under-bill
+  # every customer above the floor; it needs a versioned rate card first, and neither plan
+  # below carries a usageBilling block, so no bill can be computed from this catalogue today.
+  #
+  # renewalFailurePolicy.degradedEntitlements grants platform-core and nothing else. Owner,
+  # 2026-08-12 (DECISIONS.md BILL-001): a lapsed customer keeps a PAY-ONLY sign-in, because
+  # locking them out removes the one path by which they pay us. That one pack opens exactly
+  # /login, /api/healthz and /billing -- no Live, Alerts, Recordings, Cameras, Sites,
+  # Number-plate, reports or dashboard, and no IAM or Settings.
+  # platform-core used to carry iam.permissions.read, which is a member of both IAM_NAV_ACCESS
+  # and SETTINGS_NAV_ACCESS in apps/web/lib/access-control.ts, so the pay-only grant was
+  # opening IAM and Settings; that key now lives on admin-iam, and platform-core carries
+  # billing.subscription.read instead. The /billing PAGE is BUILT --
+  # apps/web/app/[locale]/billing/page.tsx -- and states plainly that no self-serve payment
+  # path exists yet; that half is still owed. See contract request l0-1.
+  #
+  # renewalFailurePolicy.gracePeriodHours and .degradationWindowHours have no consumer:
+  # the resolver decides degradation from subscriptionIsActive alone. They record owner
+  # decision D11 and are documentation wearing a config field for now.
+  #
+  # /billing rides on platform-core rather than on a pay-to-restore pack of its own.
+  # planCatalogueEntrySchema refuses a degraded capability the plan does not already hold --
+  # lapsing must never GAIN a customer anything -- so a separate pack would have had to be
+  # added to both paying tiers, and the owner-approved per-tier screen table below would have
+  # had to be widened to admit a capability the owner never named. Carrying the route on the
+  # pack every plan already holds needs no new capability id at all.
+  #
+  # entitlements.capabilities is the TIER ATTRIBUTE list, NOT the customer feature list.
+  # Owner decision D15, 2026-08-19: modules are decoupled from tiers and a tier never gates
+  # a product feature. A tier now carries capacity and service level only, which is why
+  # starter carries an EMPTY list -- it is the floor tier and adds nothing on top of the base
+  # tools -- and business carries only scheduled reports and API access, the two rows D15
+  # layer 1 names among a tier's own attributes.
+  #
+  # WHERE THE FEATURES WENT: the D15b base tools (platform-core, dashboard, alerts,
+  # live-video, recordings, site-topology, admin-iam) are a constant in
+  # resolveEntitlementSnapshot and are held by every tenant on every plan -- drawing is an
+  # independent tool, not a purchase. Everything else (analytics, watchlist, lnpr, forensics)
+  # is a MODULE composed per customer on the tenant aggregate's moduleSet, not here. The
+  # per-tier screen table of 2026-08-12 is superseded and is an input to nothing.
+  #
+  # A plan may also carry usageBilling.modules -- the price line for each module it sells,
+  # versioned by rateCardVersion. Neither plan below does, so neither sells a module today;
+  # existing customers hold theirs through the recorded D15 migration, which needs no price.
+  tenancy-plan-catalogue: |-
+    [
+      {
+        "planId": "starter",
+        "catalogueRevision": 1,
+        "displayName": "Starter",
+        "entitlements": {
+          "capabilities": [],
+          "cameraHours": {
+            "kind": "unlimited",
+            "window": {
+              "unit": "month",
+              "count": 1
+            }
+          }
+        },
+        "commercialTerms": {
+          "billingCadence": "monthly",
+          "amountMinor": 50000,
+          "currency": "INR",
+          "gstInvoicing": {
+            "treatment": "exclusive",
+            "rateBasisPoints": 1800,
+            "invoicePolicyRef": "pack-13-section-9"
+          }
+        },
+        "renewalFailurePolicy": {
+          "resolution": "captured_for_later_billing_lifecycle_lane",
+          "gracePeriodHours": 72,
+          "degradationWindowHours": 0,
+          "degradedEntitlements": {
+            "capabilities": [
+              "platform-core"
+            ],
+            "cameraHours": {
+              "kind": "capped",
+              "hours": 0,
+              "window": {
+                "unit": "month",
+                "count": 1
+              }
+            }
+          }
+        }
+      },
+      {
+        "planId": "business",
+        "catalogueRevision": 1,
+        "displayName": "Business",
+        "entitlements": {
+          "capabilities": [
+            "reports",
+            "integrations"
+          ],
+          "cameraHours": {
+            "kind": "unlimited",
+            "window": {
+              "unit": "month",
+              "count": 1
+            }
+          }
+        },
+        "commercialTerms": {
+          "billingCadence": "monthly",
+          "amountMinor": 250000,
+          "currency": "INR",
+          "gstInvoicing": {
+            "treatment": "exclusive",
+            "rateBasisPoints": 1800,
+            "invoicePolicyRef": "pack-13-section-9"
+          }
+        },
+        "renewalFailurePolicy": {
+          "resolution": "captured_for_later_billing_lifecycle_lane",
+          "gracePeriodHours": 72,
+          "degradationWindowHours": 0,
+          "degradedEntitlements": {
+            "capabilities": [
+              "platform-core"
+            ],
+            "cameraHours": {
+              "kind": "capped",
+              "hours": 0,
+              "window": {
+                "unit": "month",
+                "count": 1
+              }
+            }
+          }
+        }
+      }
+    ]
+  version: latest
+  namespace: veyviz-staging
+  browser-origin-list: https://staging.veyviz.com
+  public-https-browser-origins-overlay: https://staging.veyviz.com
+  hub-domain-overlay: staging.veyviz.com
+  tenant-realm-overlay: kgf-studio
+  turn-static-ip-name-overlay-only: TERRAFORM_OUTPUT_REQUIRED
+  turn-external-ip-overlay-only: TERRAFORM_OUTPUT_REQUIRED
+  turn-uris-overlay: TERRAFORM_OUTPUT_REQUIRED
+  mediamtx-webrtc-turn-url-overlay: TERRAFORM_OUTPUT_REQUIRED
+  alerts-service-tls-enabled: 'false'
+  analytics-service-tls-enabled: 'false'
+  topology-service-tls-enabled: 'true'
+  lpr-service-authority-enabled: 'true'
+  lpr-service-authority-fallback-to-analytics: 'false'
+  lpr-service-tls-enabled: 'false'
+  operations-ledger-service-tls-enabled: 'false'
+  operations-ledger-authority-enabled: 'true'
+  media-proof-publisher-enabled: 'false'
+  recordings-service-tls-enabled: 'false'
+  reports-service-tls-enabled: 'false'
+  watchlist-service-tls-enabled: 'false'
+  forensics-service-tls-enabled: 'true'
+  # A clean install has no callback service-client identity yet. Enable only
+  # after the service client is issued and the processor callback is proven.
+  forensics-processor-enabled: 'false'
+  forensics-ai-inbox-enabled: 'true'
+  forensics-processor-base-url: ''
+  forensics-approved-processor-base-urls: ''
+  forensics-processor-callback-base-url: https://ingest-staging.veyviz.com
+  forensics-callback-client-id: ''
+  forensics-callback-client-ids-by-tenant-json: '{}'
+  forensics-approved-source-hosts: staging.veyviz.com,ingest-staging.veyviz.com
+  keycloak-allowed-tenants-overlay: kgf-studio,sparemate,bhive-workspace,pukalakkatt-builders
+  neg-api-alerts-name: veyviz-staging-ingest-api-gateway-alerts
+  neg-api-core-name: veyviz-staging-ingest-api-gateway-core
+  neg-keycloak-name: veyviz-staging-keycloak
+  neg-web-name: veyviz-staging-web
+  neg-signaling-name: veyviz-staging-signaling
+  neg-mqtt-bridge-name: veyviz-staging-mqtt-bridge
+  integration-sync-allowed-webhook-base-urls: ''
+  topology-sync-allowed-webhook-base-urls: ''
+  watchlist-sync-allowed-webhook-base-urls: ''
+  report-summary-llm-enabled: 'false'
+  report-summary-llm-model: gpt-4o-mini
+  report-summary-llm-provider: openai
+  reports-gateway-base-url: https://staging.veyviz.com
+  # WhatsApp uses Meta Cloud API and the approved image-header template.
+  # Secret Manager supplies its token and phone-number ID to alerts-service;
+  # snapshot attachment stays on because this template requires an image.
+  # veyviz-staging-premium-cell-alerts-meta-whatsapp-token and
+  # veyviz-staging-premium-cell-alerts-meta-phone-number-id must have versions.
+  #
+  # Email is ON and the From address below belongs to this environment. The
+  # relay ACCOUNT LOGIN is deliberately absent: alerts-smtp-user renders empty
+  # and the deploy fills it from the operator's private config per run, because
+  # a login committed here is a credential in Git. It also needs
+  # veyviz-staging-premium-cell-alerts-smtp-password and
+  # veyviz-staging-premium-cell-reports-smtp-user / -reports-smtp-pass to send.
+  #
+  # Phone push stays off: it needs an Expo project plus an FCM/APNs identity, and
+  # neither exists for this environment yet.
+  report-email-enabled: 'true'
+  provider-delivery-callback-v1-enabled: 'false'
+  provider-delivery-callback-v1-key-id: veyviz-provider-delivery-v1
+  provider-delivery-callback-v1-max-skew-seconds: '300'
+  alerts-email-enabled: 'true'
+  notification-delivery-retention-days: '180'
+  alerts-twilio-enabled: 'false'
+  alerts-whatsapp-provider: meta
+  alerts-notification-provider-mode: live
+  alerts-smtp-user: ''
+  alerts-aisensy-api-base-url: https://backend.aisensy.com/campaign/t1/api/v2
+  alerts-aisensy-critical-alert-campaign: veyviz_critical_alert_v1
+  alerts-aisensy-default-alert-campaign: veyviz_critical_alert_v1
+  alerts-aisensy-dry-run: 'false'
+  alerts-aisensy-high-alert-campaign: veyviz_critical_alert_v1
+  alerts-aisensy-request-timeout-ms: '5000'
+  alerts-aisensy-send-media-enabled: 'true'
+  alerts-aisensy-snapshot-alert-campaign: veyviz_critical_alert_v1
+  alerts-aisensy-source: veyviz-alerts
+  alerts-twilio-account-sid: ''
+  alerts-twilio-whatsapp-from: ''
+  smtp-host: smtp-relay.brevo.com
+  smtp-port: '587'
+  smtp-secure: 'false'
+  smtp-from-address: product.services@veyviz.com
+  alerts-gcs-bucket: veyviz-staging-alerts
+  recordings-gcs-bucket: veyviz-staging-recordings
+  reports-gcs-bucket: veyviz-staging-reports
+  watchlist-gcs-bucket: veyviz-staging-watchlist
+  keycloak-cloudsql-connection-name: TERRAFORM_OUTPUT_REQUIRED
+  keycloak-postgres-host: 127.0.0.1
+  keycloak-postgres-port: '5432'
+  keycloak-postgres-database: keycloak
+  keycloak-postgres-ssl-mode: disable
+  forensics-cloudsql-connection-name: TERRAFORM_OUTPUT_REQUIRED
+  forensics-cloudsql-private-ip: TERRAFORM_OUTPUT_REQUIRED
+  forensics-cloudsql-postgres-host-or-proxy: TERRAFORM_OUTPUT_REQUIRED
+  forensics-cloudsql-postgres-port: '5432'
+  topology-sync-outbox-non-transactional-fallback: 'false'
+  phase12k-proof-tenant-id: kgf-studio
+  alerts-synthetic-dispatcher-proof-enabled: 'true'
+  alerts-workflow-dispatcher-proof-enabled: 'true'
+  alerts-workflow-replay-failed-proof-enabled: 'true'
+  analytics-dashboard-projection-rebuild-proof-enabled: 'true'
+
+  topology-redis-host: TERRAFORM_OUTPUT_REQUIRED
+  topology-redis-port: '6379'
+  alerts-redis-host: TERRAFORM_OUTPUT_REQUIRED
+  alerts-redis-port: '6379'
+  analytics-redis-host: TERRAFORM_OUTPUT_REQUIRED
+  analytics-redis-port: '6379'
+  watchlist-redis-host: TERRAFORM_OUTPUT_REQUIRED
+  watchlist-redis-port: '6379'
+  forensics-redis-ip: TERRAFORM_OUTPUT_REQUIRED
+  integration-dispatcher-redis-ip: TERRAFORM_OUTPUT_REQUIRED
+  integration-dispatcher-webhook-egress-cidrs: ''
+  live-video-redis-ip: TERRAFORM_OUTPUT_REQUIRED
+tenantCatalog:
+  tenants:
+    - realm: kgf-studio
+      displayName: Full Screen Cinemas
+      discovery:
+        emails:
+          - kgf@veyviz.com
+        emailDomains: []
+      report:
+        siteName: Full Screen Cinemas Site
+        siteLocation: full-screen-cinemas-veyviz-staging
+        preparedFor: Full Screen Cinemas Operations
+        siteScope: pre-onboarding
+      modules:
+        dashboard: true
+        alerts: true
+        watchlist: true
+        analytics: true
+        live: true
+        lnpr: true
+        recordings: true
+        operationsLedger: true
+        forensics: true
+        siteTopology: true
+        iam: true
+        settings: true
+    - realm: sparemate
+      displayName: Sparemate
+      keycloak:
+        adminUsername: sparemate-admin@veyviz.com
+        viewerUsername: sparemate-viewer@veyviz.com
+        adminPasswordSecret: veyviz-staging-premium-cell-keycloak-bootstrap-sparemate-admin-password
+        viewerPasswordSecret: veyviz-staging-premium-cell-keycloak-bootstrap-sparemate-viewer-password
+        workloadServiceAccount: keycloak-bootstrap-sparemate
+      discovery:
+        emails:
+          - sparemate-admin@veyviz.com
+          - sparemate-viewer@veyviz.com
+        emailDomains: []
+      report:
+        siteName: Sparemate
+        siteLocation: sparemate-veyviz-staging
+        preparedFor: Sparemate Operations
+        siteScope: pre-onboarding
+      modules:
+        dashboard: true
+        alerts: true
+        watchlist: true
+        analytics: true
+        live: true
+        lnpr: true
+        recordings: true
+        operationsLedger: false
+        forensics: false
+        siteTopology: true
+        iam: true
+        settings: true
+    - realm: bhive-workspace
+      displayName: Bhive Workspace
+      discovery:
+        emails:
+          - bhive@veyviz.com
+        emailDomains: []
+      report:
+        siteName: Bhive Workspace Site
+        siteLocation: bhive-workspace-veyviz-staging
+        preparedFor: Bhive Workspace Operations
+        siteScope: pre-onboarding
+      modules:
+        dashboard: true
+        alerts: true
+        watchlist: true
+        analytics: true
+        live: true
+        lnpr: true
+        recordings: true
+        operationsLedger: false
+        forensics: false
+        siteTopology: true
+        iam: true
+        settings: true
+    - realm: pukalakkatt-builders
+      displayName: Pukalakkatt Builders
+      discovery:
+        emails:
+          - pukalakkatt-builders-admin@veyviz.com
+        emailDomains: []
+      report:
+        siteName: Pukalakkatt Builders Site
+        siteLocation: pukalakkatt-builders-veyviz-staging
+        preparedFor: Pukalakkatt Builders Operations
+        siteScope: pre-onboarding
+      modules:
+        dashboard: true
+        alerts: true
+        watchlist: true
+        analytics: true
+        live: true
+        lnpr: true
+        recordings: true
+        operationsLedger: true
+        forensics: false
+        siteTopology: true
+        iam: true
+        settings: true
+
+operationsLedgerAuthorityMigration:
+  # Completed and digest-verified in production on 2026-07-10.
+  enabled: false
+  sourceDatabase: veyviz_staging_analytics
+  targetDatabase: veyviz_operations_ledger
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+
+operationsLedgerSeed:
+  # Seed completed after the authority migration; normal upgrades must not replay it.
+  enabled: false
+  metadata:
+    source: helm-production-operations-ledger-seed
+    managedBy: veyviz-helm
+  tenants:
+    - tenantId: kgf-studio
+      enabled: true
+      reportsEnabled: true
+      identityEnabled: false
+      rulePacks:
+        - controlled_area_entry_outside_window
+        - occupancy_above_limit
+        - restricted_area_presence
+      areas:
+        - id: full-screen-cinemas-ground-operations
+          siteId: full-screen-cinemas
+          name: Full Screen Cinemas Ground Operations
+          areaType: studio_floor
+          cameraIds:
+            - full-screen-cinemas-ground-cam-01
+            - full-screen-cinemas-ground-cam-02
+            - full-screen-cinemas-ground-cam-03
+            - full-screen-cinemas-ground-cam-04
+            - full-screen-cinemas-ground-cam-05
+            - cam-01
+            - cam-02
+            - cam-03
+            - cam-04
+            - cam-05
+          enabledRulePackIds:
+            - controlled_area_entry_outside_window
+            - occupancy_above_limit
+          rules:
+            - id: full-screen-cinemas-ground-baseline-occupancy
+              rulePackId: occupancy_above_limit
+              name: Ground floor baseline occupancy monitor
+              enabled: false
+              deployabilityStatus: needs_published_drawing
+              financialBasisStatus: not_configured
+              parameters:
+                maxOccupancy: 50
+    - tenantId: pukalakkatt-builders
+      enabled: true
+      reportsEnabled: true
+      identityEnabled: false
+      rulePacks:
+        - controlled_area_entry_outside_window
+        - occupancy_above_limit
+        - restricted_area_presence
+      areas:
+        - id: pukalakkatt-builders-edappally-operations
+          siteId: pukalakkatt-builders
+          name: Pukalakkatt Builders Edappally Operations
+          areaType: building_floor
+          cameraIds:
+            - pukalakkatt-builders-edappally-stairs-cam-01
+            - cam-01
+          enabledRulePackIds:
+            - controlled_area_entry_outside_window
+            - occupancy_above_limit
+          rules:
+            - id: pukalakkatt-builders-edappally-baseline-occupancy
+              rulePackId: occupancy_above_limit
+              name: Edappally baseline occupancy monitor
+              enabled: false
+              deployabilityStatus: needs_published_drawing
+              financialBasisStatus: not_configured
+              parameters:
+                maxOccupancy: 25
+
+keycloakBootstrap:
+  preserveExistingPasswords: true
+  adminUsername: kgf-studio-admin@veyviz.com
+  viewerUsername: kgf-studio-user@veyviz.com
+  lnprDeniedUsername: kgf-studio-lnpr-denied@veyviz.com
+  extraRealms:
+    - realm: sparemate
+      displayName: Sparemate
+      adminUsername: sparemate-admin@veyviz.com
+      viewerUsername: sparemate-viewer@veyviz.com
+    - realm: bhive-workspace
+      displayName: Bhive Workspace Site
+      adminUsername: bhive-workspace-admin@veyviz.com
+      viewerUsername: bhive-workspace-viewer@veyviz.com
+      lnprDeniedUsername: bhive-workspace-lnpr-denied@veyviz.com
+    - realm: pukalakkatt-builders
+      displayName: Pukalakkatt Builders Site
+      adminUsername: pukalakkatt-builders-admin@veyviz.com
+      viewerUsername: pukalakkatt-builders-viewer@veyviz.com
+      lnprDeniedUsername: pukalakkatt-builders-lnpr-denied@veyviz.com
+
+# Day-one shape: cache and session store run in-cluster, not on Memorystore.
+# Paired with redis_mode=in-cluster in
+# deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json.
+redisCore:
+  enabled: true
+
+redisPublisherBridge:
+  enabled: true
+  runtimeRegistry:
+    enabled: true
+
+redisPublisherGateway:
+  enabled: true
+  tailscale:
+    enabled: true
+    hostname: veyviz-staging-redis-publisher
+    tailnetDomain: tail4507f4.ts.net
+    serviceTag: tag:veyviz-redis-publisher-staging
+    proxyGroupName: ''
+    operatorNamespace: tailscale
+
+machineIngress:
+  mode: public-lb
+  rtsps:
+    enabled: true
+  turnTcpProxy:
+    enabled: true
+  tailscale:
+    enabled: true
+    namespace: veyviz-machine-ingress
+    hostname: veyviz-staging-machine-ingress
+    tailnetDomain: tail4507f4.ts.net
+    rtspPublicBase: rtsps://stream-ingest-staging.veyviz.com:8555
+    mqttPublicUrl: mqtts://mqtt-ingest-staging.veyviz.com:8883
+    serviceTag: tag:veyviz-machine-ingress-staging
+    proxyGroupName: veyviz-staging-machine-ingress
+    proxyGroup:
+      enabled: false
+    proxyTag: tag:veyviz-k8s-staging-proxy
+    operatorNamespace: tailscale
+    gateway:
+      replicas: 2
+    proxyReplicas: 2
+
+keycloakAdminPrivateAccess:
+  enabled: true
+  hostname: veyviz-staging-keycloak-admin
+
+  tailnetDomain: tail4507f4.ts.net
+mediaProofPublisher:
+  enabled: false
+
+iamService:
+  enabled: true
+  migration:
+    enabled: false
+    sourceDatabase: veyviz_staging_topology
+    nonce: ''
+
+redisPublisherLifecycleService:
+  enabled: true
+  migration:
+    enabled: false
+    sourceDatabase: veyviz_staging_topology
+    nonce: ''
+
+workloadIdentity:
+  deriveGoogleServiceAccounts:
+    - alerts-service
+    - analytics-service
+    - api-gateway-alerts
+    - api-gateway-core
+    - device-identity-service
+    - device-identity-migration
+    - forensics-dependency-facade
+    - forensics-service
+    - integration-dispatcher
+    - iam-service
+    - iam-migration
+    - keycloak
+    - keycloak-bootstrap-sparemate
+    - lpr-service
+    - legal-service
+    - policy-audit-service
+    - live-transcoder
+    - mediamtx
+    - mobile-experience-service
+    - mqtt-bridge
+    - mongodb
+    - operations-ledger-service
+    - operations-ledger-migration
+    - recordings-service
+    - reports-service
+    - redis-core
+    - redis-publisher-bridge
+    - redis-publisher-gateway
+    - redis-publisher-lifecycle-service
+    - redis-publisher-lifecycle-migration
+    - runtime-config-controller
+    - signaling
+    - tenancy-service
+    - topology-service
+    - turn
+    - vernemq
+    - watchlist-service
+    - web
+
+# Scoped to alerts-service; does not alter the shared runtimePlaceholders checksum.
+alertsRuntime:
+  whatsappProvider: meta
+  attachImage: 'true'

@@ -1,0 +1,89 @@
+اﻟﻤﻨﻬﺠﻴﺔ واﻟﻤلاﺣﻈﺎت
+اﻟﺘﻌﺮﻳﻔﺎت اﻟﻤﺴﺘﺨﺪﻣﺔ ﻓﻲ ﻗﺴﻢ ﺗﻌﺪاد الأﺷﺨﺎص.
+دلالات اﻟﻤﻘﺎﻳﻴﺲ
+الأﺷﺨﺎص اﻟﻤﻮﺟﻮدون الآن = أﺣﺪث ﻗﺮاءة
+ﻣﺒﺎشرة ﺻﺎﻟﺤﺔ ﻟﻤﻨﻄﻘﺔ واﺣﺪة ﻣﺴﻤﺎة.
+أﺣﺪث ﺣﺮﻛﺔ = آﺧﺮ ﺗﻐﻴﺮ ﻓﻲ اﻟﺪﺧﻮل
+واﻟﺨﺮوج ﻋﻨﺪ ﺣﺪ واﺣﺪ.
+إﺟﻤﺎﻟﻴﺎت ﻳﻮم اﻟﺘﻘﺎرﻳﺮ = اﻟﺪﺧﻮل واﻟﺨﺮوج
+اﻟﻤﺤﻔﻮﻇﺎن ﻟﻴﻮم اﻟﻌﻤﻞ ﻓﻲ اﻟﻤﻮﻗﻊ.
+ﺗﻘﺪﻳﺮ الأﺷﺨﺎص ﻓﻲ اﻟﻤﺮﻛﺰ = اﻟﺮﺻﻴﺪ
+الاﻓﺘﺘﺎﺣﻲ + دﺧﻮل ﻳﻮم اﻟﺘﻘﺎرﻳﺮ
+ﻳﻮم اﻟﺘﻘﺎرﻳﺮ.
+ﻗﻮاﻋﺪ اﻟﻌﺮض
+.٠ﻳُﻌﺮض اﻟﺼﻔﺮ اﻟﻔﻌﻠﻲ ﺑﺎﻟﻘﻴﻤﺔ 
+ﺗُﻌﺮض ﺑﻴﺎﻧﺎت اﻟﻤﺼﺪر اﻟﻤﻔﻘﻮدة أو ﻏﻴﺮ
+اﻟﺼﺎﻟﺤﺔ أو ﻏﻴﺮ اﻟﻤﺘﺎﺣﺔ ﺑﻮﺻﻔﻬﺎ ﻏﻴﺮ
+ﻣﺘﺎﺣﺔ.
+ﺗﻐﻴﻴﺮ ﻣﻨﻄﻘﺔ اﻟﻌﺮض اﻟﺰﻣﻨﻴﺔ لا ﻳﻐﻴّﺮ
+إﺟﻤﺎﻟﻴﺎت ﻳﻮم اﻟﺘﻘﺎرﻳﺮ اﻟﻤﺤﻔﻮﻇﺔ.
+ﺳﺠﻞ اﻟﻌﺒﻮر ﻗﺒﻞ الاﻧﺘﻘﺎل ﻣﺄﺧﻮذ ﺑﺎﻟﻌﻴﻨﺔ،
+وﻗﺪ ﻳﻘﻠﻞ اﻟﻌﺪد، ولا ﻳﻤﻜﻦ ﺗﺪﻗﻴﻘﻪ. ﺗُﺴﺘﺒﻌﺪ
+ﺣﻘﻮل اﻟﻌﺒﻮر اﻟﻘﺪﻳﻤﺔ ﻣﻦ ﺑﻄﺎﻗﺎت ﺗﻌﺪاد
+الأﺷﺨﺎص اﻟﻤﻮﺛّﻖ.
+ﻣﻠﺤﻖ الأدﻟﺔ
+ﺳﺠﻞ اﻟﻤﺼﺎدر والادﻋﺎءات ﻟﻠﻌﺒﺎرات اﻟﺮﺋﻴﺴﻴﺔ ﻓﻲ اﻟﺘﻘﺮﻳﺮ.ﻣﺪﻋﻮﻣﺔ  ادﻋﺎءات  ١
+ﻣﻌﺮّ
+ف
+اﻟﺪﻟﻴ
+ﻞ
+اﻟﻤﺼﺪراﻟﻨﻮع
+اﻟﺴ
+ﺠلا
+ت
+اﻟﻌﺒﺎرات اﻟﻤﺪﻋﻮﻣﺔ
+E-
+001
+Camera
+health
+snapshot
+aggr
+egat
+e
+1C-001: 0 of 1 configured cameras were confirmed offline. Retained camera
+status snapshot captured at 2026-10-05T03:41:26.175Z; available dated
+source observation times are unavailable; missing or invalid source
+.observation times remain unknown; historical uptime is unavailable
+.C-005: Executive summary is generated from the report fact set
+E-
+002
+Grouped
+incident
+aggregate
+aggr
+egat
+e
+1.C-002: 1 incident was recorded in the selected window
+.C-005: Executive summary is generated from the report fact set
+E-
+003
+Analytics
+owner
+reporting-
+day
+crossings
+aggr
+egat
+e
+0.C-003: Reporting-day entry totals were unavailable from the analytics owner
+.C-005: Executive summary is generated from the report fact set
+E-
+004
+Analytics
+owner
+people-
+count facts
+aggr
+egat
+e
+0.C-004: The mall people estimate was unavailable from the analytics owner
+.C-005: Executive summary is generated from the report fact set
+E-
+005
+Report
+summary
+facts
+llm-
+sum
+mary
+1.C-005: Executive summary is generated from the report fact set

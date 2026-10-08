@@ -1,0 +1,66 @@
+{
+  "at": "2026-10-08T01:52:34.003Z",
+  "invocation": "V05-actual-native-parent-20261006.cjs --run-p01",
+  "attempts": 1,
+  "prefix": "artifacts/workflow-recovery-20261001/execution/recordings/V05-independent-local-20261008-01",
+  "actualPty": true,
+  "nativeExitCode": 1,
+  "errorName": "AssertionError",
+  "errorPredicate": "native_source_custody",
+  "failedStage": "prepare: complete parent source/build freeze, before privateInput/Mongo/supervisor/owners/auth",
+  "pinMismatch": {
+    "path": "services/reports/src/services/report-pdf.renderer.ts",
+    "expected": "b633b0994b6d5a333375f61e7d8046f9767d4d45425dcbe754f794828038e70c",
+    "actual": "5d1c7ebc52319f648900f8d5c0d417337e6b58cc60eed010cfc67ff78463fd12"
+  },
+  "descriptorSha256": "98ae434a5065ed8046e59e798d230ec78f3372fd219bdef9ea6b5c5aa7fbdb92",
+  "checkpointSha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+  "rootGatesSet": {
+    "V05_RUNTIME_GATE": "ready",
+    "V05_EXCLUSIVE_RUNTIME": "approved",
+    "W06_RUNTIME_GATE": "ready",
+    "ROOT_P01_EXCLUSIVE_LEASE": "ready"
+  },
+  "remoteAtomicReleasePhysicallyRequired": false,
+  "ownersStarted": 0,
+  "monitorsStarted": 0,
+  "databaseConnections": 0,
+  "keycloakStarts": 0,
+  "authFlows": 0,
+  "newSessionCheckpoints": 0,
+  "grants": 0,
+  "fixtures": 0,
+  "securityEffects": 0,
+  "externalMessages": 0,
+  "stagingMutations": 0,
+  "cleanup": "Parent and wrapper exited before resources could start; no owned child/server cleanup required.",
+  "uniquePrefixOutputs": [
+    {
+      "suffix": ".request.json",
+      "exists": false
+    },
+    {
+      "suffix": ".ack.json",
+      "exists": false
+    },
+    {
+      "suffix": ".monitor.json",
+      "exists": false
+    },
+    {
+      "suffix": ".monitor.stdout.log",
+      "exists": false
+    },
+    {
+      "suffix": ".monitor.stderr.log",
+      "exists": false
+    }
+  ],
+  "primaryHead": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+  "primaryIndexSha256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "integrationHead": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+  "Runtime96791Touched": false,
+  "localHeavyLeaseHandbackQualified": true,
+  "familyAccepted": false,
+  "exactNextDependency": "ROOT-reviewed successor full freeze admitting only independently reviewed Reports renderer delta b633b099... -> 5d1c7ebc...; preserve other1285 pins and current checkpoint. Current full freeze cannot admit; no repin or Reports source edit performed."
+}

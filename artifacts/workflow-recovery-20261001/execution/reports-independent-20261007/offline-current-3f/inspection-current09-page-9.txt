@@ -1,0 +1,91 @@
+Methodology & Caveats
+Definitions used for the people-count section.
+METRIC SEMANTICS
+People here now = latest valid direct
+reading for one named area.
+Latest movement = most recent entry and
+exit change at one boundary.
+Reporting-day totals = saved entries and
+exits for the site business day.
+Mall people estimate = opening balance +
+reporting-day entries - reporting-day exits.
+RENDERING RULES
+A real zero is shown as 0.
+Missing, invalid, or inaccessible owner data
+is shown as unavailable.
+Changing the viewer display timezone
+does not change the saved reporting-day
+totals.
+Pre-cutover crossing history is sampled,
+can undercount, and is not auditable.
+Legacy crossing fields are excluded from
+verified people-count cards.
+Evidence Appendix
+Source registry and claim ledger for high-value report statements. 1 supported claims
+EVI
+DEN
+CE
+ID
+SOURCE KIN
+D
+RE
+CO
+RD
+S
+SUPPORTS
+E-
+001
+Camera
+health
+snapshot
+aggr
+egat
+e
+1 C-001: 0 of 1 configured cameras were confirmed offline. Retained camera
+status snapshot captured at 2026-10-05T03:41:26.175Z; available dated
+source observation times are unavailable; missing or invalid source
+observation times remain unknown; historical uptime is unavailable.
+C-005: Executive summary is generated from the report fact set.
+E-
+002
+Grouped
+incident
+aggregate
+aggr
+egat
+e
+1 C-002: 1 incident was recorded in the selected window.
+C-005: Executive summary is generated from the report fact set.
+E-
+003
+Analytics
+owner
+reporting-
+day
+crossings
+aggr
+egat
+e
+0 C-003: Reporting-day entry totals were unavailable from the analytics owner.
+C-005: Executive summary is generated from the report fact set.
+E-
+004
+Analytics
+owner
+people-
+count facts
+aggr
+egat
+e
+0 C-004: The mall people estimate was unavailable from the analytics owner.
+C-005: Executive summary is generated from the report fact set.
+E-
+005
+Report
+summary
+facts
+llm-
+sum
+mar
+y
+1 C-005: Executive summary is generated from the report fact set.

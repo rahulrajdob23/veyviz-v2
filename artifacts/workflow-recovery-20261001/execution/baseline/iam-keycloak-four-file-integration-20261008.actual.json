@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "utc": "2026-10-08T02:09:15.0521170Z",
+  "sourceParent": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+  "sourceCommit": "91b058ef5e2aaff10f62da68e06cf4662ddff011",
+  "remoteCommit": "91b058ef5e2aaff10f62da68e06cf4662ddff011",
+  "paths": [
+    "deploy/k8s/overlays/env/cost-cell/kustomization.yaml",
+    "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml",
+    "services/iam/src/operator-realm-bootstrap.module.ts",
+    "services/iam/src/tenant-client-reconcile.main.ts"
+  ],
+  "primaryIndexSha256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "review": "Astra GO exact four files",
+  "componentChecks": [
+    "source-truth-chart-check.actual.json",
+    "iam-reconcile-bootstrap-review-20261008/check.cjs"
+  ],
+  "deployed": false,
+  "acceptanceClosed": false
+}

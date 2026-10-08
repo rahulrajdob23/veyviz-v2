@@ -1,0 +1,30 @@
+FIELD VALUE
+Legacy alert coverage complete
+Projection freshness unavailable
+Checked at unavailable
+Owner revision unavailable
+Recovery reason unavailable
+Hourly incidents and detections (UTC)
+Each incident is counted once per bucket. An incident spanning buckets appears in each; bucket totals may exceed the
+distinct window total.
+LOCAL BUCKET START (UTC OFFSET) INCIDENTS DETECTIONS
+10/02/2026, 00:00 GMT+00:00 1 1
+Daily incidents and detections (UTC)
+Each incident is counted once per bucket. An incident spanning buckets appears in each; bucket totals may exceed the
+distinct window total.
+LOCAL BUCKET START (UTC OFFSET) INCIDENTS DETECTIONS
+10/02/2026, 00:00 GMT+00:00 1 1
+Daily detection forecast
+Forecast unavailable: complete owner history and an accepted backtest are required.
+Site-wide source facts
+Site owned-site; camera inventory: 1. Window 2026-10-02T00:00:00.000Z to 2026-10-02T00:00:16.470Z. Captured 2026-
+10-05T03:41:28.878Z.
+Forensics — Unavailable
+Owner read failed or returned invalid scope or facts. Forensics searches created in the half-open report window [from,
+to); owner snapshot capturedAt.
+Notifications — Unavailable
+Owner read failed or returned invalid scope or facts. Alert-owned notification delivery states for source alerts in [from,
+to), captured at report generation.
+Watchlist Profiles — Available
+current_tenant_profile_inventory Current tenant-wide profile inventory at capture time; no selected-site attribution.
+Captured 2026-10-05T03:41:26.185Z; data through not established; basis current_tenant_profile_inventory.

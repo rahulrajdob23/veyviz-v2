@@ -1,0 +1,71 @@
+{
+  "kind": "V05-source-admission-qualified-ready-handback",
+  "readyForRootLaunch": true,
+  "sourceOnly": true,
+  "workflowRerun": false,
+  "localLeaseHeld": false,
+  "waitForReportsSoleLeaseHandback": true,
+  "parent": {
+    "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-actual-native-parent-20261008-02.cjs",
+    "sha256": "4376dac7f322612f89a2875f9d64c5ddaf885a84b1c44b008d9071b82e0390ac"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-actual-native-monitor-20261008-02.ps1",
+    "sha256": "62d10ff4bd7ad1acc1eac7f0410bc984591c995bc87013d4a358bcddc5c90a12"
+  },
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-descriptor-actual14-20261008.json",
+    "sha256": "cdaf8b3a9d0e79f4605e6cf31d44ef676e801296e69fba413c87a2ec0631dbfa"
+  },
+  "rootReview": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/ROOT-LPR-three-pin-admission-20261008.actual.json",
+    "sha256": "c4fa4506fd234bd6741be09998d3373df2cff6d3ca2d1b4d15e7e4dcd98a9f13"
+  },
+  "check": {
+    "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/admission-ready-check.actual.json",
+    "sha256": "c4843efe9c7fd2db89c14993e3c252d7ba1ee578228ad48799515d557e1832ef"
+  },
+  "runnableCheck": {
+    "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/admission-ready-check.cjs",
+    "sha256": "b0fc155e936f273d4e391ba4ee62c931300ee5156e6acc8d24110343db5c6f47"
+  },
+  "exactDeltaPins": 3,
+  "otherAnalyticsPredicatesUnchanged": 249,
+  "sourceAdmissionPassed": true,
+  "all1289RootPinsCurrent": true,
+  "monitorSyntaxErrors": 0,
+  "monitorOnlyWrapperNameChanged": true,
+  "primaryHeadAndIndexPreserved": true,
+  "consumedPrefix02AndPriorRunnersPreserved": true,
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+    "sourceCheckReads": 0,
+    "exactCustodyRecheckedByParentBeforePrivateLoad": true
+  },
+  "nextAdmission": {
+    "newExclusiveLocalLeaseRequired": true,
+    "actualPTY": true,
+    "uniquePrefix": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/recordings/V05-independent-local-20261008-03",
+    "requiredEnvironment": {
+      "V05_RUNTIME_GATE": "ready",
+      "V05_EXCLUSIVE_RUNTIME": "approved",
+      "W06_RUNTIME_GATE": "ready",
+      "ROOT_P01_EXCLUSIVE_LEASE": "ready"
+    },
+    "freshHostMiB": 2300,
+    "nativeHostMiB": 1800,
+    "nativeVmMiB": 1536,
+    "nodeRSSMaximumMiB": 850,
+    "aggregateMaximumMiB": 1536,
+    "timeoutSeconds": 600,
+    "command": "rtk proxy node --max-old-space-size=128 artifacts/workflow-recovery-20261001/execution/recordings/V05-actual-native-parent-20261008-02.cjs --run-p01 artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-descriptor-actual14-20261008.json cdaf8b3a9d0e79f4605e6cf31d44ef676e801296e69fba413c87a2ec0631dbfa 6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3 E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/recordings/V05-independent-local-20261008-03"
+  },
+  "productEdits": 0,
+  "newGrants": 0,
+  "newFixtures": 0,
+  "owners": 0,
+  "auth": 0,
+  "databaseCalls": 0,
+  "familyAccepted": false
+}

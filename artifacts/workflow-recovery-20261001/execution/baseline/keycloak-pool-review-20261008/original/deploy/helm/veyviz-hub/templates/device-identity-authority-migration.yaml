@@ -1,0 +1,133 @@
+{{- $mongoAuthPhase := (.Values.mongodb.auth | default dict).phase | default "disabled" -}}
+{{- $mongoAuthEnforced := eq $mongoAuthPhase "enforced" -}}
+{{- $schemaOnly := .Values.deviceIdentityMigration.schemaOnly | default false -}}
+{{- if .Values.deviceIdentityMigration.enabled }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: device-identity-migration
+  annotations:
+    iam.gke.io/gcp-service-account: {{ include "veyviz-hub.gsaEmail" (dict "root" . "name" "device-identity-migration") | quote }}
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-30"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+  labels:
+    {{- include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: authority-migration
+    app.kubernetes.io/name: device-identity-migration
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: device-identity-migration-secret-manager
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-20"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+    secrets.veyviz.com/delivery: csi-file-mount
+    secrets.veyviz.com/no-live-secret-values: "true"
+  labels:
+    {{- include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: authority-migration
+    app.kubernetes.io/name: device-identity-migration
+spec:
+  provider: gke
+  parameters:
+    secrets: |
+      {{- if not $schemaOnly }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-topology-mongo-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "TOPOLOGY_MONGO_URI"
+      {{- end }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-db-url/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "DEVICE_IDENTITY_DB_URL"
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: device-identity-authority-migration
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-10"
+    "helm.sh/hook-delete-policy": before-hook-creation
+    migration.veyviz.com/nonce: {{ .Values.deviceIdentityMigration.nonce | quote }}
+  labels:
+    {{- include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: authority-migration
+    app.kubernetes.io/name: device-identity-migration
+spec:
+  activeDeadlineSeconds: 900
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        {{- include "veyviz-hub.commonLabels" . | nindent 8 }}
+        app.kubernetes.io/component: authority-migration
+        app.kubernetes.io/name: device-identity-migration
+    spec:
+      automountServiceAccountToken: true
+      restartPolicy: Never
+      serviceAccountName: device-identity-migration
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "device-identity-service" "default" "device-identity-service:phase-1-scaffold") }}
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              {{- if not $schemaOnly }}
+              {{- if $mongoAuthEnforced }}
+              SOURCE_MONGO_URI_FILE=/run/secrets/veyviz/TOPOLOGY_MONGO_URI
+              {{- else }}
+              SOURCE_MONGO_URI_FILE=/tmp/topology-mongo-uri
+              printf '%s' 'mongodb://{{ .Values.mongodb.name }}-0.{{ .Values.mongodb.name }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.mongodb.port }}/{{ .Values.deviceIdentityMigration.sourceDatabase }}?directConnection=true' >"$SOURCE_MONGO_URI_FILE"
+              {{- end }}
+              {{- end }}
+              node dist/migration/apply-device-identity-schema.js \
+                --target-postgres-url-file /run/secrets/veyviz/DEVICE_IDENTITY_DB_URL \
+                --schema-file /app/migrations/001_device_identity_authority.sql
+              {{- if not $schemaOnly }}
+              node dist/migration/migrate-topology-identities.js \
+                --mode dry-run \
+                --source-mongo-uri-file "$SOURCE_MONGO_URI_FILE" \
+                --source-mongo-database {{ .Values.deviceIdentityMigration.sourceDatabase | quote }} \
+                --target-postgres-url-file /run/secrets/veyviz/DEVICE_IDENTITY_DB_URL
+              node dist/migration/migrate-topology-identities.js \
+                --mode apply \
+                --source-mongo-uri-file "$SOURCE_MONGO_URI_FILE" \
+                --source-mongo-database {{ .Values.deviceIdentityMigration.sourceDatabase | quote }} \
+                --target-postgres-url-file /run/secrets/veyviz/DEVICE_IDENTITY_DB_URL
+              {{- end }}
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: migration-secrets
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: migration-secrets
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: device-identity-migration-secret-manager
+        - name: tmp
+          emptyDir: {}
+{{- end }}

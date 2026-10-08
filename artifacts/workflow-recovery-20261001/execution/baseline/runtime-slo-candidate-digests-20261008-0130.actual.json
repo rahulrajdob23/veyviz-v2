@@ -1,0 +1,46 @@
+{
+  "suite": "runtime-slo-security",
+  "generatedAtUtc": "2026-10-08T01:31:35.165Z",
+  "results": [
+    {
+      "name": "gateway-health",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 349,
+      "url": "https://staging.veyviz.com/api/healthz",
+      "detail": "status=200, latencyMs=349"
+    },
+    {
+      "name": "gateway-deep-health",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 271,
+      "url": "https://staging.veyviz.com/api/healthz/deep",
+      "detail": "status=200, latencyMs=271"
+    },
+    {
+      "name": "login-page",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 202,
+      "url": "https://staging.veyviz.com/login",
+      "detail": "status=200, latencyMs=202"
+    },
+    {
+      "name": "bff-browser-block",
+      "ok": true,
+      "status": 403,
+      "latencyMs": 74,
+      "url": "https://staging.veyviz.com/api/cameras/registry",
+      "detail": "status=403, latencyMs=74"
+    },
+    {
+      "name": "query-token-rejection",
+      "ok": true,
+      "status": 400,
+      "latencyMs": 204,
+      "url": "https://staging.veyviz.com/web-api/alerts?access_token=blocked",
+      "detail": "status=400, latencyMs=204"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "kind": "V05-independent-local03-terminal-qualified-lease-handback",
+  "runtimeExecuted": true,
+  "completed": false,
+  "nativeExit": 1,
+  "monitorExit": 1,
+  "sourceAdmissionPassed": true,
+  "currentFrozenPinsVerified": 1319,
+  "actualPTY": true,
+  "startup": {
+    "hostFreeMiB": 3154,
+    "nativeVMFreeMiB": 3039,
+    "peakNodeRssMiB": 299,
+    "peakAggregateNodeRssMiB": 299,
+    "abortReason": null
+  },
+  "blockedAt": "complete_pre_auth_clone_CAS",
+  "cause": "Freeze captured clone hash before native owner startup; native taxonomy initialization changed updatedAt on20 existing rows, so the full-clone hash guard refused before auth",
+  "error": {
+    "name": "AssertionError",
+    "message": "complete_pre_auth_clone_CAS\n+ actual - expected\n... Skipped lines\n\n  {\n    agents: {\n      count: 3,\n      sha256: 'd6a377d6bbc7c0a7b4fb86d51f4eff8ab18365b92c087bdc0b1b3a4ee31e91a4'\n    },\n...\n      count: 23,\n+     sha256: 'e4321fdc4fd4a08e961947b9d54bf33e5f5ece0fecbdba09296152bc93930f45'\n-     sha"
+  },
+  "positivePreauth": {
+    "completed": true,
+    "checks": 12,
+    "codeFlows": 0,
+    "keycloakStarts": 0,
+    "credentialRecoveries": 0,
+    "roleWrites": 0
+  },
+  "auth": 0,
+  "mainExecuted": false,
+  "coldExecuted": false,
+  "cleanup": {
+    "callbacks": 48,
+    "allClosed": true,
+    "physicalOwnedPidsAbsent": true,
+    "killedOwned": [],
+    "remainingOwnedPids": [],
+    "mongoReadClientClosed": true
+  },
+  "effects": {
+    "originalMongoRawExact": true,
+    "currentIAMSecurityRawExact": true,
+    "cloneChanges": [
+      {
+        "collection": "alert_types",
+        "before": {
+          "count": 23,
+          "sha256": "3fac8270a7fa2ae2f63c270e9da8e7c880c509e6cd675dd0d3aeceb2c68bf016"
+        },
+        "after": {
+          "count": 23,
+          "sha256": "e4321fdc4fd4a08e961947b9d54bf33e5f5ece0fecbdba09296152bc93930f45"
+        }
+      }
+    ],
+    "existingAlertTypesUpdatedAtOnly": 20,
+    "insertedRows": 0,
+    "iamMutationJournalEntries": 0,
+    "postgresPreimageAvailable": false,
+    "postgresGap": "No independent PostgreSQL preimage was captured for this attempt; native Forensics construction occurred before CAS refusal"
+  },
+  "nextCustodyGap": {
+    "name": "workflow-w06-keycloak-recovery-20261007",
+    "actualId": "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e",
+    "running": false,
+    "frozenExpectedId": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+    "frozenExpectedIdUnavailableAtReadonlyInspect": true,
+    "oldHelperContainerNameUnavailable": true,
+    "authenticationNotReached": true
+  },
+  "originalCipherUnchanged": true,
+  "primaryHeadAndIndexPreserved": true,
+  "localHeavyLeaseReturned": true,
+  "noAutomaticRetry": true,
+  "noRestoresOrDeletes": true,
+  "newGrants": 0,
+  "newFixtures": 0,
+  "familyAccepted": false,
+  "evidence": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/local03-launch.actual.json",
+      "sha256": "5cc410e9078e6ecbdfd0e35b8619d4a73938b07687162373030de9a1b9ee3e1d"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-actual-native-845cd80c-b6d1-4dc4-b94b-b551d499835c.json",
+      "sha256": "42ac90a97236793a7537e945faef7755e06a659d1579ee76e6b6cdbb2e2c9d16"
+    },
+    {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-actual-native-frozen-58b529ee-bd5a-4e90-ac4d-967f1d1f2dd4.json",
+      "sha256": "30cef5dfee28cc07da98e5ee44bcb7238f527fcfa457b57b463a32954fde1df4"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-independent-local-20261008-03.monitor.json",
+      "sha256": "0f4648e24368abd029b400ccf64e8b8787ae481a2f34c6a09af783c8ef60392d"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/local03-owned-pids.actual.json",
+      "sha256": "98c41c2a042f85689ee9ed984f2e9fcf1e12dd20ceb456fadaee1bb4de29da9f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/local03-post-cleanup.actual.json",
+      "sha256": "1ff55e600f1fed445bdbabd5502059107c2b5e655d68d1a853a69d545fe4fbc6"
+    }
+  ]
+}

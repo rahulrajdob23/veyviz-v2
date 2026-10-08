@@ -1,0 +1,17 @@
+{
+  "status": "stopped_before_tag_order_traversal",
+  "commandExitCode": 1,
+  "error": "AssertionError",
+  "source": "inspect-tag-order.py:14",
+  "failedExpression": "ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(memory)) and memory.free >= 3072 * 1048576",
+  "freeMiB": null,
+  "qualification": "Combined API/free-memory admission assertion failed; exact free value and API return were not emitted. No fresh query or automatic retry performed.",
+  "databaseQueries": 0,
+  "chromiumLaunches": 0,
+  "tagOrderTraversalExecuted": false,
+  "priorNativeClientCloseVerified": true,
+  "priorNativeBrowserClosePromiseResolved": true,
+  "matchingChromiumProcessInventoryBeforeRender": [],
+  "matchingChromiumProcessInventoryAfterRender": [],
+  "familiesAccepted": []
+}

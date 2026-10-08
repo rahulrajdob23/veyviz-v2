@@ -1,0 +1,6 @@
+apiVersion: v2
+name: veyviz-hub
+description: Veyviz Hub product runtime umbrella chart.
+type: application
+version: 0.1.0
+appVersion: '1.0.0'

@@ -1,0 +1,17 @@
+أﺑﺮز اﻟﻤﺨﺎﻃﺮ والاﺳﺘﺜﻨﺎءات
+. 1Priority anomaly: High
+suspicious at Unknown zone - 00:00
+ .2Highest alert category: Suspicious
+.suspicious alert were recorded 1
+الإﺟﺮاءات اﻟﻤﻮصى ﺑﻬﺎ
+. 1Investigate the priority anomaly
+High· Securityاﻟﻤﺴﺆول
+. 2Review suspicious alerts
+High· Operationsاﻟﻤﺴﺆول
+Demo Site Demo Site Demo Site Demo Site Demo Site( — اﻟﻤﻮﻗﻊUTC ص١٤:٣ ﻓﻲ ٦٢٠٢ أﻛﺘﻮﺑﺮ ٥أُﻧشئ ﻓﻲ الاﺛﻨﻴﻦ، 
+Demo Site Demo Site Demo Site Demo Site Demo Site Demo Site Demo Site Demo Site Demo Site Demo Site
+Demo Site Demo Site Demo Site Demo Site Demo Site Demo Site Demo Site Demo Site Demo Site
+RPT-W06-
+c13e72f7-34e9-
+4d75-ac5e-
+7fd4ad26e906

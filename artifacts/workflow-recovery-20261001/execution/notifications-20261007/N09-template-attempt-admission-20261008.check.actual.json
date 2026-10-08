@@ -1,0 +1,47 @@
+{
+  "kind": "N09-approved-unverified-template-attempt-file-only-controls",
+  "checkedAtUtc": "2026-10-08T02:08:36.419Z",
+  "check": "PASS",
+  "originalRunnerSha256": "11081031041de1c3e751c3061993b32419f96797be4dafbc71168f33d15137ad",
+  "successorRunnerSha256": "1b6fb2cde6d26629c19b22a4eb9c0c9b7e28c15de26be829be08370335e10d67",
+  "checkSha256": "4f632b1c14a210d26d699424dfc5c4b18e144e16e59748e9a94e526c37a50061",
+  "positiveOriginalApprovalBound": true,
+  "negativeControlsPassed": [
+    "registration_PASS_is_not_unverified_attempt_authority",
+    "verified_flag_cannot_be_falsified",
+    "repeat_workflow_not_authorized",
+    "missing_execution_bound_refused",
+    "different_approval_refused",
+    "substituted_approval_bytes_refused"
+  ],
+  "allOtherRunnerBytesPreserved": true,
+  "requiredRootTemplateReceipt": {
+    "rootReviewedDisposition": "AUTHORIZED_UNVERIFIED_ONE_ATTEMPT",
+    "registeredHeaderVerified": false,
+    "workflowExecutionLimit": 1,
+    "path": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-review07-human-approval-20261007.json",
+    "sha256": "d4c02258ffb14f17fd6f4afd77fa9eb88cd9aa3bd0d7285d2c58377c3fa5a769"
+  },
+  "registeredHeaderVerified": false,
+  "otherRequiredPASSReceipts": [
+    "full38",
+    "signatures",
+    "runtimeSmoke",
+    "authEntry",
+    "protectedRoutes",
+    "deployedGuard",
+    "retentionDisposition"
+  ],
+  "remainingGateEmitterNeeds": "ROOT binds actual remaining PASS receipt paths/hashes, target, d022 digest, expiry, genuine sessionCheckpoint path/SHA and explicit existing send signal. This file-only check is not a send gate or provider proof.",
+  "effects": {
+    "credentialReads": 0,
+    "authentication": 0,
+    "networkRequests": 0,
+    "providerRequests": 0,
+    "policyWrites": 0,
+    "alertsCreated": 0,
+    "uploads": 0,
+    "sends": 0
+  },
+  "familyAccepted": false
+}

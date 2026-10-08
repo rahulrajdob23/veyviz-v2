@@ -1,0 +1,144 @@
+{
+  "checkedAt": "2026-10-08T02:43:13.1528651Z",
+  "pass": true,
+  "controls": [
+    {
+      "control": "actual-helper-parser-clean",
+      "passed": true
+    },
+    {
+      "control": "actual-historical-e26-dryrun-pass",
+      "passed": true
+    },
+    {
+      "control": "source-tuple-refused",
+      "passed": true
+    },
+    {
+      "control": "config-tuple-refused",
+      "passed": true
+    },
+    {
+      "control": "origin-tuple-refused",
+      "passed": true
+    },
+    {
+      "control": "old-digest-refused",
+      "passed": true
+    },
+    {
+      "control": "second-image-refused",
+      "passed": true
+    },
+    {
+      "control": "wrong-kms-refused",
+      "passed": true
+    },
+    {
+      "control": "budget-expanded-refused",
+      "passed": true
+    },
+    {
+      "control": "unique-attempt-id-change-refused",
+      "passed": true
+    },
+    {
+      "control": "critical-gate-waiver-refused",
+      "passed": true
+    },
+    {
+      "control": "freshness-age-expansion-refused",
+      "passed": true
+    },
+    {
+      "control": "native-kms-verification-waiver-refused",
+      "passed": true
+    },
+    {
+      "control": "compiled-proof-waiver-refused",
+      "passed": true
+    },
+    {
+      "control": "historical-native-evidence-pin-refused",
+      "passed": true
+    },
+    {
+      "control": "unadmitted-execute-refused",
+      "passed": true
+    },
+    {
+      "control": "actual-native-origin-pass",
+      "passed": true
+    },
+    {
+      "control": "native-origin-result-tamper-refused",
+      "passed": true
+    },
+    {
+      "control": "retained-security-expiry-refused",
+      "passed": true
+    },
+    {
+      "control": "1535MiB-refused",
+      "passed": true
+    },
+    {
+      "control": "1536MiB-boundary-passed",
+      "passed": true
+    },
+    {
+      "control": "unknown-submission-id-refused",
+      "passed": true
+    },
+    {
+      "control": "unknown-attempt-remains-occupied",
+      "passed": true
+    },
+    {
+      "control": "native-id-captured-once",
+      "passed": true
+    },
+    {
+      "control": "native-id-overwrite-refused",
+      "passed": true
+    },
+    {
+      "control": "actual-occupied-guard-unique",
+      "passed": true
+    },
+    {
+      "control": "occupied-attempt-retry-refused",
+      "passed": true
+    },
+    {
+      "control": "single-submit-site-no-loop",
+      "passed": true
+    },
+    {
+      "control": "historical-source-not-current-head",
+      "passed": true
+    },
+    {
+      "control": "no-current-source-clean-claim",
+      "passed": true
+    },
+    {
+      "control": "immutable-git-config-inventory-tamper-refused",
+      "passed": true
+    }
+  ],
+  "packetSHA256": "b0374e04a21bea275e4483c133c0c6003d2a542b92ebb0c5d8e094da2ec83480",
+  "executorSHA256": "178639187ae0d4d8a94194b50c5269612231603b459d0437e3c922859e03389c",
+  "nativeHelperSHA256": "dc8d72189703b1873d4b72e3d530b6d62223954ce7196cb023035027df527b35",
+  "actualMemory": {
+    "utc": "2026-10-08T02:43:12.8544503Z",
+    "freeMiB": 3541.0,
+    "minimumMiB": 1536
+  },
+  "cloudCalls": 0,
+  "signerSubmissions": 0,
+  "actualParsedGuardsExecuted": true,
+  "nativeIdFixturesOnly": true,
+  "fullExecuteOnlyPendingAdmission": true,
+  "acceptance": false
+}

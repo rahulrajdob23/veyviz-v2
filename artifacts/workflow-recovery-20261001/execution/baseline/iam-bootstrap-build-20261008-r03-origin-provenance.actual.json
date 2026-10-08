@@ -1,0 +1,41 @@
+{
+  "capturedAt": "2026-10-08T02:35:49.784Z",
+  "kind": "authenticated-ArtifactRegistry-SLSAv1-origin-qualification",
+  "artifactMetadata": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-build-20261008-r03-origin-artifact.json",
+    "sha256": "13d617f5f0f951b4ee1aa18afcaf4c3ae37fad6d03c648c9564513bde969f0eb"
+  },
+  "nativeOriginQualification": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-build-20261008-r03-origin-qualification.actual.json",
+    "sha256": "926e24468e5f6ab44ca11ff8f59d955c1b4535d53602d81745fcf5b0b66f3350"
+  },
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:1fa2ad3d9a8793644aa431a7624ae962cd140487cec8b023310fcee9eaaac644",
+  "jobId": "f01d0efd-5d11-4854-80ec-ff26410d17dc",
+  "predicateType": "https://slsa.dev/provenance/v1",
+  "occurrenceName": "projects/veyviz-staging/occurrences/f541762a-ff42-4557-b7da-3367d7ede879",
+  "builder": "https://cloudbuild.googleapis.com/GoogleHostedWorker",
+  "subjectDigestExact": true,
+  "invocationExact": true,
+  "resolvedGitDependency": {
+    "digest": {
+      "gitCommit": "e26c058cff96ffa6c74691eee7a5e996a2860471"
+    },
+    "uri": "git+https://github.com/accumenbridge/veyviz-mobile-app-v2.git"
+  },
+  "releaseConfigDigest": "sha256:8326f25b40c51c4b6c1402e6689f57d9a8aa7886372fa8a7d5306635535bb5da",
+  "releaseIdentityExact": true,
+  "threeStepsExact": true,
+  "artifactRegistryReportedSlsaBuildLevel": 3,
+  "authenticatedRead": true,
+  "independentEnvelopeSignatureVerification": false,
+  "sourceResolvedCommitProvenByNativeProvenance": true,
+  "actualCompiledImageFilesystemInspected": false,
+  "runtimeAcceptance": false,
+  "externalWrites": 0,
+  "imageLayersDownloaded": 0,
+  "limitations": [
+    "SLSAv1 native Artifact Registry occurrence binds resolved e26 Git commit to exact built digest and invocation.",
+    "Metadata was read through authenticated GCP API; no independent envelope-signature verification performed.",
+    "Actual compiled module bytes/DI context remain uninspected; signing/security and live readiness are separate remaining gates."
+  ]
+}

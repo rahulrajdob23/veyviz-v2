@@ -1,0 +1,53 @@
+VEYVIZﺗﻘﺮﻳﺮ ذﻛﺎء
+Demo Site Demo Site Demo
+Site Demo Site Demo Site
+Demo Site Demo Site Demo
+Site Demo Site Demo Site
+Demo Site Demo Site Demo
+Site Demo Site Demo Site
+Demo Site Demo Site Demo
+Site Demo Site Demo Site
+Demo Site Demo Site Demo
+ — ﺗﻘﺮﻳﺮ اﻟﺘﺸﻐﻴﻞSite Demo Site
+والأﻣﻦ واﻟﺒﻨﻴﺔ اﻟﺘﺤﺘﻴﺔ
+ﻣﻠﺨﺺ ﺗﺤﻠﻴلات اﻟﻔﻴﺪﻳﻮ والأﻣﻦ اﻟﻤﺆﺗﻤﺖ
+ﻓﺘﺮة اﻟﺘﻘﺮﻳﺮ
+(UTC) ٠٠:٠٠، ٦٢٠٢ /٠١ /٢٠ – ٠٠:٠٠، ٦٢٠٢ /٠١ /٢٠
+ﻣﻌﺮّف اﻟﺘﻘﺮﻳﺮ
+RPT-W06-c13e72f7-34e9-4d75-ac5e-
+7fd4ad26e906
+أُﻋﺪّ ﻟﺼﺎﻟﺢ
+Mall Stakeholders
+اﻟﻤﻠﺨﺺ اﻟﺘﻨﻔﻴﺬي
+Source coverage is partial; available counts are not complete
+totals. 0 of 1 configured cameras were confirmed offline.
+Retained camera status snapshot captured at 2026-10-
+05T03:41:26.175Z; available dated source observation times are
+unavailable; missing or invalid source observation times remain
+unknown; historical uptime is unavailable. 1 incident was
+recorded in the selected window. Current tenant-wide Watchlist
+inventory was 1 profiles at 2026-10-05T03:41:26.185Z; site
+attribution is unavailable. Source coverage is partial; these are
+not complete totals. Retained tenant-wide profile
+synchronization events by occurrence time during [2026-10-
+02T00:00:00.000Z, 2026-10-02T00:00:16.470Z): 0 events, 0
+combined create/update upserts and 0 deletions. Stream
+trimming and projection gaps prevent complete mutation
+history; selected-site attribution is unavailable. Reporting-day
+entry totals are unavailable. The people estimate is unavailable.
+ﻟﻘﻄﺔ ﺟﻮدة اﻟﺒﻴﺎﻧﺎت
+ﺳلاﻣﺔ اﻟﻜﺎﻣﻴﺮات
+-
+اﻟﻜﺎﻣﻴﺮات ﻏﻴﺮ
+اﻟﻤﺘﺼﻠﺔ
+٠
+اﻟﻄﻮاﺑﻖ اﻟﻤﺮاﻗﺒﺔ
+١
+اﻟﻤﻨﺎﻃﻖ اﻟﻨﺸﻄﺔ
+-
+اﻟﺜﻘﺔ ﻓﻲ اﻟﺘﻘﺮﻳﺮ: ﺟﺰﺋﻲ
+Some report sections were omitted because the window had sparse data. Pre-cutover
+.crossing history is sampled, can undercount, and is not auditable
+ﺗﻐﻄﯿﺔ
+اﻟﺒﯿﺎﻧﺎت
+٪٧٦

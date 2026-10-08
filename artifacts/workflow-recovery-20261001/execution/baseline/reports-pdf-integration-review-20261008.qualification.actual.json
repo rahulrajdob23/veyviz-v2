@@ -1,0 +1,32 @@
+{
+  "kind": "Reports-minimum-type-and-format-qualification",
+  "passed": true,
+  "files": [
+    {
+      "path": "services/reports/src/services/report-enterprise-html.renderer.ts",
+      "baseSha256": "053d267397bbbd03c46515e00a5dada29b1f50989358bafe676bf5fcbef1e29e",
+      "pdfVerifiedSourceSha256": "ab2afe15265f45d42f19a70561d958c88a35900432f65ff184fd05ed3353009d",
+      "finalSha256": "3706c191b02a1fbc71be86d1ddea14a05396faeb4d085ec308a7be22c1a2ccca",
+      "prettierStable": true,
+      "emittedRuntimeAstIdentical": true
+    },
+    {
+      "path": "services/reports/src/services/report-forecast-renderer.ts",
+      "baseSha256": "292c48dbbaa91a54b91a1514757a7eb98c2f6d1f03034c965bcc6bf018c2784a",
+      "pdfVerifiedSourceSha256": "4c4dda82cb484d462dcebd004187705af6e1f2ca72dec08d761f59a1e1a16f67",
+      "finalSha256": "49acd16a850045ccd7b22c6919618183d8c8470d83783ad19415eb0636d4ec85",
+      "prettierStable": true,
+      "emittedRuntimeAstIdentical": true
+    }
+  ],
+  "typescriptVersion": "5.9.3",
+  "prettierVersion": "3.6.2",
+  "prettierConfigSha256": "2d9988594c5757f5908e31c22df2ae71b778eca9e1da6c4c1584f9f3636fa5d5",
+  "typeProofSha256": "27d24d6aeb52a5c67be1229f8e9505232ba281b0996c0072fbe3c8ce8d901e07",
+  "runtimeBehavior": "Emitted runtime AST identical after transparent parentheses normalization; all literal values, operators, calls and optional-chain flags retained. Sources match verified actual PDF behavior; only helper type and formatting differ.",
+  "browserLaunches": 0,
+  "databaseQueries": 0,
+  "runtimeEffects": 0,
+  "pdfRenders": 0,
+  "rssMiB": 196
+}

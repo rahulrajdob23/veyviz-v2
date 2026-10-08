@@ -1,0 +1,63 @@
+{{- $reset := .Values.topologyMongoReset | default dict -}}
+{{- if $reset.enabled }}
+{{- $database := $reset.database | default (include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-mongodb-database")) -}}
+{{- $host := $reset.host | default (printf "%s-0.%s.%s.svc.cluster.local" .Values.mongodb.name .Values.mongodb.name .Release.Namespace) -}}
+{{- $port := $reset.port | default .Values.mongodb.port -}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "veyviz-hub.fullname" . }}-topology-mongo-reset
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: topology-mongo-reset
+    data.veyviz.com/recovery-scope: failed-pre-onboarding-bootstrap
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+    "helm.sh/hook-weight": {{ ($reset.hookWeight | default -20) | quote }}
+    data.veyviz.com/destructive-action: "drop-topology-database"
+    data.veyviz.com/operator-intent-required: "true"
+spec:
+  backoffLimit: {{ $reset.backoffLimit | default 1 }}
+  ttlSecondsAfterFinished: {{ $reset.ttlSecondsAfterFinished | default 300 }}
+  template:
+    metadata:
+      labels:
+        {{- include "veyviz-hub.labels" . | nindent 8 }}
+        app.kubernetes.io/component: topology-mongo-reset
+        data.veyviz.com/recovery-scope: failed-pre-onboarding-bootstrap
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: topology-mongo-reset
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "mongodb" "default" "mongo:7") }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - mongosh
+          args:
+            - --host
+            - {{ $host | quote }}
+            - --port
+            - {{ $port | quote }}
+            - --quiet
+            - --eval
+            - |
+              const databaseName = {{ $database | quote }};
+              if (!databaseName || databaseName.startsWith('<')) {
+                throw new Error(`invalid topology database name: ${databaseName}`);
+              }
+              print(`dropping topology database ${databaseName}`);
+              const result = db.getSiblingDB(databaseName).dropDatabase();
+              printjson(result);
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+{{- end }}

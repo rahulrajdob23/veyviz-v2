@@ -1,0 +1,30 @@
+{
+  "summary-readonly/export-row-summary.cjs": {
+    "bytes": 4706,
+    "sha256": "a0a4961ce342b363a5c4e8e6bb6f54eb9f45f972ebf4561bde4be70b30d4a236"
+  },
+  "summary-readonly/summary-export-receipt.json": {
+    "bytes": 1578,
+    "sha256": "7c72e9b30c55d42f79cbebc71e10c3817a7a9656acb8405f4de12bd5c4b83a55"
+  },
+  "offline-current-3f/render-exact.cjs": {
+    "bytes": 6034,
+    "sha256": "f2154c1b3553c462bb94b1365897d9f9bab8f8d841743a876ec26aec20de81b9"
+  },
+  "offline-current-3f/render-receipt-current-09.json": {
+    "bytes": 1803,
+    "sha256": "c26473f240407de8dabf7749339d34fe34247b46a75ca78774876a4c947bad61"
+  },
+  "offline-current-3f/inspection-current09-receipt.json": {
+    "bytes": 21148,
+    "sha256": "b0b31dae461aa476354207754704cd2bc6e47d04ad1ea411cf5e428c43ce0e24"
+  },
+  "offline-current-3f/inspection-current09-tag-order-stop.json": {
+    "bytes": 771,
+    "sha256": "11f60ec3d3cc92f6690ad56bfad5945fd26a00e9dc389323242d9f2fe29092d7"
+  },
+  "offline-current-3f/ACTUAL-CURRENT-PDF-RESULT.md": {
+    "bytes": 5429,
+    "sha256": "51e1f3805ea3c537520b0f6ad6ce7d12f8495f09795b07e9f96ba515298c6650"
+  }
+}

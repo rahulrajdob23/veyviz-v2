@@ -1,0 +1,13 @@
+{
+  "kind": "bounded-readonly-image-option-check",
+  "targetPod": "keycloak-84f7ccc76-hbhw5",
+  "command": "read-only command -v unzip/strings/python3; no Keycloak CLI or server start",
+  "actualExitCode": 1,
+  "safeError": "Error from server (NotFound): pods keycloak-84f7ccc76-hbhw5 not found",
+  "actualImageOptionSupportProven": false,
+  "officialConfigurationReference": "https://www.keycloak.org/server/all-config",
+  "officialOptionNames": ["KC_DB_POOL_INITIAL_SIZE", "KC_DB_POOL_MIN_SIZE", "KC_DB_POOL_MAX_SIZE"],
+  "secretValuesRead": false,
+  "mutations": 0,
+  "acceptanceAwarded": false
+}

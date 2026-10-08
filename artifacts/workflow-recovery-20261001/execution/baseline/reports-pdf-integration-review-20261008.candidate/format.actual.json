@@ -1,0 +1,15 @@
+{
+  "prettier": "3.6.2",
+  "files": [
+    {
+      "path": "services/reports/src/services/report-enterprise-html.renderer.ts",
+      "passes": 1,
+      "sha256": "3706c191b02a1fbc71be86d1ddea14a05396faeb4d085ec308a7be22c1a2ccca"
+    },
+    {
+      "path": "services/reports/src/services/report-forecast-renderer.ts",
+      "passes": 1,
+      "sha256": "49acd16a850045ccd7b22c6919618183d8c8470d83783ad19415eb0636d4ec85"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "kind": "IAM-successor-selector-formatted-review",
+  "baseCommit": "91b058ef5e2aaff10f62da68e06cf4662ddff011",
+  "reviewBeforeIntegration": true,
+  "componentOnly": true,
+  "manifestSchema": 4,
+  "manifestKind": "five-native-IAM-successor-root-review",
+  "importedSelectionSchema": 6,
+  "authorityFields": [
+    "sourceCommit",
+    "releaseConfigDigest",
+    "originBuildId",
+    "imageRef"
+  ],
+  "authority": "Exact root-reviewed hash-pinned manifest tuple crosschecked against admission, job metadata and native proof; final tuple filled only from actual native build/signing.",
+  "fixtureAuthority": "Synthetic component-only source/config/origin/digest. No real replacement tuple claimed.",
+  "preserved": [
+    "historical schema 5 exact binding; controller byte-for-byte, native formatting-normalized exact",
+    "five selected keys",
+    "eight current imports",
+    "unchanged Audit and seven other imports",
+    "current37 and original38/jobs",
+    "completed schema3 predecessor proof38",
+    "native signing and historical custody traversal"
+  ],
+  "files": [
+    {
+      "path": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "originalSha256": "2201ce30d2126bc865e6523979f8b2dabc8eaded60791d919009f1bbce8c77d0",
+      "patchedSha256": "f0abf11ef7e583c38f206c3e09c7aab4885e146fb75dc78991a15b12dd52d1ee"
+    },
+    {
+      "path": "tools/deploy/signing-validator-native-20261006.cjs",
+      "originalSha256": "e88c80ab9b085f79acb141a1e5404f7589733fc0e3f8dc345f5c621a77200e90",
+      "patchedSha256": "6b4bf4e8a5ae442cfa697a2f1c2105cb1c80d1d0c82dde1ed309f92465bcb867"
+    },
+    {
+      "path": "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "originalSha256": "d3a61b9ea5c7e6be30c96411e10d0eabfb8f0ef2b61e2b0e819ae99b598d7c21",
+      "patchedSha256": "7e6c8538ba2808bf8ed78b4c6e31cbc28b56f2192edd230e479966385346faa0"
+    },
+    {
+      "path": "tools/deploy/signing-validator-native-20261006.test.mjs",
+      "originalSha256": "a57a4613a97d3f3ad0bd9920c7967ebf33abf28e1fc0d0a41b51ac1003bb7f60",
+      "patchedSha256": "307a5e3a84de78802d045db0501e5e38f958119981129b4ebe2e6b6c712806d1"
+    },
+    {
+      "path": "tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1",
+      "originalSha256": "48a225a1c9e4e8a1a55bd14938cf5c8ba04f35adff9db1434381b8de5d0a63ee",
+      "patchedSha256": "e531452e09191001e0f357686daa64645e1378a32eda9b4c7ce1b59a5cf64251"
+    }
+  ],
+  "patchSha256": "d9c8cadea3b91ebf4caa44a2d78ff4b1cc1b7a047b039654bf11343112525e25",
+  "checkSha256": "f134f7c9dc00be2eef8805b913b56792b198ece45720c772981e8e342d05c9fc",
+  "coreSha256": "6b4bf4e8a5ae442cfa697a2f1c2105cb1c80d1d0c82dde1ed309f92465bcb867",
+  "limitations": [
+    "Component proof only; no authenticated current native signing proof or real future build origin/digest.",
+    "Root review and source integration pending."
+  ],
+  "effects": {
+    "managedSourceWrites": 0,
+    "network": 0,
+    "builds": 0,
+    "signers": 0,
+    "runtime": 0,
+    "provider": 0
+  },
+  "supersedes": {
+    "patchSha256": "d3bcd0acad780264369f8105f4252e372f3f4d844fd4608204308529656bbecf",
+    "receiptSha256": "2046d06075666fd79507e9e93738e9e232ab5a9fc112d2bd15f902601eb82f94",
+    "priorReviewedSourceCopies": "unformatted"
+  },
+  "formatting": {
+    "prettierVersion": "3.6.2",
+    "configPath": "prettier.config.mjs",
+    "configSha256": "2d9988594c5757f5908e31c22df2ae71b778eca9e1da6c4c1584f9f3636fa5d5",
+    "checkedFiles": [
+      "tools/deploy/signing-validator-native-20261006.cjs",
+      "tools/deploy/signing-validator-native-20261006.test.mjs",
+      "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs"
+    ],
+    "allStable": true,
+    "powerShellSelectorBytesUnchanged": true,
+    "wrapperOnlyCoreHash": true
+  },
+  "verification": {
+    "nativeTests": 5,
+    "nativeSuccessorNegatives": 20,
+    "controllerTests": 2,
+    "controllerSuccessorNegatives": 17,
+    "nativeReceipt": {
+      "path": "check-tests-formatted.actual.json",
+      "sha256": "dc571953a1f53bba135ba3adb4d53ee05bca9d66cd9b721cce5a0202e1d6db46"
+    },
+    "controllerReceipt": {
+      "path": "check-controller-formatted.actual.json",
+      "sha256": "99741fd493877fea7a52c8ba2e10085645c3ef591677aea2cdd9764fb8ce3a4e"
+    },
+    "nativeRunReused": "core/native test/wrapper bytes match passing native run exactly",
+    "sourceScope": "formatting-normalized exact outside the two core functions; exact outside the two controller functions",
+    "gitApplyCheckPassed": true
+  },
+  "limits": [
+    "Component proof only; no authenticated current native signing proof or real future build origin/digest.",
+    "Root review and source integration pending."
+  ]
+}

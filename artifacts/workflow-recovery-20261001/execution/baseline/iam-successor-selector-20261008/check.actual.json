@@ -1,0 +1,31 @@
+{
+  "kind": "isolated-IAM-successor-tests",
+  "passed": true,
+  "componentOnly": true,
+  "scope": {
+    "chunk_id": "c7d171",
+    "wall_time_seconds": 0.2967098,
+    "exit_code": 0,
+    "original_token_count": 40,
+    "output": "{\"passed\":true,\"scopePassed\":true,\"historicalSchema5Exact\":true,\"coreSha256\":\"24f22e9e8a1c233ec3696d357f54519dc6efe147829e548e4229ddee84ce98d8\",\"testSuites\":0}\n"
+  },
+  "controller": {
+    "status": 0,
+    "stdout": "✔ legacy selected jobs retain exact historical records, source defaults and read-only coverage (4444.3887ms)\n✔ LPR import changes only its selected record and keeps exact original jobs and current37 (41295.5888ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 45894.4335",
+    "command": "node --test --test-name-pattern=\"LPR import changes only|legacy selected jobs retain\" tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs"
+  },
+  "native": {
+    "chunk_id": "8a48c6",
+    "wall_time_seconds": 5.6839680999999995,
+    "exit_code": 0,
+    "original_token_count": 167,
+    "output": "✔ authenticated wrapper accepts the exact core pin and refuses changed bytes (1360.5702ms)\n✔ legacy three imports bind the original fifteen and historical program to current security (2029.5848ms)\n✔ native inventory binds every original submission without historical IDs and refuses custody changes (213.5624ms)\n✔ imported Audit selection preserves genuine run and exact custody without retry or provenance waivers (78.3942ms)\n✔ imported LPR selection preserves genuine run and exact custody without retry or provenance waivers (1598.1691ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 5400.1641\n"
+  },
+  "nativeSuccessorNegatives": 20,
+  "controllerSuccessorPositive": 1,
+  "controllerSuccessorNegatives": 17,
+  "externalCalls": 0,
+  "builds": 0,
+  "signers": 0,
+  "runtimeEffects": 0
+}

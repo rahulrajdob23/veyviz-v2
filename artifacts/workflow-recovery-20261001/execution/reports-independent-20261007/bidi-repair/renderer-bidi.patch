@@ -1,0 +1,74 @@
+--- a/services/reports/src/services/report-enterprise-html.renderer.ts
++++ b/services/reports/src/services/report-enterprise-html.renderer.ts
+@@ -50,12 +50,12 @@
+   const cameras = inventory === undefined ? i18n.strings.enterprise.status.unavailable : count(i18n, inventory);
+   return panel(
+     ar ? 'حقائق المصادر ونطاقها' : 'Site-wide source facts',
+-    `<p>${escapeHtml(ar ? `الموقع ${facts.scope.siteId}؛ مخزون الكاميرات: ${cameras}. الفترة [${new Date(facts.scope.from).toISOString()}, ${new Date(facts.scope.to).toISOString()}). وقت الالتقاط ${facts.capturedAt}.` : `Site ${facts.scope.siteId}; camera inventory: ${cameras}. Window ${new Date(facts.scope.from).toISOString()} to ${new Date(facts.scope.to).toISOString()}. Captured ${facts.capturedAt}.`)}</p>` +
++    `<p>${ar ? `الموقع ${ltr(facts.scope.siteId)}؛ مخزون الكاميرات: ${escapeHtml(cameras)}. الفترة ${ltr(`[${new Date(facts.scope.from).toISOString()}, ${new Date(facts.scope.to).toISOString()})`)}. وقت الالتقاط ${ltr(facts.capturedAt)}.` : escapeHtml(`Site ${facts.scope.siteId}; camera inventory: ${cameras}. Window ${new Date(facts.scope.from).toISOString()} to ${new Date(facts.scope.to).toISOString()}. Captured ${facts.capturedAt}.`)}</p>` +
+       Object.entries(facts.sources)
+         .map(
+           ([name, source]) =>
+-            `<h3>${escapeHtml(label(name))} — ${escapeHtml(status(source.status))}</h3><p>${escapeHtml(source.reason)} ${escapeHtml(name === 'lprPolicyHits' && ar ? `سجلات القراءة حسب وقت الحدوث في الفترة المحددة؛ رُصدت السياسة عند المعالجة الأولى ${source.evaluatedFrom ?? 'غير معروف'} حتى ${source.evaluatedThrough ?? 'غير معروف'}، وليس بالضرورة عند وقت حدوث القراءة. التغطية جزئية والسجلات القديمة أو غير الصالحة تبقى غير معروفة؛ مخزون السياسات وقرارات المشغل حقائق منفصلة.` : source.timeBasis)}</p>` +
+-            (source.capturedAt ? `<p>${escapeHtml(ar ? `وقت الالتقاط ${source.capturedAt}؛ البيانات حتى ${source.dataThrough ?? 'غير مثبت'}؛ أساس الحساب ${source.basis}.` : `Captured ${source.capturedAt}; data through ${source.dataThrough ?? 'not established'}; basis ${source.basis}.`)}</p>` : '') +
++            `<h3>${escapeHtml(label(name))} — ${escapeHtml(status(source.status))}</h3><p dir="auto">${escapeHtml(source.reason)} ${name === 'lprPolicyHits' && ar ? `سجلات القراءة حسب وقت الحدوث في الفترة المحددة؛ رُصدت السياسة عند المعالجة الأولى ${source.evaluatedFrom != null ? ltr(source.evaluatedFrom) : 'غير معروف'} حتى ${source.evaluatedThrough != null ? ltr(source.evaluatedThrough) : 'غير معروف'}، وليس بالضرورة عند وقت حدوث القراءة. التغطية جزئية والسجلات القديمة أو غير الصالحة تبقى غير معروفة؛ مخزون السياسات وقرارات المشغل حقائق منفصلة.` : `<bdi dir="auto">${escapeHtml(source.timeBasis)}</bdi>`}</p>` +
++            (source.capturedAt ? `<p>${ar ? `وقت الالتقاط ${ltr(source.capturedAt)}؛ البيانات حتى ${source.dataThrough != null ? ltr(source.dataThrough) : 'غير مثبت'}؛ أساس الحساب ${ltr(source.basis)}.` : escapeHtml(`Captured ${source.capturedAt}; data through ${source.dataThrough ?? 'not established'}; basis ${source.basis}.`)}</p>` : '') +
+             (source.metrics
+               ? renderTable(
+                   ar ? ['المقياس','القيمة'] : ['Metric', 'Value'],
+@@ -261,6 +261,10 @@
+   return escapeHtml(value).replace(/\n/g, '<br />');
+ }
+ 
++function ltr(value: string) {
++  return `<bdi dir="ltr">${escapeHtml(value)}</bdi>`;
++}
++
+ function count(i18n: I18n, value: number | undefined | null) {
+   return i18n.formatCount(value, '-');
+ }
+@@ -305,7 +309,7 @@
+ 
+ function renderTable(headers: string[], rows: string[][]) {
+   return rows.length
+-    ? `<div class="table-wrap"><table><thead><tr>${headers.map((header) => `<th>${escapeHtml(header)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${escapeMultiline(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
++    ? `<div class="table-wrap"><table><thead><tr>${headers.map((header) => `<th>${escapeHtml(header)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td dir="auto">${escapeMultiline(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+     : '';
+ }
+ 
+@@ -450,7 +454,7 @@
+   }
+ 
+   const reportingTime = facts.reportingTime
+-    ? `<div class="callout"><strong>${escapeHtml(copy.reportingDay)}:</strong> ${escapeHtml(facts.reportingTime.businessDate)} · ${escapeHtml(facts.reportingTime.ianaTimezone)} · ${escapeHtml(copy.starts)} ${escapeHtml(facts.reportingTime.businessDayStartsAt)}</div>`
++    ? `<div class="callout"><strong>${escapeHtml(copy.reportingDay)}:</strong> ${ltr(facts.reportingTime.businessDate)} · ${ltr(facts.reportingTime.ianaTimezone)} · ${escapeHtml(copy.starts)} ${ltr(facts.reportingTime.businessDayStartsAt)}</div>`
+     : `<div class="callout">${escapeHtml(copy.unavailable)}</div>`;
+   const areaCards = facts.areas.map((area: ReportOperatorFacts['areas'][number]) =>
+     panel(
+@@ -590,7 +594,7 @@
+     ],
+   );
+   const warningRows = evidence.warnings.length
+-    ? `<div class="callout">${escapeHtml(evidence.warnings.join(' '))}</div>`
++    ? `<div class="callout" dir="auto">${escapeHtml(evidence.warnings.join(' '))}</div>`
+     : '';
+ 
+   const copy = i18n.strings.enterprise;
+@@ -633,7 +637,7 @@
+     CSS,
+     '</style></head><body><div class="report">',
+     '<section class="page">',
+-    `<div class="hero"><div class="hero-top"><div><div class="eyebrow">${escapeHtml(i18n.strings.title)}</div><h1>${escapeHtml(i18n.formatMessage(copy.operationsTitle, { site: normalize(report.meta.siteName) ?? copy.site }))}</h1><p class="subtitle">${escapeHtml(i18n.strings.subtitle)}</p></div><div class="meta-stack">${metaChip(copy.reportingWindow, formatTimeRange(i18n, report.meta.dateFrom, report.meta.dateTo ?? report.meta.generatedAt, timezone))}${metaChip(copy.reportId, normalize(report.meta.reportId), true)}${metaChip(copy.preparedFor, normalize(report.meta.preparedFor) ?? i18n.strings.preparedForFallback)}</div></div><div class="hero-bottom"><div class="summary-card"><h2>${escapeHtml(i18n.strings.section.executiveSummary)}</h2><p>${escapeMultiline(normalize(report.summary.text) ?? copy.noSummary)}</p></div><div class="quality-card"><h2>${escapeHtml(copy.dataQuality)}</h2><div class="quality-grid">${[metricStat(copy.cameraHealth, pct(i18n, report.kpis.cameraHealth ?? report.analytics.systemUptimePct)), metricStat(copy.offlineCameras, count(i18n, report.kpis.cameraOffline)), metricStat(i18n.strings.kpi.floorsMonitored, count(i18n, report.kpis.floorsMonitored)), metricStat(i18n.strings.kpi.activeZones, count(i18n, report.kpis.activeZones))].join('')}</div></div></div></div>`,
++    `<div class="hero"><div class="hero-top"><div><div class="eyebrow">${escapeHtml(i18n.strings.title)}</div><h1>${escapeHtml(i18n.formatMessage(copy.operationsTitle, { site: normalize(report.meta.siteName) ?? copy.site }))}</h1><p class="subtitle">${escapeHtml(i18n.strings.subtitle)}</p></div><div class="meta-stack">${metaChip(copy.reportingWindow, formatTimeRange(i18n, report.meta.dateFrom, report.meta.dateTo ?? report.meta.generatedAt, timezone))}${metaChip(copy.reportId, normalize(report.meta.reportId), true)}${metaChip(copy.preparedFor, normalize(report.meta.preparedFor) ?? i18n.strings.preparedForFallback)}</div></div><div class="hero-bottom"><div class="summary-card"><h2>${escapeHtml(i18n.strings.section.executiveSummary)}</h2><p dir="auto">${escapeMultiline(normalize(report.summary.text) ?? copy.noSummary)}</p></div><div class="quality-card"><h2>${escapeHtml(copy.dataQuality)}</h2><div class="quality-grid">${[metricStat(copy.cameraHealth, pct(i18n, report.kpis.cameraHealth ?? report.analytics.systemUptimePct)), metricStat(copy.offlineCameras, count(i18n, report.kpis.cameraOffline)), metricStat(i18n.strings.kpi.floorsMonitored, count(i18n, report.kpis.floorsMonitored)), metricStat(i18n.strings.kpi.activeZones, count(i18n, report.kpis.activeZones))].join('')}</div></div></div></div>`,
+     '<div class="page-inner">',
+     banner(quality, i18n),
+     sectionHeader(
+--- a/services/reports/src/services/report-forecast-renderer.ts
++++ b/services/reports/src/services/report-forecast-renderer.ts
+@@ -8,5 +8,5 @@
+   const number=(value:number)=>new Intl.NumberFormat(ar?'ar-EG':'en-US',{maximumFractionDigits:3}).format(value);
+   const columns=ar?['اليوم','التوقع','النطاق التجريبي']:['Day','Expected detections','Empirical range'];
+   const description=ar?'نطاقات تجريبية وليست ضمانًا للتغطية. أربع ملاحظات اختبار لكل أفق لا تثبت تغطية بنسبة ٩٠٪.':'Empirical ranges are not guaranteed coverage. Four held-out observations per horizon cannot establish 90% coverage.';
+-  return `<section class="panel forecast"><h3>${heading}</h3><p>${description}</p><p>${escapeHtml(forecast.scope.sourceRevision)} · ${escapeHtml(forecast.scope.timezone)}</p><table><thead><tr>${columns.map(column=>`<th>${column}</th>`).join('')}</tr></thead><tbody>${forecast.forecast.map(row=>`<tr><td>${escapeHtml(row.day)}</td><td>${number(row.point)}</td><td>${number(row.lower)}–${number(row.upper)}</td></tr>`).join('')}</tbody></table><p>${ar?'متوسط الخطأ المطلق للاختبار':'Held-out mean absolute error'}: ${number(forecast.quality.candidateMae!)} ${ar?'رصد':'detections'}.</p></section>`;
++  return `<section class="panel forecast"><h3>${heading}</h3><p>${description}</p><p>${escapeHtml(forecast.scope.sourceRevision)} · ${escapeHtml(forecast.scope.timezone)}</p><table><thead><tr>${columns.map(column=>`<th>${column}</th>`).join('')}</tr></thead><tbody>${forecast.forecast.map(row=>`<tr><td><bdi dir="ltr">${escapeHtml(row.day)}</bdi></td><td>${number(row.point)}</td><td>${number(row.lower)}–${number(row.upper)}</td></tr>`).join('')}</tbody></table><p>${ar?'متوسط الخطأ المطلق للاختبار':'Held-out mean absolute error'}: ${number(forecast.quality.candidateMae!)} ${ar?'رصد':'detections'}.</p></section>`;
+ }

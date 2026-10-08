@@ -1,0 +1,44 @@
+Alerts, Anomalies & Infrastructure
+Security and infrastructure findings for this report window. 1 incidents in window
+Alert Breakdown
+OPERATIONAL
+0
+SUSPICIOUS
+1
+UNCLASSIFIED
+0
+ALERT TYPE COUNT
+Watchlist Match 1
+Priority Anomalies
+1. suspicious at Unknown zone
+HIGH - 00:00
+Infrastructure Health
+Captured camera availability and historical evidence.
+Camera Availability Summary
+ONLINE
+0 / 1
+Partial
+snapshot: 0
+degraded,
+0
+confirmed
+offline, 1
+unreported.
+OFFLINE
+0
+Confirmed
+offline in
+the
+captured
+site
+snapshot
+HISTORICAL
+UPTIME
+-
+Unavailable
+without
+historical
+uptime
+data
+Operator Note
+Camera health evidence is unavailable.

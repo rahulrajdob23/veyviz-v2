@@ -1,0 +1,27 @@
+{
+  "kind": "V05-ROOT-LPR-Analytics-source-admission-ready-check",
+  "completed": true,
+  "sourceAdmissionPassed": true,
+  "actualAnalyticsPredicatesExecuted": true,
+  "originalAnalyticsPins": 252,
+  "exactRootDeltaPins": 3,
+  "unchangedOtherAnalyticsPredicates": 249,
+  "rootSourcePinsVerified": 1289,
+  "conflictingPacketRejected": true,
+  "tamperedDescriptorRejected": true,
+  "unrelatedPacketPinTamperingRejected": true,
+  "admissionBeforePrivateReadsAndOwners": true,
+  "parent": {
+    "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-actual-native-parent-20261008-02.cjs",
+    "sha256": "4376dac7f322612f89a2875f9d64c5ddaf885a84b1c44b008d9071b82e0390ac"
+  },
+  "runPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-24-20261006-run-packet.json",
+    "sha256": "598b8e0b22baf2dd17b337a13563dc5e73fd0b87287d731075fe711678056e1d"
+  },
+  "owners": 0,
+  "auth": 0,
+  "databaseCalls": 0,
+  "workflowRerun": false,
+  "familyAccepted": false
+}

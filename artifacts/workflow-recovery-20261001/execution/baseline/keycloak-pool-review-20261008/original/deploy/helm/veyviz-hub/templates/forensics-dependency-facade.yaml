@@ -1,0 +1,210 @@
+{{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "forensics")) "true" }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: forensics-dependency-facade
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/name: forensics-dependency-facade
+  annotations:
+    iam.gke.io/gcp-service-account: '{{ include "veyviz-hub.gsaEmail" (dict "root" . "name" "forensics-dependency-facade") }}'
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: forensics-dependency-facade
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/name: forensics-dependency-facade
+spec:
+  selector:
+    app.kubernetes.io/name: forensics-dependency-facade
+  ports:
+    - name: tcp
+      port: 7011
+      targetPort: tcp
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: forensics-dependency-facade-secrets-owner-v2
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/name: forensics-dependency-facade
+spec:
+  provider: gke
+  parameters:
+    secrets: |
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "INTERNAL_SERVICE_TOKEN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-iam-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "IAM_INTERNAL_SERVICE_TOKEN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-dependency-jwt-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "FORENSICS_DEPENDENCY_JWT_SECRET"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-redis-url/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "REDIS_URL"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forensics-dependency-facade
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/name: forensics-dependency-facade
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: forensics-dependency-facade
+  template:
+    metadata:
+      annotations:
+        rollout.veyviz.com/internal-http-pki: {{ .Values.internalHttpPki.rotation.nonce | default "" | quote }}
+      labels:
+        app.kubernetes.io/name: forensics-dependency-facade
+        app.kubernetes.io/part-of: veyviz-hub
+        veyviz.io/service-pack: forensics-dependency
+    spec:
+      automountServiceAccountToken: false
+      serviceAccountName: forensics-dependency-facade
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: forensics-dependency-facade
+          image: '{{ include "veyviz-hub.image" (dict "root" . "name" "forensics-service" "default" "forensics-service:phase-1-scaffold") }}'
+          imagePullPolicy: IfNotPresent
+          command: ["node", "dist/dependency-facade-main"]
+          env:
+            - name: FORENSICS_DEPENDENCY_FACADE_HOST
+              value: 0.0.0.0
+            - name: FORENSICS_DEPENDENCY_FACADE_PORT
+              value: '7011'
+            - name: FORENSICS_DEPENDENCY_JWT_SECRET_FILE
+              value: /run/secrets/veyviz/FORENSICS_DEPENDENCY_JWT_SECRET
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
+            - name: IAM_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN
+            - name: IAM_SERVICE_HOST
+              value: iam-service
+            - name: IAM_SERVICE_PORT
+              value: '7013'
+            - name: IAM_SERVICE_TLS_ENABLED
+              value: 'true'
+            - name: REDIS_URL_FILE
+              value: /run/secrets/veyviz/REDIS_URL
+          envFrom:
+            - configMapRef:
+                name: forensics-service-config
+          ports:
+            - name: tcp
+              containerPort: 7011
+          readinessProbe:
+            tcpSocket: { port: tcp }
+            initialDelaySeconds: 5
+          livenessProbe:
+            tcpSocket: { port: tcp }
+            initialDelaySeconds: 15
+          resources:
+            requests: { cpu: 25m, memory: 64Mi }
+            limits: { cpu: 250m, memory: 192Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
+            - name: secrets
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: internal-http-pki
+          secret:
+            secretName: {{ .Values.internalHttpPki.secretName | quote }}
+        - name: secrets
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: forensics-dependency-facade-secrets-owner-v2
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forensics-dependency-facade-boundary
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: forensics-dependency-facade
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: forensics-service
+      ports:
+        - { port: 7011, protocol: TCP }
+  egress:
+    - to:
+        - ipBlock:
+            cidr: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "cluster-dns-ip") }}/32
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: topology-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: watchlist-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: recordings-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: policy-audit-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
+      ports:
+        - { port: 7001, protocol: TCP }
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
+      ports:
+        - { port: 7012, protocol: TCP }
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: iam-service
+      ports:
+        - { port: 7013, protocol: TCP }
+{{- if .Values.redisCore.enabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis-core
+      ports:
+        - { port: 6379, protocol: TCP }
+{{- else }}
+    - to:
+        - ipBlock:
+            cidr: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "integration-dispatcher-redis-ip") }}/32
+      ports:
+        - { port: 6379, protocol: TCP }
+{{- end }}
+{{- end }}

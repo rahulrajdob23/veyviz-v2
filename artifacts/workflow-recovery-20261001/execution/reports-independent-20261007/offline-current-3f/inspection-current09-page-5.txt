@@ -1,0 +1,38 @@
+Recording Playback — Unavailable
+Object metadata checks do not prove decoded playback. Playback requires independent decoded media evidence;
+object keys and signed links are insufficient.
+Captured 2026-10-05T03:41:26.186Z; data through not established; basis decoded_playback.
+Recordings — Partial
+Historical unverified identities excluded. Retained index has no historical completeness watermark or retention coverage
+proof. Recording intervals overlapping the half-open report window [from, to).
+Captured 2026-10-05T03:41:26.186Z; data through not established; basis retained_indexed_intervals.
+METRIC VALUE
+Recording Segments 0
+Indexed Coverage (camera-seconds) 0
+Indexed Gaps (camera-seconds) 16.47
+Lpr — Unavailable
+Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from,
+to).
+Lpr Policies — Unavailable
+Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from,
+to).
+Lpr Decisions — Unavailable
+Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from,
+to).
+Lpr Actors — Unavailable
+Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from,
+to).
+Lpr Policy Hits — Unavailable
+Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from,
+to).
+System Health — Partial
+Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This
+retained snapshot does not establish historical uptime or current connectivity. Retained camera status snapshot captured
+at 2026-10-05T03:41:26.175Z; available dated source observation times are unavailable; missing or invalid source
+observation times remain unknown; historical uptime is unavailable.
+Captured 2026-10-05T03:41:26.175Z; data through not established; basis retained_live_state_observations.
+METRIC VALUE
+Configured Cameras 1
+Online Cameras 0
+Degraded Cameras 0
+Confirmed Offline Cameras 0

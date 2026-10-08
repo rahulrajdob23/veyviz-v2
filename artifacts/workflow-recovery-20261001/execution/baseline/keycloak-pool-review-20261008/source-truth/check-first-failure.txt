@@ -1,0 +1,3 @@
+Initial strengthened check failed: 304 unique kind/name identities versus 305 rendered documents.
+The unchanged original chart emits Service/runtime-config-controller twice, from runtime-bundle-cost-cell.yaml and runtime-config-controller-service.yaml.
+The focused check now preserves each occurrence and compares every rendered document. No unrelated source fix or duplicate-resource normalization.

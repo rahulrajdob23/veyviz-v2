@@ -1,0 +1,26 @@
+{
+  "render-exact.cjs": {
+    "bytes": 7750,
+    "sha256": "f484cb52ac78ea59a3de3f7add8562192ede667e260b5326a5b3fed088c1e624"
+  },
+  "render-receipt-synthetic-ar-long-current-09.json": {
+    "bytes": 2193,
+    "sha256": "55de58f6ce2a7753cc17e3202349196264909934c8af7b84208184efdbb2db81"
+  },
+  "candidate-synthetic-ar-long-current-09.pdf": {
+    "bytes": 744764,
+    "sha256": "e01590f758ffc3dce978ed9f1f16171707db8cbb552e3ad6b990e80a5afad0bd"
+  },
+  "inspection-synthetic-ar-long-current09-receipt.json": {
+    "bytes": 23932,
+    "sha256": "ac06cbc10f7e19cb6b590ade8a03dbed0baa7d45ccf519c8e14dbd117201ae90"
+  },
+  "inspection-synthetic-ar-long-current09-heading-glyph-boxes.json": {
+    "bytes": 10531,
+    "sha256": "a926b719318ce9a3469527da16e8eba1ce9dda22ca319999b1702371b2bea597"
+  },
+  "ACTUAL-SYNTHETIC-AR-LONG-PDF-RESULT.md": {
+    "bytes": 4577,
+    "sha256": "b0ae3acb6d45260d063f1ab5901b36e1fa5759bf5b8a5a855c696a9d0232b2e7"
+  }
+}

@@ -1,0 +1,23 @@
+METRIC VALUE
+Unreported Cameras 1
+Report coverage
+SOURCE EVIDENCE STATUS
+Report scope Available
+Incidents Complete
+Analytics Unavailable
+Cameras Snapshot
+Forensics Unavailable
+Notifications Unavailable
+Watchlist profile inventory Available
+watchlistProfileChanges Partial
+Watchlist Partial
+Recording media Partial
+Recording playback evidence Unavailable
+Recordings Partial
+LPR Unavailable
+LPR policy inventory Unavailable
+LPR decisions Unavailable
+lprActors Unavailable
+lprPolicyHits Unavailable
+System health Partial
+Forecast Unavailable

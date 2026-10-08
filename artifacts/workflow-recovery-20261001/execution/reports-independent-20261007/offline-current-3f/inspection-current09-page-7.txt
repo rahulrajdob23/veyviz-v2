@@ -1,0 +1,11 @@
+Top Risks & Exceptions
+1. Priority anomaly: High
+00:00 - suspicious at Unknown zone
+2. Highest alert category: Suspicious
+1 suspicious alert were recorded.
+Recommended Actions
+1. Investigate the priority anomaly
+Owner: Security · Priority: High
+2. Review suspicious alerts
+Owner: Operations · Priority: High
+Generated Monday, October 5, 2026 at 3:41 AM (UTC) - Site owned-site RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906

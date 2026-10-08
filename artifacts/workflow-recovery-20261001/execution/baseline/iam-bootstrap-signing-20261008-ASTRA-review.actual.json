@@ -1,0 +1,14 @@
+{
+  "reviewedAt": "2026-10-08T02:47:35.524Z",
+  "decision": "GO_EXACT_ONE_SIGNER",
+  "readySha256": "43b4f48c1aeb07b4de53e58f89ddd8dec1a74fc4bf7bf5597f84ad26a692fc60",
+  "executorSha256": "178639187ae0d4d8a94194b50c5269612231603b459d0437e3c922859e03389c",
+  "handoffSha256": "8ba4b0c71f756d5557ca3e118649177c076aab17e0bcd39da6756dc8ef154cfa",
+  "scope": "Only exact ROOT-derived admitted packet; rootExecutorAdmissionPending=false; one IAM signer; no retries or rollout.",
+  "verified": "25 consumed pins match. e26 immutable source/config inventory and f01 origin/SLSAv1 checks retained; ee0 executor custody intentionally distinct. Canonical f9fa policy has 14 steps and 11 substitutions; exact KMS/staging/service account pinned. Audit criticalActive=0 expires 2026-10-12T06:31:48Z, rechecked before submission. Attempt unoccupied; atomic CreateNew lock/captures and native-ID ambiguity refusal preserve single submission. 31 original controls plus 5 policy controls and 2 seal checks reported passing.",
+  "required": "Fresh execution guards; native terminal 14-step SUCCESS/cosign verification; generation-locked evidence; fresh security/database age; actual compiled IAM proof; successor38 custody/security admission before any runtime action.",
+  "cloudCalls": 0,
+  "sourceWrites": 0,
+  "runtimeAuthorized": false,
+  "acceptance": false
+}

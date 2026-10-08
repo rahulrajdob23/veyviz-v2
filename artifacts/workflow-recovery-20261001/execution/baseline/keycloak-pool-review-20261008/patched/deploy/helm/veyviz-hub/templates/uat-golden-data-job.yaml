@@ -1,0 +1,1679 @@
+{{- if .Values.uatGoldenData.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: uat-golden-data-seed-script
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: uat-golden-data
+data:
+  seed-uat-golden-data.mjs: |
+    import { readFileSync } from 'node:fs';
+    import { createRequire } from 'node:module';
+
+    const require = createRequire('/app/package.json');
+    const { MongoClient } = require('mongodb');
+
+    const keycloakBaseUrl = requiredEnv('KEYCLOAK_BASE_URL').replace(/\/$/, '');
+    const gatewayBaseUrl = requiredEnv('GATEWAY_BASE_URL').replace(/\/$/, '');
+    const appHost = requiredEnv('APP_HOST');
+    const keycloakAdmin = requiredEnv('KEYCLOAK_ADMIN');
+    const keycloakAdminPassword = requiredEnv('KEYCLOAK_ADMIN_PASSWORD');
+    const webClientSecret = requiredEnv('KEYCLOAK_CLIENT_SECRET_WEB');
+    const apiClientSecret = requiredEnv('KEYCLOAK_CLIENT_SECRET_API');
+    const bridgeClientSecret = requiredEnv('KEYCLOAK_CLIENT_SECRET_BRIDGE');
+    const e2eClientSecret = requiredEnv('KEYCLOAK_CLIENT_SECRET_E2E');
+    const loginTheme = env('KEYCLOAK_LOGIN_THEME', 'veyviz');
+    const accessTokenLifespan = intEnv('KEYCLOAK_ACCESS_TOKEN_LIFESPAN_SECONDS', 900);
+    const ssoSessionIdleTimeout = intEnv('KEYCLOAK_SSO_SESSION_IDLE_TIMEOUT_SECONDS', 28800);
+    const ssoSessionMaxLifespan = intEnv('KEYCLOAK_SSO_SESSION_MAX_LIFESPAN_SECONDS', 28800);
+    const adminPassword = requiredEnv('KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD');
+    const viewerPassword = requiredEnv('KEYCLOAK_BOOTSTRAP_VIEWER_PASSWORD');
+    const internalToken = readSecretFile(requiredEnv('INTERNAL_SERVICE_TOKEN_FILE'));
+    const mongoUri = readSecretFile(requiredEnv('MONGO_URI_FILE'));
+    const mongoDatabases = {
+      topology: requiredEnv('TOPOLOGY_MONGO_DB'),
+      alerts: requiredEnv('ALERTS_MONGO_DB'),
+      analytics: requiredEnv('ANALYTICS_MONGO_DB'),
+      recordings: requiredEnv('RECORDINGS_MONGO_DB'),
+      reports: requiredEnv('REPORTS_MONGO_DB'),
+      watchlist: requiredEnv('WATCHLIST_MONGO_DB'),
+    };
+    const spec = JSON.parse(requiredEnv('UAT_GOLDEN_DATA_SPEC_JSON'));
+
+    const fallbackAdminPermissions = [
+      'alerts.alerts.delete',
+      'alerts.alerts.read',
+      'alerts.alerts.write',
+      'alerts.ingest.write',
+      'alerts.stats.read',
+      'alerts.types.configure',
+      'analytics.camera_resets.execute',
+      'analytics.conversion.read',
+      'analytics.directory.read',
+      'analytics.floor_traffic.read',
+      'analytics.global_kpis.read',
+      'analytics.history.read',
+      'analytics.hot_cold_zones.read',
+      'analytics.infrastructure.read',
+      'analytics.kpis.read',
+      'analytics.leaderboards.read',
+      'analytics.lnpr.read',
+      'analytics.perimeters.delete',
+      'analytics.perimeters.read',
+      'analytics.trends.read',
+      'analytics.tree_grid.read',
+      'camera.ptz.control',
+      'camera.registry.delete',
+      'camera.registry.read',
+      'camera.registry.write',
+      'camera.streams.read',
+      'dashboard.events.read',
+      'dashboard.history.read',
+      'dashboard.snapshots.read',
+      'forensics.callbacks.write',
+      'forensics.searches.execute',
+      'forensics.searches.read',
+      'iam.audit.read',
+      'iam.bindings.grant',
+      'iam.bindings.read',
+      'iam.bindings.revoke',
+      'iam.permissions.delete',
+      'iam.permissions.read',
+      'iam.permissions.write',
+      'iam.revocations.read',
+      'iam.revocations.revoke',
+      'iam.roles.delete',
+      'iam.roles.read',
+      'iam.roles.write',
+      'lpr.authorities.notify',
+      'lpr.gate.execute',
+      'lpr.policies.delete',
+      'lpr.policies.read',
+      'lpr.policies.write',
+      'lpr.purposes.read',
+      'lpr.purposes.write',
+      'lpr.recognitions.ingest',
+      'lpr.recordings.read',
+      'lpr.settings.configure',
+      'lpr.visits.annotate',
+      'media.alert_ingest.ingest',
+      'media.recording_ingest.ingest',
+      'operations.camera_capability.read',
+      'operations.camera_capability.write',
+      'operations.context.read',
+      'operations.context.write',
+      'operations.events.export',
+      'operations.events.review',
+      'operations.evidence.view',
+      'operations.identity.read',
+      'operations.identity.write',
+      'operations.ledger.read',
+      'operations.reports.run',
+      'operations.rules.publish',
+      'operations.rules.read',
+      'operations.rules.write',
+      'recording.files.delete',
+      'recording.files.read',
+      'recording.signed_urls.export',
+      'recordings.ingest.write',
+      'report.jobs.execute',
+      'report.recipients.configure',
+      'report.recipients.read',
+      'report.summary.read',
+      'report.template_data.read',
+      'report.uploads.write',
+      'service_identity.cert_rotation.execute',
+      'topology.agents.delete',
+      'topology.agents.read',
+      'topology.agents.write',
+      'topology.features.delete',
+      'topology.features.read',
+      'topology.features.write',
+      'topology.polygons.delete',
+      'topology.polygons.read',
+      'topology.polygons.write',
+      'topology.service_identity.configure',
+      'topology.sites.delete',
+      'topology.sites.read',
+      'topology.sites.write',
+      'topology.sync.read',
+      'topology.zones.delete',
+      'topology.zones.read',
+      'topology.zones.write',
+      'watchlist.alerting.configure',
+      'watchlist.matches.read',
+      'watchlist.people.delete',
+      'watchlist.people.read',
+      'watchlist.people.write',
+      'watchlist.subscribers.configure',
+      'watchlist.sync.read',
+      'ws.tickets.execute',
+    ].sort();
+
+    const viewerPermissions = [
+      'alerts.alerts.read',
+      'alerts.stats.read',
+      'analytics.conversion.read',
+      'analytics.directory.read',
+      'analytics.floor_traffic.read',
+      'analytics.global_kpis.read',
+      'analytics.history.read',
+      'analytics.hot_cold_zones.read',
+      'analytics.infrastructure.read',
+      'analytics.kpis.read',
+      'analytics.leaderboards.read',
+      'analytics.lnpr.read',
+      'analytics.perimeters.read',
+      'analytics.trends.read',
+      'analytics.tree_grid.read',
+      'camera.registry.read',
+      'camera.streams.read',
+      'dashboard.events.read',
+      'dashboard.history.read',
+      'dashboard.snapshots.read',
+      'forensics.searches.read',
+      'lpr.policies.read',
+      'lpr.purposes.read',
+      'lpr.recordings.read',
+      'lpr.visits.annotate',
+      'operations.camera_capability.read',
+      'operations.context.read',
+      'operations.ledger.read',
+      'operations.rules.read',
+      'recording.files.read',
+      'recording.signed_urls.export',
+      'report.recipients.read',
+      'report.summary.read',
+      'report.template_data.read',
+      'topology.agents.read',
+      'topology.features.read',
+      'topology.polygons.read',
+      'topology.sites.read',
+      'topology.sync.read',
+      'topology.zones.read',
+      'watchlist.matches.read',
+      'watchlist.people.read',
+      'watchlist.sync.read',
+      'ws.tickets.execute',
+    ].sort();
+
+    const cameraScopedReadPermissions = [
+      'alerts.alerts.read',
+      'alerts.stats.read',
+      'analytics.history.read',
+      'analytics.kpis.read',
+      'analytics.lnpr.read',
+      'camera.registry.read',
+      'camera.streams.read',
+      'dashboard.events.read',
+      'dashboard.history.read',
+      'dashboard.snapshots.read',
+      'forensics.searches.read',
+      'lpr.recordings.read',
+      'operations.ledger.read',
+      'recording.files.read',
+      'topology.agents.read',
+      'topology.sites.read',
+      'topology.zones.read',
+      'ws.tickets.execute',
+    ].sort();
+
+    const watchlistReadPermissions = [
+      'watchlist.matches.read',
+      'watchlist.people.read',
+      'watchlist.sync.read',
+    ].sort();
+
+    const forensicsReadOnlyPermissions = [
+      'forensics.searches.read',
+      'recording.files.read',
+      'watchlist.people.read',
+    ].sort();
+
+    let adminAccessToken = '';
+
+    function env(name, fallback) {
+      const value = process.env[name]?.trim();
+      return value || fallback;
+    }
+
+    function intEnv(name, fallback) {
+      const parsed = Number(env(name, String(fallback)));
+      if (!Number.isInteger(parsed) || parsed <= 0) {
+        throw new Error(`${name} must be a positive integer`);
+      }
+      return parsed;
+    }
+
+    function requiredEnv(name) {
+      const value = process.env[name]?.trim();
+      if (!value) throw new Error(`${name} is required`);
+      return value;
+    }
+
+    function readSecretFile(path) {
+      const value = readFileSync(path, 'utf8').trim();
+      if (!value) throw new Error(`${path} is empty`);
+      return value;
+    }
+
+    async function sleep(ms) {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    async function waitFor(label, fn) {
+      let lastError;
+      for (let attempt = 1; attempt <= 90; attempt += 1) {
+        try {
+          if (await fn()) return;
+        } catch (error) {
+          lastError = error;
+        }
+        await sleep(2000);
+      }
+      throw new Error(`${label} did not become ready: ${lastError?.message ?? lastError ?? 'timeout'}`);
+    }
+
+    async function refreshAdminToken() {
+      const body = new URLSearchParams({
+        grant_type: 'password',
+        client_id: 'admin-cli',
+        username: keycloakAdmin,
+        password: keycloakAdminPassword,
+      });
+      const response = await fetch(`${keycloakBaseUrl}/realms/master/protocol/openid-connect/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+      });
+      if (!response.ok) {
+        throw new Error(`Keycloak admin token failed ${response.status}: ${await response.text()}`);
+      }
+      adminAccessToken = (await response.json()).access_token;
+    }
+
+    async function adminFetch(path, init = {}, expectedStatuses = [200]) {
+      if (!adminAccessToken) await refreshAdminToken();
+      const response = await fetch(`${keycloakBaseUrl}${path}`, {
+        ...init,
+        headers: {
+          ...(init.headers ?? {}),
+          Authorization: `Bearer ${adminAccessToken}`,
+        },
+      });
+      if (response.status === 401) {
+        await refreshAdminToken();
+        return adminFetch(path, init, expectedStatuses);
+      }
+      if (!expectedStatuses.includes(response.status)) {
+        throw new Error(`${init.method ?? 'GET'} ${path} failed ${response.status}: ${await response.text()}`);
+      }
+      if (response.status === 204) return null;
+      const text = await response.text();
+      return text ? JSON.parse(text) : null;
+    }
+
+    async function adminStatus(path) {
+      if (!adminAccessToken) await refreshAdminToken();
+      return fetch(`${keycloakBaseUrl}${path}`, {
+        headers: { Authorization: `Bearer ${adminAccessToken}` },
+      });
+    }
+
+    async function fetchJson(url, init = {}, expectedStatuses = [200]) {
+      const response = await fetch(url, init);
+      if (!expectedStatuses.includes(response.status)) {
+        throw new Error(`${init.method ?? 'GET'} ${url} failed ${response.status}: ${await response.text()}`);
+      }
+      if (response.status === 204) return null;
+      const text = await response.text();
+      return text ? JSON.parse(text) : null;
+    }
+
+    function loadAdminPermissionKeys() {
+      try {
+        const shared = require('@veyviz/shared');
+        if (typeof shared.flattenCanonicalPermissionCatalog === 'function') {
+          const keys = shared.flattenCanonicalPermissionCatalog()
+            .map((key) => String(key).trim().toLowerCase())
+            .filter(Boolean)
+            .sort();
+          if (keys.length) return keys;
+        }
+      } catch (error) {
+        console.warn('[uat-golden-data] shared permission catalog unavailable, using fallback', error?.message ?? error);
+      }
+      return fallbackAdminPermissions;
+    }
+
+    // platform.* is the operator control plane, not a tenant capability. iam-service refuses to
+    // attach a reserved key to any tenant that is not the configured operator realm, and none is
+    // configured anywhere today, so a UAT tenant role carrying the flattened catalog now fails
+    // this Job outright.
+    function tenantGrantableKeys(keys) {
+      return keys.filter((key) => !key.startsWith('platform.'));
+    }
+
+    function clientRepresentation(realm, clientId, secret, options = {}) {
+      const isWeb = clientId === 'hub-web';
+      const isMobile = clientId === 'hub-mobile';
+      return {
+        clientId,
+        name: clientId,
+        enabled: true,
+        protocol: 'openid-connect',
+        publicClient: isMobile,
+        clientAuthenticatorType: isMobile ? undefined : 'client-secret',
+        secret: isMobile ? undefined : secret,
+        standardFlowEnabled: isWeb || isMobile,
+        implicitFlowEnabled: false,
+        directAccessGrantsEnabled: options.directAccessGrantsEnabled === true,
+        serviceAccountsEnabled: options.serviceAccountsEnabled === true,
+        redirectUris: isWeb
+          ? [`https://${appHost}/api/auth/callback/keycloak`]
+          : isMobile
+            ? ['veyviz://auth/callback']
+            : [],
+        webOrigins: isWeb ? [`https://${appHost}`] : [],
+        baseUrl: isWeb ? `https://${appHost}` : undefined,
+        rootUrl: isWeb ? `https://${appHost}` : undefined,
+        attributes: isWeb
+          ? { 'post.logout.redirect.uris': `https://${appHost}/*` }
+          : isMobile
+            ? {
+                'pkce.code.challenge.method': 'S256',
+                'post.logout.redirect.uris': 'veyviz://auth/callback',
+              }
+            : undefined,
+        protocolMappers: [
+          {
+            name: 'realm-roles',
+            protocol: 'openid-connect',
+            protocolMapper: 'oidc-usermodel-realm-role-mapper',
+            consentRequired: false,
+            config: {
+              'access.token.claim': 'true',
+              'id.token.claim': 'true',
+              'userinfo.token.claim': 'true',
+              'claim.name': 'realm_access.roles',
+              multivalued: 'true',
+              'jsonType.label': 'String',
+            },
+          },
+          {
+            name: 'hub-api-audience',
+            protocol: 'openid-connect',
+            protocolMapper: 'oidc-audience-mapper',
+            consentRequired: false,
+            config: {
+              'included.client.audience': 'hub-api',
+              'id.token.claim': 'false',
+              'access.token.claim': 'true',
+            },
+          },
+        ],
+        defaultClientScopes: ['openid', 'profile', 'email', 'roles', 'web-origins'],
+        optionalClientScopes: isMobile ? ['offline_access'] : [],
+      };
+    }
+
+    function existingClientUpdateRepresentation(representation) {
+      const {
+        protocolMappers: _protocolMappers,
+        defaultClientScopes: _defaultClientScopes,
+        optionalClientScopes: _optionalClientScopes,
+        ...update
+      } = representation;
+      return update;
+    }
+
+    async function ensureClientProtocolMappers(realm, clientUuid, protocolMappers) {
+      const existingMappers =
+        (await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(clientUuid)}/protocol-mappers/models`)) ?? [];
+      for (const mapper of protocolMappers ?? []) {
+        const existing = existingMappers.find((candidate) => candidate?.name === mapper.name);
+        if (existing?.id) {
+          await adminFetch(
+            `/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(clientUuid)}/protocol-mappers/models/${encodeURIComponent(existing.id)}`,
+            {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ...mapper, id: existing.id }),
+            },
+            [204],
+          );
+          continue;
+        }
+        await adminFetch(
+          `/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(clientUuid)}/protocol-mappers/models`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(mapper),
+          },
+          [201],
+        );
+      }
+    }
+
+    async function ensureOptionalClientScopes(realm, clientUuid, scopeNames) {
+      if (!scopeNames?.length) return;
+      const available = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/client-scopes`);
+      const assigned = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(clientUuid)}/optional-client-scopes`);
+      const assignedNames = new Set((assigned ?? []).map((scope) => scope?.name).filter(Boolean));
+      for (const scopeName of scopeNames) {
+        if (assignedNames.has(scopeName)) continue;
+        const scope = (available ?? []).find((candidate) => candidate?.name === scopeName);
+        if (!scope?.id) throw new Error(`client scope ${scopeName} is unavailable in realm ${realm}`);
+        await adminFetch(
+          `/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(clientUuid)}/optional-client-scopes/${encodeURIComponent(scope.id)}`,
+          { method: 'PUT' },
+          [204],
+        );
+      }
+    }
+
+    async function ensureRealm(realm, displayName) {
+      const existing = await adminStatus(`/admin/realms/${encodeURIComponent(realm)}`);
+      const representation = {
+        realm,
+        enabled: true,
+        displayName,
+        loginTheme,
+        registrationAllowed: false,
+        resetPasswordAllowed: true,
+        verifyEmail: false,
+        revokeRefreshToken: true,
+        accessTokenLifespan,
+        ssoSessionIdleTimeout,
+        ssoSessionMaxLifespan,
+        bruteForceProtected: true,
+        permanentLockout: false,
+        maxFailureWaitSeconds: 900,
+        minimumQuickLoginWaitSeconds: 60,
+        waitIncrementSeconds: 60,
+        failureFactor: 10,
+        passwordPolicy: 'length(15) and maxLength(128) and notUsername(undefined)',
+      };
+      if (existing.status === 404) {
+        await adminFetch('/admin/realms', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(representation),
+        }, [201]);
+        return;
+      }
+      if (!existing.ok) {
+        throw new Error(`realm lookup failed ${existing.status}: ${await existing.text()}`);
+      }
+      await adminFetch(`/admin/realms/${encodeURIComponent(realm)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(representation),
+      }, [204]);
+    }
+
+    async function ensureClient(realm, clientId, secret, options) {
+      const matches = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients?clientId=${encodeURIComponent(clientId)}`);
+      const representation = clientRepresentation(realm, clientId, secret, options);
+      if (Array.isArray(matches) && matches[0]?.id) {
+        await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(matches[0].id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(existingClientUpdateRepresentation(representation)),
+        }, [204]);
+        await ensureClientProtocolMappers(realm, matches[0].id, representation.protocolMappers);
+        await ensureOptionalClientScopes(realm, matches[0].id, representation.optionalClientScopes);
+        return matches[0].id;
+      }
+      await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(representation),
+      }, [201]);
+      const created = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients?clientId=${encodeURIComponent(clientId)}`);
+      if (created?.[0]?.id) {
+        await ensureClientProtocolMappers(realm, created[0].id, representation.protocolMappers);
+        await ensureOptionalClientScopes(realm, created[0].id, representation.optionalClientScopes);
+      }
+      return created?.[0]?.id;
+    }
+
+    async function ensureRealmRole(realm, name) {
+      const response = await adminStatus(`/admin/realms/${encodeURIComponent(realm)}/roles/${encodeURIComponent(name)}`);
+      if (response.status === 404) {
+        await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/roles`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name }),
+        }, [201]);
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(`role lookup failed ${name} ${response.status}: ${await response.text()}`);
+      }
+    }
+
+    async function ensureUser(realm, username, password, realmRoleNames) {
+      const usersPath = `/admin/realms/${encodeURIComponent(realm)}/users?username=${encodeURIComponent(username)}&exact=true`;
+      let users = await adminFetch(usersPath);
+      const displayName = username.split('@')[0].replace(/[._-]+/g, ' ').trim() || username;
+      const payload = {
+        username,
+        email: username.includes('@') ? username : `${username}@${spec.userDomain ?? 'veyviz.com'}`,
+        enabled: true,
+        emailVerified: true,
+        firstName: displayName,
+        lastName: 'UAT',
+        requiredActions: [],
+        attributes: {
+          source: [spec.metadata?.source ?? 'synthetic-uat'],
+          managedBy: [spec.metadata?.managedBy ?? 'veyviz-uat-golden-data'],
+        },
+      };
+      if (!Array.isArray(users) || !users[0]?.id) {
+        await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/users`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...payload,
+            credentials: [{ type: 'password', value: password, temporary: false }],
+          }),
+        }, [201]);
+        users = await adminFetch(usersPath);
+      } else {
+        await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/users/${encodeURIComponent(users[0].id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        }, [204]);
+      }
+      const userId = users?.[0]?.id;
+      if (!userId) throw new Error(`user ${username} was not created`);
+      await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/users/${encodeURIComponent(userId)}/reset-password`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'password', value: password, temporary: false }),
+      }, [204]);
+      for (const roleName of realmRoleNames) {
+        const role = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/roles/${encodeURIComponent(roleName)}`);
+        const currentRoles = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/users/${encodeURIComponent(userId)}/role-mappings/realm`);
+        if (!Array.isArray(currentRoles) || !currentRoles.some((item) => item?.name === roleName)) {
+          await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/users/${encodeURIComponent(userId)}/role-mappings/realm`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify([role]),
+          }, [204]);
+        }
+      }
+      return userId;
+    }
+
+    function usernameFor(id) {
+      return `${id}@${spec.userDomain ?? 'veyviz.com'}`;
+    }
+
+    function permissionInput(key) {
+      const [service, resource, action] = key.split('.');
+      return {
+        key,
+        service,
+        resource,
+        action,
+        description: `UAT golden data ${key}`,
+      };
+    }
+
+    async function bootstrapIam(tenant, userIds, scopedCameraId) {
+      const adminPermissions = loadAdminPermissionKeys();
+      const roles = [
+        {
+          id: 'uat.admin.global',
+          name: 'uat.admin.global',
+          description: 'UAT global administrator',
+          permissionIds: tenantGrantableKeys(adminPermissions),
+        },
+        {
+          id: 'uat.viewer.global',
+          name: 'uat.viewer.global',
+          description: 'UAT global read-only viewer',
+          permissionIds: viewerPermissions,
+        },
+        {
+          id: 'uat.viewer.camera',
+          name: 'uat.viewer.camera',
+          description: 'UAT camera-scoped viewer',
+          permissionIds: cameraScopedReadPermissions,
+        },
+        {
+          id: 'uat.watchlist.global.read',
+          name: 'uat.watchlist.global.read',
+          description: 'UAT global watchlist read grant',
+          permissionIds: watchlistReadPermissions,
+        },
+        {
+          id: 'uat.forensics.readonly',
+          name: 'uat.forensics.readonly',
+          description: 'UAT forensics read-only role',
+          permissionIds: forensicsReadOnlyPermissions,
+        },
+      ];
+      const bindings = [
+        {
+          id: 'uat.r1.admin.global',
+          principalType: 'user',
+          principalId: userIds.r1,
+          roleId: 'uat.admin.global',
+          scope: 'global',
+        },
+        {
+          id: 'uat.r2.viewer.global',
+          principalType: 'user',
+          principalId: userIds.r2,
+          roleId: 'uat.viewer.global',
+          scope: 'global',
+        },
+        {
+          id: 'uat.r3.viewer.camera',
+          principalType: 'user',
+          principalId: userIds.r3,
+          roleId: 'uat.viewer.camera',
+          scope: 'camera',
+          scopeId: scopedCameraId,
+        },
+        {
+          id: 'uat.r4.viewer.camera',
+          principalType: 'user',
+          principalId: userIds.r4,
+          roleId: 'uat.viewer.camera',
+          scope: 'camera',
+          scopeId: scopedCameraId,
+        },
+        {
+          id: 'uat.r4.watchlist.global',
+          principalType: 'user',
+          principalId: userIds.r4,
+          roleId: 'uat.watchlist.global.read',
+          scope: 'global',
+        },
+        {
+          id: 'uat.r5.forensics.readonly',
+          principalType: 'user',
+          principalId: userIds.r5,
+          roleId: 'uat.forensics.readonly',
+          scope: 'global',
+        },
+        {
+          id: 'uat.r7.viewer.global',
+          principalType: 'user',
+          principalId: userIds.r7,
+          roleId: 'uat.viewer.global',
+          scope: 'global',
+        },
+      ];
+      const permissions = [...new Set([
+        ...adminPermissions,
+        ...viewerPermissions,
+        ...cameraScopedReadPermissions,
+        ...watchlistReadPermissions,
+        ...forensicsReadOnlyPermissions,
+      ])].sort();
+      await fetchJson(`${gatewayBaseUrl}/internal/iam/demo-access-bootstrap`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-internal-token': internalToken,
+        },
+        body: JSON.stringify({
+          tenantId: tenant.id,
+          actorId: userIds.r1,
+          permissions: permissions.map(permissionInput),
+          roles,
+          bindings,
+        }),
+      }, [200, 201]);
+    }
+
+    function tenantSeeds(tenant) {
+      const now = Date.now();
+      const displayPrefix = spec.displayNamePrefix ?? '[UAT-COST-CELL]';
+      const prefix = tenant.objectIdPrefix;
+      const metadata = {
+        ...(spec.metadata ?? {}),
+        runIdPrefix: spec.runIdPrefix ?? 'uat-cost-cell',
+      };
+      const sites = [1, 2].map((siteIndex) => ({
+        id: `${tenant.sitePrefix}-${siteIndex}`,
+        tenantId: tenant.id,
+        name: `${displayPrefix} ${tenant.label} Site ${siteIndex}`,
+        groupId: `${prefix}group_${siteIndex}`,
+        metadata,
+      }));
+      const agents = [];
+      const zones = [];
+      const cameras = [];
+      const liveStates = [];
+      const devices = [];
+      const recordings = [];
+      const alerts = [];
+      const lnprEvents = [];
+      const lprVisitSessions = [];
+      for (const [siteIndex, site] of sites.entries()) {
+        for (let floorIndex = 1; floorIndex <= 2; floorIndex += 1) {
+          const agentId = `${prefix}site${siteIndex + 1}_floor${floorIndex}`;
+          const deviceId = `${prefix}device_site${siteIndex + 1}_floor${floorIndex}`;
+          agents.push({
+            id: agentId,
+            tenantId: tenant.id,
+            name: `${displayPrefix} ${tenant.label} Site ${siteIndex + 1} Floor ${floorIndex}`,
+            siteId: site.id,
+            lastSeen: now - floorIndex * 1000,
+            version: 'uat-golden-data',
+            capacity: 8,
+            capabilities: { codecs: ['h264', 'h265'], webrtc: { stun: true, turn: true } },
+            metadata,
+          });
+          devices.push({
+            deviceId,
+            tenantId: tenant.id,
+            status: 'active',
+            siteId: site.id,
+            lastSeen: new Date(now),
+            mqttIdentityEnabled: true,
+            metadata,
+          });
+          for (let zoneIndex = 1; zoneIndex <= 2; zoneIndex += 1) {
+            const zoneId = `${agentId}_zone${zoneIndex}`;
+            zones.push({
+              id: zoneId,
+              tenantId: tenant.id,
+              floorId: agentId,
+              name: `${displayPrefix} ${tenant.label} S${siteIndex + 1} F${floorIndex} Zone ${zoneIndex}`,
+              bounds: {
+                x: zoneIndex === 1 ? 0 : 0.5,
+                y: 0,
+                width: 0.5,
+                height: 1,
+              },
+              metadata,
+            });
+            for (const state of ['online', 'offline']) {
+              const camOrdinal = cameras.length + 1;
+              const cameraId = `${prefix}cam_${String(camOrdinal).padStart(2, '0')}_${state}`;
+              const id = `${agentId}-${cameraId}`;
+              const cameraName = `${displayPrefix} ${tenant.label} S${siteIndex + 1} F${floorIndex} Z${zoneIndex} ${state} camera`;
+              const permitted = state === 'online' || camOrdinal % 5 !== 0;
+              cameras.push({
+                id,
+                tenantId: tenant.id,
+                agentId,
+                cameraId,
+                siteId: site.id,
+                zoneId,
+                name: cameraName,
+                labels: ['synthetic-uat', state, permitted ? 'authorized' : 'unauthorized'],
+                permitted,
+                floorLabel: `Floor ${floorIndex}`,
+                zoneLabel: `Zone ${zoneIndex}`,
+                health: {
+                  status: state === 'online' ? 'healthy' : 'critical',
+                  lastStreamUp: state === 'online' ? now - 60_000 : now - 86_400_000,
+                },
+                rtspUrl: `rtsp://mediamtx:8554/${tenant.id}/${agentId}/${cameraId}/sd`,
+                lnprEnabled: camOrdinal % 2 === 1,
+                gateControlEnabled: camOrdinal % 3 === 0,
+                lprFlowRole: camOrdinal % 2 === 0 ? 'exit' : 'entry',
+                streamPolicy: {
+                  sdEnabled: true,
+                  aiHdEnabled: state === 'online',
+                  version: 1,
+                  updatedAt: now,
+                  updatedBy: 'uat-golden-data',
+                },
+                streamRuntime: {
+                  sdRunning: state === 'online',
+                  aiHdRunning: state === 'online',
+                  viewerHdRunning: false,
+                  lastAppliedVersion: 1,
+                  lastPolicyAckAt: now,
+                },
+                metadata,
+              });
+              liveStates.push({
+                cameraId,
+                tenantId: tenant.id,
+                status: state,
+                deviceId,
+                fps: state === 'online' ? 15 : 0,
+                alertsInLastMin: state === 'online' ? camOrdinal % 4 : 0,
+                updatedAt: state === 'online' ? now : now - 86_400_000,
+                metadata,
+              });
+              if (state === 'online') {
+                recordings.push({
+                  id: `${prefix}rec_${String(camOrdinal).padStart(2, '0')}`,
+                  tenantId: tenant.id,
+                  cameraId,
+                  cameraName,
+                  tStart: now - 3_600_000,
+                  tEnd: now - 3_540_000,
+                  vaultKey: `${tenant.id}/recordings/${cameraId}/uat.mp4`,
+                  signedUrlExp: now + 3_600_000,
+                  meta: { source: 'synthetic-uat', siteId: site.id, agentId },
+                  floorId: agentId,
+                  floorName: `Floor ${floorIndex}`,
+                  zoneId,
+                  zoneName: `Zone ${zoneIndex}`,
+                  storageBucket: `${tenant.id}-uat-recordings`,
+                  publicUrl: `https://storage.googleapis.com/${tenant.id}-uat-recordings/${cameraId}/uat.mp4`,
+                  durationSeconds: 60,
+                  sizeBytes: 1024 * 1024,
+                });
+              }
+            }
+          }
+        }
+      }
+      const scopedCamera = cameras[0];
+      const latestCamera = cameras[0];
+      const otherCamera = cameras[2];
+      const customTypeKey = `${prefix}custom_loitering`;
+      const alertTemplates = [
+        ['operational', 'camera_offline', 'high', otherCamera, now - 7 * 24 * 60 * 60 * 1000],
+        ['suspicious', 'intrusion', 'critical', latestCamera, now - 120_000],
+        ['operational', 'queue_length', 'medium', latestCamera, now - 600_000],
+        ['suspicious', customTypeKey, 'high', otherCamera, now - 60_000],
+      ];
+      for (const [index, [category, type, severity, camera, ts]] of alertTemplates.entries()) {
+        alerts.push({
+          id: `${prefix}alert_${index + 1}`,
+          dedupeKey: `${prefix}alert_${index + 1}`,
+          tenantId: tenant.id,
+          cameraId: camera.cameraId,
+          cameraName: camera.name,
+          ts,
+          type,
+          category,
+          severity,
+          agentId: camera.agentId,
+          siteId: camera.siteId,
+          zoneId: camera.zoneId,
+          zoneName: camera.zoneLabel,
+          floorId: camera.agentId,
+          floorName: camera.floorLabel,
+          snapshotUrl: `https://storage.googleapis.com/${tenant.id}-uat-alerts/${type}.jpg`,
+          alertRecordingUrl: `https://storage.googleapis.com/${tenant.id}-uat-alerts/${type}.mp4`,
+          payload: { source: 'synthetic-uat', managedBy: 'veyviz-uat-golden-data' },
+          extras: { marker: `${spec.displayNamePrefix} ${tenant.label}` },
+          status: index === 0 ? 'reviewed' : 'new',
+        });
+      }
+      const plates = [
+        ['known', 'MH01UAT1001', 'whitelisted', latestCamera, 'inbound'],
+        ['unknown', 'MH01UAT9999', 'unknown', otherCamera, 'unknown'],
+        ['allowed', 'MH01ALLOW1', 'whitelisted', latestCamera, 'inbound'],
+        ['denied', 'MH01DENY1', 'blacklisted', otherCamera, 'outbound'],
+        ['watchlist', 'MH01WATCH1', 'blacklisted', latestCamera, 'inbound'],
+      ];
+      for (const [index, [kind, plateText, watchlistStatus, camera, direction]] of plates.entries()) {
+        const eventId = `${prefix}lnpr_${kind}`;
+        lnprEvents.push({
+          tenantId: tenant.id,
+          siteId: camera.siteId,
+          cameraId: camera.cameraId,
+          cameraName: camera.name,
+          agentId: camera.agentId,
+          zoneId: camera.zoneId,
+          zoneName: camera.zoneLabel,
+          ts: now - index * 90_000,
+          plateText,
+          confidence: 0.92 - index * 0.02,
+          direction,
+          bbox: [0.1, 0.2, 0.35, 0.25],
+          watchlistStatus,
+          watchlistLabel: kind === 'watchlist' ? `${spec.displayNamePrefix} ${tenant.label} watchlist vehicle` : undefined,
+          vehicleClass: 'car',
+          snapshotUrl: `https://storage.googleapis.com/${tenant.id}-uat-lnpr/${eventId}.jpg`,
+          recordingUrl: `https://storage.googleapis.com/${tenant.id}-uat-lnpr/${eventId}.mp4`,
+          recordingDurationSeconds: 12,
+          recordingMimeType: 'video/mp4',
+          metadata,
+        });
+        lprVisitSessions.push({
+          tenantId: tenant.id,
+          siteId: camera.siteId,
+          plateText,
+          normalizedPlateText: plateText.toUpperCase(),
+          cameraId: camera.cameraId,
+          cameraName: camera.name,
+          agentId: camera.agentId,
+          zoneId: camera.zoneId,
+          zoneName: camera.zoneLabel,
+          entryAt: now - index * 90_000,
+          status: index % 2 === 0 ? 'inside' : 'exited',
+          policyStatus: kind === 'denied' ? 'restrict' : kind === 'allowed' ? 'auto_allow' : 'monitor',
+          confidence: 0.92 - index * 0.02,
+          direction,
+          watchlistStatus,
+          watchlistLabel: kind === 'watchlist' ? `${spec.displayNamePrefix} ${tenant.label} watchlist vehicle` : undefined,
+          vehicleClass: 'car',
+          snapshots: [
+            {
+              tag: 'entry',
+              ts: now - index * 90_000,
+              imageUrl: `https://storage.googleapis.com/${tenant.id}-uat-lnpr/${eventId}.jpg`,
+            },
+          ],
+          detectionCount: 1,
+          firstDetectionAt: now - index * 90_000,
+          latestDetectionAt: now - index * 90_000,
+          lastSeenCameraId: camera.cameraId,
+          metadata,
+        });
+      }
+      const watchlistPeople = [
+        {
+          tenantId: tenant.id,
+          personId: `${prefix}person_face`,
+          person: {
+            id: `${prefix}person_face`,
+            name: `${spec.displayNamePrefix} ${tenant.label} Watchlist Face`,
+            riskLevel: 'high',
+            enabled: true,
+            similarityThreshold: 0.82,
+            notes: 'synthetic UAT person with usable face refs',
+            tags: ['synthetic-uat', tenant.id],
+            photoCount: 1,
+            attachments: [
+              {
+                id: `${prefix}face_1`,
+                url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lw3Y6wAAAABJRU5ErkJggg==',
+                label: 'UAT face',
+              },
+            ],
+          },
+          faces: [
+            {
+              id: `${prefix}face_1`,
+              label: 'UAT face',
+              url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lw3Y6wAAAABJRU5ErkJggg==',
+            },
+          ],
+          metadata,
+        },
+        {
+          tenantId: tenant.id,
+          personId: `${prefix}person_nomatch`,
+          person: {
+            id: `${prefix}person_nomatch`,
+            name: `${spec.displayNamePrefix} ${tenant.label} No Match Person`,
+            riskLevel: 'medium',
+            enabled: true,
+            similarityThreshold: 0.8,
+            notes: 'synthetic UAT person without current matches',
+            tags: ['synthetic-uat', tenant.id],
+            photoCount: 0,
+            attachments: [],
+          },
+          faces: [],
+          metadata,
+        },
+        {
+          tenantId: tenant.id,
+          personId: `${prefix}person_broken_ref`,
+          person: {
+            id: `${prefix}person_broken_ref`,
+            name: `${spec.displayNamePrefix} ${tenant.label} Broken Ref Person`,
+            riskLevel: 'low',
+            enabled: true,
+            similarityThreshold: 0.75,
+            notes: 'synthetic UAT broken image ref',
+            tags: ['synthetic-uat', tenant.id],
+            photoCount: 1,
+            attachments: [
+              {
+                id: `${prefix}face_broken`,
+                url: `https://${appHost}/__uat_missing_face_${tenant.id}.jpg`,
+                label: 'Broken UAT face',
+              },
+            ],
+          },
+          faces: [
+            {
+              id: `${prefix}face_broken`,
+              label: 'Broken UAT face',
+              url: `https://${appHost}/__uat_missing_face_${tenant.id}.jpg`,
+            },
+          ],
+          metadata,
+        },
+      ];
+      const watchlistMatches = [
+        {
+          tenantId: tenant.id,
+          matchId: `${prefix}match_1`,
+          personId: `${prefix}person_face`,
+          match: {
+            id: `${prefix}match_1`,
+            personId: `${prefix}person_face`,
+            cameraId: latestCamera.cameraId,
+            cameraName: latestCamera.name,
+            site: latestCamera.siteId,
+            ts: new Date(now - 45_000).toISOString(),
+            similarity: 0.91,
+            snapshotUrl: `https://storage.googleapis.com/${tenant.id}-uat-watchlist/match.jpg`,
+          },
+          occurredAt: new Date(now - 45_000),
+          metadata,
+        },
+      ];
+      const alertTypes = [
+        {
+          tenantId: tenant.id,
+          id: `${prefix}alert_type_custom_loitering`,
+          key: customTypeKey,
+          label: `${spec.displayNamePrefix} ${tenant.label} Custom Loitering`,
+          category: 'suspicious',
+          description: 'Synthetic UAT custom taxonomy alert',
+          defaultSeverity: 'high',
+          isDefault: false,
+          enabled: true,
+          notifications: { email: [`uat-alerts-${tenant.id}@example.invalid`] },
+          metadata,
+        },
+      ];
+      const lprPolicies = [
+        {
+          tenantId: tenant.id,
+          plateText: 'MH01ALLOW1',
+          normalizedPlateText: 'MH01ALLOW1',
+          mode: 'auto_allow',
+          enabled: true,
+          alertOnDetection: false,
+          automateGateAccess: true,
+          restrictEntry: false,
+          notes: 'synthetic UAT allowed policy',
+          createdBy: 'uat-golden-data',
+          updatedBy: 'uat-golden-data',
+        },
+        {
+          tenantId: tenant.id,
+          plateText: 'MH01DENY1',
+          normalizedPlateText: 'MH01DENY1',
+          mode: 'restrict',
+          enabled: true,
+          alertOnDetection: true,
+          automateGateAccess: false,
+          restrictEntry: true,
+          alertTypeKey: customTypeKey,
+          severity: 'critical',
+          notes: 'synthetic UAT denied policy',
+          createdBy: 'uat-golden-data',
+          updatedBy: 'uat-golden-data',
+        },
+      ];
+      const lprPurposes = [
+        { tenantId: tenant.id, label: `${spec.displayNamePrefix} ${tenant.label} Delivery`, enabled: true, sortOrder: 1 },
+        { tenantId: tenant.id, label: `${spec.displayNamePrefix} ${tenant.label} Visitor`, enabled: true, sortOrder: 2 },
+      ];
+      const operationsRulePacks = [
+        'controlled_area_entry_outside_window',
+        'controlled_area_entry_during_allowed_window',
+        'restricted_area_presence',
+        'dwell_beyond_threshold',
+        'occupancy_above_limit',
+        'occupancy_after_context_end',
+        'active_context_restricted_presence',
+        'selected_camera_identity_required',
+        'petrol_pump_cash_office',
+        'studio_room_booking',
+        'restricted_area_dwell',
+        'studio_active_shoot',
+        'staff_coverage_uniform',
+      ];
+      const operationsSettings = {
+        tenantId: tenant.id,
+        enabled: true,
+        enabledSiteIds: [],
+        rulePacks: operationsRulePacks,
+        identityEnabled: true,
+        reportsEnabled: true,
+        updatedAt: new Date(now),
+        updatedBy: 'uat-golden-data',
+        metadata,
+      };
+      const operationsAreas = sites.map((site, index) => {
+        const camera = cameras.find((entry) => entry.siteId === site.id && entry.health.status === 'healthy') ?? latestCamera;
+        return {
+          id: `${prefix}ops_area_${index + 1}`,
+          tenantId: tenant.id,
+          siteId: site.id,
+          name: `${spec.displayNamePrefix} ${tenant.label} Operations Area ${index + 1}`,
+          areaType: index === 0 ? 'custom' : 'forecourt',
+          cameraIds: [camera.cameraId],
+          drawingRefs: [
+            {
+              registryId: `${site.id}:floor-plan`,
+              calibrationVersion: 1,
+              lineIds: [`${prefix}line_${index + 1}`],
+              polygonIds: [`${prefix}polygon_${index + 1}`],
+              ignoreRegionIds: [],
+            },
+          ],
+          enabledRulePackIds: ['controlled_area_entry_outside_window', 'occupancy_above_limit'],
+          enabled: true,
+          metadata,
+        };
+      });
+      const operationsRules = operationsAreas.map((area, index) => ({
+        id: `${prefix}ops_rule_${index + 1}`,
+        tenantId: tenant.id,
+        siteId: area.siteId,
+        areaId: area.id,
+        rulePackId: index === 0 ? 'controlled_area_entry_outside_window' : 'occupancy_above_limit',
+        name: `${spec.displayNamePrefix} ${tenant.label} Operations Rule ${index + 1}`,
+        enabled: true,
+        deployabilityStatus: 'ready',
+        financialBasisStatus: 'not_configured',
+        parameters: index === 0 ? { windowStart: '09:00', windowEnd: '21:00' } : { maxOccupancy: 10 },
+        metadata,
+      }));
+      const operationsContexts = operationsAreas.map((area, index) => ({
+        id: `${prefix}ops_context_${index + 1}`,
+        tenantId: tenant.id,
+        siteId: area.siteId,
+        areaIds: [area.id],
+        type: 'shift',
+        label: `${spec.displayNamePrefix} ${tenant.label} Shift ${index + 1}`,
+        startsAt: new Date(now - 3_600_000),
+        endsAt: new Date(now + 3_600_000),
+        timezone: 'Asia/Kolkata',
+        recurrence: { type: 'none', daysOfWeek: [] },
+        version: 1,
+        precedence: 'shift',
+        allowedOccupancy: 12,
+        approvedBy: 'uat-golden-data',
+        notes: 'Synthetic UAT operations context',
+        enabled: true,
+        metadata,
+      }));
+      const operationsCameraCapabilities = cameras.slice(0, 6).map((camera) => ({
+        id: `${prefix}ops_cap_${camera.cameraId}`,
+        tenantId: tenant.id,
+        siteId: camera.siteId,
+        cameraId: camera.cameraId,
+        detectionEnabled: true,
+        trackingEnabled: true,
+        faceDetectionEnabled: true,
+        faceRecognitionEnabled: camera.cameraId === latestCamera.cameraId,
+        faceEligible: camera.cameraId === latestCamera.cameraId,
+        faceEligibilityReason: camera.cameraId === latestCamera.cameraId ? 'synthetic UAT approved' : 'synthetic UAT not enrolled',
+        evidenceHealth: {
+          status: camera.health.status === 'healthy' ? 'strong' : 'warning',
+          reasons: camera.health.status === 'healthy' ? ['camera_online', 'clip_available', 'snapshot_available'] : ['stream_unstable'],
+          message: camera.health.status === 'healthy' ? 'Synthetic evidence path healthy' : 'Synthetic offline camera warning',
+        },
+        usedByRuleIds: operationsRules.map((rule) => rule.id),
+        updatedAt: new Date(now),
+        metadata,
+      }));
+      const operationsAreaCameraMappings = operationsAreas.map((area, index) => ({
+        id: `${prefix}ops_mapping_${index + 1}`,
+        tenantId: tenant.id,
+        siteId: area.siteId,
+        areaId: area.id,
+        cameraId: area.cameraIds[0],
+        drawingRef: area.drawingRefs[0],
+        role: index === 0 ? 'entry_exit' : 'wide_context',
+        enabled: true,
+        metadata,
+      }));
+      const reportSettings = {
+        tenantId: tenant.id,
+        locale: 'en',
+        timezone: 'Asia/Kolkata',
+        emails: [`uat-reports-${tenant.id}@example.invalid`],
+        delivery: {
+          email: {
+            enabled: true,
+            recipients: [`uat-reports-${tenant.id}@example.invalid`],
+            useConfiguredRecipients: true,
+          },
+        },
+        schedule: {
+          enabled: false,
+          timezone: 'Asia/Kolkata',
+        },
+        templateMetadata: {
+          siteName: `${spec.displayNamePrefix} ${tenant.label}`,
+          siteScope: 'entire-mall',
+          source: 'synthetic-uat',
+        },
+      };
+      const operationsEvents = [
+        {
+          id: `${prefix}ops_alert_review`,
+          tenantId: tenant.id,
+          siteId: sites[0].id,
+          areaId: operationsAreas[0].id,
+          ruleId: operationsRules[0].id,
+          rulePackId: operationsRules[0].rulePackId,
+          title: `${spec.displayNamePrefix} ${tenant.label} Alert review trail`,
+          plainLanguageIssue: 'Synthetic UAT alert review ledger row',
+          limitation: 'Synthetic data only',
+          status: 'open',
+          occurredAt: new Date(now - 60_000),
+          cameraId: latestCamera.cameraId,
+          registryId: latestCamera.id,
+          measurement: { source: 'synthetic-uat' },
+          evidenceHealth: {
+            status: 'strong',
+            reasons: ['camera_online', 'clip_available', 'snapshot_available'],
+            message: 'Synthetic UAT evidence is available',
+          },
+          financialBasisStatus: 'not_configured',
+          sourceEventIds: [alerts[1].id],
+          observationIds: [],
+          evidenceRefs: { recordingId: recordings[0]?.id },
+          priority: 'high',
+          version: 1,
+          incidentLocked: false,
+          review: {},
+          metadata,
+        },
+      ];
+      const operationsEvidenceHealthSnapshots = operationsEvents.map((event) => ({
+        id: `${event.id}_health`,
+        tenantId: tenant.id,
+        eventId: event.id,
+        status: event.evidenceHealth.status,
+        reasons: event.evidenceHealth.reasons,
+        message: event.evidenceHealth.message,
+        eventIncidentLocked: false,
+        metadata,
+      }));
+      return {
+        scopedCamera,
+        sites,
+        agents,
+        zones,
+        cameras,
+        liveStates,
+        devices,
+        recordings,
+        alerts,
+        alertTypes,
+        lnprEvents,
+        lprVisitSessions,
+        lprPolicies,
+        lprPurposes,
+        watchlistPeople,
+        watchlistMatches,
+        reportSettings,
+        operationsSettings,
+        operationsAreas,
+        operationsRules,
+        operationsContexts,
+        operationsCameraCapabilities,
+        operationsAreaCameraMappings,
+        operationsEvents,
+        operationsEvidenceHealthSnapshots,
+      };
+    }
+
+    async function upsertMany(db, collection, rows, keys) {
+      for (const row of rows) {
+        const filter = {};
+        for (const key of keys) filter[key] = row[key];
+        await db.collection(collection).updateOne(filter, { $set: row }, { upsert: true });
+      }
+    }
+
+    async function seedMongoTenant(client, tenant, seeds) {
+      const topologyDb = client.db(mongoDatabases.topology);
+      const alertsDb = client.db(mongoDatabases.alerts);
+      const analyticsDb = client.db(mongoDatabases.analytics);
+      const recordingsDb = client.db(mongoDatabases.recordings);
+      const reportsDb = client.db(mongoDatabases.reports);
+      const watchlistDb = client.db(mongoDatabases.watchlist);
+
+      await upsertMany(topologyDb, 'sites', seeds.sites, ['tenantId', 'id']);
+      await upsertMany(topologyDb, 'agents', seeds.agents, ['tenantId', 'id']);
+      await upsertMany(topologyDb, 'zones', seeds.zones, ['tenantId', 'id']);
+      await upsertMany(topologyDb, 'devices', seeds.devices, ['tenantId', 'deviceId']);
+      await upsertMany(topologyDb, 'cameras', seeds.cameras, ['tenantId', 'id']);
+      await upsertMany(topologyDb, 'live_states', seeds.liveStates, ['tenantId', 'cameraId']);
+
+      for (const sharedDb of [alertsDb, analyticsDb, reportsDb]) {
+        await upsertMany(sharedDb, 'agents', seeds.agents, ['tenantId', 'id']);
+        await upsertMany(sharedDb, 'zones', seeds.zones, ['tenantId', 'id']);
+        await upsertMany(sharedDb, 'cameras', seeds.cameras, ['tenantId', 'id']);
+        await upsertMany(sharedDb, 'alerts', seeds.alerts, ['tenantId', 'dedupeKey']);
+      }
+      await upsertMany(alertsDb, 'alert_types', seeds.alertTypes, ['tenantId', 'key']);
+
+      await upsertMany(recordingsDb, 'recordings', seeds.recordings, ['tenantId', 'id']);
+      await upsertMany(reportsDb, 'recordings', seeds.recordings, ['tenantId', 'id']);
+      await upsertMany(reportsDb, 'live_states', seeds.liveStates, ['tenantId', 'cameraId']);
+      await upsertMany(analyticsDb, 'lnpr_events', seeds.lnprEvents, ['tenantId', 'cameraId', 'plateText', 'ts']);
+      await upsertMany(analyticsDb, 'lpr_visit_sessions', seeds.lprVisitSessions, ['tenantId', 'normalizedPlateText', 'entryAt']);
+      await upsertMany(analyticsDb, 'lpr_vehicle_policies', seeds.lprPolicies, ['tenantId', 'normalizedPlateText']);
+      await upsertMany(analyticsDb, 'lpr_purpose_catalog', seeds.lprPurposes, ['tenantId', 'label']);
+      await upsertMany(watchlistDb, 'watchlist_people', seeds.watchlistPeople, ['tenantId', 'personId']);
+      await upsertMany(watchlistDb, 'watchlist_matches', seeds.watchlistMatches, ['tenantId', 'matchId']);
+      await reportsDb.collection('report_settings').updateOne(
+        { tenantId: tenant.id },
+        { $set: seeds.reportSettings },
+        { upsert: true },
+      );
+      await analyticsDb.collection('operations_ledger_settings').updateOne(
+        { tenantId: tenant.id },
+        { $set: seeds.operationsSettings },
+        { upsert: true },
+      );
+      await upsertMany(analyticsDb, 'operations_areas', seeds.operationsAreas, ['tenantId', 'id']);
+      await upsertMany(analyticsDb, 'operations_rules', seeds.operationsRules, ['tenantId', 'id']);
+      await upsertMany(analyticsDb, 'operations_contexts', seeds.operationsContexts, ['tenantId', 'id']);
+      await upsertMany(analyticsDb, 'operations_camera_capabilities', seeds.operationsCameraCapabilities, ['tenantId', 'cameraId']);
+      await upsertMany(analyticsDb, 'operations_area_camera_mappings', seeds.operationsAreaCameraMappings, ['tenantId', 'id']);
+      await upsertMany(analyticsDb, 'operations_ledger_events', seeds.operationsEvents, ['tenantId', 'id']);
+      await upsertMany(analyticsDb, 'operations_evidence_health_snapshots', seeds.operationsEvidenceHealthSnapshots, ['tenantId', 'id']);
+    }
+
+    async function seedTenant(client, tenant) {
+      const seeds = tenantSeeds(tenant);
+      await ensureRealm(tenant.id, `${spec.displayNamePrefix} ${tenant.label}`);
+      await ensureClient(tenant.id, 'hub-api', apiClientSecret);
+      await ensureClient(tenant.id, 'hub-bridge', bridgeClientSecret, { serviceAccountsEnabled: true });
+      await ensureClient(tenant.id, 'hub-web', webClientSecret);
+      await ensureClient(tenant.id, 'hub-mobile', undefined, {
+        publicClient: true,
+        directAccessGrantsEnabled: false,
+      });
+      await ensureClient(tenant.id, 'hub-e2e', e2eClientSecret, { directAccessGrantsEnabled: true });
+      await ensureRealmRole(tenant.id, 'admin');
+      await ensureRealmRole(tenant.id, 'viewer');
+      const users = {
+        r1: await ensureUser(tenant.id, usernameFor('uat-admin-global'), adminPassword, ['admin']),
+        r2: await ensureUser(tenant.id, usernameFor('uat-viewer-global'), viewerPassword, ['viewer']),
+        r3: await ensureUser(tenant.id, usernameFor('uat-viewer-camera'), viewerPassword, ['viewer']),
+        r4: await ensureUser(tenant.id, usernameFor('uat-viewer-camera-watchlist'), viewerPassword, ['viewer']),
+        r5: await ensureUser(tenant.id, usernameFor('uat-forensics-readonly'), viewerPassword, ['viewer']),
+        r6: await ensureUser(tenant.id, usernameFor('uat-no-access'), viewerPassword, []),
+        r7: await ensureUser(tenant.id, usernameFor('uat-revoked-expired'), viewerPassword, ['viewer']),
+      };
+      await seedMongoTenant(client, tenant, seeds);
+      await bootstrapIam(tenant, users, seeds.scopedCamera.cameraId);
+      return {
+        tenantId: tenant.id,
+        users: Object.keys(users).length,
+        sites: seeds.sites.length,
+        agents: seeds.agents.length,
+        zones: seeds.zones.length,
+        cameras: seeds.cameras.length,
+        alerts: seeds.alerts.length,
+        recordings: seeds.recordings.length,
+        lnprEvents: seeds.lnprEvents.length,
+        watchlistPeople: seeds.watchlistPeople.length,
+        operationsAreas: seeds.operationsAreas.length,
+        operationsRules: seeds.operationsRules.length,
+      };
+    }
+
+    async function main() {
+      await waitFor('keycloak', async () => {
+        const response = await fetch(`${keycloakBaseUrl}/realms/master/.well-known/openid-configuration`);
+        return response.ok;
+      });
+      await waitFor('api-gateway-core', async () => {
+        const response = await fetch(`${gatewayBaseUrl}/healthz`);
+        return response.ok;
+      });
+      await refreshAdminToken();
+      const client = new MongoClient(mongoUri);
+      await client.connect();
+      try {
+        const results = [];
+        for (const tenant of spec.tenants ?? []) {
+          results.push(await seedTenant(client, tenant));
+        }
+        console.log(JSON.stringify({
+          event: 'uat_golden_data_seed_complete',
+          marker: spec.displayNamePrefix,
+          tenants: results,
+        }));
+      } finally {
+        await client.close();
+      }
+    }
+
+    main().catch((error) => {
+      console.error('[uat-golden-data] failed', error);
+      process.exit(1);
+    });
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uat-golden-data-egress
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: uat-golden-data
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: uat-golden-data
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: keycloak
+      ports:
+        - protocol: TCP
+          port: 8080
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+      ports:
+        - protocol: TCP
+          port: 3001
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mongodb
+      ports:
+        - protocol: TCP
+          port: 27017
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uat-golden-data-platform-core-ingress
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: uat-golden-data
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: platform-core
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: uat-golden-data
+      ports:
+        - protocol: TCP
+          port: 3001
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: uat-golden-data-seed
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: uat-golden-data
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+    "helm.sh/hook-weight": "45"
+spec:
+  backoffLimit: {{ .Values.uatGoldenData.backoffLimit }}
+  ttlSecondsAfterFinished: {{ .Values.uatGoldenData.ttlSecondsAfterFinished }}
+  template:
+    metadata:
+      labels:
+        {{- include "veyviz-hub.labels" . | nindent 8 }}
+        app.kubernetes.io/component: uat-golden-data
+    spec:
+      serviceAccountName: topology-service
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: uat-golden-data
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "api-gateway" "default" "api-gateway:phase-1-scaffold") }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - node
+            - /scripts/seed-uat-golden-data.mjs
+          env:
+            - name: KEYCLOAK_BASE_URL
+              value: http://keycloak:8080/keycloak
+            - name: GATEWAY_BASE_URL
+              value: http://api-gateway-core:3001/api
+            - name: APP_HOST
+              value: {{ .Values.tenant.domains.hub | quote }}
+            - name: KEYCLOAK_LOGIN_THEME
+              value: {{ .Values.keycloakBootstrap.loginTheme | quote }}
+            - name: KEYCLOAK_ACCESS_TOKEN_LIFESPAN_SECONDS
+              value: {{ .Values.keycloakBootstrap.accessTokenLifespanSeconds | quote }}
+            - name: KEYCLOAK_SSO_SESSION_IDLE_TIMEOUT_SECONDS
+              value: {{ .Values.keycloakBootstrap.ssoSessionIdleTimeoutSeconds | quote }}
+            - name: KEYCLOAK_SSO_SESSION_MAX_LIFESPAN_SECONDS
+              value: {{ .Values.keycloakBootstrap.ssoSessionMaxLifespanSeconds | quote }}
+            - name: UAT_GOLDEN_DATA_SPEC_JSON
+              value: {{ toJson .Values.uatGoldenData | quote }}
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: MONGO_URI_FILE
+              value: /run/secrets/veyviz/MONGO_URI
+            - name: TOPOLOGY_MONGO_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: topology-service-config
+                  key: MONGO_DB
+            - name: ALERTS_MONGO_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: alerts-service-config
+                  key: MONGO_DATABASE
+            - name: ANALYTICS_MONGO_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: analytics-service-config
+                  key: MONGO_DB
+            - name: RECORDINGS_MONGO_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: recordings-service-config
+                  key: MONGO_DB
+            - name: REPORTS_MONGO_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: reports-service-config
+                  key: MONGO_DB
+            - name: WATCHLIST_MONGO_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: watchlist-service-config
+                  key: MONGO_DB
+            - name: KEYCLOAK_ADMIN
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_ADMIN
+            - name: KEYCLOAK_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_ADMIN_PASSWORD
+            - name: KEYCLOAK_CLIENT_SECRET_WEB
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_CLIENT_SECRET_WEB
+            - name: KEYCLOAK_CLIENT_SECRET_API
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_CLIENT_SECRET_API
+            - name: KEYCLOAK_CLIENT_SECRET_BRIDGE
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_CLIENT_SECRET_BRIDGE
+            - name: KEYCLOAK_CLIENT_SECRET_E2E
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_CLIENT_SECRET_E2E
+            - name: KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD
+            - name: KEYCLOAK_BOOTSTRAP_VIEWER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_BOOTSTRAP_VIEWER_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: seed-script
+              mountPath: /scripts
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: seed-script
+          configMap:
+            name: uat-golden-data-seed-script
+            defaultMode: 0555
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: topology-service-secret-manager-owner-v2
+{{- end }}

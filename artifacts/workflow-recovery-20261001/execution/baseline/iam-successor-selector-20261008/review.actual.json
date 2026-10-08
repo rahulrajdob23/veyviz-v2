@@ -1,0 +1,69 @@
+{
+  "kind": "IAM-successor-selector-review",
+  "baseCommit": "91b058ef5e2aaff10f62da68e06cf4662ddff011",
+  "reviewBeforeIntegration": true,
+  "componentOnly": true,
+  "manifestSchema": 4,
+  "manifestKind": "five-native-IAM-successor-root-review",
+  "importedSelectionSchema": 6,
+  "authorityFields": [
+    "sourceCommit",
+    "releaseConfigDigest",
+    "originBuildId",
+    "imageRef"
+  ],
+  "authority": "Exact root-reviewed hash-pinned manifest tuple crosschecked against admission, job metadata and native proof; final tuple filled only from actual native build/signing.",
+  "fixtureAuthority": "Synthetic component-only source/config/origin/digest. No real replacement tuple claimed.",
+  "preserved": [
+    "historical schema 5 source/config/origin binding byte-for-byte",
+    "five selected keys",
+    "eight current imports",
+    "unchanged Audit and seven other imports",
+    "current37 and original38/jobs",
+    "completed schema3 predecessor proof38",
+    "native signing and historical custody traversal"
+  ],
+  "files": [
+    {
+      "path": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "originalSha256": "2201ce30d2126bc865e6523979f8b2dabc8eaded60791d919009f1bbce8c77d0",
+      "patchedSha256": "f0abf11ef7e583c38f206c3e09c7aab4885e146fb75dc78991a15b12dd52d1ee"
+    },
+    {
+      "path": "tools/deploy/signing-validator-native-20261006.cjs",
+      "originalSha256": "e88c80ab9b085f79acb141a1e5404f7589733fc0e3f8dc345f5c621a77200e90",
+      "patchedSha256": "24f22e9e8a1c233ec3696d357f54519dc6efe147829e548e4229ddee84ce98d8"
+    },
+    {
+      "path": "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "originalSha256": "d3a61b9ea5c7e6be30c96411e10d0eabfb8f0ef2b61e2b0e819ae99b598d7c21",
+      "patchedSha256": "42d820d045a8ed17465ce6a21d2b83b759ab4b17da95802de6fce9d342f7ae9f"
+    },
+    {
+      "path": "tools/deploy/signing-validator-native-20261006.test.mjs",
+      "originalSha256": "a57a4613a97d3f3ad0bd9920c7967ebf33abf28e1fc0d0a41b51ac1003bb7f60",
+      "patchedSha256": "91f6f36d3f782ed82a8f82f2a0302fcb944a08f483e17ecc12001eeb2fc1a212"
+    },
+    {
+      "path": "tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1",
+      "originalSha256": "48a225a1c9e4e8a1a55bd14938cf5c8ba04f35adff9db1434381b8de5d0a63ee",
+      "patchedSha256": "a5c72f98a7fb50c6c97c2e1fc993fb8e9b27a1abce347e51bd381c2ee7ccd412"
+    }
+  ],
+  "patchSha256": "d3bcd0acad780264369f8105f4252e372f3f4d844fd4608204308529656bbecf",
+  "checkSha256": "1addb17856d275324904cb90eb448ab1469eaf794ba3c6ca672d190fbda80d1d",
+  "checkReceiptSha256": "d9913904ffda7add1362620c720456d5bfbd40e47b1b1ed6fd7e4a9af60cac6a",
+  "coreSha256": "24f22e9e8a1c233ec3696d357f54519dc6efe147829e548e4229ddee84ce98d8",
+  "limitations": [
+    "Component proof only; no authenticated current native signing proof or real future build origin/digest.",
+    "Root review and source integration pending."
+  ],
+  "effects": {
+    "managedSourceWrites": 0,
+    "network": 0,
+    "builds": 0,
+    "signers": 0,
+    "runtime": 0,
+    "provider": 0
+  }
+}

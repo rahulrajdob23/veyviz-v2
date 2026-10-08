@@ -1,0 +1,15 @@
+{
+  "source": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+  "files": [
+    "deploy/k8s/overlays/env/cost-cell/kustomization.yaml",
+    "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml"
+  ],
+  "patchSHA256": "1aa1f2307a00a30bb4830fa60dddc6aa542cd871dbf91cb896c7ababea1321e3",
+  "checkSHA256": "3759569cfd88aa0f677277babd2048d03dccf9ddfc16e304cd8cdaeb9e8b13fb",
+  "checkReceiptSHA256": "73a0314e192eaaea8e037e61d5453e2bd191abf40e70eeb21ad67617cae28888",
+  "nativeSHA256": "90e7f8f1722596038bbbd5e8f8d8745417d4af347bfeeb929e632c1a82e07ac4",
+  "templateSHA256": "a01a5d2aed44e54fd3aa5b9aefd4e689faaa0e68994b997bac448459f45709e1",
+  "generatorUnchanged": true,
+  "supersedes": "../keycloak-pool.patch",
+  "liveAcceptance": false
+}

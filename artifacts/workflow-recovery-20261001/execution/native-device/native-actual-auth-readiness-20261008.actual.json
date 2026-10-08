@@ -1,0 +1,216 @@
+{
+  "kind": "actual-native-readonly-device-and-public-contract-readiness",
+  "capturedAt": "2026-10-08T01:37:37.022Z",
+  "device": {
+    "serial": "RZ8RB02EZ6B",
+    "exitCode": 1,
+    "available": false,
+    "safeStatus": "device_not_found",
+    "inventoryEmpty": true
+  },
+  "metro": {
+    "status": 200,
+    "running": true,
+    "expectedListenerPid": 6772,
+    "restarted": false
+  },
+  "source": {
+    "selectedFiles": 22,
+    "allMatchPinned": true,
+    "files": [
+      {
+        "file": "apps/mobile/index.js",
+        "primarySHA256": "52e7709e466465677048a13d36ad0b0e74813621801ea3eb137455fcb8623afa",
+        "workspaceSHA256": "52e7709e466465677048a13d36ad0b0e74813621801ea3eb137455fcb8623afa",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/App.tsx",
+        "primarySHA256": "bfd0362f7f39f938f207601b21c949120582f0f16df85a2e2b14a6c2502ee76a",
+        "workspaceSHA256": "bfd0362f7f39f938f207601b21c949120582f0f16df85a2e2b14a6c2502ee76a",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/package.json",
+        "primarySHA256": "99ab91e2d1b432b99b0dc586bb4b8c6d5ca703eb7c4a9a35f31162de49c3461f",
+        "workspaceSHA256": "99ab91e2d1b432b99b0dc586bb4b8c6d5ca703eb7c4a9a35f31162de49c3461f",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/app.config.js",
+        "primarySHA256": "f2d5002ceecd685c3b6b763a783ed0ec050b3bb6d9fbb30d894c47d3bf42b2ff",
+        "workspaceSHA256": "f2d5002ceecd685c3b6b763a783ed0ec050b3bb6d9fbb30d894c47d3bf42b2ff",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/metro.config.js",
+        "primarySHA256": "88f6be0bfd7edab131e388690c13370158467cf86717afa6e58f1191b265a5a4",
+        "workspaceSHA256": "88f6be0bfd7edab131e388690c13370158467cf86717afa6e58f1191b265a5a4",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/babel.config.js",
+        "primarySHA256": "fa4a5a2905dded1f1a398723fa8d3987de8fe1026fa1d8483a5daab5c41a86ea",
+        "workspaceSHA256": "fa4a5a2905dded1f1a398723fa8d3987de8fe1026fa1d8483a5daab5c41a86ea",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/src/redesign-v2/RedesignV2App.tsx",
+        "primarySHA256": "0f005ec6896f23ff945a34984fc4e33d1dc8227229bfeae471d6753068fadc0e",
+        "workspaceSHA256": "0f005ec6896f23ff945a34984fc4e33d1dc8227229bfeae471d6753068fadc0e",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/src/redesign-v2/auth/AuthNavigator.tsx",
+        "primarySHA256": "b206f42b927fb0526539b5e226455e94210435048da85ed6adc10423b1d7c4b7",
+        "workspaceSHA256": "b206f42b927fb0526539b5e226455e94210435048da85ed6adc10423b1d7c4b7",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/src/redesign-v2/auth/useAuthController.ts",
+        "primarySHA256": "4301bc9cbd179df01b24b871120ca09d5932e20fd9dd6c28a96e1e61623d7745",
+        "workspaceSHA256": "4301bc9cbd179df01b24b871120ca09d5932e20fd9dd6c28a96e1e61623d7745",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/src/redesign-v2/auth/AccountDiscoveryScreen.tsx",
+        "primarySHA256": "01b75de67382cc474041d6194e63f070b4c3cae0f777ef7ab5844299ccdee72d",
+        "workspaceSHA256": "01b75de67382cc474041d6194e63f070b4c3cae0f777ef7ab5844299ccdee72d",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/src/redesign-v2/auth/PasswordLoginScreen.tsx",
+        "primarySHA256": "3e1f0502314a8ea6b7f1cd9b025d0a345b109b4024a002c809f3234db3f0bdfa",
+        "workspaceSHA256": "3e1f0502314a8ea6b7f1cd9b025d0a345b109b4024a002c809f3234db3f0bdfa",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/src/redesign-v2/auth/authFlow.ts",
+        "primarySHA256": "e3a6844168dcfaa65d04154a98538bb7620e0379f0c692f233460c44d8e40aab",
+        "workspaceSHA256": "e3a6844168dcfaa65d04154a98538bb7620e0379f0c692f233460c44d8e40aab",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/src/redesign-v2/auth/authAccount.ts",
+        "primarySHA256": "950fbf6a09f769ad69a63ca30d2cda7193668ca5c889ffab14c92015d1281452",
+        "workspaceSHA256": "950fbf6a09f769ad69a63ca30d2cda7193668ca5c889ffab14c92015d1281452",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/src/redesign-v2/auth/protectedStorage.ts",
+        "primarySHA256": "171480e5563170b9eaef21428a15f2ec5c394eeb429853a9d44018bef373201b",
+        "workspaceSHA256": "171480e5563170b9eaef21428a15f2ec5c394eeb429853a9d44018bef373201b",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/src/services/mobilePkceAuthRuntime.ts",
+        "primarySHA256": "539e72e7187af8ebc759865c66fbeb0e4037a03e0249bfb52516c007541dc220",
+        "workspaceSHA256": "539e72e7187af8ebc759865c66fbeb0e4037a03e0249bfb52516c007541dc220",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/src/services/mobileSessionRuntime.ts",
+        "primarySHA256": "57ff39330fc14e5017b72a27a4ebf6d247a1784c3bc9a4a46eaa1907a53c5ba5",
+        "workspaceSHA256": "57ff39330fc14e5017b72a27a4ebf6d247a1784c3bc9a4a46eaa1907a53c5ba5",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/src/services/mobileApiClient.ts",
+        "primarySHA256": "a616006cb1e782c4d444a61633ebcaf4cbc286f81d1cbc787942e163ee3aaa7f",
+        "workspaceSHA256": "a616006cb1e782c4d444a61633ebcaf4cbc286f81d1cbc787942e163ee3aaa7f",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/src/services/veyvizPorts.ts",
+        "primarySHA256": "1362411d29ebaa9957553b9089c86bc27179a41245140a081f74fb99a69d8fbf",
+        "workspaceSHA256": "1362411d29ebaa9957553b9089c86bc27179a41245140a081f74fb99a69d8fbf",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/src/services/mobileRecordingPlaybackRuntime.ts",
+        "primarySHA256": "f050e2406dd12551a75c3b7c0461062c270dfbbccdb5e15e2fa884432c8c39ac",
+        "workspaceSHA256": "f050e2406dd12551a75c3b7c0461062c270dfbbccdb5e15e2fa884432c8c39ac",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/src/native/media/NativeRecordingVideoSurface.tsx",
+        "primarySHA256": "7422d2666c2b4105d96f6016c3cf01cf22da82171abf0176764300d47906228a",
+        "workspaceSHA256": "7422d2666c2b4105d96f6016c3cf01cf22da82171abf0176764300d47906228a",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/src/redesign-v2/more/RecordingPlayerScreen.tsx",
+        "primarySHA256": "b990f60418d69e0c9ae8a40d52b9465a415fb81b1a6176f01092e8a152649b6e",
+        "workspaceSHA256": "b990f60418d69e0c9ae8a40d52b9465a415fb81b1a6176f01092e8a152649b6e",
+        "matchesPinned": true
+      },
+      {
+        "file": "apps/mobile/src/redesign-v2/state/ServicesContext.tsx",
+        "primarySHA256": "9fa7f6c08b74b88290432702002bd12c8595576765d017263dd201bc2c225671",
+        "workspaceSHA256": "9fa7f6c08b74b88290432702002bd12c8595576765d017263dd201bc2c225671",
+        "matchesPinned": true
+      }
+    ]
+  },
+  "publicNativeConfig": {
+    "status": 200,
+    "transportFailure": false,
+    "tenantId": "gated-community",
+    "issuer": "https://staging.veyviz.com/keycloak/realms/gated-community",
+    "clientId": "hub-mobile",
+    "redirectUri": "veyviz://auth/callback",
+    "scopes": [
+      "openid",
+      "profile",
+      "email",
+      "offline_access"
+    ],
+    "pkceMethod": "S256",
+    "provesConfidentialBrokerClient": false
+  },
+  "oidcDiscovery": {
+    "status": 200,
+    "transportFailure": false,
+    "issuer": "https://staging.veyviz.com/keycloak/realms/gated-community",
+    "grantTypes": [
+      "authorization_code",
+      "client_credentials",
+      "implicit",
+      "password",
+      "refresh_token",
+      "urn:ietf:params:oauth:grant-type:device_code",
+      "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      "urn:ietf:params:oauth:grant-type:token-exchange",
+      "urn:ietf:params:oauth:grant-type:uma-ticket",
+      "urn:openid:params:grant-type:ciba"
+    ],
+    "provesClientRegistration": false
+  },
+  "canonicalNativeFlow": {
+    "decision": "AUTH-001",
+    "consumer": "installed ai.veyviz.mobile.v1",
+    "entry": "in-app credential form",
+    "route": "POST /api/mobile/v1/auth/login",
+    "brokerClient": "MOBILE_OIDC_NATIVE_CLIENT_ID",
+    "brokerSecret": "server-side secret file; not read",
+    "requires": "enabled native login, admitted tenant, confidential client, healthy Keycloak"
+  },
+  "dependency": {
+    "device": "authorized physical device currently absent",
+    "keycloak": "ROOT read-only snapshot 2026-10-08T01:35:18Z: container not ready, restartCount2, lastExit1; no independent readiness assertion"
+  },
+  "loginSubmissions": 0,
+  "credentialFileRead": false,
+  "credentialValuesEmitted": false,
+  "deviceMutations": 0,
+  "identityOrGrantChanges": 0,
+  "sourceChanges": 0,
+  "deployActions": 0,
+  "acceptanceAwarded": false,
+  "remaining": [
+    "genuine installed-app sign-in and authenticated landing",
+    "existing approved native recording/live playback",
+    "navigation/back, focus and media lifecycle",
+    "failure/retry, accessibility and tenant/session boundary checks"
+  ]
+}

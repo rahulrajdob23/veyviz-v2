@@ -1,0 +1,48 @@
+VEYVIZ INTELLIGENCE REPORT
+owned-site Operations,
+Security & Infrastructure
+Report
+Automated Video Analytics & Security Summary
+REPORTING WINDOW
+10/02/2026, 00:00 – 10/02/2026, 00:00
+(UTC)
+REPORT ID
+RPT-W06-c13e72f7-34e9-4d75-ac5e-
+7fd4ad26e906
+PREPARED FOR
+Mall Stakeholders
+EXECUTIVE SUMMARY
+Source coverage is partial; available counts are not complete
+totals. 0 of 1 configured cameras were confirmed offline.
+Retained camera status snapshot captured at 2026-10-
+05T03:41:26.175Z; available dated source observation times are
+unavailable; missing or invalid source observation times remain
+unknown; historical uptime is unavailable. 1 incident was
+recorded in the selected window. Current tenant-wide Watchlist
+inventory was 1 profiles at 2026-10-05T03:41:26.185Z; site
+attribution is unavailable. Source coverage is partial; these are
+not complete totals. Retained tenant-wide profile
+synchronization events by occurrence time during [2026-10-
+02T00:00:00.000Z, 2026-10-02T00:00:16.470Z): 0 events, 0
+combined create/update upserts and 0 deletions. Stream
+trimming and projection gaps prevent complete mutation
+history; selected-site attribution is unavailable. Reporting-day
+entry totals are unavailable. The people estimate is unavailable.
+DATA QUALITY SNAPSHOT
+CAMERA
+HEALTH
+-
+OFFLINE
+CAMERAS
+0
+FLOORS
+MONITORED
+1
+ACTIVE
+ZONES
+-
+Report Confidence: Partial
+Some report sections were omitted because the window had sparse data. Pre-
+cutover crossing history is sampled, can undercount, and is not auditable.
+67% data
+coverage

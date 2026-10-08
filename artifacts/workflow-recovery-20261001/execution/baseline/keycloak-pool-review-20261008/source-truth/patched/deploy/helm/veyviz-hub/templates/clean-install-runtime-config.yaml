@@ -1,0 +1,122 @@
+{{- $cleanInstall := .Values.cleanInstall | default dict -}}
+{{- if $cleanInstall.enabled }}
+{{- $kubectlImage := include "veyviz-hub.image" (dict "root" . "name" "kubectl" "default" "registry.k8s.io/kubectl:v1.30.0") -}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "veyviz-hub.fullname" . }}-clean-install
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: clean-install
+  annotations:
+    "helm.sh/hook": pre-install
+    "helm.sh/hook-weight": "-40"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "veyviz-hub.fullname" . }}-clean-install
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: clean-install
+  annotations:
+    "helm.sh/hook": pre-install
+    "helm.sh/hook-weight": "-39"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames:
+      - runtime-config-request
+      - runtime-config-mqtt-acl
+      - runtime-config-processor-cameras
+      - runtime-config-live-transcoder-cameras
+    verbs: ["delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "veyviz-hub.fullname" . }}-clean-install
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: clean-install
+  annotations:
+    "helm.sh/hook": pre-install
+    "helm.sh/hook-weight": "-39"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "veyviz-hub.fullname" . }}-clean-install
+    namespace: {{ .Release.Namespace | quote }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "veyviz-hub.fullname" . }}-clean-install
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "veyviz-hub.fullname" . }}-clean-install
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: clean-install
+  annotations:
+    "helm.sh/hook": pre-install
+    "helm.sh/hook-weight": "-38"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 300
+  template:
+    metadata:
+      labels:
+        {{- include "veyviz-hub.labels" . | nindent 8 }}
+        app.kubernetes.io/component: clean-install
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ include "veyviz-hub.fullname" . }}-clean-install
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: clear-runtime-config
+          image: {{ $kubectlImage | quote }}
+          imagePullPolicy: IfNotPresent
+          command: ["kubectl"]
+          args:
+            - -n
+            - {{ .Release.Namespace }}
+            - delete
+            - configmap
+            - runtime-config-request
+            - runtime-config-mqtt-acl
+            - runtime-config-processor-cameras
+            - runtime-config-live-transcoder-cameras
+            - --ignore-not-found=true
+          env:
+            - name: HOME
+              value: /tmp
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: kubectl-cache
+              mountPath: /tmp
+      volumes:
+        - name: kubectl-cache
+          emptyDir: {}
+{{- end }}

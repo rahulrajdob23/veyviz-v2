@@ -1,0 +1,42 @@
+{
+  "kind": "V05-Analytics-admission-wiring-source-check",
+  "checksPassed": true,
+  "originalUndefinedPacketReproduced": true,
+  "conflictingPacketRejected": true,
+  "exactExistingInstallerInvoked": true,
+  "currentRootPinsChecked": 1286,
+  "originalAnalyticsPinsChecked": 252,
+  "exactRunPacket": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-single-expiry-24-20261006-run-packet.json",
+  "sourceAdmissionPassed": false,
+  "mismatches": [
+    {
+      "path": "services/lpr/src/domains/lpr-authority.service.ts",
+      "expected": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a",
+      "actual": "c9891bf99b6fb914ebf480a789417990ddb73030da405af62bc13bb70b1dec47",
+      "rootApproved": null
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-read.service.ts",
+      "expected": "3063a8bb1da0bdd21201a6c88b3a60d02aa5ab8f6ab3a159319131787af9f56a",
+      "actual": "5fba91a56bb84ff81ec1d2994b6da5c2f7287ecbe5c3b055babfaf49c3370ec7",
+      "rootApproved": null
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-write.controller.ts",
+      "expected": "045ffb5a1c5d58fa7337b16dcb07e057a5bcebfe86cc74247ed5b419ba6c612a",
+      "actual": "e3d3c97afd6cd113015c801e199e96d99563f8adc5e93319c3e0ab089e5e03fe",
+      "rootApproved": null
+    }
+  ],
+  "admissionError": {
+    "name": "AssertionError",
+    "message": "source_changed:services/lpr/src/domains/lpr-authority.service.ts\n+ actual - expected\n\n+ 'c9891bf99b6fb914ebf480a789417990ddb73030da405af62bc13bb70b1dec47'\n- '5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a'\n",
+    "actual": "c9891bf99b6fb914ebf480a789417990ddb73030da405af62bc13bb70b1dec47",
+    "expected": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a"
+  },
+  "owners": 0,
+  "auth": 0,
+  "databaseCalls": 0,
+  "workflowRerun": false,
+  "familyAccepted": false
+}

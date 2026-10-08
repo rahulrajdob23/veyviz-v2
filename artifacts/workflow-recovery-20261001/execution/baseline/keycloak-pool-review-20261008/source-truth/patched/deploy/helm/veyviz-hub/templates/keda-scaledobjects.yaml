@@ -1,0 +1,31 @@
+{{- $keda := .Values.autoscaling.keda | default dict -}}
+{{- if $keda.enabled -}}
+{{- $defaults := $keda.defaults | default dict -}}
+{{- range $name, $workload := $keda.workloads }}
+{{- if ne (toString $workload.enabled) "false" }}
+{{- if not $workload.triggers }}
+{{- fail (printf "KEDA workload %s is enabled without a real backlog metric trigger" $name) }}
+{{- end }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ printf "%s-backlog" $name | trunc 63 | trimSuffix "-" }}
+  labels:
+{{ include "veyviz-hub.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name | quote }}
+    autoscaling.veyviz.com/profile: {{ $.Values.runtimeBundle.profile | default "default" | quote }}
+spec:
+  scaleTargetRef:
+    apiVersion: {{ $workload.targetApiVersion | default "apps/v1" | quote }}
+    kind: {{ $workload.targetKind | default "Deployment" | quote }}
+    name: {{ $workload.targetName | default $name | quote }}
+  pollingInterval: {{ $workload.pollingInterval | default ($defaults.pollingInterval | default 30) }}
+  cooldownPeriod: {{ $workload.cooldownPeriod | default ($defaults.cooldownPeriod | default 300) }}
+  minReplicaCount: {{ $workload.minReplicaCount | default ($defaults.minReplicaCount | default 1) }}
+  maxReplicaCount: {{ $workload.maxReplicaCount | default ($defaults.maxReplicaCount | default 6) }}
+  triggers:
+{{ toYaml $workload.triggers | nindent 4 }}
+{{- end }}
+{{- end }}
+{{- end }}

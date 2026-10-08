@@ -1,0 +1,2 @@
+{"type":"v05_supervision_requested","pid":3000,"parentPid":20232,"ownersStarted":0,"humanCodeFlows":0}
+{"type":"v05_actual_consumer_final","artifact":"artifacts/workflow-recovery-20261001/execution/recordings/V05-actual-native-60fe3a51-4419-4204-9f82-1346f7cb7b67.json","completed":false,"nativeExit":1,"resourcesClosed":true,"coldExit":null,"codeFlows":0,"familyAccepted":false,"error":{"name":"TypeError","message":"The \"path\" argument must be of type string or an instance of Buffer or URL. Received undefined"}}

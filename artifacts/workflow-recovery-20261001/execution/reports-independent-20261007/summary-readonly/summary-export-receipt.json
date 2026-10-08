@@ -1,0 +1,57 @@
+{
+  "startedAt": "2026-10-08T01:32:00.926Z",
+  "status": "exported_exact_saved_summary",
+  "queries": [
+    {
+      "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+      "collection": "reportRuns",
+      "filter": {
+        "tenantId": "f06-8c48a3cf",
+        "reportRunId": "RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906"
+      },
+      "projection": {
+        "_id": 0,
+        "tenantId": 1,
+        "reportRunId": 1,
+        "summary": 1,
+        "artifact.sha256": 1,
+        "snapshot.summaryValidation": 1
+      },
+      "limit": 1,
+      "maxTimeMS": 3000
+    }
+  ],
+  "dataWrites": 0,
+  "serviceStarts": 0,
+  "chromiumLaunches": 0,
+  "authActions": 0,
+  "deliveries": 0,
+  "familyAccepted": [],
+  "maxClientRssDeltaBytes": 22024192,
+  "maxProcessRssBytes": 61386752,
+  "maxHeapUsedBytes": 14311376,
+  "clientCreated": true,
+  "connectionAttempted": true,
+  "clientClosed": true,
+  "minimumFreeBytes": 3732705280,
+  "owner": {
+    "tenantId": "f06-8c48a3cf",
+    "reportRunId": "RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906",
+    "artifactSHA256": "db819e8a9d3cc9185302403fdfc1a12ea6b6e4189b2140f0a453f1e2b8a20768",
+    "summaryValidation": "fact-id-v1"
+  },
+  "summaryFieldPresent": true,
+  "summary": {
+    "output": "retained-row-summary.txt",
+    "encoding": "utf8",
+    "bytes": 950,
+    "sha256": "14342f91fe5168b64698ef0103acfb753048e88e9afb7a9485c2d6073672c55f"
+  },
+  "completedAt": "2026-10-08T01:32:06.746Z",
+  "memoryBudget": {
+    "clientIncrementalRssMiB": 50,
+    "heapUsedMiB": 128,
+    "summaryPayloadMiB": 2,
+    "freeFloorMiB": 3072
+  }
+}

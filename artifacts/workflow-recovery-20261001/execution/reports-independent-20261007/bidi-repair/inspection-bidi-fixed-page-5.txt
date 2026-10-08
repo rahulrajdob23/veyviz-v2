@@ -1,0 +1,36 @@
+ﺗﻐﻄﻴﺔ اﻟﺘﺴﺠﻴلات اﻟﻤﻔﻬﺮﺳﺔ — ﺟﺰﺋﻲ
+Historical unverified identities excluded. Retained index has no historical completeness watermark or retention coverage
+Recording intervals overlapping the half-open report window [from, to). proof.
+.retained_indexed_intervals؛ اﻟﺒﻴﺎﻧﺎت ﺣﺘﻰ ﻏﻴﺮ ﻣﺜﺒﺖ؛ أﺳﺎس اﻟﺤﺴﺎب2026-10-05T03:41:26.186Zوﻗﺖ الاﻟﺘﻘﺎط
+اﻟﻤﻘﻴﺎساﻟﻘﻴﻤﺔ
+ﻋﺪد اﻟﻤﻘﺎﻃﻊ اﻟﻤﻔﻬﺮﺳﺔ٠
+اﻟﺘﻐﻄﻴﺔ اﻟﻤﻔﻬﺮﺳﺔ )ﺛﻮاﻧﻲ ﻛﺎﻣﻴﺮا(٠
+اﻟﻔﺠﻮات اﻟﻤﻔﻬﺮﺳﺔ )ﺛﻮاﻧﻲ ﻛﺎﻣﻴﺮا(٧٤٫٦١
+زﻳﺎرات اﻟﻤﺮﻛﺒﺎت ﺣﺴﺐ وﻗﺖ اﻟﺪﺧﻮل — ﻏﻴﺮ ﻣﺘﺎح
+Visits whose entry time falls in the half-open report window [from, Owner read failed or returned invalid scope or facts.
+to).
+ﻣﺨﺰون ﺳﻴﺎﺳﺎت اﻟﻤﺮﻛﺒﺎت ﻋﻠﻰ ﻣﺴﺘﻮى اﻟﻤﺴﺘﺄﺟﺮ — ﻏﻴﺮ ﻣﺘﺎح
+Visits whose entry time falls in the half-open report window [from, Owner read failed or returned invalid scope or facts.
+to).
+ﻗﺮارات اﻟﻤﺸﻐﻞ ﺣﺴﺐ وﻗﺖ اﻟﻘﺮار — ﻏﻴﺮ ﻣﺘﺎح
+Visits whose entry time falls in the half-open report window [from, Owner read failed or returned invalid scope or facts.
+to).
+ﻫﻮﻳﺎت اﻟﻤﺸﻐﻠﻴﻦ اﻟﻤﻮﺛﻘﺔ ﺣﺴﺐ وﻗﺖ اﻟﻘﺮار — ﻏﻴﺮ ﻣﺘﺎح
+Visits whose entry time falls in the half-open report window [from, Owner read failed or returned invalid scope or facts.
+to).
+اﻟﺴﻴﺎﺳﺎت اﻟﻤﺮﺻﻮدة ﻋﻨﺪ اﻟﻤﻌﺎﻟﺠﺔ الأوﻟﻰ ﻟﻘﺮاءات اﻟﻤﺮﻛﺒﺎت — ﻏﻴﺮ ﻣﺘﺎح
+ ﺳﺠلات اﻟﻘﺮاءة ﺣﺴﺐ وﻗﺖ اﻟﺤﺪوث ﻓﻲ اﻟﻔﺘﺮة اﻟﻤﺤﺪدة؛ رُﺻﺪت اﻟﺴﻴﺎﺳﺔOwner read failed or returned invalid scope or facts.
+ﻋﻨﺪ اﻟﻤﻌﺎﻟﺠﺔ الأوﻟﻰ ﻏﻴﺮ ﻣﻌﺮوف ﺣﺘﻰ ﻏﻴﺮ ﻣﻌﺮوف، وﻟﻴﺲ ﺑﺎﻟضرورة ﻋﻨﺪ وﻗﺖ ﺣﺪوث اﻟﻘﺮاءة. اﻟﺘﻐﻄﻴﺔ ﺟﺰﺋﻴﺔ واﻟﺴﺠلات اﻟﻘﺪﻳﻤﺔ أو ﻏﻴﺮ
+اﻟﺼﺎﻟﺤﺔ ﺗﺒﻘﻰ ﻏﻴﺮ ﻣﻌﺮوﻓﺔ؛ ﻣﺨﺰون اﻟﺴﻴﺎﺳﺎت وﻗﺮارات اﻟﻤﺸﻐﻞ ﺣﻘﺎﺋﻖ ﻣﻨﻔﺼﻠﺔ.
+ﻟﻘﻄﺔ ﺣﺎﻟﺔ اﻟﻜﺎﻣﻴﺮات — ﺟﺰﺋﻲ
+Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This
+Retained camera status snapshot captured retained snapshot does not establish historical uptime or current connectivity.
+at 2026-10-05T03:41:26.175Z; available dated source observation times are unavailable; missing or invalid source
+observation times remain unknown; historical uptime is unavailable.
+.retained_live_state_observations؛ اﻟﺒﻴﺎﻧﺎت ﺣﺘﻰ ﻏﻴﺮ ﻣﺜﺒﺖ؛ أﺳﺎس اﻟﺤﺴﺎب2026-10-05T03:41:26.175Zوﻗﺖ الاﻟﺘﻘﺎط
+اﻟﻤﻘﻴﺎساﻟﻘﻴﻤﺔ
+Configured Cameras١
+Online Cameras٠
+Degraded Cameras٠
+Confirmed Offline Cameras٠
+Unreported Cameras١

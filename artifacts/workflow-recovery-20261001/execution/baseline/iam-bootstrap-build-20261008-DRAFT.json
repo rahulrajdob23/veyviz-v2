@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "rootExecutorAdmissionPending": true,
+  "scope": "ONE IAM Cloud Build only; no other images, signing, Terraform, Helm or identity changes",
+  "sourceCommit": "e26c058cff96ffa6c74691eee7a5e996a2860471",
+  "sourceTree": "c74ddcbcd5e619cfc1fbf4652aec1401bea64425",
+  "repoRoot": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2",
+  "checkoutBranch": "codex/acceptance-integration",
+  "publishedBranch": "codex/release-v2",
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "registry": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz",
+  "repositoryResource": "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "ExpectedBuildImages": "iam-service",
+  "runId": "acceptance-iam-bootstrap-e26c058cf-20261008-build01",
+  "config": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-build-20261008-iam-only.yaml",
+    "sha256": "95ef4e39995ee5285ce02c807f1616b6f95fe4a21f1a4fdcd0644dec33e0b119"
+  },
+  "collector": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-build-20261008-collect.ps1",
+    "sha256": "7c3c5ee3797d0c643659ede13a71febcb32222a73b203b7f873219a49f68a4b0"
+  },
+  "canonicalPlanner": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/compute-image-build-set.mjs",
+    "sha256": "dbcdff48a90b03e0c257bfbab3431574163629e977544caa35c201e12f1dc83b"
+  },
+  "committedCloudBuild": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/cloudbuild.images.yaml",
+    "sha256": "8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038"
+  },
+  "canonicalInputManifest": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/image-input-manifest.json",
+    "sha256": "978caf5532743543aef45b9bf5d27e62d8ef82e14c6e19790b412e447598dec5"
+  },
+  "canonicalOrchestrator": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+    "sha256": "2201ce30d2126bc865e6523979f8b2dabc8eaded60791d919009f1bbce8c77d0"
+  },
+  "canonicalWrapper": {
+    "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/tools/deploy/invoke-veyviz-staging-deploy.ps1",
+    "sha256": "e2268a7e788ed0339fd42d3827b7f0953ca1c3322fedd894aa006fdcfe551165"
+  },
+  "sourcePins": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/iam/src/operator-realm-bootstrap.module.ts",
+      "sha256": "0363c38db1f3ff544c340ac50b65483f73528fe461dc6e54e4be9751f1930c68"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/iam/src/tenant-client-reconcile.main.ts",
+      "sha256": "0a6d09aa30159acfda89b80ae0ed619f2f7a3ec6984430539c8305f6981702af"
+    }
+  ],
+  "releaseConfig": null,
+  "oldCandidate": {
+    "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:cb84767e400f4b40093d7ad4809becf0c91899e3c7ef71a606f809f44833ed30",
+    "originBuildId": "00b0e5b9-e9fe-4388-b3f8-ee2a227b4dec",
+    "sourceCommit": "870cd5bf5a05a77c23a130f42edde2c62bcd5f67",
+    "nativeOrigin": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f/iam-service/authenticated-origin-build.json",
+      "sha256": "dc4f1cd6cfab8f928fb4ad541a02f073821cdb44bf3f985cac11c4b11a2f5711"
+    }
+  },
+  "sourceArchiveCustody": {
+    "mode": "connected repository pinned revision; no local upload",
+    "gcloudIgnore": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/.gcloudignore",
+      "sha256": "85e10f20d3082a4ef3396d918d61f431388055b16cc5f6871ad2091bb659e2ce"
+    },
+    "dockerIgnore": {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/.dockerignore",
+      "sha256": "eb447f5e77a3547bfad4b9f494f2880114af52280f072ee40e86167f5d52ae9d"
+    },
+    "sourceTree": "c74ddcbcd5e619cfc1fbf4652aec1401bea64425",
+    "localSourceArchiveCreated": false
+  },
+  "buildGateCustody": [
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-reconcile-bootstrap-review-20261008/check.actual.json",
+      "sha256": "c5803f5705a6e73cb9e53e8c8b2b9e207f44a5074dba924c9015e749a72b5cf7"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-reconcile-bootstrap-review-20261008/review.actual.json",
+      "sha256": "90c4fb95cb1b17aa48df001c1f0e3247dfd34f89ec40fa6eeaf1de9a957421eb"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-reconcile-bootstrap-review-20261008/check.cjs",
+      "sha256": "629f0405373e70e64b9ac0a27f2cbe48828b5d4dacb1af71b94fbff4afdbaf54"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-keycloak-posthook-source-qualification-20261008.actual.json",
+      "sha256": "b20f67d20d973624ab6a4507ce00fbb7e462266b7a07f428555121d0bc8f7560"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-failedhook-qualification-20261008/failed-hook-qualification.actual.json",
+      "sha256": "1b32e2636beeec01dbcaf429caf071c7580caf0890aead06173a789a5c07a464"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-870-native-security-component01.json",
+      "sha256": "2eb562674df080d6b5bc50da19b8237b8cd9057f3e2c3e6176849be3a280e6c5"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-870-native-capture-20261007T121138414Z-d41c67536d824989b548404972a11c3f/iam-service/authenticated-signing-build.json",
+      "sha256": "86df24f84d076cb645ca2f42ecfa89272b9f9d8129f6561bde135953bb1c0d6f"
+    }
+  ],
+  "submissionBudget": 1,
+  "signatureBudget": 0,
+  "rolloutBudget": 0,
+  "canonicalSteps": 3,
+  "effects": {
+    "cloudCalls": 0,
+    "buildSubmissions": 0
+  },
+  "rootReviewPending": true,
+  "blockingInput": "ROOT review and admitted derivative required before exactly one native submission",
+  "command": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-build-20261008-command.ps1",
+    "sha256": "40bc06fdc0cbd9d7b52f8cfd66ac4cc23faf15d752d42837e03187d647c8cc8c"
+  },
+  "retainedSigning": {
+    "oldImageOnly": true,
+    "newCandidateNotQualified": true,
+    "signingJobId": "f88d7e2c-b04b-4387-875d-6d43059ee3e6",
+    "reuseOrRepeatSigning": false
+  },
+  "limitations": [
+    "Native Nest component check uses controlled storage/owner dependencies; no PostgreSQL or live Keycloak acceptance proof.",
+    "AST equivalence connects reviewed two-file change to current e26 source.",
+    "Old image security/signing evidence does not qualify the unbuilt new image."
+  ],
+  "requiredFreshAvailableRamMiB": 1536
+}

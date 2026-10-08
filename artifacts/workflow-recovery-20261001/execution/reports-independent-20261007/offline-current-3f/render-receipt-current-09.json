@@ -1,0 +1,48 @@
+{
+  "status": "rendered",
+  "sourceCommit": "3f0f04f6431854c04fd05ff0e4cc13d870e4cae1",
+  "freeMiB": 3402,
+  "rssMiB": 109,
+  "playwrightVersion": "1.59.1",
+  "chromium": {
+    "name": "chromium",
+    "revision": "1217",
+    "installByDefault": true,
+    "browserVersion": "147.0.7727.15",
+    "title": "Chrome for Testing",
+    "path": "C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium-1217\\chrome-win64\\chrome.exe"
+  },
+  "snapshot": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports-independent-20261007\\pdf-readonly\\frozen-snapshot.json",
+    "bytes": 112857,
+    "sha256": "a05e734b10c0a76d74c99f3512217a03dd15c7ff410587bb81bc4f4bd6f5eedf"
+  },
+  "chromiumLaunched": true,
+  "databaseQueries": 0,
+  "reportWrites": 0,
+  "authActions": 0,
+  "deliveries": 0,
+  "familiesAccepted": [],
+  "requestedMode": "html_playwright",
+  "sourceEquivalentTo": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+  "adapterSHA256": "f2154c1b3553c462bb94b1365897d9f9bab8f8d841743a876ec26aec20de81b9",
+  "savedSummary": {
+    "output": "retained-row-summary.txt",
+    "encoding": "utf8",
+    "bytes": 950,
+    "sha256": "14342f91fe5168b64698ef0103acfb753048e88e9afb7a9485c2d6073672c55f"
+  },
+  "frozenFactsUnchanged": true,
+  "originalSnapshotPreserved": true,
+  "qualification": "Native current Chromium renderer with exact saved summary and retained frozen facts; no new owner run/delivery or release-image font proof",
+  "minimumFreeMiB": 2030,
+  "maxNodeRssMiB": 125,
+  "maxNodeHeapMiB": 57,
+  "nativeBrowserFinallyClosed": true,
+  "pdf": {
+    "filename": "Veyviz_Report_RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906.pdf",
+    "bytes": 705811,
+    "sha256": "929d455e2adc5c3e21ea15c390112f376ca6559c44d30bbd68cfa608858adba1"
+  },
+  "finalFreeMiB": 3713
+}

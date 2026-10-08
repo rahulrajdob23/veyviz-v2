@@ -1,0 +1,398 @@
+{{- $backup := .Values.mongodb.backup | default dict -}}
+{{- $auth := .Values.mongodb.auth | default dict -}}
+{{- $authPhase := $auth.phase | default "disabled" -}}
+{{- $authManaged := ne $authPhase "disabled" -}}
+{{- if and .Values.mongodb.enabled $backup.enabled }}
+{{- if not $backup.bucket -}}
+{{- fail "mongodb.backup.bucket is required when mongodb.backup.enabled=true" -}}
+{{- end -}}
+{{- if not $backup.serviceAccountName -}}
+{{- fail "mongodb.backup.serviceAccountName is required when mongodb.backup.enabled=true" -}}
+{{- end -}}
+{{- $mongoHost := printf "%s-0.%s.%s.svc.cluster.local" .Values.mongodb.name .Values.mongodb.name .Release.Namespace -}}
+{{- $mongoPort := .Values.mongodb.port -}}
+{{- $backupPrefix := trimSuffix "/" ($backup.prefix | default "ops-backups/mongodb") -}}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Values.mongodb.name }}-logical-backup
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mongodb-logical-backup
+  annotations:
+    backup.veyviz.com/method: mongodump-gcs-logical-backup
+    backup.veyviz.com/no-secret-values: "true"
+spec:
+  schedule: {{ $backup.schedule | default "17 20 * * *" | quote }}
+  concurrencyPolicy: {{ $backup.concurrencyPolicy | default "Forbid" | quote }}
+  startingDeadlineSeconds: {{ $backup.startingDeadlineSeconds | default 1800 }}
+  successfulJobsHistoryLimit: {{ $backup.successfulJobsHistoryLimit | default 3 }}
+  failedJobsHistoryLimit: {{ $backup.failedJobsHistoryLimit | default 3 }}
+  jobTemplate:
+    spec:
+      ttlSecondsAfterFinished: {{ $backup.ttlSecondsAfterFinished | default 86400 }}
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: {{ .Values.mongodb.name }}-logical-backup
+            app.kubernetes.io/component: mongodb-logical-backup
+            app.kubernetes.io/part-of: veyviz-hub
+        spec:
+          serviceAccountName: {{ $backup.serviceAccountName | quote }}
+          automountServiceAccountToken: true
+          restartPolicy: OnFailure
+          securityContext:
+            fsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: mongodump
+              image: {{ include "veyviz-hub.image" (dict "root" . "name" "mongodb" "default" "mongo:7") }}
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: MONGODB_HOST
+                  value: {{ $mongoHost | quote }}
+                - name: MONGODB_PORT
+                  value: {{ $mongoPort | quote }}
+              command:
+                - /bin/sh
+                - -ec
+              args:
+                - |
+                  RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)"
+                  echo "RUN_ID=${RUN_ID}" > /backup/backup.env
+                  {{- if $authManaged }}
+                  MONGO_SERVER_URI="$(mongosh --nodb --quiet --eval 'const { readFileSync } = require("fs"); const uri = new URL(readFileSync("/run/secrets/veyviz/BACKUP_URI", "utf8").trim()); uri.pathname = "/"; print(uri.toString())')"
+                  mongodump --uri "$MONGO_SERVER_URI" --archive=/backup/mongodb.archive.gz --gzip
+                  {{- else }}
+                  mongodump --host "$MONGODB_HOST" --port "$MONGODB_PORT" --archive=/backup/mongodb.archive.gz --gzip
+                  {{- end }}
+                  sha256sum /backup/mongodb.archive.gz | awk '{print $1}' > /backup/mongodb.archive.gz.sha256
+              resources:
+                # mongodump streams straight into the gzip archive, so its
+                # resident memory does not grow with the database. The ceiling
+                # is here so the nightly backup cannot starve MongoDB itself,
+                # which shares this node.
+                requests:
+                  cpu: 25m
+                  memory: 64Mi
+                limits:
+                  cpu: '1'
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                runAsNonRoot: true
+                runAsUser: 999
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                {{- if $authManaged }}
+                - name: secret-manager-csi
+                  mountPath: /run/secrets/veyviz
+                  readOnly: true
+                {{- end }}
+          containers:
+            - name: upload
+              image: {{ include "veyviz-hub.image" (dict "root" . "name" "cloud-sdk" "default" "gcr.io/google.com/cloudsdktool/google-cloud-cli:slim") }}
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: BACKUP_BUCKET
+                  value: {{ $backup.bucket | quote }}
+                - name: BACKUP_PREFIX
+                  value: {{ $backupPrefix | quote }}
+                - name: CLOUDSDK_CONFIG
+                  value: /backup/.gcloud
+              command:
+                - /bin/sh
+                - -ec
+              args:
+                - |
+                  . /backup/backup.env
+                  ARCHIVE_OBJECT="${BACKUP_PREFIX}/${RUN_ID}/mongodb.archive.gz"
+                  MANIFEST_OBJECT="${BACKUP_PREFIX}/${RUN_ID}/manifest.json"
+                  ARCHIVE_SHA256="$(cat /backup/mongodb.archive.gz.sha256)"
+                  ARCHIVE_BYTES="$(wc -c < /backup/mongodb.archive.gz | tr -d ' ')"
+                  gcloud storage cp /backup/mongodb.archive.gz "gs://${BACKUP_BUCKET}/${ARCHIVE_OBJECT}"
+                  cat > /backup/manifest.json <<EOF
+                  {"runId":"${RUN_ID}","createdAt":"$(date -u +%Y-%m-%dT%H:%M:%SZ)","method":"mongodump-gcs-logical-backup","bucket":"${BACKUP_BUCKET}","archiveObject":"${ARCHIVE_OBJECT}","archiveSha256":"${ARCHIVE_SHA256}","archiveBytes":${ARCHIVE_BYTES},"source":"helm-managed-mongodb-logical-backup"}
+                  EOF
+                  gcloud storage cp /backup/manifest.json "gs://${BACKUP_BUCKET}/${MANIFEST_OBJECT}"
+              resources:
+                {{- toYaml $backup.resources | nindent 16 }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                runAsNonRoot: true
+                runAsUser: 999
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: backup
+              emptyDir: {}
+            {{- if $authManaged }}
+            - name: secret-manager-csi
+              csi:
+                driver: secrets-store-gke.csi.k8s.io
+                readOnly: true
+                volumeAttributes:
+                  secretProviderClass: mongodb-authority-secret-manager
+            {{- end }}
+{{- $proof := $backup.proofJob | default dict -}}
+{{- if $proof.enabled }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Values.mongodb.name }}-backup-restore-proof
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mongodb-backup-restore-proof
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+    "helm.sh/hook-weight": "45"
+    backup.veyviz.com/method: mongodump-mongorestore-smoke-proof
+    backup.veyviz.com/no-secret-values: "true"
+spec:
+  ttlSecondsAfterFinished: {{ $proof.ttlSecondsAfterFinished | default 86400 }}
+  backoffLimit: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ .Values.mongodb.name }}-backup-restore-proof
+        app.kubernetes.io/component: mongodb-backup-restore-proof
+        app.kubernetes.io/part-of: veyviz-hub
+    spec:
+      serviceAccountName: {{ $backup.serviceAccountName | quote }}
+      automountServiceAccountToken: true
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: mongodump
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "mongodb" "default" "mongo:7") }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MONGODB_HOST
+              value: {{ $mongoHost | quote }}
+            - name: MONGODB_PORT
+              value: {{ $mongoPort | quote }}
+            - name: BACKUP_RUN_ID
+              value: {{ $proof.runId | default "manual" | quote }}
+          command:
+            - /bin/sh
+            - -ec
+          args:
+            - |
+              echo "RUN_ID=${BACKUP_RUN_ID}" > /backup/backup.env
+              {{- if $authManaged }}
+              MONGO_URI="$(cat /run/secrets/veyviz/BACKUP_URI)"
+              MONGO_SERVER_URI="$(mongosh --nodb --quiet --eval 'const { readFileSync } = require("fs"); const uri = new URL(readFileSync("/run/secrets/veyviz/BACKUP_URI", "utf8").trim()); uri.pathname = "/"; print(uri.toString())')"
+              mongodump --uri "$MONGO_SERVER_URI" --archive=/backup/mongodb.archive.gz --gzip
+              {{- else }}
+              mongodump --host "$MONGODB_HOST" --port "$MONGODB_PORT" --archive=/backup/mongodb.archive.gz --gzip
+              {{- end }}
+              sha256sum /backup/mongodb.archive.gz | awk '{print $1}' > /backup/mongodb.archive.gz.sha256
+          resources:
+            # Same shape as the nightly backup's mongodump: it streams into the
+            # gzip archive, so memory does not grow with the database. This job
+            # runs as a release hook alongside MongoDB itself, so the ceiling
+            # matters more here than it does at 20:17.
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 999
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: backup
+              mountPath: /backup
+            {{- if $authManaged }}
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+            {{- end }}
+        - name: upload-archive
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "cloud-sdk" "default" "gcr.io/google.com/cloudsdktool/google-cloud-cli:slim") }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: BACKUP_BUCKET
+              value: {{ $backup.bucket | quote }}
+            - name: BACKUP_PREFIX
+              value: {{ $backupPrefix | quote }}
+            - name: CLOUDSDK_CONFIG
+              value: /backup/.gcloud
+          command:
+            - /bin/sh
+            - -ec
+          args:
+            - |
+              . /backup/backup.env
+              ARCHIVE_OBJECT="${BACKUP_PREFIX}/${RUN_ID}/mongodb.archive.gz"
+              gcloud storage cp /backup/mongodb.archive.gz "gs://${BACKUP_BUCKET}/${ARCHIVE_OBJECT}"
+              echo "ARCHIVE_OBJECT=${ARCHIVE_OBJECT}" >> /backup/backup.env
+          resources:
+            {{- toYaml $backup.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 999
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: backup
+              mountPath: /backup
+        - name: restore-smoke
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "mongodb" "default" "mongo:7") }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MONGODB_HOST
+              value: {{ $mongoHost | quote }}
+            - name: MONGODB_PORT
+              value: {{ $mongoPort | quote }}
+            - name: RESTORE_DATABASES
+              value: {{ join "," ($backup.restoreDatabases | default (list ($backup.restoreDatabase | default "veyviz_prod_analytics"))) | quote }}
+            - name: RESTORE_SMOKE_SUFFIX
+              value: {{ $backup.restoreSmokeSuffix | default "restore_smoke" | quote }}
+          command:
+            - /bin/sh
+            - -ec
+          args:
+            - |
+              . /backup/backup.env
+              {{- if $authManaged }}
+              MONGO_URI="$(cat /run/secrets/veyviz/BACKUP_URI)"
+              MONGO_SERVER_URI="$(mongosh --nodb --quiet --eval 'const { readFileSync } = require("fs"); const uri = new URL(readFileSync("/run/secrets/veyviz/BACKUP_URI", "utf8").trim()); uri.pathname = "/"; print(uri.toString())')"
+              {{- end }}
+              SAFE_RUN_ID="$(printf "%s" "$RUN_ID" | tr -cd 'A-Za-z0-9_' | cut -c 1-24)"
+              DATABASE_PROOFS=""
+              DATABASE_COUNT=0
+              for RESTORE_DATABASE in $(printf "%s" "$RESTORE_DATABASES" | tr ',' ' '); do
+                TARGET_DB="${RESTORE_DATABASE}_${RESTORE_SMOKE_SUFFIX}_${SAFE_RUN_ID}"
+                STALE_RESTORE_DBS="$(mongosh {{ if $authManaged }}"$MONGO_URI"{{ else }}--host "$MONGODB_HOST" --port "$MONGODB_PORT"{{ end }} --quiet --eval "db.getMongo().getDBNames().filter(name => name.startsWith('${RESTORE_DATABASE}_${RESTORE_SMOKE_SUFFIX}_')).join('\\n')")"
+                for STALE_DB in $STALE_RESTORE_DBS; do
+                  mongosh {{ if $authManaged }}"$MONGO_URI"{{ else }}--host "$MONGODB_HOST" --port "$MONGODB_PORT"{{ end }} --quiet --eval "db.getSiblingDB('${STALE_DB}').dropDatabase().ok" >/dev/null
+                  echo "removed stale disposable restore database for ${RESTORE_DATABASE}"
+                done
+                SOURCE_COUNT="$(mongosh {{ if $authManaged }}"$MONGO_URI"{{ else }}--host "$MONGODB_HOST" --port "$MONGODB_PORT"{{ end }} --quiet --eval "db.getSiblingDB('${RESTORE_DATABASE}').getCollectionNames().length")"
+                if [ "$SOURCE_COUNT" -lt 1 ]; then
+                  echo "restore proof source database has no collections: ${RESTORE_DATABASE}" >&2
+                  exit 1
+                fi
+                mongorestore {{ if $authManaged }}--uri "$MONGO_SERVER_URI"{{ else }}--host "$MONGODB_HOST" --port "$MONGODB_PORT"{{ end }} --archive=/backup/mongodb.archive.gz --gzip --drop --nsInclude="${RESTORE_DATABASE}.*" --nsFrom="${RESTORE_DATABASE}.*" --nsTo="${TARGET_DB}.*"
+                RESTORED_COUNT="$(mongosh {{ if $authManaged }}"$MONGO_URI"{{ else }}--host "$MONGODB_HOST" --port "$MONGODB_PORT"{{ end }} --quiet --eval "db.getSiblingDB('${TARGET_DB}').getCollectionNames().length")"
+                if [ "$RESTORED_COUNT" -ne "$SOURCE_COUNT" ]; then
+                  echo "restore proof collection mismatch for ${RESTORE_DATABASE}: source=${SOURCE_COUNT} restored=${RESTORED_COUNT}" >&2
+                  exit 1
+                fi
+                mongosh {{ if $authManaged }}"$MONGO_URI"{{ else }}--host "$MONGODB_HOST" --port "$MONGODB_PORT"{{ end }} --quiet --eval "db.getSiblingDB('${TARGET_DB}').dropDatabase().ok"
+                REMAINING="$(mongosh {{ if $authManaged }}"$MONGO_URI"{{ else }}--host "$MONGODB_HOST" --port "$MONGODB_PORT"{{ end }} --quiet --eval "db.getMongo().getDBNames().filter(name => name === '${TARGET_DB}').length")"
+                if [ "$REMAINING" != "0" ]; then
+                  echo "restore proof cleanup left disposable database ${TARGET_DB}" >&2
+                  exit 1
+                fi
+                [ -z "$DATABASE_PROOFS" ] || DATABASE_PROOFS="${DATABASE_PROOFS},"
+                DATABASE_PROOFS="${DATABASE_PROOFS}{\"sourceDatabase\":\"${RESTORE_DATABASE}\",\"sourceCollections\":${SOURCE_COUNT},\"restoredCollections\":${RESTORED_COUNT},\"restoreSmokeDbDropped\":true}"
+                DATABASE_COUNT=$((DATABASE_COUNT + 1))
+              done
+              if [ "$DATABASE_COUNT" -lt 1 ]; then
+                echo "RESTORE_DATABASES did not contain a database" >&2
+                exit 1
+              fi
+              REMAINING_RESTORE_DBS="$(mongosh {{ if $authManaged }}"$MONGO_URI"{{ else }}--host "$MONGODB_HOST" --port "$MONGODB_PORT"{{ end }} --quiet --eval "const prefixes = '${RESTORE_DATABASES}'.split(',').map(name => name + '_${RESTORE_SMOKE_SUFFIX}_'); print(db.getMongo().getDBNames().filter(name => prefixes.some(prefix => name.startsWith(prefix))).join('\\n'))")"
+              if [ -n "$REMAINING_RESTORE_DBS" ]; then
+                echo "restore proof cleanup left disposable databases" >&2
+                exit 1
+              fi
+              ARCHIVE_SHA256="$(cat /backup/mongodb.archive.gz.sha256)"
+              ARCHIVE_BYTES="$(wc -c < /backup/mongodb.archive.gz | tr -d ' ')"
+              cat > /backup/proof.json <<EOF
+              {"runId":"${RUN_ID}","checkedAt":"$(date -u +%Y-%m-%dT%H:%M:%SZ)","method":"mongodump-mongorestore-smoke-proof","databaseCount":${DATABASE_COUNT},"databases":[${DATABASE_PROOFS}],"remainingRestoreSmokeDbs":[],"bucket":"{{ $backup.bucket }}","archiveObject":"${ARCHIVE_OBJECT}","archiveSha256":"${ARCHIVE_SHA256}","archiveBytes":${ARCHIVE_BYTES},"noProductionCustomerDataClaimed":true}
+              EOF
+          resources:
+            # mongorestore is the mirror of the dump above and gets the same
+            # ceiling. It reloads into the live MongoDB sharing this node, so a
+            # runaway restore must not be allowed to take the database with it.
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 999
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: backup
+              mountPath: /backup
+            {{- if $authManaged }}
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+            {{- end }}
+      containers:
+        - name: upload-proof
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "cloud-sdk" "default" "gcr.io/google.com/cloudsdktool/google-cloud-cli:slim") }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: BACKUP_BUCKET
+              value: {{ $backup.bucket | quote }}
+            - name: BACKUP_PREFIX
+              value: {{ $backupPrefix | quote }}
+            - name: CLOUDSDK_CONFIG
+              value: /backup/.gcloud
+          command:
+            - /bin/sh
+            - -ec
+          args:
+            - |
+              . /backup/backup.env
+              PROOF_OBJECT="${BACKUP_PREFIX}/${RUN_ID}/restore-proof.json"
+              gcloud storage cp /backup/proof.json "gs://${BACKUP_BUCKET}/${PROOF_OBJECT}"
+              cat /backup/proof.json
+          resources:
+            {{- toYaml $backup.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 999
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: backup
+              mountPath: /backup
+      volumes:
+        - name: backup
+          emptyDir: {}
+        {{- if $authManaged }}
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: mongodb-authority-secret-manager
+        {{- end }}
+{{- end }}
+{{- end }}

@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');
 const assert = require('node:assert/strict');
-assert.equal(process.argv[2], '--root98995-terminal-exclusive-lease', 'ROOT98995 terminal and exclusive local lease required');
+assert.equal(process.argv[2], '--root-local-heavy-exclusive-lease-20261008', 'Current ROOT exclusive local-heavy lease required');
 const out = __dirname, initialRss = process.memoryUsage().rss;
 const expected = JSON.parse(fs.readFileSync(path.join(out, '../pdf-readonly/qualification.json'), 'utf8'));
 const filter = {tenantId: 'f06-8c48a3cf', reportRunId: expected.artifactId};

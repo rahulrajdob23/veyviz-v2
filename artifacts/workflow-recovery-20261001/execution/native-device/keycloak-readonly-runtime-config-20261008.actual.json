@@ -1,0 +1,173 @@
+{
+  "kind": "actual-readonly-Keycloak-database-target-and-config",
+  "capturedAt": "2026-10-08T01:43:02.967Z",
+  "pods": [
+    {
+      "pod": "keycloak-664fccdb4f-xz69x",
+      "created": "2026-10-04T19:02:49Z",
+      "status": [
+        {
+          "container": "cloud-sql-proxy",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "container": "keycloak",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "keycloakImage": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+      "proxyImage": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy@sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+      "proxyPublicArgs": [
+        "--private-ip",
+        "--structured-logs",
+        "--port=5432",
+        "veyviz-staging:asia-south1:veyviz-veyviz-staging-keycloak-pg"
+      ],
+      "keycloakEnvFrom": [
+        {
+          "configMapRef": {
+            "name": "keycloak-config"
+          }
+        }
+      ],
+      "publicRuntimeReadExit": 0,
+      "publicEnvironment": {
+        "KC_DB": "postgres",
+        "KC_DB_URL": "jdbc:postgresql://127.0.0.1:5432/keycloak",
+        "KC_DB_POOL_INITIAL_SIZE": "",
+        "KC_DB_POOL_MIN_SIZE": "",
+        "KC_DB_POOL_MAX_SIZE": ""
+      },
+      "publicConfigSHA256": "0e504c526c1750d1546483dc8623097cdf655dc3c47e82cd9576a685e997c2e5"
+    },
+    {
+      "pod": "keycloak-84f7ccc76-hbhw5",
+      "created": "2026-10-08T01:29:16Z",
+      "status": [
+        {
+          "container": "cloud-sql-proxy",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "container": "keycloak",
+          "ready": false,
+          "restartCount": 5
+        }
+      ],
+      "keycloakImage": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+      "proxyImage": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy@sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+      "proxyPublicArgs": [
+        "--private-ip",
+        "--structured-logs",
+        "--port=5432",
+        "veyviz-staging:asia-south1:veyviz-veyviz-staging-keycloak-pg"
+      ],
+      "keycloakEnvFrom": [
+        {
+          "configMapRef": {
+            "name": "keycloak-config"
+          }
+        }
+      ],
+      "publicRuntimeReadExit": 0,
+      "publicEnvironment": {
+        "KC_DB": "postgres",
+        "KC_DB_URL": "jdbc:postgresql://127.0.0.1:5432/keycloak",
+        "KC_DB_POOL_INITIAL_SIZE": "",
+        "KC_DB_POOL_MIN_SIZE": "",
+        "KC_DB_POOL_MAX_SIZE": ""
+      },
+      "publicConfigSHA256": "0e504c526c1750d1546483dc8623097cdf655dc3c47e82cd9576a685e997c2e5"
+    }
+  ],
+  "sameProxyTarget": true,
+  "samePublicRuntimeConfig": true,
+  "metrics": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\native-device\\keycloak-readonly-connections-20261008.actual.json",
+    "sha256": "791f258e79bce3f73d214e6b2ecb65697b0a35dc2129bed485bdb6ff3891550a",
+    "completePagination": true,
+    "observedBackendSums": [
+      {
+        "at": "2026-10-08T01:40:00Z",
+        "total": 49,
+        "databases": {
+          "cloudsqladmin": 2,
+          "forensics": 2,
+          "keycloak": 43,
+          "postgres": 0,
+          "template1": 0,
+          "veyviz_device_identity": 1,
+          "veyviz_policy_audit": 1
+        }
+      },
+      {
+        "at": "2026-10-08T01:39:00Z",
+        "total": 49,
+        "databases": {
+          "cloudsqladmin": 2,
+          "forensics": 2,
+          "keycloak": 43,
+          "postgres": 0,
+          "template1": 0,
+          "veyviz_device_identity": 1,
+          "veyviz_policy_audit": 1
+        }
+      },
+      {
+        "at": "2026-10-08T01:38:00Z",
+        "total": 50,
+        "databases": {
+          "cloudsqladmin": 2,
+          "forensics": 1,
+          "keycloak": 43,
+          "postgres": 0,
+          "template1": 0,
+          "veyviz_device_identity": 2,
+          "veyviz_policy_audit": 2
+        }
+      },
+      {
+        "at": "2026-10-08T01:37:00Z",
+        "total": 51,
+        "databases": {
+          "cloudsqladmin": 2,
+          "forensics": 3,
+          "keycloak": 43,
+          "postgres": 0,
+          "template1": 0,
+          "veyviz_device_identity": 1,
+          "veyviz_policy_audit": 2
+        }
+      },
+      {
+        "at": "2026-10-08T01:36:00Z",
+        "total": 50,
+        "databases": {
+          "cloudsqladmin": 2,
+          "forensics": 1,
+          "keycloak": 44,
+          "postgres": 0,
+          "template1": 0,
+          "veyviz_device_identity": 1,
+          "veyviz_policy_audit": 2
+        }
+      }
+    ]
+  },
+  "failure": {
+    "previousNewPodLogAt": "2026-10-08T01:39:25Z",
+    "sqlState": "53300",
+    "message": "remaining connection slots are reserved for roles with privileges of the pg_use_reserved_connections role"
+  },
+  "effectiveMaxConnections": "unknown",
+  "reservedConnections": "unknown",
+  "perPodConnectionAttribution": "unknown",
+  "newSqlSessions": 0,
+  "secretValuesRead": false,
+  "tokenValuesEmitted": false,
+  "mutations": 0,
+  "acceptanceAwarded": false
+}

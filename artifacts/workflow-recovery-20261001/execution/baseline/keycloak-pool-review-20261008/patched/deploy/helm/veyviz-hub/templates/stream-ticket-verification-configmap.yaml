@@ -1,0 +1,28 @@
+{{- /*
+Public verification key for hub-minted direct-read stream tickets.
+
+device-identity reads this as RTSP_PUBLISH_JWT_PUBLIC_KEY_PEM (optional
+configMapKeyRef) and ships it to connectors beside the CA chain on enrolment and
+rotation. It must be the public half of the key api-gateway signs read tickets
+with (RTSP_PUBLISH_JWT_PRIVATE_KEY in Secret Manager) and nothing else — no code
+on either side can detect a substitution; a wrong-but-valid key publishes a key
+id no ticket names and every direct read denies. Derive it from the live private
+key, never from a file lying around:
+
+  openssl rsa -in <private.pem> -pubout
+
+Rendered only when the value is set: an empty default means no ConfigMap, the
+env var stays absent, device-identity omits streamTicketJwks, and direct
+delivery stays off — the intended fail-closed day-one state.
+*/ -}}
+{{- if .Values.streamTicket.publicKeyPem }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: stream-ticket-verification
+  namespace: {{ .Values.tenant.namespace | quote }}
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+data:
+  publicKeyPem: {{ .Values.streamTicket.publicKeyPem | quote }}
+{{- end }}

@@ -1,0 +1,98 @@
+{
+  "kind": "bounded-failed-native-IAM-hook-effects-qualification",
+  "capturedAt": "2026-10-08T02:17:38.988Z",
+  "failedHook": {
+    "jobUid": "2de3fa4e-72b2-49a0-bb00-6ff8d406aefb",
+    "podUid": "a0e100af-137c-496b-a96a-36f78aa971a9",
+    "podName": "tenant-client-reconcile-w9h6p",
+    "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:cb84767e400f4b40093d7ad4809becf0c91899e3c7ef71a606f809f44833ed30"
+  },
+  "imageOrigin": {
+    "build": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-iam-870-build-describe02.json",
+      "sha256": "a97c0bdaca0ad0ac096fda9499623028e7b95ab055252947ce984fea23d4d262"
+    },
+    "buildId": "00b0e5b9-e9fe-4388-b3f8-ee2a227b4dec",
+    "status": "SUCCESS",
+    "sourceRevision": "870cd5bf5a05a77c23a130f42edde2c62bcd5f67",
+    "sourceFiles": [
+      {
+        "file": "services/iam/src/tenant-client-reconcile.main.ts",
+        "sha256": "5656630f58f082c1aaa3f4f772491a0c28bfdd1af5fd7e3071a8cec4cef6293a"
+      },
+      {
+        "file": "services/iam/src/operator-realm-bootstrap.module.ts",
+        "sha256": "f3da35ae6d8f578c9c8fef133f97bd2071b217da4a3a90d7326351cbea7fa609"
+      },
+      {
+        "file": "services/iam/src/domain/iam.service.ts",
+        "sha256": "d94067ed6c68488bbf5bc905892d8432c8846b1a59b62664552ede989d1ca098"
+      },
+      {
+        "file": "services/iam/Dockerfile",
+        "sha256": "1080e670ad0f30e182646fc45a68ce1a2230ef4e6622b4c04bd8d27f8a5ceca0"
+      }
+    ],
+    "compiledViaPinnedDockerfile": true
+  },
+  "observation": {
+    "journal": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\audit-runtime-20261008-observer-late01.actual.jsonl",
+      "sha256": "964bc747464775a98725a7dea4a9769a46f9b686cd40c15b24c4bbc6a869fb9f"
+    },
+    "creationReceiptsCaptured": 0,
+    "collectorFailure": "native_log_capture_failed",
+    "captureCompleteness": false,
+    "zeroHookEffectsProven": false
+  },
+  "bootstrapDependency": {
+    "applicationContextBeforeClientOwner": true,
+    "requiredTopologyProviderAbsentAtOrigin": true,
+    "localCompiledMetadataContainsRequiredTopology": true,
+    "localCompiledFile": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\services\\iam\\dist\\domain\\iam.service.js",
+      "sha256": "78a188cc91d62013b397192c7793ce85ef382c7f96e6dc74b8bec44e8e391982"
+    },
+    "actualFailedImageFilesystemInspected": false,
+    "runtimeFailureCause": "not_proven_by_failed_log_capture",
+    "retainedLifecycleEffects": [
+      "C8 Mongo transaction-path guard",
+      "principal-binding constraint-hash backfill",
+      "principal-binding deduplication",
+      "legacy-index removal and unique-index creation"
+    ]
+  },
+  "currentClientState": {
+    "receipt": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\iam-bootstrap-failedhook-qualification-20261008\\current-approved-clients.actual.json",
+      "sha256": "6e9b2860c58bdbdfdd859fc98ae5a047806ee5d3b9415520b6f2444e6ff5a378"
+    },
+    "comparedAt": "2026-10-08T02:15:49.122Z",
+    "realm": "gated-community",
+    "fourExistingClientsSameUuidAndSecretExcludedRepresentationsMappersScopes": true,
+    "nativeCredentialClientAbsent": true,
+    "transientEffectsExcluded": false,
+    "secretEquivalence": "not_read_or_compared",
+    "currentPrincipalBindingState": "unknown_not_read",
+    "IAMAuditEffects": "unknown_no_complete_runtime_or_audit_receipt"
+  },
+  "safeRedriveConditions": [
+    "Use a fresh ROOT-qualified canonical continuation after the failed invocation and observer are terminal; never replay the consumed attempt.",
+    "Build and attest the corrected bootstrap source, verify its actual compiled DI graph under an admitted local lease, and pin its new digest; cb847 remains the failed source870 image.",
+    "Require Keycloak convergence and verified pool configuration, healthy dependencies and unchanged preservation custody.",
+    "Qualify principal-binding lifecycle state/inverse custody and existing client/mapper/scope inverses; existing pre-hook owner comparisons already required changes to the four clients.",
+    "Start the reviewed same-invocation observer through the canonical controller, capture exact creation UUID/invocation receipts and bounded failure evidence, then verify post-state without new users/grants or credential resets."
+  ],
+  "actions": {
+    "adminTokenExchanges": 1,
+    "referencedPrivateSecretReads": 2,
+    "clientGets": 21,
+    "humanSignIns": 0,
+    "clientMapperScopeUserBindingWrites": 0,
+    "newJobs": 0,
+    "builds": 0,
+    "deployments": 0
+  },
+  "rawPayloadsOrSecretsPrinted": false,
+  "acceptanceAwarded": false
+}

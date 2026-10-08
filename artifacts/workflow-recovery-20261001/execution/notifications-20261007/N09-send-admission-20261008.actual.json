@@ -1,0 +1,54 @@
+{
+  "kind": "N09-exact-existing-send-admission-actual-dependency",
+  "checkedAtUtc": "2026-10-08T01:34:46.366Z",
+  "runnerSha256": "11081031041de1c3e751c3061993b32419f96797be4dafbc71168f33d15137ad",
+  "target": "https://staging.veyviz.com",
+  "candidateAlertsDigest": "sha256:d022a6129982da03d00fd0aaee8cf75c274c21a05e4d09bc836162412a611888",
+  "runtimeSmoke": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/runtime-slo-candidate-digests-20261008-0130.actual.json",
+    "sha256": "dd6942b45d0228b3834d71ca4c57254aafed90b0a8358f7bacad6d68286fefac",
+    "actualChecksPassed": 5
+  },
+  "unsatisfiedGuards": [
+    {
+      "name": "templateImageHeader",
+      "required": "ROOT-reviewed PASS receipt proving registered Meta IMAGE header",
+      "observed": "Existing native preview registeredHeaderVerified=false; retained read error 200 unqualified. Approved English five-parameter BODY and JPEG content are not registration proof.",
+      "evidence": {
+        "path": "artifacts/workflow-recovery-20261001/execution/notifications-20261007/N09-native-neutral-JPEG-preview-20261007.json",
+        "sha256": "972ec409444b3d265d9ff9ef74a54e3305a77fb6c511d08e42d8eb8fede8a8c7"
+      },
+      "deniedReadRepeated": false
+    },
+    {
+      "name": "rootGate",
+      "required": "Unexpired ROOT gate binding actual full38, signatures, runtimeSmoke, authEntry, protectedRoutes, deployedGuard, templateImageHeader, retentionDisposition receipts and genuine DPAPI sessionCheckpoint",
+      "observed": "No gate was supplied; bounded exact search in N09 notifications-ui, notifications-20261007 and baseline found runner/handoff references only. Private root signal and designated-recipient environment variables absent in this process.",
+      "noGateManufactured": true
+    }
+  ],
+  "runnerExecuted": false,
+  "executorTerminalHoldUsedAsReason": false,
+  "localHeavyLeaseUsed": false,
+  "remoteRuntimeOrObserverTouched": false,
+  "effects": {
+    "networkRequests": 0,
+    "authentication": 0,
+    "policyWrites": 0,
+    "alertsCreated": 0,
+    "uploads": 0,
+    "providerRequests": 0,
+    "sends": 0,
+    "sourceEdits": 0,
+    "indexEdits": 0,
+    "contextOrLaneEdits": 0
+  },
+  "next": "ROOT qualifies registered IMAGE-header evidence and exact existing admission gate; execute unchanged reviewed workflow once only when all guards pass. Preserve unknown-acceptance stop and maximum five known attempts.",
+  "familyAccepted": false,
+  "jev": {
+    "model": "typesafe/jev-1.13-20260917",
+    "choice": "dependency",
+    "probability": 1,
+    "advisoryOnly": true
+  }
+}

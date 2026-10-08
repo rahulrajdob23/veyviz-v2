@@ -1,0 +1,67 @@
+{
+  "at": "2026-10-08T02:07:30.823Z",
+  "attempt": 2,
+  "newPrefix": "V05-independent-local-20261008-02",
+  "outerFreshHostMiB": 4314,
+  "outerMinimumMiB": 2300,
+  "ackHostFreeMiB": 3824,
+  "ackActualVmFreeMiB": 3040,
+  "parentDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-descriptor-actual13-20261008.json",
+    "sha256": "51899a2f044a5a856f56c6f3a31d066000968c5b05a0f4c389414656041008a2"
+  },
+  "rootDeltaReview": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/reports-tagged-source-root-delta-20261008.actual.json",
+    "sha256": "6cb18c07b26c70a7a4c35934d4ad1b210f3df00c751635f3928a279a0da701b5"
+  },
+  "native": {
+    "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-actual-native-60fe3a51-4419-4204-9f82-1346f7cb7b67.json",
+    "sha256": "cb14ea1db417fc17ccf8a952183082af210e2b4958629d861e7627dc317a13ff",
+    "exitCode": 1,
+    "completed": false,
+    "error": {
+      "name": "TypeError",
+      "message": "The \"path\" argument must be of type string or an instance of Buffer or URL. Received undefined"
+    },
+    "authFlows": 0,
+    "coldExit": null,
+    "cleanupCallbacks": 32,
+    "resourcesClosed": true
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-independent-local-20261008-02.monitor.json",
+    "sha256": "f031099dbada7339f6fc0cb1915a70def70a584857b57991045fb06049db10be",
+    "exitCode": 1,
+    "identityEstablished": true,
+    "abortReason": null,
+    "remainingOwnedPids": [],
+    "closed": true,
+    "killedOwned": 0,
+    "peakAggregateNodeRssMiB": 210
+  },
+  "cause": {
+    "source": "Analytics-golden-connected-execute-20261005.cjs:9",
+    "chain": "V05.compose -> Analytics continuation-business.attach -> effects.admit -> derivedPins -> readFileSync(process.env.ANALYTICS_RUN_PACKET)",
+    "ANALYTICS_RUN_PACKET_present": false,
+    "sourceOnlyExactReproduction": {
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "owners": 0,
+      "auth": 0,
+      "writes": 0
+    },
+    "nativeOriginalStackRetained": false
+  },
+  "originalLocalCheckpointHash": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+  "primaryHead": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+  "primaryIndexSha256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "integrationHead": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+  "genuineSessionLiveProven": false,
+  "newCheckpoint": 0,
+  "newGrants": 0,
+  "newFixtureRows": 0,
+  "externalMessages": 0,
+  "stagingMutations": 0,
+  "localHeavyLeaseHandbackQualified": true,
+  "familyAccepted": false
+}

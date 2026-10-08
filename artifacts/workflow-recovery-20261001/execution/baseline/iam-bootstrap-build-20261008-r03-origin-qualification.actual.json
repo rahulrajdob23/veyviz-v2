@@ -1,0 +1,61 @@
+{
+  "capturedAt": "2026-10-08T02:34:18.277Z",
+  "kind": "authenticated-single-IAM-native-build-origin",
+  "jobId": "f01d0efd-5d11-4854-80ec-ff26410d17dc",
+  "status": "SUCCESS",
+  "sourceCommit": "e26c058cff96ffa6c74691eee7a5e996a2860471",
+  "releaseConfigDigest": "sha256:8326f25b40c51c4b6c1402e6689f57d9a8aa7886372fa8a7d5306635535bb5da",
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "project": "veyviz-staging",
+  "repository": "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+  "sourceTree": "c74ddcbcd5e619cfc1fbf4652aec1401bea64425",
+  "nativeMetadata": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-build-20261008-r03-origin-20261008T023355880Z.json",
+    "sha256": "623761041cc3d8dfb0d5004268ebcb0d7582de49f88bdc088748d714ca097d9b"
+  },
+  "prepared": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-build-20261008-r03-PREPARED.json",
+    "sha256": "f143942a973a2fb9bc0dc0080aacba3f252fc5e2438c4215ad27119c96c358e9"
+  },
+  "submittedConfig": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-build-20261008-r03-iam-only.yaml",
+    "sha256": "95ef4e39995ee5285ce02c807f1616b6f95fe4a21f1a4fdcd0644dec33e0b119"
+  },
+  "soleImageTag": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service:acceptance-iam-bootstrap-e26c058cf-20261008-build01",
+  "soleImageDigest": "sha256:1fa2ad3d9a8793644aa431a7624ae962cd140487cec8b023310fcee9eaaac644",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:1fa2ad3d9a8793644aa431a7624ae962cd140487cec8b023310fcee9eaaac644",
+  "threeCanonicalStepsExactAfterSubstitution": true,
+  "allThreeStepStatusSuccess": true,
+  "requestedVerifyOption": "VERIFIED",
+  "sourceProvenance": {},
+  "sourcePins": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/iam/src/operator-realm-bootstrap.module.ts",
+      "sha256": "0363c38db1f3ff544c340ac50b65483f73528fe461dc6e54e4be9751f1930c68"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/iam/src/tenant-client-reconcile.main.ts",
+      "sha256": "0a6d09aa30159acfda89b80ae0ed619f2f7a3ec6984430539c8305f6981702af"
+    }
+  ],
+  "immutableGitSourceChecked": true,
+  "currentHeadOrConfigRequired": false,
+  "sourceBuildAndRunnerDistCopyQualified": true,
+  "actualCompiledImageFilesystemInspected": false,
+  "compiledBootstrapProviderRuntimeProof": false,
+  "componentAndAstProofOnly": true,
+  "artifactMetadata": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-build-20261008-r03-origin-artifact.json",
+    "sha256": "13d617f5f0f951b4ee1aa18afcaf4c3ae37fad6d03c648c9564513bde969f0eb"
+  },
+  "signingPerformed": false,
+  "scanPerformed": false,
+  "contextStarted": false,
+  "runtimeMutations": 0,
+  "acceptance": false,
+  "limitations": [
+    "Cloud Build source revision is native requested connected-repository input; resolved source details are preserved verbatim if present.",
+    "Pinned source and Dockerfile build/copy path do not prove actual compiled image DI graph; no image layers pulled or extracted under Reports lease.",
+    "Fresh image still requires signing/security custody and bounded compiled/runtime qualification before use."
+  ]
+}

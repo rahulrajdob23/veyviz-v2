@@ -1,0 +1,153 @@
+{{- $observability := .Values.observability | default dict -}}
+{{- $operationsLedger := index $observability "operationsLedger" | default dict -}}
+{{- if and .Values.operationsLedger.enabled $operationsLedger.enabled }}
+{{- $metricsPath := $operationsLedger.metricsPath | default "/observability/metrics" -}}
+{{- $runtimeContractPath := $operationsLedger.runtimeContractPath | default "/observability/runtime-contract" -}}
+apiVersion: monitoring.googleapis.com/v1
+kind: PodMonitoring
+metadata:
+  annotations:
+    observability.veyviz.com/runtime-contract-path: {{ $runtimeContractPath | quote }}
+    observability.veyviz.com/scope: operations-ledger-source-wiring
+    observability.veyviz.com/service-name: operations-ledger-service
+  labels:
+    app.kubernetes.io/component: platform-core
+    app.kubernetes.io/name: operations-ledger-service
+    app.kubernetes.io/part-of: veyviz-hub
+    observability.veyviz.com/service-name: operations-ledger-service
+  name: operations-ledger-service
+spec:
+  endpoints:
+    - interval: {{ $operationsLedger.interval | default "30s" | quote }}
+      path: {{ $metricsPath | quote }}
+      port: http
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: operations-ledger-service
+      app.kubernetes.io/part-of: veyviz-hub
+---
+apiVersion: monitoring.googleapis.com/v1
+kind: Rules
+metadata:
+  annotations:
+    observability.veyviz.com/runtime-contract-path: {{ $runtimeContractPath | quote }}
+    observability.veyviz.com/scope: operations-ledger-source-wiring
+    observability.veyviz.com/service-name: operations-ledger-service
+  labels:
+    app.kubernetes.io/component: platform-core
+    app.kubernetes.io/name: operations-ledger-service
+    app.kubernetes.io/part-of: veyviz-hub
+    observability.veyviz.com/service-name: operations-ledger-service
+  name: operations-ledger-runtime-contract
+spec:
+  groups:
+    - name: operations-ledger-runtime-contract
+      rules:
+        - alert: OperationsLedgerRuntimeContractMissing
+          annotations:
+            description: Operations-ledger observability source metric is absent from Prometheus.
+            runbook_url: docs/architecture/phase-12l-observability-closure.md#operations-ledger-runtime-telemetry-source-slice
+            summary: Operations-ledger observability source metric is missing.
+          expr: absent(operations_ledger_observability_contract_source_ready{service="operations-ledger-service"})
+          for: {{ $operationsLedger.alertFor | default "10m" | quote }}
+          labels:
+            service: operations-ledger-service
+            severity: warning
+        - alert: OperationsLedgerReadyDeepHealthFailing
+          annotations:
+            description: Operations-ledger observability source metric reports the runtime contract is not source-ready.
+            runbook_url: docs/architecture/phase-12l-observability-closure.md#operations-ledger-runtime-telemetry-source-slice
+            summary: Operations-ledger runtime contract source readiness failed.
+          expr: operations_ledger_observability_contract_source_ready{service="operations-ledger-service"} == 0
+          for: {{ $operationsLedger.alertFor | default "10m" | quote }}
+          labels:
+            service: operations-ledger-service
+            severity: warning
+        - alert: OperationsLedgerPrivateDbPingLatencyHigh
+          annotations:
+            description: Operations-ledger private DB ping latency metric is above the source-readiness threshold when available.
+            runbook_url: docs/architecture/phase-12l-observability-closure.md#operations-ledger-runtime-telemetry-source-slice
+            summary: Operations-ledger private DB ping latency is high.
+          expr: histogram_quantile(0.95, sum by (le) (rate(operations_ledger_private_db_ping_duration_ms_bucket{service="operations-ledger-service"}[5m]))) > 500
+          for: {{ $operationsLedger.alertFor | default "10m" | quote }}
+          labels:
+            service: operations-ledger-service
+            severity: warning
+{{- $prometheusOperator := $operationsLedger.prometheusOperator | default dict -}}
+{{- if $prometheusOperator.enabled }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  annotations:
+    observability.veyviz.com/compatibility-mode: prometheus-operator
+    observability.veyviz.com/runtime-contract-path: {{ $runtimeContractPath | quote }}
+    observability.veyviz.com/scope: operations-ledger-source-wiring
+    observability.veyviz.com/service-name: operations-ledger-service
+  labels:
+    app.kubernetes.io/component: platform-core
+    app.kubernetes.io/name: operations-ledger-service
+    app.kubernetes.io/part-of: veyviz-hub
+    observability.veyviz.com/service-name: operations-ledger-service
+  name: operations-ledger-service
+spec:
+  endpoints:
+    - interval: {{ $operationsLedger.interval | default "30s" | quote }}
+      path: {{ $metricsPath | quote }}
+      port: http
+      scrapeTimeout: {{ $operationsLedger.scrapeTimeout | default "10s" | quote }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: operations-ledger-service
+      app.kubernetes.io/part-of: veyviz-hub
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  annotations:
+    observability.veyviz.com/compatibility-mode: prometheus-operator
+    observability.veyviz.com/runtime-contract-path: {{ $runtimeContractPath | quote }}
+    observability.veyviz.com/scope: operations-ledger-source-wiring
+    observability.veyviz.com/service-name: operations-ledger-service
+  labels:
+    app.kubernetes.io/component: platform-core
+    app.kubernetes.io/name: operations-ledger-service
+    app.kubernetes.io/part-of: veyviz-hub
+    observability.veyviz.com/service-name: operations-ledger-service
+  name: operations-ledger-runtime-contract
+spec:
+  groups:
+    - name: operations-ledger-runtime-contract
+      rules:
+        - alert: OperationsLedgerRuntimeContractMissing
+          annotations:
+            description: Operations-ledger observability source metric is absent from Prometheus.
+            runbook_url: docs/architecture/phase-12l-observability-closure.md#operations-ledger-runtime-telemetry-source-slice
+            summary: Operations-ledger observability source metric is missing.
+          expr: absent(operations_ledger_observability_contract_source_ready{service="operations-ledger-service"})
+          for: {{ $operationsLedger.alertFor | default "10m" | quote }}
+          labels:
+            service: operations-ledger-service
+            severity: warning
+        - alert: OperationsLedgerReadyDeepHealthFailing
+          annotations:
+            description: Operations-ledger observability source metric reports the runtime contract is not source-ready.
+            runbook_url: docs/architecture/phase-12l-observability-closure.md#operations-ledger-runtime-telemetry-source-slice
+            summary: Operations-ledger runtime contract source readiness failed.
+          expr: operations_ledger_observability_contract_source_ready{service="operations-ledger-service"} == 0
+          for: {{ $operationsLedger.alertFor | default "10m" | quote }}
+          labels:
+            service: operations-ledger-service
+            severity: warning
+        - alert: OperationsLedgerPrivateDbPingLatencyHigh
+          annotations:
+            description: Operations-ledger private DB ping latency metric is above the source-readiness threshold when available.
+            runbook_url: docs/architecture/phase-12l-observability-closure.md#operations-ledger-runtime-telemetry-source-slice
+            summary: Operations-ledger private DB ping latency is high.
+          expr: histogram_quantile(0.95, sum by (le) (rate(operations_ledger_private_db_ping_duration_ms_bucket{service="operations-ledger-service"}[5m]))) > 500
+          for: {{ $operationsLedger.alertFor | default "10m" | quote }}
+          labels:
+            service: operations-ledger-service
+            severity: warning
+{{- end }}
+{{- end }}

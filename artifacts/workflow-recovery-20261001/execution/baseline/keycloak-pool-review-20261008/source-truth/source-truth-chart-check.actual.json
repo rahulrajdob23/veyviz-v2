@@ -1,0 +1,56 @@
+{
+  "kind": "authoritative-source-and-generated-Keycloak-pool-check",
+  "capturedAt": "2026-10-08T01:58:09.348Z",
+  "source": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+  "sourceFiles": [
+    "deploy/k8s/overlays/env/cost-cell/kustomization.yaml",
+    "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml"
+  ],
+  "generatorUnchanged": true,
+  "originalRegeneratesExactly": true,
+  "candidateRegeneratesExactly": true,
+  "pool": {
+    "KC_DB_POOL_INITIAL_SIZE": "1",
+    "KC_DB_POOL_MIN_SIZE": "1",
+    "KC_DB_POOL_MAX_SIZE": "10"
+  },
+  "effectivePoolFieldsAreStrings": true,
+  "existingChecksum": "sha256:c4d9604974f25dc1cac2c7640221815ea5a4cc1b8d625c21afcfed2139e6fe1d",
+  "existingChecksumChangesForEachField": [
+    {
+      "field": "KC_DB_POOL_INITIAL_SIZE",
+      "changedTo": "2",
+      "checksum": "sha256:79470559beb656b7245521b54a5d3f5f4350d2755c56ad2493cde15f5fdb924e"
+    },
+    {
+      "field": "KC_DB_POOL_MIN_SIZE",
+      "changedTo": "2",
+      "checksum": "sha256:616cbeb056edb466953839dd3cd4e978917c06e24cc3230a5d3439d114df7f72"
+    },
+    {
+      "field": "KC_DB_POOL_MAX_SIZE",
+      "changedTo": "11",
+      "checksum": "sha256:dbae39574c42cc12189978069c8fb4b0e2a2d3fdc70ac42760207e13c43a4f29"
+    }
+  ],
+  "noCustomChecksum": true,
+  "resources": 305,
+  "changedResources": [
+    "ConfigMap/keycloak-config",
+    "Deployment/keycloak"
+  ],
+  "unrelatedResourcesByteEquivalent": 303,
+  "preExistingDuplicateService": "runtime-config-controller: both rendered documents compared",
+  "allOtherKeycloakDeploymentFieldsPreserved": true,
+  "publicTestOnlyOverrides": {
+    "internalHttpPki.enabled": false
+  },
+  "nativeSHA256": "90e7f8f1722596038bbbd5e8f8d8745417d4af347bfeeb929e632c1a82e07ac4",
+  "templateSHA256": "a01a5d2aed44e54fd3aa5b9aefd4e689faaa0e68994b997bac448459f45709e1",
+  "generatorSHA256": "3ff3a2e9abd5ac5a35fed89bf052f4aca9eb00c75bc3c34cefac9b79e9010654",
+  "checkSHA256": "3759569cfd88aa0f677277babd2048d03dccf9ddfc16e304cd8cdaeb9e8b13fb",
+  "primaryIndexBefore": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "primaryIndexAfter": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "deploymentActions": 0,
+  "acceptanceAwarded": false
+}

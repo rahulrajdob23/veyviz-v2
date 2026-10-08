@@ -1,0 +1,132 @@
+{{- $ingress := .Values.publicAppIngress | default dict -}}
+{{- if $ingress.enabled -}}
+{{- $name := $ingress.name | default "app-veyviz-com" -}}
+{{- $domain := $ingress.domain | default .Values.tenant.domains.hub -}}
+{{- $managedCertificateName := $ingress.managedCertificateName | default $name -}}
+{{- $frontendConfigName := $ingress.frontendConfigName | default $name -}}
+{{- $redirectToHttps := true -}}
+{{- if hasKey $ingress "redirectToHttps" -}}
+{{- $redirectToHttps = $ingress.redirectToHttps -}}
+{{- end -}}
+{{- $allowHttp := true -}}
+{{- if hasKey $ingress "allowHttp" -}}
+{{- $allowHttp = $ingress.allowHttp -}}
+{{- end -}}
+apiVersion: networking.gke.io/v1
+kind: ManagedCertificate
+metadata:
+  name: {{ $managedCertificateName | quote }}
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: public-browser-edge
+spec:
+  domains:
+    - {{ $domain | quote }}
+---
+apiVersion: networking.gke.io/v1beta1
+kind: FrontendConfig
+metadata:
+  name: {{ $frontendConfigName | quote }}
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: public-browser-edge
+spec:
+  redirectToHttps:
+    enabled: {{ $redirectToHttps }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $name | quote }}
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: public-browser-edge
+  annotations:
+    kubernetes.io/ingress.class: gce
+    kubernetes.io/ingress.global-static-ip-name: {{ $ingress.staticIpName | default "app-veyviz-com-ip" | quote }}
+    kubernetes.io/ingress.allow-http: {{ $allowHttp | quote }}
+    networking.gke.io/managed-certificates: {{ $managedCertificateName | quote }}
+    networking.gke.io/v1beta1.FrontendConfig: {{ $frontendConfigName | quote }}
+spec:
+  rules:
+    - host: {{ $domain | quote }}
+      http:
+        paths:
+          - path: /keycloak/admin
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway-core
+                port:
+                  number: 3001
+          - path: /keycloak/realms/master
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway-core
+                port:
+                  number: 3001
+          - path: /keycloak
+            pathType: Prefix
+            backend:
+              service:
+                name: keycloak
+                port:
+                  number: 8080
+          - path: /auth
+            pathType: Prefix
+            backend:
+              service:
+                name: keycloak
+                port:
+                  number: 8080
+          - path: /api/auth
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 3000
+          - path: /api/alerts
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway-alerts
+                port:
+                  number: 3001
+          - path: /api/alert-types
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway-alerts
+                port:
+                  number: 3001
+          - path: /api/media/alerts
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway-alerts
+                port:
+                  number: 3001
+          - path: /ws/alerts
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway-core
+                port:
+                  number: 3001
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway-core
+                port:
+                  number: 3001
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 3000
+{{- end -}}

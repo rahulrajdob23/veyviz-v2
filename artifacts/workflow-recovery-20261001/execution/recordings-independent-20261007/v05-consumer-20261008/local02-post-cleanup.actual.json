@@ -1,0 +1,33 @@
+{
+  "at": "2026-10-08T02:06:05.729Z",
+  "scopeFile": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\recordings\\V05-actual-native-frozen-92995f8c-3583-4318-9da5-cd59353beecc.json",
+  "originalGraphExact": true,
+  "currentSecurityExact": true,
+  "cloneChanges": [
+    {
+      "collection": "alert_types",
+      "before": {
+        "count": 23,
+        "sha256": "06b226da11005f1c820a150f319b795311ccfa32d326e2ec3607f942a2d0dea7"
+      },
+      "after": {
+        "count": 23,
+        "sha256": "3fac8270a7fa2ae2f63c270e9da8e7c880c509e6cd675dd0d3aeceb2c68bf016"
+      }
+    }
+  ],
+  "iamMutationJournalEntries": 0,
+  "taxonomyInsertedKeys": [],
+  "taxonomyChangedRows": 20,
+  "taxonomyChangedFields": [
+    "updatedAt"
+  ],
+  "legalStartupDeclared": true,
+  "callbackAuthFlows": 0,
+  "cleanupCallbacks": 32,
+  "cleanupCallbacksAllClosed": true,
+  "monitorOwnedProcessesClosed": true,
+  "remainingOwnedPids": [],
+  "restoresOrDeletes": 0,
+  "readOnlyPostCleanup": true
+}

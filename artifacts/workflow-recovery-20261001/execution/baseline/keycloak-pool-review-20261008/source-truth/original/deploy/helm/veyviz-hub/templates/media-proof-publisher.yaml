@@ -1,0 +1,362 @@
+{{- if .Values.mediaProofPublisher.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: media-proof-publisher
+  labels:
+    app.kubernetes.io/component: live-video
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/name: media-proof-publisher
+    app.kubernetes.io/part-of: veyviz-hub
+    helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+    veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
+    veyviz.io/capability-pack: live-video
+    veyviz.io/service-pack: live-video
+    veyviz.io/tenant: {{ .Values.tenant.id | quote }}
+data:
+  media-proof-publisher.py: |
+    from __future__ import annotations
+
+    import datetime
+    import json
+    import os
+    import signal
+    import subprocess
+    import time
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+
+
+    STOP = False
+
+
+    def log(event: str, **payload):
+        print(json.dumps({"event": event, **payload}, separators=(",", ":")), flush=True)
+
+
+    def env_int(name: str, default: int, minimum: int = 1) -> int:
+        raw = os.getenv(name, "").strip()
+        if not raw:
+            return default
+        try:
+            return max(minimum, int(raw))
+        except ValueError:
+            return default
+
+
+    def env_list(name: str) -> list[str]:
+        return [entry.strip() for entry in os.getenv(name, "").split(",") if entry.strip()]
+
+
+    def read_secret(path: str) -> str:
+        with open(path, "r", encoding="utf-8") as handle:
+            return handle.read().strip()
+
+
+    def request_publish_tickets(token: str) -> list[dict]:
+        streams = [
+            {"agentId": os.environ["MEDIA_PROOF_AGENT_ID"], "cameraId": camera_id, "variant": variant}
+            for camera_id in env_list("MEDIA_PROOF_CAMERA_IDS")
+            for variant in env_list("MEDIA_PROOF_VARIANTS")
+        ]
+        body = json.dumps(
+            {
+                "tenantId": os.environ["MEDIA_PROOF_TENANT_ID"],
+                "subject": "veyviz-media-proof-publisher",
+                "streams": streams,
+            }
+        ).encode("utf-8")
+        request = urllib.request.Request(
+            os.environ["MEDIA_PROOF_TICKET_URL"],
+            data=body,
+            headers={
+                "content-type": "application/json",
+                "x-internal-token": token,
+            },
+            method="POST",
+        )
+        timeout = env_int("MEDIA_PROOF_HTTP_TIMEOUT_SECONDS", 10)
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        return payload.get("data", {}).get("streams", [])
+
+
+    def publish_url(path: str, token: str) -> str:
+        quoted_token = urllib.parse.quote(token, safe="")
+        clean_path = urllib.parse.quote(path.strip().lstrip("/"), safe="/:-_.~")
+        return f"{os.environ['MEDIA_PROOF_RTSP_BASE'].rstrip('/')}/{clean_path}?jwt={quoted_token}"
+
+
+    def refresh_delay(streams: list[dict]) -> int:
+        configured = env_int("MEDIA_PROOF_REFRESH_SECONDS", 900, minimum=30)
+        seconds = [configured]
+        now = datetime.datetime.now(datetime.timezone.utc)
+        for stream in streams:
+            raw = str(stream.get("refreshAt") or "").strip()
+            if not raw:
+                continue
+            try:
+                refresh_at = datetime.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+                seconds.append(max(5, int((refresh_at - now).total_seconds()) - 5))
+            except ValueError:
+                continue
+        return max(5, min(seconds))
+
+
+    def ffmpeg_command(stream: dict) -> list[str]:
+        fps = env_int("MEDIA_PROOF_FRAME_RATE", 10)
+        width = env_int("MEDIA_PROOF_WIDTH", 640)
+        height = env_int("MEDIA_PROOF_HEIGHT", 360)
+        gop = env_int("MEDIA_PROOF_GOP_FRAMES", fps * 2)
+        url = publish_url(str(stream["path"]), str(stream["token"]))
+        return [
+            os.getenv("MEDIA_PROOF_FFMPEG_BIN", "ffmpeg"),
+            "-hide_banner",
+            "-loglevel",
+            os.getenv("MEDIA_PROOF_FFMPEG_LOG_LEVEL", "warning"),
+            "-nostdin",
+            "-re",
+            "-f",
+            "lavfi",
+            "-i",
+            f"testsrc2=size={width}x{height}:rate={fps}",
+            "-an",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-tune",
+            "zerolatency",
+            "-g",
+            str(gop),
+            "-pix_fmt",
+            "yuv420p",
+            "-f",
+            "rtsp",
+            "-rtsp_transport",
+            "tcp",
+            url,
+        ]
+
+
+    def stop_processes(processes: dict[str, subprocess.Popen]):
+        for path, process in list(processes.items()):
+            if process.poll() is None:
+                log("media_proof_stream_stop", path=path)
+                process.terminate()
+        deadline = time.time() + 10
+        for process in list(processes.values()):
+            while process.poll() is None and time.time() < deadline:
+                time.sleep(0.2)
+            if process.poll() is None:
+                process.kill()
+        processes.clear()
+
+
+    def start_processes(streams: list[dict]) -> dict[str, subprocess.Popen]:
+        processes: dict[str, subprocess.Popen] = {}
+        for stream in streams:
+            path = str(stream.get("path") or "").strip()
+            token = str(stream.get("token") or "").strip()
+            if not path or not token:
+                continue
+            log(
+                "media_proof_stream_start",
+                path=path,
+                agentId=stream.get("agentId"),
+                cameraId=stream.get("cameraId"),
+                variant=stream.get("variant"),
+            )
+            processes[path] = subprocess.Popen(
+                ffmpeg_command(stream),
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        return processes
+
+
+    def handle_stop(signum, frame):
+        global STOP
+        STOP = True
+
+
+    def main():
+        signal.signal(signal.SIGTERM, handle_stop)
+        signal.signal(signal.SIGINT, handle_stop)
+        token = read_secret(os.environ["INTERNAL_SERVICE_TOKEN_FILE"])
+        processes: dict[str, subprocess.Popen] = {}
+        streams: list[dict] = []
+        next_refresh_at = 0.0
+        restart_backoff = env_int("MEDIA_PROOF_RESTART_BACKOFF_SECONDS", 5)
+
+        log(
+            "media_proof_publisher_start",
+            tenantId=os.environ.get("MEDIA_PROOF_TENANT_ID"),
+            agentId=os.environ.get("MEDIA_PROOF_AGENT_ID"),
+            cameraCount=len(env_list("MEDIA_PROOF_CAMERA_IDS")),
+            variants=env_list("MEDIA_PROOF_VARIANTS"),
+        )
+
+        while not STOP:
+            now = time.time()
+            if now >= next_refresh_at:
+                stop_processes(processes)
+                try:
+                    streams = request_publish_tickets(token)
+                    processes = start_processes(streams)
+                    delay = refresh_delay(streams)
+                    next_refresh_at = time.time() + delay
+                    log("media_proof_tickets_refreshed", streamCount=len(streams), refreshSeconds=delay)
+                except urllib.error.HTTPError as error:
+                    log("media_proof_ticket_request_failed", status=error.code)
+                    next_refresh_at = time.time() + restart_backoff
+                except Exception as error:
+                    log("media_proof_ticket_request_failed", error=type(error).__name__)
+                    next_refresh_at = time.time() + restart_backoff
+
+            for stream in streams:
+                path = str(stream.get("path") or "").strip()
+                process = processes.get(path)
+                if path and process is not None and process.poll() is not None and not STOP:
+                    log("media_proof_stream_exited", path=path, returnCode=process.returncode)
+                    time.sleep(restart_backoff)
+                    processes[path] = subprocess.Popen(
+                        ffmpeg_command(stream),
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                    )
+                    log("media_proof_stream_restarted", path=path)
+            time.sleep(2)
+
+        stop_processes(processes)
+        log("media_proof_publisher_stop")
+
+
+    if __name__ == "__main__":
+        main()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: media-proof-publisher
+  labels:
+    app.kubernetes.io/component: live-video
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/name: media-proof-publisher
+    app.kubernetes.io/part-of: veyviz-hub
+    helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+    veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
+    veyviz.io/capability-pack: live-video
+    veyviz.io/service-pack: live-video
+    veyviz.io/tenant: {{ .Values.tenant.id | quote }}
+  annotations:
+    connectivity.veyviz.com/internal-media-only: "mediamtx-rtsp-publish"
+    connectivity.veyviz.com/raw-rtsp-public: "false"
+    media.veyviz.com/purpose: "day-one-gke-live-proof-source"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: live-video
+      app.kubernetes.io/name: media-proof-publisher
+      app.kubernetes.io/part-of: veyviz-hub
+      veyviz.io/capability-pack: live-video
+      veyviz.io/service-pack: live-video
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: live-video
+        app.kubernetes.io/name: media-proof-publisher
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: internal-media-worker
+        security.veyviz.com/wif: required
+        veyviz.io/capability-pack: live-video
+        veyviz.io/service-pack: live-video
+      annotations:
+        connectivity.veyviz.com/internal-media-only: "api-gateway-ticket-mint-and-mediamtx-publish"
+        connectivity.veyviz.com/raw-rtsp-public: "false"
+        media.veyviz.com/purpose: "day-one-gke-live-proof-source"
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/internal-token-source: api-internal-service-token-v1
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz/live-video
+        secrets.veyviz.com/placeholder-ref: live-video-secret-manager-placeholder
+    spec:
+      automountServiceAccountToken: false
+      serviceAccountName: live-transcoder
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: media-proof-publisher
+          image: >-
+            {{ include "veyviz-hub.image" (dict "root" . "name" "live-transcoder" "default" "live-transcoder:phase-1-scaffold") }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - /usr/bin/python3
+            - /app/media-proof-publisher.py
+          env:
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/live-video/INTERNAL_SERVICE_TOKEN
+            - name: MEDIA_PROOF_TICKET_URL
+              value: {{ .Values.mediaProofPublisher.ticketUrl | quote }}
+            - name: MEDIA_PROOF_TENANT_ID
+              value: {{ .Values.dayOneTopologyBootstrap.tenantId | default .Values.tenant.id | quote }}
+            - name: MEDIA_PROOF_AGENT_ID
+              value: {{ .Values.mediaProofPublisher.agentId | quote }}
+            - name: MEDIA_PROOF_CAMERA_IDS
+              value: {{ join "," (.Values.mediaProofPublisher.cameraIds | default list) | quote }}
+            - name: MEDIA_PROOF_VARIANTS
+              value: {{ join "," (.Values.mediaProofPublisher.variants | default list) | quote }}
+            - name: MEDIA_PROOF_RTSP_BASE
+              value: {{ .Values.mediaProofPublisher.rtspBase | quote }}
+            - name: MEDIA_PROOF_REFRESH_SECONDS
+              value: {{ .Values.mediaProofPublisher.refreshSeconds | quote }}
+            - name: MEDIA_PROOF_FRAME_RATE
+              value: {{ .Values.mediaProofPublisher.frameRate | quote }}
+            - name: MEDIA_PROOF_WIDTH
+              value: {{ .Values.mediaProofPublisher.width | quote }}
+            - name: MEDIA_PROOF_HEIGHT
+              value: {{ .Values.mediaProofPublisher.height | quote }}
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /app/media-proof-publisher.py
+              name: media-proof-publisher
+              readOnly: true
+              subPath: media-proof-publisher.py
+            - mountPath: /run/secrets/veyviz/live-video
+              name: secret-manager-csi
+              readOnly: true
+            - mountPath: /tmp
+              name: tmp
+      volumes:
+        - name: media-proof-publisher
+          configMap:
+            name: media-proof-publisher
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: live-video-secret-manager-placeholder
+        - name: tmp
+          emptyDir: {}
+{{- end }}

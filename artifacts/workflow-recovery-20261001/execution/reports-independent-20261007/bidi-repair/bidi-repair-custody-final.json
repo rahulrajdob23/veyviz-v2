@@ -1,0 +1,392 @@
+{
+  "status": "final_patch_check_and_actual_pdf_verified",
+  "repair": {
+    "baseEquivalentCommit": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+    "changes": [
+      {
+        "path": "services/reports/src/services/report-enterprise-html.renderer.ts",
+        "baseSHA256": "053d267397bbbd03c46515e00a5dada29b1f50989358bafe676bf5fcbef1e29e",
+        "patchedSHA256": "ab2afe15265f45d42f19a70561d958c88a35900432f65ff184fd05ed3353009d"
+      },
+      {
+        "path": "services/reports/src/services/report-forecast-renderer.ts",
+        "baseSHA256": "292c48dbbaa91a54b91a1514757a7eb98c2f6d1f03034c965bcc6bf018c2784a",
+        "patchedSHA256": "4c4dda82cb484d462dcebd004187705af6e1f2ca72dec08d761f59a1e1a16f67"
+      }
+    ]
+  },
+  "reviewPatchSHA256": "0f5aac4d25491ea08732be081094df6ccdcfe41bee5b1a2bce8e110ba2470062",
+  "verifiedPdf": {
+    "output": "candidate-synthetic-ar-long-bidi-verified.pdf",
+    "filename": "Veyviz_Report_RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906.pdf",
+    "bytes": 749690,
+    "sha256": "1f3b5617fe2bfbe4239e272ca355721eb34bead6c7fdebc3e32c086b874f01b9"
+  },
+  "sourceDatesAndWindowCorrect": true,
+  "wrappedSourceParagraphOrderCorrect": true,
+  "actualViewedRasterPages": [
+    1,
+    3,
+    4,
+    5,
+    9
+  ],
+  "rasterScale": 2.0,
+  "zoomQualification": "Fixed PDF magnification, not browser reflow",
+  "counts": {
+    "profileInventory": 1,
+    "confirmedMatchAlerts": 1
+  },
+  "countsAndFactsUnchanged": true,
+  "pageCount": 10,
+  "bookmarks": 40,
+  "validContentReferences": 454,
+  "renderMemory": {
+    "admissionFreeMiB": 3688,
+    "minimumFreeMiB": 3398,
+    "finalFreeMiB": 3759,
+    "maxNodeRssMiB": 124,
+    "maxNodeHeapMiB": 53
+  },
+  "inspectionMemory": {
+    "initialRefusalFreeMiB": 3009,
+    "freshReadAdmissionFreeMiB": 3834,
+    "completedMinimumFreeMiB": 3691,
+    "requiredFreeMiB": 3072
+  },
+  "refusedRender": {
+    "freeMiB": 2538,
+    "requiredFreeMiB": 3072,
+    "chromiumLaunched": false,
+    "automaticRetry": false
+  },
+  "authorization": "ROOT then direct human authorization of one additional Arabic PDF; prior refused attempt launched no browser",
+  "cleanup": {
+    "exactPinnedChromiumInventoriesBeforeAndAfter": [],
+    "completedNativeBrowserFinallyClosed": true,
+    "processesKilled": [],
+    "rootRuntimeAndObserverUntouched": true,
+    "localHeavyLease": "released_on_handoff"
+  },
+  "originalEvidencePreserved": true,
+  "residualQualifications": [
+    "Unchanged English coverage-banner punctuation still inherits RTL; not part of the repaired source paragraph/date path.",
+    "Evidence columns remain cramped in the existing print layout.",
+    "No screen-reader, phone/reflow, release-font or new saved Arabic owner acceptance."
+  ],
+  "familiesAccepted": [],
+  "sourceWritesOutsideReportsLane": 0,
+  "databaseQueries": 0,
+  "deployments": 0,
+  "files": {
+    "bidi-repair-custody-handoff.json": {
+      "bytes": 14774,
+      "sha256": "b8c0a48dc7efedb7bf2df51d94e2528e8189ab83bcd76e79a4b3d38d6925df70"
+    },
+    "BIDI-REPAIR-HANDOFF.md": {
+      "bytes": 5337,
+      "sha256": "c729c575d855ab9ebdd14c69386bb6598bfad7c67bb1e691ceff04972826e5b3"
+    },
+    "BIDI-REPAIR-VERIFIED-HANDOFF.md": {
+      "bytes": 6785,
+      "sha256": "f1d4e7f4fae64719a0bdb0f2a62ba9edf0d3b011f7a41528421a44d8af85167a"
+    },
+    "candidate-synthetic-ar-long-bidi-fixed.pdf": {
+      "bytes": 751920,
+      "sha256": "846322ee396f79d8e8ed251430565839101134015bc3f9f5bc499b29346611a7"
+    },
+    "candidate-synthetic-ar-long-bidi-verified.pdf": {
+      "bytes": 749690,
+      "sha256": "1f3b5617fe2bfbe4239e272ca355721eb34bead6c7fdebc3e32c086b874f01b9"
+    },
+    "check-bidi-receipt-final-source.json": {
+      "bytes": 1198,
+      "sha256": "4f61329e53766365cf3211474911a12cbcad0e44d1e8230eec7a9d91a4a29511"
+    },
+    "check-bidi-receipt-final.json": {
+      "bytes": 1198,
+      "sha256": "99816a4a61d5b748b7e3495018c486c48de6fc7071b0e555b2b4c910d592f7c3"
+    },
+    "check-bidi-receipt-paragraph-refined.json": {
+      "bytes": 1198,
+      "sha256": "49f11b0e6792daa3367c00ca174554f478158ea0257aa52f1f8549e670db8482"
+    },
+    "check-bidi-receipt.json": {
+      "bytes": 1198,
+      "sha256": "e1444f2bf3ae45830ff5925df51434c758df1f14b756670c9bcad8bbecc4209c"
+    },
+    "check-bidi.cjs": {
+      "bytes": 5458,
+      "sha256": "89b1fa59ec253fd14560092fee1f4eafd97648f38d8d857add65164fca4af17e"
+    },
+    "finalize-source-proof.py": {
+      "bytes": 2549,
+      "sha256": "a25b1675704bcfbcd80ad900daa4944ff82de8ce7bf0187380c7fe93630facf2"
+    },
+    "first-retest-enterprise-renderer.ts": {
+      "bytes": 50172,
+      "sha256": "b9c7c656ec721aead1185b638eeaf494f4632f7d30d7055f3f4d343668a1a67f"
+    },
+    "first-retest-renderer-bidi.patch": {
+      "bytes": 10603,
+      "sha256": "b5a4e94a66daee0d0ae64c29d85fcf4a9234281518eddf3e1d47cf4eb54936cb"
+    },
+    "first-retest-source-pins.json": {
+      "bytes": 4109,
+      "sha256": "dba10e50894c1f80e9820ca7c3ef36f2682157d682beed3cf200bdeaa9f11cc0"
+    },
+    "inspect-bidi-final.py": {
+      "bytes": 8321,
+      "sha256": "42a2fa6ddd78ba6f5c534412afeaaef17f28c1e53edb5c272b95c9f20427dc58"
+    },
+    "inspect-bidi-verified.py": {
+      "bytes": 8330,
+      "sha256": "7869cd7a3ec930e00140ec2c904e701ff321924b25061c4b96e6b693491396a6"
+    },
+    "inspect-bidi.py": {
+      "bytes": 8321,
+      "sha256": "5d9dd97570b189e7a5ba7e013c682a0888d937fbeb12df49d795bde2db49d987"
+    },
+    "inspection-bidi-fixed-page-1.png": {
+      "bytes": 472088,
+      "sha256": "2c98df358083a9ad217b71dd958949da3c6ef0d95777c9f26e93b8b0f427065c"
+    },
+    "inspection-bidi-fixed-page-1.txt": {
+      "bytes": 2227,
+      "sha256": "caf5acac835a5a373e04a4eeae36c8e2e33da0aeb4b7735750cfdbfc5731cb89"
+    },
+    "inspection-bidi-fixed-page-10.txt": {
+      "bytes": 264,
+      "sha256": "b4106846922e791fc4225e33837a294efcb98c1e64dd448642889651f871aa6c"
+    },
+    "inspection-bidi-fixed-page-2.txt": {
+      "bytes": 2864,
+      "sha256": "a3d9e190f34fb2af3490e79e0b7349e9aa16bb5b920658ef445d57a1eb9982df"
+    },
+    "inspection-bidi-fixed-page-3.png": {
+      "bytes": 236857,
+      "sha256": "99b8e3abb376119edcbff229e6a9fd4bccde4f7ead3024969ccd19a39bd47755"
+    },
+    "inspection-bidi-fixed-page-3.txt": {
+      "bytes": 2999,
+      "sha256": "adfebfaa642efdde71d632989c763f376bb7bbd1a5d60d675c2bf2f5e7fab22b"
+    },
+    "inspection-bidi-fixed-page-4.png": {
+      "bytes": 273917,
+      "sha256": "51eff6ef512119c69bb3cfb18afc29a0a7390f0d95181f1294c39ba18ee8f7a7"
+    },
+    "inspection-bidi-fixed-page-4.txt": {
+      "bytes": 3103,
+      "sha256": "0c255ce44fa642a0f229a9a367af7bfb13f9273c902b0ca9c6e9c4b678810484"
+    },
+    "inspection-bidi-fixed-page-5.png": {
+      "bytes": 289073,
+      "sha256": "41fdbc9119670fec488664e2317f8d142118a9442c411ba0f9341b58e43dab0d"
+    },
+    "inspection-bidi-fixed-page-5.txt": {
+      "bytes": 3325,
+      "sha256": "e63309e8332ccba3cf615ef43b129dcba1c21a5a65e46ef54bcc62085a235642"
+    },
+    "inspection-bidi-fixed-page-6.txt": {
+      "bytes": 1054,
+      "sha256": "b0f6f0809c29ee49248d906949e74ea00d5a24cf7bb8adce8c9b31cd7bec9132"
+    },
+    "inspection-bidi-fixed-page-7.txt": {
+      "bytes": 792,
+      "sha256": "b1e98869176810adca4eaa212f6e833c6ae9902aa3279db01f8aecf6ac1502bf"
+    },
+    "inspection-bidi-fixed-page-8.txt": {
+      "bytes": 1357,
+      "sha256": "159640c76da7ab63820197b3cb781ea844a6228c588eac0ce972305c4f2cf0e2"
+    },
+    "inspection-bidi-fixed-page-9.png": {
+      "bytes": 297328,
+      "sha256": "2c1e511d83fb491ea3f20aa9a1cbf2726c499f7cd26883324b0bd1f6f4ae3a23"
+    },
+    "inspection-bidi-fixed-page-9.txt": {
+      "bytes": 3067,
+      "sha256": "3e146c13998fec7b4718b7f22455aee0ca08c313fa262b70fa0b10fee5f88730"
+    },
+    "inspection-bidi-fixed-receipt.json": {
+      "bytes": 25105,
+      "sha256": "d4967fa78d954caf0089ccd9ce933aa158204071fcfbba4ffda1ac9dfbedef26"
+    },
+    "inspection-bidi-verified-page-1.png": {
+      "bytes": 472088,
+      "sha256": "2c98df358083a9ad217b71dd958949da3c6ef0d95777c9f26e93b8b0f427065c"
+    },
+    "inspection-bidi-verified-page-1.txt": {
+      "bytes": 2227,
+      "sha256": "caf5acac835a5a373e04a4eeae36c8e2e33da0aeb4b7735750cfdbfc5731cb89"
+    },
+    "inspection-bidi-verified-page-10.txt": {
+      "bytes": 264,
+      "sha256": "b4106846922e791fc4225e33837a294efcb98c1e64dd448642889651f871aa6c"
+    },
+    "inspection-bidi-verified-page-2.txt": {
+      "bytes": 2864,
+      "sha256": "a3d9e190f34fb2af3490e79e0b7349e9aa16bb5b920658ef445d57a1eb9982df"
+    },
+    "inspection-bidi-verified-page-3.png": {
+      "bytes": 237076,
+      "sha256": "ebde340279d35c4dc671199229c68acd82b19f47a4504b31dfdf05aace790548"
+    },
+    "inspection-bidi-verified-page-3.txt": {
+      "bytes": 2999,
+      "sha256": "f05ecc65a2584fd307dafc083f4d26868c236641202db73fc1577f596389fabf"
+    },
+    "inspection-bidi-verified-page-4.png": {
+      "bytes": 275980,
+      "sha256": "0a8dab2f915e61495755955eaa07aead73af67bab11ca012dc888abba2a2eada"
+    },
+    "inspection-bidi-verified-page-4.txt": {
+      "bytes": 3103,
+      "sha256": "de822f25135eda3e741a60aa71cac9b104b58cdcf41261f61626e026f9e76dc6"
+    },
+    "inspection-bidi-verified-page-5.png": {
+      "bytes": 290059,
+      "sha256": "9069d6af6781f9c5a7c78e98197a0f226c293cba1d712f5394eb22827502d576"
+    },
+    "inspection-bidi-verified-page-5.txt": {
+      "bytes": 3325,
+      "sha256": "fe6cb7f2791dfab357a8f602ebf8e66791621e9bcefa8886bfbea3d9d45ec2a9"
+    },
+    "inspection-bidi-verified-page-6.txt": {
+      "bytes": 1054,
+      "sha256": "b0f6f0809c29ee49248d906949e74ea00d5a24cf7bb8adce8c9b31cd7bec9132"
+    },
+    "inspection-bidi-verified-page-7.txt": {
+      "bytes": 792,
+      "sha256": "b1e98869176810adca4eaa212f6e833c6ae9902aa3279db01f8aecf6ac1502bf"
+    },
+    "inspection-bidi-verified-page-8.txt": {
+      "bytes": 1357,
+      "sha256": "159640c76da7ab63820197b3cb781ea844a6228c588eac0ce972305c4f2cf0e2"
+    },
+    "inspection-bidi-verified-page-9.png": {
+      "bytes": 297328,
+      "sha256": "2c1e511d83fb491ea3f20aa9a1cbf2726c499f7cd26883324b0bd1f6f4ae3a23"
+    },
+    "inspection-bidi-verified-page-9.txt": {
+      "bytes": 3067,
+      "sha256": "3e146c13998fec7b4718b7f22455aee0ca08c313fa262b70fa0b10fee5f88730"
+    },
+    "inspection-bidi-verified-receipt.json": {
+      "bytes": 25123,
+      "sha256": "b05b441aa18aa7a6199d256a62002a512931f04110f5d42b8d3fd49b0556002b"
+    },
+    "not-admitted-enterprise-renderer.ts": {
+      "bytes": 50183,
+      "sha256": "0171c8140691d1e06df13b5af890d515ea5f82f60956f05a027c0ce5538355d3"
+    },
+    "not-admitted-source-pins.json": {
+      "bytes": 4109,
+      "sha256": "9daaf58668abc22034eb2d69cfdb7349a1f776e729a32066fbac2e0ab4340014"
+    },
+    "prepare-final-retest.py": {
+      "bytes": 1065,
+      "sha256": "f838aadd7072b9e6519827b8b70fc77df4485b233983f317e9f7eab530d7f635"
+    },
+    "prepare-inspection.py": {
+      "bytes": 1600,
+      "sha256": "b6d2a91097c63005a158634905ea263bedae241d92ebd36e6ee395e58c8a41ff"
+    },
+    "prepare-proof.py": {
+      "bytes": 2769,
+      "sha256": "075cded87be82e93ac20a690f55e323df3270aeb12f80a95ee84bb2bd07e61e1"
+    },
+    "prepare-user-authorized-retest.py": {
+      "bytes": 1091,
+      "sha256": "c337dd682f123abf3dfe83bcf62f6957fc1a2abc5c4a57803125bee505df8b37"
+    },
+    "record-final-custody.py": {
+      "bytes": 708,
+      "sha256": "38d82c64fd8b7a0c7771e2fa74e679745e205b8a43cea7fc6ce0485a9ad1e60a"
+    },
+    "record-handoff.py": {
+      "bytes": 4795,
+      "sha256": "3840c688f47defd8501068fa32a04e99b4c61585399dcf064458936e4bd2c754"
+    },
+    "refine-paragraph-proof.py": {
+      "bytes": 2158,
+      "sha256": "67ab9c0f6916510d338f57683a8f79470214eff697d055f74d19a09da0b8f85a"
+    },
+    "render-exact.cjs": {
+      "bytes": 7765,
+      "sha256": "16deb17802e63fbf1cad76405d5f25124ea6ad5ba5d12bb62bc00c6872743968"
+    },
+    "render-final.cjs": {
+      "bytes": 7765,
+      "sha256": "8c53d6b6207ab8a25444cd9a5c6d5402d7714961220080535b8cb32d722cf8ed"
+    },
+    "render-receipt-synthetic-ar-long-bidi-final.json": {
+      "bytes": 980,
+      "sha256": "07827f291d27b31c85f01e90bf73dd275ded022b591eb2c092be66c41d58783a"
+    },
+    "render-receipt-synthetic-ar-long-bidi-fixed.json": {
+      "bytes": 2869,
+      "sha256": "daa6de5ceff79727a03df0543a812ab81c614ecd84b68309b76d19e95e26abbb"
+    },
+    "render-receipt-synthetic-ar-long-bidi-verified.json": {
+      "bytes": 2872,
+      "sha256": "aed69521a1e0b3e678cca086dfebca1a79bf473c0485022e69c6ada2225e4f44"
+    },
+    "render-verified.cjs": {
+      "bytes": 7771,
+      "sha256": "d22f30881560a8de2f753175625c5d5c1a700d92e5bb054911893a1012ff6235"
+    },
+    "renderer-bidi.patch": {
+      "bytes": 10616,
+      "sha256": "0f5aac4d25491ea08732be081094df6ccdcfe41bee5b1a2bce8e110ba2470062"
+    },
+    "source-pins.json": {
+      "bytes": 4109,
+      "sha256": "712b50fc39dd170deff052fead97106456f4b8c8e0434a264c3244425d13a8f9"
+    },
+    "native\\services\\reports\\src\\i18n\\report-i18n.ts": {
+      "bytes": 6720,
+      "sha256": "1cb29f663b0b20cd06007f9d66d6bad34595a9d502d250c5dd6f01b70637902e"
+    },
+    "native\\services\\reports\\src\\services\\report-charts.ts": {
+      "bytes": 6469,
+      "sha256": "0522161773561ed95e9f2cae277eff8743b53643174eaac5a855fba28ce4de67"
+    },
+    "native\\services\\reports\\src\\services\\report-enterprise-html.renderer.ts": {
+      "bytes": 50185,
+      "sha256": "ab2afe15265f45d42f19a70561d958c88a35900432f65ff184fd05ed3353009d"
+    },
+    "native\\services\\reports\\src\\services\\report-forecast-renderer.ts": {
+      "bytes": 1884,
+      "sha256": "4c4dda82cb484d462dcebd004187705af6e1f2ca72dec08d761f59a1e1a16f67"
+    },
+    "native\\services\\reports\\src\\services\\report-html.renderer.ts": {
+      "bytes": 137,
+      "sha256": "da249d761948e87185ce0ef34f0a7d2ccbfe427260ce45022b395e365c65657e"
+    },
+    "native\\services\\reports\\src\\services\\report-pdf.renderer.ts": {
+      "bytes": 15085,
+      "sha256": "4f7255122bf4bcb9c68ff287cbf076c6ac068fa465cb843046cb9ee8702198a8"
+    },
+    "native\\services\\reports\\src\\services\\report-pdf.ts": {
+      "bytes": 7145,
+      "sha256": "a9b0c4e575c377eb6766601f11cef6b7554e7013bcea331a8df951b7659a6f36"
+    },
+    "native\\services\\reports\\src\\utils\\html.ts": {
+      "bytes": 510,
+      "sha256": "51bcc38cba582bb59054c2fa194e8adafb25540d8201a7e5688ebad5f1736435"
+    },
+    "native\\services\\reports\\src\\utils\\sort.ts": {
+      "bytes": 1187,
+      "sha256": "2494f2d237bcdad28a0141899587bf539defcae21bd320c94b89ba8e99208256"
+    },
+    "native\\services\\reports\\src\\i18n\\ar\\report.ts": {
+      "bytes": 16323,
+      "sha256": "3fd9e8e217e4bcbed02fa8ac9cac7ff8c9321dda7027037eabb9763d10a6fe77"
+    },
+    "native\\services\\reports\\src\\i18n\\en\\report.ts": {
+      "bytes": 11957,
+      "sha256": "de04d48e6bf32ab5c140a0638e1298f543a90aeadac2a4c63462fd48afa5b239"
+    }
+  },
+  "supersedesTaskDocumentHashesIn": "bidi-repair-custody-handoff.json"
+}

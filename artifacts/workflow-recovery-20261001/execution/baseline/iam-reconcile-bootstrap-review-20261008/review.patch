@@ -1,0 +1,33 @@
+diff --git a/services/iam/src/operator-realm-bootstrap.module.ts b/services/iam/src/operator-realm-bootstrap.module.ts
+index ca536b5..e69afcf 100644
+--- a/services/iam/src/operator-realm-bootstrap.module.ts
++++ b/services/iam/src/operator-realm-bootstrap.module.ts
+@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
+ import { ConfigModule } from '@nestjs/config';
+ import { MongooseModule } from '@nestjs/mongoose';
+ import { MongoModule } from './config/mongo.module';
++import { TopologyCameraReferencesClient } from './clients/topology-camera-references.client';
+ import { PolicyAuditClient } from './clients/policy-audit.client';
+ import { KeycloakAdminService } from './clients/keycloak-admin.service';
+ import { IamService } from './domain/iam.service';
+@@ -92,6 +93,7 @@ import {
+     // resolution loudly — which is the property this module's header claims, demonstrated.
+     LiveReaderSecurityOutboxService,
+     PolicyAuditClient,
++    TopologyCameraReferencesClient,
+     KeycloakAdminService,
+     KeycloakProvisionerService,
+     TenantInvitationService,
+diff --git a/services/iam/src/tenant-client-reconcile.main.ts b/services/iam/src/tenant-client-reconcile.main.ts
+index 2777bb8..fdbcbc1 100644
+--- a/services/iam/src/tenant-client-reconcile.main.ts
++++ b/services/iam/src/tenant-client-reconcile.main.ts
+@@ -38,7 +38,7 @@ export async function main() {
+   // Validate before constructing any owner providers. Reuse the existing bounded
+   // bootstrap graph: no RPC listener, security dispatcher or invitation sweeper.
+   reconciliationTargets(process.env);
+-  const app = await NestFactory.createApplicationContext(OperatorRealmBootstrapModule, { logger: false });
++  const app = await NestFactory.createApplicationContext(OperatorRealmBootstrapModule, { logger: false, abortOnError: false });
+   try {
+     await reconcileTenantClients(app.get(KeycloakProvisionerService), process.env, console.log);
+   } finally {

@@ -1,0 +1,154 @@
+{
+  "kind": "authorized-current-five-client-readonly-posthook-comparison",
+  "startedAt": "2026-10-08T02:15:36.038Z",
+  "realm": "gated-community",
+  "failedJobUid": "2de3fa4e-72b2-49a0-bb00-6ff8d406aefb",
+  "before": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\full38-admission-after-history-fix-20261007-gatedcommunity-client-before04.json",
+    "sha256": "c3f71f5a1fecd093efab17c07645c122838146a56e5f1f9d190c8b2c8593a880",
+    "capturedAt": "2026-10-07T10:28:41.116Z"
+  },
+  "completed": true,
+  "adminTokenExchanges": 1,
+  "secretReads": 2,
+  "clientGets": 21,
+  "clientWrites": 0,
+  "mapperWrites": 0,
+  "scopeWrites": 0,
+  "humanSignIns": 0,
+  "userReads": 0,
+  "userWrites": 0,
+  "bindingReads": 0,
+  "bindingWrites": 0,
+  "clients": [
+    {
+      "clientId": "hub-api",
+      "beforeExists": true,
+      "currentExists": true,
+      "clientUuid": "4594e771-efef-4aa7-9389-4724579b45cf",
+      "fields": {
+        "enabled": true,
+        "publicClient": false,
+        "directAccessGrantsEnabled": false,
+        "serviceAccountsEnabled": false,
+        "standardFlowEnabled": false
+      },
+      "mapperCount": 2,
+      "defaultScopeCount": 5,
+      "optionalScopeCount": 0,
+      "currentFingerprints": {
+        "representation": "590bff49a467bd808e9a7283d94ce6139daf1b6fd76ea6575c2c5f39bb57a4f5",
+        "mappers": "d08c769027bf86d40b713b1d250b44629034cf9d9f02bc9f86de0748c5b0bee2",
+        "defaultScopes": "fb714102bfb17eb9eb0f18bbd8d2f8efdbb4de77cb4092c09f4feaceb106a2c8",
+        "optionalScopes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "sameUuid": true,
+      "equivalentToBefore": {
+        "representation": true,
+        "mappers": true,
+        "defaultScopes": true,
+        "optionalScopes": true
+      }
+    },
+    {
+      "clientId": "hub-web",
+      "beforeExists": true,
+      "currentExists": true,
+      "clientUuid": "f4e25970-ec89-4aa7-b419-0567360ad0ff",
+      "fields": {
+        "enabled": true,
+        "publicClient": false,
+        "directAccessGrantsEnabled": false,
+        "serviceAccountsEnabled": false,
+        "standardFlowEnabled": true
+      },
+      "mapperCount": 2,
+      "defaultScopeCount": 5,
+      "optionalScopeCount": 0,
+      "currentFingerprints": {
+        "representation": "89be3f417412c8585a1a0bbc689e6057eb4d23b353073db85a34abdb82e90f56",
+        "mappers": "519d200dd60d6fdb94a497d51dc0384cb5b789a6dd187a38fd5fd8a60475f61a",
+        "defaultScopes": "fb714102bfb17eb9eb0f18bbd8d2f8efdbb4de77cb4092c09f4feaceb106a2c8",
+        "optionalScopes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "sameUuid": true,
+      "equivalentToBefore": {
+        "representation": true,
+        "mappers": true,
+        "defaultScopes": true,
+        "optionalScopes": true
+      }
+    },
+    {
+      "clientId": "hub-mobile",
+      "beforeExists": true,
+      "currentExists": true,
+      "clientUuid": "d486f20b-a8de-40c6-8f48-33a08ef0c027",
+      "fields": {
+        "enabled": true,
+        "publicClient": true,
+        "directAccessGrantsEnabled": false,
+        "serviceAccountsEnabled": false,
+        "standardFlowEnabled": true
+      },
+      "mapperCount": 2,
+      "defaultScopeCount": 5,
+      "optionalScopeCount": 1,
+      "currentFingerprints": {
+        "representation": "ab9b6afdd7ef629062ac3a1e9c9f9a66313d4366e1861a15cf826cdf0686d565",
+        "mappers": "ff08372386d02cf163ab2041af1f7a0ac1edc49200ce02adce7d832ef2d25c18",
+        "defaultScopes": "fb714102bfb17eb9eb0f18bbd8d2f8efdbb4de77cb4092c09f4feaceb106a2c8",
+        "optionalScopes": "6f49d8007fddc32ee853b8e13e702d424367dcd9e9f7398d16018a0b4e6ddebc"
+      },
+      "sameUuid": true,
+      "equivalentToBefore": {
+        "representation": true,
+        "mappers": true,
+        "defaultScopes": true,
+        "optionalScopes": true
+      }
+    },
+    {
+      "clientId": "hub-bridge",
+      "beforeExists": true,
+      "currentExists": true,
+      "clientUuid": "a51e2667-3e42-4a6c-a8cd-0bff7d19fc5b",
+      "fields": {
+        "enabled": true,
+        "publicClient": false,
+        "directAccessGrantsEnabled": false,
+        "serviceAccountsEnabled": true,
+        "standardFlowEnabled": false
+      },
+      "mapperCount": 2,
+      "defaultScopeCount": 5,
+      "optionalScopeCount": 0,
+      "currentFingerprints": {
+        "representation": "5ed6ec1977f7e9813239e520483f4bf4a7c6f3af5da0f81d0e1c8ce93dc75df5",
+        "mappers": "35372cac8e88f24f529acfbdb38195e1d93d720137002fcc28737d0e5aeace4b",
+        "defaultScopes": "fb714102bfb17eb9eb0f18bbd8d2f8efdbb4de77cb4092c09f4feaceb106a2c8",
+        "optionalScopes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "sameUuid": true,
+      "equivalentToBefore": {
+        "representation": true,
+        "mappers": true,
+        "defaultScopes": true,
+        "optionalScopes": true
+      }
+    },
+    {
+      "clientId": "hub-mobile-native-direct",
+      "beforeExists": false,
+      "currentExists": false
+    }
+  ],
+  "rawPayloadsPersisted": false,
+  "secretsOrTokensPrinted": false,
+  "loadedAdminSHA256": "a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e",
+  "clientStateComparedToPreHook": true,
+  "bindingState": "unknown_not_read",
+  "ownerEquivalentState": "not_evaluated_no_owner_invocation",
+  "credentialEnvironmentRestored": true,
+  "finishedAt": "2026-10-08T02:15:49.122Z"
+}

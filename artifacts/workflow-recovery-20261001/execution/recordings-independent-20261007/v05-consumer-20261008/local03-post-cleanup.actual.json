@@ -1,0 +1,51 @@
+{
+  "kind": "V05-local03-readonly-post-cleanup-effects",
+  "completed": true,
+  "originalMongoRawExact": true,
+  "currentSecurityRawExact": true,
+  "cloneChanges": [
+    {
+      "collection": "alert_types",
+      "before": {
+        "count": 23,
+        "sha256": "3fac8270a7fa2ae2f63c270e9da8e7c880c509e6cd675dd0d3aeceb2c68bf016"
+      },
+      "after": {
+        "count": 23,
+        "sha256": "e4321fdc4fd4a08e961947b9d54bf33e5f5ece0fecbdba09296152bc93930f45"
+      }
+    }
+  ],
+  "taxonomy": {
+    "existingRowsChanged": 20,
+    "fields": [
+      "updatedAt"
+    ],
+    "insertedRows": 0
+  },
+  "keycloak": {
+    "name": "workflow-w06-keycloak-recovery-20261007",
+    "actualId": "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e",
+    "running": false,
+    "frozenExpectedId": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+    "frozenExpectedIdUnavailableAtReadonlyInspect": true,
+    "oldHelperContainerNameUnavailable": true,
+    "authenticationNotReached": true
+  },
+  "codeFlows": 0,
+  "iamMutationJournalEntries": 0,
+  "cleanupCallbacks": 48,
+  "cleanupCallbacksAllClosed": true,
+  "nativeOwnedAndParentMonitorPidsAbsent": true,
+  "originalCipherUnchanged": true,
+  "postgresPreimageAvailable": false,
+  "postgresEffectGap": "No independent PostgreSQL preimage was captured for this attempt; native Forensics construction occurred before CAS refusal",
+  "restores": 0,
+  "deletes": 0,
+  "newGrants": 0,
+  "newFixtures": 0,
+  "mainExecuted": false,
+  "coldExecuted": false,
+  "familyAccepted": false,
+  "mongoClientClosed": true
+}

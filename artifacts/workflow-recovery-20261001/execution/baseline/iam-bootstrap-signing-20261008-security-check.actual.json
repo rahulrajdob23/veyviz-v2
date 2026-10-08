@@ -1,0 +1,34 @@
+{
+  "checkedAt": "2026-10-08T02:44:09.119Z",
+  "pass": true,
+  "signingConfigSha256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+  "controls": [
+    {
+      "control": "actual-first-party-IAM-no-named-acceptances",
+      "passed": true
+    },
+    {
+      "control": "actual-canonical-only-fixed-policy",
+      "passed": true
+    },
+    {
+      "control": "actual-canonical-fail-on-critical",
+      "passed": true
+    },
+    {
+      "control": "actual-named-acceptance-expiry-refuses",
+      "passed": true
+    },
+    {
+      "control": "native-14-security-and-attestation-steps-retained",
+      "passed": true
+    }
+  ],
+  "exactCanonicalInlinePolicyExecuted": true,
+  "controlledFutureDateUsedOnlyForExpiryControl": true,
+  "policyWrites": 0,
+  "cloudCalls": 0,
+  "signerSubmissions": 0,
+  "artifactWrites": "receipt only",
+  "acceptance": false
+}

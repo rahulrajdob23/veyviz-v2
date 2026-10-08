@@ -1,0 +1,53 @@
+{
+  "kind": "N09-actual-admission-correction-under-original-human-approval",
+  "checkedAtUtc": "2026-10-08T01:36:48.101Z",
+  "supersedes": {
+    "path": "artifacts/workflow-recovery-20261001/execution/notifications-20261007/N09-send-admission-20261008.actual.json",
+    "sha256": "25a48cdf99f487419ea3c189b828b202e20912dd05df9d16f865ed1676b7f081",
+    "scope": "templateImageHeader dependency interpretation only; prior actual zero-effects facts retained"
+  },
+  "authority": "ROOT supplied trusted original exact human approval expressly permitting one controlled attempt with Meta IMAGE registration unverified and actual provider rejection recorded. Footer and actual event-time changes separately approved.",
+  "header": {
+    "registeredHeaderVerified": false,
+    "catalogProofMandatoryBySecurityRule": false,
+    "sourceOfPriorRequirement": "Artifact-only N09 runner rootGate required PASS; no independent applicable security rule requiring catalog-read proof found.",
+    "minimalJustifiedChange": "Require pinned AUTHORIZED_UNVERIFIED_ONE_ATTEMPT disposition for templateImageHeader instead of PASS; retain exact human approval/content/body/JPEG pins, false header-verification flag and actual provider outcomes. Keep every genuine security/session/runtime/retention guard."
+  },
+  "remainingActualDependencies": [
+    "Current verified human session and DPAPI checkpoint",
+    "Actual authEntry and protectedRoutes receipts",
+    "ROOT custody gate binding actual full38/signatures/runtimeSmoke/deployedGuard and retentionDisposition evidence"
+  ],
+  "existingSessionHelper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-review06-session-refresh-20261007.cjs",
+    "immutableOutputsAlreadyConsumed": true,
+    "narrowRequiredSuccessor": "Reuse unchanged GET session+IAM and CurrentUser DPAPI logic with current input checkpoint SHA918382d898be92e7b6fa52e7751a1b2a80471d39964a30d55ace24a0c85fa293 and new immutable output paths. Stop on expired or absent genuine session; no new identity/grant/fixture."
+  },
+  "afterReportsCommands": [
+    "rtk proxy pnpm --filter @veyviz/web exec playwright test tests/e2e/auth-entry.spec.ts --project=chromium",
+    "rtk proxy pnpm --filter @veyviz/web exec playwright test tests/e2e/prod-matrix.spec.ts --project=chromium"
+  ],
+  "verificationRequirements": "Canonical staging E2E flags and existing operator-inherited credentials; preserve heavy lease. Matrix may POST legal acceptance for unaccepted existing users; qualify existing legal admission before treating as read-only.",
+  "jev": {
+    "model": "typesafe/jev-1.13-20260917",
+    "choice": "truthful_attempt",
+    "probability": 0.96,
+    "advisoryOnly": true,
+    "earlierJudgmentSupersededByHumanScopeEvidence": true
+  },
+  "runnerEdited": false,
+  "workflowExecuted": false,
+  "effects": {
+    "networkRequests": 0,
+    "authentication": 0,
+    "policyWrites": 0,
+    "alertsCreated": 0,
+    "uploads": 0,
+    "providerRequests": 0,
+    "sends": 0,
+    "sourceEdits": 0,
+    "indexEdits": 0,
+    "contextOrLaneEdits": 0
+  },
+  "familyAccepted": false
+}

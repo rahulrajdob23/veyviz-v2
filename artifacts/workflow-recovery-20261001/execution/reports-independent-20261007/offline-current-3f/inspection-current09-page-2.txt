@@ -1,0 +1,48 @@
+Key Metrics at a Glance
+Metrics valid for the saved report window. CONFIDENTIAL / INTERNAL
+REPORTING-DAY ENTRIES
+Unavailable
+Saved entry total for the reporting
+day shown
+MALL PEOPLE ESTIMATE
+Unavailable
+Opening balance + entries - exits
+TOTAL INCIDENTS
+1
+Grouped incidents with detections in
+the selected window
+CAMERAS ONLINE
+0 / 1
+Partial snapshot: 0 degraded, 0
+confirmed offline, 1 unreported.
+SYSTEM UPTIME
+-
+Unavailable without historical uptime
+data
+Operational Highlights
+Key takeaways before the detailed tables.
+People counts
+Verified people counts are
+unavailable. The report does not
+show zero in place of missing
+data.
+Alerts
+1 Suspicious incidents were
+recorded in this reporting
+window.
+Infrastructure
+Camera health evidence is
+unavailable.
+Verified people counts
+Current verified snapshot, separate from the selected report trend period. Direct readings, latest movement, and saved totals
+are labelled separately.
+Verified people-count data is unavailable for this report. It has not been replaced with zero.
+FIELD VALUE
+Alerts journal snapshot complete
+Captured at 10/05/2026, 03:41 GMT+00:00
+Report timezone UTC
+Window 10/02/2026, 00:00 GMT+00:00 – 10/02/2026, 00:00 GMT+00:00
+Cameras 1
+Hourly buckets available
+Daily buckets available
+Frozen revisions 0 through 1

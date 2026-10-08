@@ -1,0 +1,10 @@
+{{- if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-exact-crossing-enabled")) "true" }}
+{{- $_ := required "analyticsExactCrossing.config is required when enabled" .Values.analyticsExactCrossing.config }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: analytics-exact-crossing-config
+data:
+  config.json: |
+{{ toPrettyJson .Values.analyticsExactCrossing.config | indent 4 }}

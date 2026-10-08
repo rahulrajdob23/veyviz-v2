@@ -1,0 +1,497 @@
+{
+  "digest": "sha256:8326f25b40c51c4b6c1402e6689f57d9a8aa7886372fa8a7d5306635535bb5da",
+  "files": [
+    {
+      "path": "cloudbuild.external-images.yaml",
+      "sha256": "sha256:a5718d17a323181b2a8e2fe758f65560c93369fe2418257dd9e6bb715a7fbfae"
+    },
+    {
+      "path": "cloudbuild.images.yaml",
+      "sha256": "sha256:8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038"
+    },
+    {
+      "path": "cloudbuild.sign-image.yaml",
+      "sha256": "sha256:f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b"
+    },
+    {
+      "path": "cloudbuild.tailscale-derived.yaml",
+      "sha256": "sha256:63e4995ccb0c1fff1602bd7d5df87afb52d7f46d805f8bd6dbbe896536d42bf2"
+    },
+    {
+      "path": "deploy/config/environments/veyviz-staging.json",
+      "sha256": "sha256:44fa531e5d7556e5f6f4de03b316baf467fab7b5a32a1d50b1c9cd6986a587b2"
+    },
+    {
+      "path": "deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json",
+      "sha256": "sha256:14da27543ab40ffc5b81477edc9ce467410870b07f280f7a0c9e504aa76950f4"
+    },
+    {
+      "path": "deploy/helm/tailscale-operator/Chart.yaml",
+      "sha256": "sha256:ea3bfa18c0beccebd41be9e9522ad223b127e82cd111db0f7fb537af71c57ee8"
+    },
+    {
+      "path": "deploy/helm/tailscale-operator/templates/oauth-secret-provider-class.yaml",
+      "sha256": "sha256:b190625a6c33b8e80f64eb1ee5b020b003657d40e1c79e18fe66cd54bf4db07b"
+    },
+    {
+      "path": "deploy/helm/tailscale-operator/values.yaml",
+      "sha256": "sha256:372d4f370b5a9a26c1e89505307f55569fa049aa31260a0db09f56b8d92fdac8"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/Chart.yaml",
+      "sha256": "sha256:eded5e0b7fbfd0faa8bfce576dc86cc6ff12b14937759d12e812940aea7713fc"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/realtime-demo-p2-staging-trial.yaml",
+      "sha256": "sha256:005242b6e32b507cd8935cd810aabd1110af864232ee788800aadc74fd1f1450"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/analytics-exact-crossing-config.yaml",
+      "sha256": "sha256:59f03c0b53b8782fe6fbc1bdf8bccdb0adfa0e045df53c6a42d3cfc76410b5f4"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/api-gateway-backendconfig.yaml",
+      "sha256": "sha256:b15fba340bac03efc7087855a5f12c578a8899e1aa251db739301230150baf75"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/autoscaling-hpa.yaml",
+      "sha256": "sha256:9b2d9510d9e094d4397a373a29fe9a71447e50d35471a0f73df81f317ebe901d"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/autoscaling-vpa.yaml",
+      "sha256": "sha256:d5fe1dc882d281262e896a604215c6073c0c47758c6aacad158444d06c0adfa4"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/clean-install-runtime-config.yaml",
+      "sha256": "sha256:8aff2481a3f5bee4ccedb13cf84eebaaa2b06275217e8f63e670288b32f11a78"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/day-one-topology-bootstrap.yaml",
+      "sha256": "sha256:31e89777482e84f7f29da50947616e3e8541c34608d70594935dfdcd3c981506"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/device-identity-authority-migration.yaml",
+      "sha256": "sha256:6be3bfeb71b21ab159c8a50f21acd5f2a9f1c632944350b30609dc5a4e288da2"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/external-secret-store.yaml",
+      "sha256": "sha256:4c19651a5b40b5dc03f3e6dbb8da465c9b81b45c86378dcac37f27326c7dbff3"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/extracted-owner-services.yaml",
+      "sha256": "sha256:eea5c7f0b6ef056e754486a2cc6f2078d255bb7f5bf768e2ce815e69657c8cbd"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/forensics-dependency-facade.yaml",
+      "sha256": "sha256:a60fddb10d68ba18fa59695ddfc3bc0877cd5d1a4850d9b12fbdef6b16cbe872"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/gke-csi-runtime-secret-materializer-provider-classes.yaml",
+      "sha256": "sha256:d5295499889145de6fe6c59fc0ed89cd2d0f79894aec17197deb8a6d5045a55b"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/gke-csi-runtime-secret-materializer.yaml",
+      "sha256": "sha256:3fa44019d8e96228085bfeb79ea29061be9cdc5ce9fb6d38fa8e824d6252856c"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/gke-secret-sync-rbac.yaml",
+      "sha256": "sha256:df188b61974a9c91c7bf59adcc0c0a2dd9b15172b2144d7b80ec6c546e5c20fb"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/gke-secret-sync.yaml",
+      "sha256": "sha256:057c7bef42bd512a47590827638ca3ec298c016f2475341156bf2dc8a3f4b7d3"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/internal-http-pki.yaml",
+      "sha256": "sha256:08be896b7ba4970dc181f520cb36be2ae78bb906bdf1513c78948568ba60f264"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/keda-scaledobjects.yaml",
+      "sha256": "sha256:9ededf8b0b7aec52c6b8ca216d12d1edae4e59e6b14a1145a1b8f78b1166419f"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/keycloak-admin-private-access-networkpolicy.yaml",
+      "sha256": "sha256:8fd7df6f8e65fdf131be4da78ea42d63ee86f00c811fa1e44f06bca024369010"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/keycloak-admin-private-access.yaml",
+      "sha256": "sha256:75609bc567ce03dce96e8200be2e332ed78431a17a8ebec2fca28405082d1664"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/keycloak-prod-bootstrap.yaml",
+      "sha256": "sha256:8980dd739d56fe176c50ebf68bc3f0be2628373bd8a9be3ef2374ce0c9d12a53"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/legal-service-compatibility.yaml",
+      "sha256": "sha256:c8c8b36971ec8471a3262c15c3ef3b941f63808b31bffc7228baae36cc66b096"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/legal-service.yaml",
+      "sha256": "sha256:ed5e8ea206e304957c2e892ec1088a38b541e97ab70c42cc5335412f48738c15"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/lpr-service.yaml",
+      "sha256": "sha256:3868f96a96a0623710ba075034cfe7500050e563f048766409d02f21c97cbe24"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/machine-ingress.yaml",
+      "sha256": "sha256:074783ca144ec04f19db4f16412cbb528599ff6a9a8e49f195ed9789aaea2640"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/media-proof-publisher.yaml",
+      "sha256": "sha256:ef5ebceb337326babbffb85a92e36c694ea0127abd22ba6eeae543f0ab4c44e7"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/mongodb-auth-proof.yaml",
+      "sha256": "sha256:3d93f61795c09cb7f7a149d93de5641f8f31c2e2810a8b6b6cb65fe90e9cc9dc"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/mongodb-index-migrations.yaml",
+      "sha256": "sha256:5bcfb39b8e1e03fa6a6b90a7403230283f45b57f805a35f40242d129d17ae510"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/mongodb-logical-backup.yaml",
+      "sha256": "sha256:f4e84c20485644b1c5aa214da82c51c428889fd8dd6eca69497b667478a9f05f"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/mongodb-network-policy.yaml",
+      "sha256": "sha256:04ba81ba93862beabba9735ef12bc3faa71d88a426ef1dca083f183a1b932d18"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/mongodb.yaml",
+      "sha256": "sha256:a388dde0e1c0054ee0166f09a23ff452b3e40813b676ef0bf47584fcba88db1f"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/namespace.yaml",
+      "sha256": "sha256:98a4fd0a2b43d014bba232e27d15db866ae2a4cd74572f9d9e1a6dee8aa85f9d"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/operations-ledger-authority-migration-job.yaml",
+      "sha256": "sha256:a46266891451e72f42e2e6bf75e330e1c9b56cf20c43fc7af386d5dd9bf0119b"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/operations-ledger-observability.yaml",
+      "sha256": "sha256:12f53d033c25416b5bfe8cd84de049b185d8f8382f39b134a9a4760fc9596401"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/operations-ledger-seed-job.yaml",
+      "sha256": "sha256:27f548c870419ba381caeeaa0373aca70511a3d8124b846798a1dc8bccddcc87"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/operator-realm-bootstrap-job.yaml",
+      "sha256": "sha256:51d426a03a39221a5c0b55d9ed7f54ca4a68bcd6f9d9cbb9f377d346c002cc66"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/platform-operator-realm-configmap.yaml",
+      "sha256": "sha256:c801a061a43ac10602bd1ad47b6c8cd95737a4f45c9b7753692b430b185dea98"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/policy-audit-service.yaml",
+      "sha256": "sha256:428edae16460e7208e97d8cea0a72072aadf80ede4658c6ba02ad7acbfa4c7b1"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/public-app-ingress.yaml",
+      "sha256": "sha256:14eb5a6c8afc2c3f0d58fc8b23b174df205aeea68e959d3067e791e6e0bbfc8d"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/redis-core.yaml",
+      "sha256": "sha256:3bd18f155f532eb38c8d8cb4a5768c082afc7518461054cee3e3e99b482620b6"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/redis-publisher-bridge.yaml",
+      "sha256": "sha256:11c6fc044fbda183208f8b40681f074f75c0ee5fee152b7d2faba3306d614a87"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/redis-publisher-gateway.yaml",
+      "sha256": "sha256:fa120e3ce6a5b99ab9400eac6b5fb107c43f73fa3537ef50fdf109df5130aad7"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml",
+      "sha256": "sha256:a01a5d2aed44e54fd3aa5b9aefd4e689faaa0e68994b997bac448459f45709e1"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/runtime-bundle.yaml",
+      "sha256": "sha256:5baf4a581973527f475ebe4a3c428c47197b1e082611a4640e127ac00a46fcc0"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/runtime-config-controller-service.yaml",
+      "sha256": "sha256:5e8625599413f9de98ee10fc40a51c9b68d145171b198c01b1633b7aaf962c48"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/runtime-config-generated-skeletons.yaml",
+      "sha256": "sha256:b4fc4779ba0d51da25daa59b2c2d98650477e602a303cc757bffd68ad7a66a32"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/runtime-config-request.yaml",
+      "sha256": "sha256:1dadd929b48542db8772ff898e5e6aedf8d63999201f60815c95048120506ca8"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/runtime-config-status.yaml",
+      "sha256": "sha256:9be31901c34d63b0111e50d02fd68ed22aff1f3f2179be03999a1c47ee724b19"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/service-pack-configmap.yaml",
+      "sha256": "sha256:e31067f34d903805d18b902659abf23d0d19a3a7584c4465ff629ea0774e5935"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/stream-ticket-verification-configmap.yaml",
+      "sha256": "sha256:129e5016f76ec6e01a9da1fb1e8a87c6a351d89034cca91fa23ad666b4403827"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/taxonomy-owner-coordination.yaml",
+      "sha256": "sha256:8e4c8771eaa399a8d779864e0f44e17b13d674172d924a1bee4239c6e52dd96c"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/tenant-client-reconcile-job.yaml",
+      "sha256": "sha256:e87ad152c4a39a1b552e9890b7d1f1cbc10aa167dab3e87b2f07cfbedabfa90e"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/tenant-configmap.yaml",
+      "sha256": "sha256:50eed493f41ede291fb137918b07ca347c034ee852df155be97a730a4a24c6a1"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/terraform-edge-services.yaml",
+      "sha256": "sha256:89f8348f5a9ca36d0d8554d3b9ac06f01f7b31ccbea4425ce32714ca1c8ffbfa"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/topology-mongo-reset.yaml",
+      "sha256": "sha256:8e884c5d491a9e7261518c04b105de1ad54f6615b595853b13fe41a2d17683a4"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/uat-golden-data-job.yaml",
+      "sha256": "sha256:b29e84022824e1144fe79190d7aa0077a8fa5164483ff7948c73779297b8089a"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/vernemq-extra-client-ca.yaml",
+      "sha256": "sha256:6e38f763888c5c77cd791d20c235641bf14a367aebce7fb19b24fdfac95f7ad0"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/values-cost-cell.yaml",
+      "sha256": "sha256:ab3912008fabb9b116f7548547e2db612556774c91821644c33b0071fbce2a57"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/values-data-vm.yaml",
+      "sha256": "sha256:0997061f5d5b1f738b8cad0f6b84d7561d6a396fa5c6b79cc529fdf93a7ffd96"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/values-idp-admin-iap.yaml",
+      "sha256": "sha256:3f1705627d28cd06f01f1d387c24e04cdef08a61ecb54192f8a5442cd9c2ef80"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/values-premium-cell.yaml",
+      "sha256": "sha256:24c1ffdbbae201bdf5820f30aebf01209aa0346a0d4787a1f4c93df787fb9c39"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/values-qa-preonboarding.yaml",
+      "sha256": "sha256:fbe708df993ddea064978b1f9f495cd977db319509235f811b04e467b2823ba0"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/values-shared.yaml",
+      "sha256": "sha256:eabb36e5cc63d231d3f9a11d4a0665cc7f674db31fe9c16ed3ace46120450b21"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/values-uat-golden.yaml",
+      "sha256": "sha256:c896dbe1d661d5488b6a564fe1bb06157d7e42c5fd10466b39d1029da086c86b"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/values-uat-live-proof.yaml",
+      "sha256": "sha256:eb3085d0756fce3f630a793d36143eddd3f395fcd9ec525f6c3f8357706996a5"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/values.yaml",
+      "sha256": "sha256:0d10a01a35acc209aaf53ad8d5725d193363e4c7f1158b5cd444f79ecd5755bc"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml",
+      "sha256": "sha256:92bb877e4688f18c1e11cc4d52c4d7bb14de92d593639d3568ea1d206d5e69fe"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/vevyiz-tenants-redis-publisher-activation.yaml",
+      "sha256": "sha256:963f704476caa83041acc573f37e6c8c8375b8677bcf66f9af4f44f197df9c84"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/vevyiz-tenants-topology-reset-once.yaml",
+      "sha256": "sha256:c48fccf6f04d08cfcf858a96e47c7eea8d5fde416e3ee56ceba69a0915de8928"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/veyviz-product-camera-save-topology-digest.values.yaml",
+      "sha256": "sha256:2f68a7f88e8f8e4d7421542e9816c52a65e5024a738447bd3484a59dd349150d"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/veyviz-product-policy-audit-command-contract-digest.values.yaml",
+      "sha256": "sha256:b1f991ce8763364dd6bcb850ab01cdce0814fde7a893462bb1f450fb0382c598"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/veyviz-product-policy-audit-gateway-digest.values.yaml",
+      "sha256": "sha256:2a9992047ee560e15f0c4a66c73ecde2d83c40bcfd2d5dddb568105a4f71a550"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml",
+      "sha256": "sha256:758e75b6c9e86f7fd54d227b68f4e2c5801de58bf11245ef5ebc3b0bc59f3bdc"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/veyviz-staging-cam05-on-demand.yaml",
+      "sha256": "sha256:863a2b02bc5d9b94404bcf2c1954472023ab1c52a3fe248f882dcb5e67b260f3"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml",
+      "sha256": "sha256:e88464b025122c2a091cd12a7bd5854dec09a9615d01eae206b1de3fdee66fd7"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/veyviz-staging-stream-health.yaml",
+      "sha256": "sha256:6c31ac58ee9a0fb9c7a898a02d2739d8c4085f4b8a4c7ac4e8237c799e602491"
+    },
+    {
+      "path": "deploy/terraform/bootstrap-project/.terraform.lock.hcl",
+      "sha256": "sha256:e00c7af4aadb32e63bcddd682b52c686cb6e29985fe4436c10bda90f99c69f52"
+    },
+    {
+      "path": "deploy/terraform/bootstrap-project/main.tf",
+      "sha256": "sha256:3a02f7cead09e5dce71b058d85a68169e844356581adc19804846ba3fa41830f"
+    },
+    {
+      "path": "deploy/terraform/bootstrap-project/outputs.tf",
+      "sha256": "sha256:09708c5df5ce061a8c6393525c13daf363b532900353b8c2e59e5327fe3314ef"
+    },
+    {
+      "path": "deploy/terraform/bootstrap-project/variables.tf",
+      "sha256": "sha256:619ae5d6621ac652901a7e2d8322679a9a01ea259ed4b25a26731646ba4a1c18"
+    },
+    {
+      "path": "deploy/terraform/bootstrap-project/versions.tf",
+      "sha256": "sha256:e7cfdaece1e3c7e846765a331803fabd764f2b44b5216f146146f1c72de5957a"
+    },
+    {
+      "path": "deploy/terraform/bootstrap-state/.terraform.lock.hcl",
+      "sha256": "sha256:e00c7af4aadb32e63bcddd682b52c686cb6e29985fe4436c10bda90f99c69f52"
+    },
+    {
+      "path": "deploy/terraform/bootstrap-state/main.tf",
+      "sha256": "sha256:655b6540e2091aaeab24cbe35b91ca62a30a0b2f88c07bb4d92fe0a291ec41c4"
+    },
+    {
+      "path": "deploy/terraform/bootstrap-state/outputs.tf",
+      "sha256": "sha256:15e757ecca9ebeb1c0f2b2b8b4d5dc72cc7b53c88dd2cd8d94ed9ae2e31ef296"
+    },
+    {
+      "path": "deploy/terraform/bootstrap-state/variables.tf",
+      "sha256": "sha256:1e87af25570f856003c5587c768364946d28fd22874ab1576d1a2469a782e48a"
+    },
+    {
+      "path": "deploy/terraform/bootstrap-state/versions.tf",
+      "sha256": "sha256:b99e13a53e68bec078a7d3cbc378ccba2da34d7f762799b3d7ca6b980ad7c7c7"
+    },
+    {
+      "path": "deploy/terraform/envs/prod/.terraform.lock.hcl",
+      "sha256": "sha256:8fbd2761c6114388b3d4435f3c1fe918f2a834ef911efafbeed792be59bd20eb"
+    },
+    {
+      "path": "deploy/terraform/envs/prod/backend-vevyiz-tenants.hcl",
+      "sha256": "sha256:3607b0a19aff81a2d6a4aa5c2f8e681313e3f6b5b8ab580e99203aa736e65c25"
+    },
+    {
+      "path": "deploy/terraform/envs/prod/backend-veyviz-product.hcl",
+      "sha256": "sha256:e1214276fa614d45dfc315e6f221fd99ef316447cf477fdd8b2a17879a3d8463"
+    },
+    {
+      "path": "deploy/terraform/envs/prod/backend-veyviz-qa.hcl",
+      "sha256": "sha256:c29aba33ff31127bd930bb348ef05fe32bf22cfce7f98f42516fc6914d432396"
+    },
+    {
+      "path": "deploy/terraform/envs/prod/backend-veyviz-staging.hcl",
+      "sha256": "sha256:598680abaea5a5dc3ae0657835c15bf039a6759f500c2d8beee835a4168ac84e"
+    },
+    {
+      "path": "deploy/terraform/envs/prod/firebase-push-identity.tf",
+      "sha256": "sha256:28926e8a9d9af68819fbc53e63c370d3865c464894286c41e7df668dd38ff02b"
+    },
+    {
+      "path": "deploy/terraform/envs/prod/main.tf",
+      "sha256": "sha256:352159303729ab8bdd1713a8e73bf1d9f238d955d3411478cf7e5880cb5bc0fc"
+    },
+    {
+      "path": "deploy/terraform/envs/prod/outputs.tf",
+      "sha256": "sha256:233d16b8ba1fb3d48ce6662c60b904d159625b4649e9d1d902947da8d82f6362"
+    },
+    {
+      "path": "deploy/terraform/envs/prod/variables.tf",
+      "sha256": "sha256:9cc6c9cb20e321062b86449d178616991657d419681f9e80d765500d07a54fb5"
+    },
+    {
+      "path": "deploy/terraform/envs/prod/versions.tf",
+      "sha256": "sha256:e6a70f73d609a0382fabb4b40e6c4e2b6c5ce6544dbea9a1248c4bdf26831d0e"
+    },
+    {
+      "path": "deploy/terraform/modules/gke-foundation/main.tf",
+      "sha256": "sha256:da71ccd0814043412a098fd84289512d289832cc8daba478ad86fc61cb69285a"
+    },
+    {
+      "path": "deploy/terraform/modules/gke-foundation/outputs.tf",
+      "sha256": "sha256:b630a508172d76d3081066ccbfd3a361815d2891aacd377f5a666fe9cb6b1ac0"
+    },
+    {
+      "path": "deploy/terraform/modules/gke-foundation/variables.tf",
+      "sha256": "sha256:d05ca616be7e9f2bd6795949751dd5aec1578c7993ca3f3918c74624d6e7f8a3"
+    },
+    {
+      "path": "deploy/terraform/modules/gke-foundation/versions.tf",
+      "sha256": "sha256:612bfba429d277eab405cf070dc4091eccf50b00baf8cf2997bca1fe16295e6a"
+    },
+    {
+      "path": "deploy/terraform/modules/global-edge/main.tf",
+      "sha256": "sha256:66bde084f6f3f2e18e42439e3990f896bfa20fff9a4d3cb33e664945e2b662d7"
+    },
+    {
+      "path": "deploy/terraform/modules/global-edge/outputs.tf",
+      "sha256": "sha256:7f1afa1c6c644edb20235060ed947076dc9f487ba6b4319456f3399f0e80ddff"
+    },
+    {
+      "path": "deploy/terraform/modules/global-edge/variables.tf",
+      "sha256": "sha256:87b7c99ad85e1ca1536e624ddf0da54719edfa36acb9f9ce3c77704f2970f422"
+    },
+    {
+      "path": "deploy/terraform/modules/idp-admin-iap-edge/main.tf",
+      "sha256": "sha256:069d58ac5edb30b720ef9f86bc86d65413a4732c901a1717e1f9aa20a5c40ec4"
+    },
+    {
+      "path": "deploy/terraform/modules/idp-admin-iap-edge/outputs.tf",
+      "sha256": "sha256:8ab434ff5580196b91cedf182e0aaf7f159cbca47f590f83c0ad61cdc61a0e93"
+    },
+    {
+      "path": "deploy/terraform/modules/idp-admin-iap-edge/variables.tf",
+      "sha256": "sha256:1e7cf7b8114445e7bb2f6b6e6293c39501dce2f61cb4115476e123bc44050fb9"
+    },
+    {
+      "path": "deploy/terraform/modules/tenant-cell/main.tf",
+      "sha256": "sha256:cd179e8a045ce2700436838bb772c4842e2812f4bd6bb75e18999d75074b5d38"
+    },
+    {
+      "path": "deploy/terraform/modules/tenant-cell/outputs.tf",
+      "sha256": "sha256:08c260e082e57ec156f9e9b1953cd09a40a797ba0233c267038e6cc535d027bc"
+    },
+    {
+      "path": "deploy/terraform/modules/tenant-cell/variables.tf",
+      "sha256": "sha256:715ed931721c309af4c692a759237d71ec7590f982d75802fbfc4c0a6db5fa12"
+    },
+    {
+      "path": "docker/tailscale-operator/Dockerfile",
+      "sha256": "sha256:deb401ead5ec2bef75072c3fe906540d759795099fb73cbc0568b9767a7b5a5d"
+    },
+    {
+      "path": "docker/tailscale-proxy/Dockerfile",
+      "sha256": "sha256:af3a06d0ef58ac5b2d9fa0a3ea505d09366ab2948309632a39a8698549d5bac8"
+    },
+    {
+      "path": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "sha256:2201ce30d2126bc865e6523979f8b2dabc8eaded60791d919009f1bbce8c77d0"
+    },
+    {
+      "path": "tools/deploy/render-greenfield-target-profile.mjs",
+      "sha256": "sha256:525bbc5b351edeba6873307dbb27b664edfb908f43f10f34e0089b37c05476a7"
+    },
+    {
+      "path": "runtime-values-selection",
+      "sha256": "sha256:140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "kind": "focused-real-Helm-Keycloak-pool-check",
+  "capturedAt": "2026-10-08T01:50:26.383Z",
+  "source": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+  "helm": "v4.1.4+g05fa379",
+  "publicTestOnlyOverrides": {
+    "internalHttpPki.enabled": false
+  },
+  "pkiScope": "Offline genCA is nondeterministic; disabled identically for comparison, no PKI source change or live preservation proof.",
+  "resources": 304,
+  "changedResources": [
+    "ConfigMap/keycloak-config",
+    "Deployment/keycloak"
+  ],
+  "unrelatedResourcesByteEquivalent": 302,
+  "allPoolValuesExactStrings": true,
+  "checksumHashesActualFields": true,
+  "checksum": "0ab032451d576ed09a8eda0823c13502163359eca36a467783fa5f115f6615d7",
+  "variations": [
+    {
+      "field": "KC_DB_POOL_INITIAL_SIZE",
+      "changedTo": "2",
+      "checksum": "3967b0f0c8f691cce68e18c19456341f5c6371e1c1cfb5c8164e0a870f3343d0"
+    },
+    {
+      "field": "KC_DB_POOL_MIN_SIZE",
+      "changedTo": "2",
+      "checksum": "349757c2d800f810ffeffd16579c20ff801ba86a4eab1e0db8e8abc0effb82c8"
+    },
+    {
+      "field": "KC_DB_POOL_MAX_SIZE",
+      "changedTo": "11",
+      "checksum": "f6547b9f25da4b1601cf195b3c7e50aa58e54d3fd0931c69df90b1669cff3b9d"
+    }
+  ],
+  "rollingStrategyPreserved": true,
+  "originalSHA256": "1c0f077a93e8d0705725ecb224e024d851c7697257e60d8bdd984207f04a01ea",
+  "patchedSHA256": "d82e8a4a7bf561c3b1337479c8a2705189be5ad19a8605f5ba2b841657fa2b14",
+  "checkSHA256": "a249dec3c9cb69600d19044e9c501ba125dc45facbfc8fa45030a84ca3aedfca",
+  "primaryIndexBefore": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "primaryIndexAfter": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "deploymentActions": 0,
+  "acceptanceAwarded": false
+}

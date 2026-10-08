@@ -1,0 +1,945 @@
+{
+  "status": "extracted_and_rendered_for_visual_review",
+  "inputPDF": {
+    "output": "candidate-synthetic-ar-long-bidi-fixed.pdf",
+    "filename": "Veyviz_Report_RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906.pdf",
+    "bytes": 751920,
+    "sha256": "846322ee396f79d8e8ed251430565839101134015bc3f9f5bc499b29346611a7"
+  },
+  "pageCount": 10,
+  "mode": "offline_actual_Chromium_bytes",
+  "databaseQueries": 0,
+  "chromiumLaunches": 0,
+  "syntheticArLong": true,
+  "rasterScale": 2.0,
+  "scaleQualification": "200% fixed-PDF raster magnification; not browser zoom/reflow",
+  "minimumFreeMiB": 3564,
+  "metadata": {
+    "/Title": "\u062a\u0642\u0631\u064a\u0631 \u0630\u0643\u0627\u0621 Veyviz",
+    "/Creator": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/147.0.0.0 Safari/537.36",
+    "/Producer": "Skia/PDF m147",
+    "/CreationDate": "D:20261008022614+00'00'",
+    "/ModDate": "D:20261008022614+00'00'"
+  },
+  "catalog": {
+    "lang": "ar-EG",
+    "markInfo": "{'/Type': '/MarkInfo', '/Marked': True}",
+    "structureTree": true,
+    "outlineEntries": 40
+  },
+  "structure": {
+    "roleCounts": {
+      "/Document": 1,
+      "/NonStruct": 447,
+      "/H1": 1,
+      "/P": 37,
+      "/H2": 9,
+      "/Strong": 6,
+      "/Art": 8,
+      "/H3": 28,
+      "/Table": 12,
+      "/TR": 73,
+      "/TH": 29,
+      "/TD": 139,
+      "/L": 5,
+      "/LI": 13,
+      "/Lbl": 13,
+      "/H4": 2
+    },
+    "contentLeaves": 485,
+    "invalidContentReferences": [],
+    "headings": [
+      {
+        "role": "/H1",
+        "page": 1,
+        "contentPages": [
+          1
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 1,
+        "contentPages": [
+          1
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 1,
+        "contentPages": [
+          1
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 3,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          4
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          4
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          4
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          4
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          6
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          7
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          7
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 8,
+        "contentPages": [
+          9
+        ]
+      },
+      {
+        "role": "/H4",
+        "page": 8,
+        "contentPages": [
+          9
+        ]
+      },
+      {
+        "role": "/H4",
+        "page": 8,
+        "contentPages": [
+          9
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 8,
+        "contentPages": [
+          9
+        ]
+      }
+    ],
+    "firstContentLeaves": [
+      {
+        "page": 1,
+        "mcid": 1,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 2,
+        "heading": 0
+      },
+      {
+        "page": 1,
+        "mcid": 3,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 4,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 5,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 6,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 7,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 8,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 9,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 10,
+        "heading": 1
+      },
+      {
+        "page": 1,
+        "mcid": 11,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 12,
+        "heading": 2
+      },
+      {
+        "page": 1,
+        "mcid": 13,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 14,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 15,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 16,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 17,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 18,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 19,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 20,
+        "heading": null
+      }
+    ],
+    "lastContentLeaves": [
+      {
+        "page": 9,
+        "mcid": 52,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 53,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 54,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 55,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 56,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 57,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 58,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 59,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 60,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 61,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 62,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 63,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 6,
+        "heading": null
+      },
+      {
+        "page": 10,
+        "mcid": 2,
+        "heading": null
+      },
+      {
+        "page": 10,
+        "mcid": 1,
+        "heading": null
+      },
+      {
+        "page": 10,
+        "mcid": 3,
+        "heading": null
+      },
+      {
+        "page": 10,
+        "mcid": 4,
+        "heading": null
+      },
+      {
+        "page": 8,
+        "mcid": 0,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 0,
+        "heading": null
+      },
+      {
+        "page": 10,
+        "mcid": 0,
+        "heading": null
+      }
+    ]
+  },
+  "pages": [
+    {
+      "number": 1,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F18",
+          "baseFont": "/CAAAAA+Consolas-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F23",
+          "baseFont": "/DAAAAA+SegoeUIBlack",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F24",
+          "baseFont": "/EAAAAA+TimesNewRomanPS-BoldMT",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "VEYVIZ\ufe97\ufed8\ufeae\ufef3\ufeae \u0630\ufedb\ufe8e\u0621",
+        "Demo Site Demo Site Demo",
+        "Site Demo Site Demo Site"
+      ],
+      "lastLines": [
+        "\ufe97\ufed0\ufec4\ufbff\ufe94",
+        "\u0627\ufedf\ufe92\ufbff\ufe8e\ufee7\ufe8e\u062a",
+        "\u066a\u0667\u0666"
+      ],
+      "image": "inspection-bidi-fixed-page-1.png",
+      "imageSHA256": "2c98df358083a9ad217b71dd958949da3c6ef0d95777c9f26e93b8b0f427065c"
+    },
+    {
+      "number": 2,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F23",
+          "baseFont": "/DAAAAA+SegoeUIBlack",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F24",
+          "baseFont": "/EAAAAA+TimesNewRomanPS-BoldMT",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "\u0627\ufedf\ufee4\ufed8\ufe8e\ufef3\ufef4\ufeb2 \u0627\ufedf\ufeae\ufe8b\ufef4\ufeb4\ufef4\ufe94 \ufed3\ufef2 \ufedf\ufee4\ufea4\ufe94",
+        "\u0627\ufedf\ufee4\ufed8\ufe8e\ufef3\ufef4\ufeb2 \u0627\ufedf\ufebc\ufe8e\ufedf\ufea4\ufe94 \ufedf\ufed4\ufe98\ufeae\u0629 \u0627\ufedf\ufe98\ufed8\ufeae\ufef3\ufeae \u0627\ufedf\ufee4\ufea4\ufed4\ufeee\ufec7\ufe94.CONFIDENTIAL / INTERNAL",
+        "\u062f\ufea7\ufeee\u0644 \ufef3\ufeee\u0645 \u0627\ufedf\ufe98\ufed8\ufe8e\u0631\ufef3\ufeae"
+      ],
+      "lastLines": [
+        "\u0627\ufedf\ufedc\ufe98\ufede \u0627\ufedf\ufef4\ufeee\ufee3\ufef4\ufe94\ufee3\ufe98\ufe8e\u062d",
+        "\u0627\ufedf\ufee4\ufeae\u0627\ufe9f\ufecc\ufe8e\u062a \u0627\ufedf\ufee4\ufe9c\ufe92\ufe98\ufe94\u0661 \u0625\ufedf\ufef0 \u0660\ufee3\ufee6 ",
+        "\ufe97\ufed0\ufec4\ufef4\ufe94 \u0627\ufedf\ufe98\ufee8\ufe92\ufef4\ufeec\ufe8e\u062a \u0627\ufedf\ufed8\ufeaa\ufef3\ufee4\ufe94\ufee3\ufedc\ufe98\ufee4\ufee0\ufe94"
+      ],
+      "image": null,
+      "imageSHA256": null
+    },
+    {
+      "number": 3,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "\u0627\ufedf\ufea4\ufed8\ufede\u0627\ufedf\ufed8\ufef4\ufee4\ufe94",
+        "\ufea3\ufe8e\ufedf\ufe94 \ufe97\ufea4\ufeaa\ufef3\ufe9a \u0627\u0644\u0625\ufeb3\ufed8\ufe8e\u0637\ufecf\ufef4\ufeae \ufee3\ufe98\ufe8e\u062d",
+        "\ufe97\ufee2 \u0627\ufedf\ufe98\ufea4\ufed8\ufed6 \ufed3\ufef2\ufecf\ufef4\ufeae \ufee3\ufe98\ufe8e\u062d"
+      ],
+      "lastLines": [
+        ".current_tenant_profile_inventory\u061b \u0627\ufedf\ufe92\ufef4\ufe8e\ufee7\ufe8e\u062a \ufea3\ufe98\ufef0 \ufecf\ufef4\ufeae \ufee3\ufe9c\ufe92\ufe96\u061b \u0623\ufeb3\ufe8e\u0633 \u0627\ufedf\ufea4\ufeb4\ufe8e\u06282026-10-05T03:41:26.185Z\u0648\ufed7\ufe96 \u0627\u0644\u0627\ufedf\ufe98\ufed8\ufe8e\u0637",
+        "\u0627\ufedf\ufee4\ufed8\ufef4\ufe8e\u0633\u0627\ufedf\ufed8\ufef4\ufee4\ufe94",
+        "\ufecb\ufeaa\u062f \u0627\ufedf\ufee4\ufee0\ufed4\ufe8e\u062a \u0627\ufedf\ufea4\ufe8e\ufedf\ufef2\u0661"
+      ],
+      "image": "inspection-bidi-fixed-page-3.png",
+      "imageSHA256": "99b8e3abb376119edcbff229e6a9fd4bccde4f7ead3024969ccd19a39bd47755"
+    },
+    {
+      "number": 4,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "\u0623\ufea3\ufeaa\u0627\u062b \ufee3\ufeb0\u0627\ufee3\ufee8\ufe94 \u0627\ufedf\ufee4\ufee0\ufed4\ufe8e\u062a \u0627\ufedf\ufee4\ufea4\ufe98\ufed4\ufec6 \ufe91\ufeec\ufe8e \ufecb\ufee0\ufef0 \ufee3\ufeb4\ufe98\ufeee\u0649 \u0627\ufedf\ufee4\ufeb4\ufe98\ufe84\ufe9f\ufeae \u2014 \ufe9f\ufeb0\ufe8b\ufef2",
+        "Retained tenant-wide synchronization events only; stream trimming and projection gaps prevent complete profile",
+        "Retained tenant-wide profile synchronization events by mutation history. Upserts combine creates and updates."
+      ],
+      "lastLines": [
+        "Playback requires independent decoded media evidence; Object metadata checks do not prove decoded playback.",
+        "object keys and signed links are insufficient.",
+        ".decoded_playback\u061b \u0627\ufedf\ufe92\ufef4\ufe8e\ufee7\ufe8e\u062a \ufea3\ufe98\ufef0 \ufecf\ufef4\ufeae \ufee3\ufe9c\ufe92\ufe96\u061b \u0623\ufeb3\ufe8e\u0633 \u0627\ufedf\ufea4\ufeb4\ufe8e\u06282026-10-05T03:41:26.186Z\u0648\ufed7\ufe96 \u0627\u0644\u0627\ufedf\ufe98\ufed8\ufe8e\u0637"
+      ],
+      "image": "inspection-bidi-fixed-page-4.png",
+      "imageSHA256": "51eff6ef512119c69bb3cfb18afc29a0a7390f0d95181f1294c39ba18ee8f7a7"
+    },
+    {
+      "number": 5,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "\ufe97\ufed0\ufec4\ufef4\ufe94 \u0627\ufedf\ufe98\ufeb4\ufea0\ufef4\u0644\u0627\u062a \u0627\ufedf\ufee4\ufed4\ufeec\ufeae\ufeb3\ufe94 \u2014 \ufe9f\ufeb0\ufe8b\ufef2",
+        "Historical unverified identities excluded. Retained index has no historical completeness watermark or retention coverage",
+        "Recording intervals overlapping the half-open report window [from, to). proof."
+      ],
+      "lastLines": [
+        "Degraded Cameras\u0660",
+        "Confirmed Offline Cameras\u0660",
+        "Unreported Cameras\u0661"
+      ],
+      "image": "inspection-bidi-fixed-page-5.png",
+      "imageSHA256": "41fdbc9119670fec488664e2317f8d142118a9442c411ba0f9341b58e43dab0d"
+    },
+    {
+      "number": 6,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "\ufe97\ufed0\ufec4\ufef4\ufe94 \u0627\ufedf\ufe98\ufed8\ufeae\ufef3\ufeae",
+        "\u0627\ufedf\ufee4\ufebc\ufeaa\u0631\ufea3\ufe8e\ufedf\ufe94 \u0627\ufedf\ufeaa\ufedf\ufef4\ufede",
+        "\ufee7\ufec4\ufe8e\u0642 \u0627\ufedf\ufe98\ufed8\ufeae\ufef3\ufeae\ufee3\ufe98\ufe8e\u062d"
+      ],
+      "lastLines": [
+        "lprPolicyHits\ufecf\ufef4\ufeae \ufee3\ufe98\ufe8e\u062d",
+        "\ufeb3\u0644\u0627\ufee3\ufe94 \u0627\ufedf\ufee8\ufec8\ufe8e\u0645\ufe9f\ufeb0\ufe8b\ufef2",
+        "\u0627\ufedf\ufe98\ufeee\ufed7\ufeca\ufecf\ufef4\ufeae \ufee3\ufe98\ufe8e\u062d"
+      ],
+      "image": null,
+      "imageSHA256": null
+    },
+    {
+      "number": 7,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F90",
+          "baseFont": "/FAAAAA+Consolas",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "\u0623\ufe91\ufeae\u0632 \u0627\ufedf\ufee4\ufea8\ufe8e\ufec3\ufeae \u0648\u0627\u0644\u0627\ufeb3\ufe98\ufe9c\ufee8\ufe8e\u0621\u0627\u062a",
+        ". 1Priority anomaly: High",
+        "suspicious at Unknown zone - 00:00"
+      ],
+      "lastLines": [
+        "c13e72f7-34e9-",
+        "4d75-ac5e-",
+        "7fd4ad26e906"
+      ],
+      "image": null,
+      "imageSHA256": null
+    },
+    {
+      "number": 8,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F23",
+          "baseFont": "/DAAAAA+SegoeUIBlack",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F24",
+          "baseFont": "/EAAAAA+TimesNewRomanPS-BoldMT",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "\u0627\ufedf\ufe98\ufee8\ufe92\ufef4\ufeec\ufe8e\u062a \u0648\u0627\ufedf\ufeb8\ufeac\u0648\u0630 \u0648\u0627\ufedf\ufe92\ufee8\ufef4\ufe94 \u0627\ufedf\ufe98\ufea4\ufe98\ufef4\ufe94",
+        "\ufee7\ufe98\ufe8e\ufe8b\ufe9e \u0627\u0644\u0623\ufee3\ufee6 \u0648\u0627\ufedf\ufe92\ufee8\ufef4\ufe94 \u0627\ufedf\ufe98\ufea4\ufe98\ufef4\ufe94 \ufedf\ufed4\ufe98\ufeae\u0629 \u0627\ufedf\ufe98\ufed8\ufeae\ufef3\ufeae \ufeeb\ufeac\u0647.\u0627\ufedf\ufed4\ufe98\ufeae\u0629  \ufea7\ufefc\u0644  \ufea3\ufeee\u0627\u062f\u062b  \u0661",
+        "\ufe97\ufed4\ufebc\ufef4\ufede \u0627\ufedf\ufe98\ufee8\ufe92\ufef4\ufeec\ufe8e\u062a"
+      ],
+      "lastLines": [
+        "\u0627\ufedf\ufe98\ufeb8\ufed0\ufef4\ufede",
+        "\ufee3\u0644\u0627\ufea3\ufec8\ufe94 \u0627\ufedf\ufee4\ufeb8\ufed0\ufede",
+        "\u062f\ufedf\ufef4\ufede \ufeb3\u0644\u0627\ufee3\ufe94 \u0627\ufedf\ufedc\ufe8e\ufee3\ufef4\ufeae\u0627\u062a \ufecf\ufef4\ufeae \ufee3\ufe98\ufe8e\u062d."
+      ],
+      "image": null,
+      "imageSHA256": null
+    },
+    {
+      "number": 9,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F23",
+          "baseFont": "/DAAAAA+SegoeUIBlack",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F24",
+          "baseFont": "/EAAAAA+TimesNewRomanPS-BoldMT",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "\u0627\ufedf\ufee4\ufee8\ufeec\ufea0\ufef4\ufe94 \u0648\u0627\ufedf\ufee4\u0644\u0627\ufea3\ufec8\ufe8e\u062a",
+        "\u0627\ufedf\ufe98\ufecc\ufeae\ufef3\ufed4\ufe8e\u062a \u0627\ufedf\ufee4\ufeb4\ufe98\ufea8\ufeaa\ufee3\ufe94 \ufed3\ufef2 \ufed7\ufeb4\ufee2 \ufe97\ufecc\ufeaa\u0627\u062f \u0627\u0644\u0623\ufeb7\ufea8\ufe8e\u0635.",
+        "\u062f\u0644\u0627\u0644\u0627\u062a \u0627\ufedf\ufee4\ufed8\ufe8e\ufef3\ufef4\ufeb2"
+      ],
+      "lastLines": [
+        "sum",
+        "mary",
+        "1C-005: Executive summary is generated from the report fact set."
+      ],
+      "image": "inspection-bidi-fixed-page-9.png",
+      "imageSHA256": "2c1e511d83fb491ea3f20aa9a1cbf2726c499f7cd26883324b0bd1f6f4ae3a23"
+    },
+    {
+      "number": 10,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F90",
+          "baseFont": "/FAAAAA+Consolas",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "C-003 has no usable evidence source. C-004 has no usable evidence source. C-005 has no usable evidence source.",
+        "Veyviz\u0623\u064f\ufee7\u0634\u0626 \ufe97\ufee0\ufed8\ufe8e\ufe8b\ufef4\u064b\ufe8e \ufe91\ufeee\u0627\ufeb3\ufec4\ufe94 \ufee3\ufea4\ufeae\u0643 \ufe97\ufea4\ufee0\ufef4\u0644\u0627\u062a \u0627\ufedf\ufea4\ufe8e\ufed3\ufe94RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906"
+      ],
+      "lastLines": [
+        "C-003 has no usable evidence source. C-004 has no usable evidence source. C-005 has no usable evidence source.",
+        "Veyviz\u0623\u064f\ufee7\u0634\u0626 \ufe97\ufee0\ufed8\ufe8e\ufe8b\ufef4\u064b\ufe8e \ufe91\ufeee\u0627\ufeb3\ufec4\ufe94 \ufee3\ufea4\ufeae\u0643 \ufe97\ufea4\ufee0\ufef4\u0644\u0627\u062a \u0627\ufedf\ufea4\ufe8e\ufed3\ufe94RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906"
+      ],
+      "image": null,
+      "imageSHA256": null
+    }
+  ],
+  "printedFacts": {
+    "confirmedMatchAlerts": false,
+    "profileInventory": false,
+    "watchlistIncident": false,
+    "fullWindowEnd": true,
+    "missingWatermark": false,
+    "evidenceWarning": true
+  },
+  "visualReview": "Pending affected pages 1,3,4,5,9 actual raster review",
+  "familiesAccepted": [],
+  "rasterPages": [
+    1,
+    3,
+    4,
+    5,
+    9
+  ]
+}

@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "veyviz-hub.fullname" . }}-tenant-contract
+  namespace: {{ .Values.tenant.namespace | quote }}
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+data:
+  tenant.yaml: |
+    tenant:
+      id: {{ .Values.tenant.id | quote }}
+      displayName: {{ .Values.tenant.displayName | quote }}
+      isolationTier: {{ .Values.tenant.isolationTier | quote }}
+      namespace: {{ .Values.tenant.namespace | quote }}
+      domains:
+        hub: {{ .Values.tenant.domains.hub | quote }}
+        admin: {{ .Values.tenant.domains.admin | quote }}
+        ingest: {{ .Values.tenant.domains.ingest | quote }}
+    resourceIsolation:
+{{ toYaml .Values.tenant.resourceIsolation | indent 6 }}
+    runtime:
+{{ toYaml .Values.runtime | indent 6 }}

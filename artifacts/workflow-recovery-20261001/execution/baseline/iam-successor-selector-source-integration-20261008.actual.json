@@ -1,0 +1,17 @@
+{
+  "kind": "ROOT-exact-IAM-selector-source-integration",
+  "utc": "2026-10-08T02:44:22.3902706Z",
+  "sourceCommit": "ee0c0d63dba3918b699a9ccf8c8f0a8767249f4c",
+  "remoteVerified": true,
+  "patchSha256": "d9c8cadea3b91ebf4caa44a2d78ff4b1cc1b7a047b039654bf11343112525e25",
+  "reviewSha256": "1dfbd6352f0719ef440bdc9825dae013e50c26f43b7413539cbd05401df0e239",
+  "mandatoryHooks": "passed;all5files byte-exact afterhooks",
+  "crlfDiffCheck": "core.whitespace includes cr-at-eol; no sourcebytechange",
+  "primaryHead": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+  "primaryIndexSha256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "buildSourceCommit": "e26c058cff96ffa6c74691eee7a5e996a2860471",
+  "originBuildId": "f01d0efd-5d11-4854-80ec-ff26410d17dc",
+  "imageDigest": "sha256:1fa2ad3d9a8793644aa431a7624ae962cd140487cec8b023310fcee9eaaac644",
+  "deployment": false,
+  "acceptanceCountChange": 0
+}

@@ -1,0 +1,7 @@
+Veyviz Hub release {{ .Release.Name }} rendered for tenant {{ .Values.tenant.id }}.
+
+Isolation tier: {{ .Values.tenant.isolationTier }}
+Namespace: {{ .Values.tenant.namespace }}
+Service pack mode: {{ .Values.tenant.resourceIsolation.servicePackMode }}
+
+Terraform owns cloud resources. Helm owns product runtime rendering.

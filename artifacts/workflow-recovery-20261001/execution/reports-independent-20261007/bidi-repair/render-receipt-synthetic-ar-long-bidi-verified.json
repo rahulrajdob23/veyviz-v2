@@ -1,0 +1,75 @@
+{
+  "status": "rendered",
+  "sourceCommit": "3f0f04f6431854c04fd05ff0e4cc13d870e4cae1",
+  "freeMiB": 3688,
+  "rssMiB": 110,
+  "playwrightVersion": "1.59.1",
+  "chromium": {
+    "name": "chromium",
+    "revision": "1217",
+    "installByDefault": true,
+    "browserVersion": "147.0.7727.15",
+    "title": "Chrome for Testing",
+    "path": "C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium-1217\\chrome-win64\\chrome.exe"
+  },
+  "snapshot": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports-independent-20261007\\pdf-readonly\\frozen-snapshot.json",
+    "bytes": 112857,
+    "sha256": "a05e734b10c0a76d74c99f3512217a03dd15c7ff410587bb81bc4f4bd6f5eedf"
+  },
+  "chromiumLaunched": true,
+  "databaseQueries": 0,
+  "reportWrites": 0,
+  "authActions": 0,
+  "deliveries": 0,
+  "familiesAccepted": [],
+  "requestedMode": "html_playwright",
+  "sourceBaseEquivalentTo": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+  "repair": {
+    "baseEquivalentCommit": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+    "changes": [
+      {
+        "path": "services/reports/src/services/report-enterprise-html.renderer.ts",
+        "baseSHA256": "053d267397bbbd03c46515e00a5dada29b1f50989358bafe676bf5fcbef1e29e",
+        "patchedSHA256": "ab2afe15265f45d42f19a70561d958c88a35900432f65ff184fd05ed3353009d"
+      },
+      {
+        "path": "services/reports/src/services/report-forecast-renderer.ts",
+        "baseSHA256": "292c48dbbaa91a54b91a1514757a7eb98c2f6d1f03034c965bcc6bf018c2784a",
+        "patchedSHA256": "4c4dda82cb484d462dcebd004187705af6e1f2ca72dec08d761f59a1e1a16f67"
+      }
+    ]
+  },
+  "adapterSHA256": "d22f30881560a8de2f753175625c5d5c1a700d92e5bb054911893a1012ff6235",
+  "savedSummary": {
+    "output": "retained-row-summary.txt",
+    "encoding": "utf8",
+    "bytes": 950,
+    "sha256": "14342f91fe5168b64698ef0103acfb753048e88e9afb7a9485c2d6073672c55f"
+  },
+  "frozenFactsUnchanged": true,
+  "originalSnapshotPreserved": true,
+  "syntheticArLong": true,
+  "variation": {
+    "localeInput": "ar",
+    "displayNameChars": 239,
+    "displayNameSource": "Existing Reports test fixture Demo Site repeated24",
+    "allowedChanges": [
+      "meta.siteName",
+      "localeInput.locale"
+    ]
+  },
+  "qualification": "Actual Chromium PDF of synthetic Arabic/long-name display variation; exact frozen English saved summary/metrics unchanged; not saved Arabic owner or phone/browser-zoom proof",
+  "minimumFreeMiB": 3398,
+  "maxNodeRssMiB": 124,
+  "maxNodeHeapMiB": 53,
+  "freshPrelaunchFreeMiB": 3688,
+  "nativeBrowserFinallyClosed": true,
+  "pdf": {
+    "output": "candidate-synthetic-ar-long-bidi-verified.pdf",
+    "filename": "Veyviz_Report_RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906.pdf",
+    "bytes": 749690,
+    "sha256": "1f3b5617fe2bfbe4239e272ca355721eb34bead6c7fdebc3e32c086b874f01b9"
+  },
+  "finalFreeMiB": 3759
+}

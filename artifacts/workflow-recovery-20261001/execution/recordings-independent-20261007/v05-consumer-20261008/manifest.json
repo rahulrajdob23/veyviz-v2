@@ -1,34 +1,116 @@
 {
-  "sealedAt": "2026-10-08T01:22:27.779Z",
-  "sourceCommit": "afeb7a117c0912f21eeed542ef5582b194a789f2",
-  "publishedRemoteSha": "afeb7a117c0912f21eeed542ef5582b194a789f2",
-  "componentOnly": true,
-  "acceptanceClosed": false,
   "files": [
     {
-      "name": "RESULT.md",
-      "bytes": 2432,
-      "sha256": "5394b26236bb7f94911ca8ad5c8c8500989040b171664d51d5113fa7d54564e6"
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/admission-check.actual.json",
+      "sha256": "dcbf9aada00bd8c5b841bb37f61c7960c1e083e4dcc60aa358d1fa5b46b0e936",
+      "bytes": 1870
     },
     {
-      "name": "publication.actual.json",
-      "bytes": 1103,
-      "sha256": "4ef1b799d494a8f9bb8889b9628af2535f3d47489461e5bf9b7b64181fd9c852"
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/admission-check.cjs",
+      "sha256": "070dbd29663431e4e66a0cac503ea0f29c592f48a83a45f1890d792cec674792",
+      "bytes": 3885
     },
     {
-      "name": "retry-after.actual.json",
-      "bytes": 1490,
-      "sha256": "1a78bfeae1cef418495ebed5632478d619faba100544fdb00b3cc885aa55bd5f"
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/admission-ready-check.actual.json",
+      "sha256": "c4843efe9c7fd2db89c14993e3c252d7ba1ee578228ad48799515d557e1832ef",
+      "bytes": 1022
     },
     {
-      "name": "retry-before.actual.json",
-      "bytes": 712,
-      "sha256": "4123cda88cc9d3c1daec665e3f91f5447c8f8feb986d88c125979ea8b55573b4"
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/admission-ready-check.cjs",
+      "sha256": "b0fc155e936f273d4e391ba4ee62c931300ee5156e6acc8d24110343db5c6f47",
+      "bytes": 4132
     },
     {
-      "name": "retry-check.mjs",
-      "bytes": 2804,
-      "sha256": "e7d212b3bce19b4c6a0418dc809befd470e5f780276076815f4288de5f453622"
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/admission-review.actual.json",
+      "sha256": "0d03e9b668adc98eec8d8d8e9374b4e0dc9c85e1af31d99e6837ecbebc01c26d",
+      "bytes": 5420
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/local-admission.actual.json",
+      "sha256": "d42bd1c32723815bbc39ef9cdfbca3bbb37f8598a9e71b3718ae7604611a2fc6",
+      "bytes": 1314
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/LOCAL-HANDOFF.md",
+      "sha256": "68b9a4ad8e6f78820a647a416f02b912696bf71aaa88270eaf178f109cef6c0a",
+      "bytes": 2345
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/local-run-refusal.actual.json",
+      "sha256": "1e9528e61feb31664524a3d6159378a96119d8718190d9cafe3345ec37ab3948",
+      "bytes": 2467
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/LOCAL02-HANDOFF.md",
+      "sha256": "75517685c10f33349262f433cc1d5e02f8448122fc05764e1cfa2d0a346f85a7",
+      "bytes": 2402
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/local02-post-cleanup.actual.json",
+      "sha256": "9d43fa9b4e930401796480510c756b305690c7184bbff12707110b3c1f8981d0",
+      "bytes": 1002
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/local02-run.actual.json",
+      "sha256": "e7d957d02af1fb7c003c9c51f9243f97d782c80432134c7bcb12941b2b117f35",
+      "bytes": 2656
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/LOCAL03-HANDOFF.md",
+      "sha256": "825463420caf6985888b3068db7c41e4e49d1c7d7af3a9fd553d10281e7a0770",
+      "bytes": 1020
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/local03-launch.actual.json",
+      "sha256": "5cc410e9078e6ecbdfd0e35b8619d4a73938b07687162373030de9a1b9ee3e1d",
+      "bytes": 587
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/local03-owned-pids.actual.json",
+      "sha256": "98c41c2a042f85689ee9ed984f2e9fcf1e12dd20ceb456fadaee1bb4de29da9f",
+      "bytes": 593
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/local03-post-cleanup.actual.json",
+      "sha256": "1ff55e600f1fed445bdbabd5502059107c2b5e655d68d1a853a69d545fe4fbc6",
+      "bytes": 1578
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/local03-run.actual.json",
+      "sha256": "4f87044cd2d8569e1f52f1664d2d148283b6556612f4e5254701218e8bfca3f7",
+      "bytes": 4316
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/publication.actual.json",
+      "sha256": "4ef1b799d494a8f9bb8889b9628af2535f3d47489461e5bf9b7b64181fd9c852",
+      "bytes": 1103
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/ready-handback.actual.json",
+      "sha256": "8788f59b9263d2b4b5ad403713256f2b50d68e404052f77f5775b606cd2450ba",
+      "bytes": 3398
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/RESULT.md",
+      "sha256": "5394b26236bb7f94911ca8ad5c8c8500989040b171664d51d5113fa7d54564e6",
+      "bytes": 2432
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/retry-after.actual.json",
+      "sha256": "1a78bfeae1cef418495ebed5632478d619faba100544fdb00b3cc885aa55bd5f",
+      "bytes": 1490
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/retry-before.actual.json",
+      "sha256": "4123cda88cc9d3c1daec665e3f91f5447c8f8feb986d88c125979ea8b55573b4",
+      "bytes": 712
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/retry-check.mjs",
+      "sha256": "e7d212b3bce19b4c6a0418dc809befd470e5f780276076815f4288de5f453622",
+      "bytes": 2804
     }
-  ]
+  ],
+  "updatedFor": "local03-terminal-qualified-handback",
+  "familyAccepted": false
 }

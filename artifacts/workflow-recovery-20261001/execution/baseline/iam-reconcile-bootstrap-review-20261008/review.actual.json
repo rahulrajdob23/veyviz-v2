@@ -1,0 +1,58 @@
+{
+  "kind": "IAM-reconcile-bootstrap-minimal-source-review",
+  "generatedAtUtc": "2026-10-08T02:01:40.353Z",
+  "baseCommit": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+  "ownership": "Artifact source copies only; primary/index/integration/context unchanged by this work",
+  "diff": {
+    "addedLines": 3,
+    "removedLines": 1,
+    "files": 2,
+    "behavior": "Register existing TopologyCameraReferencesClient in bounded bootstrap module; allow reconcile bootstrap rejection into existing sanitized failure handler with abortOnError:false."
+  },
+  "callersInspected": [
+    "IamModule serving graph",
+    "IamService mandatory constructor injection",
+    "operator-realm-bootstrap.main.ts and composition specs",
+    "tenant-client-reconcile.main.ts and focused specs",
+    "operator/tenant reconcile Helm command wiring"
+  ],
+  "check": {
+    "command": "rtk proxy node artifacts/workflow-recovery-20261001/execution/baseline/iam-reconcile-bootstrap-review-20261008/check.cjs",
+    "exitCode": 0,
+    "variantsPassed": 4,
+    "peakChildRssMiB": 162,
+    "actualNativeNestContext": true,
+    "nativeSource09IamConstructorAndInit": true,
+    "controlledDependencies": true,
+    "componentOnly": true,
+    "firstCheck": "One bounded child deadline failed before receipt. Direct original/patched observations then passed; rerun unchanged check completed all four variants in 7.70s. Initial timeout cause not qualified."
+  },
+  "preservation": {
+    "fullIamModuleNotImported": true,
+    "mandatoryInjectionNotWeakened": true,
+    "transactionAndStoreGuardsSourceUnchanged": true,
+    "CLIFinallyCleanupUnchanged": true,
+    "existingFixedFailureLogUnchanged": true,
+    "noNewTimersOrTopologyRPC": true,
+    "primaryHeadAndIndexIndependentlyMatchedByCheck": true
+  },
+  "effects": {
+    "externalDB": 0,
+    "Keycloak": 0,
+    "topology": 0,
+    "deployment": 0,
+    "build": 0,
+    "sourcePublication": 0
+  },
+  "hashes": {
+    "original/services/iam/src/operator-realm-bootstrap.module.ts": "f3da35ae6d8f578c9c8fef133f97bd2071b217da4a3a90d7326351cbea7fa609",
+    "patched/services/iam/src/operator-realm-bootstrap.module.ts": "0363c38db1f3ff544c340ac50b65483f73528fe461dc6e54e4be9751f1930c68",
+    "original/services/iam/src/tenant-client-reconcile.main.ts": "5656630f58f082c1aaa3f4f772491a0c28bfdd1af5fd7e3071a8cec4cef6293a",
+    "patched/services/iam/src/tenant-client-reconcile.main.ts": "bd4d452c99d6519db052f753e2263f7dd06ee2fb856fd9c0464eb1c8ef3de941",
+    "review.patch": "9969568b1cf8113d6e60fc76bc9f9296405a19e05c4464f99912ef03464c0194",
+    "check.cjs": "629f0405373e70e64b9ac0a27f2cbe48828b5d4dacb1af71b94fbff4afdbaf54",
+    "check.actual.json": "c5803f5705a6e73cb9e53e8c8b2b9e207f44a5074dba924c9015e749a72b5cf7",
+    "source-custody.actual.json": "bf18d2849d73ee58c736546aed16ad428ee720d02c3d0d3fc8ac36d9d3569bf2"
+  },
+  "completion": "Reviewable source fix and component proof only; actual approved clone/real Keycloak/auth qualification remains ROOT lease-dependent."
+}

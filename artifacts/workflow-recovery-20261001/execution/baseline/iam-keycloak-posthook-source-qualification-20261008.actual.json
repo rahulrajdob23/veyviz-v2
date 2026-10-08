@@ -1,0 +1,31 @@
+{
+  "utc": "2026-10-08T02:11:19.142Z",
+  "commit": "91b058ef5e2aaff10f62da68e06cf4662ddff011",
+  "reason": "Commit hook formatting: AST matches exact tested patch, YAML bytes unchanged",
+  "initialCheckCorrection": "Exclude SourceFile full source text from structural AST comparison",
+  "checks": [
+    {
+      "file": "services/iam/src/operator-realm-bootstrap.module.ts",
+      "reviewedSha256": "0363c38db1f3ff544c340ac50b65483f73528fe461dc6e54e4be9751f1930c68",
+      "committedSha256": "0363c38db1f3ff544c340ac50b65483f73528fe461dc6e54e4be9751f1930c68",
+      "astEquivalent": true
+    },
+    {
+      "file": "services/iam/src/tenant-client-reconcile.main.ts",
+      "reviewedSha256": "bd4d452c99d6519db052f753e2263f7dd06ee2fb856fd9c0464eb1c8ef3de941",
+      "committedSha256": "0a6d09aa30159acfda89b80ae0ed619f2f7a3ec6984430539c8305f6981702af",
+      "astEquivalent": true
+    },
+    {
+      "file": "deploy/k8s/overlays/env/cost-cell/kustomization.yaml",
+      "sha256": "90e7f8f1722596038bbbd5e8f8d8745417d4af347bfeeb929e632c1a82e07ac4",
+      "reviewedBytesExact": true
+    },
+    {
+      "file": "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml",
+      "sha256": "a01a5d2aed44e54fd3aa5b9aefd4e689faaa0e68994b997bac448459f45709e1",
+      "reviewedBytesExact": true
+    }
+  ],
+  "acceptance": false
+}

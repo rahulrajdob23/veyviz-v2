@@ -1,0 +1,93 @@
+{
+  "sealedAt": "2026-10-08T02:26:05.099Z",
+  "kind": "one-IAM-build-prepared-only",
+  "source": "e26c058cff96ffa6c74691eee7a5e996a2860471",
+  "sourceTree": "c74ddcbcd5e619cfc1fbf4652aec1401bea64425",
+  "cleanSourceVerified": true,
+  "publishedExactRefVerified": true,
+  "packet": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-build-20261008-r03-PREPARED.json",
+    "sha256": "f143942a973a2fb9bc0dc0080aacba3f252fc5e2438c4215ad27119c96c358e9"
+  },
+  "helper": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-build-20261008-r03-command.ps1",
+    "sha256": "b24ed17d62a53193691af76a854e06bd1cf6820e1ee5c8e5207a700a4f432888"
+  },
+  "collector": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-build-20261008-r03-collect.ps1",
+    "sha256": "8704e38b5e8ec5d5047802b223786ec32d06e577404260eb84c7a065c6e5a353"
+  },
+  "cloudBuildConfig": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-build-20261008-r03-iam-only.yaml",
+    "sha256": "95ef4e39995ee5285ce02c807f1616b6f95fe4a21f1a4fdcd0644dec33e0b119"
+  },
+  "canonicalConfigSnapshot": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-build-20261008-r03-config.json",
+    "sha256": "d66bb916102875f66bc99483e135d16df6ce19056ab1b947bd54bdeedcf0caa2"
+  },
+  "checks": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-bootstrap-build-20261008-r03-check.actual.json",
+    "sha256": "2d02d0507660759bb4b02aa85d326b01fd7988c1311f787fac3962203f26eece"
+  },
+  "releaseConfigDigest": "sha256:8326f25b40c51c4b6c1402e6689f57d9a8aa7886372fa8a7d5306635535bb5da",
+  "canonicalSteps": [
+    "verify-release-provenance",
+    "buildx-init",
+    "iam-service"
+  ],
+  "canonicalStepsByteSemanticsUnchanged": true,
+  "canonicalNarrowEmptyAndUnknownSelectionRefused": true,
+  "controlsPassed": 22,
+  "sourcePins": [
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/iam/src/operator-realm-bootstrap.module.ts",
+      "sha256": "0363c38db1f3ff544c340ac50b65483f73528fe461dc6e54e4be9751f1930c68"
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/services/iam/src/tenant-client-reconcile.main.ts",
+      "sha256": "0a6d09aa30159acfda89b80ae0ed619f2f7a3ec6984430539c8305f6981702af"
+    }
+  ],
+  "oldImage": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:cb84767e400f4b40093d7ad4809becf0c91899e3c7ef71a606f809f44833ed30",
+  "oldOriginBuild": "00b0e5b9-e9fe-4388-b3f8-ee2a227b4dec",
+  "retainedSigning": {
+    "oldImageOnly": true,
+    "newCandidateNotQualified": true,
+    "signingJobId": "f88d7e2c-b04b-4387-875d-6d43059ee3e6",
+    "reuseOrRepeatSigning": false
+  },
+  "memoryCheck": {
+    "utc": "2026-10-08T02:25:22.6214864Z",
+    "freeMiB": 3762,
+    "minimumMiB": 1536
+  },
+  "mandatoryLaunchGuards": [
+    "Reviewed admitted derivative and matching packet SHA256",
+    "Unchanged helper/config/evidence and release inventory hashes",
+    "Exact clean e26 source, tree, published remote ref",
+    "Authenticated staging project, release identity and source staging outputs",
+    "Fresh available RAM >=1536MiB before immutable attempt",
+    "Occupied or unknown attempt never retried; native job ID captured exactly once"
+  ],
+  "supersededPreparations": [
+    {
+      "prefix": "iam-bootstrap-build-20261008",
+      "reason": "Parser refused helper due JavaScript replacement dollar expansion; no submission"
+    },
+    {
+      "prefix": "iam-bootstrap-build-20261008-r02",
+      "reason": "Missing native ID rejected by StrictMode instead of intended safe message; no submission"
+    }
+  ],
+  "rootReviewPending": true,
+  "submissions": 0,
+  "cloudCalls": 0,
+  "signing": 0,
+  "deployment": 0,
+  "acceptance": false,
+  "limitations": [
+    "Native Nest component check uses controlled storage/owner dependencies; no PostgreSQL or live Keycloak acceptance proof.",
+    "AST equivalence connects reviewed two-file change to current e26 source.",
+    "Old image security/signing evidence does not qualify the unbuilt new image."
+  ]
+}

@@ -1,0 +1,968 @@
+{
+  "status": "actual_synthetic_ar_long_pages_inspected_bidi_defect_found",
+  "inputPDF": {
+    "output": "candidate-synthetic-ar-long-current-09.pdf",
+    "filename": "Veyviz_Report_RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906.pdf",
+    "bytes": 744764,
+    "sha256": "e01590f758ffc3dce978ed9f1f16171707db8cbb552e3ad6b990e80a5afad0bd"
+  },
+  "pageCount": 10,
+  "mode": "offline_actual_Chromium_bytes",
+  "databaseQueries": 0,
+  "chromiumLaunches": 0,
+  "syntheticArLong": true,
+  "rasterScale": 2.0,
+  "scaleQualification": "200% fixed-PDF raster magnification; not browser zoom/reflow",
+  "minimumFreeMiB": 3881,
+  "metadata": {
+    "/Title": "تقرير ذكاء Veyviz",
+    "/Creator": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/147.0.0.0 Safari/537.36",
+    "/Producer": "Skia/PDF m147",
+    "/CreationDate": "D:20261008020949+00'00'",
+    "/ModDate": "D:20261008020949+00'00'"
+  },
+  "catalog": {
+    "lang": "ar-EG",
+    "markInfo": "{'/Type': '/MarkInfo', '/Marked': True}",
+    "structureTree": true,
+    "outlineEntries": 40
+  },
+  "structure": {
+    "roleCounts": {
+      "/Document": 1,
+      "/NonStruct": 386,
+      "/H1": 1,
+      "/P": 37,
+      "/H2": 9,
+      "/Strong": 6,
+      "/Art": 8,
+      "/H3": 28,
+      "/Table": 12,
+      "/TR": 73,
+      "/TH": 29,
+      "/TD": 139,
+      "/L": 5,
+      "/LI": 13,
+      "/Lbl": 13,
+      "/H4": 2
+    },
+    "contentLeaves": 406,
+    "invalidContentReferences": [],
+    "headings": [
+      {
+        "role": "/H1",
+        "page": 1,
+        "contentPages": [
+          1
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 1,
+        "contentPages": [
+          1
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 1,
+        "contentPages": [
+          1
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 1,
+        "contentPages": [
+          2
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 3,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          3
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          4
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          4
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          4
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          4
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          5
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          6
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          7
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 1,
+        "contentPages": [
+          7
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H3",
+        "page": 8,
+        "contentPages": [
+          8
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 8,
+        "contentPages": [
+          9
+        ]
+      },
+      {
+        "role": "/H4",
+        "page": 8,
+        "contentPages": [
+          9
+        ]
+      },
+      {
+        "role": "/H4",
+        "page": 8,
+        "contentPages": [
+          9
+        ]
+      },
+      {
+        "role": "/H2",
+        "page": 8,
+        "contentPages": [
+          9
+        ]
+      }
+    ],
+    "firstContentLeaves": [
+      {
+        "page": 1,
+        "mcid": 1,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 2,
+        "heading": 0
+      },
+      {
+        "page": 1,
+        "mcid": 3,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 4,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 5,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 6,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 7,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 8,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 9,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 10,
+        "heading": 1
+      },
+      {
+        "page": 1,
+        "mcid": 11,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 12,
+        "heading": 2
+      },
+      {
+        "page": 1,
+        "mcid": 13,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 14,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 15,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 16,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 17,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 18,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 19,
+        "heading": null
+      },
+      {
+        "page": 1,
+        "mcid": 20,
+        "heading": null
+      }
+    ],
+    "lastContentLeaves": [
+      {
+        "page": 9,
+        "mcid": 52,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 53,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 54,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 55,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 56,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 57,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 58,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 59,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 60,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 61,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 62,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 63,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 6,
+        "heading": null
+      },
+      {
+        "page": 10,
+        "mcid": 2,
+        "heading": null
+      },
+      {
+        "page": 10,
+        "mcid": 1,
+        "heading": null
+      },
+      {
+        "page": 10,
+        "mcid": 3,
+        "heading": null
+      },
+      {
+        "page": 10,
+        "mcid": 4,
+        "heading": null
+      },
+      {
+        "page": 8,
+        "mcid": 0,
+        "heading": null
+      },
+      {
+        "page": 9,
+        "mcid": 0,
+        "heading": null
+      },
+      {
+        "page": 10,
+        "mcid": 0,
+        "heading": null
+      }
+    ]
+  },
+  "pages": [
+    {
+      "number": 1,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F18",
+          "baseFont": "/CAAAAA+Consolas-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F23",
+          "baseFont": "/DAAAAA+SegoeUIBlack",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F24",
+          "baseFont": "/EAAAAA+TimesNewRomanPS-BoldMT",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "VEYVIZﺗﻘﺮﻳﺮ ذﻛﺎء",
+        "Demo Site Demo Site Demo",
+        "Site Demo Site Demo Site"
+      ],
+      "lastLines": [
+        "ﺗﻐﻄﯿﺔ",
+        "اﻟﺒﯿﺎﻧﺎت",
+        "٪٧٦"
+      ],
+      "image": "inspection-synthetic-ar-long-current09-page-1.png",
+      "imageSHA256": "e359c22d655f6551e95013fa463f85ff86523e02a7932c781814fb59c74c63ea"
+    },
+    {
+      "number": 2,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F23",
+          "baseFont": "/DAAAAA+SegoeUIBlack",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F24",
+          "baseFont": "/EAAAAA+TimesNewRomanPS-BoldMT",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "اﻟﻤﻘﺎﻳﻴﺲ اﻟﺮﺋﻴﺴﻴﺔ ﻓﻲ ﻟﻤﺤﺔ",
+        "اﻟﻤﻘﺎﻳﻴﺲ اﻟﺼﺎﻟﺤﺔ ﻟﻔﺘﺮة اﻟﺘﻘﺮﻳﺮ اﻟﻤﺤﻔﻮﻇﺔ.CONFIDENTIAL / INTERNAL",
+        "دﺧﻮل ﻳﻮم اﻟﺘﻘﺎرﻳﺮ"
+      ],
+      "lastLines": [
+        "اﻟﻜﺘﻞ اﻟﻴﻮﻣﻴﺔﻣﺘﺎح",
+        "اﻟﻤﺮاﺟﻌﺎت اﻟﻤﺜﺒﺘﺔ١ إﻟﻰ ٠ﻣﻦ ",
+        "ﺗﻐﻄﻴﺔ اﻟﺘﻨﺒﻴﻬﺎت اﻟﻘﺪﻳﻤﺔﻣﻜﺘﻤﻠﺔ"
+      ],
+      "image": "inspection-synthetic-ar-long-current09-page-2.png",
+      "imageSHA256": "62c2b8d454530ab4be8fa6d8c1ed23694110833947b02a1213f798aad2250a9e"
+    },
+    {
+      "number": 3,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "اﻟﺤﻘﻞاﻟﻘﻴﻤﺔ",
+        "ﺣﺎﻟﺔ ﺗﺤﺪﻳﺚ الإﺳﻘﺎطﻏﻴﺮ ﻣﺘﺎح",
+        "ﺗﻢ اﻟﺘﺤﻘﻖ ﻓﻲﻏﻴﺮ ﻣﺘﺎح"
+      ],
+      "lastLines": [
+        ".current_tenant_profile_inventory؛ اﻟﺒﻴﺎﻧﺎت ﺣﺘﻰ ﻏﻴﺮ ﻣﺜﺒﺖ؛ أﺳﺎس اﻟﺤﺴﺎب05T03:41:26.185Z-10-2026وﻗﺖ الاﻟﺘﻘﺎط",
+        "اﻟﻤﻘﻴﺎساﻟﻘﻴﻤﺔ",
+        "ﻋﺪد اﻟﻤﻠﻔﺎت اﻟﺤﺎﻟﻲ١"
+      ],
+      "image": "inspection-synthetic-ar-long-current09-page-3.png",
+      "imageSHA256": "cc90a7deeec10f8c4cf9be5fb813b41d4520fb7f0e9ebe7a871cef00e04891de"
+    },
+    {
+      "number": 4,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "أﺣﺪاث ﻣﺰاﻣﻨﺔ اﻟﻤﻠﻔﺎت اﻟﻤﺤﺘﻔﻆ ﺑﻬﺎ ﻋﻠﻰ ﻣﺴﺘﻮى اﻟﻤﺴﺘﺄﺟﺮ — ﺟﺰﺋﻲ",
+        "Retained tenant-wide synchronization events only; stream trimming and projection gaps prevent complete profile",
+        "mutation history. Upserts combine creates and updates. Retained tenant-wide profile synchronization events by"
+      ],
+      "lastLines": [
+        "Object metadata checks do not prove decoded playback. Playback requires independent decoded media evidence;",
+        ".object keys and signed links are insufficient",
+        ".decoded_playback؛ اﻟﺒﻴﺎﻧﺎت ﺣﺘﻰ ﻏﻴﺮ ﻣﺜﺒﺖ؛ أﺳﺎس اﻟﺤﺴﺎب05T03:41:26.186Z-10-2026وﻗﺖ الاﻟﺘﻘﺎط"
+      ],
+      "image": "inspection-synthetic-ar-long-current09-page-4.png",
+      "imageSHA256": "a021da098268f620324c63a379dd2aa7b68837f48c48d44985541e88c3254c6c"
+    },
+    {
+      "number": 5,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "ﺗﻐﻄﻴﺔ اﻟﺘﺴﺠﻴلات اﻟﻤﻔﻬﺮﺳﺔ — ﺟﺰﺋﻲ",
+        "Historical unverified identities excluded. Retained index has no historical completeness watermark or retention coverage",
+        ".(proof. Recording intervals overlapping the half-open report window [from, to"
+      ],
+      "lastLines": [
+        "Degraded Cameras٠",
+        "Confirmed Offline Cameras٠",
+        "Unreported Cameras١"
+      ],
+      "image": "inspection-synthetic-ar-long-current09-page-5.png",
+      "imageSHA256": "60a68e37e837c7f54beeabf0bdc4bdbc2f7e22cd51f0752c15f05a426c7450ee"
+    },
+    {
+      "number": 6,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "ﺗﻐﻄﻴﺔ اﻟﺘﻘﺮﻳﺮ",
+        "اﻟﻤﺼﺪرﺣﺎﻟﺔ اﻟﺪﻟﻴﻞ",
+        "ﻧﻄﺎق اﻟﺘﻘﺮﻳﺮﻣﺘﺎح"
+      ],
+      "lastLines": [
+        "lprPolicyHitsﻏﻴﺮ ﻣﺘﺎح",
+        "ﺳلاﻣﺔ اﻟﻨﻈﺎمﺟﺰﺋﻲ",
+        "اﻟﺘﻮﻗﻊﻏﻴﺮ ﻣﺘﺎح"
+      ],
+      "image": "inspection-synthetic-ar-long-current09-page-6.png",
+      "imageSHA256": "bd02bbbea7c4be82c103c5c06f548388b7a89daba92467d5d06bf1224e487583"
+    },
+    {
+      "number": 7,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F90",
+          "baseFont": "/FAAAAA+Consolas",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "أﺑﺮز اﻟﻤﺨﺎﻃﺮ والاﺳﺘﺜﻨﺎءات",
+        ". 1Priority anomaly: High",
+        "suspicious at Unknown zone - 00:00"
+      ],
+      "lastLines": [
+        "c13e72f7-34e9-",
+        "4d75-ac5e-",
+        "7fd4ad26e906"
+      ],
+      "image": "inspection-synthetic-ar-long-current09-page-7.png",
+      "imageSHA256": "894fe6b2c72d2071449850dd60f56225730449958b7daa1cabb90a830139f451"
+    },
+    {
+      "number": 8,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F23",
+          "baseFont": "/DAAAAA+SegoeUIBlack",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F24",
+          "baseFont": "/EAAAAA+TimesNewRomanPS-BoldMT",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "اﻟﺘﻨﺒﻴﻬﺎت واﻟﺸﺬوذ واﻟﺒﻨﻴﺔ اﻟﺘﺤﺘﻴﺔ",
+        "ﻧﺘﺎﺋﺞ الأﻣﻦ واﻟﺒﻨﻴﺔ اﻟﺘﺤﺘﻴﺔ ﻟﻔﺘﺮة اﻟﺘﻘﺮﻳﺮ ﻫﺬه.اﻟﻔﺘﺮة  ﺧﻼل  ﺣﻮادث  ١",
+        "ﺗﻔﺼﻴﻞ اﻟﺘﻨﺒﻴﻬﺎت"
+      ],
+      "lastLines": [
+        "اﻟﺘﺸﻐﻴﻞ",
+        "ﻣلاﺣﻈﺔ اﻟﻤﺸﻐﻞ",
+        "دﻟﻴﻞ ﺳلاﻣﺔ اﻟﻜﺎﻣﻴﺮات ﻏﻴﺮ ﻣﺘﺎح."
+      ],
+      "image": "inspection-synthetic-ar-long-current09-page-8.png",
+      "imageSHA256": "729cc8e5009e47049d5df4c9ad566f692439cff4b9161dcbecea8214c12e101a"
+    },
+    {
+      "number": 9,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F12",
+          "baseFont": "/AAAAAA+SegoeUI-Bold",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F23",
+          "baseFont": "/DAAAAA+SegoeUIBlack",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F24",
+          "baseFont": "/EAAAAA+TimesNewRomanPS-BoldMT",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        "اﻟﻤﻨﻬﺠﻴﺔ واﻟﻤلاﺣﻈﺎت",
+        "اﻟﺘﻌﺮﻳﻔﺎت اﻟﻤﺴﺘﺨﺪﻣﺔ ﻓﻲ ﻗﺴﻢ ﺗﻌﺪاد الأﺷﺨﺎص.",
+        "دلالات اﻟﻤﻘﺎﻳﻴﺲ"
+      ],
+      "lastLines": [
+        "sum",
+        "mary",
+        "1.C-005: Executive summary is generated from the report fact set"
+      ],
+      "image": "inspection-synthetic-ar-long-current09-page-9.png",
+      "imageSHA256": "df52c52040627ad715c472c397f2da1910955cc25233c3d9cd8162f7f71c6fbf"
+    },
+    {
+      "number": 10,
+      "widthPt": 595.91998,
+      "heightPt": 842.88,
+      "outsidePageCharacters": [],
+      "replacementCharacters": 0,
+      "fonts": [
+        {
+          "resource": "/F13",
+          "baseFont": "/BAAAAA+SegoeUI",
+          "toUnicode": true,
+          "embedded": true
+        },
+        {
+          "resource": "/F90",
+          "baseFont": "/FAAAAA+Consolas",
+          "toUnicode": true,
+          "embedded": true
+        }
+      ],
+      "firstLines": [
+        ".C-003 has no usable evidence source. C-004 has no usable evidence source. C-005 has no usable evidence source",
+        "Veyvizأُﻧشئ ﺗﻠﻘﺎﺋﻴًﺎ ﺑﻮاﺳﻄﺔ ﻣﺤﺮك ﺗﺤﻠﻴلات اﻟﺤﺎﻓﺔRPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906"
+      ],
+      "lastLines": [
+        ".C-003 has no usable evidence source. C-004 has no usable evidence source. C-005 has no usable evidence source",
+        "Veyvizأُﻧشئ ﺗﻠﻘﺎﺋﻴًﺎ ﺑﻮاﺳﻄﺔ ﻣﺤﺮك ﺗﺤﻠﻴلات اﻟﺤﺎﻓﺔRPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906"
+      ],
+      "image": "inspection-synthetic-ar-long-current09-page-10.png",
+      "imageSHA256": "fd212b0c3d128e81d3be99973e187a73bf2c9a5903e8689efafd962e3a8a49cc"
+    }
+  ],
+  "visualReview": {
+    "pagesActuallyViewed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "scale": "200% PDF raster only",
+    "missingArabicGlyphObserved": false,
+    "clippingConfirmed": false,
+    "overlapObserved": false,
+    "headingTopClearancePt": 4.108642578125,
+    "headingClippingConcern": "Not confirmed by tight native glyph bounds; heading lies close to continuation-page edge",
+    "confirmedBidiDefect": "Raw capture ISO renders as 05T03:41:26.185Z-10-2026; LTR values lack bidi isolation",
+    "phoneBrowserZoomOrScreenReaderAcceptance": false
+  },
+  "familiesAccepted": [],
+  "englishMarkerChecksNotApplicableToArabicOutput": {
+    "confirmedMatchAlerts": false,
+    "profileInventory": false,
+    "watchlistIncident": false,
+    "fullWindowEnd": true,
+    "missingWatermark": false,
+    "evidenceWarning": true
+  },
+  "printedArabicFacts": {
+    "profileInventoryOneNFKC": true,
+    "confirmedMatchOneNFKC": true,
+    "captureTimestampVisualOrderDefect": true,
+    "fullLongNameWordCounts": {
+      "Demo": 24,
+      "Site": 24
+    }
+  }
+}

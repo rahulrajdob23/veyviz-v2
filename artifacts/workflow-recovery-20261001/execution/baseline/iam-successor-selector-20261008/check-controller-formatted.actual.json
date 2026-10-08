@@ -1,0 +1,52 @@
+{
+  "kind": "isolated-IAM-successor-component-check",
+  "passed": true,
+  "baseCommit": "91b058ef5e2aaff10f62da68e06cf4662ddff011",
+  "scopePassed": true,
+  "historicalSchema5FormattingNormalizedExact": true,
+  "wrapperOnlyCoreHash": true,
+  "files": [
+    {
+      "path": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "originalSha256": "2201ce30d2126bc865e6523979f8b2dabc8eaded60791d919009f1bbce8c77d0",
+      "patchedSha256": "f0abf11ef7e583c38f206c3e09c7aab4885e146fb75dc78991a15b12dd52d1ee"
+    },
+    {
+      "path": "tools/deploy/signing-validator-native-20261006.cjs",
+      "originalSha256": "e88c80ab9b085f79acb141a1e5404f7589733fc0e3f8dc345f5c621a77200e90",
+      "patchedSha256": "6b4bf4e8a5ae442cfa697a2f1c2105cb1c80d1d0c82dde1ed309f92465bcb867"
+    },
+    {
+      "path": "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "originalSha256": "d3a61b9ea5c7e6be30c96411e10d0eabfb8f0ef2b61e2b0e819ae99b598d7c21",
+      "patchedSha256": "7e6c8538ba2808bf8ed78b4c6e31cbc28b56f2192edd230e479966385346faa0"
+    },
+    {
+      "path": "tools/deploy/signing-validator-native-20261006.test.mjs",
+      "originalSha256": "a57a4613a97d3f3ad0bd9920c7967ebf33abf28e1fc0d0a41b51ac1003bb7f60",
+      "patchedSha256": "307a5e3a84de78802d045db0501e5e38f958119981129b4ebe2e6b6c712806d1"
+    },
+    {
+      "path": "tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1",
+      "originalSha256": "48a225a1c9e4e8a1a55bd14938cf5c8ba04f35adff9db1434381b8de5d0a63ee",
+      "patchedSha256": "e531452e09191001e0f357686daa64645e1378a32eda9b4c7ce1b59a5cf64251"
+    }
+  ],
+  "tests": [
+    {
+      "args": [
+        "--test",
+        "--test-name-pattern=LPR import changes only|legacy selected jobs retain",
+        "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs"
+      ],
+      "status": 0,
+      "stdout": "✔ legacy selected jobs retain exact historical records, source defaults and read-only coverage (4630.3196ms)\n✔ LPR import changes only its selected record and keeps exact original jobs and current37 (41999.4399ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 46750.6758\n",
+      "stderr": ""
+    }
+  ],
+  "componentOnly": true,
+  "externalCalls": 0,
+  "builds": 0,
+  "signers": 0,
+  "runtimeEffects": 0
+}

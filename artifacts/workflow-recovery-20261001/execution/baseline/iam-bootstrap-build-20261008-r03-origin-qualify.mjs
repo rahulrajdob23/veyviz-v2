@@ -1,0 +1,37 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {execFileSync} from 'node:child_process';
+const base=path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/,'$1'));
+const prefix='iam-bootstrap-build-20261008-r03-origin';
+const metadataFile=process.argv[2];assert.ok(metadataFile,'exact terminal metadata path required');
+const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+const ref=f=>({path:f.replaceAll('\\','/'),sha256:hash(fs.readFileSync(f))});
+const preparedFile=path.join(base,'iam-bootstrap-build-20261008-r03-PREPARED.json');
+assert.equal(hash(fs.readFileSync(preparedFile)),'f143942a973a2fb9bc0dc0080aacba3f252fc5e2438c4215ad27119c96c358e9');
+const p=JSON.parse(fs.readFileSync(preparedFile)),m=JSON.parse(fs.readFileSync(metadataFile));
+assert.equal(m.id,'f01d0efd-5d11-4854-80ec-ff26410d17dc');assert.equal(m.status,'SUCCESS');assert.equal(m.projectId,p.project);assert.equal(m.serviceAccount,p.serviceAccount);
+assert.deepEqual(m.source.connectedRepository,{repository:p.repositoryResource,revision:p.sourceCommit});
+for(const [key,value] of Object.entries({_REGISTRY:p.registry,_TAG:p.runId,_RELEASE_SERVICE_ACCOUNT:p.serviceAccount,_SOURCE_REVISION:p.sourceCommit,_RELEASE_CONFIG_DIGEST:p.releaseConfig.digest}))assert.equal(m.substitutions[key],value);
+assert.equal(hash(fs.readFileSync(p.config.path)),p.config.sha256);
+const require=createRequire(path.join(p.repoRoot,'package.json')),yaml=require('js-yaml');
+const expected=yaml.load(fs.readFileSync(p.config.path,'utf8'));
+const substitutions={...m.substitutions,PROJECT_ID:p.project};
+const resolve=value=>typeof value==='string'?value.replace(/\$\{([^}]+)\}|\$([A-Z_][A-Z_0-9]*)/g,(match,a,b)=>substitutions[a??b]??match):Array.isArray(value)?value.map(resolve):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).map(([k,v])=>[k,resolve(v)])):value;
+assert.equal(m.steps.length,3);assert.deepEqual(m.steps.map(s=>s.id),['verify-release-provenance','buildx-init','iam-service']);
+for(let i=0;i<3;i++){assert.equal(m.steps[i].status,'SUCCESS');for(const [key,value] of Object.entries(expected.steps[i]))assert.deepEqual(m.steps[i][key],resolve(value));}
+assert.deepEqual(m.images,resolve(expected.images));assert.equal(m.results.images.length,1);
+assert.equal(m.results.images[0].name,m.images[0]);assert.match(m.results.images[0].digest,/^sha256:[a-f0-9]{64}$/);
+const sourceBytes=f=>execFileSync('git',['-C',p.repoRoot,'show',p.sourceCommit+':'+f],{maxBuffer:1024*1024});
+for(const pin of p.sourcePins){const relative=path.relative(p.repoRoot,pin.path).replaceAll('\\','/');assert.equal(hash(sourceBytes(relative)),pin.sha256);}
+const dockerfile=sourceBytes('services/iam/Dockerfile').toString();
+assert.ok(dockerfile.includes('pnpm --filter @veyviz/iam build'));assert.ok(dockerfile.includes('/app/services/iam/dist ./dist'));
+const bootstrap=sourceBytes('services/iam/src/operator-realm-bootstrap.module.ts').toString();
+assert.ok(bootstrap.includes('TopologyCameraReferencesClient'));assert.match(bootstrap,/providers:\s*\[[\s\S]*TopologyCameraReferencesClient/);
+assert.match(sourceBytes('services/iam/src/tenant-client-reconcile.main.ts').toString(),/abortOnError:\s*false/);
+const artifactProvenanceFile=process.argv[3];
+const receipt={capturedAt:new Date().toISOString(),kind:'authenticated-single-IAM-native-build-origin',jobId:m.id,status:m.status,sourceCommit:p.sourceCommit,releaseConfigDigest:p.releaseConfig.digest,serviceAccount:m.serviceAccount,project:m.projectId,repository:p.repositoryResource,sourceTree:p.sourceTree,nativeMetadata:ref(metadataFile),prepared:ref(preparedFile),submittedConfig:ref(p.config.path),soleImageTag:m.images[0],soleImageDigest:m.results.images[0].digest,imageRef:p.registry+'/iam-service@'+m.results.images[0].digest,threeCanonicalStepsExactAfterSubstitution:true,allThreeStepStatusSuccess:true,requestedVerifyOption:m.options.requestedVerifyOption,sourceProvenance:m.sourceProvenance??null,sourcePins:p.sourcePins,immutableGitSourceChecked:true,currentHeadOrConfigRequired:false,sourceBuildAndRunnerDistCopyQualified:true,actualCompiledImageFilesystemInspected:false,compiledBootstrapProviderRuntimeProof:false,componentAndAstProofOnly:true,artifactMetadata:artifactProvenanceFile?ref(artifactProvenanceFile):null,signingPerformed:false,scanPerformed:false,contextStarted:false,runtimeMutations:0,acceptance:false,limitations:['Cloud Build source revision is native requested connected-repository input; resolved source details are preserved verbatim if present.','Pinned source and Dockerfile build/copy path do not prove actual compiled image DI graph; no image layers pulled or extracted under Reports lease.','Fresh image still requires signing/security custody and bounded compiled/runtime qualification before use.']};
+const out=path.join(base,prefix+'-qualification.actual.json');fs.writeFileSync(out,JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({qualifiedOrigin:true,imageRef:receipt.imageRef,source:receipt.sourceCommit,configDigest:receipt.releaseConfigDigest,receipt:ref(out),actualCompiledImageFilesystemInspected:false,submissions:0}));

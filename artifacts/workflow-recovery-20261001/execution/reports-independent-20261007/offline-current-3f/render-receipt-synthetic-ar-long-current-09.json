@@ -1,0 +1,60 @@
+{
+  "status": "rendered",
+  "sourceCommit": "3f0f04f6431854c04fd05ff0e4cc13d870e4cae1",
+  "freeMiB": 3844,
+  "rssMiB": 107,
+  "playwrightVersion": "1.59.1",
+  "chromium": {
+    "name": "chromium",
+    "revision": "1217",
+    "installByDefault": true,
+    "browserVersion": "147.0.7727.15",
+    "title": "Chrome for Testing",
+    "path": "C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium-1217\\chrome-win64\\chrome.exe"
+  },
+  "snapshot": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports-independent-20261007\\pdf-readonly\\frozen-snapshot.json",
+    "bytes": 112857,
+    "sha256": "a05e734b10c0a76d74c99f3512217a03dd15c7ff410587bb81bc4f4bd6f5eedf"
+  },
+  "chromiumLaunched": true,
+  "databaseQueries": 0,
+  "reportWrites": 0,
+  "authActions": 0,
+  "deliveries": 0,
+  "familiesAccepted": [],
+  "requestedMode": "html_playwright",
+  "sourceEquivalentTo": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+  "adapterSHA256": "f484cb52ac78ea59a3de3f7add8562192ede667e260b5326a5b3fed088c1e624",
+  "savedSummary": {
+    "output": "retained-row-summary.txt",
+    "encoding": "utf8",
+    "bytes": 950,
+    "sha256": "14342f91fe5168b64698ef0103acfb753048e88e9afb7a9485c2d6073672c55f"
+  },
+  "frozenFactsUnchanged": true,
+  "originalSnapshotPreserved": true,
+  "syntheticArLong": true,
+  "variation": {
+    "localeInput": "ar",
+    "displayNameChars": 239,
+    "displayNameSource": "Existing Reports test fixture Demo Site repeated24",
+    "allowedChanges": [
+      "meta.siteName",
+      "localeInput.locale"
+    ]
+  },
+  "qualification": "Actual Chromium PDF of synthetic Arabic/long-name display variation; exact frozen English saved summary/metrics unchanged; not saved Arabic owner or phone/browser-zoom proof",
+  "minimumFreeMiB": 3651,
+  "maxNodeRssMiB": 126,
+  "maxNodeHeapMiB": 48,
+  "freshPrelaunchFreeMiB": 3833,
+  "nativeBrowserFinallyClosed": true,
+  "pdf": {
+    "output": "candidate-synthetic-ar-long-current-09.pdf",
+    "filename": "Veyviz_Report_RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906.pdf",
+    "bytes": 744764,
+    "sha256": "e01590f758ffc3dce978ed9f1f16171707db8cbb552e3ad6b990e80a5afad0bd"
+  },
+  "finalFreeMiB": 3839
+}

@@ -1,0 +1,5 @@
+Initial check failed after successful original Helm render: the test harness parsed a comment-only document as null, then read kind.
+TypeError: Cannot read properties of null (reading 'kind') at check-keycloak-pool.cjs:16.
+Corrected the harness to ignore comment-only documents. No product patch change.
+Second check failed because offline Helm regenerates Secret/internal-http-pki using genCA: expected only Keycloak ConfigMap/Deployment to differ, actual also included that generated Secret.
+Use identical public test-only internalHttpPki.enabled=false for original and patched renders. No PKI source change or secret fixture.

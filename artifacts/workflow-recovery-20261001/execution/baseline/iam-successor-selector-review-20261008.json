@@ -1,0 +1,32 @@
+{
+  "utc": "2026-10-08T02:17:22.971Z",
+  "evaluator": "Astra medium",
+  "scope": "read-only focused review, source integration only after tests and final review",
+  "nextCase": "IAM successor over exact completed schema3",
+  "authority": "Distinct new import discriminator; do not relax historical schema5 binding. ROOT reviewed hash-pinned successor tuple must match new genuine admission/job/native proof source/config/origin/digest.",
+  "preserve": [
+    "five selected keys",
+    "eight imports",
+    "current Audit",
+    "other37 effective records",
+    "seven retained imports",
+    "old IAM predecessor custody excluded effective",
+    "original38/jobs",
+    "security/KMS/expiry/historical traversal"
+  ],
+  "files": [
+    "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+    "tools/deploy/signing-validator-native-20261006.cjs",
+    "existing two matching test files",
+    "tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1 core hash only"
+  ],
+  "controls": [
+    "new genuine-shaped successor passes",
+    "source/config/origin/digest independent changes refuse",
+    "duplicate IAM/old IAM selected/missing predecessor/incomplete predecessor38 refuse",
+    "Audit/other retained/import changes refuse",
+    "existing schema1-3 regressions pass"
+  ],
+  "liveEffects": 0,
+  "acceptance": false
+}

@@ -1,0 +1,233 @@
+{
+  "status": "actual_tag_order_inspected",
+  "limits": {
+    "freeFloorMiB": 3072,
+    "rssMiB": 128,
+    "payloadMiB": 2,
+    "nodes": 20000,
+    "depth": 128,
+    "operators": 200000,
+    "seconds": 30
+  },
+  "familiesAccepted": [],
+  "minimumFreeMiB": 4050,
+  "maxRssMiB": 35.01171875,
+  "nodesVisited": 1328,
+  "operatorsVisited": 12904,
+  "textContentLeaves": 334,
+  "nonTextContentLeaves": 77,
+  "tagOrderPaintOrderBacktracks": [
+    {
+      "before": [
+        3,
+        13,
+        1197
+      ],
+      "after": [
+        2,
+        40,
+        2210
+      ]
+    },
+    {
+      "before": [
+        3,
+        14,
+        1212
+      ],
+      "after": [
+        2,
+        41,
+        2227
+      ]
+    },
+    {
+      "before": [
+        6,
+        7,
+        843
+      ],
+      "after": [
+        5,
+        35,
+        795
+      ]
+    },
+    {
+      "before": [
+        6,
+        8,
+        860
+      ],
+      "after": [
+        5,
+        36,
+        812
+      ]
+    }
+  ],
+  "bookmarks": [
+    {
+      "title": "owned-site Operations,Security & InfrastructureReport",
+      "page": 1
+    },
+    {
+      "title": "EXECUTIVE SUMMARY",
+      "page": 1
+    },
+    {
+      "title": "DATA QUALITY SNAPSHOT",
+      "page": 1
+    },
+    {
+      "title": "Key Metrics at a Glance",
+      "page": 2
+    },
+    {
+      "title": "Operational Highlights",
+      "page": 2
+    },
+    {
+      "title": "People counts",
+      "page": 2
+    },
+    {
+      "title": "Alerts",
+      "page": 2
+    },
+    {
+      "title": "Infrastructure",
+      "page": 2
+    },
+    {
+      "title": "Verified people counts",
+      "page": 2
+    },
+    {
+      "title": "Hourly incidents and detections (UTC)",
+      "page": 3
+    },
+    {
+      "title": "Daily incidents and detections (UTC)",
+      "page": 3
+    },
+    {
+      "title": "Daily detection forecast",
+      "page": 3
+    },
+    {
+      "title": "Site-wide source facts",
+      "page": 3
+    },
+    {
+      "title": "Forensics \u2014 Unavailable",
+      "page": 3
+    },
+    {
+      "title": "Notifications \u2014 Unavailable",
+      "page": 3
+    },
+    {
+      "title": "Watchlist Profiles \u2014 Available",
+      "page": 3
+    },
+    {
+      "title": "Watchlist Profile Changes \u2014 Partial",
+      "page": 4
+    },
+    {
+      "title": "Watchlist \u2014 Partial",
+      "page": 4
+    },
+    {
+      "title": "Recording Media \u2014 Partial",
+      "page": 4
+    },
+    {
+      "title": "Recording Playback \u2014 Unavailable",
+      "page": 5
+    },
+    {
+      "title": "Recordings \u2014 Partial",
+      "page": 5
+    },
+    {
+      "title": "Lpr \u2014 Unavailable",
+      "page": 5
+    },
+    {
+      "title": "Lpr Policies \u2014 Unavailable",
+      "page": 5
+    },
+    {
+      "title": "Lpr Decisions \u2014 Unavailable",
+      "page": 5
+    },
+    {
+      "title": "Lpr Actors \u2014 Unavailable",
+      "page": 5
+    },
+    {
+      "title": "Lpr Policy Hits \u2014 Unavailable",
+      "page": 5
+    },
+    {
+      "title": "System Health \u2014 Partial",
+      "page": 5
+    },
+    {
+      "title": "Report coverage",
+      "page": 6
+    },
+    {
+      "title": "Top Risks & Exceptions",
+      "page": 7
+    },
+    {
+      "title": "Recommended Actions",
+      "page": 7
+    },
+    {
+      "title": "Alerts, Anomalies & Infrastructure",
+      "page": 8
+    },
+    {
+      "title": "Alert Breakdown",
+      "page": 8
+    },
+    {
+      "title": "Priority Anomalies",
+      "page": 8
+    },
+    {
+      "title": "Infrastructure Health",
+      "page": 8
+    },
+    {
+      "title": "Camera Availability Summary",
+      "page": 8
+    },
+    {
+      "title": "Operator Note",
+      "page": 8
+    },
+    {
+      "title": "Methodology & Caveats",
+      "page": 9
+    },
+    {
+      "title": "METRIC SEMANTICS",
+      "page": 9
+    },
+    {
+      "title": "RENDERING RULES",
+      "page": 9
+    },
+    {
+      "title": "Evidence Appendix",
+      "page": 9
+    }
+  ],
+  "bookmarkPagesMatchOrderedHeadingContent": true,
+  "qualification": "Actual text-bearing logical references/bookmarks inspected; paint-order differences are diagnostic, not screen-reader task completion"
+}

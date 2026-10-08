@@ -1,0 +1,33 @@
+{{- $vpa := .Values.autoscaling.vpa | default dict -}}
+{{- if $vpa.enabled -}}
+{{- $defaults := $vpa.defaults | default dict -}}
+{{- range $name, $workload := $vpa.workloads }}
+{{- if ne (toString $workload.enabled) "false" }}
+{{- $containerPolicies := $workload.containerPolicies | default list -}}
+{{- if and (not $containerPolicies) $workload.containerName }}
+{{- $containerPolicies = list (dict "containerName" $workload.containerName "controlledResources" ($workload.controlledResources | default (list "cpu" "memory")) "controlledValues" ($workload.controlledValues | default ($defaults.controlledValues | default "RequestsOnly")) "minAllowed" ($workload.minAllowed | default dict) "maxAllowed" ($workload.maxAllowed | default dict)) -}}
+{{- end }}
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: {{ printf "%s-vpa" $name | trunc 63 | trimSuffix "-" }}
+  labels:
+{{ include "veyviz-hub.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name | quote }}
+    autoscaling.veyviz.com/profile: {{ $.Values.runtimeBundle.profile | default "default" | quote }}
+spec:
+  targetRef:
+    apiVersion: {{ $workload.targetApiVersion | default "apps/v1" | quote }}
+    kind: {{ $workload.targetKind | default "Deployment" | quote }}
+    name: {{ $workload.targetName | default $name | quote }}
+  updatePolicy:
+    updateMode: {{ $workload.updateMode | default ($defaults.updateMode | default "Off") | quote }}
+{{- if $containerPolicies }}
+  resourcePolicy:
+    containerPolicies:
+{{ toYaml $containerPolicies | nindent 6 }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

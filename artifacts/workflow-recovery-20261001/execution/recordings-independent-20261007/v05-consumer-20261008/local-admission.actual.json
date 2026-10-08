@@ -1,0 +1,27 @@
+{
+  "at": "2026-10-08T01:51:08.110Z",
+  "lease": "ROOT sole LOCAL heavy grant",
+  "descriptorPath": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-descriptor-actual12-20261006.json",
+  "descriptorSha256": "98ae434a5065ed8046e59e798d230ec78f3372fd219bdef9ea6b5c5aa7fbdb92",
+  "expectedDescriptorSha256": "98ae434a5065ed8046e59e798d230ec78f3372fd219bdef9ea6b5c5aa7fbdb92",
+  "sourcePinCount": 1286,
+  "mismatchCount": 1,
+  "mismatches": [
+    {
+      "path": "services/reports/src/services/report-pdf.renderer.ts",
+      "expected": "b633b0994b6d5a333375f61e7d8046f9767d4d45425dcbe754f794828038e70c",
+      "actual": "5d1c7ebc52319f648900f8d5c0d417337e6b58cc60eed010cfc67ff78463fd12"
+    }
+  ],
+  "checkpointPath": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+  "checkpointExists": true,
+  "checkpointSha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+  "expectedCheckpointSha256": "6832f318de58a09d46754627c5631bb3e26a03342c9a1b2895502c531069a0f3",
+  "freeMiB": 4155,
+  "remoteAtomicReleasePhysicallyRequiredByParent": false,
+  "localOwnerSource": "V05-actual-native-parent-20261006.cjs -> loopback W06 owner composition / preserved local Keycloak",
+  "ownersStarted": 0,
+  "authFlows": 0,
+  "securityWrites": 0,
+  "checkpointContentsRead": false
+}

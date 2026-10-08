@@ -1,0 +1,12 @@
+{
+  "kind": "V05-independent-local03-actual-launch",
+  "actualTTY": true,
+  "hostFreeMiB": 3251,
+  "requiredHostMiB": 2300,
+  "prefix": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/recordings/V05-independent-local-20261008-03",
+  "sourceDescriptor": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-descriptor-actual14-20261008.json",
+  "sourceDescriptorSHA": "cdaf8b3a9d0e79f4605e6cf31d44ef676e801296e69fba413c87a2ec0631dbfa",
+  "soleLocalLeaseGranted": true,
+  "workflowOutcomeUnknownAtLaunch": true,
+  "familyAccepted": false
+}

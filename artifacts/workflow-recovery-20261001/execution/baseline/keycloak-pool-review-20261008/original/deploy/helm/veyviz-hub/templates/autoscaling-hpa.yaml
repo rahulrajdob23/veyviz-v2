@@ -1,0 +1,121 @@
+{{- define "veyviz-hub.criticalScheduling" -}}
+{{- $root := .root -}}
+{{- $name := .name -}}
+{{- $critical := $root.Values.availability.criticalWorkloads | default dict -}}
+{{- $workloads := $critical.workloads | default dict -}}
+{{- $workload := index $workloads $name | default dict -}}
+{{- if and $critical.enabled (ne (toString $workload.enabled) "false") }}
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - podAffinityTerm:
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ $name | quote }}
+          topologyKey: {{ $critical.topologyKey | default "topology.kubernetes.io/zone" | quote }}
+        weight: 100
+topologySpreadConstraints:
+  - labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: {{ $name | quote }}
+    maxSkew: 1
+    minDomains: {{ $critical.minDomains | default 2 }}
+    topologyKey: {{ $critical.topologyKey | default "topology.kubernetes.io/zone" | quote }}
+    whenUnsatisfiable: DoNotSchedule
+{{- end -}}
+{{- end -}}
+
+{{- $hpa := .Values.autoscaling.hpa | default dict -}}
+{{- if $hpa.enabled -}}
+{{- $defaults := $hpa.defaults | default dict -}}
+{{- range $name, $workload := $hpa.workloads }}
+{{- if ne (toString $workload.enabled) "false" }}
+{{- $cpuAverageValue := $workload.cpuAverageValue | default $defaults.cpuAverageValue -}}
+{{- $memoryAverageValue := $workload.memoryAverageValue | default $defaults.memoryAverageValue -}}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ printf "%s-hpa" $name | trunc 63 | trimSuffix "-" }}
+  labels:
+{{ include "veyviz-hub.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name | quote }}
+    autoscaling.veyviz.com/profile: {{ $.Values.runtimeBundle.profile | default "default" | quote }}
+spec:
+  scaleTargetRef:
+    apiVersion: {{ $workload.targetApiVersion | default "apps/v1" | quote }}
+    kind: {{ $workload.targetKind | default "Deployment" | quote }}
+    name: {{ $workload.targetName | default $name | quote }}
+  minReplicas: {{ $workload.minReplicas | default ($defaults.minReplicas | default 1) }}
+  maxReplicas: {{ $workload.maxReplicas | default ($defaults.maxReplicas | default 3) }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+{{- if $cpuAverageValue }}
+          type: AverageValue
+          averageValue: {{ $cpuAverageValue | quote }}
+{{- else }}
+          type: Utilization
+          averageUtilization: {{ $workload.cpuAverageUtilization | default ($defaults.cpuAverageUtilization | default 70) }}
+{{- end }}
+{{- if ne (toString $workload.memoryMetricEnabled) "false" }}
+    - type: Resource
+      resource:
+        name: memory
+        target:
+{{- if $memoryAverageValue }}
+          type: AverageValue
+          averageValue: {{ $memoryAverageValue | quote }}
+{{- else }}
+          type: Utilization
+          averageUtilization: {{ $workload.memoryAverageUtilization | default ($defaults.memoryAverageUtilization | default 80) }}
+{{- end }}
+{{- end }}
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: {{ $workload.scaleUpStabilizationWindowSeconds | default ($defaults.scaleUpStabilizationWindowSeconds | default 60) }}
+      policies:
+        - type: Percent
+          value: {{ $workload.scaleUpPercentPolicy | default ($defaults.scaleUpPercentPolicy | default 100) }}
+          periodSeconds: {{ $workload.scaleUpPeriodSeconds | default ($defaults.scaleUpPeriodSeconds | default 60) }}
+    scaleDown:
+      stabilizationWindowSeconds: {{ $workload.scaleDownStabilizationWindowSeconds | default ($defaults.scaleDownStabilizationWindowSeconds | default 300) }}
+      policies:
+        - type: Percent
+          value: {{ $workload.scaleDownPercentPolicy | default ($defaults.scaleDownPercentPolicy | default 50) }}
+          periodSeconds: {{ $workload.scaleDownPeriodSeconds | default ($defaults.scaleDownPeriodSeconds | default 60) }}
+{{ end }}
+{{ end }}
+{{- end }}
+
+{{- $critical := .Values.availability.criticalWorkloads | default dict -}}
+{{- if $critical.enabled -}}
+{{- range $name, $workload := ($critical.workloads | default dict) }}
+{{- if ne (toString $workload.enabled) "false" }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ printf "%s-pdb" $name | trunc 63 | trimSuffix "-" }}
+  labels:
+{{ include "veyviz-hub.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name | quote }}
+    availability.veyviz.com/profile: {{ $.Values.runtimeBundle.profile | default "default" | quote }}
+spec:
+{{- if $workload.maxUnavailable }}
+  {{- /* minAvailable: 1 on a workload whose minReplicas is 1 permits zero
+       voluntary evictions, so a node drain blocks forever. maxUnavailable is the
+       honest budget there: one pod at a time, which still rolls safely once the
+       HPA has scaled the workload out. */}}
+  maxUnavailable: {{ $workload.maxUnavailable }}
+{{- else }}
+  minAvailable: {{ $workload.minAvailable | default ($critical.minAvailable | default 1) }}
+{{- end }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name | quote }}
+{{- end }}
+{{- end }}
+{{- end }}
