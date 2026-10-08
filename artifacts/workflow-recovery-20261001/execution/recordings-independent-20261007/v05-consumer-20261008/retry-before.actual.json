@@ -1,0 +1,15 @@
+{
+  "command": "rtk proxy node --max-old-space-size=96 artifacts/workflow-recovery-20261001/execution/recordings-independent-20261007/v05-consumer-20261008/retry-check.mjs",
+  "source": "apps/mobile/src/redesign-v2/more/RecordingPlayerScreen.tsx",
+  "sourceLatestCommit": "9a21d07870f97eab7a4fdbb0fe2bfa2af3e7f991",
+  "exitCode": 1,
+  "assertion": "retry must retain returned failure instead of leaving loading state",
+  "observedErrorAfterRetry": null,
+  "expectedError": "Recording playback requires an authenticated HTTPS session.",
+  "runtimeSourceAfterRetry": "undefined",
+  "realPlaybackRuntime": true,
+  "componentOnly": true,
+  "networkRequests": 0,
+  "sessionsCreated": 0,
+  "acceptanceClosed": false
+}

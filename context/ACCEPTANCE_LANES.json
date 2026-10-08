@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedUtc": "2026-10-08T00:28:23.3329091+00:00",
+  "updatedUtc": "2026-10-08T01:22:27.0373738Z",
   "verified": 111,
   "total": 133,
   "policy": "After every terminal result, consume its evidence and record or dispatch the next concrete task. A sent message is not proof of running work. Poll live chats with compact cursor snapshots at most five minutes apart during active orchestration; a terminal wake may contain only one target, so inspect every target. No repeated tests without a named failure or regression. Dependency holds must name the exact release, access or lease condition. For subagents, use list_agents after dispatch and every terminal. send_message does NOT restart a completed agent: use followup_task, then verify running. Waiting without a running agent is not execution; record it and correct immediately.",
@@ -17,11 +17,11 @@
     {
       "id": "canonical-release",
       "agent": "/root",
-      "status": "auth_and_canonical_custody_render_proved_ready_next_gated_Runtime",
-      "nativeSession": 58813,
+      "status": "canonical_Runtime96791_active_explicit_ADC",
+      "nativeSession": 96791,
       "planSha256": "4d9c286ba37560ac2e3d2b1a488ceff24b517f1aaac3bfcea34a07f17fbaf610",
-      "result": "Actual86782 EXIT0: unchanged canonical custody/full live release preservation/server render passed with explicit ADC routing, receipt160c6950984f3cc0059c89afa60b265c8d6cf48b7b20ad7a040fb1e0013b9351. Hub139/Tail98 unchanged, no observer or Helm effect. Failed58813 fully qualified by actual native ADC auth/effects a9e8882e. No source/secret change; source09/configb3/request836/custodyb498 unchanged.",
-      "next": "After actual bounded checkpoint, fresh admission and exact source/input/absence pins, launch one unique audit-runtime-09efa-current85-adc02 canonical Runtime with process-only CLOUDSDK_CONTAINER_USE_APPLICATION_DEFAULT_CREDENTIALS=true. Same fresh proof/security/render/observer guards, no cached acceptance.",
+      "result": "Native96791 still active. Same-call result completed:true, pending0, effective38/proofs38, SHAae4b5c0453e65710cbe7fbee2c8cd9fac5514b2812d9bc2396ef70a66efafc51. Canonical late observer started01:17:40Z PID27344; exact actual birth verified alive. No deployment/acceptance success yet.",
+      "next": "Poll96791 only. All same-call fresh85/current38/security/KMS/expiry/native origins/exactrender/lateobserver guards remain. No duplicate Runtime or observer. After actual convergence run runtime/auth/protected-route checks, then release held workflows.",
       "sourceCommit": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
       "cloudBuildId": "e49c603d-fe0b-41d4-ad35-ba417b3c496c",
       "signerBuildId": "71ec12ee-044d-4498-9d44-4fbb22c2fba5",
@@ -30,21 +30,21 @@
     {
       "id": "reports-pdf",
       "threadId": "01a11736-fe4d-7a20-a013-558d52715792",
-      "cursor": "25843104-a82b-4b78-8930-fd46b921845c:20",
-      "status": "memory_and_exclusive_lease_hold",
-      "result": "Consumed actual terminal20: pinned saved-row export is prepared, no Mongo query or Chromium render executed; current3072MiB/exclusive lease remains mandatory.",
-      "next": "Saved-row export READY but held: actual fresh2224MiB below3072MiB; ROOT canonical read-only preflight86782 owns heavy lease. No query/render launched.",
-      "lastCheckedUtc": "2026-10-08T05:52:32.8695538+05:30",
+      "cursor": "25843104-a82b-4b78-8930-fd46b921845c:24",
+      "status": "terminal_consumed_actual_PDF_lease_hold",
+      "result": "Actual terminal24 consumed. Native HTML PASS min3582MiB/RSS112MiB; zeroDB/Chromium/auth/delivery. Existing renderer fixes present09; no product change. Historical saved PDF remains immutable; f3cad655 Web patch still separate. R18/P05/P06 open.",
+      "next": "After96791 terminal/qualified effects and fresh3072MiB, ROOT admits exclusive exact saved-summary export and actual current Chromium rendering. Historical98995 flag does not authorize concurrent launch. No repeated preparation.",
+      "lastCheckedUtc": "2026-10-08T01:20:20.3148871Z",
       "releaseCondition": "Fresh host RAM >=3072MiB and exclusive local runtime lease free; ROOT owns admission/follow-up."
     },
     {
       "id": "recordings-registry",
       "threadId": "01a11720-1850-77e1-ba30-48cecca714fa",
-      "cursor": "cb0aefbe-e53a-42aa-82d6-14526ee4b034:28",
-      "status": "confirmed_release_dependency_hold",
-      "result": "Actual revision28 terminal consumed. No encrypted checkpoint/hash/expiry available; initial carrier cleared, later checkpoint memory-gated; NativePG hold cleared. No fresh sign-in/admin writes. Corrected staging Audit actual digest plus runtimePASS remains exact hold; receipt10bcfa7feedfd3e924181c971fb67c9559293dd7d80c4979f3f555b79081005f.",
-      "next": "After corrected PolicyAudit image is deployed and native runtime checks pass, resume prepared genuine sign-in/checkpoint once, then existing isolated machine setup. No repeated preparation while release condition unchanged.",
-      "lastCheckedUtc": "2026-10-08T05:52:32.8695538+05:30",
+      "cursor": "cb0aefbe-e53a-42aa-82d6-14526ee4b034:34",
+      "status": "terminal_consumed_source_commit_afeb7a_runtime_hold",
+      "result": "Actual terminal34 consumed. Fixed mobile failed recording retry restores error instead of stuck loading; failing-before/passing-after focused check. Commitafeb7a117c0912f21eeed542ef5582b194a789f2 isolated clean branchcodex/recordings-v05-retry; not integrated/deployed. V05 runtime checks remain open; zero checkpoint/logins/lease effects.",
+      "next": "Astra read-only exact fix review actually running; preserve source branch. Integrate only after frozen Runtime96791 terminal/qualified boundary. Actual SDK expiry/refresh and human proxy expiry/revocation after correctedAudit/runtimePASS + genuine approved session/checkpoint.",
+      "lastCheckedUtc": "2026-10-08T01:21:02.3022025Z",
       "releaseCondition": "Corrected PolicyAudit actual deployed digest plus passing runtime verification; ROOT owns notification/follow-up."
     },
     {
@@ -63,25 +63,25 @@
       "id": "incremental-preservation",
       "agent": "/root",
       "status": "actual_checkpoint_pushed_remote_verified",
-      "result": "Checkpoint56872445255e366918774a4dd0b96c9be61f22ad actual nonforce-push/remote verified;52paths/2.64MB/0held findings;workingHEAD/index/release09 unchanged. Receipt4f315b8d, saver04 final17fdb consumed; livefilesexcluded.",
-      "next": "Derive next bounded saver from568 checkpoint/4f receipt; never rerun consumed04. CurrentTask latestpublication receipt metadata is newer thancheckpoint, preserve nextboundary."
+      "result": "Actual checkpoint430e038a4bf9c4573a69e8dca3f2d8afd9b2a735 committed/nonforce-pushed/remote verified;7delta paths/37550 scanned bytes/zero held findings. Receipt99ab2c7de3c1978dd6b135fbb0570123042f6a5bb1aca21e7f85a6c705711c13; saver05 cc4ceeb4 consumed. PrimaryHEAD/index and release09 remain exact.",
+      "next": "Next qualified boundary derive bounded saver06 from checkpoint430e/receipt99. Do not rerun consumed05; latest actual-launch metadata newer than checkpoint."
     }
   ],
   "subagents": [
     {
       "agent": "/root/astra_release_reader_convergence",
       "actualStatus": "completed",
-      "next": "Auth rootcause consumed: process-only documented ADC flag, actual native plugin+Helm status passed. Hold new consequential failure; no duplicate review."
+      "next": "Actual afeb7a source review GO consumed: sync playback validation means no new pending-request regression; auth/proxy/HTTPS/cache untouched. Source publication only; Jev selected isolated publication1.0, not V05 closure. Hold next consequential actual failure/review."
     },
     {
       "agent": "/root/late_observer_artifact_adapter",
       "actualStatus": "completed",
-      "next": "Saver05 cc4ceeb4 effect-free contract e7ab1a0e consumed; ready actual bounded checkpoint only after current readonly writer86782 terminal/qualified boundary. No duplicate prep."
+      "next": "Saver06 contract GO consumed SHA c3da35ab4310076a78ddcab45f67f214a22502001f03ea714ac0489be548bd84, receipt db9c09d1eefdc563e9e88abe3357eeb012f473c5c4cbca45a9aa8cf1119b7a9d; ROOT exact-save next, no repeat prep."
     },
     {
       "agent": "/root/side_chat_followup_monitor",
       "actualStatus": "running",
-      "next": "Actual separate polls00:21:07Z; both unchanged cursors20/28. Running monitor deadline00:49:48Z verified. Continue120sec polls."
+      "next": "Actual00:56:31Z polls delivered terminal revisions21/29; ROOT consumed both and recorded exact holds. Running monitor deadline01:29:48Z verified; continue separate120sec polls."
     }
   ]
 }

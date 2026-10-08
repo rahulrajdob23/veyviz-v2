@@ -1,0 +1,28 @@
+{
+  "at": "2026-10-08T01:22:06.082Z",
+  "reviewCommit": "afeb7a117c0912f21eeed542ef5582b194a789f2",
+  "reviewBranch": "codex/recordings-v05-retry",
+  "reviewCheckout": "C:/Users/rahul/.codex/worktrees/recordings-v05-review/veyviz-mobile-app-v2",
+  "reviewCheckoutCleanBeforePush": true,
+  "changedSourceFiles": [
+    "apps/mobile/src/redesign-v2/more/RecordingPlayerScreen.tsx"
+  ],
+  "pushExitCode": 0,
+  "remoteVerificationExitCode": 0,
+  "remoteRef": "refs/heads/codex/recordings-v05-retry",
+  "remoteSha": "afeb7a117c0912f21eeed542ef5582b194a789f2",
+  "reviewCheckoutCleanAfterPush": true,
+  "nonforce": true,
+  "primaryHead": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+  "primaryIndexSha256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "integrationHead": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+  "checksRerun": 0,
+  "logins": 0,
+  "checkpoints": 0,
+  "fixtures": 0,
+  "grantChanges": 0,
+  "deployments": 0,
+  "Runtime96791Touched": false,
+  "genuineExpiryRefreshRevocationHold": "correctedAudit/runtimePASS AND ROOT lease notification",
+  "familyAccepted": false
+}

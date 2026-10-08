@@ -1,0 +1,31 @@
+{
+  "status": "native_html_checks_passed",
+  "sourceEquivalentTo": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+  "equivalence": "Executed git diff 3f0f04f..09efa595 -- services/reports: no diff",
+  "databaseQueries": 0,
+  "chromiumLaunches": 0,
+  "reportWrites": 0,
+  "authActions": 0,
+  "deliveries": 0,
+  "familiesAccepted": [],
+  "checks": [
+    "<html lang=\"en-US\" dir=\"ltr\">",
+    "<td>Confirmed Match Alerts</td><td>1</td>",
+    "<td>Profile Inventory</td><td>1</td>",
+    "2026-10-02T00:00:16.470Z",
+    "data through not established",
+    "C-003 has no usable evidence source.",
+    "page-break-after:avoid"
+  ],
+  "memoryGate": {
+    "freeFloorMiB": 3072,
+    "heapLimitMiB": 128
+  },
+  "minimumFreeMiB": 3582,
+  "maxRssMiB": 112,
+  "html": {
+    "bytes": 28257,
+    "sha256": "9ac74f61309127c2c1dc1cac6d385b2abc834d439b9dfcb0b4065cf6c6235ae4"
+  },
+  "qualification": "Real native HTML renderer + retained frozen facts; saved row.summary absent; no PDF/layout/connected acceptance"
+}

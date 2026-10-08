@@ -1,0 +1,36 @@
+{
+  "kind": "ROOT-preservation-saver06-contract-only",
+  "rootReviewed": false,
+  "predecessor": {
+    "path": "preservation-next-20261008-saver05.cjs",
+    "sha256": "cc4ceeb4f2ced4a0c0bad1bc860f40231a8e40edbc9d4d30ce520e2c015c8f39",
+    "checkpoint": "56872445255e366918774a4dd0b96c9be61f22ad",
+    "receiptSHA256": "4f315b8d79afc2186664ea5d82335f6d18e87cf5adc2a6446e4e71ac0f9d82c3"
+  },
+  "successor": {
+    "path": "preservation-next-20261008-saver06.cjs",
+    "sha256": "c3da35ab4310076a78ddcab45f67f214a22502001f03ea714ac0489be548bd84",
+    "checkpoint": "430e038a4bf9c4573a69e8dca3f2d8afd9b2a735",
+    "receiptPath": "preservation-delta-checkpoint-1791419321663-receipt.json",
+    "receiptSHA256": "99ab2c7de3c1978dd6b135fbb0570123042f6a5bb1aca21e7f85a6c705711c13",
+    "releaseSHA": "09efa595d80101aa2a90ea3be3b3f02696d3689c"
+  },
+  "liveExclusionsPreserved": true,
+  "boundedDeltaLimitsPreserved": true,
+  "secretScannerTempIndexCASPreserved": true,
+  "contractCheck": {
+    "passed": true,
+    "gitCommands": 0,
+    "contentScans": 0,
+    "saveInvoked": false
+  },
+  "effects": {
+    "save": false,
+    "commit": false,
+    "push": false,
+    "indexMutation": false,
+    "runtimeMutation": false,
+    "privateLogsEnumerated": false,
+    "privateLogsRead": false
+  }
+}
