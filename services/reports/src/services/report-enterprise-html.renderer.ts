@@ -60,6 +60,11 @@ function siteFactsSection(report: Report, i18n: I18n) {
     confirmedSegments: 'مقاطع مؤكدة التوافر',
     missingSegments: 'مقاطع مفقودة',
     unknownSegments: 'مقاطع مجهولة التوافر',
+    configuredCameras: 'الكاميرات المهيأة',
+    onlineCameras: 'الكاميرات المتصلة',
+    degradedCameras: 'الكاميرات المتدهورة',
+    confirmedOfflineCameras: 'الكاميرات غير المتصلة بصورة مؤكدة',
+    unreportedCameras: 'الكاميرات دون تقارير',
     confirmedMatchAlerts: 'مطابقات مؤكدة',
     belowThresholdMatchAlerts: 'مطابقات دون الحد',
     indeterminateMatchAlerts: 'مطابقات غير حاسمة',
@@ -81,13 +86,36 @@ function siteFactsSection(report: Report, i18n: I18n) {
       ? (labels[name] ?? human(name))
       : name.endsWith('Ms')
         ? `${human(name.slice(0, -2))} (camera-seconds)`
-        : human(name);
+        : (i18n.strings.enterprise.sources[name as keyof typeof i18n.strings.enterprise.sources] ??
+          human(name));
   const statuses: Record<string, string> = {
     available: 'متاح',
     partial: 'جزئي',
     unavailable: 'غير متاح',
   };
   const status = (value: string) => (ar ? (statuses[value] ?? value) : human(value));
+  const notes = new Map<string, string[]>();
+  for (const [name, item] of Object.entries(facts.sources)) {
+    for (const text of [item.reason, item.timeBasis].filter(Boolean)) {
+      const owners = notes.get(text) ?? [];
+      if (!owners.includes(name)) owners.push(name);
+      notes.set(text, owners);
+    }
+  }
+  const printed = new Set<string>();
+  const note = (text: string) => {
+    if (!text || printed.has(text)) return '';
+    printed.add(text);
+    const owners = notes.get(text)!;
+    return (
+      '<p dir="auto">' +
+      (owners.length > 1
+        ? escapeHtml(i18n.strings.enterprise.appliesTo + ' ' + owners.map(label).join(', ')) + ': '
+        : '') +
+      escapeHtml(text) +
+      '</p>'
+    );
+  };
   const health = facts.sources.systemHealth;
   const inventory =
     health?.status !== 'unavailable' ? health?.metrics?.configuredCameras : undefined;
@@ -99,9 +127,17 @@ function siteFactsSection(report: Report, i18n: I18n) {
       Object.entries(facts.sources)
         .map(
           ([name, source]) =>
-            `<h3>${escapeHtml(label(name))} — ${escapeHtml(status(source.status))}</h3><p dir="auto">${escapeHtml(source.reason)} ${name === 'lprPolicyHits' && ar ? `سجلات القراءة حسب وقت الحدوث في الفترة المحددة؛ رُصدت السياسة عند المعالجة الأولى ${source.evaluatedFrom != null ? ltr(source.evaluatedFrom) : 'غير معروف'} حتى ${source.evaluatedThrough != null ? ltr(source.evaluatedThrough) : 'غير معروف'}، وليس بالضرورة عند وقت حدوث القراءة. التغطية جزئية والسجلات القديمة أو غير الصالحة تبقى غير معروفة؛ مخزون السياسات وقرارات المشغل حقائق منفصلة.` : `<bdi dir="auto">${escapeHtml(source.timeBasis)}</bdi>`}</p>` +
+            '<h3>' +
+            escapeHtml(label(name)) +
+            ' — ' +
+            escapeHtml(status(source.status)) +
+            '</h3>' +
+            note(source.reason) +
+            (name === 'lprPolicyHits' && ar
+              ? `<p dir="auto">سجلات القراءة حسب وقت الحدوث في الفترة المحددة؛ رُصدت السياسة عند المعالجة الأولى ${source.evaluatedFrom != null ? ltr(source.evaluatedFrom) : 'غير معروف'} حتى ${source.evaluatedThrough != null ? ltr(source.evaluatedThrough) : 'غير معروف'}، وليس بالضرورة عند وقت حدوث القراءة. التغطية جزئية والسجلات القديمة أو غير الصالحة تبقى غير معروفة؛ مخزون السياسات وقرارات المشغل حقائق منفصلة.</p>`
+              : note(source.timeBasis)) +
             (source.capturedAt
-              ? `<p>${ar ? `وقت الالتقاط ${ltr(source.capturedAt)}؛ البيانات حتى ${source.dataThrough != null ? ltr(source.dataThrough) : 'غير مثبت'}؛ أساس الحساب ${ltr(source.basis)}.` : escapeHtml(`Captured ${source.capturedAt}; data through ${source.dataThrough ?? 'not established'}; basis ${source.basis}.`)}</p>`
+              ? `<p>${ar ? `وقت الالتقاط ${ltr(source.capturedAt)}؛ البيانات حتى ${source.dataThrough != null ? ltr(source.dataThrough) : 'غير مثبت'}؛ أساس الحساب ${ltr(human(source.basis))}.` : escapeHtml(`Captured ${source.capturedAt}; data through ${source.dataThrough ?? 'not established'}; basis ${human(source.basis)}.`)}</p>`
               : '') +
             (source.metrics
               ? renderTable(
@@ -196,7 +232,12 @@ function incidentHistory(report: Report, i18n: I18n) {
         [labels.reportTimezone, timezone],
         [
           labels.window,
-          `${formatTimestamp(snapshot.scope.from)} – ${formatTimestamp(snapshot.scope.to)}`,
+          formatTimeRange(
+            i18n,
+            new Date(snapshot.scope.from).toISOString(),
+            new Date(snapshot.scope.to).toISOString(),
+            timezone,
+          ),
         ],
         [
           labels.cameras,
@@ -283,8 +324,8 @@ const PLACEHOLDERS = new Set(['', '-', '—', '–', 'n/a', 'na', 'none', 'unkno
 const SAMPLED_CROSSING_CAVEAT =
   'Pre-cutover crossing history is sampled, can undercount, and is not auditable.';
 const CSS = `
-:root{--bg:#f4f7fb;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--muted:#475569;--subtle:#94a3b8;--line:#dbe5ef;--good:#0f9f6e;--warn:#d97706;--bad:#dc2626;--shadow:0 8px 24px rgba(15,23,42,.08)}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}.report{width:min(1120px,calc(100vw - 32px));margin:24px auto 48px}.page{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:24px;page-break-after:always}.page:last-child{page-break-after:auto}.page-inner{padding:28px 32px}.hero{background:radial-gradient(circle at top right,rgba(0,201,167,.16),transparent 36%),linear-gradient(135deg,#041426 0%,#071e3b 58%,#0a2447 100%);color:#fff;padding:28px 32px 24px}.hero-top{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;margin-bottom:22px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7fe8d5;margin-bottom:10px}.hero h1{margin:0 0 8px;font-size:34px;line-height:1.08;letter-spacing:-.02em}.hero .subtitle{margin:0;font-size:15px;line-height:1.55;max-width:760px;color:#cbd5e1}.meta-stack{min-width:280px;display:grid;gap:12px}.meta-chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px}.meta-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9fb6d1;margin-bottom:5px}.meta-value{font-size:14px;font-weight:700;color:#fff}.hero-bottom{display:grid;grid-template-columns:1.3fr .7fr;gap:18px}.summary-card,.quality-card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px}.summary-card h2,.quality-card h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#7fe8d5}.summary-card p{margin:0;font-size:15px;line-height:1.7;color:#e2e8f0}.quality-grid,.kpi-grid,.grid-2,.grid-3,.footnotes,.insight-strip,.mini-metrics{display:grid;gap:16px}.quality-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}.quality-stat{background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px}.q-label{font-size:11px;color:#aac3da;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em}.q-value{font-size:19px;font-weight:800;color:#fff}.banner{display:flex;justify-content:space-between;gap:12px;background:#eefbf7;border:1px solid #c7f1e6;border-radius:16px;padding:14px 16px;margin:22px 0 18px}.badge{display:inline-flex;align-items:center;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:800}.badge.good{background:#e8f8f2;color:var(--good);border:1px solid #b9ecd8}.badge.warn{background:#fff6e8;color:var(--warn);border:1px solid #f5d7a6}.badge.bad{background:#fff0f0;color:var(--bad);border:1px solid #f2b9b9}.badge.dark{background:#0b2343;color:#7fe8d5;border:1px solid #13345f}.section{margin-top:24px}.section-header{display:flex;justify-content:space-between;gap:12px;align-items:end;margin-bottom:14px}.section-title{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.02em}.section-subtitle{margin:4px 0 0;font-size:13px;color:var(--muted)}.kpi-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}.footnotes{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi,.panel,.chart-card,.footnote-box{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 14px rgba(15,23,42,.04)}.kpi{padding:16px;min-height:116px}.kpi .label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--subtle);margin-bottom:8px}.kpi .value{font-size:24px;font-weight:800;margin-bottom:8px}.kpi .hint{font-size:12px;line-height:1.5;color:var(--muted)}.panel{padding:18px}.panel h3{margin:0 0 10px;font-size:16px}.panel p{margin:0;font-size:13px;line-height:1.65;color:var(--muted)}.pill-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}.pill{display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:700}.chart-card{padding:16px}.chart-card h3{margin:0 0 12px;font-size:16px}.chart-frame{background:linear-gradient(180deg,#f8fafc 0%,#eef4f9 100%);border:1px solid #e2e8f0;border-radius:14px;padding:10px;min-height:260px;display:flex;align-items:center;justify-content:center}.chart-frame img{width:100%;height:auto;display:block;border-radius:12px}.insight-strip{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}.insight-chip{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.i-title{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--subtle);margin-bottom:5px}.i-body{font-size:12px;line-height:1.55;color:var(--ink)}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}table{width:100%;border-collapse:collapse;min-width:680px}thead th{background:var(--surface-2);color:var(--muted);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:12px 14px;border-bottom:1px solid var(--line)}tbody td{padding:12px 14px;border-bottom:1px solid #e8eef5;font-size:13px;vertical-align:top}tbody tr:last-child td{border-bottom:none}.list{margin:0;padding-left:18px}.list li{margin:0 0 10px;line-height:1.55}.list strong{display:block;margin-bottom:2px;color:var(--ink)}.list small{display:block;color:var(--muted);font-size:12px}.mini-metric{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.mm-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--subtle);margin-bottom:4px}.mm-value{font-size:18px;font-weight:800;color:var(--ink)}.divider{margin:14px 0;border-top:1px solid var(--line)}.callout{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--muted);font-size:13px;line-height:1.6}.callout.positive{background:#eefbf7;border-color:#c7f1e6;color:#14532d}.footnote-box{padding:16px}.footnote-box h4{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.07em;color:#06203f}.footer{margin-top:18px;display:flex;justify-content:space-between;gap:12px;align-items:center;color:var(--muted);font-size:12px}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:var(--ink)}@media print{body{background:#fff}.report{width:100%;margin:0}.page{break-after:page;box-shadow:none;border-radius:0;border:none}.page:last-child{break-after:auto}}@media screen and (max-width:1080px){.hero-top,.hero-bottom,.kpi-grid,.grid-2,.grid-3,.footnotes,.insight-strip,.mini-metrics{grid-template-columns:1fr}.hero-top,.hero-bottom{display:grid}.meta-stack{min-width:0}}
+:root{--bg:#f4f7fb;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--muted:#475569;--subtle:#64748b;--line:#dbe5ef;--good:#0f9f6e;--warn:#d97706;--bad:#dc2626;--shadow:0 8px 24px rgba(15,23,42,.08)}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}.report{width:min(1120px,calc(100vw - 32px));margin:24px auto 48px}.page{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:24px;page-break-after:auto}.page:last-child{page-break-after:auto}.page-inner{padding:28px 32px}.hero{background:radial-gradient(circle at top right,rgba(0,201,167,.16),transparent 36%),linear-gradient(135deg,#041426 0%,#071e3b 58%,#0a2447 100%);color:#fff;padding:28px 32px 24px}.hero-top{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;margin-bottom:22px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7fe8d5;margin-bottom:10px}.hero h1{margin:0 0 8px;font-size:34px;line-height:1.08;letter-spacing:-.02em}.hero .subtitle{margin:0;font-size:15px;line-height:1.55;max-width:760px;color:#cbd5e1}.meta-stack{min-width:280px;display:grid;gap:12px}.meta-chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px}.meta-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9fb6d1;margin-bottom:5px}.meta-value{font-size:14px;font-weight:700;color:#fff}.hero-bottom{display:grid;grid-template-columns:1.3fr .7fr;gap:18px}.summary-card,.quality-card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px}.summary-card h2,.quality-card h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#7fe8d5}.summary-card p{margin:0;font-size:15px;line-height:1.7;color:#e2e8f0}.quality-grid,.kpi-grid,.grid-2,.grid-3,.footnotes,.insight-strip,.mini-metrics{display:grid;gap:16px}.quality-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}.quality-stat{background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px}.q-label{font-size:11px;color:#aac3da;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em}.q-value{font-size:19px;font-weight:800;color:#fff}.banner{display:flex;justify-content:space-between;gap:12px;background:#eefbf7;border:1px solid #c7f1e6;border-radius:16px;padding:14px 16px;margin:22px 0 18px}.badge{display:inline-flex;align-items:center;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:800}.badge.good{background:#e8f8f2;color:var(--good);border:1px solid #b9ecd8}.badge.warn{background:#fff6e8;color:var(--warn);border:1px solid #f5d7a6}.badge.bad{background:#fff0f0;color:var(--bad);border:1px solid #f2b9b9}.badge.dark{background:#0b2343;color:#7fe8d5;border:1px solid #13345f}.section{margin-top:24px}.section-header{display:flex;justify-content:space-between;gap:12px;align-items:end;margin-bottom:14px}.section-title{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.02em}.section-subtitle{margin:4px 0 0;font-size:13px;color:var(--muted)}.kpi-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}.footnotes{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi,.panel,.chart-card,.footnote-box{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 14px rgba(15,23,42,.04)}.kpi{padding:16px;min-height:116px}.kpi .label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--subtle);margin-bottom:8px}.kpi .value{font-size:24px;font-weight:800;margin-bottom:8px}.kpi .hint{font-size:12px;line-height:1.5;color:var(--muted)}.panel{padding:18px}.panel h3{margin:0 0 10px;font-size:16px}.panel p{margin:0;font-size:13px;line-height:1.65;color:var(--muted)}.pill-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}.pill{display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:700}.chart-card{padding:16px}.chart-card h3{margin:0 0 12px;font-size:16px}.chart-frame{background:linear-gradient(180deg,#f8fafc 0%,#eef4f9 100%);border:1px solid #e2e8f0;border-radius:14px;padding:10px;min-height:260px;display:flex;align-items:center;justify-content:center}.chart-frame img{width:100%;height:auto;display:block;border-radius:12px}.insight-strip{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}.insight-chip{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.i-title{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--subtle);margin-bottom:5px}.i-body{font-size:12px;line-height:1.55;color:var(--ink)}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}table{width:100%;border-collapse:collapse;min-width:680px}thead th{background:var(--surface-2);color:var(--muted);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:12px 14px;border-bottom:1px solid var(--line)}tbody td{padding:12px 14px;border-bottom:1px solid #e8eef5;font-size:13px;vertical-align:top}tbody tr:last-child td{border-bottom:none}.list{margin:0;padding-left:18px}.list li{margin:0 0 10px;line-height:1.55}.list strong{display:block;margin-bottom:2px;color:var(--ink)}.list small{display:block;color:var(--muted);font-size:12px}.mini-metric{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.mm-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--subtle);margin-bottom:4px}.mm-value{font-size:18px;font-weight:800;color:var(--ink)}.divider{margin:14px 0;border-top:1px solid var(--line)}.callout{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--muted);font-size:13px;line-height:1.6}.callout.positive{background:#eefbf7;border-color:#c7f1e6;color:#14532d}.footnote-box{padding:16px}.footnote-box h4{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.07em;color:#06203f}.footer{margin-top:18px;display:flex;justify-content:space-between;gap:12px;align-items:center;color:var(--muted);font-size:12px}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:var(--ink)}@media print{body{background:#fff}.report{width:100%;margin:0}.page{break-after:auto;box-shadow:none;border-radius:0;border:none}.page:last-child{break-after:auto}}@media screen and (max-width:1080px){.hero-top,.hero-bottom,.kpi-grid,.grid-2,.grid-3,.footnotes,.insight-strip,.mini-metrics{grid-template-columns:1fr}.hero-top,.hero-bottom{display:grid}.meta-stack{min-width:0}}
 .hero .meta-value.mono{color:#fff}.meta-value,.mono{overflow-wrap:anywhere}
 @media print{
   .hero-top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
@@ -298,7 +339,11 @@ const CSS = `
   .section-heading,.section-header,h2,h3,h4{break-after:avoid;page-break-after:avoid}
   .footer{break-before:avoid;page-break-before:avoid;break-inside:avoid}
   .table-wrap{overflow:visible}table{min-width:0}thead{display:table-header-group}
-  th,td{overflow-wrap:anywhere}
+  th{overflow-wrap:normal;word-break:normal}td{overflow-wrap:break-word}
+  .report-coverage th,.report-coverage td{padding:8px 12px}
+  .evidence-sources table{table-layout:fixed}.evidence-sources th,.evidence-sources td{padding:8px}
+  .evidence-sources th:nth-child(1){width:14%}.evidence-sources th:nth-child(2){width:30%}.evidence-sources th:nth-child(3){width:18%}.evidence-sources th:nth-child(4){width:12%}.evidence-sources th:nth-child(5){width:26%}
+  .hero h1.long-title{font-size:22px}
 }
 `;
 
@@ -358,6 +403,7 @@ function formatTimeRange(
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
+    second: '2-digit',
     hourCycle: 'h23',
   });
   return `${formatter.format(new Date(from))} – ${formatter.format(new Date(to))} (${timezone})`;
@@ -651,7 +697,7 @@ function evidenceAppendix(report: Report, i18n: I18n) {
   for (const claim of evidence.claims) {
     for (const evidenceId of claim.evidenceIds) {
       const ids = claimByEvidence.get(evidenceId) ?? [];
-      ids.push(`${claim.id}: ${claim.text}`);
+      if (!ids.includes(claim.id)) ids.push(claim.id);
       claimByEvidence.set(evidenceId, ids);
     }
   }
@@ -660,17 +706,22 @@ function evidenceAppendix(report: Report, i18n: I18n) {
     (source: NonNullable<Report['evidence']>['sources'][number]) => [
       source.id,
       source.label,
-      source.kind,
+      human(source.kind),
       source.recordCount === undefined ? '-' : String(source.recordCount),
       claimByEvidence.get(source.id)?.join('\n') ?? '-',
     ],
   );
+  const claimRows = evidence.claims.map((claim) => [
+    claim.id,
+    claim.text,
+    claim.evidenceIds.join(', ') || '-',
+  ]);
   const warningRows = evidence.warnings.length
     ? `<div class="callout" dir="auto">${escapeHtml(evidence.warnings.join(' '))}</div>`
     : '';
 
   const copy = i18n.strings.enterprise;
-  return `<div class="section"><div class="section-header"><div><h2 class="section-title">${escapeHtml(copy.evidenceAppendix)}</h2><p class="section-subtitle">${escapeHtml(copy.evidenceHelp)}</p></div><span class="badge ${evidence.coverage.unavailable ? 'warn' : 'good'}">${escapeHtml(i18n.formatMessage(copy.supportedClaims, { count: count(i18n, evidence.coverage.supported) }))}</span></div>${renderTable([copy.evidenceId, copy.source, copy.kind, copy.records, copy.supports], sourceRows)}${warningRows}</div>`;
+  return `<div class="section"><div class="section-header"><div><h2 class="section-title">${escapeHtml(copy.evidenceAppendix)}</h2><p class="section-subtitle">${escapeHtml(copy.evidenceHelp)}</p></div><span class="badge ${evidence.coverage.unavailable ? 'warn' : 'good'}">${escapeHtml(i18n.formatMessage(copy.supportedClaims, { count: count(i18n, evidence.coverage.supported) }))}</span></div><div class="evidence-sources">${renderTable([copy.evidenceId, copy.source, copy.kind, copy.records, copy.supports], sourceRows)}</div>${renderTable([copy.claim, copy.statement, copy.evidenceReferences], claimRows)}${warningRows}</div>`;
 }
 
 export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string {
@@ -709,7 +760,7 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
     CSS,
     '</style></head><body><div class="report">',
     '<section class="page">',
-    `<div class="hero"><div class="hero-top"><div><div class="eyebrow">${escapeHtml(i18n.strings.title)}</div><h1>${escapeHtml(i18n.formatMessage(copy.operationsTitle, { site: normalize(report.meta.siteName) ?? copy.site }))}</h1><p class="subtitle">${escapeHtml(i18n.strings.subtitle)}</p></div><div class="meta-stack">${metaChip(copy.reportingWindow, formatTimeRange(i18n, report.meta.dateFrom, report.meta.dateTo ?? report.meta.generatedAt, timezone))}${metaChip(copy.reportId, normalize(report.meta.reportId), true)}${metaChip(copy.preparedFor, normalize(report.meta.preparedFor) ?? i18n.strings.preparedForFallback)}</div></div><div class="hero-bottom"><div class="summary-card"><h2>${escapeHtml(i18n.strings.section.executiveSummary)}</h2><p dir="auto">${escapeMultiline(normalize(report.summary.text) ?? copy.noSummary)}</p></div><div class="quality-card"><h2>${escapeHtml(copy.dataQuality)}</h2><div class="quality-grid">${[metricStat(copy.cameraHealth, pct(i18n, report.kpis.cameraHealth ?? report.analytics.systemUptimePct)), metricStat(copy.offlineCameras, count(i18n, report.kpis.cameraOffline)), metricStat(i18n.strings.kpi.floorsMonitored, count(i18n, report.kpis.floorsMonitored)), metricStat(i18n.strings.kpi.activeZones, count(i18n, report.kpis.activeZones))].join('')}</div></div></div></div>`,
+    `<div class="hero"><div class="hero-top"><div><div class="eyebrow">${escapeHtml(i18n.strings.title)}</div><h1${(normalize(report.meta.siteName)?.length ?? 0) > 100 ? ' class="long-title"' : ''}>${escapeHtml(i18n.formatMessage(copy.operationsTitle, { site: normalize(report.meta.siteName) ?? copy.site }))}</h1><p class="subtitle">${escapeHtml(i18n.strings.subtitle)}</p></div><div class="meta-stack">${metaChip(copy.reportingWindow, formatTimeRange(i18n, report.meta.dateFrom, report.meta.dateTo ?? report.meta.generatedAt, timezone))}${metaChip(copy.reportId, normalize(report.meta.reportId), true)}${metaChip(copy.preparedFor, normalize(report.meta.preparedFor) ?? i18n.strings.preparedForFallback)}</div></div><div class="hero-bottom"><div class="summary-card"><h2>${escapeHtml(i18n.strings.section.executiveSummary)}</h2><p dir="auto">${escapeMultiline(normalize(report.summary.text) ?? copy.noSummary)}</p></div><div class="quality-card"><h2>${escapeHtml(copy.dataQuality)}</h2><div class="quality-grid">${[metricStat(copy.cameraHealth, pct(i18n, report.kpis.cameraHealth ?? report.analytics.systemUptimePct)), metricStat(copy.offlineCameras, count(i18n, report.kpis.cameraOffline)), metricStat(i18n.strings.kpi.floorsMonitored, count(i18n, report.kpis.floorsMonitored)), metricStat(i18n.strings.kpi.activeZones, count(i18n, report.kpis.activeZones))].join('')}</div></div></div></div>`,
     '<div class="page-inner">',
     banner(quality, i18n),
     sectionHeader(
@@ -732,7 +783,7 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
           [copy.source, copy.evidenceStatus],
           Object.entries((report as Report & ReportCoverage).sourceAvailability!).map(
             ([name, status]) => [
-              copy.sources[name as keyof typeof copy.sources] ?? name,
+              copy.sources[name as keyof typeof copy.sources] ?? human(name),
               copy.status[status as keyof typeof copy.status] ?? status,
             ],
           ),
@@ -740,9 +791,8 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
       : '',
     riskActionSection ? `<div class="section grid-2">${riskActionSection}</div>` : '',
     footer(
-      i18n.formatMessage(copy.generated, {
+      i18n.formatMessage(copy.generatedAt, {
         time: `${formatDateTime(i18n, report.meta.generatedAt, timezone)} (${timezone})`,
-        site: normalize(report.meta.siteName) ?? copy.site,
       }) + (normalize(report.meta.siteLocation) ? ` - ${normalize(report.meta.siteLocation)}` : ''),
       report.meta.reportId,
     ),
