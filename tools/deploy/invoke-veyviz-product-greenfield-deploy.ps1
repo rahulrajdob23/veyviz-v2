@@ -2821,9 +2821,40 @@ function Invoke-RetainedRuntime38 {
       $receipt.newNativeReads -ne 0 -or $receipt.newJobs -ne 0 -or $receipt.newScans -ne 0 -or $receipt.runtimeEffects -ne 0 -or
       $receipt.outputAttempt -cne $SigningAttemptId -or [IO.Path]::GetFullPath($receipt.outputDirectory) -cne [IO.Path]::GetFullPath($attemptDirectory) -or
       (Get-SigningContinuationHash $receipt.result.path) -cne $receipt.result.sha256) { throw 'Runtime retained38 checker current binding mismatch.' }
+  $script:runtimeImageSelectionAuthorityPin = $receipt.runtimeSelectionAuthority
+  $script:retainedRuntimeCheckerReceiptPin = [ordered]@{path=$receiptPath;sha256=$descriptor.sha256}
   $script:retainedRuntimeSourceAdmissionSha256 = $receipt.sourceContinuation.sha256
   $script:retainedRuntimeOutputDirectory = $attemptDirectory
   return Get-Content -LiteralPath $receipt.result.path -Raw | ConvertFrom-Json
+}
+
+
+function Invoke-StrictRuntimeImageSelection {
+  param([ValidateSet('prepare','before-helm','after-helm')][string]$Mode,
+    [ValidateSet('prepare','pre-observer','pre-upgrade','post-upgrade')][string]$InvocationId,
+    [string]$RenderArgumentsPath = '')
+  if (-not $script:runtimeImageSelectionAuthorityPin) { return }
+  $checkerPath = Join-Path $repoRoot 'tools\deploy\assert-retained-runtime38.mjs'
+  $requestPath = Join-Path $script:retainedRuntimeOutputDirectory ("runtime-selection-$InvocationId.request.json")
+  Write-SigningContinuationImmutable $requestPath ([ordered]@{
+    phase=$Mode;invocationId=$InvocationId;authority=$script:runtimeImageSelectionAuthorityPin
+    renderArguments=$(if ($Mode -ceq 'before-helm') { [ordered]@{path=$RenderArgumentsPath;sha256=(Get-SigningContinuationHash $RenderArgumentsPath)} } else { $null })
+    continuation=[ordered]@{path=$SigningContinuationPath;sha256=$SigningContinuationSha256}
+    retainedReceipt=$script:retainedRuntimeCheckerReceiptPin;checkerPath=$checkerPath
+  })
+  $text = & node '--max-old-space-size=128' $checkerPath '--runtime-selection' $requestPath
+  if ($LASTEXITCODE -ne 0) { throw 'Strict IAM/Audit runtime selection refused.' }
+  $descriptor = ($text -join [Environment]::NewLine) | ConvertFrom-Json
+  $directory = Join-Path $script:retainedRuntimeOutputDirectory 'runtime-selection'
+  foreach ($pair in @(@($descriptor.receipt,'selection.json'),@($descriptor.hubOverlay,'image-values.json'),@($descriptor.tailOverlay,'tailscale-image-values.json'))) {
+    if (-not [StringComparer]::OrdinalIgnoreCase.Equals([IO.Path]::GetFullPath($pair[0]),[IO.Path]::GetFullPath((Join-Path $directory $pair[1])))) { throw 'Runtime selection output path changed.' }
+  }
+  if ((Get-SigningContinuationHash $descriptor.receipt) -cne $descriptor.sha256) { throw 'Runtime selection output pin changed.' }
+  if ($Mode -ceq 'prepare') {
+    $script:imageOverlayPath=$descriptor.hubOverlay
+    $script:tailscaleImageOverlayPath=$descriptor.tailOverlay
+    $script:runtimeSelectedManifestPath=$descriptor.receipt
+  }
 }
 
 function Assert-SigningContinuationRuntimeImages {
@@ -3480,6 +3511,7 @@ foreach ($currentPhase in $selectedPhases) {
           '--manifest',$runtimeSignedManifestPath,'--image-values',$imageOverlayPath,'--tailscale-values',$tailscaleImageOverlayPath
         )
       }
+      Invoke-StrictRuntimeImageSelection -Mode prepare -InvocationId prepare
       Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
         (Join-Path $repoRoot 'tools\deploy\generate-tailscale-runtime-values.mjs'),
         '--input', $tailscaleRuntimePath, '--out', $tailscaleRuntimeOverlayPath,
@@ -3623,6 +3655,7 @@ foreach ($currentPhase in $selectedPhases) {
         }
         # The immutable launch policy is config-bound; start the live observer only after
         # this invocation's fresh signing proof and exact render have both succeeded.
+        Invoke-StrictRuntimeImageSelection -Mode before-helm -InvocationId pre-observer -RenderArgumentsPath $temporaryPreservationArgumentsPath
         Start-ReviewedRuntimeObserver
         # Observer failure must escape the deferred Tailscale catch and block hub effects.
         Assert-ReviewedRuntimeObserver -MinimumWaitSeconds $(if ($PreserveAdminRuntime) { 1800 } else { 1200 })
@@ -3638,7 +3671,7 @@ foreach ($currentPhase in $selectedPhases) {
         # outside its own try - the `helm status` call, its JSON parse, and the
         # release/namespace mismatch refusal - none of which -DeferFailure could reach.
         try {
-          if (-not $PreserveAdminRuntime) {
+          if (-not $PreserveAdminRuntime -and -not $script:runtimeImageSelectionAuthorityPin) {
           Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
               'upgrade', '--install', 'tailscale-operator', $tailscaleChartPath,
               '--namespace', 'tailscale', '--create-namespace', '--values', $tailscaleValuesPath,
@@ -3816,6 +3849,7 @@ foreach ($currentPhase in $selectedPhases) {
           if (-not $PreserveAdminRuntime) { $finalReviewedCheckArguments += '--hub-only' }
           Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments $finalReviewedCheckArguments
         }
+        Invoke-StrictRuntimeImageSelection -Mode before-helm -InvocationId pre-upgrade -RenderArgumentsPath $temporaryPreservationArgumentsPath
         Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
         Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
             'upgrade', $release, $chartPath, '--namespace', $namespace
@@ -3824,6 +3858,7 @@ foreach ($currentPhase in $selectedPhases) {
           ))
         Assert-HelmReleaseHealthy -Release $release -Namespace $namespace `
           -StatusPath $helmStatusPath -WorkloadsPath $workloadsLivePath
+        Invoke-StrictRuntimeImageSelection -Mode after-helm -InvocationId post-upgrade
       } finally {
         # The cleanup cannot be allowed to throw, for the same reason the manifest update was
         # moved out of a `finally`: PowerShell REPLACES the exception already being handled

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 const demand = (ok, reason) => {
@@ -405,6 +406,14 @@ export function checkRetainedRuntime38(request) {
     );
     admitted.push({ key: job.key, id: job.id, expiresAt: proof.security.expiresAt });
   }
+  if (m.runtimeSelection) {
+    pin(m.runtimeSelection);
+    demand(
+      same(document(request.custody).runtimeImageSelection, m.runtimeSelection),
+      'runtime_selection_custody_changed',
+    );
+    checkedPins.push(m.runtimeSelection);
+  }
   // Re-pin immediately before returning the all-or-nothing local custody receipt.
   for (const p of checkedPins) pin(p);
   demand(!fs.existsSync(request.outputDirectory), 'retained38_output_collision_or_path_changed');
@@ -413,6 +422,7 @@ export function checkRetainedRuntime38(request) {
     kind: 'authenticated-completed38-runtime-check',
     completed: true,
     currentContinuation: request.continuation,
+    runtimeSelectionAuthority: m.runtimeSelection,
     sourceContinuation: m.sourceContinuation,
     originalExecutor: prior.executor,
     sourceExecutorArchive: m.sourceExecutorArchive,
@@ -437,15 +447,337 @@ export function checkRetainedRuntime38(request) {
   };
 }
 
+export async function checkRuntimeSelection(request, { liveRead, renderRead } = {}) {
+  const c = document(request.continuation),
+    proof = document(request.retainedReceipt);
+  const authority = document(request.authority),
+    custody = document(c.runtimeCustody);
+  const keys = ['iam-service', 'policy-audit-service'];
+  demand(
+    ['prepare', 'before-helm', 'after-helm'].includes(request.phase),
+    'runtime_selection_phase_changed',
+  );
+  demand(
+    authority.schema === 1 &&
+      authority.kind === 'iam-audit-runtime-selection' &&
+      Object.keys(authority).sort().join(',') ===
+        'baselineAuthority,effectReview,expiresAt,kcPoolBootstrap,kind,rootReviewed,schema,selectedKeys,selectedRecords,tailMutation' &&
+      authority.rootReviewed === true &&
+      authority.tailMutation === false &&
+      same(authority.selectedKeys, keys) &&
+      Date.parse(authority.expiresAt) > Date.now(),
+    'runtime_selection_exact_two_authority_required',
+  );
+  demand(
+    same(custody.runtimeImageSelection, request.authority) &&
+      same(proof.runtimeSelectionAuthority, request.authority) &&
+      same(proof.currentContinuation, request.continuation) &&
+      proof.kind === 'authenticated-completed38-runtime-check' &&
+      proof.completed === true &&
+      same(proof.core, c.nativeCore) &&
+      same(proof.custody, c.runtimeCustody) &&
+      same(proof.checker, custody.currentSourcePins.retained38Guard) &&
+      proof.executorCommit === c.executorCommit &&
+      proof.configDigest === c.executorConfigDigest &&
+      same(document(proof.manifest).runtimeSelection, request.authority) &&
+      unique(proof.admittedProofs, 'key', 38) &&
+      proof.nativeHistory === 85 &&
+      proof.newNativeReads === 0 &&
+      proof.admittedProofs.every((p) => Date.parse(p.expiresAt) > Date.now()),
+    'runtime_selection_current_complete38_required',
+  );
+  const selected = c.effectiveRecords
+    .filter((r) => keys.includes(r.key))
+    .sort((a, b) => a.key.localeCompare(b.key));
+  demand(
+    unique(selected, 'key', 2) && same(authority.selectedRecords, selected),
+    'runtime_selection_selected_origin_or_digest_changed',
+  );
+  demand(
+    same(authority.kcPoolBootstrap.pool, { initial: 1, min: 1, max: 10 }) &&
+      authority.kcPoolBootstrap.hookImage ===
+        selected.find((r) => r.key === 'iam-service').imageRef,
+    'runtime_selection_pool_bootstrap_changed',
+  );
+  pin(authority.kcPoolBootstrap.approval);
+  const baseline = document(authority.baselineAuthority);
+  demand(
+    baseline.completed === true &&
+      baseline.remoteWrites === 0 &&
+      baseline.project === c.project &&
+      baseline.region === c.region &&
+      baseline.cluster === 'veyviz-staging-gke-asia-south1' &&
+      baseline.kubeContext === 'gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1' &&
+      baseline.captures.length === 2,
+    'runtime_selection_baseline_target_changed',
+  );
+  const hub = baseline.captures.find(
+    (x) => x.release === 'veyviz-staging' && x.namespace === 'veyviz-staging',
+  );
+  const tail = baseline.captures.find(
+    (x) => x.release === 'tailscale-operator' && x.namespace === 'tailscale',
+  );
+  demand(
+    hub &&
+      tail &&
+      Number.isInteger(hub.revision) &&
+      Number.isInteger(tail.revision) &&
+      !samePath(hub.pins.values.path, tail.pins.values.path) &&
+      same(custody.hub.values, hub.pins.values) &&
+      same(custody.hub.manifest, hub.pins.manifest) &&
+      same(custody.hub.hooks, hub.pins.hooks) &&
+      custody.hub.revision === hub.revision &&
+      same(custody.tailscale.values, tail.pins.values) &&
+      same(custody.tailscale.manifest, tail.pins.manifest) &&
+      same(custody.tailscale.hooks, tail.pins.hooks) &&
+      custody.tailscale.revision === tail.revision,
+    'runtime_selection_per_release_baseline_changed',
+  );
+  for (const capture of [hub, tail]) for (const held of Object.values(capture.pins)) pin(held);
+  const effect = document(authority.effectReview);
+  demand(
+    effect.schema === 1 &&
+      effect.kind === 'iam-audit-runtime-effect-review' &&
+      effect.rootReviewed === true &&
+      same(effect.selectedKeys, keys) &&
+      effect.heldKeys === 36 &&
+      effect.tailMutation === false &&
+      same(effect.pool, { initial: 1, min: 1, max: 10 }) &&
+      effect.hubResourceHash === custody.hub.candidateResourcesSha256 &&
+      same(effect.tailManifest, tail.pins.manifest) &&
+      same(effect.tailHooks, tail.pins.hooks) &&
+      same(custody.actualEffectReview, authority.effectReview),
+    'runtime_selection_effect_scope_changed',
+  );
+  const tools = path.dirname(c.nativeCore.path);
+  const helperPath = path.join(tools, 'assert-reviewed-runtime-custody.mjs');
+  demand(
+    c.releaseConfig.files.some(
+      (x) =>
+        x.path === 'reviewed-runtime-checker' &&
+        x.sha256 === 'sha256:' + hash(fs.readFileSync(helperPath)),
+    ),
+    'runtime_selection_review_helper_changed',
+  );
+  const { resources, resourceHash } = await import(pathToFileURL(helperPath).href);
+  const imageRows = (text) =>
+    resources(text)
+      .flatMap(([resource, body]) => {
+        const rows = [];
+        const walk = (value, field) => {
+          if (!value || typeof value !== 'object') return;
+          for (const [key, item] of Object.entries(value)) {
+            const next = field + '.' + key;
+            if (key === 'image' && typeof item === 'string' && item.includes('@sha256:'))
+              rows.push({ resource, field: next, imageRef: item });
+            else walk(item, next);
+          }
+        };
+        walk(body, 'resource');
+        return rows;
+      })
+      .sort((a, b) => canonical(a).localeCompare(canonical(b)));
+  const hubImages = structuredClone(document(hub.pins.values).images);
+  demand(
+    Object.keys(hubImages).length === 38 &&
+      same(Object.keys(hubImages).sort(), c.effectiveRecords.map((r) => r.key).sort()),
+    'runtime_selection_baseline_image_inventory_changed',
+  );
+  const tailValues = document(tail.pins.values)['tailscale-operator'];
+  const tailImages = Object.fromEntries(
+    ['operatorConfig', 'proxyConfig'].map((k) => [k, { image: tailValues[k].image }]),
+  );
+  for (const entry of [
+    ...Object.values(hubImages),
+    ...Object.values(tailImages).map((x) => x.image),
+  ])
+    demand(
+      typeof entry.repository === 'string' &&
+        entry.repository.startsWith('asia-south1-docker.pkg.dev/veyviz-staging/veyviz/') &&
+        /^sha256:[a-f0-9]{64}$/.test(entry.digest),
+      'runtime_selection_baseline_image_changed',
+    );
+  for (const record of selected) {
+    const [repository, digest] = record.imageRef.split('@');
+    hubImages[record.key] = { ...hubImages[record.key], repository, digest };
+  }
+  const expectedHubRows = imageRows(
+    pin(hub.pins.manifest).toString('utf8') + '\n---\n' + pin(hub.pins.hooks).toString('utf8'),
+  )
+    .map((row) => {
+      const replacement = selected.find(
+        (record) => row.imageRef.split('/').pop().split('@')[0] === record.key,
+      );
+      return replacement ? { ...row, imageRef: replacement.imageRef } : row;
+    })
+    .sort((a, b) => canonical(a).localeCompare(canonical(b)));
+  const kubeEnv = async () => {
+    const kube = custody.externalCreationReceiptCollector.lateStart.kubeconfig;
+    const observer = custody.currentSourcePins.observerGuard;
+    pin(observer);
+    const { observerKubeconfigEnv } = await import(pathToFileURL(observer.path).href);
+    return observerKubeconfigEnv(kube, baseline.kubeContext);
+  };
+  if (request.phase === 'before-helm') {
+    const renderArguments = document(request.renderArguments);
+    demand(
+      Array.isArray(renderArguments.hub) &&
+        renderArguments.hub[0] === 'template' &&
+        renderArguments.hub[1] === hub.release &&
+        renderArguments.hub.includes('--dry-run=server') &&
+        renderArguments.hub.includes('--is-upgrade') &&
+        renderArguments.hub[renderArguments.hub.indexOf('--namespace') + 1] === hub.namespace &&
+        !renderArguments.hub.some((x) => String(x).startsWith('--post-renderer')),
+      'runtime_selection_readonly_render_arguments_changed',
+    );
+    const candidate = renderRead
+      ? await renderRead(renderArguments.hub)
+      : await (async () => {
+          const env = await kubeEnv();
+          try {
+            return execFileSync(
+              'helm',
+              [...renderArguments.hub, '--kube-context', baseline.kubeContext],
+              { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env },
+            );
+          } catch {
+            throw new Error('runtime_selection_candidate_render_refused');
+          }
+        })();
+    demand(
+      resourceHash(candidate) === custody.hub.candidateResourcesSha256,
+      'runtime_selection_candidate_render_hash_changed',
+    );
+    demand(
+      same(imageRows(candidate), expectedHubRows),
+      'runtime_selection_candidate_held_images_changed',
+    );
+  }
+  const readLive =
+    liveRead ??
+    (async (capture) => {
+      const env = await kubeEnv();
+      const command = (args) => {
+        try {
+          return execFileSync(
+            'helm',
+            [...args, '--namespace', capture.namespace, '--kube-context', baseline.kubeContext],
+            { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env },
+          );
+        } catch {
+          throw new Error('runtime_selection_native_read_refused');
+        }
+      };
+      const startedAt = Date.now();
+      const status = JSON.parse(command(['status', capture.release, '--output', 'json']));
+      const argv = ['get'];
+      const values = JSON.parse(command([...argv, 'values', capture.release, '--output', 'json']));
+      const manifest = command([...argv, 'manifest', capture.release]),
+        hooks = command([...argv, 'hooks', capture.release]);
+      const final = JSON.parse(command(['status', capture.release, '--output', 'json']));
+      demand(same(status, final), 'runtime_selection_concurrent_release_changed');
+      return { observedAt: startedAt, status, values, manifest, hooks };
+    });
+  for (const capture of [hub, tail]) {
+    const live = await readLive(capture);
+    demand(
+      Number.isFinite(live.observedAt) &&
+        live.observedAt <= Date.now() &&
+        Date.now() - live.observedAt <= 60000 &&
+        live.status.name === capture.release &&
+        live.status.namespace === capture.namespace &&
+        live.status.info.status === 'deployed' &&
+        live.status.version ===
+          (request.phase === 'after-helm' && capture === hub
+            ? custody.hub.revision + 1
+            : capture.revision),
+      'runtime_selection_stale_or_changed_baseline',
+    );
+    if (request.phase === 'after-helm' && capture === hub) {
+      demand(
+        same(live.values.images, hubImages) &&
+          same(imageRows(live.manifest + '\n---\n' + live.hooks), expectedHubRows),
+        'runtime_selection_post_held_images_changed',
+      );
+    } else
+      demand(
+        same(live.values, document(capture.pins.values)) &&
+          same(resources(live.manifest), resources(pin(capture.pins.manifest).toString('utf8'))) &&
+          same(resources(live.hooks), resources(pin(capture.pins.hooks).toString('utf8'))),
+        'runtime_selection_held_baseline_drift',
+      );
+  }
+  const output = {
+    schema: 1,
+    kind: 'iam-audit-selected-runtime-images',
+    authority: request.authority,
+    continuation: request.continuation,
+    retainedReceipt: request.retainedReceipt,
+    validator: { path: request.checkerPath, sha256: hash(fs.readFileSync(request.checkerPath)) },
+    controller: c.executor,
+    configDigest: c.executorConfigDigest,
+    baselineAuthority: authority.baselineAuthority,
+    selectedRecords: selected,
+    hubImages,
+    tailscaleImages: tailImages,
+    tailMutation: false,
+    kcPoolBootstrap: authority.kcPoolBootstrap,
+    effectReview: authority.effectReview,
+    finalRenderHash: custody.hub.candidateResourcesSha256,
+  };
+  return output;
+}
+async function runRuntimeSelection(request) {
+  const data = await checkRuntimeSelection(request);
+  const proof = document(request.retainedReceipt);
+  const directory = path.join(proof.outputDirectory, 'runtime-selection');
+  if (request.phase === 'prepare') {
+    demand(!fs.existsSync(directory), 'runtime_selection_output_collision');
+    fs.mkdirSync(directory);
+    for (const [name, value] of [
+      ['selection.json', data],
+      ['image-values.json', { images: data.hubImages }],
+      ['tailscale-image-values.json', { 'tailscale-operator': data.tailscaleImages }],
+    ])
+      fs.writeFileSync(path.join(directory, name), JSON.stringify(value, null, 2) + '\n', {
+        flag: 'wx',
+      });
+  } else
+    demand(
+      same(JSON.parse(fs.readFileSync(path.join(directory, 'selection.json'), 'utf8')), data) &&
+        same(JSON.parse(fs.readFileSync(path.join(directory, 'image-values.json'), 'utf8')), {
+          images: data.hubImages,
+        }) &&
+        same(
+          JSON.parse(fs.readFileSync(path.join(directory, 'tailscale-image-values.json'), 'utf8')),
+          { 'tailscale-operator': data.tailscaleImages },
+        ),
+      'runtime_selection_output_changed',
+    );
+  return {
+    receipt: path.join(directory, 'selection.json'),
+    sha256: hash(fs.readFileSync(path.join(directory, 'selection.json'))),
+    hubOverlay: path.join(directory, 'image-values.json'),
+    tailOverlay: path.join(directory, 'tailscale-image-values.json'),
+  };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
-    const request = JSON.parse(fs.readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/, ''));
+    const selectionMode = process.argv[2] === '--runtime-selection';
+    const request = JSON.parse(
+      fs.readFileSync(process.argv[selectionMode ? 3 : 2], 'utf8').replace(/^\uFEFF/, ''),
+    );
     request.checkerPath = process.argv[1];
-    const receipt = checkRetainedRuntime38(request);
-    fs.mkdirSync(request.outputDirectory);
-    const output = path.join(request.outputDirectory, 'retained38-check.json');
-    fs.writeFileSync(output, JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' });
-    console.log(JSON.stringify({ receipt: output, sha256: hash(fs.readFileSync(output)) }));
+    if (selectionMode) {
+      console.log(JSON.stringify(await runRuntimeSelection(request)));
+    } else {
+      const receipt = checkRetainedRuntime38(request);
+      fs.mkdirSync(request.outputDirectory);
+      const output = path.join(request.outputDirectory, 'retained38-check.json');
+      fs.writeFileSync(output, JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' });
+      console.log(JSON.stringify({ receipt: output, sha256: hash(fs.readFileSync(output)) }));
+    }
   } catch (error) {
     console.log(JSON.stringify({ completed: false, blocker: error.message }));
     process.exitCode = 2;
