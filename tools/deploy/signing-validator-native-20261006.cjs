@@ -514,12 +514,22 @@ function importedSelection(c, j) {
     nativeOrigin = JSON.parse(pin(s.nativeOrigin)),
     snapshot = JSON.parse(pin(s.configSnapshot)),
     project = JSON.parse(pin(s.authenticatedProject));
+  const frozenIamAdmission =
+    s.schema === 6 &&
+    s.job.id === '02230c21-c636-404f-815c-4e9f6f2f9d61' &&
+    s.admission.sha256 === 'e8b091d4719c780043886be4b4d562abbfd5ceeb0fdf1bee3909e27b701df842' &&
+    p.kind === 'one-native-IAM-signing-root-review' &&
+    p.importedSelectionSchema === 1;
+  if (s.schema === 6 && s.job.id === '02230c21-c636-404f-815c-4e9f6f2f9d61')
+    demand(frozenIamAdmission, 'frozen_iam_admission_changed');
   demand(
     p.kind ===
       (s.schema === 3
         ? 'one-native-LPR-signing-root-review'
         : s.schema === 4 || s.schema === 5 || s.schema === 6
-          ? 'one-native-selected-candidate-signing-root-review'
+          ? frozenIamAdmission
+            ? 'one-native-IAM-signing-root-review'
+            : 'one-native-selected-candidate-signing-root-review'
           : 'one-native-Audit-signing-root-review') &&
       p.schemaVersion === 1 &&
       p.rootExecutorAdmissionPending === false &&
@@ -553,7 +563,7 @@ function importedSelection(c, j) {
   if (s.schema === 6)
     demand(
       candidate?.manifest.schema === 4 &&
-        p.importedSelectionSchema === 6 &&
+        (p.importedSelectionSchema === 6 || frozenIamAdmission) &&
         p.submissionBudget === 1 &&
         canonical({
           sourceCommit: p.sourceCommit,

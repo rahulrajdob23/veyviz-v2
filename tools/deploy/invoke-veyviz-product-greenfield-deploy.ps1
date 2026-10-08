@@ -2499,13 +2499,17 @@ function Get-SigningContinuationImportedSelection {
       $admission.sourceCommit -cne '870cd5bf5a05a77c23a130f42edde2c62bcd5f67' -or
       $admission.releaseConfigDigest -cne 'sha256:dfef36d77e7dd80d13dd544b0d620901db824dfeca92b9c60c18c077ad364e9e' -or
       $Job.record.originBuildId -cne '00b0e5b9-e9fe-4388-b3f8-ee2a227b4dec')) { throw 'Imported IAM exact source/origin/config required.' }
+  $frozenIamAdmission = $selection.schema -eq 6 -and $Job.id -ceq '02230c21-c636-404f-815c-4e9f6f2f9d61' -and
+    $selection.admission.sha256 -ceq 'e8b091d4719c780043886be4b4d562abbfd5ceeb0fdf1bee3909e27b701df842' -and
+    $admission.kind -ceq 'one-native-IAM-signing-root-review' -and $admission.importedSelectionSchema -eq 1
+  if ($selection.schema -eq 6 -and $Job.id -ceq '02230c21-c636-404f-815c-4e9f6f2f9d61' -and -not $frozenIamAdmission) { throw 'Frozen IAM admission changed.' }
   if ($selection.schema -eq 6) {
     $currentManifest = Get-Content -LiteralPath $Continuation.finalCandidate.path -Raw | ConvertFrom-Json
     $expected = [ordered]@{sourceCommit=$admission.sourceCommit;releaseConfigDigest=$admission.releaseConfigDigest;originBuildId=$Job.record.originBuildId;imageRef=$Job.record.imageRef}
-    if ($candidateSchema -ne 4 -or $admission.importedSelectionSchema -ne 6 -or $admission.submissionBudget -ne 1 -or
+    if ($candidateSchema -ne 4 -or ($admission.importedSelectionSchema -ne 6 -and -not $frozenIamAdmission) -or $admission.submissionBudget -ne 1 -or
         (ConvertTo-SigningContinuationCanonicalJson $expected) -cne (ConvertTo-SigningContinuationCanonicalJson $currentManifest.iamSuccessor)) { throw 'Imported IAM successor exact authority required.' }
   }
-  if ($selection.schema -in @(4,5,6) -and ($admission.kind -cne 'one-native-selected-candidate-signing-root-review' -or $admission.schemaVersion -ne 1 -or
+  if ($selection.schema -in @(4,5,6) -and ($admission.kind -cne $(if ($frozenIamAdmission) { 'one-native-IAM-signing-root-review' } else { 'one-native-selected-candidate-signing-root-review' }) -or $admission.schemaVersion -ne 1 -or
       (ConvertTo-SigningContinuationCanonicalJson $admission.record) -cne (ConvertTo-SigningContinuationCanonicalJson $Job.record) -or
       $admission.sourceCommit -cne $Job.record.sourceRevision -or $admission.releaseConfigDigest -cne $Job.signingConfigDigest -or
       $Job.record.releaseConfigDigest -cne $admission.releaseConfigDigest)) { throw 'Final candidate requires the exact native source/config/record admission.' }

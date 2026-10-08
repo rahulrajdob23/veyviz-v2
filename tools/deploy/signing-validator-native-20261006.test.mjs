@@ -16,6 +16,43 @@ const {
 } = require('./signing-validator-native-20261006.cjs');
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
+test('frozen actual IAM packet and genuine native metadata map only to schema 6', (t) => {
+  const inputPath = process.env.VEYVIZ_FROZEN_IAM_CONTRACT;
+  if (!inputPath) return t.skip('Requires the consumed actual IAM packet/native metadata contract');
+  const inputs = JSON.parse(fs.readFileSync(inputPath));
+  assert.equal(inputs.componentOnly, true);
+  assert.equal(inputs.nativeTerminalProofAvailable, true);
+  assert.equal(
+    inputs.admission.sha256,
+    'e8b091d4719c780043886be4b4d562abbfd5ceeb0fdf1bee3909e27b701df842',
+  );
+  for (const row of inputs.cases) {
+    const bytes = fs.readFileSync(row.continuation.path);
+    assert.equal(hash(bytes), row.continuation.sha256);
+    const c = JSON.parse(bytes);
+    if (row.name === 'actualContract') {
+      const admitted = importedSelection(c, row.job);
+      assert.equal(admitted.runId, 'acceptance-iam-bootstrap-e26c058cf-20261008-build01');
+      assert.equal(admitted.selection.schema, 6);
+      assert.equal(admitted.selection.admission.sha256, inputs.admission.sha256);
+    } else {
+      assert.throws(
+        () => importedSelection(c, row.job),
+        (error) => !['ENOENT', 'EACCES'].includes(error.code),
+        row.name,
+      );
+    }
+  }
+  if (process.env.VEYVIZ_IAM_BASE_CORE) {
+    const old = require(process.env.VEYVIZ_IAM_BASE_CORE);
+    const row = inputs.cases.find((r) => r.name === 'actualContract');
+    assert.throws(
+      () => old.importedSelection(JSON.parse(fs.readFileSync(row.continuation.path)), row.job),
+      /imported_selected_true_root_run_required/,
+    );
+  }
+});
+
 test('authenticated wrapper accepts the exact core pin and refuses changed bytes', (t) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'signing-wrapper-pin-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));

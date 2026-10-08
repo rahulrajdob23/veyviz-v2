@@ -18,6 +18,42 @@ const scriptPath = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1';
 const runbookPath = 'docs/product-readiness/veyviz-product-greenfield-deployment-runbook.md';
 const source = readFileSync(scriptPath, 'utf8');
 const runbook = readFileSync(runbookPath, 'utf8');
+
+test('frozen actual IAM packet maps only into the exact schema 6 successor', (t) => {
+  const inputPath = process.env.VEYVIZ_FROZEN_IAM_CONTRACT;
+  if (!inputPath) return t.skip('Requires the consumed actual IAM packet/native metadata contract');
+  const directory = mkdtempSync(path.join(tmpdir(), 'frozen-iam-contract-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const script = path.join(directory, 'check.ps1');
+  const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
+  writeFileSync(
+    script,
+    [
+      "$ErrorActionPreference='Stop'",
+      `$sourcePath=${quote(path.resolve(scriptPath))}`,
+      '$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile($sourcePath,[ref]$tokens,[ref]$errors)',
+      "if($errors.Count){throw 'source syntax error'}",
+      "foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Get-SigningContinuationFinalCandidate','Get-SigningContinuationImportedSelection')){$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}",
+      `$inputs=Get-Content -LiteralPath ${quote(inputPath)} -Raw|ConvertFrom-Json`,
+      '$rows=@();foreach($case in $inputs.cases){$c=Get-Content -LiteralPath $case.continuation.path -Raw|ConvertFrom-Json;$failure=$null;$admitted=$false;try{$p=Get-SigningContinuationImportedSelection $c $case.job;$admitted=$p.kind -ceq "one-native-IAM-signing-root-review" -and $p.importedSelectionSchema -eq 1}catch{$failure=$_.Exception.Message};$rows+=@{name=$case.name;admitted=$admitted;failure=$failure}};$rows|ConvertTo-Json -Compress',
+    ].join('\n'),
+  );
+  const result = spawnSync('pwsh', ['-NoProfile', '-File', script], {
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 120000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  for (const row of JSON.parse(result.stdout)) {
+    if (row.name === 'actualContract') {
+      assert.equal(row.failure, null);
+      assert.equal(row.admitted, true);
+    } else {
+      assert(row.failure, row.name);
+      assert.equal(row.admitted, false);
+    }
+  }
+});
 const stagingWrapperPath = 'tools/deploy/invoke-veyviz-staging-deploy.ps1';
 const operatorRealmRunbookPath = 'docs/operations/operator-realm-bootstrap.md';
 
