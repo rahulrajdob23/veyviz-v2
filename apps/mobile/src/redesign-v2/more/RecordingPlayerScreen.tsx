@@ -80,9 +80,10 @@ export function RecordingPlayerScreen({
       <View style={{ flex: 1, backgroundColor: theme.color.bg, justifyContent: 'center' }}>
         <ErrorState
           body={errorMessage}
-          onRetry={() => {
+          onRetry={async () => {
             setErrorMessage(null);
-            void runtime.startPlayback({ session: services.session, recordingId });
+            const result = await runtime.startPlayback({ session: services.session, recordingId });
+            if (!result.ok) setErrorMessage(result.error.message);
           }}
           title="Could not open recording"
         />
