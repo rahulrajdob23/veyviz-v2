@@ -35,12 +35,22 @@ const document = (p) =>
       .toString('utf8')
       .replace(/^\uFEFF/, ''),
   );
-const treePins = (value, pins = []) => {
+const treePins = (value, pins = [], archive, historicalReferences = []) => {
   if (!value || typeof value !== 'object') return pins;
   if (typeof value.path === 'string' && /^[a-f0-9]{64}$/.test(value.sha256)) {
-    pin(value);
-    pins.push(value);
-  } else for (const v of Object.values(value)) treePins(v, pins);
+    if (archive && samePath(value.path, archive.canonicalPath)) {
+      demand(
+        value.sha256 === archive.bytes.sha256,
+        'retained38_historical_executor_reference_changed',
+      );
+      pin(archive.bytes);
+      pins.push(archive.bytes);
+      historicalReferences.push(value);
+    } else {
+      pin(value);
+      pins.push(value);
+    }
+  } else for (const v of Object.values(value)) treePins(v, pins, archive, historicalReferences);
   return pins;
 };
 const unique = (rows, field, count) =>
@@ -49,6 +59,7 @@ const unique = (rows, field, count) =>
 // Only release-executor and custody pointers can advance. Image/signing/history fields cannot.
 const deltaPaths = new Set([
   'executorCommit',
+  'executor',
   'executorConfigDigest',
   'validator.sha256',
   'executorConfigSnapshot',
@@ -120,6 +131,16 @@ export function checkRetainedRuntime38(request) {
     'retained38_unreviewed_continuation_delta',
   );
   demand(
+    samePath(prior.executor.path, c.executor.path) &&
+      m.sourceExecutorArchive?.bytes?.sha256 === prior.executor.sha256 &&
+      m.sourceExecutorArchive.originalCommit === prior.executorCommit &&
+      samePath(m.sourceExecutorArchive.canonicalPath, prior.executor.path) &&
+      Object.keys(m.sourceExecutorArchive).sort().join(',') ===
+        'bytes,canonicalPath,originalCommit',
+    'retained38_original_executor_archive_binding_changed',
+  );
+  pin(m.sourceExecutorArchive.bytes);
+  demand(
     prior.rootReviewed === true &&
       prior.submissionReady === true &&
       c.rootReviewed === true &&
@@ -159,7 +180,13 @@ export function checkRetainedRuntime38(request) {
     hash(fs.readFileSync(m.core.path)) === hash(coreBytes),
     'retained38_core_changed_during_load',
   );
-  const admissionPins = [...treePins(prior), ...treePins(c)];
+  // Old requests retain their canonical path; its original bytes are archived
+  // before the maintained executor advances. The current file is pinned normally.
+  const historicalExecutorReferences = [];
+  const admissionPins = [
+    ...treePins(prior, [], m.sourceExecutorArchive, historicalExecutorReferences),
+    ...treePins(c),
+  ];
   pin(request.custody);
   const result = document(m.result),
     readbacks = document(m.priorReadbacks),
@@ -387,6 +414,9 @@ export function checkRetainedRuntime38(request) {
     completed: true,
     currentContinuation: request.continuation,
     sourceContinuation: m.sourceContinuation,
+    originalExecutor: prior.executor,
+    sourceExecutorArchive: m.sourceExecutorArchive,
+    historicalExecutorReferences,
     result: m.result,
     priorReadbacks: m.priorReadbacks,
     manifest: request.manifest,
