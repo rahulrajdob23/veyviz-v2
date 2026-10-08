@@ -131,6 +131,10 @@ export type AlertDocument = HydratedDocument<AlertEntity>;
 export const AlertSchema = SchemaFactory.createForClass(AlertEntity);
 
 AlertSchema.index({ tenantId: 1, ts: -1 });
+AlertSchema.index(
+  { tenantId: 1, incidentId: 1, ts: -1, _id: -1 },
+  { name: 'alerts_incident_latest_v1' },
+);
 AlertSchema.index({ tenantId: 1, dedupeKey: 1 }, { unique: true });
 AlertSchema.index({ tenantId: 1, id: 1 }, { unique: true, sparse: true });
 AlertSchema.index({ cameraId: 1, ts: -1 });

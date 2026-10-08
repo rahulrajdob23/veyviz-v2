@@ -5,7 +5,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
+import type { ClientProxy } from '@nestjs/microservices';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -21,6 +21,7 @@ import type {
   WatchlistAlertPolicy,
 } from '@veyviz/shared';
 import { firstValueFrom, timeout } from 'rxjs';
+import { createInternalTcpClient } from '../common/internal-tcp-client';
 import {
   WatchlistAlertPolicySchema,
   type WatchlistAlertPolicyUpdateInput,
@@ -368,12 +369,10 @@ export class WatchlistAlertPolicyService implements OnModuleInit, OnModuleDestro
   }
 
   private createAlertsClient(): ClientProxy {
-    return ClientProxyFactory.create({
-      transport: Transport.TCP,
-      options: {
-        host: process.env.ALERTS_SERVICE_HOST?.trim() || 'alerts-service',
-        port: Number(process.env.ALERTS_SERVICE_PORT ?? 7001),
-      },
+    return createInternalTcpClient({
+      hostEnvKeys: ['ALERTS_SERVICE_HOST'],
+      portEnvKeys: ['ALERTS_SERVICE_PORT'],
+      defaultHost: 'alerts-service',
     });
   }
 

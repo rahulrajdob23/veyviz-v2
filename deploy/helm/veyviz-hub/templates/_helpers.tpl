@@ -44,6 +44,18 @@ veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
 {{- end -}}
 {{- end -}}
 
+{{- define "veyviz-hub.runtimeFeatureEnabled" -}}
+{{- $name := .name -}}
+{{- $allowed := list "dashboardStatsStream" "topologyAlerts" "deviceForensicsValidation" "forensicsAiInbox" "facadeIam" "tenancyNativeCredential" -}}
+{{- if not (has $name $allowed) -}}{{ fail "Unknown runtime compatibility feature" }}{{- end -}}
+{{- $features := .root.Values.runtimeFeatures | default dict -}}
+{{- if not (kindIs "map" $features) -}}{{ fail "runtimeFeatures must be a map" }}{{- end -}}
+{{- range $key, $value := $features -}}
+{{- if or (not (has $key $allowed)) (not (kindIs "bool" $value)) -}}{{ fail "runtimeFeatures accepts only the six named boolean feature bindings" }}{{- end -}}
+{{- end -}}
+{{- if hasKey $features $name -}}{{ index $features $name }}{{- else -}}true{{- end -}}
+{{- end -}}
+
 {{- define "veyviz-hub.runtimeValue" -}}
 {{- $root := .root -}}
 {{- $name := .name -}}

@@ -806,7 +806,7 @@ test('runtime bundle gives topology ACL refresh enough time for broker reload', 
     assert.ok(topologyDeployment, `${filePath} must render topology-service deployment`);
     assert.match(
       topologyDeployment,
-      /checksum\.veyviz\.com\/configmap-topology-service-config: sha256:/,
+      /checksum\.veyviz\.com\/configmap-topology-service-config: '\{\{ if eq \(include "veyviz-hub\.runtimeFeatureEnabled" \(dict "root" \. "name" "topologyAlerts"\)\) "true" \}\}sha256:[a-f0-9]{64}\{\{ else \}\}sha256:[a-f0-9]{64}\{\{ end \}\}'/,
     );
     assert.doesNotMatch(
       topologyDeployment,
@@ -947,6 +947,35 @@ test('watchlist permits Alerts to persist accepted match events', () => {
     assert.ok(policy.includes('protocol: TCP'));
   }
 });
+test('Alerts TCP permits only its named service callers in both generated profiles', () => {
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const rendered = fs.readFileSync(templatePath, 'utf8');
+    const start = rendered.indexOf('name: alerts-ingress-boundary');
+    assert.notEqual(start, -1);
+    const policy = rendered.slice(start, rendered.indexOf('---', start));
+    const serviceRule = policy.slice(
+      policy.indexOf('app.kubernetes.io/name: api-gateway-alerts'),
+      policy.indexOf('port: 7001'),
+    );
+    for (const name of [
+      'api-gateway-alerts',
+      'api-gateway-core',
+      'analytics-service',
+      'mobile-experience-service',
+      'reports-service',
+      'watchlist-service',
+      'lpr-service',
+    ]) {
+      assert.ok(serviceRule.includes(`app.kubernetes.io/name: ${name}`), name);
+    }
+    assert.equal((serviceRule.match(/app.kubernetes.io\/name:/g) ?? []).length, 7);
+    assert.doesNotMatch(serviceRule, /namespaceSelector|ipBlock|podSelector: \{\}/);
+  }
+});
+
 test('platform core permits only managed prometheus collectors to scrape metrics', () => {
   for (const templatePath of [
     'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',

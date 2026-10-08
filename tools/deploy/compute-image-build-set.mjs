@@ -66,6 +66,8 @@ export const GLOBAL_INPUT_PREFIXES = [
 // net; the first is `manifestDrift`, which refuses to reuse anything at all when the
 // committed manifest no longer matches the working tree's Dockerfiles.
 export const NON_BUILD_INPUT_PREFIXES = [
+  // Compile-only deployment preflight; application COPY inputs still take precedence.
+  'cloudbuild.web-preflight.yaml',
   // These are inputs to the separately selected derived-support build, never first-party images.
   'cloudbuild.tailscale-derived.yaml',
   'docker/tailscale-operator/Dockerfile',
@@ -263,8 +265,12 @@ function runGit(args, { git = defaultGit } = {}) {
   return git(args);
 }
 
-function defaultGit(args) {
-  const result = spawnSync('git', ['-C', repoRoot, ...args], { encoding: 'utf8' });
+export function defaultGit(args, launch = spawnSync) {
+  // Retained release comparisons exceed spawnSync's 1 MiB default name-list buffer.
+  const result = launch('git', ['-C', repoRoot, ...args], {
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  });
   // An unreadable tree, a missing object and a bad revision all print nothing on stdout.
   // Without the status check that is indistinguishable from "nothing changed", which is
   // exactly the shape that makes a wrong skip silent.

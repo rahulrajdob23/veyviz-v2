@@ -12,6 +12,7 @@
     "tsconfig.base.json"
   ],
   "nonBuildInputPrefixes": [
+    "cloudbuild.web-preflight.yaml",
     "cloudbuild.tailscale-derived.yaml",
     "docker/tailscale-operator/Dockerfile",
     "docker/tailscale-proxy/Dockerfile",

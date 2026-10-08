@@ -2660,7 +2660,7 @@ export class AppService {
             alert: AlertEntity & { _id?: Types.ObjectId };
           }>([
             { $match: { tenantId, incidentId: { $in: incidentIds } } },
-            { $sort: { ts: -1, _id: -1 } },
+            { $sort: { incidentId: 1, ts: -1, _id: -1 } },
             { $group: { _id: '$incidentId', alert: { $first: '$$ROOT' } } },
           ])
           .exec()

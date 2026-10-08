@@ -203,6 +203,7 @@ $productValuesPath = Join-Path $chartPath 'veyviz-product-premium-shared-cost.ya
 $tailscaleChartPath = Join-Path $repoRoot 'deploy\helm\tailscale-operator'
 $tailscaleValuesPath = Join-Path $tailscaleChartPath 'values.yaml'
 $firstPartyCloudBuildConfigPath = Join-Path $repoRoot 'cloudbuild.images.yaml'
+$webPreflightCloudBuildConfigPath = Join-Path $repoRoot 'cloudbuild.web-preflight.yaml'
 $externalCloudBuildConfigPath = Join-Path $repoRoot 'cloudbuild.external-images.yaml'
 $signingCloudBuildConfigPath = Join-Path $repoRoot 'cloudbuild.sign-image.yaml'
 $targetRendererPath = Join-Path $repoRoot 'tools\deploy\render-greenfield-target-profile.mjs'
@@ -614,6 +615,7 @@ $externalBuildPath = Join-Path $artifactDir 'cloudbuild-external.json'
 $externalEvidencePath = Join-Path $artifactDir 'external-image-evidence.json'
 $retainedDerivedSelectionPath = Join-Path $artifactDir 'external-image-evidence-selection.json'
 $script:retainedDerivedSelectionPin = $null
+$script:runtimeImageSelectionAuthorityPin = $null
 $signingManifestPath = Join-Path $artifactDir 'image-signing-manifest.json'
 $runtimeSignedManifestPath = $signingManifestPath
 $signingEvidenceDir = Join-Path $artifactDir 'image-signing-builds'
@@ -911,7 +913,7 @@ function Get-ReleaseConfigSnapshot {
       $signingCloudBuildConfigPath, $targetRendererPath, $tfvarsPath, $backendPath, $targetInputPath, $ProjectBootstrapTfvarsPath, $RuntimeValuesPath) | Where-Object { $_ }) {
     $paths.Add((Resolve-Path -LiteralPath $path).Path)
   }
-  foreach ($relative in @('cloudbuild.tailscale-derived.yaml','docker\tailscale-operator\Dockerfile','docker\tailscale-proxy\Dockerfile')) {
+  foreach ($relative in @('cloudbuild.web-preflight.yaml','cloudbuild.tailscale-derived.yaml','docker\tailscale-operator\Dockerfile','docker\tailscale-proxy\Dockerfile')) {
     $paths.Add((Resolve-Path -LiteralPath (Join-Path $repoRoot $relative)).Path)
   }
   foreach ($root in @((Join-Path $repoRoot 'deploy\terraform\bootstrap-project'), (Join-Path $repoRoot 'deploy\terraform\bootstrap-state'), (Join-Path $repoRoot 'deploy\terraform\modules'), $terraformDir, (Join-Path $repoRoot 'deploy\helm\veyviz-hub'), $tailscaleChartPath)) {
@@ -945,6 +947,79 @@ function Get-ReleaseConfigSnapshot {
   }
   $canonical = @($entries | ForEach-Object { "$($_.path)=$($_.sha256)" }) -join "`n"
   return [pscustomobject]@{ digest = Get-TextSha256Digest -Value $canonical; files = $entries }
+}
+
+function Assert-RemoteWebPreflightReceipt {
+  param([object]$Build, [string]$SourceRevision, [string]$ReleaseServiceAccount, [string]$ConfigSha)
+  if ($project -cne 'veyviz-staging' -or $SourceRevision -cnotmatch '^[a-f0-9]{40}$' -or
+      $Build.id -cnotmatch '^[a-f0-9-]{36}$' -or
+      $Build.status -cne 'SUCCESS' -or $Build.projectId -cne $project -or
+      $Build.serviceAccount -cne $ReleaseServiceAccount -or
+      $Build.name -cnotmatch "^projects/[^/]+/locations/$([regex]::Escape($region))/builds/$([regex]::Escape($Build.id))$" -or
+      $Build.source.connectedRepository.repository -cne $SourceRepositoryResource -or
+      $Build.source.connectedRepository.revision -cne $SourceRevision -or
+      $Build.substitutions._SOURCE_REVISION -cne $SourceRevision -or
+      $Build.substitutions._RELEASE_SERVICE_ACCOUNT -cne $ReleaseServiceAccount -or
+      $Build.substitutions._RELEASE_CONFIG_DIGEST -cne $script:releaseConfigSnapshot.digest -or
+      $Build.substitutions._REGISTRY -cne $registry -or
+      $Build.substitutions._WEB_PREFLIGHT_CONFIG_SHA -cne $ConfigSha -or
+      $ConfigSha -cne ((Get-Sha256Digest $webPreflightCloudBuildConfigPath) -replace '^sha256:', '')) {
+    throw 'Remote Web preflight requires SUCCESS with exact staging source, identity and configuration custody.'
+  }
+  # Authenticated SUCCESS receipts may expose sourceProvenance={} for connected repositories.
+  # An immutable input SHA is required above; any provided resolved source must agree with it.
+  if ($Build.PSObject.Properties['sourceProvenance'] -and $Build.sourceProvenance -and
+      $Build.sourceProvenance.PSObject.Properties['resolvedConnectedRepository']) {
+    $resolved = $Build.sourceProvenance.resolvedConnectedRepository
+    if (-not $resolved -or $resolved.repository -cne $SourceRepositoryResource -or $resolved.revision -cne $SourceRevision) {
+      throw 'Remote Web preflight resolved source differs from the exact connected repository SHA.'
+    }
+  }
+  $steps = @($Build.steps)
+  $expectedBuilder = 'gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee'
+  $expectedCompileArguments = @('build', '--target', 'builder', '--label', "org.opencontainers.image.revision=$SourceRevision", '-f', 'apps/web/Dockerfile', '.')
+  if ($steps.Count -ne 2 -or $steps[0].id -cne 'verify-web-preflight-provenance' -or
+      $steps[1].id -cne 'compile-web-preflight' -or
+      (@($steps[1].args) -join "`n") -cne ($expectedCompileArguments -join "`n")) {
+    throw 'Remote Web preflight must retain the exact compile-only pinned builder target.'
+  }
+  foreach ($step in $steps) {
+    if ($step.name -cne $expectedBuilder -or $step.status -cne 'SUCCESS' -or
+        ($step.PSObject.Properties['exitCode'] -and $step.exitCode -ne 0)) {
+      throw 'Remote Web preflight step did not complete successfully with the pinned builder.'
+    }
+  }
+  if (($Build.PSObject.Properties['images'] -and @($Build.images).Count -gt 0) -or
+      ($Build.PSObject.Properties['results'] -and $Build.results.PSObject.Properties['images'] -and @($Build.results.images).Count -gt 0)) {
+    throw 'Remote Web compile preflight must not publish runtime images.'
+  }
+}
+
+function Invoke-RemoteWebPreflight {
+  param([string]$SourceRevision, [string]$ReleaseServiceAccount, [string]$Substitutions, [string[]]$SourceArguments)
+  if ($project -cne 'veyviz-staging' -or -not $SourceRepositoryResource) {
+    throw 'Remote Web preflight requires the staging connected repository source.'
+  }
+  $configSha = (Get-Sha256Digest $webPreflightCloudBuildConfigPath) -replace '^sha256:', ''
+  $buildPath = Join-Path $artifactDir 'cloudbuild-web-preflight.json'
+  Invoke-NativeCapture -Stage 'Preflight' -FilePath $gcloudCommand -Arguments (@(
+    'builds', 'submit', $SourceRepositoryResource, "--project=$project", "--region=$region",
+    "--service-account=$ReleaseServiceAccount"
+  ) + $SourceArguments + @(
+    "--config=$webPreflightCloudBuildConfigPath", "--substitutions=$Substitutions,_WEB_PREFLIGHT_CONFIG_SHA=$configSha",
+    '--format=json', '--quiet'
+  )) -OutputPath $buildPath
+  if ($preview) { return }
+  $build = Get-Content -LiteralPath $buildPath -Raw | ConvertFrom-Json
+  Assert-RemoteWebPreflightReceipt -Build $build -SourceRevision $SourceRevision `
+    -ReleaseServiceAccount $ReleaseServiceAccount -ConfigSha $configSha
+  Write-SafeJson -Path (Join-Path $artifactDir 'web-preflight-receipt.json') -Value ([ordered]@{
+    kind = 'remote-web-compile-preflight'; buildId = $build.id; status = $build.status
+    sourceRevision = $SourceRevision; sourceRepository = $SourceRepositoryResource
+    resolvedSourceAvailable = [bool]($build.PSObject.Properties['sourceProvenance'] -and $build.sourceProvenance -and $build.sourceProvenance.PSObject.Properties['resolvedConnectedRepository'])
+    releaseConfigDigest = $script:releaseConfigSnapshot.digest; configSha256 = "sha256:$configSha"
+    buildReceiptSha256 = Get-Sha256Digest $buildPath; runtimeImagesPublished = 0
+  })
 }
 
 function Get-SourceProvenance {
@@ -3116,7 +3191,7 @@ if ($ReviewedRuntimeCustodyPath) {
 }
 
 foreach ($requiredPath in @($backendPath, $tfvarsPath, $baseValuesPath, $productValuesPath,
-    $ProjectBootstrapTfvarsPath, $tailscaleValuesPath, $firstPartyCloudBuildConfigPath, $externalCloudBuildConfigPath,
+    $ProjectBootstrapTfvarsPath, $tailscaleValuesPath, $firstPartyCloudBuildConfigPath, $webPreflightCloudBuildConfigPath, $externalCloudBuildConfigPath,
     $signingCloudBuildConfigPath, $targetRendererPath) | Where-Object { $_ }) {
   if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
     # For an -EnvironmentName target the backend, tfvars and values files are GENERATED
@@ -3144,11 +3219,11 @@ Assert-Tool 'node'
 # `Assert-Tool 'helm'` and `Assert-HelmMajorVersion -Minimum 4` as ADJACENT lines, so that nobody
 # can assert helm exists without also asserting its major version. Inserting here first split that
 # pair and reddened the gate; the gate is right and this line moved.
-Assert-Tool 'npx'
+if (-not $SourceRepositoryResource) { Assert-Tool 'npx' }
 Assert-Tool 'helm'
 Assert-HelmMajorVersion -Minimum 4
 
-if ($selectedPhases -contains 'Builds' -and -not $DerivedSupportImages) {
+if ($selectedPhases -contains 'Builds' -and -not $DerivedSupportImages -and -not $SourceRepositoryResource) {
   # Cloud Build builds the web image last. Compile locally before paid Builds work; web imports
   # Contracts and Shared from dist, so preserve the image's Contracts -> Shared -> Web order.
   #
@@ -3394,6 +3469,10 @@ foreach ($currentPhase in $selectedPhases) {
             ($expectedImages -join ',') -cne ($actualImages -join ',')) {
           throw "Build image set differs from reviewed set '$ExpectedBuildImages'; no build submitted."
         }
+      }
+      if ($SourceRepositoryResource) {
+        Invoke-RemoteWebPreflight -SourceRevision $sourceRevision -ReleaseServiceAccount $releaseServiceAccount `
+          -Substitutions $firstPartySubstitutions -SourceArguments $firstPartySourceArguments
       }
       $submittedConfigPath = $firstPartyCloudBuildConfigPath
       $submittedBuildPath = $firstPartyBuildPath

@@ -484,6 +484,70 @@ function rewriteProductionSecretProviderClassAdoptionNames(value) {
   return value;
 }
 
+const RUNTIME_FEATURE_CONFIG_KEYS = {
+  'api-gateway-alerts-config': { dashboardStatsStream: ['DASHBOARD_STATS_STREAM_ENABLED'] },
+  'api-gateway-core-config': { dashboardStatsStream: ['DASHBOARD_STATS_STREAM_ENABLED'] },
+  'topology-service-config': { topologyAlerts: ['ALERTS_SERVICE_HOST', 'ALERTS_SERVICE_PORT'] },
+  'device-identity-config': {
+    deviceForensicsValidation: [
+      'DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE',
+      'FORENSICS_SERVICE_HOST',
+      'FORENSICS_SERVICE_PORT',
+      'FORENSICS_SERVICE_TLS_ENABLED',
+    ],
+  },
+  'forensics-service-config': {
+    deviceForensicsValidation: ['DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE'],
+    forensicsAiInbox: ['FORENSICS_AI_INBOX_ENABLED'],
+  },
+};
+
+function runtimeFeatureCondition(name) {
+  return `eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "${name}")) "true"`;
+}
+
+// Hash the source body for the same feature combination that Helm renders.
+// Include generated ConfigMap keys before hashing; disabling their entire
+// feature then derives the prior body rather than retaining a stale checksum.
+function featureBindingChecksum(document, hash) {
+  const features =
+    document.kind === 'ConfigMap'
+      ? Object.keys(RUNTIME_FEATURE_CONFIG_KEYS[document.metadata.name] ?? {})
+      : [
+            'device-identity-service-secret-manager-owner-v2',
+            'forensics-service-secret-manager-placeholder',
+          ].includes(document.metadata.name)
+        ? ['deviceForensicsValidation']
+        : [];
+  function branch(index, candidate) {
+    if (index === features.length) return hash(candidate);
+    const feature = features[index],
+      held = structuredClone(candidate);
+    if (held.kind === 'ConfigMap') {
+      for (const key of RUNTIME_FEATURE_CONFIG_KEYS[held.metadata.name][feature])
+        delete held.data[key];
+    } else {
+      const lines = held.spec.parameters.secrets.split('\n');
+      const matches = lines
+        .map((line, i) =>
+          line.includes('-device-identity-forensics-validation-jwt-secret/versions/') ? i : -1,
+        )
+        .filter((i) => i >= 0);
+      if (
+        matches.length !== 1 ||
+        !lines[matches[0] + 1]?.includes('path: "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET"')
+      )
+        throw new Error(
+          `${held.metadata.name} validation secret must have exactly one complete source binding`,
+        );
+      lines.splice(matches[0], 2);
+      held.spec.parameters.secrets = lines.join('\n');
+    }
+    return `{{ if ${runtimeFeatureCondition(feature)} }}${branch(index + 1, candidate)}{{ else }}${branch(index + 1, held)}{{ end }}`;
+  }
+  return branch(0, document);
+}
+
 function annotateConfigMapDependencyChecksums(documents) {
   const configMapHashes = new Map();
   for (const document of documents) {
@@ -492,7 +556,9 @@ function annotateConfigMapDependencyChecksums(documents) {
       document?.kind === 'ConfigMap' &&
       typeof document?.metadata?.name === 'string'
     ) {
-      configMapHashes.set(document.metadata.name, hashConfigMap(document));
+      const binding = structuredClone(document);
+      rewriteRuntimeFeatureConfigKeys(binding);
+      configMapHashes.set(document.metadata.name, featureBindingChecksum(binding, hashConfigMap));
     }
   }
 
@@ -598,7 +664,10 @@ function annotateSecretProviderClassDependencyChecksums(documents) {
       document?.kind === 'SecretProviderClass' &&
       typeof document?.metadata?.name === 'string'
     ) {
-      secretProviderClassHashes.set(document.metadata.name, hashSecretProviderClass(document));
+      secretProviderClassHashes.set(
+        document.metadata.name,
+        featureBindingChecksum(document, hashSecretProviderClass),
+      );
     }
   }
 
@@ -717,7 +786,7 @@ function isUnusedExternalSecret(document, usedKubernetesSecrets) {
   return typeof targetName === 'string' && !usedKubernetesSecrets.has(targetName);
 }
 
-function rewriteRuntimeDocument(document) {
+function rewriteRuntimeFeatureConfigKeys(document) {
   if (document.kind === 'ConfigMap') {
     const name = document.metadata?.name;
     if (['api-gateway-alerts-config', 'api-gateway-core-config'].includes(name)) {
@@ -736,6 +805,10 @@ function rewriteRuntimeDocument(document) {
       );
     }
   }
+}
+
+function rewriteRuntimeDocument(document) {
+  rewriteRuntimeFeatureConfigKeys(document);
   rewriteTurnRelayRange(document);
   rewriteImages(document);
   rewriteWorkloadIdentity(document);
@@ -1742,6 +1815,61 @@ function wrapOptionalProviderBindings(dumped, document) {
   return lines.join('\n');
 }
 
+export function wrapRuntimeFeatureBindings(dumped, document) {
+  const name = document.metadata?.name;
+  const lines = dumped.split('\n');
+  for (const [feature, keys] of Object.entries(
+    document.kind === 'ConfigMap' ? (RUNTIME_FEATURE_CONFIG_KEYS[name] ?? {}) : {},
+  )) {
+    for (const key of keys) {
+      const matches = lines
+        .map((line, i) => (line.startsWith(`  ${key}:`) ? i : -1))
+        .filter((i) => i >= 0);
+      if (matches.length !== 1)
+        throw new Error(`${name} feature key ${key} must occur exactly once`);
+      const i = matches[0];
+      lines.splice(i + 1, 0, '{{- end }}');
+      lines.splice(i, 0, `{{- if ${runtimeFeatureCondition(feature)} }}`);
+    }
+  }
+  if (
+    document.kind === 'SecretProviderClass' &&
+    [
+      'device-identity-service-secret-manager-owner-v2',
+      'forensics-service-secret-manager-placeholder',
+    ].includes(name)
+  ) {
+    const matches = lines
+      .map((line, i) =>
+        line.includes('-device-identity-forensics-validation-jwt-secret/versions/') ? i : -1,
+      )
+      .filter((i) => i >= 0);
+    if (
+      matches.length !== 1 ||
+      !lines[matches[0] + 1]?.includes('path: "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET"')
+    )
+      throw new Error(`${name} validation secret must have exactly one complete rendered binding`);
+    const i = matches[0];
+    lines.splice(i + 2, 0, '{{- end }}');
+    lines.splice(i, 0, `{{- if ${runtimeFeatureCondition('deviceForensicsValidation')} }}`);
+  }
+  if (document.kind === 'Deployment' && name === 'tenancy-service')
+    wrapYamlListItem(
+      lines,
+      'name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED',
+      runtimeFeatureCondition('tenancyNativeCredential'),
+      name,
+    );
+  if (document.kind === 'NetworkPolicy' && name === 'forensics-ingress-boundary')
+    wrapEgressRule(
+      lines,
+      'app.kubernetes.io/name: device-identity-service',
+      runtimeFeatureCondition('deviceForensicsValidation'),
+      name,
+    );
+  return lines.join('\n');
+}
+
 export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'default' } = {}) {
   const body = documents
     .map((document) => {
@@ -1757,6 +1885,7 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
       dumped = wrapMobileNotificationSubscriberToken(dumped, document);
       dumped = materializeProfileOwnedWorkloadPolicy(dumped, document);
       dumped = wrapOptionalProviderBindings(dumped, document);
+      dumped = wrapRuntimeFeatureBindings(dumped, document);
       dumped = wrapRedisCoreEgress(dumped, document);
       dumped = wrapTurnTcpIngressOwnership(dumped, document);
       const condition = helmConditionForRuntimeDocument(document);

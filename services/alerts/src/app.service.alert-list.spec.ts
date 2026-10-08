@@ -1,4 +1,5 @@
 import { AppService } from './app.service';
+import { AlertSchema } from './models/alert.model';
 
 it('scopes a Watchlist alert deep link to its exact tenant event', async () => {
   const row = {
@@ -21,9 +22,10 @@ it('scopes a Watchlist alert deep link to its exact tenant event', async () => {
       }),
     }),
   }));
-  const service = Object.create(AppService.prototype) as AppService;
-  (service as any).alertModel = { countDocuments, find };
-  (service as any).resolveListMediaPath = jest.fn(() => undefined);
+  const service = Object.assign(Object.create(AppService.prototype), {
+    alertModel: { countDocuments, find },
+    resolveListMediaPath: jest.fn(() => undefined),
+  }) as AppService;
 
   await expect(
     service.list(
@@ -43,7 +45,7 @@ it('scopes a Watchlist alert deep link to its exact tenant event', async () => {
 it.each(['site-O1', 'site-o1', 'foreign-site'])(
   'keeps exact site %s separate for event lists, statistics and grouped Analytics',
   async (siteId) => {
-    const service = Object.create(AppService.prototype) as any;
+    const service = Object.create(AppService.prototype) as AppService;
     const countDocuments = jest.fn().mockResolvedValue(0);
     const find = jest.fn(() => ({
       sort: () => ({
@@ -51,7 +53,7 @@ it.each(['site-O1', 'site-o1', 'foreign-site'])(
       }),
     }));
     const aggregate = jest.fn().mockResolvedValue([{}]);
-    service.alertModel = { countDocuments, find, aggregate };
+    Object.assign(service, { alertModel: { countDocuments, find, aggregate } });
     await service.list(
       { alertId: 'owned', siteId, page: 1, limit: 50, view: 'events' },
       'tenant-a',
@@ -67,11 +69,10 @@ it.each(['site-O1', 'site-o1', 'foreign-site'])(
         }),
       }),
     }));
-    service.incidentModel = {
-      countDocuments: countIncidents,
-      find: findIncidents,
-    };
-    service.closeStaleIncidents = jest.fn();
+    Object.assign(service, {
+      incidentModel: { countDocuments: countIncidents, find: findIncidents },
+      closeStaleIncidents: jest.fn(),
+    });
     await service.listIncidents({ siteId, page: 1, limit: 50 }, 'tenant-a');
     expect(countIncidents).toHaveBeenCalledWith(
       expect.objectContaining({ tenantId: 'tenant-a', siteId }),
@@ -103,9 +104,10 @@ it('keeps missing and out-of-scope Alert detail identical without owner camera m
   const findOne = jest.fn(() => ({
     lean: () => ({ exec: async (): Promise<typeof row | null> => row }),
   }));
-  const service = Object.create(AppService.prototype) as AppService;
-  (service as any).alertModel = { findOne };
-  (service as any).resolveListMediaPath = jest.fn(() => undefined);
+  const service = Object.assign(Object.create(AppService.prototype), {
+    alertModel: { findOne },
+    resolveListMediaPath: jest.fn(() => undefined),
+  }) as AppService;
 
   const denied = [];
   for (const scope of [[], ['other-site-camera']]) {
@@ -134,6 +136,101 @@ it('keeps missing and out-of-scope Alert detail identical without owner camera m
 
 describe('incident reads preserve stored rows', () => {
   afterEach(() => jest.restoreAllMocks());
+
+  it('enriches only the scoped page in page order and keeps the separate image pointer', async () => {
+    const stored = ['b', 'a'].map((id) => ({
+      id,
+      tenantId: 'tenant-a',
+      cameraId: 'cam-a',
+      siteId: 'site-a',
+      status: 'closed',
+      type: 'watchlist_match',
+      lastSeenAt: 100,
+      latestEventId: `arrival-${id}`,
+      latestImageEventId: `image-${id}`,
+      latestImageAt: 90,
+    }));
+    const before = JSON.stringify(stored);
+    const sort = jest.fn();
+    const skip = jest.fn();
+    const limit = jest.fn();
+    sort.mockReturnValue({ skip });
+    skip.mockReturnValue({ limit });
+    limit.mockReturnValue({ lean: () => ({ exec: async () => stored }) });
+    const countDocuments = jest.fn(() => ({ exec: async () => 101 }));
+    const find = jest.fn(() => ({ sort }));
+    const aggregate = jest.fn(() => ({
+      exec: async () =>
+        ['a', 'b'].map((id) => ({
+          _id: id,
+          alert: { id: `newest-${id}`, payload: { selected: id } },
+        })),
+    }));
+    const findImages = jest.fn(() => ({
+      lean: () => ({
+        exec: async () =>
+          stored.map((row) => ({
+            id: row.latestImageEventId,
+            tenantId: row.tenantId,
+            snapshotBucket: 'fixture',
+            snapshotObjectKey: `tenants/${row.tenantId}/${row.id}.jpg`,
+          })),
+      }),
+    }));
+    const updateMany = jest.fn();
+    const service = Object.assign(Object.create(AppService.prototype), {
+      incidentModel: { countDocuments, find, updateMany },
+      alertModel: { aggregate, find: findImages },
+    }) as AppService;
+    const alertReadAllowedBuckets = jest
+      .fn(Reflect.get(service, 'alertReadAllowedBuckets') as () => Set<string>)
+      .mockReturnValue(new Set());
+    Object.assign(service, { alertReadAllowedBuckets });
+    const result = await service.listIncidents(
+      { page: 2, limit: 50, siteId: 'site-a', cameraIds: ['cam-a'] },
+      'tenant-a',
+    );
+    const filter = {
+      tenantId: 'tenant-a',
+      siteId: 'site-a',
+      cameraId: { $in: ['cam-a'] },
+    };
+    expect(countDocuments).toHaveBeenCalledWith(filter);
+    expect(find).toHaveBeenCalledWith(filter);
+    expect(sort).toHaveBeenCalledWith({ lastSeenAt: -1, _id: -1 });
+    expect(skip).toHaveBeenCalledWith(50);
+    expect(limit).toHaveBeenCalledWith(50);
+    expect(aggregate).toHaveBeenCalledWith([
+      { $match: { tenantId: 'tenant-a', incidentId: { $in: ['b', 'a'] } } },
+      { $sort: { incidentId: 1, ts: -1, _id: -1 } },
+      { $group: { _id: '$incidentId', alert: { $first: '$$ROOT' } } },
+    ]);
+    expect(findImages).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      $or: [{ id: { $in: ['image-b', 'image-a'] } }],
+    });
+    expect(result.meta).toEqual({ page: 2, limit: 50, total: 101 });
+    expect(
+      result.data.map((row) => [
+        row.incidentId,
+        row.id,
+        row.latestImage?.sourceEventId,
+      ]),
+    ).toEqual([
+      ['b', 'newest-b', 'image-b'],
+      ['a', 'newest-a', 'image-a'],
+    ]);
+    expect(result.data[0].snapshotUrl).toBe(
+      '/web-api/media/alerts/image-b/preview',
+    );
+    expect(result.data[0].payload).toEqual({ selected: 'b' });
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(JSON.stringify(stored)).toBe(before);
+    expect(AlertSchema.indexes()).toContainEqual([
+      { tenantId: 1, incidentId: 1, ts: -1, _id: -1 },
+      expect.objectContaining({ name: 'alerts_incident_latest_v1' }),
+    ]);
+  });
 
   it('projects quiet incidents as closed and filters their effective status without writing', async () => {
     const now = 1_790_000_000_000;

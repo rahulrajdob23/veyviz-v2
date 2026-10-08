@@ -1,4 +1,6 @@
-import { of, throwError } from 'rxjs';
+import { ClientProxyFactory, Transport } from '@nestjs/microservices';
+import fs from 'node:fs';
+import { NEVER, of, throwError } from 'rxjs';
 import { WatchlistAlertPolicyService } from './watchlist-alert-policy.service';
 
 type AlertsClientHost = { createAlertsClient: () => unknown };
@@ -18,6 +20,67 @@ describe('WatchlistAlertPolicyService', () => {
   afterAll(() => {
     process.env.INTERNAL_SERVICE_TOKEN = originalToken;
   });
+
+  it.each(['success', 'error', 'timeout'])(
+    'authenticates over verified TLS and closes the policy client after %s',
+    async (outcome) => {
+      jest.useFakeTimers();
+      jest.replaceProperty(process, 'env', {
+        ...process.env,
+        ALERTS_SERVICE_HOST: 'alerts-service',
+        ALERTS_SERVICE_PORT: '7001',
+        ALERTS_SERVICE_TLS_ENABLED: 'true',
+        WATCHLIST_ALERTS_RPC_TIMEOUT_MS: '50',
+      });
+      const ca = Buffer.from('test-ca');
+      jest.spyOn(fs, 'existsSync').mockReturnValue(true);
+      jest.spyOn(fs, 'readFileSync').mockReturnValue(ca);
+      const client = {
+        send: jest
+          .fn()
+          .mockReturnValue(
+            outcome === 'success'
+              ? of({ recipients: [] })
+              : outcome === 'error'
+                ? throwError(() => new Error('alerts unavailable'))
+                : NEVER,
+          ),
+        close: jest.fn(),
+      };
+      const factory = jest.spyOn(ClientProxyFactory, 'create').mockReturnValue(client as never);
+      const service = new WatchlistAlertPolicyService({} as never);
+      const sender = service as unknown as {
+        sendAlerts: (cmd: string, payload: Record<string, unknown>) => Promise<unknown>;
+      };
+
+      const result = sender.sendAlerts('notification-routing.get', { tenantId: 'tenant-a' });
+      const assertion =
+        outcome === 'success'
+          ? expect(result).resolves.toEqual({ recipients: [] })
+          : expect(result).rejects.toThrow(outcome === 'error' ? 'alerts unavailable' : 'Timeout');
+      await jest.advanceTimersByTimeAsync(50);
+      await assertion;
+
+      expect(factory).toHaveBeenCalledWith({
+        transport: Transport.TCP,
+        options: {
+          host: 'alerts-service',
+          port: 7001,
+          tlsOptions: {
+            ca: [ca],
+            minVersion: 'TLSv1.2',
+            rejectUnauthorized: true,
+            servername: 'alerts-service',
+          },
+        },
+      });
+      expect(client.send).toHaveBeenCalledWith(
+        { cmd: 'notification-routing.get' },
+        { tenantId: 'tenant-a', internalToken: 'test-internal-token' },
+      );
+      expect(client.close).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('composes the initial policy inside Watchlist and persists the complete authority', async () => {
     const subscribers = [

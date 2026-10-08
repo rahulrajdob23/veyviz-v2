@@ -1,0 +1,49 @@
+substitutions:
+  _REGISTRY: REQUIRED_STAGING_REGISTRY
+  _TAG: manual
+  _RELEASE_SERVICE_ACCOUNT: REQUIRED_RELEASE_SERVICE_ACCOUNT
+  _SOURCE_REVISION: REQUIRED_SOURCE_REVISION
+  _RELEASE_CONFIG_DIGEST: REQUIRED_RELEASE_CONFIG_DIGEST
+  _WEB_PREFLIGHT_CONFIG_SHA: REQUIRED_WEB_PREFLIGHT_CONFIG_SHA
+
+serviceAccount: '${_RELEASE_SERVICE_ACCOUNT}'
+timeout: 3600s
+options:
+  logging: CLOUD_LOGGING_ONLY
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    id: verify-web-preflight-provenance
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        test '${PROJECT_ID}' = 'veyviz-staging'
+        test '${_SOURCE_REVISION}' != 'REQUIRED_SOURCE_REVISION'
+        test '${_RELEASE_CONFIG_DIGEST}' != 'REQUIRED_RELEASE_CONFIG_DIGEST'
+        case '${_RELEASE_SERVICE_ACCOUNT}' in
+          projects/${PROJECT_ID}/serviceAccounts/*@${PROJECT_ID}.iam.gserviceaccount.com) ;;
+          *) echo 'release service account must belong to staging' >&2; exit 2 ;;
+        esac
+        case '${_REGISTRY}' in
+          asia-south1-docker.pkg.dev/${PROJECT_ID}/*) ;;
+          *) echo 'registry must belong to staging' >&2; exit 2 ;;
+        esac
+        echo '${_WEB_PREFLIGHT_CONFIG_SHA}  cloudbuild.web-preflight.yaml' | sha256sum -c -
+  - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    id: compile-web-preflight
+    env: ['DOCKER_BUILDKIT=1']
+    # Reuse the existing Contracts -> Shared -> Web compiler and dependency scope.
+    # Retain only the builder stage locally in Cloud Build; no image is pushed.
+    args:
+      [
+        'build',
+        '--target',
+        'builder',
+        '--label',
+        'org.opencontainers.image.revision=${_SOURCE_REVISION}',
+        '-f',
+        'apps/web/Dockerfile',
+        '.',
+      ]

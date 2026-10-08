@@ -88,6 +88,8 @@ $composeArgs += @("--env-file", $EnvFile)
 $composeUpArgs = $composeArgs + @("up", "-d")
 if (-not $NoBuild) {
   $composeUpArgs += "--build"
+} else {
+  $composeUpArgs += "--no-build"
 }
 
 $runId = (Get-Date).ToUniversalTime().ToString("yyyyMMdd-HHmmss")

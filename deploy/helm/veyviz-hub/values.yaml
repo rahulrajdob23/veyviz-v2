@@ -14,6 +14,16 @@ runtimeBundle:
   generatedBy: tools/deploy/render-helm-runtime-bundle.mjs
 
 # Alert-only runtime overrides keep WhatsApp routing changes from restarting every service.
+# Complete feature bindings stay enabled on fresh deployments. A reviewed
+# incremental release may defer their introduction to held service images.
+runtimeFeatures:
+  dashboardStatsStream: true
+  topologyAlerts: true
+  deviceForensicsValidation: true
+  forensicsAiInbox: true
+  facadeIam: true
+  tenancyNativeCredential: true
+
 alertsRuntime:
   whatsappProvider: ''
   attachImage: 'true'
@@ -861,6 +871,21 @@ mongodbIndexMigrations:
                     - [expiresAt, 1]
                   options:
                     expireAfterSeconds: 0
+    # Separate authority entry keeps this alerts-only index out of the shared
+    # delivery-outbox migration anchor used by reports and mobile-experience.
+    - name: alerts-incidents
+      secretPath: ALERTS_URI
+      migrations:
+        - id: 20261008-alerts-incident-latest-v1
+          collections:
+            - name: alerts
+              indexes:
+                - name: alerts_incident_latest_v1
+                  key:
+                    - [tenantId, 1]
+                    - [incidentId, 1]
+                    - [ts, -1]
+                    - [_id, -1]
     - name: reports
       secretPath: REPORTS_URI
       migrations: *deliveryOutboxIndexMigrations

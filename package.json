@@ -251,7 +251,7 @@
     ],
     "!(.*).{ts,tsx,js,jsx,cjs}": [
       "node tools/i18n/check-hardcoded-ui-strings.mjs",
-      "pnpm exec eslint --max-warnings=0",
+      "node tools/quality/lint-workspaces.mjs",
       "pnpm exec prettier --write"
     ],
     ".*.{js,cjs}": [

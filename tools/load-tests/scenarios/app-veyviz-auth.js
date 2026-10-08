@@ -452,6 +452,12 @@ function buildThresholds(profile) {
     thresholds['http_req_duration{route_group:api}'] = [`p(95)<${apiBudgetMs}`];
   }
 
+  if (scenarioName === 'alerts-focus') {
+    thresholds['http_req_duration{route_name:api.alerts.incident50}'] = ['p(95)<700'];
+    thresholds['api_failures{route_name:api.alerts.incident50}'] = ['rate<0.01'];
+    thresholds['http_reqs{route_name:api.alerts.incident50}'] = ['count>0'];
+  }
+
   if (budgets.writes) {
     thresholds.write_failures = ['rate==0'];
   }
@@ -700,6 +706,7 @@ function buildDashboardApiSpecs() {
 function buildAlertsApiSpecs() {
   return [
     buildJsonApiSpec('api.alerts.list', '/web-api/alerts?limit=1'),
+    buildJsonApiSpec('api.alerts.incident50', '/web-api/alerts?view=incidents&page=1&limit=50'),
     buildJsonApiSpec('api.alerts.stats', '/web-api/alerts/stats'),
   ];
 }

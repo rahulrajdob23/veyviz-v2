@@ -6,7 +6,321 @@ import { spawnSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import test from 'node:test';
 import yaml from 'js-yaml';
-import { filterRuntimeDocuments } from './render-helm-runtime-bundle.mjs';
+import { filterRuntimeDocuments, renderBundle } from './render-helm-runtime-bundle.mjs';
+
+test('deferred runtime features retain binding-derived checksums and complete consumer gates', () => {
+  const config = {
+    apiVersion: 'v1',
+    kind: 'ConfigMap',
+    metadata: { name: 'device-identity-config' },
+    data: {
+      EXISTING: 'kept',
+      DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE:
+        '/run/secrets/veyviz/DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET',
+      FORENSICS_SERVICE_HOST: 'forensics-service',
+      FORENSICS_SERVICE_PORT: '7001',
+      FORENSICS_SERVICE_TLS_ENABLED: 'false',
+    },
+  };
+  const secret = {
+    apiVersion: 'secrets-store.csi.x-k8s.io/v1',
+    kind: 'SecretProviderClass',
+    metadata: { name: 'device-identity-service-secret-manager-owner-v2' },
+    spec: {
+      provider: 'gke',
+      parameters: {
+        secrets:
+          '  - resourceName: "projects/test/secrets/prefix-existing/versions/1"\n    path: "EXISTING"\n  - resourceName: "projects/test/secrets/prefix-device-identity-forensics-validation-jwt-secret/versions/1"\n    path: "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET"\n',
+      },
+    },
+  };
+  const workload = {
+    apiVersion: 'apps/v1',
+    kind: 'Deployment',
+    metadata: { name: 'device-identity-service' },
+    spec: {
+      template: {
+        metadata: {},
+        spec: {
+          containers: [
+            {
+              name: 'service',
+              image: 'example@sha256:fixture',
+              envFrom: [{ configMapRef: { name: config.metadata.name } }],
+            },
+          ],
+          volumes: [
+            {
+              name: 'secrets',
+              csi: {
+                driver: 'secrets-store-gke.csi.k8s.io',
+                volumeAttributes: { secretProviderClass: secret.metadata.name },
+              },
+            },
+          ],
+        },
+      },
+    },
+  };
+  const input = [config, secret, workload],
+    original = structuredClone(input);
+  const transformed = filterRuntimeDocuments(input);
+  assert.deepEqual(input, original);
+  const annotations = transformed.find((d) => d.kind === 'Deployment').spec.template.metadata
+    .annotations;
+  const key = 'checksum.veyviz.com/configmap-device-identity-config';
+  assert.match(annotations[key], /runtimeFeatureEnabled.*deviceForensicsValidation/);
+  assert.match(annotations[key], /\}\}sha256:[a-f0-9]{64}\{\{ else \}\}sha256:[a-f0-9]{64}/);
+  const changed = structuredClone(input);
+  changed[0].data.EXISTING = 'changed-held-binding';
+  const changedAnnotation = filterRuntimeDocuments(changed).find((d) => d.kind === 'Deployment')
+    .spec.template.metadata.annotations[key];
+  assert.notEqual(
+    annotations[key].split('{{ else }}')[1],
+    changedAnnotation.split('{{ else }}')[1],
+  );
+  const secretKey = Object.keys(annotations).find((k) =>
+    k.startsWith('checksum.veyviz.com/secretproviderclass-'),
+  );
+  const changedSecret = structuredClone(input);
+  changedSecret[1].spec.parameters.secrets = changedSecret[1].spec.parameters.secrets.replace(
+    'prefix-existing',
+    'changed-held-secret',
+  );
+  const secretAnnotation = filterRuntimeDocuments(changedSecret).find(
+    (d) => d.kind === 'Deployment',
+  ).spec.template.metadata.annotations[secretKey];
+  assert.notEqual(
+    annotations[secretKey].split('{{ else }}')[1],
+    secretAnnotation.split('{{ else }}')[1],
+  );
+  const rendered = renderBundle(transformed);
+  assert.match(rendered, /runtimeFeatureEnabled.*deviceForensicsValidation/);
+  assert.ok(rendered.includes('DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET'));
+  assert.ok(rendered.includes('EXISTING: kept'));
+  const missing = structuredClone(input);
+  missing[1].spec.parameters.secrets =
+    '  - resourceName: "projects/test/secrets/existing/versions/1"\n    path: "EXISTING"\n';
+  assert.throws(() => filterRuntimeDocuments(missing), /exactly one complete source binding/);
+  const duplicate = structuredClone(input);
+  duplicate[1].spec.parameters.secrets += duplicate[1].spec.parameters.secrets;
+  assert.throws(() => filterRuntimeDocuments(duplicate), /exactly one complete source binding/);
+});
+
+test('runtime feature conditions cover exact config, tenancy and network-policy additions', () => {
+  const config = {
+    apiVersion: 'v1',
+    kind: 'ConfigMap',
+    metadata: { name: 'forensics-service-config' },
+    data: {
+      EXISTING: 'kept',
+      DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE: '/secret',
+      FORENSICS_AI_INBOX_ENABLED: '<forensics-ai-inbox-enabled>',
+    },
+  };
+  const tenancy = {
+    apiVersion: 'apps/v1',
+    kind: 'Deployment',
+    metadata: { name: 'tenancy-service' },
+    spec: {
+      template: {
+        metadata: {},
+        spec: {
+          containers: [
+            {
+              name: 'service',
+              image: 'example@sha256:fixture',
+              env: [
+                {
+                  name: 'MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED',
+                  value: '<mobile-native-credential-login-enabled>',
+                },
+              ],
+            },
+          ],
+        },
+      },
+    },
+  };
+  const policy = {
+    apiVersion: 'networking.k8s.io/v1',
+    kind: 'NetworkPolicy',
+    metadata: { name: 'forensics-ingress-boundary' },
+    spec: {
+      ingress: [
+        {
+          from: [
+            {
+              podSelector: { matchLabels: { 'app.kubernetes.io/name': 'device-identity-service' } },
+            },
+          ],
+          ports: [{ port: 7001, protocol: 'TCP' }],
+        },
+        {
+          from: [
+            { podSelector: { matchLabels: { 'app.kubernetes.io/name': 'api-gateway-core' } } },
+          ],
+          ports: [{ port: 7001, protocol: 'TCP' }],
+        },
+      ],
+    },
+  };
+  const body = renderBundle([config, tenancy, policy]);
+  for (const feature of [
+    'deviceForensicsValidation',
+    'forensicsAiInbox',
+    'tenancyNativeCredential',
+  ])
+    assert.ok(body.includes(`"name" "${feature}"`));
+  assert.ok(body.includes('app.kubernetes.io/name: api-gateway-core'));
+  const duplicate = structuredClone(policy);
+  duplicate.spec.ingress.push(duplicate.spec.ingress[0]);
+  assert.throws(() => renderBundle([duplicate]), /must occur exactly once/);
+  const missing = structuredClone(policy);
+  missing.spec.ingress.shift();
+  assert.throws(() => renderBundle([missing]), /must occur exactly once/);
+});
+
+test('default and held feature inputs render matching ConfigMap and CSI checksum bodies', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'veyviz-feature-bindings-'));
+  try {
+    fs.mkdirSync(path.join(directory, 'templates'));
+    fs.writeFileSync(
+      path.join(directory, 'Chart.yaml'),
+      'apiVersion: v2\nname: feature-bindings\nversion: 0.1.0\n',
+    );
+    fs.writeFileSync(
+      path.join(directory, 'values.yaml'),
+      'runtimePlaceholders:\n  forensics-ai-inbox-enabled: "true"\n',
+    );
+    fs.copyFileSync(
+      'deploy/helm/veyviz-hub/templates/_helpers.tpl',
+      path.join(directory, 'templates/_helpers.tpl'),
+    );
+    const config = {
+      apiVersion: 'v1',
+      kind: 'ConfigMap',
+      metadata: { name: 'device-identity-config' },
+      data: {
+        EXISTING: 'kept',
+        DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE: '/secret',
+        FORENSICS_SERVICE_HOST: 'forensics-service',
+        FORENSICS_SERVICE_PORT: '7001',
+        FORENSICS_SERVICE_TLS_ENABLED: 'false',
+      },
+    };
+    const secret = {
+      apiVersion: 'secrets-store.csi.x-k8s.io/v1',
+      kind: 'SecretProviderClass',
+      metadata: { name: 'device-identity-service-secret-manager-owner-v2' },
+      spec: {
+        provider: 'gke',
+        parameters: {
+          secrets:
+            '  - resourceName: "projects/test/secrets/prefix-existing/versions/1"\n    path: "EXISTING"\n  - resourceName: "projects/test/secrets/prefix-device-identity-forensics-validation-jwt-secret/versions/1"\n    path: "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET"\n',
+        },
+      },
+    };
+    const pod = {
+      apiVersion: 'apps/v1',
+      kind: 'Deployment',
+      metadata: { name: 'device-identity-service' },
+      spec: {
+        template: {
+          metadata: {},
+          spec: {
+            containers: [
+              {
+                name: 'service',
+                image: 'example@sha256:fixture',
+                envFrom: [{ configMapRef: { name: config.metadata.name } }],
+              },
+            ],
+            volumes: [
+              {
+                name: 'secrets',
+                csi: {
+                  driver: 'secrets-store-gke.csi.k8s.io',
+                  volumeAttributes: { secretProviderClass: secret.metadata.name },
+                },
+              },
+            ],
+          },
+        },
+      },
+    };
+    const documents = [config, secret, pod];
+    fs.writeFileSync(
+      path.join(directory, 'templates/bindings.yaml'),
+      renderBundle(filterRuntimeDocuments(documents)),
+    );
+    const render = (features, runtimePlaceholders = {}) => {
+      const values = path.join(directory, 'input.json');
+      const defaults = yaml.load(read('deploy/helm/veyviz-hub/values.yaml'));
+      fs.writeFileSync(
+        values,
+        JSON.stringify({
+          ...defaults,
+          runtimeBundle: { enabled: true },
+          runtimeFeatures: features,
+          runtimePlaceholders,
+          tenantCatalog: {},
+          tenant: { ...defaults.tenant, domains: { hub: 'fixture.test', ingest: 'fixture.test' } },
+        }),
+      );
+      const result = spawnSync(
+        process.platform === 'win32' ? 'helm.exe' : 'helm',
+        ['template', 'feature-bindings', directory, '-f', values],
+        { encoding: 'utf8' },
+      );
+      return result;
+    };
+    const defaultResult = render({}),
+      enabledResult = render({ deviceForensicsValidation: true }),
+      heldResult = render({ deviceForensicsValidation: false });
+    for (const result of [defaultResult, enabledResult, heldResult])
+      assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(yaml.loadAll(defaultResult.stdout), yaml.loadAll(enabledResult.stdout));
+    const held = yaml.loadAll(heldResult.stdout).filter(Boolean);
+    assert.deepEqual(held.find((d) => d.kind === 'ConfigMap').data, { EXISTING: 'kept' });
+    assert.equal(
+      held.find((d) => d.kind === 'SecretProviderClass').spec.parameters.secrets,
+      '  - resourceName: "projects/test/secrets/prefix-existing/versions/1"\n    path: "EXISTING"\n',
+    );
+    const hashBindings = (objects) =>
+      objects.find((d) => d.kind === 'Deployment').spec.template.metadata.annotations;
+    const previousHashes = hashBindings(held);
+    const withoutDeferredPlaceholder = render(
+      { deviceForensicsValidation: false, forensicsAiInbox: false },
+      { 'forensics-ai-inbox-enabled': null },
+    );
+    assert.equal(withoutDeferredPlaceholder.status, 0, withoutDeferredPlaceholder.stderr);
+    assert.equal(
+      hashBindings(yaml.loadAll(withoutDeferredPlaceholder.stdout).filter(Boolean))[
+        'checksum.veyviz.com/runtime-placeholders'
+      ],
+      '44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a',
+    );
+    const changed = structuredClone(documents);
+    changed[0].data.EXISTING = 'changed-held-binding';
+    fs.writeFileSync(
+      path.join(directory, 'templates/bindings.yaml'),
+      renderBundle(filterRuntimeDocuments(changed)),
+    );
+    const changedResult = render({ deviceForensicsValidation: false });
+    assert.equal(changedResult.status, 0, changedResult.stderr);
+    assert.notDeepEqual(
+      hashBindings(yaml.loadAll(changedResult.stdout).filter(Boolean)),
+      previousHashes,
+    );
+    for (const features of [{ deviceForensicsValidation: 'false' }, { unknownFeature: false }])
+      assert.notEqual(render(features).status, 0);
+  } finally {
+    assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
+    assert.ok(path.basename(directory).startsWith('veyviz-feature-bindings-'));
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 const read = (file) => fs.readFileSync(file, 'utf8');
 

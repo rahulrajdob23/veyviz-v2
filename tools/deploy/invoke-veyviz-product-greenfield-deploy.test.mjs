@@ -2436,6 +2436,142 @@ test('Builds can submit from the connected repository without uploading local so
   assert.match(source, /\[regex\]::Escape\(\$project\), \[regex\]::Escape\(\$region\)/u);
 });
 
+test('remote Web compile preflight preserves the local default and runs before image submissions', () => {
+  assert.match(
+    source,
+    /if \(\$selectedPhases -contains 'Builds' -and -not \$DerivedSupportImages -and -not \$SourceRepositoryResource\)/u,
+  );
+  assert.match(source, /if \(-not \$SourceRepositoryResource\) \{ Assert-Tool 'npx' \}/u);
+  const builds = source.slice(source.indexOf("    'Builds' {"));
+  assert(
+    builds.indexOf('Get-SourceProvenance -RequirePushed') <
+      builds.indexOf('Invoke-RemoteWebPreflight -SourceRevision'),
+  );
+  assert(
+    builds.indexOf('Invoke-RemoteWebPreflight -SourceRevision') <
+      builds.indexOf('"--config=$submittedConfigPath"'),
+  );
+  assert.match(
+    source,
+    /\$firstPartyCloudBuildConfigPath, \$webPreflightCloudBuildConfigPath, \$externalCloudBuildConfigPath/u,
+  );
+  const config = readFileSync('cloudbuild.web-preflight.yaml', 'utf8');
+  assert.match(config, /test '\$\{PROJECT_ID\}' = 'veyviz-staging'/u);
+  assert.match(config, /sha256sum -c -/u);
+  assert.match(config, /'--target', 'builder'/u);
+  assert.doesNotMatch(config, /^images:|--push|'push'/mu);
+  const dockerfile = readFileSync('apps/web/Dockerfile', 'utf8');
+  const builder = dockerfile.slice(
+    dockerfile.indexOf('FROM deps AS builder'),
+    dockerfile.indexOf('AS runtime-prep'),
+  );
+  assert(builder.indexOf('@veyviz/contracts build') < builder.indexOf('@veyviz/shared build'));
+  assert(builder.indexOf('@veyviz/shared build') < builder.indexOf('@veyviz/web build'));
+});
+
+test('remote Web compile preflight rejects incomplete or mismatched native receipts', (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'remote-web-preflight-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
+  const sourceRevision = 'a'.repeat(40),
+    digest = `sha256:${'b'.repeat(64)}`;
+  const configPath = path.resolve('cloudbuild.web-preflight.yaml');
+  const configSha = crypto.createHash('sha256').update(readFileSync(configPath)).digest('hex');
+  const repository =
+    'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2';
+  const serviceAccount =
+    'projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com';
+  const pinnedBuilder =
+    'gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee';
+  const build = {
+    id: '11111111-2222-3333-4444-555555555555',
+    projectId: 'veyviz-staging',
+    status: 'SUCCESS',
+    name: 'projects/687844045024/locations/asia-south1/builds/11111111-2222-3333-4444-555555555555',
+    serviceAccount,
+    source: { connectedRepository: { repository, revision: sourceRevision } },
+    // Actual authenticated SUCCESS origins expose this empty object for connected source.
+    sourceProvenance: {},
+    substitutions: {
+      _SOURCE_REVISION: sourceRevision,
+      _RELEASE_SERVICE_ACCOUNT: serviceAccount,
+      _RELEASE_CONFIG_DIGEST: digest,
+      _REGISTRY: 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz',
+      _WEB_PREFLIGHT_CONFIG_SHA: configSha,
+    },
+    steps: [
+      { id: 'verify-web-preflight-provenance', name: pinnedBuilder, status: 'SUCCESS' },
+      {
+        id: 'compile-web-preflight',
+        name: pinnedBuilder,
+        status: 'SUCCESS',
+        args: [
+          'build',
+          '--target',
+          'builder',
+          '--label',
+          `org.opencontainers.image.revision=${sourceRevision}`,
+          '-f',
+          'apps/web/Dockerfile',
+          '.',
+        ],
+      },
+    ],
+  };
+  const checks = {
+    valid: '',
+    validResolved:
+      '$b.sourceProvenance|Add-Member resolvedConnectedRepository $b.source.connectedRepository',
+    queued: "$b.status='QUEUED'",
+    source: "$b.source.connectedRepository.revision='other'",
+    resolvedSource:
+      '$b.sourceProvenance|Add-Member resolvedConnectedRepository ([pscustomobject]@{repository=$b.source.connectedRepository.repository;revision="other"})',
+    repository: "$b.source.connectedRepository.repository='other'",
+    resolvedRepository:
+      '$b.sourceProvenance|Add-Member resolvedConnectedRepository ([pscustomobject]@{repository="other";revision=$b.source.connectedRepository.revision})',
+    project: "$b.projectId='other'",
+    region: "$b.name=$b.name.Replace('asia-south1','other')",
+    identity: "$b.serviceAccount='other'",
+    config: "$b.substitutions._RELEASE_CONFIG_DIGEST='other'",
+    configBytes: "$b.substitutions._WEB_PREFLIGHT_CONFIG_SHA='other'",
+    registry: "$b.substitutions._REGISTRY='other'",
+    runtimeTarget: "$b.steps[1].args[2]='runner'",
+    stepQueued: "$b.steps[1].status='QUEUED'",
+    stepExit: '$b.steps[1]|Add-Member exitCode 1',
+    builder: "$b.steps[1].name='untrusted'",
+    images: "$b|Add-Member images @('runtime-image')",
+    missingResolved: '$b.PSObject.Properties.Remove("sourceProvenance")',
+  };
+  const script = path.join(directory, 'check.ps1');
+  writeFileSync(
+    script,
+    [
+      "$ErrorActionPreference='Stop';Set-StrictMode -Version Latest",
+      `$sourcePath=${quote(path.resolve(scriptPath))};$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile($sourcePath,[ref]$tokens,[ref]$errors);if($errors.Count){throw 'source syntax error'}`,
+      "foreach($name in @('Get-Sha256Digest','Assert-RemoteWebPreflightReceipt')){$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);if($fn.Count -ne 1){throw 'exact gate required'};Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}",
+      `$project='veyviz-staging';$region='asia-south1';$registry='asia-south1-docker.pkg.dev/veyviz-staging/veyviz';$SourceRepositoryResource=${quote(repository)};$webPreflightCloudBuildConfigPath=${quote(configPath)};$script:releaseConfigSnapshot=@{digest=${quote(digest)}}`,
+      `$original=${quote(JSON.stringify(build))};$rows=@()`,
+      ...Object.entries(checks).map(
+        ([name, mutation]) =>
+          `$b=$original|ConvertFrom-Json;${mutation};$admitted=$false;$failure=$null;try{Assert-RemoteWebPreflightReceipt $b ${quote(sourceRevision)} ${quote(serviceAccount)} ${quote(configSha)};$admitted=$true}catch{$failure=$_.Exception.Message};$rows+=@{name=${quote(name)};admitted=$admitted;failure=$failure}`,
+      ),
+      '$rows|ConvertTo-Json -Compress',
+    ].join('\n'),
+  );
+  const result = spawnSync('pwsh', ['-NoProfile', '-File', script], {
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 30000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  for (const row of JSON.parse(result.stdout))
+    assert.equal(
+      row.admitted,
+      ['valid', 'validResolved', 'missingResolved'].includes(row.name),
+      `${row.name}: ${row.failure}`,
+    );
+});
+
 test('the staging wrapper defaults the build source to the connected repository', () => {
   const wrapper = readFileSync('tools/deploy/invoke-veyviz-staging-deploy.ps1', 'utf8');
   // Defaulted, not documented: a flag an operator has to remember is a flag that
@@ -3077,10 +3213,14 @@ test('native preservation refusal stops before Helm effects and admitted preserv
 function Assert-ReviewedRuntimeCustody { return @{chartPath='reviewed-chart';turnReconcileNonce='retained-run';mongoRolloutNonce='retained-run-enforced'} }
 function Get-DeployedOperatorAssertionKid { return 'retained-kid' }
 function Write-SafeJson { param($Path,$Value) $script:render=$Value }
+function Invoke-StrictRuntimeImageSelection { param($Mode,$InvocationId,$RenderArgumentsPath) $script:guardCalls+=@('selection:'+$Mode+':'+$InvocationId) }
+function Start-ReviewedRuntimeObserver { $script:guardCalls+=@('start-observer') }
+function Assert-ReviewedRuntimeObserver { param($MinimumWaitSeconds) $script:guardCalls+=@("observer:$MinimumWaitSeconds") }
 function Invoke-NativeCommand { param($Stage,$FilePath,$Arguments) if($FilePath -eq 'node' -and $refuse){throw 'native comparison refused'};if($FilePath -eq 'helm'){$script:upgrades++} }
 function Assert-HelmReleaseHealthy { param($Release,$Namespace,$StatusPath,$WorkloadsPath,[switch]$DeferFailure) $script:health++ }
+$script:guardCalls=@();$script:runtimeImageSelectionAuthorityPin=$null
 $failure=$null;try { ${source.slice(start, end)} } catch { $failure=$_.Exception.Message }
-@{upgrades=$script:upgrades;health=$script:health;failure=$failure;overrides=$runtimeRotationOverrides;render=$script:render} | ConvertTo-Json -Depth 12 -Compress`;
+@{upgrades=$script:upgrades;health=$script:health;failure=$failure;overrides=$runtimeRotationOverrides;render=$script:render;guardCalls=$script:guardCalls} | ConvertTo-Json -Depth 12 -Compress`;
     const result = spawnSync('powershell', ['-NoProfile', '-Command', expression], {
       encoding: 'utf8',
     });
@@ -3088,6 +3228,16 @@ $failure=$null;try { ${source.slice(start, end)} } catch { $failure=$_.Exception
     const parsed = JSON.parse(result.stdout);
     assert.equal(parsed.upgrades, upgrades);
     assert.equal(parsed.health, health);
+    assert.deepEqual(
+      parsed.guardCalls,
+      refuse
+        ? []
+        : [
+            'selection:before-helm:pre-observer',
+            'start-observer',
+            `observer:${preserve ? 1800 : 1200}`,
+          ],
+    );
     if (refuse) assert.match(parsed.failure, /native comparison refused/);
     else {
       assert.equal(parsed.failure, null);
@@ -3129,15 +3279,18 @@ test('Mongo preservation uses the live nonce and refuses bootstrap before any up
   ]) {
     const expression = `$ErrorActionPreference='Stop';$PreserveAdminRuntime=$${preserve};$RunId='new-run';$reviewedRuntime=@{mongoRolloutNonce='live-enforced'};$helmValueArguments=@();$bootstrapHelmValueArguments=@();$currentPhase='Runtime';$release='veyviz-staging';$namespace='veyviz-staging';$chartPath='chart';$script:upgrades=0
 function Get-HelmMongoState { return @{Exists=$${exists};Phase='${phase}';NetworkMode='${mode}'} }
+function Assert-ReviewedRuntimeObserver { param($MinimumWaitSeconds) if($MinimumWaitSeconds -ne 1800){throw 'unexpected observer budget'};$script:observerGuards++ }
 function Invoke-NativeCommand { param($Stage,$FilePath,$Arguments) if($FilePath -eq 'helm' -and $Arguments[0] -eq 'upgrade'){$script:upgrades++} }
+$script:observerGuards=0
 $failure=$null;try { ${source.slice(argsStart, argsEnd)} ${source.slice(stateStart, stateEnd)} } catch { $failure=$_.Exception.Message }
-@{failure=$failure;upgrades=$script:upgrades;arguments=$enforcedHelmValueArguments} | ConvertTo-Json -Compress`;
+@{failure=$failure;upgrades=$script:upgrades;arguments=$enforcedHelmValueArguments;observerGuards=$script:observerGuards} | ConvertTo-Json -Compress`;
     const result = spawnSync('powershell', ['-NoProfile', '-Command', expression], {
       encoding: 'utf8',
     });
     assert.equal(result.status, 0, result.stderr);
     const parsed = JSON.parse(result.stdout);
     assert.equal(parsed.upgrades, upgrades);
+    assert.equal(parsed.observerGuards, upgrades);
     assert(
       parsed.arguments.includes(
         `mongodb.auth.rolloutNonce=${preserve ? 'live-enforced' : 'new-run-enforced'}`,
@@ -4267,8 +4420,32 @@ test('cached authenticated bytes cannot bypass fresh native identity KMS policy 
     },
   ];
   const now = Date.now;
+  const retainedCompatibilityPath = request.continuation.legacySigningCompatibility.path;
+  const retainedCompatibilityBytes = readFileSync(retainedCompatibilityPath);
   try {
-    assert.equal(evaluate(request).valid, true, 'unchanged actual native objects and receipt');
+    assert.throws(
+      () => evaluate(request),
+      /reviewed_legacy_signing_compatibility_binding_required/,
+      'retained compatibility custody does not authorize this validator',
+    );
+    // Temporary unit fixture only: retained receipts/seals remain unchanged and invalid.
+    const compatibilityPath = path.join(directory, 'synthetic-current-compatibility.json');
+    writeFileSync(
+      compatibilityPath,
+      JSON.stringify({
+        ...JSON.parse(retainedCompatibilityBytes),
+        fixtureOnly: true,
+        currentValidatorSHA256: pin(
+          path.resolve('tools/deploy/signing-validator-native-20261006.cjs'),
+        ).sha256,
+      }),
+    );
+    request.continuation.legacySigningCompatibility = pin(compatibilityPath);
+    assert.equal(
+      evaluate(request).valid,
+      true,
+      'synthetic current compatibility fixture with unchanged native objects',
+    );
     for (const kind of ['identity', 'kms', 'policy']) {
       const r = structuredClone(request),
         build = structuredClone(native);
@@ -4293,6 +4470,7 @@ test('cached authenticated bytes cannot bypass fresh native identity KMS policy 
     );
   } finally {
     Date.now = now;
+    assert.deepEqual(readFileSync(retainedCompatibilityPath), retainedCompatibilityBytes);
     rmSync(directory, { recursive: true, force: true });
   }
 });
@@ -4479,6 +4657,27 @@ test('canonical late observer starts after proof and render, with fresh native c
   const journal = path.join(directory, 'journal.jsonl'),
     stopPath = path.join(directory, 'stop'),
     descriptorPath = path.join(directory, 'start.json');
+  const kubeconfigPath = path.join(directory, 'synthetic-kubeconfig.json');
+  const context = 'gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1';
+  writeFileSync(
+    kubeconfigPath,
+    JSON.stringify({
+      'current-context': context,
+      contexts: [{ name: context, context: { cluster: context, user: 'fixture-adc' } }],
+      clusters: [{ name: context, cluster: { server: 'https://fixture.invalid' } }],
+      users: [
+        {
+          name: 'fixture-adc',
+          user: {
+            exec: {
+              command: 'gke-gcloud-auth-plugin.exe',
+              args: ['--use_application_default_credentials'],
+            },
+          },
+        },
+      ],
+    }),
+  );
   writeFileSync(
     helper,
     String.raw`const fs=require('fs');const p=JSON.parse(fs.readFileSync(process.argv[3]));fs.writeFileSync(p.output,JSON.stringify({event:'collector_ready',startedAt:new Date().toISOString(),planSHA256:process.argv[5],pid:process.pid,remoteWrites:0})+'\n',{flag:'wx'});setInterval(()=>{if(fs.existsSync(p.stopPath))process.exit(0);},100);`,
@@ -4512,6 +4711,7 @@ test('canonical late observer starts after proof and render, with fresh native c
       lateStart: {
         mode: 'canonical-after-proof-render',
         executable: pin(process.execPath),
+        kubeconfig: pin(kubeconfigPath),
         descriptorPath,
         startupTimeoutSeconds: 20,
       },

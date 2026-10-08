@@ -7,6 +7,12 @@
    stays on for every non-fixture file in this service. */
 import { ReportsService } from '../reports.service';
 import { of, throwError } from 'rxjs';
+import {
+  deriveReportIncidentFacts,
+  materializeReportIncidentFacts,
+  reportIncidentIdentityEvidence,
+} from '../report-incident-facts';
+import type { ReportIncidentProjectionService } from '../report-incident-projection.service';
 
 type AnyDoc = Record<string, any>;
 
@@ -511,7 +517,8 @@ export function createScheduledTickStore() {
       indexBuilt = true;
     }),
     find: jest.fn((filter: AnyDoc) => {
-      let order: AnyDoc = {}, limit = Number.MAX_SAFE_INTEGER;
+      let order: AnyDoc = {},
+        limit = Number.MAX_SAFE_INTEGER;
       type TickQuery = {
         sort: (value: AnyDoc) => TickQuery;
         limit: (value: number) => TickQuery;
@@ -519,17 +526,27 @@ export function createScheduledTickStore() {
         exec: () => Promise<AnyDoc[]>;
       };
       const chain: TickQuery = {
-        sort: jest.fn((value) => { order = value; return chain; }),
-        limit: jest.fn((value) => { limit = value; return chain; }),
+        sort: jest.fn((value) => {
+          order = value;
+          return chain;
+        }),
+        limit: jest.fn((value) => {
+          limit = value;
+          return chain;
+        }),
         lean: () => chain,
-        exec: async () => Array.from(docs.values()).filter(doc => matchesTick(doc, filter))
-          .sort((left, right) => {
-            for (const [field, direction] of Object.entries(order)) {
-              if (left[field] < right[field]) return -Number(direction);
-              if (left[field] > right[field]) return Number(direction);
-            }
-            return 0;
-          }).slice(0, limit).map(doc => ({ ...doc })),
+        exec: async () =>
+          Array.from(docs.values())
+            .filter((doc) => matchesTick(doc, filter))
+            .sort((left, right) => {
+              for (const [field, direction] of Object.entries(order)) {
+                if (left[field] < right[field]) return -Number(direction);
+                if (left[field] > right[field]) return Number(direction);
+              }
+              return 0;
+            })
+            .slice(0, limit)
+            .map((doc) => ({ ...doc })),
       };
       return chain;
     }),
@@ -651,7 +668,9 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
   const scheduledTicks = options.scheduledTicks ?? createScheduledTickStore();
   const snapshots = new Map<string, AnyDoc>();
   const reportSnapshots = {
-    readRun: jest.fn(async (tenantId:string, reportRunId:string) => snapshots.get(`${tenantId}:${reportRunId}`)),
+    readRun: jest.fn(async (tenantId: string, reportRunId: string) =>
+      snapshots.get(`${tenantId}:${reportRunId}`),
+    ),
     read: jest.fn(async (tenantId: string, reportRunId: string, scope: string) => {
       const row = snapshots.get(`${tenantId}:${reportRunId}`);
       if (row && row.scope !== scope)
@@ -673,6 +692,43 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
     }),
   };
 
+  // Synthetic owner projection for service tests; the product still fails closed if it is absent.
+  const incidentProjection = {
+    readFacts: jest.fn(
+      async (
+        scope: Parameters<ReportIncidentProjectionService['readFacts']>[0],
+        generatedAt: string,
+      ) => {
+        const journalCursor = {
+          fromRevision: 0,
+          throughRevision: revisionsByTenant.get(scope.tenantId) ?? 0,
+          baselineComplete: true,
+        };
+        const source = 'alerts.incidents.changes.page.v2';
+        return materializeReportIncidentFacts(
+          deriveReportIncidentFacts({
+            events: incidentJournalEvents,
+            scope,
+            generatedAt,
+            journalCursor,
+          }),
+          scope,
+          {
+            source,
+            schemaVersion: 'reports.incident-summary.v2',
+            sourceContractVersion: source,
+            capturedAt: generatedAt,
+            identityEvidence: reportIncidentIdentityEvidence(
+              incidentJournalEvents,
+              scope,
+              source,
+              journalCursor,
+            ),
+          },
+        );
+      },
+    ),
+  };
   const service = new ReportsService(
     occupancy.model as any,
     alerts.model as any,
@@ -690,11 +746,20 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
     undefined,
     undefined,
     options.tenantCatalog as any,
+    incidentProjection as any,
   );
-  (service as unknown as {resolveAuthoritativeCameras:(site:string,tenantId:string)=>Promise<unknown>}).resolveAuthoritativeCameras = jest.fn(async (site,tenantId)=>{
-    const selected = cameraDocs.filter(camera=>camera.tenantId===tenantId && (site==='all' || camera.siteId===site));
-    return {aliases:new Map(selected.map(camera=>[camera.cameraId,camera.cameraId])),
-      keys:new Map(selected.map(camera=>[camera.cameraId,[camera.cameraId]]))};
+  (
+    service as unknown as {
+      resolveAuthoritativeCameras: (site: string, tenantId: string) => Promise<unknown>;
+    }
+  ).resolveAuthoritativeCameras = jest.fn(async (site, tenantId) => {
+    const selected = cameraDocs.filter(
+      (camera) => camera.tenantId === tenantId && (site === 'all' || camera.siteId === site),
+    );
+    return {
+      aliases: new Map(selected.map((camera) => [camera.cameraId, camera.cameraId])),
+      keys: new Map(selected.map((camera) => [camera.cameraId, [camera.cameraId]])),
+    };
   });
   const operatorFactsSend = jest.fn((_: unknown, request: AnyDoc) => {
     if (options.operatorFactsError) {
@@ -774,6 +839,7 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
     reportSnapshots,
     operatorFactsSend,
     incidentFactsSend,
+    incidentProjection,
     occupancy,
     alerts,
     liveStates,

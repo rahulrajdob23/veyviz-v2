@@ -1,3 +1,33 @@
+# Acceptance implementation resumed — 2026-10-08
+
+Human explicitly requested implementation of the approved completion plan in this chat. Resume within verified existing authority; retain exact notification and release limits. Automation remains paused; this chat owns execution.
+
+Baseline: clean `codex/release-v2` at `df89822a430d249d01a855f364cfca6d1cf5d2f9`; primary detached checkout/index and historical receipts preserved. Acceptance remains **111/133**, **22 open**, zero new closures.
+
+Root owns release/Helm/migrations, admissions and evidence integration. Heavy operations serialize under `Local\VeyvizAcceptanceHostWork` through independent handback. The original host's `context/ACCEPTANCE_LANES.json` is the one live lane registry; its historical fields are preserved and `currentExecution` records this resume.
+
+The user explicitly authorized moving heavy compilation and verification to Cloud Build and `veyviz-staging` through Terraform/Helm. Do not launch the full local mirror on insufficient capacity. Private local settings were securely reconstructed with isolated storage/ports/credentials; Compose `config --quiet` passed without starting containers. No staging rollout, business owner workflow or notification has run during this resume.
+
+Verified source work:
+
+- Alerts query/index: 9 full-diagnostics tests passed. Actual isolated Mongo fixture had 46,300 alerts; baseline examined 46,300 documents versus 50 with the candidate index. Ten-query p95 was 440.1408 ms versus 2.6812 ms; page/scope/tie/image/count correctness and independent cold incident reads passed. These are local query checks, not the full BFF/API load SLO.
+- Watchlist transport: existing authenticated TLS helper reused; 13 focused tests passed. Alerts caller policy now includes only the required Watchlist/LPR pod selectors on TCP7001; authenticated runtime RPC is still pending.
+- Reports owner-projection fixture: all 12 summary tests and 2 new fixture checks passed with full diagnostics. Exact-image native probes have runnable source checks; every pending runtime admission remains false.
+- Helm source checks: 19 migration checks passed; full chart suite had 213 passes and one stale checksum assertion. The corrected assertion passed its focused retry. Default/held whole-resource comparison passed, preserving all copies and rejecting both negative controls. Urgent comparison adds exactly the Alerts-only incident migration and two TCP7001 selectors. Existing runtime overlays supersede default authority arrays, so the pinned additive index overlay must accompany rollout.
+- `-NoBuild` now explicitly passes Compose `--no-build`; 2 executable/source checks passed.
+- P01 maintained-source successor: 20 source controls passed; qualified compiler leaves, Web applicability, fresh owner originals and genuine role/session matrices remain required before runtime.
+- C08 successor: 12 source controls passed; maintained migrations precede owners and eight producer groups join before inverse settlement. Actual bounded repeat/soak/cold/cleanup is unrun.
+
+Evidence originals and all failed receipts remain under the original host's `artifacts/workflow-recovery-20261001/execution/resume-20261008/`, with lane-specific source-preparation artifacts linked from their handoffs. Reports-native receipt publication retains bounded failed attempts before returning failure and enforces create-only uploads. Remote Web preflight and the initialized runtime-selection authority passed 10 controller regressions; the planner passed all 40 checks, including large Git output. Four stale unit fixtures reproduced their failures unchanged on `df89822` and were repaired with explicit synthetic inputs, preserving original native receipts. The full controller suite then passed 80 checks with one existing actual-IAM-input contract skipped; that packet still requires its real frozen input.
+
+Read-only hook correlation showed the retained failed hook was created 405 seconds after the last PostgreSQL slot error, then ran seven seconds and exited 1. Its native log query returned no content. No leak cause or hook fix is inferred. Reports image inspection was accepted as Cloud Build `4c3b7840-3901-4f56-be14-67999dbcd09e` through the reviewed evidence bucket and default worker, then failed before inspection because the pinned SDK has no `python3` on PATH. No image pull or browser ran. Successor consumers must select the pinned SDK's reported interpreter and retain the fresh 3072 MiB gate, exact-image and sandbox limits. Failed submissions and prelaunch expiry-parser failures remain retained; no runtime/native proof is claimed.
+
+Normal source commit hooks remain enabled. Existing locked lint dependencies were recovered without changing the lockfile; formatting passed. Two retained hook attempts then exhausted 768 MiB and 1024 MiB V8 heaps while the typed lint configuration searched unrelated projects. Their sampled process-tree peaks under-observed the actual lint Node process and are not qualified RSS proof. The successor monitor must identify fresh checkout-scoped Node commands even when Git/MSYS reparents them; lint rules and host/tree gates remain binding.
+
+Retained deployed-source comparison requires **27 first-party builds, zero reuse**: shared `.dockerignore` and lock inputs differ. Exact per-image origins, digests and the canonical baseline are in `RELEASE-INPUT-INVENTORY-HANDOFF-02.md` and `release-full-build-set-02.json` under the resume evidence directory. Rerun the canonical planner against the final committed SHA; build once through Cloud Build, then admit only reviewed urgent workload changes to the first Terraform/Helm staging slice. No image-input or signing gate is waived. Acceptance stays **111/133**; source checks, preparation and cleanup alone do not close a family.
+
+## Historical handover — superseded stop, retained evidence
+
 # FINAL TEAM HANDOVER — execution remains stopped
 
 Use [the final handover](../docs/operations/FINAL-TEAM-HANDOVER-20261008.md), its exact open-22 matrix, implementation-packet status, approval accounting and transfer verification. Completed source consolidated at e2e1b053e61e839f22c180da9da90ea1fac4afcf; this documentation follows on codex/release-v2. Historical111/133;22open. No product workflow, deployment or messages executed by handover. Original host/index untouched. Older status below is historical and superseded where the final handover says so.
