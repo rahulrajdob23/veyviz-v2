@@ -1,8 +1,39 @@
+# Completed source consolidated - acceptance execution remains stopped
+
+2026-10-08: The user authorized consolidating completed source into codex/release-v2.
+The managed integration checkout is now on that branch. Five reviewed Alerts/Reports
+source commits were applied. Eight reviewed alternative/evidence branch tips plus
+original applied source tips were retained through a history-only merge, with the
+combined source tree unchanged. No unfinished deployment candidate was adopted.
+Publication is recorded by the final branch tip and remote verification.
+
+Read docs/operations/acceptance-source-consolidation-20261008.md and adjacent JSON
+for exact source mappings, path dispositions, history, checks and custody.
+Historical handover documents are retained in artifacts/workflow-recovery-20261001/
+STOPPED-HANDOVER-20261008 with SNAPSHOT-STATUS. The Git bundle, source ZIP, original
+ignored runtime evidence/media and secure files remain in local custody; retain them.
+
+Fresh source checks: 28 Reports + 8 Alerts + 5 Docker checks passed. Twelve unchanged
+summary-fixture failures reproduced on original release0dd8124a and remain open.
+Historical ledger111/133,22open does not qualify this new revision. Open: B01 B03 B04
+B05 LP10 N09 V02 V05 V08 R18 P01 P02 P03 P05 P06 C01 C02 C03 C05 C06 C07 C08.
+No rollout, new acceptance closure, device workflow or notification send occurred.
+
+Primary HEAD ca3e0df5d75328ddda6256c5b43eadce64235e09 and index SHA256
+7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024 remain preserved.
+User STOP still governs runtime, acceptance and deployment; source consolidation was
+the later exception. Do not launch historical executors or resume heartbeat work
+without a later human instruction. Saved automation is PAUSED; live scheduler and
+side-chat status were not reverified after the recorded transport failure.
+
+## Historical continuation below - not an execution instruction
+
 # Acceptance: 110/133 qualified Pass; 23 open
 
 Updated 2026-10-06T13:17:12.399Z. Execute work; do not replace connected acceptance with preparation or evaluator judgments.
 
 ## Current execution
+
 - Shared stores/resources are closed after failed P02 Actual13. Root reviewed scoped recovery22: Mongo73delete/5replace exact original58 collections, PostgreSQL17 native cascade rows exact18 tables, Redis original empty, exact3 KC test subjects deleted; other current users/roles unchanged; container stopped.
 - Closure: execution/permissions/P02-actual13-root-closed-custody22-20261006.json SHA a1c57de67ae48cd8ee1feda289adec136f80eeb95b126365d2c42cd8e91b95df.
 - Actual recovery: execution/permissions/P02-actual13-scoped-recovery22-actual-1791292175507.json SHA ebbeadd924c286f58a2f6c1a689acd1a03da19470af0d0517459fd7790edea4a.
@@ -13,6 +44,7 @@ Updated 2026-10-06T13:17:12.399Z. Execute work; do not replace connected accepta
 - Next root action: launch admitted LP21 once; verify/cold/cleanup/qualify exact missing LP09 expiry→same-human recovery→one owner refresh clause. While it runs, finish deployment source fix. Then reviewed source publication and one canonical build retry.
 
 ## Source, preservation and release
+
 - Local+remote codex/release-v2 = 1aafa6481c9e8953083a182975ec3193c1feaabf; all previously checkpointed source integrated plus retained-derived controller3-file patch.
 - Managed integration: C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2. Build FROM this integrated source. Older security03cfad41 source differs411 paths and must not replace acceptance fixes.
 - Integration own Shared/Web dependencies installed frozen/offline, exit0,28.2sec. Compiler has ended exit1 before cloud submission. Failed log execution/baseline/integration-canonical-builds01-preflight-failure-actual-20261006.log.
@@ -26,6 +58,7 @@ Updated 2026-10-06T13:17:12.399Z. Execute work; do not replace connected accepta
 - Primary detachedHEAD ca3e0df5d75328ddda6256c5b43eadce64235e09 and indexSHA d25fd7067d25f7cad7527ece26f6adf1629f4380a982dee6fa43eccc29f38679 must remain unchanged.
 
 ## Other lanes and inputs
+
 - Open: B01 B03 B04 B05 LP09 LP10 N09 V02 V05 V08 R18 P01 P02 P03 P05 P06 C01 C02 C03 C05 C06 C07 C08. Ledger execution/coverage-ledger.json items. Do not award whole family for source/import/scanner/responsive-only evidence.
 - C01/C02 next attempt08 source-ready monitor6/delta7f4d27d6d6f0a3b4a0fdce356b5cd6805e2b59f2ef00d0b295a72df0eb705dec. Bind latest actual closed custody/current cipher. Actual attempt numbers are not C-family IDs. C2248MiB postpin guard unchanged, root PTY requires tty:true.
 - C03/C05 future Signaling helper delta7b8cdc72d091e3683372836f573b4a133b057b5dc3b3a978949e38eceac41b39 is effect-free source proof only; original freeze preserved, root explicit admission required.

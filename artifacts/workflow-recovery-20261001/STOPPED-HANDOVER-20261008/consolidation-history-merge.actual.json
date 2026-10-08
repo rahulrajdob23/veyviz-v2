@@ -1,0 +1,8 @@
+{
+  "afterCommit": "bb235e9e802ded9846215c516be05fd18198082a",
+  "beforeTree": "4193175bd3c0874fdcedf3df5bf93dfacdfd2ed1",
+  "beforeCommit": "65135418698efdb4524750318fea644fc8b5c210",
+  "treeUnchanged": true,
+  "strategy": "ours: retain eight reviewed alternative/evidence tips and two original applied source tips; no active tree changes",
+  "afterTree": "4193175bd3c0874fdcedf3df5bf93dfacdfd2ed1"
+}

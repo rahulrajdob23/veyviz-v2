@@ -9,3 +9,9 @@ deploy/helm/**/templates/**
 # derivation by the gate. Prettier collapses short arrays that JSON.stringify expands, so
 # formatting it means every regeneration shows a diff an operator did not cause.
 tools/deploy/image-input-manifest.json
+
+# Retained evidence is byte-bound; formatting would invalidate its receipt hashes.
+artifacts/workflow-recovery-20261001/execution/coverage-ledger.json
+artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-root-qualified-proxy-composite-20261006.json
+artifacts/workflow-recovery-20261001/LP09-PROXY-EXPIRY-CLARIFICATION-20261006.md
+artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/**
