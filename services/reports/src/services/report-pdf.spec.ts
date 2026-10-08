@@ -340,7 +340,7 @@ describe('report-html-renderer', () => {
     data.meta.runContext = { timezone: 'UTC' };
     const before = structuredClone(data);
     const html = renderEnterpriseReportHtml({ data });
-    expect(html).toContain('10/02/2026, 10:11 – 10/02/2026, 11:11 (UTC)');
+    expect(html).toContain('10/02/2026, 10:11:00 – 10/02/2026, 11:11:00 (UTC)');
     expect(html).not.toContain('wrong host window');
     expect(html).not.toContain('15:41');
     expect(data).toEqual(before);
@@ -429,14 +429,16 @@ describe('report-html-renderer', () => {
     });
     const before = structuredClone(data);
     const html = renderEnterpriseReportHtml({ data });
-    expect(html).toContain('<td>Cameras</td><td>1</td>');
-    expect(html).not.toContain('<td>Cameras</td><td>2</td>');
+    expect(html).toContain('<td dir="auto">Cameras</td><td dir="auto">1</td>');
+    expect(html).not.toContain('<td dir="auto">Cameras</td><td dir="auto">2</td>');
     expect(html).toContain('camera inventory: 1');
     expect(html).not.toContain('2 registered cameras');
     expect(html).toContain('Owner health caveat retained.');
     expect(data).toEqual(before);
     delete (data as { siteFacts?: unknown }).siteFacts;
-    expect(renderEnterpriseReportHtml({ data })).toContain('<td>Cameras</td><td>unavailable</td>');
+    expect(renderEnterpriseReportHtml({ data })).toContain(
+      '<td dir="auto">Cameras</td><td dir="auto">unavailable</td>',
+    );
   });
 
   it('isolates only the Arabic camera ratio from inherited RTL direction', () => {
@@ -649,12 +651,15 @@ describe('renderReportPdf', () => {
     expect(launchMock).toHaveBeenCalledWith(
       expect.objectContaining({
         headless: true,
-        args: expect.arrayContaining([
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-        ]),
+        chromiumSandbox: true,
+        args: ['--disable-dev-shm-usage'],
+        env: expect.objectContaining({ HOME: '/tmp' }),
       }),
+    );
+    expect(Object.keys(launchMock.mock.calls[0][0]?.env ?? {}).sort()).toEqual(
+      ['HOME', 'PATH', 'SystemRoot', 'TEMP', 'TMP', 'LANG']
+        .filter((name) => name === 'HOME' || process.env[name] !== undefined)
+        .sort(),
     );
     expect(page.setContent).toHaveBeenCalledTimes(1);
     expect(String(page.setContent.mock.calls[0][0])).toContain('<div class="report">');
