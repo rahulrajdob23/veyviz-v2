@@ -65,9 +65,13 @@ import { createInternalTcpClient } from './common/internal-tcp-client';
 import { AlertsOutboxStore } from './workflow/alerts-outbox.store';
 import { AlertsIncidentJournalService } from './services/alerts-incident-journal.service';
 import {
-  ruleEpisodeEventId, ruleEpisodeHash,
-  type RuleEpisodeOpen, type RuleEpisodeObserve, type RuleEpisodeClose,
-  type RuleEpisodeAck, type RuleEpisodeOperation,
+  ruleEpisodeEventId,
+  ruleEpisodeHash,
+  type RuleEpisodeOpen,
+  type RuleEpisodeObserve,
+  type RuleEpisodeClose,
+  type RuleEpisodeAck,
+  type RuleEpisodeOperation,
 } from './dto/rule-episode.dto';
 import {
   AlertsIncidentChangesService,
@@ -103,8 +107,12 @@ type AlertCreateInput = {
 };
 
 type TrustedRuleEpisode = {
-  ruleId: string; episodeId: string; operation: 'open' | 'observe';
-  payloadHash: string; sourceEventId: string; severityOverride?: string;
+  ruleId: string;
+  episodeId: string;
+  operation: 'open' | 'observe';
+  payloadHash: string;
+  sourceEventId: string;
+  severityOverride?: string;
 };
 
 type AlertsListQuery = {
@@ -217,8 +225,18 @@ type IncidentAnalyticsFacet = {
   byCamera?: Array<{ id: string; name?: string; count: number }>;
   byRule?: Array<{ id: string; name?: string; count: number }>;
   byCategory?: Array<{ category: string; count: number }>;
-  byFloorCategory?: Array<{ floorId: string; floorName?: string; category: string; count: number }>;
-  byZoneCategory?: Array<{ zoneId: string; zoneName?: string; category: string; count: number }>;
+  byFloorCategory?: Array<{
+    floorId: string;
+    floorName?: string;
+    category: string;
+    count: number;
+  }>;
+  byZoneCategory?: Array<{
+    zoneId: string;
+    zoneName?: string;
+    category: string;
+    count: number;
+  }>;
   byType?: Array<{ type: string; count: number }>;
   hourly?: Array<{
     from: number;
@@ -584,83 +602,203 @@ export class AppService {
   }
 
   private requireRuleEpisodePersistence() {
-    if (!this.mongoTransactionConnection() || !this.incidentModel || !this.incidentJournal || !this.incidentChanges) {
-      throw new ServiceUnavailableException('Canonical rule episode transaction owners are unavailable');
+    if (
+      !this.mongoTransactionConnection() ||
+      !this.incidentModel ||
+      !this.incidentJournal ||
+      !this.incidentChanges
+    ) {
+      throw new ServiceUnavailableException(
+        'Canonical rule episode transaction owners are unavailable',
+      );
     }
   }
 
-  private ruleEpisodeAck(input: { tenantId: string; ruleId: string; episodeId: string; sourceEventId?: string },
-    operation: RuleEpisodeOperation, incidentId: string, duplicate: boolean): RuleEpisodeAck {
-    return { data: { status: duplicate ? 'duplicate' : 'accepted', tenantId: input.tenantId,
-      ruleId: input.ruleId, episodeId: input.episodeId, operation, incidentId,
-      ...(input.sourceEventId ? { sourceEventId: input.sourceEventId } : {}) } };
+  private ruleEpisodeAck(
+    input: {
+      tenantId: string;
+      ruleId: string;
+      episodeId: string;
+      sourceEventId?: string;
+    },
+    operation: RuleEpisodeOperation,
+    incidentId: string,
+    duplicate: boolean,
+  ): RuleEpisodeAck {
+    return {
+      data: {
+        status: duplicate ? 'duplicate' : 'accepted',
+        tenantId: input.tenantId,
+        ruleId: input.ruleId,
+        episodeId: input.episodeId,
+        operation,
+        incidentId,
+        ...(input.sourceEventId ? { sourceEventId: input.sourceEventId } : {}),
+      },
+    };
   }
 
   async openRuleEpisode(input: RuleEpisodeOpen): Promise<RuleEpisodeAck> {
     this.requireRuleEpisodePersistence();
-    const result = await this.create({
-      id: ruleEpisodeEventId(input, 'open'), cameraId: input.registryId,
-      siteId: input.siteId, ts: Date.parse(input.openedAt), type: input.alertTypeKey,
-      alertTypeKey: input.alertTypeKey,
-      payload: { aiRule: { ...input, eventId: input.sourceEventId, ruleVersion: input.ruleRevisionId,
-        metrics: input.measuredEvidence } },
-    }, input.tenantId, { ruleId: input.ruleId, episodeId: input.episodeId, operation: 'open',
-      payloadHash: ruleEpisodeHash(input), sourceEventId: input.sourceEventId,
-      severityOverride: input.severityOverride });
-    if (!('incidentId' in result) || !result.incidentId) throw new ServiceUnavailableException('Canonical rule episode receipt is unavailable');
-    return this.ruleEpisodeAck(input, 'open', result.incidentId, 'duplicate' in result && Boolean(result.duplicate));
+    const result = await this.create(
+      {
+        id: ruleEpisodeEventId(input, 'open'),
+        cameraId: input.registryId,
+        siteId: input.siteId,
+        ts: Date.parse(input.openedAt),
+        type: input.alertTypeKey,
+        alertTypeKey: input.alertTypeKey,
+        payload: {
+          aiRule: {
+            ...input,
+            eventId: input.sourceEventId,
+            ruleVersion: input.ruleRevisionId,
+            metrics: input.measuredEvidence,
+          },
+        },
+      },
+      input.tenantId,
+      {
+        ruleId: input.ruleId,
+        episodeId: input.episodeId,
+        operation: 'open',
+        payloadHash: ruleEpisodeHash(input),
+        sourceEventId: input.sourceEventId,
+        severityOverride: input.severityOverride,
+      },
+    );
+    if (!('incidentId' in result) || !result.incidentId)
+      throw new ServiceUnavailableException(
+        'Canonical rule episode receipt is unavailable',
+      );
+    return this.ruleEpisodeAck(
+      input,
+      'open',
+      result.incidentId,
+      'duplicate' in result && Boolean(result.duplicate),
+    );
   }
 
   async observeRuleEpisode(input: RuleEpisodeObserve): Promise<RuleEpisodeAck> {
     this.requireRuleEpisodePersistence();
-    const opening = await this.alertModel.findOne({ tenantId: input.tenantId,
-      id: ruleEpisodeEventId(input, 'open'), ruleEpisodeOperation: 'open' }).lean().exec();
-    if (!opening) throw new NotFoundException('Canonical rule episode is not known');
-    const openingRule = objectField(toPlainPayload(opening.payload).aiRule) ?? {};
-    const result = await this.create({
-      id: ruleEpisodeEventId(input, 'observe', input.sourceEventId), cameraId: opening.cameraId,
-      siteId: opening.siteId, ts: Date.parse(input.occurredAt), type: opening.type,
-      alertTypeKey: opening.type,
-      payload: { aiRule: { ...openingRule, sourceEventId: input.sourceEventId,
-        occurredAt: input.occurredAt, measuredEvidence: input.measuredEvidence,
-        metrics: input.measuredEvidence } },
-    }, input.tenantId, { ruleId: input.ruleId, episodeId: input.episodeId, operation: 'observe',
-      payloadHash: ruleEpisodeHash(input), sourceEventId: input.sourceEventId,
-      severityOverride: opening.severity });
-    if (!('incidentId' in result) || !result.incidentId) throw new ServiceUnavailableException('Canonical rule episode receipt is unavailable');
-    return this.ruleEpisodeAck(input, 'observe', result.incidentId, 'duplicate' in result && Boolean(result.duplicate));
+    const opening = await this.alertModel
+      .findOne({
+        tenantId: input.tenantId,
+        id: ruleEpisodeEventId(input, 'open'),
+        ruleEpisodeOperation: 'open',
+      })
+      .lean()
+      .exec();
+    if (!opening)
+      throw new NotFoundException('Canonical rule episode is not known');
+    const openingRule =
+      objectField(toPlainPayload(opening.payload).aiRule) ?? {};
+    const result = await this.create(
+      {
+        id: ruleEpisodeEventId(input, 'observe', input.sourceEventId),
+        cameraId: opening.cameraId,
+        siteId: opening.siteId,
+        ts: Date.parse(input.occurredAt),
+        type: opening.type,
+        alertTypeKey: opening.type,
+        payload: {
+          aiRule: {
+            ...openingRule,
+            sourceEventId: input.sourceEventId,
+            occurredAt: input.occurredAt,
+            measuredEvidence: input.measuredEvidence,
+            metrics: input.measuredEvidence,
+          },
+        },
+      },
+      input.tenantId,
+      {
+        ruleId: input.ruleId,
+        episodeId: input.episodeId,
+        operation: 'observe',
+        payloadHash: ruleEpisodeHash(input),
+        sourceEventId: input.sourceEventId,
+        severityOverride: opening.severity,
+      },
+    );
+    if (!('incidentId' in result) || !result.incidentId)
+      throw new ServiceUnavailableException(
+        'Canonical rule episode receipt is unavailable',
+      );
+    return this.ruleEpisodeAck(
+      input,
+      'observe',
+      result.incidentId,
+      'duplicate' in result && Boolean(result.duplicate),
+    );
   }
 
   async closeRuleEpisode(input: RuleEpisodeClose): Promise<RuleEpisodeAck> {
     this.requireRuleEpisodePersistence();
     const payloadHash = ruleEpisodeHash(input);
     return this.withMongoTransaction(async (session) => {
-      if (!session) throw new ServiceUnavailableException('Canonical rule episode transaction is unavailable');
-      const incident = await this.incidentModel!.findOne({ tenantId: input.tenantId,
-        ruleId: input.ruleId, episodeId: input.episodeId, lifecycle: 'rule_episode' })
-        .session(session).lean().exec();
-      if (!incident) throw new NotFoundException('Canonical rule episode is not known');
+      if (!session)
+        throw new ServiceUnavailableException(
+          'Canonical rule episode transaction is unavailable',
+        );
+      const incident = await this.incidentModel!.findOne({
+        tenantId: input.tenantId,
+        ruleId: input.ruleId,
+        episodeId: input.episodeId,
+        lifecycle: 'rule_episode',
+      })
+        .session(session)
+        .lean()
+        .exec();
+      if (!incident)
+        throw new NotFoundException('Canonical rule episode is not known');
       if (incident.ruleEpisodeCloseHash) {
-        if (incident.ruleEpisodeCloseHash !== payloadHash) throw new ConflictException('Canonical rule episode close conflicts');
+        if (incident.ruleEpisodeCloseHash !== payloadHash)
+          throw new ConflictException('Canonical rule episode close conflicts');
         return this.ruleEpisodeAck(input, 'close', incident.id, true);
       }
       const closedAt = Date.parse(input.closedAt);
-      if (incident.status !== 'active' || closedAt < incident.lastSeenAt || closedAt < incident.firstSeenAt) {
-        throw new ConflictException('Canonical rule episode close time or state is invalid');
+      if (
+        incident.status !== 'active' ||
+        closedAt < incident.lastSeenAt ||
+        closedAt < incident.firstSeenAt
+      ) {
+        throw new ConflictException(
+          'Canonical rule episode close time or state is invalid',
+        );
       }
-      await this.incidentModel!.updateOne({ _id: incident._id, status: 'active' }, {
-        $set: { status: 'closed', closedAt, closeReason: input.reason, ruleEpisodeCloseHash: payloadHash,
-          ...(input.sourceEventId ? { ruleEpisodeCloseSourceEventId: input.sourceEventId } : {}) },
-      }, { session }).exec();
+      await this.incidentModel!.updateOne(
+        { _id: incident._id, status: 'active' },
+        {
+          $set: {
+            status: 'closed',
+            closedAt,
+            closeReason: input.reason,
+            ruleEpisodeCloseHash: payloadHash,
+            ...(input.sourceEventId
+              ? { ruleEpisodeCloseSourceEventId: input.sourceEventId }
+              : {}),
+          },
+        },
+        { session },
+      ).exec();
       return this.ruleEpisodeAck(input, 'close', incident.id, false);
     });
   }
 
-  async create(dto: AlertCreateInput, tenantId: string, canonical?: TrustedRuleEpisode) {
+  async create(
+    dto: AlertCreateInput,
+    tenantId: string,
+    canonical?: TrustedRuleEpisode,
+  ) {
     if (canonical) {
       this.requireRuleEpisodePersistence();
-      const committed = await this.alertModel.findOne({ tenantId, id: dto.id }).lean().exec();
-      if (committed) return this.replayRuleEpisodeDetection(committed, canonical);
+      const committed = await this.alertModel
+        .findOne({ tenantId, id: dto.id })
+        .lean()
+        .exec();
+      if (committed)
+        return this.replayRuleEpisodeDetection(committed, canonical);
     }
     const payload: Record<string, unknown> = { ...(dto.payload ?? {}) };
     if (dto.snapshotUrl && !payload.snapshotUrl) {
@@ -688,17 +826,28 @@ export class AppService {
     const normalizedWatchlistId =
       resolveWatchlistPersonIdFromPayload(payload) ??
       stringField(dto.watchlistPersonId) ??
-      (normalizeId(dto.type) === 'watchlist_match' || payload.watchlistHit === true || payload.watchlist_match === true
+      (normalizeId(dto.type) === 'watchlist_match' ||
+      payload.watchlistHit === true ||
+      payload.watchlist_match === true
         ? resolveWatchlistProjectionPersonIdFromPayload(payload)
         : undefined);
     if (normalizedWatchlistId) {
       payload.watchlistPersonId = normalizedWatchlistId;
     }
     let normalizedType = normalizeId(dto.type) ?? dto.type;
-    if (!normalizedWatchlistId && (normalizedType === 'watchlist_match' ||
-      payload.watchlistHit === true || payload.watchlist_match === true)) {
-      return this.suppressAlert({ tenantId, alertId: dto.id, type: normalizedType,
-        cameraId: normalizedCameraId, reason: 'watchlist_person_not_found_or_wrong_tenant' });
+    if (
+      !normalizedWatchlistId &&
+      (normalizedType === 'watchlist_match' ||
+        payload.watchlistHit === true ||
+        payload.watchlist_match === true)
+    ) {
+      return this.suppressAlert({
+        tenantId,
+        alertId: dto.id,
+        type: normalizedType,
+        cameraId: normalizedCameraId,
+        reason: 'watchlist_person_not_found_or_wrong_tenant',
+      });
     }
     const aiRuleAlertTypeKey = normalizeId(
       objectField(payload.aiRule)?.alertTypeKey as string | undefined,
@@ -835,13 +984,21 @@ export class AppService {
       : null;
     if (watchlistPolicy?.person) {
       const reason = await this.watchlistMatchSuppressionReason({
-        tenantId, personId: watchlistPolicy.person.id, alertId: dto.id,
-        cameraId: resolvedCameraId, ts: dto.ts, payload,
+        tenantId,
+        personId: watchlistPolicy.person.id,
+        alertId: dto.id,
+        cameraId: resolvedCameraId,
+        ts: dto.ts,
+        payload,
       });
-      if (reason) return this.suppressAlert({
-        tenantId, alertId: dto.id, type: normalizedType,
-        cameraId: resolvedCameraId, reason,
-      });
+      if (reason)
+        return this.suppressAlert({
+          tenantId,
+          alertId: dto.id,
+          type: normalizedType,
+          cameraId: resolvedCameraId,
+          reason,
+        });
     }
     if (watchlistPolicy?.suppressed) {
       return this.suppressAlert({
@@ -949,16 +1106,18 @@ export class AppService {
       globalWatchlistPolicy?.notifications ??
       alertType.notifications;
 
-    const severity = canonical?.severityOverride ?? this.alertTypes.resolveSeverity(
-      alertType.thresholds,
-      watchlistPolicy?.severity ??
-        (normalizedWatchlistId
-          ? globalWatchlistPolicy?.defaultSeverity
-          : undefined) ??
-        (mappedAlertTypeKey ? undefined : dto.severity),
-      payload,
-      alertType.defaultSeverity,
-    );
+    const severity =
+      canonical?.severityOverride ??
+      this.alertTypes.resolveSeverity(
+        alertType.thresholds,
+        watchlistPolicy?.severity ??
+          (normalizedWatchlistId
+            ? globalWatchlistPolicy?.defaultSeverity
+            : undefined) ??
+          (mappedAlertTypeKey ? undefined : dto.severity),
+        payload,
+        alertType.defaultSeverity,
+      );
 
     const inlineSnapshot = (payload as Record<string, unknown> | undefined)
       ?.snapshotUrl as string | undefined;
@@ -995,10 +1154,15 @@ export class AppService {
       .lean()
       .exec()) as (AlertEntity & { _id?: { toString?: () => string } }) | null;
     if (existing) {
-      if (canonical) return this.replayRuleEpisodeDetection(existing, canonical);
+      if (canonical)
+        return this.replayRuleEpisodeDetection(existing, canonical);
       existing = await this.fillMissingAlertMedia(
-        existing, dto, tenantId, resolvedCameraId,
-        normalizedSiteId ?? context.siteId, normalizedType,
+        existing,
+        dto,
+        tenantId,
+        resolvedCameraId,
+        normalizedSiteId ?? context.siteId,
+        normalizedType,
       );
       const existingId = existing.id ?? existing._id?.toString?.();
       // The row is already stored, but nothing here proves anyone was ever told
@@ -1103,7 +1267,11 @@ export class AppService {
     let incident: Awaited<ReturnType<AppService['linkAlertToIncident']>>;
     const persistAlertFacts = () =>
       this.withMongoTransaction(async (session) => {
-        if (session && this.incidentChanges) await this.incidentChanges.beginNewHistoryInSession(tenantId, session);
+        if (session && this.incidentChanges)
+          await this.incidentChanges.beginNewHistoryInSession(
+            tenantId,
+            session,
+          );
         await doc.save(session ? { session } : undefined);
         await this.alertModel.db.collection('alerts_daily').updateOne(
           { tenantId, cameraId: resolvedCameraId, day: dayUtc },
@@ -1125,7 +1293,10 @@ export class AppService {
           doc as unknown as AlertEntity,
           alertId,
           payload,
-          { canonical, suppressNotifications: canonical?.operation === 'observe' },
+          {
+            canonical,
+            suppressNotifications: canonical?.operation === 'observe',
+          },
           session,
         );
       });
@@ -1147,10 +1318,15 @@ export class AppService {
           doc = new this.alertModel(doc.toObject());
           incident = await persistAlertFacts();
         } else {
-          if (canonical) return this.replayRuleEpisodeDetection(duplicate, canonical);
+          if (canonical)
+            return this.replayRuleEpisodeDetection(duplicate, canonical);
           duplicate = await this.fillMissingAlertMedia(
-            duplicate, dto, tenantId, resolvedCameraId,
-            normalizedSiteId ?? context.siteId, normalizedType,
+            duplicate,
+            dto,
+            tenantId,
+            resolvedCameraId,
+            normalizedSiteId ?? context.siteId,
+            normalizedType,
           );
           const duplicateId =
             duplicate.id ?? duplicate._id?.toString?.() ?? alertId;
@@ -1215,7 +1391,10 @@ export class AppService {
         ...event,
       } as TenantAlertEvent['event'] & { tenantId: string },
       {
-        notify: canonical?.operation === 'observe' ? false : incident?.shouldNotify ?? true,
+        notify:
+          canonical?.operation === 'observe'
+            ? false
+            : (incident?.shouldNotify ?? true),
       },
     );
 
@@ -1230,22 +1409,54 @@ export class AppService {
       : { id: alertId, ...(incident?.id ? { incidentId: incident.id } : {}) };
   }
 
-  private async replayRuleEpisodeDetection(alert: AlertEntity, canonical: TrustedRuleEpisode) {
-    if (alert.ruleEpisodeOperation !== canonical.operation || alert.ruleEpisodePayloadHash !== canonical.payloadHash) {
+  private async replayRuleEpisodeDetection(
+    alert: AlertEntity,
+    canonical: TrustedRuleEpisode,
+  ) {
+    if (
+      alert.ruleEpisodeOperation !== canonical.operation ||
+      alert.ruleEpisodePayloadHash !== canonical.payloadHash
+    ) {
       throw new ConflictException('Canonical rule episode operation conflicts');
     }
-    const incident = await this.incidentModel!.findOne({ tenantId: alert.tenantId,
-      id: alert.incidentId, ruleId: canonical.ruleId, episodeId: canonical.episodeId,
-      lifecycle: 'rule_episode' }).lean().exec();
-    if (!incident) throw new ServiceUnavailableException('Canonical rule episode receipt is unavailable');
+    const incident = await this.incidentModel!.findOne({
+      tenantId: alert.tenantId,
+      id: alert.incidentId,
+      ruleId: canonical.ruleId,
+      episodeId: canonical.episodeId,
+      lifecycle: 'rule_episode',
+    })
+      .lean()
+      .exec();
+    if (!incident)
+      throw new ServiceUnavailableException(
+        'Canonical rule episode receipt is unavailable',
+      );
     await this.ensureAlertWorkflowEvents(alert, alert.id);
     if (canonical.operation === 'open') {
-      await this.handleAlert({ tenantId: alert.tenantId,
-        ...await this.toAlertEvent(alert, alert.id!, toPlainPayload(alert.payload)) },
-      { notify: incident.status === 'active' && alert.incidentNotification === true });
+      await this.handleAlert(
+        {
+          tenantId: alert.tenantId,
+          ...(await this.toAlertEvent(
+            alert,
+            alert.id!,
+            toPlainPayload(alert.payload),
+          )),
+        },
+        {
+          notify:
+            incident.status === 'active' && alert.incidentNotification === true,
+        },
+      );
     }
-    return { id: alert.id, type: alert.type, category: alert.category, severity: alert.severity,
-      incidentId: incident.id, duplicate: true };
+    return {
+      id: alert.id,
+      type: alert.type,
+      category: alert.category,
+      severity: alert.severity,
+      incidentId: incident.id,
+      duplicate: true,
+    };
   }
 
   /**
@@ -1369,7 +1580,10 @@ export class AppService {
     alert: AlertEntity,
     alertId: string,
     payload: Record<string, unknown>,
-    options: { suppressNotifications?: boolean; canonical?: TrustedRuleEpisode } = {},
+    options: {
+      suppressNotifications?: boolean;
+      canonical?: TrustedRuleEpisode;
+    } = {},
     session?: ClientSession,
   ): Promise<
     | {
@@ -1444,17 +1658,21 @@ export class AppService {
         payload.snapshotUrl ||
         payload.snapshotObjectKey,
     );
-    const window = options.canonical ? {
-      tenantId: alert.tenantId, ruleId: options.canonical.ruleId,
-      episodeId: options.canonical.episodeId, lifecycle: 'rule_episode',
-    } : {
-      tenantId: alert.tenantId,
-      activeMatchKey: identity.activeMatchKey,
-      lastSeenAt: {
-        $gte: eventTs - INCIDENT_QUIET_PERIOD_MS,
-        $lte: eventTs + INCIDENT_QUIET_PERIOD_MS,
-      },
-    };
+    const window = options.canonical
+      ? {
+          tenantId: alert.tenantId,
+          ruleId: options.canonical.ruleId,
+          episodeId: options.canonical.episodeId,
+          lifecycle: 'rule_episode',
+        }
+      : {
+          tenantId: alert.tenantId,
+          activeMatchKey: identity.activeMatchKey,
+          lastSeenAt: {
+            $gte: eventTs - INCIDENT_QUIET_PERIOD_MS,
+            $lte: eventTs + INCIDENT_QUIET_PERIOD_MS,
+          },
+        };
 
     await this.closeStaleIncidents(alert.tenantId, now, session);
     const linkedEventQuery = model.findOne({
@@ -1528,9 +1746,11 @@ export class AppService {
       const nextLastSeenAt = {
         $max: [{ $ifNull: ['$lastSeenAt', eventTs] }, eventTs],
       };
-      const isActive = options.canonical ? true : {
-        $gte: [nextLastSeenAt, now - INCIDENT_QUIET_PERIOD_MS],
-      };
+      const isActive = options.canonical
+        ? true
+        : {
+            $gte: [nextLastSeenAt, now - INCIDENT_QUIET_PERIOD_MS],
+          };
       const shouldNotify = !options.suppressNotifications
         ? {
             $and: [
@@ -1696,7 +1916,8 @@ export class AppService {
     if (options.canonical?.operation === 'observe') {
       throw new NotFoundException('Canonical rule episode is not known');
     }
-    const active = Boolean(options.canonical) || eventTs >= now - INCIDENT_QUIET_PERIOD_MS;
+    const active =
+      Boolean(options.canonical) || eventTs >= now - INCIDENT_QUIET_PERIOD_MS;
     const incident = new model({
       id: randomUUID(),
       tenantId: alert.tenantId,
@@ -1714,8 +1935,13 @@ export class AppService {
       zoneId: identity.zoneId ?? alert.zoneId,
       zoneName: alert.zoneName,
       ruleId: identity.ruleId,
-      ...(options.canonical ? { lifecycle: 'rule_episode', episodeId: options.canonical.episodeId,
-        ruleEpisodeOpenHash: options.canonical.payloadHash } : {}),
+      ...(options.canonical
+        ? {
+            lifecycle: 'rule_episode',
+            episodeId: options.canonical.episodeId,
+            ruleEpisodeOpenHash: options.canonical.payloadHash,
+          }
+        : {}),
       ruleVersion: identity.ruleVersion,
       ruleName: identity.ruleName,
       subjectId: identity.subjectId,
@@ -2296,6 +2522,17 @@ export class AppService {
     };
   }
 
+  private incidentStatusAt(
+    incident: AlertIncidentEntity,
+    now: number,
+  ): AlertIncidentEntity['status'] {
+    return incident.status === 'active' &&
+      incident.lifecycle !== 'rule_episode' &&
+      incident.lastSeenAt < now - INCIDENT_QUIET_PERIOD_MS
+      ? 'closed'
+      : incident.status;
+  }
+
   async listIncidents(query: AlertIncidentsQuery, tenantId: string) {
     const model = this.incidentModel;
     if (!model)
@@ -2304,7 +2541,6 @@ export class AppService {
         meta: { page: query.page, limit: query.limit, total: 0 },
       };
     const now = Date.now();
-    await this.closeStaleIncidents(tenantId, now);
 
     const filter: FilterQuery<AlertIncidentEntity> = { tenantId };
     const cameraId = normalizeId(query.cameraId);
@@ -2334,7 +2570,31 @@ export class AppService {
       const valid = statuses.filter(
         (value) => value === 'active' || value === 'closed',
       );
-      filter.status = valid.length === 1 ? valid[0] : { $in: valid };
+      if (valid.length === 1) {
+        const quietBefore = now - INCIDENT_QUIET_PERIOD_MS;
+        filter.$and = [
+          valid[0] === 'active'
+            ? {
+                status: 'active',
+                $or: [
+                  { lifecycle: 'rule_episode' },
+                  { lastSeenAt: { $gte: quietBefore } },
+                ],
+              }
+            : {
+                $or: [
+                  { status: 'closed' },
+                  {
+                    status: 'active',
+                    lifecycle: { $ne: 'rule_episode' },
+                    lastSeenAt: { $lt: quietBefore },
+                  },
+                ],
+              },
+        ];
+      } else {
+        filter.status = { $in: valid };
+      }
     }
     const floorId = normalizeId(query.floorId);
     if (floorId && floorId !== 'all') filter.floorId = floorId;
@@ -2434,6 +2694,7 @@ export class AppService {
 
     return {
       data: data.map((incident) => {
+        const status = this.incidentStatusAt(incident, now);
         const latestAlert = latestByIncident.get(incident.id);
         const latestImage = incident.latestImageEventId
           ? imageById.get(incident.latestImageEventId)
@@ -2448,7 +2709,7 @@ export class AppService {
         return {
           id: latestAlertId ?? incident.id,
           incidentId: incident.id,
-          incidentStatus: incident.status,
+          incidentStatus: status,
           tenantId: incident.tenantId,
           cameraId: incident.cameraId,
           cameraName: incident.cameraName ?? incident.cameraId,
@@ -2463,7 +2724,7 @@ export class AppService {
           type: incident.type,
           category: incident.category,
           severity: incident.severity,
-          status: incident.status,
+          status,
           ruleId: incident.ruleId,
           ruleVersion: incident.ruleVersion,
           ruleName: incident.ruleName,
@@ -2507,7 +2768,7 @@ export class AppService {
   ) {
     const model = this.incidentModel;
     if (!model) throw new NotFoundException('Incident not found');
-    await this.closeStaleIncidents(tenantId, Date.now());
+    const now = Date.now();
     const incident = await model.findOne({ tenantId, id }).lean().exec();
     if (!incident) throw new NotFoundException('Incident not found');
     this.ensureCameraAllowed(incident.cameraId, allowedCameraIds);
@@ -2532,7 +2793,7 @@ export class AppService {
     return {
       id: incident.id,
       tenantId: incident.tenantId,
-      status: incident.status,
+      status: this.incidentStatusAt(incident, now),
       severity: incident.severity,
       type: incident.type,
       category: incident.category,
@@ -2686,7 +2947,6 @@ export class AppService {
     if (!model || !cameraDays.length) {
       return { counts: [], asOf, quietPeriodMs: INCIDENT_QUIET_PERIOD_MS };
     }
-    await this.closeStaleIncidents(tenantId, asOf);
     const dayStartByCamera = new Map(
       cameraDays.map(({ cameraId, dayStart }) => [cameraId, dayStart]),
     );
@@ -2695,7 +2955,10 @@ export class AppService {
         tenantId,
         cameraId: { $in: [...dayStartByCamera.keys()] },
         status: 'active',
-        $or: [{ lifecycle: 'rule_episode' }, { lastSeenAt: { $gte: asOf - INCIDENT_QUIET_PERIOD_MS } }],
+        $or: [
+          { lifecycle: 'rule_episode' },
+          { lastSeenAt: { $gte: asOf - INCIDENT_QUIET_PERIOD_MS } },
+        ],
       })
       .select({ cameraId: 1, lastSeenAt: 1 })
       .lean()
@@ -2908,9 +3171,10 @@ export class AppService {
       incidentId: { $type: 'string', $ne: '' },
     };
     for (const key of ['siteId', 'floorId', 'agentId', 'zoneId'] as const) {
-      const value = key === 'siteId'
-        ? this.toOptionalString(params[key])
-        : normalizeId(params[key]);
+      const value =
+        key === 'siteId'
+          ? this.toOptionalString(params[key])
+          : normalizeId(params[key]);
       if (value && value !== 'all') match[key] = value;
     }
     for (const key of ['ruleIntent', 'ruleId', 'geometryId'] as const) {
@@ -3044,7 +3308,12 @@ export class AppService {
                   {
                     $or: [
                       { $eq: ['$incident.lifecycle', 'rule_episode'] },
-                      { $gte: ['$incident.lastSeenAt', now - INCIDENT_QUIET_PERIOD_MS] },
+                      {
+                        $gte: [
+                          '$incident.lastSeenAt',
+                          now - INCIDENT_QUIET_PERIOD_MS,
+                        ],
+                      },
                     ],
                   },
                 ],
@@ -3210,12 +3479,17 @@ export class AppService {
       ...incidentLookup,
       {
         $facet: {
-          ...Object.fromEntries(Object.entries(facet).map(([key, stages]) => [
-            key,
-            severities.length
-              ? [{ $match: { 'incident.severity': { $in: severities } } }, ...stages]
-              : stages,
-          ])),
+          ...Object.fromEntries(
+            Object.entries(facet).map(([key, stages]) => [
+              key,
+              severities.length
+                ? [
+                    { $match: { 'incident.severity': { $in: severities } } },
+                    ...stages,
+                  ]
+                : stages,
+            ]),
+          ),
           // Missing projections make severity membership unknown, even when
           // the filtered counts correctly exclude those groups.
           missingMetadata: [
@@ -3238,9 +3512,10 @@ export class AppService {
       generatedAt: new Date(now).toISOString(),
       metric: 'grouped_incidents' as const,
       timeBasis: 'detection_event_time' as const,
-      completeness: aggregation.missingMetadata?.length || totals?.missingMetadataTotal
-        ? ('partial' as const)
-        : ('complete' as const),
+      completeness:
+        aggregation.missingMetadata?.length || totals?.missingMetadataTotal
+          ? ('partial' as const)
+          : ('complete' as const),
       total: totals?.total ?? 0,
       detectionTotal: totals?.detectionTotal ?? 0,
       newTotal: totals?.newTotal ?? 0,
@@ -3534,26 +3809,64 @@ export class AppService {
     const { tenantId, event } = parsed;
     const ts = this.parseEventTs(event);
     const watchlistPayload = toPlainPayload(event.payload);
-    const isWatchlist = normalizeId(event.type) === 'watchlist_match' ||
-      watchlistPayload.watchlistHit === true || watchlistPayload.watchlist_match === true;
-    const personId = stringField(event.watchlistPersonId) ??
+    const isWatchlist =
+      normalizeId(event.type) === 'watchlist_match' ||
+      watchlistPayload.watchlistHit === true ||
+      watchlistPayload.watchlist_match === true;
+    const personId =
+      stringField(event.watchlistPersonId) ??
       resolveWatchlistPersonIdFromPayload(watchlistPayload) ??
-      (isWatchlist ? resolveWatchlistProjectionPersonIdFromPayload(watchlistPayload) : undefined);
+      (isWatchlist
+        ? resolveWatchlistProjectionPersonIdFromPayload(watchlistPayload)
+        : undefined);
     if (personId || isWatchlist) {
-      const intake = { cameraId: event.deviceId, type: event.type, ts, payload: watchlistPayload } as AlertCreateInput;
-      const camera = await this.resolveAlertCameraDoc(tenantId, intake, watchlistPayload);
-      const policy = personId && camera?.camera
-        ? await this.resolveWatchlistPolicy({ tenantId, personId,
-            context: this.buildContext(intake, watchlistPayload, camera.camera),
-            payload: watchlistPayload, ts })
-        : null;
-      const reason = !personId ? 'watchlist_person_not_found_or_wrong_tenant'
-        : !camera?.camera ? 'watchlist_camera_not_registered'
-        : policy?.suppressed ? policy.reason
-        : await this.watchlistMatchSuppressionReason({ tenantId, personId,
-            alertId: event.id, cameraId: event.deviceId, ts, payload: watchlistPayload });
-      if (reason) return this.suppressAlert({ tenantId, alertId: event.id,
-        type: event.type, cameraId: event.deviceId, reason });
+      const intake = {
+        cameraId: event.deviceId,
+        type: event.type,
+        ts,
+        payload: watchlistPayload,
+      } as AlertCreateInput;
+      const camera = await this.resolveAlertCameraDoc(
+        tenantId,
+        intake,
+        watchlistPayload,
+      );
+      const policy =
+        personId && camera?.camera
+          ? await this.resolveWatchlistPolicy({
+              tenantId,
+              personId,
+              context: this.buildContext(
+                intake,
+                watchlistPayload,
+                camera.camera,
+              ),
+              payload: watchlistPayload,
+              ts,
+            })
+          : null;
+      const reason = !personId
+        ? 'watchlist_person_not_found_or_wrong_tenant'
+        : !camera?.camera
+          ? 'watchlist_camera_not_registered'
+          : policy?.suppressed
+            ? policy.reason
+            : await this.watchlistMatchSuppressionReason({
+                tenantId,
+                personId,
+                alertId: event.id,
+                cameraId: event.deviceId,
+                ts,
+                payload: watchlistPayload,
+              });
+      if (reason)
+        return this.suppressAlert({
+          tenantId,
+          alertId: event.id,
+          type: event.type,
+          cameraId: event.deviceId,
+          reason,
+        });
     }
     const alertEvent: AlertEvent & { tenantId: string } = {
       tenantId,
@@ -3922,7 +4235,7 @@ export class AppService {
       .lean()
       .exec();
     if (!alert) {
-      throw new NotFoundException(`Alert ${id} not found`);
+      throw new NotFoundException('Alert not found');
     }
     return alert as AlertEntity & { _id?: Types.ObjectId };
   }
@@ -3976,7 +4289,7 @@ export class AppService {
     );
     const normalizedCameraId = normalizeId(cameraId) ?? cameraId;
     if (!normalizedAllowedCameraIds.has(normalizedCameraId)) {
-      throw new NotFoundException(`Alert for camera "${cameraId}" not found`);
+      throw new NotFoundException('Alert not found');
     }
   }
 
@@ -4322,7 +4635,12 @@ export class AppService {
     canonical = false,
   ): Promise<CameraLookupResult | null> {
     if (canonical) {
-      const camera = await this.resolveTopologyCameraDoc(tenantId, dto, payload, true);
+      const camera = await this.resolveTopologyCameraDoc(
+        tenantId,
+        dto,
+        payload,
+        true,
+      );
       return camera ? { source: 'topology', camera } : null;
     }
     const localCamera = await this.findCameraDoc(
@@ -4358,7 +4676,9 @@ export class AppService {
     payload: Record<string, unknown>,
     canonical = false,
   ): Promise<(CameraEntity & Record<string, unknown>) | null> {
-    const aiRule = canonical ? objectField(payload.aiRule) : this.extractAiRulePayload(dto, payload);
+    const aiRule = canonical
+      ? objectField(payload.aiRule)
+      : this.extractAiRulePayload(dto, payload);
     const registryId = normalizeId(dto.cameraId) ?? dto.cameraId;
     const sourceCameraId =
       this.toOptionalString(aiRule?.sourceCameraId) ??
@@ -4468,7 +4788,11 @@ export class AppService {
     const matchedSiteId =
       this.toOptionalString(matched.siteId) ??
       this.toOptionalString(matched.site);
-    if ((!canonical && !matchedAgentId) || !matchedCameraId || (aiRule && !matchedSiteId)) {
+    if (
+      (!canonical && !matchedAgentId) ||
+      !matchedCameraId ||
+      (aiRule && !matchedSiteId)
+    ) {
       return null;
     }
 

@@ -40,7 +40,6 @@ it('scopes a Watchlist alert deep link to its exact tenant event', async () => {
   );
 });
 
-
 it.each(['site-O1', 'site-o1', 'foreign-site'])(
   'keeps exact site %s separate for event lists, statistics and grouped Analytics',
   async (siteId) => {
@@ -96,3 +95,197 @@ it.each(['site-O1', 'site-o1', 'foreign-site'])(
     });
   },
 );
+
+it('keeps missing and out-of-scope Alert detail identical without owner camera metadata', async () => {
+  const cameraId = 'private-owner-camera-not-in-request';
+  const id = 'guessed-alert';
+  const row = { id, tenantId: 'tenant-a', cameraId, payload: {} };
+  const findOne = jest.fn(() => ({
+    lean: () => ({ exec: async (): Promise<typeof row | null> => row }),
+  }));
+  const service = Object.create(AppService.prototype) as AppService;
+  (service as any).alertModel = { findOne };
+  (service as any).resolveListMediaPath = jest.fn(() => undefined);
+
+  const denied = [];
+  for (const scope of [[], ['other-site-camera']]) {
+    const error = await service
+      .getAlertDetail(id, 'tenant-a', scope)
+      .catch((value) => value);
+    expect(error.getStatus()).toBe(404);
+    expect(error.message).toBe('Alert not found');
+    expect(JSON.stringify(error.getResponse())).not.toContain(cameraId);
+    expect(JSON.stringify(error.getResponse())).not.toContain(id);
+    denied.push(error.getResponse());
+  }
+  await expect(
+    service.getAlertDetail(id, 'tenant-a', [cameraId]),
+  ).resolves.toMatchObject({ id, cameraId });
+  findOne.mockImplementation(() => ({
+    lean: () => ({ exec: async () => null }),
+  }));
+  const missing = await service
+    .getAlertDetail(id, 'tenant-a', [])
+    .catch((value) => value);
+  expect(missing.getStatus()).toBe(404);
+  expect(denied).toEqual([missing.getResponse(), missing.getResponse()]);
+  expect(findOne).toHaveBeenCalledWith({ id, tenantId: 'tenant-a' });
+});
+
+describe('incident reads preserve stored rows', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('projects quiet incidents as closed and filters their effective status without writing', async () => {
+    const now = 1_790_000_000_000;
+    jest.spyOn(Date, 'now').mockReturnValue(now);
+    const expired = {
+      id: 'quiet',
+      tenantId: 'tenant-a',
+      cameraId: 'cam-a',
+      status: 'active',
+      lastSeenAt: now - 120_001,
+      firstSeenAt: now - 130_000,
+      type: 'watchlist_match',
+      category: 'suspicious',
+      severity: 'high',
+      severityRank: 2,
+      detectionCount: 1,
+      ruleId: 'rule-a',
+      activeMatchKey: 'quiet',
+      alertTags: [],
+      sourceEventIds: [],
+    };
+    const active = { ...expired, id: 'recent', lastSeenAt: now - 120_000 };
+    const episode = { ...expired, id: 'episode', lifecycle: 'rule_episode' };
+    const stored = [expired, active, episode];
+    const before = JSON.stringify(stored);
+    const countDocuments = jest.fn(() => ({ exec: async () => stored.length }));
+    const find = jest.fn(() => ({
+      sort: () => ({
+        skip: () => ({
+          limit: () => ({ lean: () => ({ exec: async () => stored }) }),
+        }),
+      }),
+    }));
+    const updateMany = jest.fn(() => ({ exec: async () => ({}) }));
+    const service = Object.assign(Object.create(AppService.prototype), {
+      incidentModel: { countDocuments, find, updateMany },
+      alertModel: { aggregate: () => ({ exec: async () => [] }) },
+    }) as AppService;
+    const result = await service.listIncidents(
+      { page: 1, limit: 50, cameraIds: ['cam-a'] },
+      'tenant-a',
+    );
+    expect(result.data.map((row) => row.incidentStatus)).toEqual([
+      'closed',
+      'active',
+      'active',
+    ]);
+    expect(JSON.stringify(stored)).toBe(before);
+    expect(updateMany).not.toHaveBeenCalled();
+    await service.listIncidents(
+      { page: 1, limit: 50, cameraIds: ['cam-a'], status: 'closed' },
+      'tenant-a',
+    );
+    expect(countDocuments).toHaveBeenLastCalledWith({
+      tenantId: 'tenant-a',
+      cameraId: { $in: ['cam-a'] },
+      $and: [
+        {
+          $or: [
+            { status: 'closed' },
+            {
+              status: 'active',
+              lifecycle: { $ne: 'rule_episode' },
+              lastSeenAt: { $lt: now - 120_000 },
+            },
+          ],
+        },
+      ],
+    });
+    await service.listIncidents(
+      { page: 1, limit: 50, cameraIds: [], status: 'active' },
+      'tenant-a',
+    );
+    expect(countDocuments).toHaveBeenLastCalledWith({
+      tenantId: 'tenant-a',
+      cameraId: { $in: [] },
+      $and: [
+        {
+          status: 'active',
+          $or: [
+            { lifecycle: 'rule_episode' },
+            { lastSeenAt: { $gte: now - 120_000 } },
+          ],
+        },
+      ],
+    });
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it('does not expire any incident before a detail camera denial', async () => {
+    const now = 1_790_000_000_000;
+    jest.spyOn(Date, 'now').mockReturnValue(now);
+    const stored = {
+      id: 'private-incident',
+      tenantId: 'tenant-a',
+      cameraId: 'private-camera',
+      status: 'active',
+      lastSeenAt: now - 120_001,
+    };
+    const before = JSON.stringify(stored);
+    const updateMany = jest.fn(() => ({ exec: async () => ({}) }));
+    const findEvents = jest.fn(() => ({
+      sort: () => ({ lean: () => ({ exec: async () => [] }) }),
+    }));
+    const service = Object.assign(Object.create(AppService.prototype), {
+      incidentModel: {
+        findOne: () => ({ lean: () => ({ exec: async () => stored }) }),
+        updateMany,
+      },
+      alertModel: { find: findEvents },
+    }) as AppService;
+    for (const cameras of [[], ['other-camera']]) {
+      await expect(
+        service.getIncidentDetail(stored.id, 'tenant-a', cameras),
+      ).rejects.toMatchObject({ status: 404 });
+    }
+    expect(findEvents).not.toHaveBeenCalled();
+    await expect(
+      service.getIncidentDetail(stored.id, 'tenant-a', [stored.cameraId]),
+    ).resolves.toMatchObject({ id: stored.id, status: 'closed' });
+    expect(JSON.stringify(stored)).toBe(before);
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it('counts current and rule-episode incidents without updating the tenant', async () => {
+    const now = 1_790_000_000_000;
+    jest.spyOn(Date, 'now').mockReturnValue(now);
+    const find = jest.fn(() => ({
+      select: () => ({
+        lean: () => ({
+          exec: async () => [{ cameraId: 'cam-a', lastSeenAt: now }],
+        }),
+      }),
+    }));
+    const updateMany = jest.fn(() => ({ exec: async () => ({}) }));
+    const service = Object.assign(Object.create(AppService.prototype), {
+      incidentModel: { find, updateMany },
+    }) as AppService;
+    await expect(
+      service.incidentCountsByCamera('tenant-a', [
+        { cameraId: 'cam-a', dayStart: now - 86_400_000 },
+      ]),
+    ).resolves.toMatchObject({ counts: [{ cameraId: 'cam-a', count: 1 }] });
+    expect(find).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      cameraId: { $in: ['cam-a'] },
+      status: 'active',
+      $or: [
+        { lifecycle: 'rule_episode' },
+        { lastSeenAt: { $gte: now - 120_000 } },
+      ],
+    });
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+});
