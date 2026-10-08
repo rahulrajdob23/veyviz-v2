@@ -4,8 +4,8 @@ import { stabilizeReportPdfData, type ReportLocaleInput, type ReportPdfData } fr
 import type { ReportOperatorFactValue, ReportOperatorFacts } from './report-metrics';
 import type { ReportIncidentFacts, ReportIncidentSnapshot } from './report-incident-facts';
 import type { SiteReportFacts } from './report-site-facts';
-import {renderDetectionForecast} from './report-forecast-renderer';
-import type {DailyDetectionForecast} from './report-forecast';
+import { renderDetectionForecast } from './report-forecast-renderer';
+import type { DailyDetectionForecast } from './report-forecast';
 
 export type ReportHtmlCharts = { hourlyFootfall?: string; occupancyCurve?: string };
 export type ReportHtmlRenderInput = {
@@ -22,46 +22,97 @@ function siteFactsSection(report: Report, i18n: I18n) {
   const facts = (report as Report & { siteFacts?: SiteReportFacts }).siteFacts;
   if (!facts) return '';
   const ar = i18n.locale === 'ar';
-  const labels: Record<string,string> = {
-    lpr:'زيارات المركبات حسب وقت الدخول',lprPolicies:'مخزون سياسات المركبات على مستوى المستأجر',lprDecisions:'قرارات المشغل حسب وقت القرار',
-    lprActors:'هويات المشغلين الموثقة حسب وقت القرار',lprPolicyHits:'السياسات المرصودة عند المعالجة الأولى لقراءات المركبات',
-    watchlist:'مطابقات قائمة المراقبة المحتفظ بها',watchlistProfiles:'مخزون ملفات قائمة المراقبة على مستوى المستأجر',
-    watchlistProfileChanges:'أحداث مزامنة الملفات المحتفظ بها على مستوى المستأجر',
-    recordings:'تغطية التسجيلات المفهرسة',recordingMedia:'توافر وسائط التسجيل المؤكد',recordingPlayback:'دليل تشغيل التسجيلات',
-    notifications:'تسليم الإشعارات',forensics:'حقائق البحث الجنائي',systemHealth:'لقطة حالة الكاميرات',
-    totalVisits:'عدد الزيارات',policyInventory:'عدد السياسات الحالي',decisionEvents:'عدد أحداث القرار',distinctDecidedVisits:'عدد الزيارات ذات القرارات',
-    distinctActors:'عدد هويات المشغلين الموثقة المختلفة',unknownActorEvents:'أحداث بهوية مشغل غير معروفة',
-    recognitionEvents:'سجلات قراءة المركبات المحتفظ بها',evaluatedRecognitionEvents:'سجلات ذات ملاحظة سياسة موثقة',
-    policyHitEvents:'ملاحظات تطابق سياسة',noPolicyMatchEvents:'ملاحظات دون تطابق سياسة',unknownPolicyEvaluationEvents:'سجلات بتقييم سياسة غير معروف',
-    profileInventory:'عدد الملفات الحالي',recordingSegments:'عدد المقاطع المفهرسة',indexedCoverageMs:'التغطية المفهرسة (ثواني كاميرا)',indexedGapsMs:'الفجوات المفهرسة (ثواني كاميرا)',
-    profileChangeEvents:'عدد أحداث مزامنة الملفات المحتفظ بها',profileUpserts:'عمليات إضافة أو تحديث الملفات مجمعة',profileDeletions:'عمليات حذف الملفات',
-    mediaCoverageMs:'تغطية الوسائط المؤكدة (ثواني كاميرا)',mediaGapsMs:'الفجوات في الوسائط المؤكدة (ثواني كاميرا)',
-    confirmedSegments:'مقاطع مؤكدة التوافر',missingSegments:'مقاطع مفقودة',unknownSegments:'مقاطع مجهولة التوافر',
-    confirmedMatchAlerts:'مطابقات مؤكدة',belowThresholdMatchAlerts:'مطابقات دون الحد',indeterminateMatchAlerts:'مطابقات غير حاسمة',unknownDecisionMatchAlerts:'قرارات مطابقة مجهولة',
-    log_only:'تسجيل فقط',monitor:'مراقبة',restrict:'تقييد',auto_allow:'سماح تلقائي',unknown:'مجهول',
-    denied_entry:'رفض الدخول',authorized_once:'سماح لمرة واحدة',authorized_by_manager:'سماح المدير',false_read:'قراءة خاطئة',escalated:'تصعيد',resolved:'حل',
+  const labels: Record<string, string> = {
+    lpr: 'زيارات المركبات حسب وقت الدخول',
+    lprPolicies: 'مخزون سياسات المركبات على مستوى المستأجر',
+    lprDecisions: 'قرارات المشغل حسب وقت القرار',
+    lprActors: 'هويات المشغلين الموثقة حسب وقت القرار',
+    lprPolicyHits: 'السياسات المرصودة عند المعالجة الأولى لقراءات المركبات',
+    watchlist: 'مطابقات قائمة المراقبة المحتفظ بها',
+    watchlistProfiles: 'مخزون ملفات قائمة المراقبة على مستوى المستأجر',
+    watchlistProfileChanges: 'أحداث مزامنة الملفات المحتفظ بها على مستوى المستأجر',
+    recordings: 'تغطية التسجيلات المفهرسة',
+    recordingMedia: 'توافر وسائط التسجيل المؤكد',
+    recordingPlayback: 'دليل تشغيل التسجيلات',
+    notifications: 'تسليم الإشعارات',
+    forensics: 'حقائق البحث الجنائي',
+    systemHealth: 'لقطة حالة الكاميرات',
+    totalVisits: 'عدد الزيارات',
+    policyInventory: 'عدد السياسات الحالي',
+    decisionEvents: 'عدد أحداث القرار',
+    distinctDecidedVisits: 'عدد الزيارات ذات القرارات',
+    distinctActors: 'عدد هويات المشغلين الموثقة المختلفة',
+    unknownActorEvents: 'أحداث بهوية مشغل غير معروفة',
+    recognitionEvents: 'سجلات قراءة المركبات المحتفظ بها',
+    evaluatedRecognitionEvents: 'سجلات ذات ملاحظة سياسة موثقة',
+    policyHitEvents: 'ملاحظات تطابق سياسة',
+    noPolicyMatchEvents: 'ملاحظات دون تطابق سياسة',
+    unknownPolicyEvaluationEvents: 'سجلات بتقييم سياسة غير معروف',
+    profileInventory: 'عدد الملفات الحالي',
+    recordingSegments: 'عدد المقاطع المفهرسة',
+    indexedCoverageMs: 'التغطية المفهرسة (ثواني كاميرا)',
+    indexedGapsMs: 'الفجوات المفهرسة (ثواني كاميرا)',
+    profileChangeEvents: 'عدد أحداث مزامنة الملفات المحتفظ بها',
+    profileUpserts: 'عمليات إضافة أو تحديث الملفات مجمعة',
+    profileDeletions: 'عمليات حذف الملفات',
+    mediaCoverageMs: 'تغطية الوسائط المؤكدة (ثواني كاميرا)',
+    mediaGapsMs: 'الفجوات في الوسائط المؤكدة (ثواني كاميرا)',
+    confirmedSegments: 'مقاطع مؤكدة التوافر',
+    missingSegments: 'مقاطع مفقودة',
+    unknownSegments: 'مقاطع مجهولة التوافر',
+    confirmedMatchAlerts: 'مطابقات مؤكدة',
+    belowThresholdMatchAlerts: 'مطابقات دون الحد',
+    indeterminateMatchAlerts: 'مطابقات غير حاسمة',
+    unknownDecisionMatchAlerts: 'قرارات مطابقة مجهولة',
+    log_only: 'تسجيل فقط',
+    monitor: 'مراقبة',
+    restrict: 'تقييد',
+    auto_allow: 'سماح تلقائي',
+    unknown: 'مجهول',
+    denied_entry: 'رفض الدخول',
+    authorized_once: 'سماح لمرة واحدة',
+    authorized_by_manager: 'سماح المدير',
+    false_read: 'قراءة خاطئة',
+    escalated: 'تصعيد',
+    resolved: 'حل',
   };
-  const label = (name:string) => ar ? labels[name] ?? human(name) :
-    name.endsWith('Ms') ? `${human(name.slice(0,-2))} (camera-seconds)` : human(name);
-  const statuses: Record<string,string> = {available:'متاح',partial:'جزئي',unavailable:'غير متاح'};
-  const status = (value:string) => ar ? statuses[value] ?? value : human(value);
+  const label = (name: string) =>
+    ar
+      ? (labels[name] ?? human(name))
+      : name.endsWith('Ms')
+        ? `${human(name.slice(0, -2))} (camera-seconds)`
+        : human(name);
+  const statuses: Record<string, string> = {
+    available: 'متاح',
+    partial: 'جزئي',
+    unavailable: 'غير متاح',
+  };
+  const status = (value: string) => (ar ? (statuses[value] ?? value) : human(value));
   const health = facts.sources.systemHealth;
-  const inventory = health?.status !== 'unavailable' ? health?.metrics?.configuredCameras : undefined;
-  const cameras = inventory === undefined ? i18n.strings.enterprise.status.unavailable : count(i18n, inventory);
+  const inventory =
+    health?.status !== 'unavailable' ? health?.metrics?.configuredCameras : undefined;
+  const cameras =
+    inventory === undefined ? i18n.strings.enterprise.status.unavailable : count(i18n, inventory);
   return panel(
     ar ? 'حقائق المصادر ونطاقها' : 'Site-wide source facts',
-    `<p>${escapeHtml(ar ? `الموقع ${facts.scope.siteId}؛ مخزون الكاميرات: ${cameras}. الفترة [${new Date(facts.scope.from).toISOString()}, ${new Date(facts.scope.to).toISOString()}). وقت الالتقاط ${facts.capturedAt}.` : `Site ${facts.scope.siteId}; camera inventory: ${cameras}. Window ${new Date(facts.scope.from).toISOString()} to ${new Date(facts.scope.to).toISOString()}. Captured ${facts.capturedAt}.`)}</p>` +
+    `<p>${ar ? `الموقع ${ltr(facts.scope.siteId)}؛ مخزون الكاميرات: ${escapeHtml(cameras)}. الفترة ${ltr(`[${new Date(facts.scope.from).toISOString()}, ${new Date(facts.scope.to).toISOString()})`)}. وقت الالتقاط ${ltr(facts.capturedAt)}.` : escapeHtml(`Site ${facts.scope.siteId}; camera inventory: ${cameras}. Window ${new Date(facts.scope.from).toISOString()} to ${new Date(facts.scope.to).toISOString()}. Captured ${facts.capturedAt}.`)}</p>` +
       Object.entries(facts.sources)
         .map(
           ([name, source]) =>
-            `<h3>${escapeHtml(label(name))} — ${escapeHtml(status(source.status))}</h3><p>${escapeHtml(source.reason)} ${escapeHtml(name === 'lprPolicyHits' && ar ? `سجلات القراءة حسب وقت الحدوث في الفترة المحددة؛ رُصدت السياسة عند المعالجة الأولى ${source.evaluatedFrom ?? 'غير معروف'} حتى ${source.evaluatedThrough ?? 'غير معروف'}، وليس بالضرورة عند وقت حدوث القراءة. التغطية جزئية والسجلات القديمة أو غير الصالحة تبقى غير معروفة؛ مخزون السياسات وقرارات المشغل حقائق منفصلة.` : source.timeBasis)}</p>` +
-            (source.capturedAt ? `<p>${escapeHtml(ar ? `وقت الالتقاط ${source.capturedAt}؛ البيانات حتى ${source.dataThrough ?? 'غير مثبت'}؛ أساس الحساب ${source.basis}.` : `Captured ${source.capturedAt}; data through ${source.dataThrough ?? 'not established'}; basis ${source.basis}.`)}</p>` : '') +
+            `<h3>${escapeHtml(label(name))} — ${escapeHtml(status(source.status))}</h3><p dir="auto">${escapeHtml(source.reason)} ${name === 'lprPolicyHits' && ar ? `سجلات القراءة حسب وقت الحدوث في الفترة المحددة؛ رُصدت السياسة عند المعالجة الأولى ${source.evaluatedFrom != null ? ltr(source.evaluatedFrom) : 'غير معروف'} حتى ${source.evaluatedThrough != null ? ltr(source.evaluatedThrough) : 'غير معروف'}، وليس بالضرورة عند وقت حدوث القراءة. التغطية جزئية والسجلات القديمة أو غير الصالحة تبقى غير معروفة؛ مخزون السياسات وقرارات المشغل حقائق منفصلة.` : `<bdi dir="auto">${escapeHtml(source.timeBasis)}</bdi>`}</p>` +
+            (source.capturedAt
+              ? `<p>${ar ? `وقت الالتقاط ${ltr(source.capturedAt)}؛ البيانات حتى ${source.dataThrough != null ? ltr(source.dataThrough) : 'غير مثبت'}؛ أساس الحساب ${ltr(source.basis)}.` : escapeHtml(`Captured ${source.capturedAt}; data through ${source.dataThrough ?? 'not established'}; basis ${source.basis}.`)}</p>`
+              : '') +
             (source.metrics
               ? renderTable(
-                  ar ? ['المقياس','القيمة'] : ['Metric', 'Value'],
+                  ar ? ['المقياس', 'القيمة'] : ['Metric', 'Value'],
                   Object.entries(source.metrics).map(([key, value]) => [
                     label(key),
-                    key.endsWith('Ms') ? new Intl.NumberFormat(ar ? 'ar-EG' : 'en-US',{maximumFractionDigits:3}).format(value/1000) : count(i18n,value),
+                    key.endsWith('Ms')
+                      ? new Intl.NumberFormat(ar ? 'ar-EG' : 'en-US', {
+                          maximumFractionDigits: 3,
+                        }).format(value / 1000)
+                      : count(i18n, value),
                   ]),
                 )
               : ''),
@@ -128,7 +179,8 @@ function incidentHistory(report: Report, i18n: I18n) {
   const formatTimestamp = (value: number) => dateTime.format(new Date(value));
   const freshness = snapshot?.freshness;
   const health = getSystemHealthFacts(report);
-  const cameraInventory = health?.status !== 'unavailable' ? health?.metrics?.configuredCameras : undefined;
+  const cameraInventory =
+    health?.status !== 'unavailable' ? health?.metrics?.configuredCameras : undefined;
   const snapshotRows = snapshot
     ? [
         [
@@ -146,7 +198,10 @@ function incidentHistory(report: Report, i18n: I18n) {
           labels.window,
           `${formatTimestamp(snapshot.scope.from)} – ${formatTimestamp(snapshot.scope.to)}`,
         ],
-        [labels.cameras, cameraInventory === undefined ? labels.unavailable : count(i18n, cameraInventory)],
+        [
+          labels.cameras,
+          cameraInventory === undefined ? labels.unavailable : count(i18n, cameraInventory),
+        ],
         [
           labels.hourlyBuckets,
           snapshot.buckets.hourly === 'available' ? labels.available : labels.unavailable,
@@ -261,6 +316,10 @@ function escapeMultiline(value: string) {
   return escapeHtml(value).replace(/\n/g, '<br />');
 }
 
+function ltr(value: unknown) {
+  return `<bdi dir="ltr">${escapeHtml(value)}</bdi>`;
+}
+
 function count(i18n: I18n, value: number | undefined | null) {
   return i18n.formatCount(value, '-');
 }
@@ -293,8 +352,13 @@ function formatTimeRange(
 ) {
   if (!from || !to) return i18n.strings.enterprise.status.unavailable;
   const formatter = new Intl.DateTimeFormat(i18n.localeTag, {
-    timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
   });
   return `${formatter.format(new Date(from))} – ${formatter.format(new Date(to))} (${timezone})`;
 }
@@ -305,7 +369,7 @@ function panel(title: string, body: string) {
 
 function renderTable(headers: string[], rows: string[][]) {
   return rows.length
-    ? `<div class="table-wrap"><table><thead><tr>${headers.map((header) => `<th>${escapeHtml(header)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${escapeMultiline(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+    ? `<div class="table-wrap"><table><thead><tr>${headers.map((header) => `<th>${escapeHtml(header)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td dir="auto">${escapeMultiline(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
     : '';
 }
 
@@ -357,7 +421,10 @@ function renderItems(items: Array<{ title: string; detail: string }>) {
   return `<ol class="list">${items.map((item) => `<li><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.detail)}</small></li>`).join('')}</ol>`;
 }
 
-function renderActions(items: Array<{ action: string; owner: string; priority: string }>, i18n: I18n) {
+function renderActions(
+  items: Array<{ action: string; owner: string; priority: string }>,
+  i18n: I18n,
+) {
   return `<ol class="list">${items.map((item) => `<li><strong>${escapeHtml(item.action)}</strong><small>${escapeHtml(i18n.strings.enterprise.owner)}: ${escapeHtml(item.owner)} · ${escapeHtml(i18n.strings.enterprise.priority)}: ${escapeHtml(item.priority)}</small></li>`).join('')}</ol>`;
 }
 
@@ -450,7 +517,7 @@ function operatorFactsSection(report: Report, i18n: I18n) {
   }
 
   const reportingTime = facts.reportingTime
-    ? `<div class="callout"><strong>${escapeHtml(copy.reportingDay)}:</strong> ${escapeHtml(facts.reportingTime.businessDate)} · ${escapeHtml(facts.reportingTime.ianaTimezone)} · ${escapeHtml(copy.starts)} ${escapeHtml(facts.reportingTime.businessDayStartsAt)}</div>`
+    ? `<div class="callout"><strong>${escapeHtml(copy.reportingDay)}:</strong> ${ltr(facts.reportingTime.businessDate)} · ${ltr(facts.reportingTime.ianaTimezone)} · ${escapeHtml(copy.starts)} ${ltr(facts.reportingTime.businessDayStartsAt)}</div>`
     : `<div class="callout">${escapeHtml(copy.unavailable)}</div>`;
   const areaCards = facts.areas.map((area: ReportOperatorFacts['areas'][number]) =>
     panel(
@@ -499,7 +566,12 @@ function buildRisks(report: Report, i18n: I18n) {
   if ((report.analytics.offlineCameras ?? []).length) {
     items.push({
       title: i18n.strings.enterprise.offlineCameras,
-      detail: i18n.formatMessage(i18n.strings.enterprise.offlineSummary, { count: count(i18n, report.analytics.offlineCameras!.length), asset: normalize(report.analytics.offlineCameras![0].location) ?? human(report.analytics.offlineCameras![0].cameraId) }),
+      detail: i18n.formatMessage(i18n.strings.enterprise.offlineSummary, {
+        count: count(i18n, report.analytics.offlineCameras!.length),
+        asset:
+          normalize(report.analytics.offlineCameras![0].location) ??
+          human(report.analytics.offlineCameras![0].cameraId),
+      }),
     });
   }
   return items;
@@ -536,7 +608,10 @@ function buildOfflineRows(report: Report, i18n: I18n) {
 function alertSummary(report: Report, i18n: I18n) {
   const copy = i18n.strings.enterprise;
   return report.topAlertCategory
-    ? i18n.formatMessage(copy.recordedCategory, { count: count(i18n, report.topAlertCategory.count), category: report.topAlertCategory.name })
+    ? i18n.formatMessage(copy.recordedCategory, {
+        count: count(i18n, report.topAlertCategory.count),
+        category: report.topAlertCategory.name,
+      })
     : report.alerts.total
       ? i18n.formatMessage(copy.recordedIncidents, { count: count(i18n, report.alerts.total) })
       : copy.noAlerts;
@@ -547,14 +622,15 @@ function infrastructureSummary(report: Report, i18n: I18n, rowsOffline: string[]
   const uptime = systemUptime(report);
   const copy = i18n.strings.enterprise;
   if (offline.length) {
-    return i18n.formatMessage(copy.offlineSummary, { count: count(i18n, offline.length), asset: rowsOffline[0]?.[0] ?? normalize(offline[0].location) ?? human(offline[0].cameraId) });
+    return i18n.formatMessage(copy.offlineSummary, {
+      count: count(i18n, offline.length),
+      asset: rowsOffline[0]?.[0] ?? normalize(offline[0].location) ?? human(offline[0].cameraId),
+    });
   }
   if (uptime !== undefined && uptime < 95) {
     return i18n.formatMessage(copy.healthReview, { value: pct(i18n, uptime) });
   }
-  return uptime === undefined
-    ? copy.healthEvidenceUnavailable
-    : copy.healthySnapshot;
+  return uptime === undefined ? copy.healthEvidenceUnavailable : copy.healthySnapshot;
 }
 
 function footnote(title: string, lines: string[]) {
@@ -590,7 +666,7 @@ function evidenceAppendix(report: Report, i18n: I18n) {
     ],
   );
   const warningRows = evidence.warnings.length
-    ? `<div class="callout">${escapeHtml(evidence.warnings.join(' '))}</div>`
+    ? `<div class="callout" dir="auto">${escapeHtml(evidence.warnings.join(' '))}</div>`
     : '';
 
   const copy = i18n.strings.enterprise;
@@ -633,7 +709,7 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
     CSS,
     '</style></head><body><div class="report">',
     '<section class="page">',
-    `<div class="hero"><div class="hero-top"><div><div class="eyebrow">${escapeHtml(i18n.strings.title)}</div><h1>${escapeHtml(i18n.formatMessage(copy.operationsTitle, { site: normalize(report.meta.siteName) ?? copy.site }))}</h1><p class="subtitle">${escapeHtml(i18n.strings.subtitle)}</p></div><div class="meta-stack">${metaChip(copy.reportingWindow, formatTimeRange(i18n, report.meta.dateFrom, report.meta.dateTo ?? report.meta.generatedAt, timezone))}${metaChip(copy.reportId, normalize(report.meta.reportId), true)}${metaChip(copy.preparedFor, normalize(report.meta.preparedFor) ?? i18n.strings.preparedForFallback)}</div></div><div class="hero-bottom"><div class="summary-card"><h2>${escapeHtml(i18n.strings.section.executiveSummary)}</h2><p>${escapeMultiline(normalize(report.summary.text) ?? copy.noSummary)}</p></div><div class="quality-card"><h2>${escapeHtml(copy.dataQuality)}</h2><div class="quality-grid">${[metricStat(copy.cameraHealth, pct(i18n, report.kpis.cameraHealth ?? report.analytics.systemUptimePct)), metricStat(copy.offlineCameras, count(i18n, report.kpis.cameraOffline)), metricStat(i18n.strings.kpi.floorsMonitored, count(i18n, report.kpis.floorsMonitored)), metricStat(i18n.strings.kpi.activeZones, count(i18n, report.kpis.activeZones))].join('')}</div></div></div></div>`,
+    `<div class="hero"><div class="hero-top"><div><div class="eyebrow">${escapeHtml(i18n.strings.title)}</div><h1>${escapeHtml(i18n.formatMessage(copy.operationsTitle, { site: normalize(report.meta.siteName) ?? copy.site }))}</h1><p class="subtitle">${escapeHtml(i18n.strings.subtitle)}</p></div><div class="meta-stack">${metaChip(copy.reportingWindow, formatTimeRange(i18n, report.meta.dateFrom, report.meta.dateTo ?? report.meta.generatedAt, timezone))}${metaChip(copy.reportId, normalize(report.meta.reportId), true)}${metaChip(copy.preparedFor, normalize(report.meta.preparedFor) ?? i18n.strings.preparedForFallback)}</div></div><div class="hero-bottom"><div class="summary-card"><h2>${escapeHtml(i18n.strings.section.executiveSummary)}</h2><p dir="auto">${escapeMultiline(normalize(report.summary.text) ?? copy.noSummary)}</p></div><div class="quality-card"><h2>${escapeHtml(copy.dataQuality)}</h2><div class="quality-grid">${[metricStat(copy.cameraHealth, pct(i18n, report.kpis.cameraHealth ?? report.analytics.systemUptimePct)), metricStat(copy.offlineCameras, count(i18n, report.kpis.cameraOffline)), metricStat(i18n.strings.kpi.floorsMonitored, count(i18n, report.kpis.floorsMonitored)), metricStat(i18n.strings.kpi.activeZones, count(i18n, report.kpis.activeZones))].join('')}</div></div></div></div>`,
     '<div class="page-inner">',
     banner(quality, i18n),
     sectionHeader(
@@ -642,27 +718,32 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
       `<span class="badge dark">${escapeHtml(normalize(report.meta.classification) ?? i18n.strings.classification)}</span>`,
     ),
     `<div class="kpi-grid">${metrics.map(metricCard).join('')}</div>`,
-    sectionHeader(
-      copy.highlights,
-      copy.highlightsHelp,
-    ),
+    sectionHeader(copy.highlights, copy.highlightsHelp),
     `<div class="grid-3">${[panel(copy.peopleCounts, `<p>${escapeMultiline(operatorFactsSummary(report, i18n))}</p>`), panel(copy.alerts, `<p>${escapeMultiline(alertSummary(report, i18n))}</p>`), panel(copy.infrastructure, `<p>${escapeMultiline(infrastructureSummary(report, i18n, offlineRows))}</p>`)].join('')}</div>`,
     operatorFactsSection(report, i18n),
     incidentHistory(report, i18n),
-    renderDetectionForecast((report as Report & {forecast?:DailyDetectionForecast}).forecast,i18n.locale),
+    renderDetectionForecast(
+      (report as Report & { forecast?: DailyDetectionForecast }).forecast,
+      i18n.locale,
+    ),
     siteFactsSection(report, i18n),
     (report as Report & ReportCoverage).sourceAvailability
       ? `<div class="panel report-coverage"><h3>${escapeHtml(copy.coverage)}</h3>${renderTable(
           [copy.source, copy.evidenceStatus],
           Object.entries((report as Report & ReportCoverage).sourceAvailability!).map(
-            ([name, status]) => [copy.sources[name as keyof typeof copy.sources] ?? name,
-              copy.status[status as keyof typeof copy.status] ?? status],
+            ([name, status]) => [
+              copy.sources[name as keyof typeof copy.sources] ?? name,
+              copy.status[status as keyof typeof copy.status] ?? status,
+            ],
           ),
         )}</div>`
       : '',
     riskActionSection ? `<div class="section grid-2">${riskActionSection}</div>` : '',
     footer(
-      i18n.formatMessage(copy.generated, { time: `${formatDateTime(i18n, report.meta.generatedAt, timezone)} (${timezone})`, site: normalize(report.meta.siteName) ?? copy.site }) + (normalize(report.meta.siteLocation) ? ` - ${normalize(report.meta.siteLocation)}` : ''),
+      i18n.formatMessage(copy.generated, {
+        time: `${formatDateTime(i18n, report.meta.generatedAt, timezone)} (${timezone})`,
+        site: normalize(report.meta.siteName) ?? copy.site,
+      }) + (normalize(report.meta.siteLocation) ? ` - ${normalize(report.meta.siteLocation)}` : ''),
       report.meta.reportId,
     ),
     '</div></section>',
