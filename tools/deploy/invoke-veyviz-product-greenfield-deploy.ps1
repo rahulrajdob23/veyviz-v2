@@ -137,6 +137,8 @@ param(
   [switch]$SkipImageSigning,
   # Exact reviewed continuation admission; never a global sourceRunId override.
   [string]$SigningContinuationPath = '',
+  [string]$RuntimeRetainedClosurePath = '',
+  [string]$RuntimeRetainedClosureSha256 = '',
   [string]$SigningRetainedProofIndexPath = '',
   [string]$SigningRetainedProofIndexSha256 = '',
   [string]$SigningContinuationSha256 = '',
@@ -416,6 +418,13 @@ if ($Phase -contains 'Signing') {
 $selectedPhases = @($selectedPhases)
 if ($SigningContinuationPath -and (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -notin @('Signing','Runtime') -or $SkipImageSigning)) {
   throw 'Signing continuation requires Signing or Runtime alone with full signing proof.'
+}
+if ($RuntimeRetainedClosurePath -or $RuntimeRetainedClosureSha256) {
+  if (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -cne 'Runtime' -or -not $SigningContinuationPath -or
+      -not $ReviewedRuntimeCustodyPath -or -not $RuntimeRetainedClosurePath -or $RuntimeRetainedClosureSha256 -notmatch '^[a-f0-9]{64}$' -or
+      $SigningRetainedProofIndexPath -or $SigningRetainedProofIndexSha256 -or $SkipImageSigning) {
+    throw 'Typed completed38 retention requires Runtime alone, complete pinned custody/admission and no mixed successful14 cache.'
+  }
 }
 if ($DerivedSupportImages -or $DerivedSupportBaselinePath -or $DerivedSupportBaselineSha256) {
   if (@($Phase).Count -ne 1 -or $Phase[0] -cne 'Builds' -or $DerivedSupportImages -cne 'tailscale-operator,tailscale-proxy' -or
@@ -931,6 +940,7 @@ function Get-ReleaseConfigSnapshot {
     $entries += [pscustomobject]@{ path = 'reviewed-runtime-custody'; sha256 = Get-Sha256Digest $ReviewedRuntimeCustodyPath }
     $entries += [pscustomobject]@{ path = 'reviewed-runtime-checker'; sha256 = Get-Sha256Digest (Join-Path $repoRoot 'tools\deploy\assert-reviewed-runtime-custody.mjs') }
     $entries += [pscustomobject]@{ path = 'reviewed-runtime-observer-checker'; sha256 = Get-Sha256Digest (Join-Path $repoRoot 'tools\deploy\assert-native-iam-creation-observer.mjs') }
+    if ($RuntimeRetainedClosurePath) { $entries += [pscustomobject]@{ path = 'reviewed-runtime-retained38-checker'; sha256 = Get-Sha256Digest (Join-Path $repoRoot 'tools\deploy\assert-retained-runtime38.mjs') } }
     $entries += [pscustomobject]@{ path = 'preserve-admin-runtime'; sha256 = Get-TextSha256Digest ([string]$PreserveAdminRuntime.IsPresent) }
   }
   $canonical = @($entries | ForEach-Object { "$($_.path)=$($_.sha256)" }) -join "`n"
@@ -2237,8 +2247,10 @@ function Read-SigningContinuation {
   # This MUST be a real reviewed validator, not a synthetic receipt/status acceptance.
   # Admission checks origin evidence, exact signed config/steps, current vulnerability
   # policy compatibility/fresh security, KMS and authenticated generation/hash contract.
-  $admitted = & $c.validator.path -Mode Admission -Continuation $c
-  if ($admitted -ne $true) { throw 'Signing authenticated validator admission refused.' }
+  if (-not $RuntimeRetainedClosurePath) {
+    $admitted = & $c.validator.path -Mode Admission -Continuation $c
+    if ($admitted -ne $true) { throw 'Signing authenticated validator admission refused.' }
+  } # Typed Runtime38 performs the same current core Admission/Proof against pinned native captures before any effect.
   return $c
 }
 function Assert-SigningContinuationBatch {
@@ -2755,14 +2767,73 @@ function Invoke-SigningContinuation {
   if (-not $output.completed) { throw 'Signing continuation is incomplete; Runtime remains refused.' }
   return $output
 }
+function Invoke-RetainedRuntime38 {
+  param($Continuation)
+  if ($SigningAttemptId -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$') { throw 'Runtime retained38 requires a new immutable output attempt.' }
+  $attemptDirectory = Join-Path $signingEvidenceDir "continuations\$SigningAttemptId"
+  if (Test-Path -LiteralPath $attemptDirectory) { throw 'Runtime retained38 output attempt already exists.' }
+  $jobs = @($Continuation.jobs)
+  foreach ($selection in @($Continuation.importedSelectedProofs)) {
+    $null = Get-SigningContinuationImportedSelection $Continuation $selection.job
+    Assert-SigningContinuationJob $Continuation $selection.job
+    $jobs += $selection.job
+  }
+  foreach ($file in @(Get-ChildItem -LiteralPath $signingEvidenceDir -Filter '*.planned.json' -Recurse -File | Where-Object { $_.FullName.StartsWith((Join-Path $signingEvidenceDir 'continuations')) })) {
+    $job = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+    $nativePath = $file.FullName.Replace('.planned.json', '.native-submit.json')
+    if (-not (Test-Path -LiteralPath $nativePath)) { throw 'Signing prior submit outcome is ambiguous; authenticate its native ID before retry.' }
+    $submitted = Get-Content -LiteralPath $nativePath -Raw | ConvertFrom-Json
+    if (-not $submitted.id) { throw 'Signing prior submit outcome is ambiguous; authenticate its native ID before retry.' }
+    $job.id = [string]$submitted.id
+    Assert-SigningContinuationJob $Continuation $job
+    $known = @($jobs | Where-Object { $_.id -ceq $job.id })
+    if ($known.Count -gt 1 -or ($known.Count -eq 1 -and ($known[0].key -cne $job.key -or
+        (ConvertTo-SigningContinuationCanonicalJson $known[0].record) -cne (ConvertTo-SigningContinuationCanonicalJson $job.record) -or
+        (ConvertTo-SigningContinuationCanonicalJson $known[0].substitutions) -cne (ConvertTo-SigningContinuationCanonicalJson $job.substitutions) -or
+        $known[0].signingConfigDigest -cne $job.signingConfigDigest))) { throw 'Signing discovered native ID has inconsistent prior submission bindings.' }
+    if ($known.Count -eq 0) { $jobs += $job }
+  }
+  $null = Assert-SigningContinuationBatch $Continuation $jobs
+  $jobsPath = Join-Path $signingEvidenceDir "$SigningAttemptId.retained38.jobs.json"
+  $requestPath = Join-Path $signingEvidenceDir "$SigningAttemptId.retained38.request.json"
+  Write-SigningContinuationImmutable $jobsPath @($jobs)
+  $checkerPath = Join-Path $repoRoot 'tools\deploy\assert-retained-runtime38.mjs'
+  Write-SigningContinuationImmutable $requestPath ([ordered]@{
+    mode='RuntimeReadOnly'; mixedSuccessful14=$false; runId=$RunId
+    manifest=[ordered]@{path=$RuntimeRetainedClosurePath;sha256=$RuntimeRetainedClosureSha256}
+    continuation=[ordered]@{path=$SigningContinuationPath;sha256=$SigningContinuationSha256}
+    custody=[ordered]@{path=$ReviewedRuntimeCustodyPath;sha256=$ReviewedRuntimeCustodySha256}
+    jobs=[ordered]@{path=$jobsPath;sha256=(Get-SigningContinuationHash $jobsPath)}
+    executorCommit=$Continuation.executorCommit; configDigest=$Continuation.executorConfigDigest
+    outputAttempt=$SigningAttemptId; outputDirectory=$attemptDirectory
+  })
+  $text = & node --max-old-space-size=128 $checkerPath $requestPath
+  if ($LASTEXITCODE -ne 0) { throw 'Runtime retained38 whole proof/history/current admission refused.' }
+  $descriptor = ($text -join "`n") | ConvertFrom-Json
+  $receiptPath = Join-Path $attemptDirectory 'retained38-check.json'
+  if ([IO.Path]::GetFullPath($descriptor.receipt) -cne [IO.Path]::GetFullPath($receiptPath) -or
+      $descriptor.sha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $receiptPath) -cne $descriptor.sha256) { throw 'Runtime retained38 checker receipt pin mismatch.' }
+  $receipt = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
+  if ($receipt.kind -cne 'authenticated-completed38-runtime-check' -or $receipt.completed -ne $true -or
+      $receipt.currentContinuation.sha256 -cne $SigningContinuationSha256 -or $receipt.manifest.sha256 -cne $RuntimeRetainedClosureSha256 -or
+      $receipt.custody.sha256 -cne $ReviewedRuntimeCustodySha256 -or $receipt.executorCommit -cne $Continuation.executorCommit -or
+      $receipt.configDigest -cne $Continuation.executorConfigDigest -or @($receipt.admittedProofs).Count -ne 38 -or $receipt.nativeHistory -ne 85 -or
+      $receipt.newNativeReads -ne 0 -or $receipt.newJobs -ne 0 -or $receipt.newScans -ne 0 -or $receipt.runtimeEffects -ne 0 -or
+      $receipt.outputAttempt -cne $SigningAttemptId -or [IO.Path]::GetFullPath($receipt.outputDirectory) -cne [IO.Path]::GetFullPath($attemptDirectory) -or
+      (Get-SigningContinuationHash $receipt.result.path) -cne $receipt.result.sha256) { throw 'Runtime retained38 checker current binding mismatch.' }
+  $script:retainedRuntimeSourceAdmissionSha256 = $receipt.sourceContinuation.sha256
+  $script:retainedRuntimeOutputDirectory = $attemptDirectory
+  return Get-Content -LiteralPath $receipt.result.path -Raw | ConvertFrom-Json
+}
+
 function Assert-SigningContinuationRuntimeImages {
-  param($Continuation, $Proof)
-  if (-not $Proof.completed -or $Proof.admissionSha256 -cne $SigningContinuationSha256 -or
+  param($Continuation, $Proof, [string]$SourceAdmissionSha256 = $SigningContinuationSha256, [string]$OutputDirectory = '')
+  if (-not $Proof.completed -or $Proof.admissionSha256 -cne $SourceAdmissionSha256 -or
       (ConvertTo-SigningContinuationCanonicalJson $Proof.effectiveRecords) -cne (ConvertTo-SigningContinuationCanonicalJson $Continuation.effectiveRecords)) { throw 'Runtime signing continuation record set mismatch.' }
   foreach ($pin in @($Continuation.runtimeInputs.firstPartyBuild, $Continuation.runtimeInputs.externalBuild, $Continuation.runtimeInputs.externalEvidence)) {
     if ($pin.sha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $pin.path) -cne $pin.sha256) { throw 'Runtime effective native origin/build input missing or mismatched.' }
   }
-  $attemptDirectory = Join-Path $signingEvidenceDir "continuations\$($Proof.attempt)"
+  $attemptDirectory = if ($OutputDirectory) { $OutputDirectory } else { Join-Path $signingEvidenceDir "continuations\$($Proof.attempt)" }
   $runtimeManifest = Join-Path $attemptDirectory 'runtime-effective-image-manifest.json'
   Invoke-NativeCommand -Stage 'Runtime' -FilePath 'node' -Arguments @(
     (Join-Path $repoRoot 'tools\deploy\generate-image-signing-manifest.mjs'),
@@ -2915,8 +2986,13 @@ function Assert-ReleaseImageSigningEvidence {
   if ($SigningContinuationPath) {
     if ($preview) { return }
     $continuation = Read-SigningContinuation $SigningContinuationPath $SigningContinuationSha256
-    $proof = Invoke-SigningContinuation -ReadOnly
-    Assert-SigningContinuationRuntimeImages -Continuation $continuation -Proof $proof
+    if ($RuntimeRetainedClosurePath) {
+      $proof = Invoke-RetainedRuntime38 $continuation
+      Assert-SigningContinuationRuntimeImages -Continuation $continuation -Proof $proof -SourceAdmissionSha256 $script:retainedRuntimeSourceAdmissionSha256 -OutputDirectory $script:retainedRuntimeOutputDirectory
+    } else {
+      $proof = Invoke-SigningContinuation -ReadOnly
+      Assert-SigningContinuationRuntimeImages -Continuation $continuation -Proof $proof
+    }
     $script:runtimeSigningProofComplete = $true
     return
   }
