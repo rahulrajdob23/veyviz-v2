@@ -601,9 +601,9 @@ export async function checkRuntimeSelection(request, { liveRead, renderRead } = 
     const [repository, digest] = record.imageRef.split('@');
     hubImages[record.key] = { ...hubImages[record.key], repository, digest };
   }
-  const expectedHubRows = imageRows(
-    pin(hub.pins.manifest).toString('utf8') + '\n---\n' + pin(hub.pins.hooks).toString('utf8'),
-  )
+  const baselineHubText =
+    pin(hub.pins.manifest).toString('utf8') + '\n---\n' + pin(hub.pins.hooks).toString('utf8');
+  let expectedHubRows = imageRows(baselineHubText)
     .map((row) => {
       const replacement = selected.find(
         (record) => row.imageRef.split('/').pop().split('@')[0] === record.key,
@@ -611,6 +611,143 @@ export async function checkRuntimeSelection(request, { liveRead, renderRead } = 
       return replacement ? { ...row, imageRef: replacement.imageRef } : row;
     })
     .sort((a, b) => canonical(a).localeCompare(canonical(b)));
+  let checkHookTopology = () => {};
+  if (effect.hookTopology) {
+    const topology = document(effect.hookTopology);
+    const iam = selected.find((record) => record.key === 'iam-service');
+    const removedNames = [
+      'keycloak-prod-bootstrap',
+      'keycloak-prod-bootstrap-bhive-workspace',
+      'keycloak-prod-bootstrap-pukalakkatt-builders',
+      'keycloak-prod-bootstrap-sparemate',
+      'veyviz-staging-veyviz-hub-clean-install',
+    ];
+    demand(
+      topology.schema === 1 &&
+        topology.kind === 'iam-audit-exact-six-hook-topology' &&
+        topology.rootReviewed === true &&
+        same(topology.baselineAuthority, authority.baselineAuthority) &&
+        same(topology.priorEffectAuthority, authority.kcPoolBootstrap.approval) &&
+        unique(topology.removed, 'resource', 5) &&
+        unique(topology.added, 'resource', 1) &&
+        same(topology.removed.map((row) => row.name).sort(), removedNames.slice().sort()) &&
+        same(topology.admittedIAM, iam),
+      'runtime_selection_exact_six_hook_authority_required',
+    );
+    const prior = document(topology.priorEffectAuthority);
+    demand(
+      prior.rootReviewed === true &&
+        prior.changeCount === 48 &&
+        prior.tailscaleChanges === 0 &&
+        same(prior.pool, { initial: 1, minimum: 1, maximum: 10 }),
+      'runtime_selection_prior_hook_effect_authority_changed',
+    );
+    const diagnostic = document({ path: prior.diagnosticPath, sha256: prior.diagnosticSHA256 });
+    const priorHub = diagnostic.scopes.find((scope) => scope.scope === 'hub');
+    const render = document(topology.actualRender),
+      publication = document(topology.sourcePublication);
+    demand(
+      render.completed === true &&
+        render.remoteWrites === 0 &&
+        render.executorCommit === publication.publishedCommit &&
+        publication.normalHooksPassed === true &&
+        same(render.outputs.find((output) => output.scope === 'hub').candidate, topology.candidate),
+      'runtime_selection_hook_render_origin_changed',
+    );
+    const baselineBodies = new Map(resources(baselineHubText));
+    const renderedBodies = new Map(resources(pin(topology.candidate).toString('utf8')));
+    const references = (body) => ({
+      envFrom: (body.spec?.template?.spec?.containers ?? []).flatMap((container) =>
+        (container.envFrom ?? []).map((ref) => ({ container: container.name, ...ref })),
+      ),
+      volumes: body.spec?.template?.spec?.volumes ?? [],
+      mounts: (body.spec?.template?.spec?.containers ?? []).flatMap((container) =>
+        (container.volumeMounts ?? []).map((mount) => ({ container: container.name, ...mount })),
+      ),
+    });
+    const validJob = (row, body) =>
+      row.kind === 'Job' &&
+      row.apiVersion === 'batch/v1' &&
+      row.namespace === hub.namespace &&
+      body?.kind === row.kind &&
+      body.apiVersion === row.apiVersion &&
+      body.metadata?.name === row.name &&
+      (body.metadata.namespace ?? hub.namespace) === row.namespace &&
+      !!body.metadata.annotations?.['helm.sh/hook'] &&
+      hash(JSON.stringify(body)) === row.resourceBodySha256;
+    for (const row of topology.removed) {
+      const body = baselineBodies.get(row.resource);
+      demand(
+        validJob(row, body) &&
+          priorHub.removedResources.includes(row.resource) &&
+          !renderedBodies.has(row.resource) &&
+          imageRows(baselineHubText).some((actual) =>
+            same(actual, { resource: row.resource, field: row.imageField, imageRef: row.imageRef }),
+          ),
+        'runtime_selection_removed_hook_identity_changed',
+      );
+    }
+    const addition = topology.added[0],
+      body = renderedBodies.get(addition.resource);
+    demand(
+      addition.name === 'tenant-client-reconcile' &&
+        addition.resource === 'batch/v1/Job//tenant-client-reconcile' &&
+        validJob(addition, body) &&
+        !baselineBodies.has(addition.resource) &&
+        priorHub.changes.some(
+          (change) => change.resource === addition.resource && change.change === 'create',
+        ) &&
+        addition.imageRef === iam.imageRef &&
+        addition.imageField === 'resource.spec.template.spec.containers.0.image' &&
+        body.spec.template.spec.containers.length === 1 &&
+        body.spec.template.spec.containers[0].image === iam.imageRef &&
+        body.spec.template.spec.serviceAccountName === 'iam-service' &&
+        same(references(body), addition.references),
+      'runtime_selection_added_hook_custody_changed',
+    );
+    const saKey = 'v1/ServiceAccount//iam-service';
+    const rbacRows = (bodies) =>
+      [...bodies]
+        .filter(
+          ([, value]) =>
+            ['ServiceAccount', 'Role', 'RoleBinding', 'ClusterRole', 'ClusterRoleBinding'].includes(
+              value.kind,
+            ) &&
+            ((value.kind === 'ServiceAccount' && value.metadata.name === 'iam-service') ||
+              (value.subjects ?? []).some(
+                (subject) => subject.kind === 'ServiceAccount' && subject.name === 'iam-service',
+              )),
+        )
+        .map(([resource, value]) => ({ resource, bodySha256: hash(JSON.stringify(value)) }))
+        .sort((a, b) => a.resource.localeCompare(b.resource));
+    demand(
+      hash(JSON.stringify(baselineBodies.get(saKey))) === topology.serviceAccountBodySha256 &&
+        hash(JSON.stringify(renderedBodies.get(saKey))) === topology.serviceAccountBodySha256 &&
+        same(rbacRows(baselineBodies), topology.rbacRows) &&
+        same(rbacRows(renderedBodies), topology.rbacRows),
+      'runtime_selection_hook_service_account_changed',
+    );
+    expectedHubRows = expectedHubRows.filter(
+      (row) => !topology.removed.some((removed) => removed.resource === row.resource),
+    );
+    expectedHubRows.push({
+      resource: addition.resource,
+      field: addition.imageField,
+      imageRef: addition.imageRef,
+    });
+    expectedHubRows.sort((a, b) => canonical(a).localeCompare(canonical(b)));
+    checkHookTopology = (text) => {
+      const actual = new Map(resources(text));
+      demand(
+        topology.removed.every((row) => !actual.has(row.resource)) &&
+          validJob(addition, actual.get(addition.resource)) &&
+          same(references(actual.get(addition.resource)), addition.references) &&
+          hash(JSON.stringify(actual.get(saKey))) === topology.serviceAccountBodySha256 &&
+          same(rbacRows(actual), topology.rbacRows),
+        'runtime_selection_live_hook_topology_changed',
+      );
+    };
+  }
   const kubeEnv = async () => {
     const kube = custody.externalCreationReceiptCollector.lateStart.kubeconfig;
     const observer = custody.currentSourcePins.observerGuard;
@@ -652,6 +789,7 @@ export async function checkRuntimeSelection(request, { liveRead, renderRead } = 
       same(imageRows(candidate), expectedHubRows),
       'runtime_selection_candidate_held_images_changed',
     );
+    checkHookTopology(candidate);
   }
   const readLive =
     liveRead ??
@@ -694,6 +832,7 @@ export async function checkRuntimeSelection(request, { liveRead, renderRead } = 
       'runtime_selection_stale_or_changed_baseline',
     );
     if (request.phase === 'after-helm' && capture === hub) {
+      checkHookTopology(live.manifest + '\n---\n' + live.hooks);
       demand(
         same(live.values.images, hubImages) &&
           same(imageRows(live.manifest + '\n---\n' + live.hooks), expectedHubRows),
