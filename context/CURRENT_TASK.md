@@ -1,3 +1,7 @@
+# FINAL TEAM HANDOVER — execution remains stopped
+
+Use [the final handover](../docs/operations/FINAL-TEAM-HANDOVER-20261008.md), its exact open-22 matrix, implementation-packet status, approval accounting and transfer verification. Completed source consolidated at e2e1b053e61e839f22c180da9da90ea1fac4afcf; this documentation follows on codex/release-v2. Historical111/133;22open. No product workflow, deployment or messages executed by handover. Original host/index untouched. Older status below is historical and superseded where the final handover says so.
+
 # Completed source consolidated - acceptance execution remains stopped
 
 2026-10-08: The user authorized consolidating completed source into codex/release-v2.

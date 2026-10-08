@@ -1,0 +1,407 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-08T11:51:49.723Z",
+  "scope": "Read-only approval/effect metadata accounting; two new appendix files only",
+  "references": [
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-human-approval.json",
+      "exists": true,
+      "sha256": "c8a962bc812d9f200e8ba21d48d942180e3af88e7e613b8664ef73133a7c408f"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-authorization-recreation-2026-10-04T12-14-00.649Z.json",
+      "exists": true,
+      "sha256": "6d6b702ff8414eb4114044bb7f0a2c13a779f3d1667de2e0c4ef3e5c475cf53e"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-direct-human-approval-packet-2026-10-04T17-12-54.155Z.json",
+      "exists": true,
+      "sha256": "daad0c54d877a5391188958267c80ff4a9aa14de8b9ce604337eb2d9a1c7ea49"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-human-approval-2026-10-04T17-24-09.769Z.json",
+      "exists": true,
+      "sha256": "f3cfba8242a0248a95561547f53ecf82fde543a3b3820b98fdbe3911b8b67f87"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-additional-reset-human-approval-2026-10-05T01-19-16.618Z.json",
+      "exists": true,
+      "sha256": "2ce95df325651655b98c6293da5854b49d91441959f47f879c3cfd103068e377"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-session-extension-human-approval-20261005.json",
+      "exists": true,
+      "sha256": "f7576a4911d9ecd39980e8353d7a568eb28281377a067eb547a7447d3c0f91ca"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-hierarchy-main-cold-human-approval-20261005.json",
+      "exists": true,
+      "sha256": "ae611fa939b4c9d5fb1058eef7ff3a3f8316281e4c4dac11b4bba22b958290fb"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-hierarchy-main-cold-final-custody-20261005.json",
+      "exists": true,
+      "sha256": "a90fd81ff6c0050ed392801db05d6904855e80483d8a14354cfa4328d91985be"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-report-tail-native-session-approved-packet-20261005.json",
+      "exists": true,
+      "sha256": "3bcfd50614064cd01f12f2dc8c7db73fb746488c9f7b57e6193eaa8a7544416f"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-05T08-55-33.262Z.json",
+      "exists": true,
+      "sha256": "9496b3f3dd35ed49a2cfa7c08041cb40559681e757a7a9535f6beb0dd02ff514"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-cold-2026-10-05T08-55-31.208Z.json",
+      "exists": true,
+      "sha256": "18eddeec5f2e7806c29e1e9ae5e98a3c9899d0d409abba204446ef8ed5ded9bb"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/W06-final-independent-verification.json",
+      "exists": true,
+      "sha256": "91a32ecb8655382bd3ea834f3a5c34812b778392fd26a4b3890341c737f30736"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/A02-human-approval-review-20261005.md",
+      "exists": true,
+      "sha256": "da380fefb393d047ff8cc3dbf4825e0333b5d56fddfd5bbceeea3117b02fdd61"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-approval-packet-20261005.json",
+      "exists": true,
+      "sha256": "4c0038cb87bc05576e35ea58d3155f6693a9909eaff5f0d9b12f11daf8f2754a"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-direct-human-approval-20261005.json",
+      "exists": true,
+      "sha256": "b38021fd099dd07859cd6aaf76305d59d20b202a25bb4882b95fd90cbde4cfd2"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-additional-flow-approval-packet-20261005.json",
+      "exists": true,
+      "sha256": "36810a27e53c16b0653dc54283bf200fe3c8e67e2cc441e3e899767c315794d5"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/A02-direct-additional-approval-20261005.json",
+      "exists": true,
+      "sha256": "8038697dc33d973101dc716e3f87f073ae475603b43e68e17bba6a861651e54f"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-additional-approved-launch-custody-20261005.json",
+      "exists": true,
+      "sha256": "a63b620c8833e38cbad5883b1d41e976f9779aa845c9c624b1df33035a05f04d"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-approved-execution-custody-20261005.json",
+      "exists": true,
+      "sha256": "5654f8d9354086f195279c89a483959d69e126d3c50a64ecfd30a69be3c1617c"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-human-approval-receipt-20261005.json",
+      "exists": true,
+      "sha256": "3803ec52189c9eb45311b2e62b99e44481c0524318972aeff9334bcf9e2cebd9"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-continuation-cycle-human-approval-20261006.json",
+      "exists": true,
+      "sha256": "bbe97250bff255925944b93f8c5263b438bcf81b7b2106d6d0a9213dbe6bfc61"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-checkpoint-tail-actual-closure-20261005.json",
+      "exists": true,
+      "sha256": "b9da856777947ea190eeed95f3369cc9dc8e95958f3bd9ebe499d2250f84dce7"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-continuation-actual-2026-10-05T18-50-04.282Z.json",
+      "exists": true,
+      "sha256": "f9a826253979a67cf4abdb0d23bfa798bda69ee20ec096a7ba88d9e1a71f2041"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-a02-only-actual-2026-10-05T20-33-48.891Z.json",
+      "exists": true,
+      "sha256": "ec279c429cf7ac616895add77bab9b416b3fd8473ed89a78532625bdcf957498"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-cold-refresh-actual-2026-10-05T20-54-33.577Z.json",
+      "exists": true,
+      "sha256": "7333979bf5f80c606d82bf692d78096884e10a58b012bc96b99122971deb099a"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-cold-refresh-custody-20261006.json",
+      "exists": true,
+      "sha256": "706a0ee4df8890ffb7c092e8523a35551b968e0daf957ed7b64362debca044c5"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-after-checkpoint-main-20261005.json",
+      "exists": true,
+      "sha256": "271e275bdc8d758a3efa38da943b06929ae8af647ee88dfcb9e566da43ced015"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-review05-ready-send-receipt-20261007.json",
+      "exists": true,
+      "sha256": "c41dcdd17c98eb8ce4559dcffb63b7998fefda72ed9d04143b1d15565cabb38d"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-review07-human-approval-20261007.json",
+      "exists": true,
+      "sha256": "d4c02258ffb14f17fd6f4afd77fa9eb88cd9aa3bd0d7285d2c58377c3fa5a769"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/notifications-20261007/N09-review08-additional-email-line-human-approval-20261007.json",
+      "exists": true,
+      "sha256": "989efd553b897850fb4c24cdf3f053962962f01e9534e912a540d250465f1acf"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/notifications-20261007/N09-review09-actual-event-time-human-approval-20261007.json",
+      "exists": true,
+      "sha256": "d9b954e3fc952c8f5d0ea89c90f5d11a789800295d84de0a4c615e82de51f3f6"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-foundation-apply-closed.json",
+      "exists": true,
+      "sha256": "f4df71865902fa1d380b8e76afb27a39210d934fae4036627609346a5b04c88b"
+    }
+  ],
+  "standingAuthorization": {
+    "receipt": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-continuation-cycle-human-approval-20261006.json",
+    "recordedAt": "2026-10-05T18:46:21.148Z",
+    "humanInstructionExcerpt": "everything is approved from here on",
+    "contract": "Necessary isolated local acceptance tests/repairs while preserving originals and architecture; do not impose artificial cap renewals; deployment and external message scopes remain separately bounded",
+    "recordedAdditionalCycle": {
+      "readApplyCycles": 1,
+      "readAdditions": 42,
+      "restoreCycles": 1,
+      "additionalCodeFlows": 0,
+      "keyRenewals": 0,
+      "newBusinessIds": 0,
+      "externalMessages": 0
+    },
+    "currentAuthority": "User stop still governs runtime; later source-consolidation/handover authorization does not resume those workflows",
+    "currentNumericRemainingAllowance": null
+  },
+  "w06": {
+    "users": [
+      "existing isolated operator",
+      "existing isolated viewer",
+      "existing isolated foreign human"
+    ],
+    "existingBindings": 6,
+    "initialContract": {
+      "existingPasswordResetMaximum": 3,
+      "mainCodeLogins": 3,
+      "coldCodeLogins": 3,
+      "controlledProfiles": 1,
+      "controlledMatches": 1,
+      "nativeIncidents": 1,
+      "frozenReports": 1,
+      "taxonomyDefaultKeysMaximum": 20,
+      "newIdentityOrGrants": 0,
+      "bindingUpdates": 0,
+      "newRecordings": 0,
+      "realProviderSends": 0
+    },
+    "recovery": {
+      "approval": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-human-approval.json",
+      "effects": "One pinned isolated container, two same realm names, three same test humans, two web clients; actual replacement subjects update exactly six existing isolated binding IDs with unchanged clone/roles/actions/scopes and native audit/invalidation effects",
+      "newFutureIdentityGrantPermission": false
+    },
+    "historicalResetExpansion": {
+      "previousMaximum": 3,
+      "additionalApproved": 3,
+      "maximumTotal": 6,
+      "recordedAt": "2026-10-05T01:19:27.461Z",
+      "resetCallsSincePreviousFailureAtApproval": 0,
+      "currentCumulativeResetsObserved": null
+    },
+    "historicalCodeFlows": {
+      "consumedBeforeLastApprovedMain": 19,
+      "additionalDirectlyApproved": 3,
+      "approvedMaximumAtThatAttempt": 22,
+      "latestMainReceipt": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-05T08-55-33.262Z.json",
+      "observedMainNewCodeFlows": 3,
+      "observedMainPasswordResets": 0,
+      "latestColdReceipt": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-cold-2026-10-05T08-55-31.208Z.json",
+      "observedColdNewCodeFlows": 0,
+      "observedColdGenuineReuses": 3,
+      "historicalTotalThroughThoseReceipts": 22,
+      "totalCorroboration": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/A02-human-approval-review-20261005.md",
+      "currentRemainingAllowance": null
+    },
+    "frozenReportReuse": {
+      "scope": "Existing profile/match/incident and exact frozen report; zero new fixtures/reports/identities/grants/staging/sends",
+      "approval": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-report-tail-native-session-approved-packet-20261005.json"
+    },
+    "staleFields": "Actual main freeze retained preapproval consumed19/approvalPending true; later direct approval and actual 3 flows supersede it. Do not reset counters or treat stale fields as current authority."
+  },
+  "a02": {
+    "users": "Same three isolated human roles and six existing bindings; no W06 allowance borrowed",
+    "initialDirectApproval": {
+      "recordedAt": "2026-10-05T11:36:18.778Z",
+      "catalogueDefinitions": 12,
+      "siteRoleCount": 3,
+      "readPermissionsPerRole": 14,
+      "totalReadAdditions": 42,
+      "processOnlySigningKeys": 2,
+      "freshCodeSignIns": 3,
+      "passwordResets": 0,
+      "newIdentities": 0,
+      "newRealmsRolesBindingsMachineEnrollments": 0,
+      "namedGoldenFixtures": true,
+      "originalsPreserved": true,
+      "externalSends": 0
+    },
+    "additionalDirectApproval": {
+      "receipt": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/A02-direct-additional-approval-20261005.json",
+      "recordedAt": "2026-10-05T13:39:46.9864229Z",
+      "originalFlowsConsumed": 3,
+      "additionalCodeFlows": 3,
+      "checkpointFiles": 1,
+      "currentUserDPAPI": true
+    },
+    "laterDirectApproval": {
+      "receipt": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-human-approval-receipt-20261005.json",
+      "recordedAt": "2026-10-05T18:02:42.409Z",
+      "additionalCodeSignIns": 3,
+      "historicalCumulativeMaximum": 12,
+      "localSignerRenewals": 2,
+      "encryptedCheckpointFiles": 1,
+      "readAdditions": 42,
+      "restoreCycles": 1,
+      "policyUpserts": 0,
+      "stagingChanges": 0,
+      "externalMessages": 0
+    },
+    "observedConsumption": {
+      "earlyClosure": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-checkpoint-tail-actual-closure-20261005.json",
+      "earlyPreviouslyConsumed": 6,
+      "earlyApprovedTotal": 6,
+      "earlyNewCodeFlows": 0,
+      "earlyNativeSessionBindingsExpired": true,
+      "laterFreshReceipt": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-continuation-actual-2026-10-05T18-50-04.282Z.json",
+      "laterNewCodeFlows": 3,
+      "latestColdReceipt": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-cold-refresh-actual-2026-10-05T20-54-33.577Z.json",
+      "latestColdCompleted": true,
+      "latestColdNewCodeFlows": 0,
+      "latestColdCallbacks": 3,
+      "latestCheckpointFiles": 1,
+      "latestPlaintextFiles": 0,
+      "latestSignerKeysGenerated": 0,
+      "currentCumulativeFreshFlowConsumption": null,
+      "currentRemainingAllowance": null
+    },
+    "grantRestoration": {
+      "observedAdditionalCycle": 1,
+      "observedReadAdditions": 42,
+      "restoreRequired": true,
+      "newBindings": 0,
+      "globalRoleChanges": 0,
+      "semanticRestored": true,
+      "rawBindingAndPermissionRowsUnchanged": true,
+      "rawRoleAndRolePermissionRowsUnchanged": false,
+      "currentPreimageAuthority": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-after-checkpoint-main-20261005.json",
+      "constraint": "Restore the current captured preimage and preserve unrelated roles/permissions/bindings; semantic rollback does not prove raw byte equality"
+    },
+    "staleFields": "Additional-flow request says authorized0; its later direct human approval plus launch custody supplies authority. Do not treat request-only fields or older totals as current counter."
+  },
+  "checkpointLifecycle": {
+    "pathOnlyPointers": [
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-additional-approved-2026-10-05T01-19-16.618Z.human-candidates.dpapi.after-foreign.dpapi",
+        "exists": true,
+        "contentsRead": false,
+        "contentsHashed": false,
+        "kind": "W06 sealed human credential pointer; not itself browser session proof"
+      },
+      {
+        "path": "C:/secure/veyviz-A02-genuine-session-20261005.dpapi",
+        "exists": true,
+        "contentsRead": false,
+        "contentsHashed": false,
+        "kind": "Early A02 genuine-session checkpoint; retained expired native bindings"
+      },
+      {
+        "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+        "exists": true,
+        "contentsRead": false,
+        "contentsHashed": false,
+        "kind": "Later A02 sequential main/cold native session checkpoint"
+      }
+    ],
+    "contentsRead": false,
+    "decodedOrRestored": false,
+    "currentValidity": "Unknown; no live session validation in this appendix",
+    "constraints": [
+      "Original Windows CurrentUser-DPAPI user/profile custody; another host/user portability unproved",
+      "Restore original owner/session/issuer/JWKS/binding/role scope and original current preimages through existing guarded native lifecycle",
+      "Reuse only genuinely observed successful native callbacks; no forged cookies/tokens or impersonation",
+      "Refresh expired genuine state only through already-authorized supported lifecycle, preserving same application origin and foreign-origin refusal",
+      "Checkpoint unchanged bytes do not prove native-session validity; early A02 explicitly observed expired native bindings",
+      "Native main/cold sequential refresh updates same single encrypted file; never borrow another family allowance or reapply stale snapshots",
+      "Do not reset login/password/grant consumption to zero or plaintext-export storage state",
+      "Human Keycloak sessions remain separate from machine mTLS/device/service-client and cloud operator credentials"
+    ]
+  },
+  "n09": {
+    "approval07": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/notifications-ui/N09-review07-human-approval-20261007.json",
+    "scope": "Exact designated recipients and reviewed synthetic event/camera/zone/site messages with neutral JPEG; identity values remain in restricted original review only",
+    "footerApproval08": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/notifications-20261007/N09-review08-additional-email-line-human-approval-20261007.json",
+    "approvedFooter": "Snapshot attached.",
+    "actualEventTimeApproval09": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/notifications-20261007/N09-review09-actual-event-time-human-approval-20261007.json",
+    "timeContract": "Replace only approved date/time fields with one actual synthetic-event creation integer shared by persisted Alert.ts and native AlertEvent.createdAt; require freshness below120000ms and seal bodies before mutation",
+    "retainedObservedSends": 0,
+    "retainedEffects": {
+      "authentication": 0,
+      "policyWrites": 0,
+      "alertsCreated": 0,
+      "uploads": 0,
+      "sends": 0
+    },
+    "deliveryProven": false,
+    "conditions": "Verified release and explicit ROOT admission under approved message scope; stop on uncertain provider acceptance to avoid duplicates; current user stop forbids dispatch"
+  },
+  "otherAuthorizationCategories": [
+    {
+      "category": "Source consolidation/publication",
+      "evidence": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/docs/operations/acceptance-source-consolidation-20261008.md",
+      "scope": "Later direct source-only authorization; published e2e1b053; no deployment or new acceptance"
+    },
+    {
+      "category": "Exact foundation Terraform",
+      "evidence": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-foundation-apply-closed.json",
+      "scope": "Approved saved plan7creates1update8reads0deletes applied; no accompanying Helm/build/sign",
+      "directHumanPacketLocated": false
+    },
+    {
+      "category": "Narrow staging rollout",
+      "evidence": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/HANDOVER.md#9-approvals-credentials-and-architecture-constraints-to-retain",
+      "scope": "Confirmed narrow staging effects protect existing users; broad33workload impact held; no DNS/traffic/unrelated secret authorization",
+      "directHumanPacketLocated": false
+    },
+    {
+      "category": "Unused Docker build cache",
+      "evidence": "Original HANDOVER section9",
+      "scope": "Unused build cache only; images/containers/volumes/databases excluded",
+      "directHumanPacketLocated": false
+    },
+    {
+      "category": "Metro/USB and separate phone-browser login",
+      "evidence": "Original HANDOVER section9",
+      "scope": "Specific native setup and separate phone-browser sign-in; no device unlock or secure-screen bypass",
+      "directHumanPacketLocated": false
+    }
+  ],
+  "archiveCorrection": {
+    "rawArchiveAttempt": "ROOT reported actual failure on WiredTiger.lock",
+    "databaseEngineStores": "ROOT excludes live DB-engine stores; evidence preservation is not a product/database state export",
+    "credentialCheckpointPayloadsIncludedInAppendix": false
+  },
+  "unknowns": [
+    "Current remaining authentication/reset/grant allowance not numerically reconciled after later standing authorization",
+    "Current cumulative A02 sign-ins and W06 password resets not established by these bounded receipts",
+    "Current validity/decryptability of saved checkpoints and native sessions not checked",
+    "Direct original human packet for narrow staging/Terraform/cache/Metro categories not located in bounded review; saved handover/actual executor receipt only",
+    "No fresh provider-delivery or scheduler/side-chat confirmation"
+  ]
+}

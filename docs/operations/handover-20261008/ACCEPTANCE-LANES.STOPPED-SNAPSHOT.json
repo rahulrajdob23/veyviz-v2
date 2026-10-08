@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "updatedUtc": "2026-10-08T09:41:47.3707278Z",
+  "verified": 111,
+  "total": 133,
+  "policy": "After every terminal result, consume its evidence and record or dispatch the next concrete task. A sent message is not proof of running work. Poll live chats with compact cursor snapshots at most five minutes apart during active orchestration; a terminal wake may contain only one target, so inspect every target. No repeated tests without a named failure or regression. Dependency holds must name the exact release, access or lease condition. For subagents, use list_agents after dispatch and every terminal. send_message does NOT restart a completed agent: use followup_task, then verify running. Waiting without a running agent is not execution; record it and correct immediately. Host-heavy lease also covers local Git hooks, checkout/worktree operations, formatting, builds and PDF/browser rendering; none may overlap a local native workflow. Small source edits and remote review can continue. Resource causes require measurements, not floor-only retries.",
+  "lanes": [
+    {
+      "id": "local-cross-feature",
+      "agent": "/root/signing_history_fix",
+      "status": "stopped_user_handover_only",
+      "actualRun": "C08-20261007-fresh-isolate-parent05",
+      "nativeSession": 6604,
+      "result": "Shared writer root fix passed native concurrency+7unit cases, exact3files committed/pushed reviewbranch53a and ROOT integrated/CASpushed release-v2 53a; primaryHEAD/index preserved, receipt a4f6d245. No staging deployment or acceptance count change.",
+      "next": "No execution; preserve recorded evidence; explicit human resume required"
+    },
+    {
+      "id": "canonical-release",
+      "agent": "/root",
+      "status": "stopped_user_handover_only",
+      "nativeSession": 41992,
+      "planSha256": "4d9c286ba37560ac2e3d2b1a488ceff24b517f1aaac3bfcea34a07f17fbaf610",
+      "result": "publicationd1c normalhooks/primarypreserved; exactsource4877/nativepositive15negativePASS; AstraHOLD33workload effects, noRuntime",
+      "next": "No execution; preserve recorded evidence; explicit human resume required",
+      "sourceCommit": "0dd8124a9500d7247e47feaff7797519b32fc5da",
+      "cloudBuildId": "f01d0efd-5d11-4854-80ec-ff26410d17dc",
+      "signerBuildId": "02230c21-c636-404f-815c-4e9f6f2f9d61",
+      "activeReadOnlySession": null
+    },
+    {
+      "id": "reports-pdf",
+      "threadId": "01a11736-fe4d-7a20-a013-558d52715792",
+      "cursor": "25843104-a82b-4b78-8930-fd46b921845c:166",
+      "status": "live_status_unknown_transport_closed_user_stop_requested",
+      "result": "00997 source/digest8021 qualified handoffd59f; no PDF containment/sign/rollout",
+      "next": "No new execution authorized. Restore monitoring only to verify/stop live chat after transport recovery; do not assume recorded stop equals confirmed live stop.",
+      "lastCheckedUtc": "2026-10-08T08:54:55.6655757Z",
+      "releaseCondition": "Cloudbuildremote independent; no localheavyowners.",
+      "cloudBuildId": "4d684e0d-c877-47cd-baa2-859c0e75872c"
+    },
+    {
+      "id": "recordings-registry",
+      "threadId": "01a11720-1850-77e1-ba30-48cecca714fa",
+      "cursor": "cb0aefbe-e53a-42aa-82d6-14526ee4b034:163",
+      "status": "live_status_unknown_transport_closed_user_stop_requested",
+      "result": "86f523sealedPSvalidation0parsererrors8controls; authorized0to3flowsboundexactauthority; maincold/gatesunchanged; actual3318hostdrawNode666+unmeasured7ChromeJava",
+      "next": "No new execution authorized. Restore monitoring only to verify/stop live chat after transport recovery; do not assume recorded stop equals confirmed live stop.",
+      "lastCheckedUtc": "2026-10-08T08:54:55.6655757Z",
+      "releaseCondition": "NativeSolproductfix+ROOTlease/nativewholefreshpreimage; noflooronlyretry",
+      "nativeSession": 58408
+    },
+    {
+      "id": "native-playback-accessibility",
+      "status": "stopped_user_handover_only",
+      "dependency": "CurrentrolledbackKCnative-directabsent; actualrepairedservicesneededforgenuine appauth/playback. Screenshots0bytes; no visualproof.",
+      "next": "No execution; preserve recorded evidence; explicit human resume required"
+    },
+    {
+      "id": "notifications-N09",
+      "status": "stopped_user_handover_only",
+      "dependency": "FreshRuntime/authentry/protectedroutes/genuinesession/deployedguard/retention/rootcustodyrequired.",
+      "next": "No execution; preserve recorded evidence; explicit human resume required"
+    },
+    {
+      "id": "incremental-preservation",
+      "agent": "/root",
+      "status": "stopped_user_handover_only",
+      "result": "5d4533816dfad5f6ace5db88b4b1ec16fa4529e1 remoteexact receipt9e09",
+      "next": "No execution; preserve recorded evidence; explicit human resume required"
+    },
+    {
+      "id": "permissions-P01",
+      "agent": "/root/native_actual_auth",
+      "status": "stopped_user_handover_only",
+      "readyPath": "artifacts/workflow-recovery-20261001/execution/permissions-p01-20261008/READY04.json",
+      "readySHA256": "ce600ab8d49e9ef84f9e786371f19ba061f02adf281e2ce7d07f08629f74fd4a",
+      "result": "21ba qualified originals/IAM exact/allincidents unchanged; audit4504prefix+25=4529; legacyVisitorAnalytics heading expected but maintainedtitleAnalyticsCommandCenter; API93 notstarted",
+      "next": "No execution; preserve recorded evidence; explicit human resume required",
+      "dependency": "ROOTexclusivehostheavy lease; originalgates preserved",
+      "nativeSession": 99180
+    },
+    {
+      "id": "cross-feature-c07-c08",
+      "agent": "/root/cross_feature_fixed_leaf",
+      "status": "stopped_user_handover_only",
+      "next": "No execution; preserve recorded evidence; explicit human resume required",
+      "dependency": "ROOTlease/fresh3072hostVM1536; nomanualMQTTpublish/mockedproductresponse",
+      "result": "42P01 assignment audit table; independent8d21 originals exact/5DB absent/archives readable/physical0"
+    }
+  ],
+  "subagents": [
+    {
+      "actualStatus": "interrupted",
+      "agent": "/root/n09_actual_delivery",
+      "next": "Userstop/noresume"
+    },
+    {
+      "actualStatus": "interrupted",
+      "agent": "/root/native_actual_auth",
+      "next": "Userstop/noresume"
+    },
+    {
+      "actualStatus": "completed",
+      "agent": "/root/cross_feature_fixed_leaf",
+      "next": "Userstop/noresume"
+    }
+  ],
+  "userStop": {
+    "sideChatTransportAvailable": false,
+    "scope": "All implementation/tests/deployments/sends/dispatch stopped; technical handover only",
+    "automationPauseConfirmed": false,
+    "at": "2026-10-08T09:41:47.3564568Z",
+    "savedAutomationStatus": "PAUSED (actual saved TOML read; live scheduler unavailable)",
+    "handover": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/HANDOVER.md",
+    "appendix": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/ACCEPTANCE-133-APPENDIX.md",
+    "expandedTransfer": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/START-HERE.md",
+    "currentSourceRefs": {
+      "primaryHead": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+      "integrationBranch": "codex/acceptance-integration",
+      "integrationHead": "0dd8124a9500d7247e47feaff7797519b32fc5da",
+      "freshRemoteRelease": "0dd8124a9500d7247e47feaff7797519b32fc5da",
+      "localReleaseRef": "aa74300825e893a9f659ffea354c91db386b7c6a"
+    }
+  }
+}
