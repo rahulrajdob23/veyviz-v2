@@ -635,7 +635,9 @@ test('native selected phases admit Runtime and Signing while retaining custody a
   const phaseEnd = source.indexOf('if ($DerivedSupportImages', phaseStart);
   const custodyStart = source.indexOf('if ($ReviewedRuntimeCustodyPath -or');
   const custodyEnd = source.indexOf('if (@($selectedPhases).Count -eq 0)', custodyStart);
-  assert(phaseStart >= 0 && phaseEnd > phaseStart && custodyStart >= 0 && custodyEnd > custodyStart);
+  assert(
+    phaseStart >= 0 && phaseEnd > phaseStart && custodyStart >= 0 && custodyEnd > custodyStart,
+  );
   const directory = mkdtempSync(path.join(tmpdir(), 'runtime-phase-guards-'));
   try {
     const cases = [
@@ -646,15 +648,35 @@ test('native selected phases admit Runtime and Signing while retaining custody a
       { name: 'Multiple', phases: ['Runtime', 'Edge'], allowed: false },
       { name: 'SkipProof', phases: ['Runtime'], skip: true, allowed: false },
       { name: 'SigningMissingProof', phases: ['Signing'], missingProof: true, allowed: false },
-      { name: 'CustodyMissingProof', phases: ['Runtime'], custody: true, missingProof: true, allowed: false },
-      { name: 'CustodyWrongTarget', phases: ['Runtime'], custody: true, wrongTarget: true, allowed: false },
-      { name: 'CustodyMissingValues', phases: ['Runtime'], custody: true, missingValues: true, allowed: false },
+      {
+        name: 'CustodyMissingProof',
+        phases: ['Runtime'],
+        custody: true,
+        missingProof: true,
+        allowed: false,
+      },
+      {
+        name: 'CustodyWrongTarget',
+        phases: ['Runtime'],
+        custody: true,
+        wrongTarget: true,
+        allowed: false,
+      },
+      {
+        name: 'CustodyMissingValues',
+        phases: ['Runtime'],
+        custody: true,
+        missingValues: true,
+        allowed: false,
+      },
       { name: 'CustodyBadPin', phases: ['Runtime'], custody: true, badPin: true, allowed: false },
     ];
     const fixture = path.join(directory, 'cases.json');
     const script = path.join(directory, 'check.ps1');
     writeFileSync(fixture, JSON.stringify(cases));
-    writeFileSync(script, `$ErrorActionPreference='Stop'
+    writeFileSync(
+      script,
+      `$ErrorActionPreference='Stop'
 $rows=@()
 foreach($case in (Get-Content -LiteralPath '${fixture.replaceAll("'", "''")}' -Raw|ConvertFrom-Json)){
   $Phase=@($case.phases);$ProjectBootstrapTfvarsPath='';$SigningContinuationPath=if($case.missingProof){''}else{'immutable-proof.json'};$SkipImageSigning=[bool]$case.skip
@@ -666,8 +688,12 @@ ${source.slice(custodyStart, custodyEnd)}
   }catch{$failure=$_.Exception.Message}
   $rows+=@{name=$case.name;allowed=($null -eq $failure);phases=@($selectedPhases);failure=$failure}
 }
-$rows|ConvertTo-Json -Depth 4 -Compress`);
-    const result = spawnSync('pwsh', ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true });
+$rows|ConvertTo-Json -Depth 4 -Compress`,
+    );
+    const result = spawnSync('pwsh', ['-NoProfile', '-File', script], {
+      encoding: 'utf8',
+      windowsHide: true,
+    });
     assert.equal(result.status, 0, result.stderr);
     for (const row of JSON.parse(result.stdout)) {
       const expected = cases.find((entry) => entry.name === row.name);
@@ -3089,20 +3115,89 @@ $failure=$null;try { ${source.slice(argsStart, argsEnd)} ${source.slice(stateSta
 test('signing record equality ignores object key order and preserves every value and JSON type', () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'veyviz-signing-record-equality-'));
   const fixture = path.join(directory, 'records.json');
-  const record = { key: 'image', imageRef: 'image@sha256:exact', originBuildId: 'origin', sourceRevision: 'source', classification: 'first-party', releaseConfigDigest: 'config', metadata: { enabled: true, value: 1, absent: null, nested: [[], [null], [{ a: 1, b: 2 }]] } };
-  const reordered = { metadata: { nested: [[], [null], [{ b: 2, a: 1 }]], absent: null, value: 1, enabled: true }, releaseConfigDigest: 'config', classification: 'first-party', sourceRevision: 'source', originBuildId: 'origin', imageRef: record.imageRef, key: 'image' };
+  const record = {
+    key: 'image',
+    imageRef: 'image@sha256:exact',
+    originBuildId: 'origin',
+    sourceRevision: 'source',
+    classification: 'first-party',
+    releaseConfigDigest: 'config',
+    metadata: { enabled: true, value: 1, absent: null, nested: [[], [null], [{ a: 1, b: 2 }]] },
+  };
+  const reordered = {
+    metadata: { nested: [[], [null], [{ b: 2, a: 1 }]], absent: null, value: 1, enabled: true },
+    releaseConfigDigest: 'config',
+    classification: 'first-party',
+    sourceRevision: 'source',
+    originBuildId: 'origin',
+    imageRef: record.imageRef,
+    key: 'image',
+  };
   const cases = [{ name: 'reordered', record: reordered, equal: true }];
-  for (const field of ['key', 'imageRef', 'originBuildId', 'sourceRevision', 'classification', 'releaseConfigDigest']) cases.push({ name: field, record: { ...record, [field]: 'changed' }, equal: false });
+  for (const field of [
+    'key',
+    'imageRef',
+    'originBuildId',
+    'sourceRevision',
+    'classification',
+    'releaseConfigDigest',
+  ])
+    cases.push({ name: field, record: { ...record, [field]: 'changed' }, equal: false });
   for (const [name, change] of [
-    ['added', r => { r.added = null; }],
-    ['missing', r => { delete r.metadata.absent; }],
-    ['booleanType', r => { r.metadata.enabled = 'true'; }],
-    ['numberType', r => { r.metadata.value = '1'; }],
-    ['nullType', r => { r.metadata.absent = ''; }],
-    ['arrayOrder', r => { r.metadata.nested.reverse(); }],
-    ['arrayShape', r => { r.metadata.nested[1] = null; }],
-    ['keyCase', r => { r.metadata.Enabled = r.metadata.enabled; delete r.metadata.enabled; }],
-  ]) { const changed = structuredClone(record); change(changed); cases.push({ name, record: changed, equal: false }); }
+    [
+      'added',
+      (r) => {
+        r.added = null;
+      },
+    ],
+    [
+      'missing',
+      (r) => {
+        delete r.metadata.absent;
+      },
+    ],
+    [
+      'booleanType',
+      (r) => {
+        r.metadata.enabled = 'true';
+      },
+    ],
+    [
+      'numberType',
+      (r) => {
+        r.metadata.value = '1';
+      },
+    ],
+    [
+      'nullType',
+      (r) => {
+        r.metadata.absent = '';
+      },
+    ],
+    [
+      'arrayOrder',
+      (r) => {
+        r.metadata.nested.reverse();
+      },
+    ],
+    [
+      'arrayShape',
+      (r) => {
+        r.metadata.nested[1] = null;
+      },
+    ],
+    [
+      'keyCase',
+      (r) => {
+        r.metadata.Enabled = r.metadata.enabled;
+        delete r.metadata.enabled;
+      },
+    ],
+  ]) {
+    const changed = structuredClone(record);
+    change(changed);
+    cases.push({ name, record: changed, equal: false });
+  }
   try {
     writeFileSync(fixture, JSON.stringify({ record, cases }));
     const before = readFileSync(fixture);
@@ -3111,15 +3206,27 @@ $tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseF
 $fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -CEQ 'ConvertTo-SigningContinuationCanonicalJson');Set-Item -LiteralPath Function:ConvertTo-SigningContinuationCanonicalJson -Value $fn[0].Body.GetScriptBlock()
 $f=Get-Content -LiteralPath '${fixture.replaceAll("'", "''")}' -Raw|ConvertFrom-Json;$original=ConvertTo-SigningContinuationCanonicalJson $f.record
 @($f.cases|ForEach-Object{@{name=$_.name;equal=((ConvertTo-SigningContinuationCanonicalJson $_.record) -ceq $original)}})|ConvertTo-Json -Compress`;
-    const result = spawnSync('powershell', ['-NoProfile', '-Command', expression], { encoding: 'utf8' });
+    const result = spawnSync('powershell', ['-NoProfile', '-Command', expression], {
+      encoding: 'utf8',
+    });
     assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(JSON.parse(result.stdout), cases.map(({ name, equal }) => ({ name, equal })));
+    assert.deepEqual(
+      JSON.parse(result.stdout),
+      cases.map(({ name, equal }) => ({ name, equal })),
+    );
     assert.deepEqual(readFileSync(fixture), before);
-  } finally { rmSync(directory, { recursive: true, force: true }); }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test('ordinary signing packets permit absent retirement history under native StrictMode', () => {
-  const result = spawnSync('powershell', ['-NoProfile', '-Command', `
+  const result = spawnSync(
+    'powershell',
+    [
+      '-NoProfile',
+      '-Command',
+      `
 $ErrorActionPreference='Stop';Set-StrictMode -Version 2.0
 $tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors)
 $fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -CEQ 'Get-SigningContinuationRetiredSubmission')
@@ -3129,7 +3236,10 @@ if($null -ne (Get-SigningContinuationRetiredSubmission $ordinary ([pscustomobjec
 $ordinary|Add-Member retiredSubmissions @()
 if($null -ne (Get-SigningContinuationRetiredSubmission $ordinary ([pscustomobject]@{id='native-original'}))){throw 'empty retirement history classified retired'}
 'accepted'
-`], { encoding: 'utf8' });
+`,
+    ],
+    { encoding: 'utf8' },
+  );
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), 'accepted');
 });
@@ -3141,7 +3251,12 @@ test('signing resume diagnoses an actual runtime-values parameter configuration 
   writeFileSync(run, '{}\n');
   writeFileSync(overlay, 'runtimePlaceholders: {}\n');
   try {
-    const result = spawnSync('powershell', ['-NoProfile', '-Command', `
+    const result = spawnSync(
+      'powershell',
+      [
+        '-NoProfile',
+        '-Command',
+        `
 $ErrorActionPreference='Stop';Set-StrictMode -Version 2.0
 $tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors)
 $functions=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true))
@@ -3155,7 +3270,10 @@ $fn=@($functions|Where-Object Name -CEQ 'Assert-SigningContinuationResume')[0];$
 $control=[scriptblock]::Create('param($Existing,$CurrentSource,$CurrentConfig)'+[Environment]::NewLine+$guard)
 $failure='';try{& $control -Existing @{source=@{commit='old'};config=@{digest='original'}} -CurrentSource @{commit='current';clean=$true} -CurrentConfig $actual}catch{$failure=$_.Exception.Message}
 @{failure=$failure;actual=$actual.digest;sealed=$sealed.digest;changed=($actual.digest -cne $sealed.digest)}|ConvertTo-Json -Compress
-`], { encoding: 'utf8' });
+`,
+      ],
+      { encoding: 'utf8' },
+    );
     assert.equal(result.status, 0, result.stderr);
     const measured = JSON.parse(result.stdout);
     assert.equal(measured.changed, true);
@@ -3163,7 +3281,9 @@ $failure='';try{& $control -Existing @{source=@{commit='old'};config=@{digest='o
     assert.match(measured.failure, /"executorSource":true/);
     assert(measured.failure.includes(`actualConfig=${measured.actual}`));
     assert(measured.failure.includes(`expectedConfig=${measured.sealed}`));
-  } finally { rmSync(directory, { recursive: true, force: true }); }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test('retired signing terminal history requires exact custody and never provides effective coverage or retry', () => {
@@ -3314,13 +3434,33 @@ $coverage+=@{status=$historicalStatus;scenario=$scenario;effective=@($c.effectiv
       proof: null,
     });
     for (const row of rows.filter((row) => row.case.startsWith('valid'))) {
-      const nativeStatus = row.case.includes('Expired') ? 'EXPIRED' : row.case.includes('Success') ? 'SUCCESS' : 'FAILURE';
-      assert.deepEqual(row, { case: row.case, failure: null, refused: false, status: `RETIRED_${nativeStatus}`, nativeStatus, describePinned: true, proofEligible: false, retryEligible: false, proof: null });
+      const nativeStatus = row.case.includes('Expired')
+        ? 'EXPIRED'
+        : row.case.includes('Success')
+          ? 'SUCCESS'
+          : 'FAILURE';
+      assert.deepEqual(row, {
+        case: row.case,
+        failure: null,
+        refused: false,
+        status: `RETIRED_${nativeStatus}`,
+        nativeStatus,
+        describePinned: true,
+        proofEligible: false,
+        retryEligible: false,
+        proof: null,
+      });
     }
-    assert(rows.filter((row) => !row.case.startsWith('valid')).every((row) => row.refused), JSON.stringify(rows));
+    assert(
+      rows.filter((row) => !row.case.startsWith('valid')).every((row) => row.refused),
+      JSON.stringify(rows),
+    );
     for (const row of coverage) {
       assert.equal(row.effective, 38);
-      assert.equal(row.proofs, row.scenario === 'historyOnly' ? 0 : row.scenario === 'missingCurrent' ? 37 : 38);
+      assert.equal(
+        row.proofs,
+        row.scenario === 'historyOnly' ? 0 : row.scenario === 'missingCurrent' ? 37 : 38,
+      );
       assert.equal(row.completed, row.scenario === 'completeSelected');
       if (row.scenario === 'missingCurrent') assert.deepEqual(row.pending, ['analytics-service']);
     }
@@ -3457,7 +3597,8 @@ $results|ConvertTo-Json -Depth 5 -Compress
     assert.equal(history.completed, false);
     assert.equal(history.runtimeRefused, true);
     for (const row of rows.filter(
-      (r) => !['deferred', 'historyInventory', 'exactDuplicate', 'default', 'imported'].includes(r.case),
+      (r) =>
+        !['deferred', 'historyInventory', 'exactDuplicate', 'default', 'imported'].includes(r.case),
     )) {
       assert.equal(row.submits, 0, row.case);
       assert(row.failure, row.case);
@@ -3505,14 +3646,76 @@ $results|ConvertTo-Json -Depth 5 -Compress
 test('legacy selected jobs retain exact historical records, source defaults and read-only coverage', () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'signing-legacy-selector-'));
   try {
-    const ids = { 'analytics-service': '4e5bdc3a-e96d-46a4-b509-3c3de0cb7671', 'api-gateway': 'a630d0e2-939b-418f-a449-49142d9d6e67', 'device-identity-service': '09823090-ec6d-4f80-a2d3-9ef47e160928' };
-    const runId = 'customer-native-44d8dfb14df7-20261004-prep01', oldSource = '44d8dfb14df7323319e93c528d8ca0af7bd1e4ae', imageSource = 'b275164d7d41117ce8c6681eca31cb682ec16dee';
-    const records = Array.from({ length: 38 }, (_, i) => ({ key: Object.keys(ids)[i] ?? 'other-' + i, imageRef: 'registry/image@sha256:' + 'a'.repeat(64), sourceRevision: imageSource, releaseConfigDigest: '', originBuildId: 'origin-' + i, classification: 'first-party', mirroredSource: 'NONE' }));
-    const jobs = records.slice(0, 3).map(record => ({ key: record.key, id: ids[record.key], record, signingConfigDigest: 'sha256:config', substitutions: { _IMAGE_REF: record.imageRef, _KMS_KEY_REF: 'kms', _SOURCE_URI: 'source', _SOURCE_REVISION: imageSource, _ORIGIN_BUILD_ID: record.originBuildId, _IMAGE_CLASSIFICATION: record.classification, _MIRRORED_SOURCE: 'NONE', _RELEASE_SERVICE_ACCOUNT: 'account', _RELEASE_CONFIG_DIGEST: 'sha256:config', _EVIDENCE_BUCKET: 'bucket', _EVIDENCE_PREFIX: `release-evidence/${runId}/${record.key}` } }));
-    const fixture = path.join(directory, 'fixture.json'), script = path.join(directory, 'check.ps1'), manifest = path.join(directory, 'manifest.json');
+    const ids = {
+      'analytics-service': '4e5bdc3a-e96d-46a4-b509-3c3de0cb7671',
+      'api-gateway': 'a630d0e2-939b-418f-a449-49142d9d6e67',
+      'device-identity-service': '09823090-ec6d-4f80-a2d3-9ef47e160928',
+    };
+    const runId = 'customer-native-44d8dfb14df7-20261004-prep01',
+      oldSource = '44d8dfb14df7323319e93c528d8ca0af7bd1e4ae',
+      imageSource = 'b275164d7d41117ce8c6681eca31cb682ec16dee';
+    const records = Array.from({ length: 38 }, (_, i) => ({
+      key: Object.keys(ids)[i] ?? 'other-' + i,
+      imageRef: 'registry/image@sha256:' + 'a'.repeat(64),
+      sourceRevision: imageSource,
+      releaseConfigDigest: '',
+      originBuildId: 'origin-' + i,
+      classification: 'first-party',
+      mirroredSource: 'NONE',
+    }));
+    const jobs = records.slice(0, 3).map((record) => ({
+      key: record.key,
+      id: ids[record.key],
+      record,
+      signingConfigDigest: 'sha256:config',
+      substitutions: {
+        _IMAGE_REF: record.imageRef,
+        _KMS_KEY_REF: 'kms',
+        _SOURCE_URI: 'source',
+        _SOURCE_REVISION: imageSource,
+        _ORIGIN_BUILD_ID: record.originBuildId,
+        _IMAGE_CLASSIFICATION: record.classification,
+        _MIRRORED_SOURCE: 'NONE',
+        _RELEASE_SERVICE_ACCOUNT: 'account',
+        _RELEASE_CONFIG_DIGEST: 'sha256:config',
+        _EVIDENCE_BUCKET: 'bucket',
+        _EVIDENCE_PREFIX: `release-evidence/${runId}/${record.key}`,
+      },
+    }));
+    const fixture = path.join(directory, 'fixture.json'),
+      script = path.join(directory, 'check.ps1'),
+      manifest = path.join(directory, 'manifest.json');
     writeFileSync(manifest, JSON.stringify({ records }));
-    writeFileSync(fixture, JSON.stringify({ current: { runId: 'current-d16', originalSourceCommit: 'd'.repeat(40), effectiveRecords: records, original: { manifest: { path: manifest } }, jobs: Array.from({ length: 38 }, (_, i) => ({ id: 'd16-' + i })), submissionBudget: 0, newEligibleKeys: [], retryBuildIds: [], acceptedSigningConfigDigests: ['sha256:config'], kmsKey: 'kms', sourceUri: 'source', serviceAccount: 'account', evidenceBucket: 'bucket' }, old: { rootReviewed: true, submissionReady: true, runId, originalSourceCommit: oldSource, jobs } }));
-    writeFileSync(script, `$ErrorActionPreference='Stop'
+    writeFileSync(
+      fixture,
+      JSON.stringify({
+        current: {
+          runId: 'current-d16',
+          originalSourceCommit: 'd'.repeat(40),
+          effectiveRecords: records,
+          original: { manifest: { path: manifest } },
+          jobs: Array.from({ length: 38 }, (_, i) => ({ id: 'd16-' + i })),
+          submissionBudget: 0,
+          newEligibleKeys: [],
+          retryBuildIds: [],
+          acceptedSigningConfigDigests: ['sha256:config'],
+          kmsKey: 'kms',
+          sourceUri: 'source',
+          serviceAccount: 'account',
+          evidenceBucket: 'bucket',
+        },
+        old: {
+          rootReviewed: true,
+          submissionReady: true,
+          runId,
+          originalSourceCommit: oldSource,
+          jobs,
+        },
+      }),
+    );
+    writeFileSync(
+      script,
+      `$ErrorActionPreference='Stop'
 $tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors);if(@($errors).Count){throw 'parse failed'}
 foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Get-SigningContinuationFinalCandidate','Get-SigningContinuationImportedSelection','Assert-SigningContinuationJob')){$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}
 function Get-SigningContinuationRetiredSubmission{return $null};function Resolve-RecordSourceRevision{param($RunSourceRevision,$Record);if($Record.sourceRevision){return $Record.sourceRevision};return $RunSourceRevision}
@@ -3528,27 +3731,84 @@ foreach($case in @('valid','missingCoverage','rootPin','record','job','duplicate
   if($case -eq 'retry'){$c.retryBuildIds=@($entries[0].job.id)};if($case -eq 'budget'){$c.submissionBudget=1};if($case -eq 'eligible'){$c.newEligibleKeys=@($entries[0].key)};if($case -eq 'prefix'){$entries[0].job.substitutions._EVIDENCE_PREFIX='release-evidence/current-d16/analytics-service'}
   $failure=$null;$selected=@();try{foreach($entry in $entries){Assert-SigningContinuationJob $c $entry.job;$selected+=Get-SigningContinuationImportedSelection $c $entry.job}}catch{$failure=$_.Exception.Message}
   $rows+=@{case=$case;failure=$failure;selected=@($selected).Count;original38=@($c.jobs).Count;current38=@($c.effectiveRecords).Count}
-};$rows|ConvertTo-Json -Depth 4 -Compress`);
-    const result = spawnSync('pwsh', ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true });
-    assert.equal(result.status, 0, result.stderr); const rows = JSON.parse(result.stdout);
-    for (const row of rows) { assert.equal(row.original38, 38); if (['valid', 'sourceFallback'].includes(row.case)) { assert.equal(row.failure, null, row.case); assert.equal(row.selected, 3); assert.equal(row.current38, 38); } else assert(row.failure, row.case); }
-  } finally { rmSync(directory, { recursive: true, force: true }); }
+};$rows|ConvertTo-Json -Depth 4 -Compress`,
+    );
+    const result = spawnSync('pwsh', ['-NoProfile', '-File', script], {
+      encoding: 'utf8',
+      windowsHide: true,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const rows = JSON.parse(result.stdout);
+    for (const row of rows) {
+      assert.equal(row.original38, 38);
+      if (['valid', 'sourceFallback'].includes(row.case)) {
+        assert.equal(row.failure, null, row.case);
+        assert.equal(row.selected, 3);
+        assert.equal(row.current38, 38);
+      } else assert(row.failure, row.case);
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test('LPR import changes only its selected record and keeps exact original jobs and current37', () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'signing-lpr-selector-'));
   try {
-    const sourceCommit = 'd148e5c8fd449c0a8f38e26d0b68541c28281135', configDigest = 'sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e';
-    const record = { key: 'lpr-service', imageRef: 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:' + 'b'.repeat(64), sourceRevision: sourceCommit, releaseConfigDigest: configDigest, originBuildId: '1edca25d-16c4-4b8e-af1f-898adde0cc1b', classification: 'first-party', mirroredSource: 'NONE' };
-    const continuation = { schema: 1, runId: 'original-run', rootReviewed: true, submissionReady: true, original: { manifest: { path: 'immutable-original' } }, jobs: Array.from({ length: 38 }, (_, i) => ({ id: 'original-' + i, metadata: { a: 1, b: 2 } })), effectiveRecords: [record, ...Array.from({ length: 37 }, (_, i) => ({ key: 'other-' + i, metadata: { a: '', b: null }, ordered: ['first', 'second'] }))], importedSelectedProofs: [], acceptedSigningConfigDigests: [configDigest], submissionBudget: 0, newEligibleKeys: [], retryBuildIds: [] };
-    const job = { key: record.key, id: 'new-LPR-signer', record, substitutions: { _EVIDENCE_PREFIX: 'release-evidence/lpr-run/continuations/lpr-attempt/lpr-service' } };
-    const fixture = path.join(directory, 'fixture.json'), script = path.join(directory, 'check.ps1');
+    const sourceCommit = 'd148e5c8fd449c0a8f38e26d0b68541c28281135',
+      configDigest = 'sha256:efdfa6c407e05ea7c1773ad3b5bc22b6c641f787f68945c5c9a7a473442fa68e';
+    const record = {
+      key: 'lpr-service',
+      imageRef:
+        'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:' + 'b'.repeat(64),
+      sourceRevision: sourceCommit,
+      releaseConfigDigest: configDigest,
+      originBuildId: '1edca25d-16c4-4b8e-af1f-898adde0cc1b',
+      classification: 'first-party',
+      mirroredSource: 'NONE',
+    };
+    const continuation = {
+      schema: 1,
+      runId: 'original-run',
+      rootReviewed: true,
+      submissionReady: true,
+      original: { manifest: { path: 'immutable-original' } },
+      jobs: Array.from({ length: 38 }, (_, i) => ({
+        id: 'original-' + i,
+        metadata: { a: 1, b: 2 },
+      })),
+      effectiveRecords: [
+        record,
+        ...Array.from({ length: 37 }, (_, i) => ({
+          key: 'other-' + i,
+          metadata: { a: '', b: null },
+          ordered: ['first', 'second'],
+        })),
+      ],
+      importedSelectedProofs: [],
+      acceptedSigningConfigDigests: [configDigest],
+      submissionBudget: 0,
+      newEligibleKeys: [],
+      retryBuildIds: [],
+    };
+    const job = {
+      key: record.key,
+      id: 'new-LPR-signer',
+      record,
+      substitutions: {
+        _EVIDENCE_PREFIX: 'release-evidence/lpr-run/continuations/lpr-attempt/lpr-service',
+      },
+    };
+    const fixture = path.join(directory, 'fixture.json'),
+      script = path.join(directory, 'check.ps1');
     writeFileSync(fixture, JSON.stringify({ continuation, job }));
-    writeFileSync(script, `$ErrorActionPreference='Stop'
+    writeFileSync(
+      script,
+      `$ErrorActionPreference='Stop'
 $tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors);if(@($errors).Count){throw 'parse failed'}
 foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Get-SigningContinuationFinalCandidate','Get-SigningContinuationImportedSelection')){$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}
 $rows=@()
-foreach($case in @('valid','semanticReorder','current37Value','current37Type','current37NullAbsence','current37ArrayOrder','originalJobs','originalAppend','originalManifest','priorPin','priorRootReview','source','config','origin','prefix','record','duplicate','unknownSchema','retry','budget','eligible','finalValid','finalNoManifest','finalRootPending','finalExtra','finalDuplicate','finalPredecessorPin','finalOriginal38','finalCurrent35','finalLprReplaced','finalRetainedImport','finalSource','finalConfig','finalRetry','finalBudget','finalIamValid','finalIamProofPin','finalIamIncomplete','finalIamReportPin','finalIamReportJob','finalIamCurrent37','finalIamOriginal38','finalIamRetained7','finalIamSource','finalIamConfig','finalIamExtra','finalIamRetry','finalIamBudget','finalIamNoFour','finalAuditValid','finalAuditNoFive','finalAuditProofPin','finalAuditIncomplete','finalAuditReportJob','finalAuditCurrent37','finalAuditOriginal38','finalAuditRetained7','finalAuditSource','finalAuditConfig','finalAuditOrigin','finalAuditDigest','finalAuditExtra','finalAuditDuplicate','finalAuditRetry','finalAuditBudget')){
+foreach($case in @('valid','semanticReorder','current37Value','current37Type','current37NullAbsence','current37ArrayOrder','originalJobs','originalAppend','originalManifest','priorPin','priorRootReview','source','config','origin','prefix','record','duplicate','unknownSchema','retry','budget','eligible','finalValid','finalNoManifest','finalRootPending','finalExtra','finalDuplicate','finalPredecessorPin','finalOriginal38','finalCurrent35','finalLprReplaced','finalRetainedImport','finalSource','finalConfig','finalRetry','finalBudget','finalIamValid','finalIamProofPin','finalIamIncomplete','finalIamReportPin','finalIamReportJob','finalIamCurrent37','finalIamOriginal38','finalIamRetained7','finalIamSource','finalIamConfig','finalIamExtra','finalIamRetry','finalIamBudget','finalIamNoFour','finalAuditValid','finalAuditNoFive','finalAuditProofPin','finalAuditIncomplete','finalAuditReportJob','finalAuditCurrent37','finalAuditOriginal38','finalAuditRetained7','finalAuditSource','finalAuditConfig','finalAuditOrigin','finalAuditDigest','finalAuditExtra','finalAuditDuplicate','finalAuditRetry','finalAuditBudget','finalAuditIamSuccessorValid','finalAuditIamSuccessorSource','finalAuditIamSuccessorConfig','finalAuditIamSuccessorOrigin','finalAuditIamSuccessorDigest','finalAuditIamSuccessorExtraAuthority','finalAuditIamSuccessorDuplicate','finalAuditIamSuccessorOldSelected','finalAuditIamSuccessorOldEffective','finalAuditIamSuccessorSchema5','finalAuditIamSuccessorMissingOld','finalAuditIamSuccessorIncomplete','finalAuditIamSuccessorAdmissionSource','finalAuditIamSuccessorAdmissionConfig','finalAuditIamSuccessorAudit','finalAuditIamSuccessorOtherRecord','finalAuditIamSuccessorOtherImport','finalAuditIamSuccessorOriginal38')){
  $f=Get-Content -LiteralPath '${fixture.replaceAll("'", "''")}' -Raw|ConvertFrom-Json;$c=$f.continuation;$job=$f.job
  $prior=$c|ConvertTo-Json -Depth 30|ConvertFrom-Json;$prior.effectiveRecords[0].imageRef='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:${'f'.repeat(64)}';$prior.effectiveRecords[0].sourceRevision='${'d'.repeat(40)}';$prior.effectiveRecords[0].originBuildId='previous-origin';if($case -eq 'priorRootReview'){$prior.rootReviewed=$false}
  $priorPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-prior.json";$prior|ConvertTo-Json -Depth 30|Set-Content -LiteralPath $priorPath
@@ -3609,8 +3869,29 @@ foreach($case in @('valid','semanticReorder','current37Value','current37Type','c
    $fivePath=Join-Path '${directory.replaceAll("'", "''")}' "$case-five.json";$five|ConvertTo-Json -Depth 60|Set-Content -LiteralPath $fivePath;$c.finalCandidate=@{path=$fivePath;sha256=(Get-SigningContinuationHash $fivePath)}
    if($case -eq 'finalAuditCurrent37'){$c.effectiveRecords[8].metadata.a=$null};if($case -eq 'finalAuditOriginal38'){$c.jobs[0].metadata.a='1'};if($case -eq 'finalAuditRetained7'){$c.importedSelectedProofs[7].job.id='changed-iam'};if($case -eq 'finalAuditDuplicate'){$c.importedSelectedProofs+=@($auditEntry)};if($case -eq 'finalAuditRetry'){$c.retryBuildIds=@('new-audit-signer')};if($case -eq 'finalAuditBudget'){$c.submissionBudget=1};if($case -eq 'finalAuditNoFive'){$c.finalCandidate=@{path=$fourPath;sha256=(Get-SigningContinuationHash $fourPath)}}
   }
+  if($case.StartsWith('finalAuditIamSuccessor')){
+   # Component-only tuple; actual source/config/origin/digest must come from reviewed native build/signing.
+   $fivePriorPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-five-prior.json";$c|ConvertTo-Json -Depth 80|Set-Content -LiteralPath $fivePriorPath;$fivePriorPin=@{path=$fivePriorPath;sha256=(Get-SigningContinuationHash $fivePriorPath)}
+   $fiveJobs=@(foreach($r in $c.effectiveRecords){$j=@($c.importedSelectedProofs|Where-Object key -CEQ $r.key);@{key=$r.key;job=$(if($j.Count){$j[0].job}else{@{key=$r.key;id="qualified-five-$($r.key)";record=$r;signingConfigDigest='${configDigest}'}})}})
+   $fivePlanPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-five-plan.json";@{packet=$fivePriorPin;selectedRecords=$c.effectiveRecords;selected=$fiveJobs}|ConvertTo-Json -Depth 80|Set-Content -LiteralPath $fivePlanPath
+   $fiveProofs=@(foreach($selected in $fiveJobs){$r=$selected.job.record;$path=Join-Path '${directory.replaceAll("'", "''")}' "$case-five-proof-$($selected.key).json";@{schema=1;mode='Proof';authenticatedReadOnly=$true;allAdmitted=$true;results=@(@{admitted=$true;nativeProofEligible=$true;id=$selected.job.id;proof=@{imageRef=$r.imageRef;originBuildId=$r.originBuildId;signingConfigDigest=$selected.job.signingConfigDigest}})}|ConvertTo-Json -Depth 80|Set-Content -LiteralPath $path;@{key=$selected.key;jobId=$selected.job.id;passed=$true;report=@{path=$path;sha256=(Get-SigningContinuationHash $path)}}})
+   $fiveCompleted=@{kind='actual-current-canonical-authenticated-admission-and-selected-proof38';completed=$true;admissionPassed=$true;selectedProofsPassed=38;failure=$null;readOnly=$true;submissionBudget=0;newCloudJobs=0;newScans=0;retries=0;remoteWrites=0;request=$fivePriorPin;selectedPlan=@{path=$fivePlanPath;sha256=(Get-SigningContinuationHash $fivePlanPath)};selectedProofs=$fiveProofs}
+   if($case -eq 'finalAuditIamSuccessorIncomplete'){$fiveCompleted.selectedProofsPassed=37}
+   $fiveCompletePath=Join-Path '${directory.replaceAll("'", "''")}' "$case-five-complete.json";$fiveCompleted|ConvertTo-Json -Depth 80|Set-Content -LiteralPath $fiveCompletePath
+   $oldIam=$iamEntry;$nextIamJob=$iamJob|ConvertTo-Json -Depth 80|ConvertFrom-Json;$nextIamJob.id='next-iam-signer';$nextIamJob.record.sourceRevision='${'6'.repeat(40)}';$nextIamJob.record.releaseConfigDigest='sha256:${'6'.repeat(64)}';$nextIamJob.signingConfigDigest=$nextIamJob.record.releaseConfigDigest;$nextIamJob.record.originBuildId='00000000-0000-4000-8000-000000000006';$nextIamJob.record.imageRef='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:${'6'.repeat(64)}';$nextIamJob.substitutions._EVIDENCE_PREFIX='release-evidence/iam-successor-run/continuations/initial/iam-service'
+   $nextIamAdmission=@{kind='one-native-selected-candidate-signing-root-review';schemaVersion=1;importedSelectionSchema=6;submissionBudget=1;rootExecutorAdmissionPending=$false;runId='iam-successor-run';signingAttemptId='initial';record=$nextIamJob.record;sourceCommit=$nextIamJob.record.sourceRevision;releaseConfigDigest=$nextIamJob.signingConfigDigest}
+   if($case -eq 'finalAuditIamSuccessorAdmissionSource'){$nextIamAdmission.sourceCommit='${'7'.repeat(40)}'};if($case -eq 'finalAuditIamSuccessorAdmissionConfig'){$nextIamAdmission.releaseConfigDigest='sha256:${'7'.repeat(64)}'}
+   $nextIamPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-next-iam-root.json";$nextIamAdmission|ConvertTo-Json -Depth 80|Set-Content -LiteralPath $nextIamPath;$nextIamEntry=@{schema=6;key='iam-service';job=$nextIamJob;admission=@{path=$nextIamPath;sha256=(Get-SigningContinuationHash $nextIamPath)}}
+   $c.effectiveRecords=@(foreach($r in $c.effectiveRecords){if($r.key -ceq 'iam-service'){$nextIamJob.record}else{$r}});$c.importedSelectedProofs=@(foreach($e in $c.importedSelectedProofs){if($e.key -ceq 'iam-service'){$nextIamEntry}else{$e}});$c.acceptedSigningConfigDigests+=@($nextIamJob.signingConfigDigest)
+   $next=@{schema=4;kind='five-native-IAM-successor-root-review';rootReviewed=$true;submissionBudget=0;predecessor=$fivePriorPin;predecessorProof=@{path=$fiveCompletePath;sha256=(Get-SigningContinuationHash $fiveCompletePath)};iamSuccessor=@{sourceCommit=$nextIamJob.record.sourceRevision;releaseConfigDigest=$nextIamJob.signingConfigDigest;originBuildId=$nextIamJob.record.originBuildId;imageRef=$nextIamJob.record.imageRef};selected=@(foreach($e in $five.selected){if($e.key -ceq 'iam-service'){$nextIamEntry}else{$e}})}
+   if($case -eq 'finalAuditIamSuccessorSource'){$next.iamSuccessor.sourceCommit='${'7'.repeat(40)}'};if($case -eq 'finalAuditIamSuccessorConfig'){$next.iamSuccessor.releaseConfigDigest='sha256:${'7'.repeat(64)}'};if($case -eq 'finalAuditIamSuccessorOrigin'){$next.iamSuccessor.originBuildId='00000000-0000-4000-8000-000000000007'};if($case -eq 'finalAuditIamSuccessorDigest'){$next.iamSuccessor.imageRef='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:${'7'.repeat(64)}'};if($case -eq 'finalAuditIamSuccessorExtraAuthority'){$next.iamSuccessor.extra=$true}
+   if($case -eq 'finalAuditIamSuccessorDuplicate'){$c.importedSelectedProofs+=@($nextIamEntry)};if($case -eq 'finalAuditIamSuccessorOldSelected'){$next.selected=@(foreach($e in $next.selected){if($e.key -ceq 'iam-service'){$oldIam}else{$e}})};if($case -eq 'finalAuditIamSuccessorOldEffective'){$c.effectiveRecords=@(foreach($r in $c.effectiveRecords){if($r.key -ceq 'iam-service'){$oldIam.job.record}else{$r}})};if($case -eq 'finalAuditIamSuccessorSchema5'){$nextIamEntry.schema=5}
+   if($case -eq 'finalAuditIamSuccessorMissingOld'){$p=Get-Content -LiteralPath $fivePriorPath -Raw|ConvertFrom-Json;$p.importedSelectedProofs=@($p.importedSelectedProofs|Where-Object key -CNE 'iam-service');$missingPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-missing-old.json";$p|ConvertTo-Json -Depth 80|Set-Content -LiteralPath $missingPath;$next.predecessor=@{path=$missingPath;sha256=(Get-SigningContinuationHash $missingPath)}}
+   if($case -eq 'finalAuditIamSuccessorAudit'){@($c.effectiveRecords|Where-Object key -CEQ 'policy-audit-service')[0]|Add-Member extra $true};if($case -eq 'finalAuditIamSuccessorOtherRecord'){$c.effectiveRecords[8].metadata.a=$null};if($case -eq 'finalAuditIamSuccessorOtherImport'){$c.importedSelectedProofs[0]=$c.importedSelectedProofs[0]|ConvertTo-Json -Depth 80|ConvertFrom-Json;$c.importedSelectedProofs[0]|Add-Member extra $null};if($case -eq 'finalAuditIamSuccessorOriginal38'){$c.jobs=@($c.jobs|Select-Object -Skip 1)}
+   $nextPath=Join-Path '${directory.replaceAll("'", "''")}' "$case-iam-successor.json";$next|ConvertTo-Json -Depth 80|Set-Content -LiteralPath $nextPath;$c.finalCandidate=@{path=$nextPath;sha256=(Get-SigningContinuationHash $nextPath)}
+  }
   if($case -eq 'finalNoManifest'){$c.PSObject.Properties.Remove('finalCandidate')};if($case -eq 'finalDuplicate'){$c.importedSelectedProofs+=@($new[0])};if($case -eq 'finalOriginal38'){$c.jobs[0].metadata.a=0};if($case -eq 'finalCurrent35'){$c.effectiveRecords[7].metadata.a='changed'};if($case -eq 'finalLprReplaced'){$entry.job.id='replaced-lpr'};if($case -eq 'finalRetainedImport'){$retained[0].custody.blank=$null};if($case -eq 'finalRetry'){$c.retryBuildIds=@('web-signer')};if($case -eq 'finalBudget'){$c.submissionBudget=1}
-  $c=$c|ConvertTo-Json -Depth 50|ConvertFrom-Json;$job=@($c.importedSelectedProofs|Where-Object key -CEQ $(if($case.StartsWith('finalAudit')){'policy-audit-service'}elseif($case.StartsWith('finalIam')){'iam-service'}else{'web'}))[0].job
+  $c=$c|ConvertTo-Json -Depth 50|ConvertFrom-Json;$job=@($c.importedSelectedProofs|Where-Object key -CEQ $(if($case.StartsWith('finalAuditIamSuccessor')){'iam-service'}elseif($case.StartsWith('finalAudit')){'policy-audit-service'}elseif($case.StartsWith('finalIam')){'iam-service'}else{'web'}))[0].job
  }
  if($case -eq 'semanticReorder'){$c.jobs[0].metadata=[pscustomobject]@{b=2;a=1}}
  if($case -eq 'current37Value'){$c.effectiveRecords[1].metadata.a='changed'};if($case -eq 'current37Type'){$c.effectiveRecords[1].metadata.a=0};if($case -eq 'current37NullAbsence'){$c.effectiveRecords[1].metadata.PSObject.Properties.Remove('b')};if($case -eq 'current37ArrayOrder'){$c.effectiveRecords[1].ordered=@('second','first')}
@@ -3618,11 +3899,30 @@ foreach($case in @('valid','semanticReorder','current37Value','current37Type','c
  if($case -eq 'origin'){$job.record.originBuildId='wrong'};if($case -eq 'prefix'){$job.substitutions._EVIDENCE_PREFIX='release-evidence/original-run/lpr-service'};if($case -eq 'record'){$job.record.releaseConfigDigest='wrong'}
  if($case -eq 'duplicate'){$c.importedSelectedProofs+=@($entry)};if($case -eq 'unknownSchema'){$entry.schema=4};if($case -eq 'retry'){$c.retryBuildIds=@($job.id)};if($case -eq 'budget'){$c.submissionBudget=1};if($case -eq 'eligible'){$c.newEligibleKeys=@($job.key)}
  $failure=$null;try{$null=Get-SigningContinuationImportedSelection $c $job}catch{$failure=$_.Exception.Message};$rows+=@{case=$case;failure=$failure}
-};$rows|ConvertTo-Json -Depth 4 -Compress`);
-    const result = spawnSync('pwsh', ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true });
+};$rows|ConvertTo-Json -Depth 4 -Compress`,
+    );
+    const result = spawnSync('pwsh', ['-NoProfile', '-File', script], {
+      encoding: 'utf8',
+      windowsHide: true,
+    });
     assert.equal(result.status, 0, result.stderr);
-    for (const row of JSON.parse(result.stdout)) { if (['valid', 'semanticReorder', 'finalValid', 'finalIamValid', 'finalAuditValid'].includes(row.case)) assert.equal(row.failure, null, row.case); else assert(row.failure, row.case); }
-  } finally { rmSync(directory, { recursive: true, force: true }); }
+    for (const row of JSON.parse(result.stdout)) {
+      if (
+        [
+          'valid',
+          'semanticReorder',
+          'finalValid',
+          'finalIamValid',
+          'finalAuditValid',
+          'finalAuditIamSuccessorValid',
+        ].includes(row.case)
+      )
+        assert.equal(row.failure, null, row.case);
+      else assert(row.failure, row.case);
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test('actual build substitution follows the admitted Keycloak Dockerfile and rejects ambiguous bases', () => {
@@ -3680,18 +3980,74 @@ $failure=$null; try { ${chunk} } catch { $failure=$_.Exception.Message }
   }
 });
 
-
 test('imported signing source defaults preserve strict native provenance checks', () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'signing-imported-strict-source-'));
   try {
-    const fixture = path.join(directory, 'fixture.json'), script = path.join(directory, 'check.ps1');
-    const manifest = path.join(directory, 'manifest.json'), admissionPath = path.join(directory, 'admission.json');
-    const runSource = 'd'.repeat(40), importedSource = 'a'.repeat(40);
-    const record = { key: 'policy-audit-service', imageRef: 'registry/audit@sha256:' + 'a'.repeat(64), originBuildId: 'actual-origin', classification: 'first-party', mirroredSource: 'NONE', sourceRevision: importedSource };
-    const job = { id: 'actual-job', key: record.key, record, signingConfigDigest: 'sha256:config', substitutions: { _IMAGE_REF: record.imageRef, _KMS_KEY_REF: 'kms', _SOURCE_URI: 'source', _SOURCE_REVISION: importedSource, _ORIGIN_BUILD_ID: record.originBuildId, _IMAGE_CLASSIFICATION: record.classification, _MIRRORED_SOURCE: 'NONE', _RELEASE_SERVICE_ACCOUNT: 'account', _RELEASE_CONFIG_DIGEST: 'sha256:config', _EVIDENCE_BUCKET: 'bucket', _EVIDENCE_PREFIX: 'release-evidence/imported-audit/continuations/initial-sign/policy-audit-service' } };
+    const fixture = path.join(directory, 'fixture.json'),
+      script = path.join(directory, 'check.ps1');
+    const manifest = path.join(directory, 'manifest.json'),
+      admissionPath = path.join(directory, 'admission.json');
+    const runSource = 'd'.repeat(40),
+      importedSource = 'a'.repeat(40);
+    const record = {
+      key: 'policy-audit-service',
+      imageRef: 'registry/audit@sha256:' + 'a'.repeat(64),
+      originBuildId: 'actual-origin',
+      classification: 'first-party',
+      mirroredSource: 'NONE',
+      sourceRevision: importedSource,
+    };
+    const job = {
+      id: 'actual-job',
+      key: record.key,
+      record,
+      signingConfigDigest: 'sha256:config',
+      substitutions: {
+        _IMAGE_REF: record.imageRef,
+        _KMS_KEY_REF: 'kms',
+        _SOURCE_URI: 'source',
+        _SOURCE_REVISION: importedSource,
+        _ORIGIN_BUILD_ID: record.originBuildId,
+        _IMAGE_CLASSIFICATION: record.classification,
+        _MIRRORED_SOURCE: 'NONE',
+        _RELEASE_SERVICE_ACCOUNT: 'account',
+        _RELEASE_CONFIG_DIGEST: 'sha256:config',
+        _EVIDENCE_BUCKET: 'bucket',
+        _EVIDENCE_PREFIX:
+          'release-evidence/imported-audit/continuations/initial-sign/policy-audit-service',
+      },
+    };
     writeFileSync(manifest, JSON.stringify({ records: [record] }));
-    writeFileSync(fixture, JSON.stringify({ job, admission: { runId: 'imported-audit', sourceCommit: importedSource, rootExecutorAdmissionPending: false, signingAttemptId: 'initial-sign' }, continuation: { runId: 'current-d16', originalSourceCommit: runSource, original: { manifest: { path: manifest } }, effectiveRecords: [record], jobs: [], submissionBudget: 0, newEligibleKeys: [], retryBuildIds: [], acceptedSigningConfigDigests: ['sha256:config'], kmsKey: 'kms', sourceUri: 'source', serviceAccount: 'account', evidenceBucket: 'bucket' } }));
-    writeFileSync(script, `$ErrorActionPreference='Stop';Set-StrictMode -Version 2.0
+    writeFileSync(
+      fixture,
+      JSON.stringify({
+        job,
+        admission: {
+          runId: 'imported-audit',
+          sourceCommit: importedSource,
+          rootExecutorAdmissionPending: false,
+          signingAttemptId: 'initial-sign',
+        },
+        continuation: {
+          runId: 'current-d16',
+          originalSourceCommit: runSource,
+          original: { manifest: { path: manifest } },
+          effectiveRecords: [record],
+          jobs: [],
+          submissionBudget: 0,
+          newEligibleKeys: [],
+          retryBuildIds: [],
+          acceptedSigningConfigDigests: ['sha256:config'],
+          kmsKey: 'kms',
+          sourceUri: 'source',
+          serviceAccount: 'account',
+          evidenceBucket: 'bucket',
+        },
+      }),
+    );
+    writeFileSync(
+      script,
+      `$ErrorActionPreference='Stop';Set-StrictMode -Version 2.0
 $tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${path.resolve(scriptPath).replaceAll("'", "''")}',[ref]$tokens,[ref]$errors);if(@($errors).Count){throw 'parse failed'}
 foreach($name in @('Get-SigningContinuationHash','ConvertTo-SigningContinuationCanonicalJson','Get-SigningContinuationFinalCandidate','Get-SigningContinuationImportedSelection','Assert-SigningContinuationJob')){$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}
 . '${path.resolve('tools/deploy/operator-assertion-rotation.ps1').replaceAll("'", "''")}'
@@ -3708,12 +4064,19 @@ foreach($case in @('missingOptional','nullOptional','emptyOptional','importedDef
  $c|Add-Member importedSelectedProofs @([pscustomobject]@{schema=1;key=$j.key;job=$j;admission=@{path='${admissionPath.replaceAll("'", "''")}';sha256=(Get-SigningContinuationHash '${admissionPath.replaceAll("'", "''")}')}})
  $failure=$null;try{Assert-SigningContinuationJob $c $j}catch{$failure=$_.Exception.Message}
  $rows+=@{case=$case;failure=$failure}
-};$rows|ConvertTo-Json -Depth 4 -Compress`);
-    const result = spawnSync('pwsh', ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true });
+};$rows|ConvertTo-Json -Depth 4 -Compress`,
+    );
+    const result = spawnSync('pwsh', ['-NoProfile', '-File', script], {
+      encoding: 'utf8',
+      windowsHide: true,
+    });
     assert.equal(result.status, 0, result.stderr);
     const rows = JSON.parse(result.stdout);
     for (const row of rows) {
-      if (['missingOptional', 'nullOptional', 'emptyOptional', 'importedDefault'].includes(row.case)) assert.equal(row.failure, null, row.case);
+      if (
+        ['missingOptional', 'nullOptional', 'emptyOptional', 'importedDefault'].includes(row.case)
+      )
+        assert.equal(row.failure, null, row.case);
       else if (row.case === 'wrongPrefix') assert.match(row.failure, /genuine reviewed native run/);
       else assert.match(row.failure, /substitution mismatch: _SOURCE_REVISION/, row.case);
     }
@@ -3722,15 +4085,19 @@ foreach($case in @('missingOptional','nullOptional','emptyOptional','importedDef
   }
 });
 
-
 test('authenticated object byte reuse verifies retained native custody in both layers', () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'signing-authenticated-byte-reuse-'));
   try {
     const script = path.join(directory, 'check.ps1');
     const controller = path.resolve(scriptPath).replaceAll("'", "''");
-    const wrapper = path.resolve('tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1').replaceAll("'", "''");
-    const capture = 'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-authenticated-proof38-01/alerts-service';
-    writeFileSync(script, `$ErrorActionPreference='Stop';Set-StrictMode -Version 2.0
+    const wrapper = path
+      .resolve('tools/deploy/signing-validator-authenticated-byte-reuse-20261007.ps1')
+      .replaceAll("'", "''");
+    const capture =
+      'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-authenticated-proof38-01/alerts-service';
+    writeFileSync(
+      script,
+      `$ErrorActionPreference='Stop';Set-StrictMode -Version 2.0
 $rows=@();$temp='${directory.replaceAll("'", "''")}'
 foreach($layer in @('controller','wrapper')){
  $tokens=$null;$errors=$null;$source=if($layer -ceq 'controller'){'${controller}'}else{'${wrapper}'}
@@ -3791,129 +4158,333 @@ foreach($layer in @('controller','wrapper')){
   $rows+=@{layer=$layer;case=$case;reused=$copied;failure=$failure}
  }
 }
-@{engine=$PSVersionTable.PSVersion.ToString();culture=[Globalization.CultureInfo]::CurrentCulture.Name;rows=$rows;cloudCalls=0;newJobs=0;newScans=0}|ConvertTo-Json -Depth 5 -Compress`);
-    const native = 'C:/Users/rahul/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe';
-    const result = spawnSync(native, ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true });
+@{engine=$PSVersionTable.PSVersion.ToString();culture=[Globalization.CultureInfo]::CurrentCulture.Name;rows=$rows;cloudCalls=0;newJobs=0;newScans=0}|ConvertTo-Json -Depth 5 -Compress`,
+    );
+    const native =
+      'C:/Users/rahul/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe';
+    const result = spawnSync(native, ['-NoProfile', '-File', script], {
+      encoding: 'utf8',
+      windowsHide: true,
+    });
     assert.equal(result.status, 0, result.stderr);
     const report = JSON.parse(result.stdout);
-    assert.equal(report.engine, '7.6.5'); assert.equal(report.culture, 'en-IN');
-    assert.equal(report.rows.length, 28); assert.equal(report.cloudCalls, 0); assert.equal(report.newJobs, 0);
+    assert.equal(report.engine, '7.6.5');
+    assert.equal(report.culture, 'en-IN');
+    assert.equal(report.rows.length, 28);
+    assert.equal(report.cloudCalls, 0);
+    assert.equal(report.newJobs, 0);
     for (const row of report.rows) {
-      if (['retainedNative','copyHit'].includes(row.case)) { assert.equal(row.reused, true, JSON.stringify(row)); assert.equal(row.failure, null); }
-      else if (['missingCache','wrongUri','generation','freshMd5','policy','expiry'].includes(row.case)) { assert.equal(row.reused, false); assert.equal(row.failure, null, JSON.stringify(row)); }
-      else if (row.case === 'generationDownload') { assert.equal(row.reused, false); assert.match(row.failure, /download-required/); }
-      else { assert.equal(row.reused, false); assert.match(row.failure, /custody|receipt\/job|content changed/i, JSON.stringify(row)); }
+      if (['retainedNative', 'copyHit'].includes(row.case)) {
+        assert.equal(row.reused, true, JSON.stringify(row));
+        assert.equal(row.failure, null);
+      } else if (
+        ['missingCache', 'wrongUri', 'generation', 'freshMd5', 'policy', 'expiry'].includes(
+          row.case,
+        )
+      ) {
+        assert.equal(row.reused, false);
+        assert.equal(row.failure, null, JSON.stringify(row));
+      } else if (row.case === 'generationDownload') {
+        assert.equal(row.reused, false);
+        assert.match(row.failure, /download-required/);
+      } else {
+        assert.equal(row.reused, false);
+        assert.match(row.failure, /custody|receipt\/job|content changed/i, JSON.stringify(row));
+      }
     }
-    const source = readFileSync(scriptPath, 'utf8'), validator = readFileSync(wrapper, 'utf8');
-    assert.match(source, /storage', 'objects', 'describe'[\s\S]*Get-SigningContinuationObjectByteReuse[\s\S]*storage', 'cp'/);
-    assert.match(validator, /Invoke-ValidatorRead @\('storage','objects','describe'[\s\S]*Get-ValidatorObjectByteReuse[\s\S]*storage cp/);
+    const source = readFileSync(scriptPath, 'utf8'),
+      validator = readFileSync(wrapper, 'utf8');
+    assert.match(
+      source,
+      /storage', 'objects', 'describe'[\s\S]*Get-SigningContinuationObjectByteReuse[\s\S]*storage', 'cp'/,
+    );
+    assert.match(
+      validator,
+      /Invoke-ValidatorRead @\('storage','objects','describe'[\s\S]*Get-ValidatorObjectByteReuse[\s\S]*storage cp/,
+    );
     assert.match(validator, /return Invoke-ValidatorCore \(\[ordered\]@\{mode='Proof'/);
-  } finally { rmSync(directory, { recursive: true, force: true }); }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
-
 
 test('cached authenticated bytes cannot bypass fresh native identity KMS policy or expiry', async () => {
   const { evaluate } = await import('./signing-validator-native-20261006.cjs');
   const directory = mkdtempSync(path.join(tmpdir(), 'signing-byte-reuse-fresh-proof-'));
-  const capture = 'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-authenticated-proof38-01/alerts-service';
-  const request = JSON.parse(readFileSync(path.join(capture, 'alerts-service.proof.request.json'), 'utf8'));
+  const capture =
+    'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-iam-four-authenticated-proof38-01/alerts-service';
+  const request = JSON.parse(
+    readFileSync(path.join(capture, 'alerts-service.proof.request.json'), 'utf8'),
+  );
   const native = JSON.parse(readFileSync(request.buildPath, 'utf8'));
   const { createHash } = await import('node:crypto');
-  const pin = p => ({ path: p, sha256: createHash('sha256').update(readFileSync(p)).digest('hex') });
-  request.continuation.authenticatedObjectByteReuse = [{ key: request.job.key, id: request.job.id, request: pin(path.join(capture, 'alerts-service.proof.request.json')), report: pin(path.join(capture, 'report.json')) }];
+  const pin = (p) => ({
+    path: p,
+    sha256: createHash('sha256').update(readFileSync(p)).digest('hex'),
+  });
+  request.continuation.authenticatedObjectByteReuse = [
+    {
+      key: request.job.key,
+      id: request.job.id,
+      request: pin(path.join(capture, 'alerts-service.proof.request.json')),
+      report: pin(path.join(capture, 'report.json')),
+    },
+  ];
   const now = Date.now;
   try {
     assert.equal(evaluate(request).valid, true, 'unchanged actual native objects and receipt');
-    for (const kind of ['identity','kms','policy']) {
-      const r = structuredClone(request), build = structuredClone(native);
+    for (const kind of ['identity', 'kms', 'policy']) {
+      const r = structuredClone(request),
+        build = structuredClone(native);
       if (kind === 'identity') build.serviceAccount = 'unapproved-service-account';
-      if (kind === 'kms') build.steps.find(s => s.id === 'cosign-verify').args.push('--key=unapproved-kms');
+      if (kind === 'kms')
+        build.steps.find((s) => s.id === 'cosign-verify').args.push('--key=unapproved-kms');
       if (kind === 'policy') r.continuation.currentSecurityPolicy.sha256 = 'e'.repeat(64);
       const buildPath = path.join(directory, kind + '-build.json');
-      writeFileSync(buildPath, JSON.stringify(build)); r.buildPath = buildPath;
-      assert.throws(() => evaluate(r), /native_cloud_id_identity_mismatch|resolved_native_step_mismatch|immutable_pin_mismatch/, kind);
+      writeFileSync(buildPath, JSON.stringify(build));
+      r.buildPath = buildPath;
+      assert.throws(
+        () => evaluate(r),
+        /native_cloud_id_identity_mismatch|resolved_native_step_mismatch|immutable_pin_mismatch/,
+        kind,
+      );
     }
     Date.now = () => Date.parse('2030-01-01T00:00:00Z');
-    assert.throws(() => evaluate(request), /expired|database_age/, 'valid unchanged bytes still expire');
-  } finally { Date.now = now; rmSync(directory, { recursive: true, force: true }); }
+    assert.throws(
+      () => evaluate(request),
+      /expired|database_age/,
+      'valid unchanged bytes still expire',
+    );
+  } finally {
+    Date.now = now;
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
-
 
 test('reviewed observer guard binds native live process and refuses lost custody before Helm', async () => {
   const { spawn } = await import('node:child_process');
   const { once } = await import('node:events');
-  const { verifyObserver, nativeProcess } = await import('./assert-native-iam-creation-observer.mjs');
+  const { verifyObserver, nativeProcess } = await import(
+    './assert-native-iam-creation-observer.mjs'
+  );
   const directory = mkdtempSync(path.join(tmpdir(), 'signing-observer-guard-'));
-  const hash = p => crypto.createHash('sha256').update(readFileSync(p)).digest('hex');
-  const pin = p => ({ path: p, sha256: hash(p) });
-  const helper = path.join(directory, 'observer.cjs'), planPath = path.join(directory, 'plan.json');
-  const journal = path.join(directory, 'journal.jsonl'), descriptorPath = path.join(directory, 'start.json');
-  writeFileSync(helper, `const fs=require('fs');const p=JSON.parse(fs.readFileSync(process.argv[3]));fs.writeFileSync(p.output,JSON.stringify({event:'collector_ready',startedAt:new Date().toISOString(),planSHA256:process.argv[5],pid:process.pid,remoteWrites:0})+'\\n');console.log('ready');setInterval(()=>{},1000);`);
-  const plan = { rootReviewed: true, remoteWrites: 0, namespace: 'veyviz-staging', jobName: 'tenant-client-reconcile', tenantId: 'gated-community', collector: helper, collectorSHA256: hash(helper), output: journal, stopPath: path.join(directory, 'stop'), waitForHookSeconds: 3600, maxSeconds: 1800 };
+  const hash = (p) => crypto.createHash('sha256').update(readFileSync(p)).digest('hex');
+  const pin = (p) => ({ path: p, sha256: hash(p) });
+  const helper = path.join(directory, 'observer.cjs'),
+    planPath = path.join(directory, 'plan.json');
+  const journal = path.join(directory, 'journal.jsonl'),
+    descriptorPath = path.join(directory, 'start.json');
+  writeFileSync(
+    helper,
+    `const fs=require('fs');const p=JSON.parse(fs.readFileSync(process.argv[3]));fs.writeFileSync(p.output,JSON.stringify({event:'collector_ready',startedAt:new Date().toISOString(),planSHA256:process.argv[5],pid:process.pid,remoteWrites:0})+'\\n');console.log('ready');setInterval(()=>{},1000);`,
+  );
+  const plan = {
+    rootReviewed: true,
+    remoteWrites: 0,
+    namespace: 'veyviz-staging',
+    jobName: 'tenant-client-reconcile',
+    tenantId: 'gated-community',
+    collector: helper,
+    collectorSHA256: hash(helper),
+    output: journal,
+    stopPath: path.join(directory, 'stop'),
+    waitForHookSeconds: 3600,
+    maxSeconds: 1800,
+  };
   writeFileSync(planPath, JSON.stringify(plan));
-  const child = spawn(process.execPath, [helper, '--plan', planPath, '--sha256', hash(planPath)], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, [helper, '--plan', planPath, '--sha256', hash(planPath)], {
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
   let stopped = false;
   try {
     await once(child.stdout, 'data');
     const actual = nativeProcess(child.pid);
     assert.equal(actual.pid, child.pid, 'actual Win32 PID');
     const prefix = readFileSync(journal);
-    const descriptor = { schema: 1, kind: 'native-iam-creation-observer-start', rootReviewed: true, pid: child.pid, birth: actual.birth, executable: pin(actual.executablePath), argv: actual.argv, helper: pin(helper), plan: pin(planPath), journal, readyPrefix: { bytes: prefix.length, sha256: crypto.createHash('sha256').update(prefix).digest('hex') } };
+    const descriptor = {
+      schema: 1,
+      kind: 'native-iam-creation-observer-start',
+      rootReviewed: true,
+      pid: child.pid,
+      birth: actual.birth,
+      executable: pin(actual.executablePath),
+      argv: actual.argv,
+      helper: pin(helper),
+      plan: pin(planPath),
+      journal,
+      readyPrefix: {
+        bytes: prefix.length,
+        sha256: crypto.createHash('sha256').update(prefix).digest('hex'),
+      },
+    };
     writeFileSync(descriptorPath, JSON.stringify(descriptor));
-    const custody = { rootReviewed: true, project: 'veyviz-staging', namespace: 'veyviz-staging', externalCreationReceiptCollector: { plan: pin(planPath), startDescriptor: pin(descriptorPath), schedulingMarginSeconds: 300 } };
+    const custody = {
+      rootReviewed: true,
+      project: 'veyviz-staging',
+      namespace: 'veyviz-staging',
+      externalCreationReceiptCollector: {
+        plan: pin(planPath),
+        startDescriptor: pin(descriptorPath),
+        schedulingMarginSeconds: 300,
+      },
+    };
     const check = (value = custody, proc = actual, now) => verifyObserver(value, 1800, proc, now);
     assert.equal(check().observerAlive, true, 'actual native live identity');
     assert.equal(verifyObserver(custody, 1200, actual).observerAlive, true, 'Tailscale floor');
-    const changed = structuredClone(actual); changed.birth = 'reused-pid';
+    const changed = structuredClone(actual);
+    changed.birth = 'reused-pid';
     assert.throws(() => check(custody, changed), /process_changed/, 'PID reuse');
-    assert.throws(() => check(custody, { ...actual, argv: [...actual.argv, 'foreign'] }), /process_changed/, 'native argv drift');
-    writeFileSync(plan.stopPath, 'stop'); assert.throws(() => check(), /stop_requested/); rmSync(plan.stopPath);
-    writeFileSync(journal, Buffer.concat([prefix, Buffer.from(JSON.stringify({ event: 'native_hook_selected' })+'\n')]));
-    assert.throws(() => check(), /already_consumed/, 'live collector already selected one hook'); writeFileSync(journal, prefix);
-    writeFileSync(journal, Buffer.concat([prefix, Buffer.from(JSON.stringify({ event: 'collector_failed' })+'\n')]));
-    assert.throws(() => check(), /terminal_or_failure/); writeFileSync(journal, prefix);
-    writeFileSync(journal, Buffer.concat([prefix, Buffer.from(JSON.stringify({ event: 'native_logs_closed' })+'\n')]));
-    assert.throws(() => check(), /terminal_or_failure/); writeFileSync(journal, prefix);
-    const changedPrefix = Buffer.from(prefix); changedPrefix[0] ^= 1;
-    writeFileSync(journal, changedPrefix); assert.throws(() => check(), /prefix_changed/); writeFileSync(journal, prefix);
-    assert.throws(() => check(custody, actual, Date.parse(JSON.parse(prefix).startedAt) + 1501*1000), /budget_insufficient/);
-    const missingMargin = structuredClone(custody); delete missingMargin.externalCreationReceiptCollector.schedulingMarginSeconds;
+    assert.throws(
+      () => check(custody, { ...actual, argv: [...actual.argv, 'foreign'] }),
+      /process_changed/,
+      'native argv drift',
+    );
+    writeFileSync(plan.stopPath, 'stop');
+    assert.throws(() => check(), /stop_requested/);
+    rmSync(plan.stopPath);
+    writeFileSync(
+      journal,
+      Buffer.concat([
+        prefix,
+        Buffer.from(JSON.stringify({ event: 'native_hook_selected' }) + '\n'),
+      ]),
+    );
+    assert.throws(() => check(), /already_consumed/, 'live collector already selected one hook');
+    writeFileSync(journal, prefix);
+    writeFileSync(
+      journal,
+      Buffer.concat([prefix, Buffer.from(JSON.stringify({ event: 'collector_failed' }) + '\n')]),
+    );
+    assert.throws(() => check(), /terminal_or_failure/);
+    writeFileSync(journal, prefix);
+    writeFileSync(
+      journal,
+      Buffer.concat([prefix, Buffer.from(JSON.stringify({ event: 'native_logs_closed' }) + '\n')]),
+    );
+    assert.throws(() => check(), /terminal_or_failure/);
+    writeFileSync(journal, prefix);
+    const changedPrefix = Buffer.from(prefix);
+    changedPrefix[0] ^= 1;
+    writeFileSync(journal, changedPrefix);
+    assert.throws(() => check(), /prefix_changed/);
+    writeFileSync(journal, prefix);
+    assert.throws(
+      () => check(custody, actual, Date.parse(JSON.parse(prefix).startedAt) + 1501 * 1000),
+      /budget_insufficient/,
+    );
+    const missingMargin = structuredClone(custody);
+    delete missingMargin.externalCreationReceiptCollector.schedulingMarginSeconds;
     assert.throws(() => check(missingMargin), /scheduling_margin_missing/);
-    const badPin = structuredClone(custody); badPin.externalCreationReceiptCollector.startDescriptor.sha256 = '0'.repeat(64);
+    const badPin = structuredClone(custody);
+    badPin.externalCreationReceiptCollector.startDescriptor.sha256 = '0'.repeat(64);
     assert.throws(() => check(badPin), /pin_changed/);
-    const exit = once(child, 'exit'); child.kill(); await exit; stopped = true;
+    const exit = once(child, 'exit');
+    child.kill();
+    await exit;
+    stopped = true;
     assert.equal(nativeProcess(descriptor.pid), null, 'actual native stopped process');
-    assert.throws(() => verifyObserver(custody, 1800), /process_changed/, 'actual dead process has no birth/argv');
+    assert.throws(
+      () => verifyObserver(custody, 1800),
+      /process_changed/,
+      'actual dead process has no birth/argv',
+    );
     const first = source.indexOf('Assert-ReviewedRuntimeObserver -MinimumWaitSeconds $(if');
     const tailTry = source.indexOf('try {', first);
     const tailUpgrade = source.indexOf("'upgrade', '--install', 'tailscale-operator'", first);
-    assert.ok(first > 0 && first < tailTry && tailTry < tailUpgrade, 'initial guard outside deferred Tailscale catch');
-    const hubUpgrades = [...source.matchAll(/Invoke-NativeCommand -Stage \$currentPhase -FilePath 'helm' -Arguments \(@\(\s*'upgrade', (?:'--install', )?\$release/g)];
+    assert.ok(
+      first > 0 && first < tailTry && tailTry < tailUpgrade,
+      'initial guard outside deferred Tailscale catch',
+    );
+    const hubUpgrades = [
+      ...source.matchAll(
+        /Invoke-NativeCommand -Stage \$currentPhase -FilePath 'helm' -Arguments \(@\(\s*'upgrade', (?:'--install', )?\$release/g,
+      ),
+    ];
     assert.equal(hubUpgrades.length, 3);
-    for (const upgrade of hubUpgrades) assert.match(source.slice(upgrade.index-110, upgrade.index), /Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800\s*$/);
-    assert.match(source, /\$null = Assert-ReviewedRuntimeCustody\s*\$custody = Get-Content -LiteralPath \$ReviewedRuntimeCustodyPath -Raw \| ConvertFrom-Json/);
-    console.log(JSON.stringify({ observerGuard: 'PASS', controls: 14, actualNativeProcess: true, cloudCalls: 0, serviceOwners: 0 }));
+    for (const upgrade of hubUpgrades)
+      assert.match(
+        source.slice(upgrade.index - 110, upgrade.index),
+        /Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800\s*$/,
+      );
+    assert.match(
+      source,
+      /\$null = Assert-ReviewedRuntimeCustody\s*\$custody = Get-Content -LiteralPath \$ReviewedRuntimeCustodyPath -Raw \| ConvertFrom-Json/,
+    );
+    console.log(
+      JSON.stringify({
+        observerGuard: 'PASS',
+        controls: 14,
+        actualNativeProcess: true,
+        cloudCalls: 0,
+        serviceOwners: 0,
+      }),
+    );
   } finally {
-    if (!stopped) { const exit = once(child, 'exit'); child.kill(); await exit; }
+    if (!stopped) {
+      const exit = once(child, 'exit');
+      child.kill();
+      await exit;
+    }
     rmSync(directory, { recursive: true, force: true });
   }
 });
 
-
 test('canonical late observer starts after proof and render, with fresh native custody and no early effects', async () => {
-  const { verifyObserver, nativeProcess, startObserver } = await import('./assert-native-iam-creation-observer.mjs');
+  const { verifyObserver, nativeProcess, startObserver } = await import(
+    './assert-native-iam-creation-observer.mjs'
+  );
   const directory = mkdtempSync(path.join(tmpdir(), 'runtime-late-observer-'));
-  const hash = p => crypto.createHash('sha256').update(readFileSync(p)).digest('hex'), pin = p => ({ path:p, sha256:hash(p) });
-  const helper=path.join(directory,'observer.cjs'), planPath=path.join(directory,'plan.json'), custodyPath=path.join(directory,'custody.json');
-  const journal=path.join(directory,'journal.jsonl'), stopPath=path.join(directory,'stop'), descriptorPath=path.join(directory,'start.json');
-  writeFileSync(helper, String.raw`const fs=require('fs');const p=JSON.parse(fs.readFileSync(process.argv[3]));fs.writeFileSync(p.output,JSON.stringify({event:'collector_ready',startedAt:new Date().toISOString(),planSHA256:process.argv[5],pid:process.pid,remoteWrites:0})+'\n',{flag:'wx'});setInterval(()=>{if(fs.existsSync(p.stopPath))process.exit(0);},100);`);
-  const plan={rootReviewed:true,remoteWrites:0,namespace:'veyviz-staging',context:'gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1',jobName:'tenant-client-reconcile',tenantId:'gated-community',sourceCommit:'a'.repeat(40),collector:helper,collectorSHA256:hash(helper),output:journal,stopPath,waitForHookSeconds:3600,maxSeconds:1800};
-  writeFileSync(planPath,JSON.stringify(plan));
-  const custody={rootReviewed:true,project:'veyviz-staging',namespace:'veyviz-staging',runId:'native-order-control',currentExecutorCommit:plan.sourceCommit,externalCreationReceiptCollector:{source:pin(helper),plan:pin(planPath),schedulingMarginSeconds:300,lateStart:{mode:'canonical-after-proof-render',executable:pin(process.execPath),descriptorPath,startupTimeoutSeconds:20}}};
-  writeFileSync(custodyPath,JSON.stringify(custody));
+  const hash = (p) => crypto.createHash('sha256').update(readFileSync(p)).digest('hex'),
+    pin = (p) => ({ path: p, sha256: hash(p) });
+  const helper = path.join(directory, 'observer.cjs'),
+    planPath = path.join(directory, 'plan.json'),
+    custodyPath = path.join(directory, 'custody.json');
+  const journal = path.join(directory, 'journal.jsonl'),
+    stopPath = path.join(directory, 'stop'),
+    descriptorPath = path.join(directory, 'start.json');
+  writeFileSync(
+    helper,
+    String.raw`const fs=require('fs');const p=JSON.parse(fs.readFileSync(process.argv[3]));fs.writeFileSync(p.output,JSON.stringify({event:'collector_ready',startedAt:new Date().toISOString(),planSHA256:process.argv[5],pid:process.pid,remoteWrites:0})+'\n',{flag:'wx'});setInterval(()=>{if(fs.existsSync(p.stopPath))process.exit(0);},100);`,
+  );
+  const plan = {
+    rootReviewed: true,
+    remoteWrites: 0,
+    namespace: 'veyviz-staging',
+    context: 'gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1',
+    jobName: 'tenant-client-reconcile',
+    tenantId: 'gated-community',
+    sourceCommit: 'a'.repeat(40),
+    collector: helper,
+    collectorSHA256: hash(helper),
+    output: journal,
+    stopPath,
+    waitForHookSeconds: 3600,
+    maxSeconds: 1800,
+  };
+  writeFileSync(planPath, JSON.stringify(plan));
+  const custody = {
+    rootReviewed: true,
+    project: 'veyviz-staging',
+    namespace: 'veyviz-staging',
+    runId: 'native-order-control',
+    currentExecutorCommit: plan.sourceCommit,
+    externalCreationReceiptCollector: {
+      source: pin(helper),
+      plan: pin(planPath),
+      schedulingMarginSeconds: 300,
+      lateStart: {
+        mode: 'canonical-after-proof-render',
+        executable: pin(process.execPath),
+        descriptorPath,
+        startupTimeoutSeconds: 20,
+      },
+    },
+  };
+  writeFileSync(custodyPath, JSON.stringify(custody));
   let descriptor;
   try {
-    const ps=String.raw`$ErrorActionPreference='Stop'
+    const ps = String.raw`$ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $tokens=$null;$errors=$null
 $ast=[Management.Automation.Language.Parser]::ParseFile($env:LATE_CONTROLLER,[ref]$tokens,[ref]$errors)
@@ -3945,30 +4516,131 @@ $script:failProof=$false;$script:failRender=$false
 foreach($statement in $sequence){. ([scriptblock]::Create($statement.Extent.Text))}
 $script:runtimeObserverStart|ConvertTo-Json -Depth 20 -Compress
 `;
-    const engine='C:/Users/rahul/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe';
-    const result=spawnSync(engine,['-NoProfile','-Command',ps],{encoding:'utf8',windowsHide:true,timeout:60000,maxBuffer:16384,env:{...process.env,LATE_CONTROLLER:path.resolve(scriptPath),LATE_CUSTODY:custodyPath,LATE_CUSTODY_SHA:hash(custodyPath),LATE_REPO:process.cwd(),LATE_JOURNAL:journal}});
-    assert.equal(result.status,0,result.stderr);const runtimeStart=JSON.parse(result.stdout.trim());
-    descriptor=JSON.parse(readFileSync(descriptorPath));const actual=nativeProcess(descriptor.pid),ready=readFileSync(journal);
-    assert.equal(verifyObserver(custody,1800,actual,Date.now(),runtimeStart).observerAlive,true);
-    const early=structuredClone(custody);delete early.externalCreationReceiptCollector.lateStart;early.externalCreationReceiptCollector.startDescriptor=pin(descriptorPath);
-    assert.throws(()=>verifyObserver(early,1800,actual,Date.parse(JSON.parse(ready).startedAt)+1950*1000),/budget_insufficient/,'old ordering loses the hub timeout after long proof');
-    const bad=structuredClone(runtimeStart);bad.descriptor.sha256='0'.repeat(64);assert.throws(()=>verifyObserver(custody,1800,actual,Date.now(),bad),/pin_changed/);
-    assert.throws(()=>verifyObserver(custody,1800,actual,Date.now()),/pin_missing/,'no external descriptor fallback');
-    writeFileSync(journal,Buffer.concat([ready,Buffer.from('{"event":"native_hook_selected"}\n')]));assert.throws(()=>verifyObserver(custody,1800,actual,Date.now(),runtimeStart),/already_consumed/);writeFileSync(journal,ready);
-    await assert.rejects(startObserver(pin(custodyPath),'sha256:'+'b'.repeat(64),custody.runId),/output_exists/,'cannot restart a consumed prefix');
-    writeFileSync(stopPath,'stop valid test observer\n');
-    const closeDeadline=Date.now()+15000;while(nativeProcess(descriptor.pid)!==null && Date.now()<closeDeadline)await new Promise(resolve=>setTimeout(resolve,100));assert.equal(nativeProcess(descriptor.pid),null);
-    const failedHelper=path.join(directory,'failed-observer.cjs'),failedPlanPath=path.join(directory,'failed-plan.json'),failedCustodyPath=path.join(directory,'failed-custody.json');
-    writeFileSync(failedHelper,readFileSync(helper,'utf8').replace('planSHA256:process.argv[5]',"planSHA256:'0'.repeat(64)"));
-    const failedPlan={...plan,collector:failedHelper,collectorSHA256:hash(failedHelper),output:path.join(directory,'failed-journal.jsonl'),stopPath:path.join(directory,'failed-stop')};writeFileSync(failedPlanPath,JSON.stringify(failedPlan));
-    const failedCustody=structuredClone(custody);Object.assign(failedCustody.externalCreationReceiptCollector,{source:pin(failedHelper),plan:pin(failedPlanPath)});failedCustody.externalCreationReceiptCollector.lateStart.descriptorPath=path.join(directory,'failed-start.json');writeFileSync(failedCustodyPath,JSON.stringify(failedCustody));
-    await assert.rejects(startObserver(pin(failedCustodyPath),'sha256:'+'b'.repeat(64),custody.runId),/readiness_changed/);
-    const failure=JSON.parse(readFileSync(failedCustody.externalCreationReceiptCollector.lateStart.descriptorPath+'.failed.json'));assert.equal(failure.processAbsent,true,'failed startup exact spawned observer closed');assert.equal(nativeProcess(failure.pid),null);
-    console.log(JSON.stringify({lateObserver:'PASS',nativePowerShell:true,actualNativeProcess:true,failedProofAndRenderLaunches:0,oldLongProofRefused:true,failedStartupClosed:true,cloudCalls:0,helmEffects:0}));
+    const engine =
+      'C:/Users/rahul/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe';
+    const result = spawnSync(engine, ['-NoProfile', '-Command', ps], {
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 60000,
+      maxBuffer: 16384,
+      env: {
+        ...process.env,
+        LATE_CONTROLLER: path.resolve(scriptPath),
+        LATE_CUSTODY: custodyPath,
+        LATE_CUSTODY_SHA: hash(custodyPath),
+        LATE_REPO: process.cwd(),
+        LATE_JOURNAL: journal,
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const runtimeStart = JSON.parse(result.stdout.trim());
+    descriptor = JSON.parse(readFileSync(descriptorPath));
+    const actual = nativeProcess(descriptor.pid),
+      ready = readFileSync(journal);
+    assert.equal(
+      verifyObserver(custody, 1800, actual, Date.now(), runtimeStart).observerAlive,
+      true,
+    );
+    const early = structuredClone(custody);
+    delete early.externalCreationReceiptCollector.lateStart;
+    early.externalCreationReceiptCollector.startDescriptor = pin(descriptorPath);
+    assert.throws(
+      () =>
+        verifyObserver(early, 1800, actual, Date.parse(JSON.parse(ready).startedAt) + 1950 * 1000),
+      /budget_insufficient/,
+      'old ordering loses the hub timeout after long proof',
+    );
+    const bad = structuredClone(runtimeStart);
+    bad.descriptor.sha256 = '0'.repeat(64);
+    assert.throws(() => verifyObserver(custody, 1800, actual, Date.now(), bad), /pin_changed/);
+    assert.throws(
+      () => verifyObserver(custody, 1800, actual, Date.now()),
+      /pin_missing/,
+      'no external descriptor fallback',
+    );
+    writeFileSync(
+      journal,
+      Buffer.concat([ready, Buffer.from('{"event":"native_hook_selected"}\n')]),
+    );
+    assert.throws(
+      () => verifyObserver(custody, 1800, actual, Date.now(), runtimeStart),
+      /already_consumed/,
+    );
+    writeFileSync(journal, ready);
+    await assert.rejects(
+      startObserver(pin(custodyPath), 'sha256:' + 'b'.repeat(64), custody.runId),
+      /output_exists/,
+      'cannot restart a consumed prefix',
+    );
+    writeFileSync(stopPath, 'stop valid test observer\n');
+    const closeDeadline = Date.now() + 15000;
+    while (nativeProcess(descriptor.pid) !== null && Date.now() < closeDeadline)
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(nativeProcess(descriptor.pid), null);
+    const failedHelper = path.join(directory, 'failed-observer.cjs'),
+      failedPlanPath = path.join(directory, 'failed-plan.json'),
+      failedCustodyPath = path.join(directory, 'failed-custody.json');
+    writeFileSync(
+      failedHelper,
+      readFileSync(helper, 'utf8').replace(
+        'planSHA256:process.argv[5]',
+        "planSHA256:'0'.repeat(64)",
+      ),
+    );
+    const failedPlan = {
+      ...plan,
+      collector: failedHelper,
+      collectorSHA256: hash(failedHelper),
+      output: path.join(directory, 'failed-journal.jsonl'),
+      stopPath: path.join(directory, 'failed-stop'),
+    };
+    writeFileSync(failedPlanPath, JSON.stringify(failedPlan));
+    const failedCustody = structuredClone(custody);
+    Object.assign(failedCustody.externalCreationReceiptCollector, {
+      source: pin(failedHelper),
+      plan: pin(failedPlanPath),
+    });
+    failedCustody.externalCreationReceiptCollector.lateStart.descriptorPath = path.join(
+      directory,
+      'failed-start.json',
+    );
+    writeFileSync(failedCustodyPath, JSON.stringify(failedCustody));
+    await assert.rejects(
+      startObserver(pin(failedCustodyPath), 'sha256:' + 'b'.repeat(64), custody.runId),
+      /readiness_changed/,
+    );
+    const failure = JSON.parse(
+      readFileSync(
+        failedCustody.externalCreationReceiptCollector.lateStart.descriptorPath + '.failed.json',
+      ),
+    );
+    assert.equal(failure.processAbsent, true, 'failed startup exact spawned observer closed');
+    assert.equal(nativeProcess(failure.pid), null);
+    console.log(
+      JSON.stringify({
+        lateObserver: 'PASS',
+        nativePowerShell: true,
+        actualNativeProcess: true,
+        failedProofAndRenderLaunches: 0,
+        oldLongProofRefused: true,
+        failedStartupClosed: true,
+        cloudCalls: 0,
+        helmEffects: 0,
+      }),
+    );
   } finally {
-    writeFileSync(stopPath,'test owned stop\n');
-    if(!descriptor){try{descriptor=JSON.parse(readFileSync(descriptorPath));}catch{}}
-    if(descriptor){const deadline=Date.now()+15000;while(nativeProcess(descriptor.pid)!==null && Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,100));assert.equal(nativeProcess(descriptor.pid),null,'exact test observer stopped');}
-    rmSync(directory,{recursive:true,force:true});
+    writeFileSync(stopPath, 'test owned stop\n');
+    if (!descriptor) {
+      try {
+        descriptor = JSON.parse(readFileSync(descriptorPath));
+      } catch {}
+    }
+    if (descriptor) {
+      const deadline = Date.now() + 15000;
+      while (nativeProcess(descriptor.pid) !== null && Date.now() < deadline)
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      assert.equal(nativeProcess(descriptor.pid), null, 'exact test observer stopped');
+    }
+    rmSync(directory, { recursive: true, force: true });
   }
 });
