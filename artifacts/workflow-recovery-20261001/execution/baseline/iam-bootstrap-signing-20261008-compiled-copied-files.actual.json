@@ -1,0 +1,21 @@
+{
+  "containerName": "iam-bootstrap-compiled-proof-ab7ca9924966483a8a8a8b64e3b34363",
+  "imageId": "sha256:1fa2ad3d9a8793644aa431a7624ae962cd140487cec8b023310fcee9eaaac644",
+  "containerId": "ab161e8d21affa5a34ea7d2bd6f1c9793fffd4078dde29cd25ded1365b0fa066",
+  "filesCopied": 5,
+  "nativePid": 0,
+  "compiledJSExecuted": false,
+  "RepoDigests": [
+    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:1fa2ad3d9a8793644aa431a7624ae962cd140487cec8b023310fcee9eaaac644"
+  ],
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:1fa2ad3d9a8793644aa431a7624ae962cd140487cec8b023310fcee9eaaac644",
+  "neverStarted": true,
+  "compiledSHA256": {
+    "dist/clients/topology-camera-references.client.js": "553f2d50f61b423d7df2af3244c1cb867295b9aa1a8a8814dec7fd89616c8c9d",
+    "dist/tenant-client-reconcile.main.js": "fc55b578059dfc4587c58bdacc38e56dff88112dac165ca1546c6bb0814949fe",
+    "dist/operator-realm-bootstrap.module.js": "fcf60d76f425709797bf03073610bd3b9def98c9604b6f01e894342df1308df5",
+    "dist/domain/iam.service.js": "78a188cc91d62013b397192c7793ce85ef382c7f96e6dc74b8bec44e8e391982",
+    "package.json": "81744eefca63685e1798701ce0a0db6ca1ee6a16a7723d22501b9c75452648f0"
+  },
+  "applicationContextStarted": false
+}

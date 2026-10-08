@@ -1,0 +1,9 @@
+{
+  "rawCredentialPrintedOrSaved": false,
+  "checkedAtUtc": "2026-10-08T03:00:20.4219055Z",
+  "privateCredentialReturned": true,
+  "existingHelper": "gcloud",
+  "configurationWrites": 0,
+  "imagePulls": 0,
+  "registry": "asia-south1-docker.pkg.dev"
+}

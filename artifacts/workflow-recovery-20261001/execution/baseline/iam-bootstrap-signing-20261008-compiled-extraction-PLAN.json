@@ -1,0 +1,60 @@
+{
+  "kind": "bounded-exact-signed-IAM-compiled-artifact-extraction-plan-only",
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:1fa2ad3d9a8793644aa431a7624ae962cd140487cec8b023310fcee9eaaac644",
+  "originBuildId": "f01d0efd-5d11-4854-80ec-ff26410d17dc",
+  "nativeSignerId": "02230c21-c636-404f-815c-4e9f6f2f9d61",
+  "imageSourceCommit": "e26c058cff96ffa6c74691eee7a5e996a2860471",
+  "imageSourceConfigDigest": "sha256:8326f25b40c51c4b6c1402e6689f57d9a8aa7886372fa8a7d5306635535bb5da",
+  "executorSourceCommitDistinct": "ee0c0d63dba3918b699a9ccf8c8f0a8767249f4c",
+  "rootResourceLeaseAdmissionRequired": true,
+  "terminalSignerAndGenerationLockedSecurityProofRequired": true,
+  "requiredFreshAvailableRamMiB": 1536,
+  "requireNoConcurrentReportsOrRecordingHeavyOwner": true,
+  "reusePattern": "audit-chain-fix-20261008-image-proof-command02.ps1 stopped-container extraction only; no Audit test/DB section",
+  "dockerContext": "desktop-linux",
+  "allowImagePull": "Only by explicit ROOT lease admission; exact digest only if absent locally",
+  "container": {
+    "uniqueOwnedNamePrefix": "iam-bootstrap-compiled-proof-",
+    "network": "none",
+    "readOnly": true,
+    "memoryMiB": 128,
+    "entrypoint": "/bin/false",
+    "startPermitted": false,
+    "requireNativeStatePid": 0,
+    "requireNativeStateRunning": false,
+    "requireMountsCount": 0,
+    "requireExactContainerIdNameAndImageId": true
+  },
+  "copyOnly": [
+    "/app/dist/operator-realm-bootstrap.module.js",
+    "/app/dist/tenant-client-reconcile.main.js",
+    "/app/dist/domain/iam.service.js",
+    "/app/dist/clients/topology-camera-references.client.js",
+    "/app/package.json"
+  ],
+  "qualification": [
+    "Capture actual image ID and RepoDigests matching exact signed digest",
+    "Capture SHA256 of each actual copied compiled file before any inspection",
+    "Parse compiled JS as data, without require/import or application-context startup",
+    "Verify native module registers imported existing TopologyCameraReferencesClient provider",
+    "Verify compiled IamService design:paramtypes retains mandatory TopologyCameraReferencesClient",
+    "Verify compiled native reconcile entrypoint passes abortOnError:false and preserves failure/finally cleanup",
+    "Cross-reference actual source AST/Nest component receipt; report static compiled proof separately from real DI/dependency readiness"
+  ],
+  "inverse": {
+    "verifySameNeverStartedContainerBeforeRemoval": true,
+    "removeOnlyExactOwnedContainer": true,
+    "verifyNativeContainerAbsence": true,
+    "removeVolumes": false,
+    "removeImages": false,
+    "touchOriginalServices": false
+  },
+  "executed": false,
+  "imagePulls": 0,
+  "containersCreated": 0,
+  "contextsStarted": 0,
+  "databaseWrites": 0,
+  "runtimeWrites": 0,
+  "acceptance": false,
+  "limits": "Compiled bytes and static DI metadata alone do not prove real healthy initialization, client reconciliation or native authentication. Maintenance effects require separate ROOT-qualified state/custody admission."
+}

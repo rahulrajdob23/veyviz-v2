@@ -1,0 +1,21 @@
+{
+  "observedAt": "2026-10-08T03:07:26.3738842Z",
+  "commandSHA256": "e2c1ccb3a150b1bc50e30c3b7f788e54e6a0cdd0f642a5c6b09a9e61dd8bf422",
+  "actualHelperControls": [
+    {
+      "control": "actual_helper_missing_root_admission",
+      "passed": true
+    },
+    {
+      "control": "actual_helper_wrong_reviewed_hash",
+      "passed": true
+    },
+    {
+      "control": "actual_helper_wrong_security_proof_hash",
+      "passed": true
+    }
+  ],
+  "effectfulNativeCommandsReached": 0,
+  "attemptDirectoryCreated": false,
+  "pass": true
+}

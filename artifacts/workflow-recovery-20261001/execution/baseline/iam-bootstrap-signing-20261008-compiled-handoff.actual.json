@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "qualifiedAt": "2026-10-08T03:10:09.6498095Z",
+  "kind": "exact-IAM-terminal-security-and-compiled-static-custody-handoff",
+  "signerJobId": "02230c21-c636-404f-815c-4e9f6f2f9d61",
+  "originBuildId": "f01d0efd-5d11-4854-80ec-ff26410d17dc",
+  "imageSourceCommit": "e26c058cff96ffa6c74691eee7a5e996a2860471",
+  "imageReleaseConfigDigest": "sha256:8326f25b40c51c4b6c1402e6689f57d9a8aa7886372fa8a7d5306635535bb5da",
+  "imageDigest": "sha256:1fa2ad3d9a8793644aa431a7624ae962cd140487cec8b023310fcee9eaaac644",
+  "signerTerminal": "SUCCESS",
+  "actual14NativeStepsQualified": true,
+  "actualSecurityGenerationLocked": true,
+  "activeCritical": 0,
+  "scannerDatabaseMaxAgeNanoseconds": 432000000000000,
+  "securityExpiresAt": "2026-10-12T06:31:48Z",
+  "compiledStaticQualified": true,
+  "compiledFilesCopied": 5,
+  "originalFailedHelperSession": 51849,
+  "actualCorrectedExtractionSession": 10137,
+  "actualCorrectedExtractionExitCode": 0,
+  "ownedContainerId": "ab161e8d21affa5a34ea7d2bd6f1c9793fffd4078dde29cd25ded1365b0fa066",
+  "ownedContainerRemovedAndAbsent": true,
+  "originalContainersPreserved": true,
+  "metro6772Preserved": true,
+  "exactImagePulls": 1,
+  "imageRetained": true,
+  "databaseWrites": 0,
+  "maintenanceExecutions": 0,
+  "applicationContextsStarted": 0,
+  "runtimeMutations": 0,
+  "compiledJavaScriptExecuted": false,
+  "localHeavyLeaseReturned": true,
+  "fullReleaseAdmission": false,
+  "runtimeAcceptance": false,
+  "remaining": [
+    "full38/currentAudit admission through reviewed native importer",
+    "actual runtime DI/dependency startup",
+    "client reconciliation and native-direct contract",
+    "installed native authentication and bounded playback"
+  ],
+  "receipts": {
+    "native-security-component.actual.json": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\iam-bootstrap-signing-20261008-native-security-component.actual.json",
+      "sha256": "8c5be43582f8df3d7200753bd89775ffdfa5f049a5f3cbb811975730e8a2d530"
+    },
+    "compiled-aborted01-qualification.actual.json": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\iam-bootstrap-signing-20261008-compiled-aborted01-qualification.actual.json",
+      "sha256": "cf0ac4592c89b8e771584b72c20a0387d0393556dd929039a473e869c0f2197e"
+    },
+    "compiled-extraction02-check.actual.json": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\iam-bootstrap-signing-20261008-compiled-extraction02-check.actual.json",
+      "sha256": "f290ea67aaed12e69381a7de04e5a9bb6fcdf79e40704db09dcbdfa509de92b8"
+    },
+    "compiled-extraction02-negative.actual.json": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\iam-bootstrap-signing-20261008-compiled-extraction02-negative.actual.json",
+      "sha256": "4eab7269103b4e7c5e786239b4a0167fdd2b393427e690dfdb989f255f6a18d1"
+    },
+    "compiled-extraction.actual.json": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\iam-bootstrap-signing-20261008-compiled-extraction.actual.json",
+      "sha256": "3fcda82e8fd8cd31ff2ce408642c2b43e0bb0458a0f0f31c376f1d22dbe9e99b"
+    },
+    "compiled-copied-files.actual.json": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\iam-bootstrap-signing-20261008-compiled-copied-files.actual.json",
+      "sha256": "80f4857b3b44c285c2cd4b91a829257da6983babff2f756eead15d1738dec725"
+    },
+    "compiled-static-check01-failed.actual.json": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\iam-bootstrap-signing-20261008-compiled-static-check01-failed.actual.json",
+      "sha256": "b7094aae9c47d5939878c40f8ffae11f092a67ee8a74a58b235596fb4775141c"
+    },
+    "compiled-static-proof.actual.json": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\iam-bootstrap-signing-20261008-compiled-static-proof.actual.json",
+      "sha256": "4852b059e40f9ba9073fe5110d3ad10a2e02fb132a2ac40deccdedd1576180ed"
+    }
+  }
+}

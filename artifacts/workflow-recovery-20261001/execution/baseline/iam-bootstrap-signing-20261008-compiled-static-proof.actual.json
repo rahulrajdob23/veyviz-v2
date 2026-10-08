@@ -1,0 +1,39 @@
+{
+  "checkedAt": "2026-10-08T03:09:31.244Z",
+  "kind": "actual-exact-image-compiled-IAM-bootstrap-static-proof",
+  "valid": true,
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:1fa2ad3d9a8793644aa431a7624ae962cd140487cec8b023310fcee9eaaac644",
+  "extraction": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\iam-bootstrap-signing-20261008-compiled-extraction.actual.json",
+    "sha256": "3fcda82e8fd8cd31ff2ce408642c2b43e0bb0458a0f0f31c376f1d22dbe9e99b"
+  },
+  "copiedFiles": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\iam-bootstrap-signing-20261008-compiled-copied-files.actual.json",
+    "sha256": "80f4857b3b44c285c2cd4b91a829257da6983babff2f756eead15d1738dec725"
+  },
+  "compiledSHA256": {
+    "dist/clients/topology-camera-references.client.js": "553f2d50f61b423d7df2af3244c1cb867295b9aa1a8a8814dec7fd89616c8c9d",
+    "dist/tenant-client-reconcile.main.js": "fc55b578059dfc4587c58bdacc38e56dff88112dac165ca1546c6bb0814949fe",
+    "dist/operator-realm-bootstrap.module.js": "fcf60d76f425709797bf03073610bd3b9def98c9604b6f01e894342df1308df5",
+    "dist/domain/iam.service.js": "78a188cc91d62013b397192c7793ce85ef382c7f96e6dc74b8bec44e8e391982",
+    "package.json": "81744eefca63685e1798701ce0a0db6ca1ee6a16a7723d22501b9c75452648f0"
+  },
+  "checks": {
+    "registeredExistingNativeTopologyProvider": true,
+    "mandatoryConstructorMetadataTopologySlot": 7,
+    "optionalDecoratorAbsent": true,
+    "abortOnErrorFalse": true,
+    "finallyContextCleanupRetained": true,
+    "failureExitCodeRetained": true,
+    "compiledClientClassPresent": true
+  },
+  "compiledJSParsedAsDataOnly": true,
+  "compiledJSRequiredOrImported": false,
+  "contextsStarted": 0,
+  "maintenanceExecuted": false,
+  "databaseWrites": 0,
+  "runtimeAcceptance": false,
+  "limits": [
+    "Actual signed image bytes/static metadata are qualified; real DI module initialization/dependency health/client reconciliation/native authentication remain separate gates."
+  ]
+}

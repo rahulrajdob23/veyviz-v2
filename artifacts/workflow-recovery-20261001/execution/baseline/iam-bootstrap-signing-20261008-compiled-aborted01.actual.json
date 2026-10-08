@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "observedAt": "2026-10-08T03:05:32.4262046Z",
+  "nativeSession": 51849,
+  "ownedChildPid": 2280,
+  "ownedParentPid": 9872,
+  "childCreated": "2026-10-08T08:30:38.875764+05:30",
+  "reason": "PowerShell function Docker shadows internal docker call; stalled before first protection receipt",
+  "stopScope": "exact owned child only",
+  "originalCommandSha256": "aaabb73288996c0446729a18778a8435845785266e9c0d95cf0b7b82f6208ad5",
+  "retryLaunched": false,
+  "childAbsent": true
+}

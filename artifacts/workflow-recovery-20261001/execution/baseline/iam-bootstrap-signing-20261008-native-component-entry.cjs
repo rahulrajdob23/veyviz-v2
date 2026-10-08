@@ -1,0 +1,56 @@
+'use strict';
+// Genuine per-job component verification. Complete schema1/full38 admission is
+// performed later by the canonical validator with ROOT's complete manifest.
+const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto'),Module=require('node:module');
+const [capturePath,proofPath,entryPath]=process.argv.slice(2);
+const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+const ref=p=>({path:p,sha256:hash(p)});
+const pin=r=>{assert.equal(hash(r.path),r.sha256,'pinned native component input changed');return fs.readFileSync(r.path)};
+const capture=read(capturePath),request=read(capture.requestPath);
+for(const r of [request.map,request.core,request.wrapper,request.componentLoader,request.signingConfig,request.priorAdmission,request.reader])pin(r);
+assert.equal(request.rootAuthorizedReadOnly,true);assert.equal(request.noBuildListAllowed,true);
+const planned=request.jobs.find(j=>j.key===capture.key);assert(planned);
+for(const r of [planned.admission,planned.submitted,planned.planned,planned.nativeSubmit,planned.authenticatedProject,planned.authenticatedOrigin,planned.signingConfig,planned.sourceRun,planned.configSnapshot])pin(r);
+const p=read(planned.admission.path),submitted=read(planned.submitted.path),plan=read(planned.planned.path),nativeSubmit=read(planned.nativeSubmit.path);
+assert.equal(p.kind,'one-native-IAM-signing-root-review');assert.equal(p.schemaVersion,1);assert.equal(p.importedSelectionSchema,1);assert.equal(p.rootExecutorAdmissionPending,false);
+assert.equal(submitted.id,planned.id);assert.equal(nativeSubmit.id,planned.id);assert.equal(submitted.key,planned.key);assert.equal(plan.key,planned.key);
+assert.deepEqual(p.record,submitted.record);assert.deepEqual(p.record,plan.record);assert.deepEqual(plan.arguments,submitted.arguments);
+assert.equal(p.releaseConfigDigest,submitted.signingConfigDigest);assert.equal(p.releaseConfigDigest,plan.signingConfigDigest);
+assert.equal(p.sourceCommit,'e26c058cff96ffa6c74691eee7a5e996a2860471');
+assert.equal(p.releaseConfigDigest,'sha256:8326f25b40c51c4b6c1402e6689f57d9a8aa7886372fa8a7d5306635535bb5da');
+assert.equal(p.record.originBuildId,'f01d0efd-5d11-4854-80ec-ff26410d17dc');
+const args=submitted.arguments.filter(a=>a.startsWith('--substitutions='));assert.equal(args.length,1);
+const fields=args[0].slice('--substitutions='.length).split(',');assert.equal(fields.length,11);
+const substitutions=Object.fromEntries(fields.map(x=>{const at=x.indexOf('=');assert(at>0);return[x.slice(0,at),x.slice(at+1)]}));assert.equal(Object.keys(substitutions).length,11);
+const job={key:planned.key,id:planned.id,record:p.record,signingConfigDigest:p.releaseConfigDigest,substitutions};
+assert.equal(substitutions._EVIDENCE_PREFIX,`release-evidence/${p.runId}/continuations/${p.signingAttemptId}/${p.record.key}`);
+assert.equal(substitutions._EVIDENCE_PREFIX,p.postTerminalCustody.evidencePrefix);
+const loaded=require(request.componentLoader.path).loadCore(request.core),core=loaded.functions;
+assert.equal(loaded.originalBodySHA256,loaded.compiledBodySHA256);
+const yaml=Module.createRequire(request.core.path)('js-yaml'),configuration=yaml.load(pin(request.signingConfig).toString('utf8'));
+assert.equal(request.signingConfig.sha256,'f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b');
+assert.deepEqual(p.signingConfig,request.signingConfig);
+const c={project:p.project,region:p.region,runId:p.runId,sourceUri:p.sourceUri,originalSourceCommit:p.sourceCommit,originalConfigDigest:p.releaseConfigDigest,serviceAccount:p.serviceAccount,kmsKey:p.kmsKey,evidenceBucket:p.evidenceBucket,acceptedSigningConfigDigests:[p.releaseConfigDigest],importedSelectedProofs:[]};
+const project=read(capture.projectPath),b=read(capture.buildPath),origin=read(capture.originPath);
+assert.equal(project.projectId,p.project);assert.equal(String(project.projectNumber),'687844045024');assert.equal(project.lifecycleState,'ACTIVE');
+assert.equal(b.id,planned.id);assert.equal(b.steps.length,14);assert.equal(b.status,'SUCCESS');assert(b.steps.every(s=>s.status==='SUCCESS'));
+assert.equal(nativeSubmit.steps.length,b.steps.length);
+for(let i=0;i<b.steps.length;i++)for(const key of ['id','name','args','env','waitFor','entrypoint','dir','secretEnv','script','volumes','timeout','allowExitCodes','allowFailure','automapSubstitutions'])assert.equal(core.canonical(nativeSubmit.steps[i][key]??null),core.canonical(b.steps[i][key]??null),'submit to terminal step bytes changed');
+core.bindings(c,job,b,configuration);core.origin(c,job.record,origin);
+const data=core.objects(c,job,capture.objects,b),current=core.policy(configuration,job.record),historical=core.policy(configuration,job.record,b.startTime.slice(0,10));
+assert.equal(core.canonical(current.entries),core.canonical(historical.entries),'current applicable signing policy changed');
+const security=core.nativeSecurity(c,job,data,configuration,b);
+assert.equal(security.criticalActive,0);
+const ignoredCritical=(data['image-vulnerabilities.json'].ignoredMatches??[]).filter(x=>x.vulnerability?.severity?.toLowerCase()==='critical').length;
+const ignoredCriticalRows=(data['image-vulnerabilities.json'].ignoredMatches??[]).filter(x=>x.vulnerability?.severity?.toLowerCase()==='critical');
+const ignoredCriticalDisposition={fixStates:{},packages:{},artifactTypes:{},allFixVersionsEmpty:true,allAppliedNativeOnlyFixedRulesMatched:true};
+for(const row of ignoredCriticalRows){const state=row.vulnerability?.fix?.state;assert(['unknown','not-fixed','wont-fix'].includes(state),'ignored Critical fix state outside native only-fixed contract');assert((row.appliedIgnoreRules??[]).some(rule=>rule['fix-state']===state),'ignored Critical native rule/fix state mismatch');assert((data['image-vulnerabilities.json'].descriptor.configuration.ignore??[]).some(rule=>rule['fix-state']===state),'ignored Critical rule absent from actual native scanner settings');for(const[group,key]of [['fixStates',state],['packages',row.artifact?.name],['artifactTypes',row.artifact?.type]])ignoredCriticalDisposition[group][key]=(ignoredCriticalDisposition[group][key]??0)+1;ignoredCriticalDisposition.allFixVersionsEmpty&&=Array.isArray(row.vulnerability.fix.versions)&&row.vulnerability.fix.versions.length===0;}
+assert.equal(data['image-vulnerabilities.json'].descriptor.configuration['only-fixed'],true);
+
+const objects=capture.objects.map(o=>({contentPath:o.contentPath,uri:o.uri,metadataPath:o.metadataPath,generation:o.generation,sha256:o.sha256,md5:o.md5}));
+const entry={schema:1,key:job.key,job,admission:planned.admission,sourceRun:p.buildAdmission,planned:planned.planned,submitted:planned.submitted,nativeSubmit:planned.nativeSubmit,nativeBuild:ref(capture.buildPath),nativeOrigin:ref(capture.originPath),configSnapshot:p.configSnapshot,signingConfig:p.signingConfig,authenticatedProject:ref(capture.projectPath),objects};
+const proof={schemaVersion:1,kind:'genuine-schema1-initial-signer-generation-bound-native-security-component',valid:true,componentOnly:true,key:job.key,jobId:job.id,imageRef:job.record.imageRef,originBuildId:job.record.originBuildId,sourceCommit:p.sourceCommit,signerReleaseConfigDigest:p.releaseConfigDigest,trueSignerRun:p.runId,exact14NativeStepsAndCurrentSigningYamlPassed:true,allElevenGenuineSubmittedSubstitutionsMatched:true,core:request.core,unchangedCoreBodySHA256:loaded.originalBodySHA256,compiledCoreBodyBeforeSingleExportSHA256:loaded.compiledBodySHA256,currentSigningPolicy:request.signingConfig,currentApplicablePolicy:current.entries,nativeBuild:ref(capture.buildPath),nativeOrigin:ref(capture.originPath),authenticatedProject:ref(capture.projectPath),security,ignoredCriticalFindings:ignoredCritical,ignoredCriticalDisposition,allCriticalAbsenceClaim:false,ignoredCriticalHarmlessnessClaim:false,canonicalOnlyFixedGateUnchanged:true,disclosureAdoptedByRoot:false,componentAdapter:ref(__filename),objects:objects.map(o=>({...o,metadata:ref(o.metadataPath),content:ref(o.contentPath)})),provenanceBuildInvocationIdOmitted:data['image-provenance.json'].metadata.buildInvocationId===undefined,provenanceGenerationAndNativeStepTimesBound:true,nativeKmsAndAttestationVerificationsAtBuildTime:true,newLocalKmsVerification:false,nativeOriginSourceProvenanceObserved:origin.sourceProvenance??null,sourceProvenanceEmbellished:false,entryPreparedForFull38Schema1:true,full38Schema1AdmissionStillRequired:true,releaseAdmitted:false,runtimeAuthorized:false,newCloudJobs:0,newScans:0,remoteWrites:0};
+fs.writeFileSync(proofPath,JSON.stringify(proof,null,2)+'\n',{flag:'wx'});
+fs.writeFileSync(entryPath,JSON.stringify(entry,null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({valid:true,componentOnly:true,key:job.key,id:job.id,criticalActive:security.criticalActive,databaseBuilt:security.databaseBuilt,expiresAt:security.expiresAt,generations:objects.map(o=>o.generation),proof:ref(proofPath),entry:ref(entryPath),full38Schema1AdmissionStillRequired:true,newJobs:0,newScans:0}));

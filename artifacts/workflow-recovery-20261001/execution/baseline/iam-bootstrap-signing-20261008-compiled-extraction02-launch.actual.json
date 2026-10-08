@@ -1,0 +1,13 @@
+{
+  "recordedAt": "2026-10-08T03:08:38.2577001Z",
+  "nativeSession": 10137,
+  "helper": "iam-bootstrap-signing-20261008-compiled-extraction02.ps1",
+  "commandSHA256": "e2c1ccb3a150b1bc50e30c3b7f788e54e6a0cdd0f642a5c6b09a9e61dd8bf422",
+  "nativeExecutable": "C:/Users/rahul/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe",
+  "allowExactImagePull": true,
+  "priorLauncherResolutionFailedBeforeHelperStart": true,
+  "priorHelperSession51849Closed": true,
+  "rootAdoptedExactCorrectedHelper": true,
+  "state": "running",
+  "duplicateHelperInvocation": false
+}

@@ -1,0 +1,11 @@
+{
+  "observedAt": "2026-10-08T03:09:29.7059921Z",
+  "nativeExitCode": 1,
+  "checkerSHA256": "3060959271b72b51c16845c38f73a31ba0d88df91ee1c82ce3cb26a4e91ac233",
+  "failedAssertion": "ClassDeclaration named TopologyCameraReferencesClient",
+  "actualNativeEmission": "named ClassExpression assigned to matching variable and exported",
+  "proofWritten": false,
+  "containerAlreadyRemoved": true,
+  "applicationContextStarted": false,
+  "remedy": "append-only checker02 validates actual class expression/binding/export as AST data"
+}

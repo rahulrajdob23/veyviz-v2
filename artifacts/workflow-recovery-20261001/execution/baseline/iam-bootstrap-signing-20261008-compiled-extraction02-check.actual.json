@@ -1,0 +1,21 @@
+{
+  "observedAt": "2026-10-08T03:06:51.9493486Z",
+  "commandFile": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\iam-bootstrap-signing-20261008-compiled-extraction02.ps1",
+  "commandSHA256": "e2c1ccb3a150b1bc50e30c3b7f788e54e6a0cdd0f642a5c6b09a9e61dd8bf422",
+  "originalCommandUnchanged": true,
+  "parserErrors": 0,
+  "testedNativePrimitiveFromActualHelper": true,
+  "explicitExecutable": "docker.exe",
+  "explicitContext": "desktop-linux",
+  "nativeExactImageReadOnlyInspectAttempted": true,
+  "exactImageCached": false,
+  "missingImageRefusal": true,
+  "nativeReadOnlyElapsedMilliseconds": 182,
+  "nativeReadOnlyWithinTenSeconds": true,
+  "actualNamedArrayBindingPreservedAllArguments": true,
+  "extractionDirectoryCreated": false,
+  "pulls": 0,
+  "containersCreated": 0,
+  "helperExecutedEffectfully": false,
+  "readyForExactRootReview": true
+}

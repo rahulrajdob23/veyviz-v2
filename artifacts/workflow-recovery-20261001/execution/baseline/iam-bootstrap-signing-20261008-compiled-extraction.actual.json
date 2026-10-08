@@ -1,0 +1,22 @@
+{
+  "imagesRemoved": 0,
+  "compiledFiles": 5,
+  "neverStarted": true,
+  "securityProofSHA256": "8c5be43582f8df3d7200753bd89775ffdfa5f049a5f3cbb811975730e8a2d530",
+  "hostFreeMiB": 3023.0,
+  "acceptance": false,
+  "copiedFileReceiptSHA256": "80f4857b3b44c285c2cd4b91a829257da6983babff2f756eead15d1738dec725",
+  "metroSessionPreserved": true,
+  "runtimeWrites": 0,
+  "databaseWrites": 0,
+  "contextsStarted": 0,
+  "imageRef": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:1fa2ad3d9a8793644aa431a7624ae962cd140487cec8b023310fcee9eaaac644",
+  "compiledQualificationPending": true,
+  "originalContainersPreserved": true,
+  "containerName": "iam-bootstrap-compiled-proof-ab7ca9924966483a8a8a8b64e3b34363",
+  "containerRemoved": true,
+  "containerId": "ab161e8d21affa5a34ea7d2bd6f1c9793fffd4078dde29cd25ded1365b0fa066",
+  "volumesRemoved": 0,
+  "imageId": "sha256:1fa2ad3d9a8793644aa431a7624ae962cd140487cec8b023310fcee9eaaac644",
+  "imagePulled": true
+}

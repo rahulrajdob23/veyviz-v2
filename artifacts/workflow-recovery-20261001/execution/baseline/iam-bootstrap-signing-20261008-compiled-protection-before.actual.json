@@ -1,0 +1,64 @@
+{
+  "leaseAdmitted": true,
+  "commandSHA256": "e2c1ccb3a150b1bc50e30c3b7f788e54e6a0cdd0f642a5c6b09a9e61dd8bf422",
+  "containers": [
+    {
+      "ID": "24dd9e7587b3d373f60ae8187eb0712922d91154597c66cc17863f0a21c368ab",
+      "Names": "workflow-d21-067d9f0eb77043e98bc832753beb25a6",
+      "State": "exited",
+      "Image": "redis:7-alpine"
+    },
+    {
+      "ID": "ad6e4c02e2212448f408ed3ed52d3cdc612797e2a10b79c158c411f2478b9cde",
+      "Names": "workflow-d21-1b42c152060447588426ff6a24ab19c5",
+      "State": "exited",
+      "Image": "redis:7-alpine"
+    },
+    {
+      "ID": "d9362d0ad46374cf5ddb04f7ac51ab4fff905bae8360ef9b84331ceb82572937",
+      "Names": "workflow-d21-34c058737369442294a8f8211a66df11",
+      "State": "exited",
+      "Image": "redis:7-alpine"
+    },
+    {
+      "ID": "160be7983183c081f0f3bc68797d4584f56e47f9a9efb4612de926ef68a76d87",
+      "Names": "workflow-d21-2b94b9a25b8d4b2e8de94b8f20f349e0",
+      "State": "exited",
+      "Image": "redis:7-alpine"
+    },
+    {
+      "ID": "5600c034574f4e037f9a8bfb99c04c2edea64e2170108835910d41e75016ed3e",
+      "Names": "workflow-w06-keycloak-recovery-20261007",
+      "State": "exited",
+      "Image": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c"
+    },
+    {
+      "ID": "d83f2ca12a44a60d9761aa63208e9e9acfcd21e1c0356702d4e2bed8bed84d41",
+      "Names": "workflow-watchlist-redis-20261002",
+      "State": "running",
+      "Image": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499"
+    },
+    {
+      "ID": "4489186894b44fcc4578611c16af9c973cd1420165d7ac71d8896fefda42718b",
+      "Names": "workflow-forensics-pg-20261002",
+      "State": "running",
+      "Image": "sha256:f7d23353e1b15400d22ebe31189f4d314b87a4c129cc400c8c2d8d4ca127bf81"
+    },
+    {
+      "ID": "ca4023366819c6fa368d2fa9b84dfbcb3923b5035f5ecd0e7d26909f35fa2e33",
+      "Names": "veyviz-desktop-ai-rtsp",
+      "State": "running",
+      "Image": "bluenviron/mediamtx@sha256:59aaad04627c7c8f40ceb01a5ff1c43f91e01939da147c3419f1aaa0c78d6cf5"
+    }
+  ],
+  "diskFreeBytes": 16446488576,
+  "securityProofSHA256": "8c5be43582f8df3d7200753bd89775ffdfa5f049a5f3cbb811975730e8a2d530",
+  "hostFreeMiB": 3023.0,
+  "metro6772": [
+    {
+      "ProcessId": 6772,
+      "CreationDate": "2026-10-08T04:48:39.722799+05:30",
+      "Name": "node.exe"
+    }
+  ]
+}
