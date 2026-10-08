@@ -29,9 +29,7 @@ RUN pnpm --filter @veyviz/contracts build \
   && pnpm --filter @veyviz/data-authority build \
   && pnpm --filter @veyviz/shared build \
   && pnpm --filter @veyviz/reports build
-RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh \
-  pnpm --filter @veyviz/reports deploy --prod /out \
-  && sh /prune-node-runtime.sh /out
+RUN pnpm --filter @veyviz/reports deploy --prod /out
 FROM node@sha256:43aeff40f4afc22e83f7589a2f37e111cff5ca84529571f1c8415bcc5fcc21b2 AS runner
 WORKDIR /app
 ENV NODE_ENV=production
@@ -41,12 +39,15 @@ ENV PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/opt/ms-playwright/chromium_headless_she
 # The service and its dependencies are built on the same pinned glibc Node base.
 # Playwright 1.64.0 installs its matched Chromium 156 headless shell for PDF printing.
 COPY --from=builder /out ./
-RUN apt-get update \
+RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh \
+  apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates libssl3 fonts-freefont-ttf fonts-dejavu-core \
   && node node_modules/playwright/cli.js install --with-deps --only-shell chromium \
   && test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH" \
   && test -r /usr/share/fonts/truetype/freefont/FreeSans.ttf \
   && test -r /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
+  && sh /prune-node-runtime.sh /app \
+  && node -e "require('node:assert/strict').equal(typeof require('playwright').chromium.launch, 'function')" \
   && rm -rf /var/lib/apt/lists/* /var/cache/apt/*
 # UID 10001 needs a writable HOME; the chart already provides a private /tmp emptyDir.
 ENV HOME=/tmp
