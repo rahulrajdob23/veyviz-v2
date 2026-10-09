@@ -7632,6 +7632,9 @@ spec:
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
         checksum.veyviz.com/configmap-api-gateway-alerts-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "dashboardStatsStream")) "true" }}sha256:b94a612316c04ef384f46fe5809190e9fc45d04b6fc5c455a90cb07baa18d74b{{ else }}sha256:4b4e0384977d040dbceeee8e7146de91f1471946157b58273be0083fe72361bd{{ end }}'
+{{- if .Values.operationsLedger.tenantConfigOverrides }}
+        checksum.veyviz.com/operations-ledger-tenant-config: {{ printf "sha256:%s" (include "veyviz-hub.operationsLedgerTenantConfigJson" . | sha256sum) | quote }}
+{{- end }}
         checksum.veyviz.com/secretproviderclass-api-gateway-alerts-secret-manager-owner-v2: sha256:6123df2b8a36263e6f97383f8bc548fbe58b046e5afa6f38ed403da7931e119b
       labels:
         app.kubernetes.io/component: alerts
@@ -7786,6 +7789,9 @@ spec:
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
         checksum.veyviz.com/configmap-api-gateway-core-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "dashboardStatsStream")) "true" }}sha256:a6ea0442e2a977b608f67e3396c2f4e84fbda27d9bbcbd739295ebf4a4266b95{{ else }}sha256:6451116f25795734a006cefe43d4f8f27cb57b51716cfb4c9a421ccde5e00e59{{ end }}'
+{{- if .Values.operationsLedger.tenantConfigOverrides }}
+        checksum.veyviz.com/operations-ledger-tenant-config: {{ printf "sha256:%s" (include "veyviz-hub.operationsLedgerTenantConfigJson" . | sha256sum) | quote }}
+{{- end }}
         checksum.veyviz.com/secretproviderclass-api-gateway-core-secret-manager-owner-v2: sha256:c19603e2c95da6e9ac4c747f7fcd4af4cacdd13f1543885281c99f5d91762ff8
       labels:
         app.kubernetes.io/component: platform-core
@@ -9526,6 +9532,9 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-operations-ledger-config: sha256:31b230967b028d55b5a072bb034bf29b0e2dd82ac11f5d30741c96c37f1a06d7
+{{- if .Values.operationsLedger.tenantConfigOverrides }}
+        checksum.veyviz.com/operations-ledger-tenant-config: {{ printf "sha256:%s" (include "veyviz-hub.operationsLedgerTenantConfigJson" . | sha256sum) | quote }}
+{{- end }}
         checksum.veyviz.com/secretproviderclass-operations-ledger-service-secr-c3e43df3d931: sha256:0501f4d7b0a5d33f3926938a31a137769f899b50846f2065650dcca82e1080ac
       labels:
         app.kubernetes.io/component: platform-core

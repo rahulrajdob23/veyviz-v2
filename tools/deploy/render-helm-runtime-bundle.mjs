@@ -1920,6 +1920,22 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
       dumped = wrapRedisCoreEgress(dumped, document);
       dumped = wrapTurnTcpIngressOwnership(dumped, document);
       if (profile === 'cost-cell') dumped = preserveReviewedKeycloakRuntime(dumped, document);
+      if (
+        profile === 'cost-cell' &&
+        document.kind === 'Deployment' &&
+        ['api-gateway-alerts', 'api-gateway-core', 'operations-ledger-service'].includes(
+          document.metadata.name,
+        )
+      ) {
+        const marker = /^(\s*)checksum\.veyviz\.com\/runtime-placeholders:.*$/gm;
+        if ([...dumped.matchAll(marker)].length !== 1)
+          throw new Error('Operations config consumer runtime checksum missing');
+        dumped = dumped.replace(
+          marker,
+          (original, indent) =>
+            `{{- if .Values.operationsLedger.tenantConfigOverrides }}\n${indent}checksum.veyviz.com/operations-ledger-tenant-config: {{ printf "sha256:%s" (include "veyviz-hub.operationsLedgerTenantConfigJson" . | sha256sum) | quote }}\n{{- end }}\n${original}`,
+        );
+      }
       const condition = helmConditionForRuntimeDocument(document);
       if (!condition) {
         return dumped;

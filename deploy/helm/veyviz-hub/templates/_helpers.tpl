@@ -272,6 +272,9 @@ veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
 {{- $_ := set $config $realm $entry -}}
 {{- end -}}
 {{- end -}}
+{{- range $realm, $entry := (.Values.operationsLedger.tenantConfigOverrides | default dict) -}}
+{{- $_ := set $config $realm (deepCopy $entry) -}}
+{{- end -}}
 {{- toJson $config -}}
 {{- end -}}
 

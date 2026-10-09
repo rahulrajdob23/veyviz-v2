@@ -2347,6 +2347,48 @@ function Assert-ReportsComponentSourceResume {
   foreach($name in $allowed){if((Get-SigningContinuationHash (Join-Path $repoRoot $name))-cne $Control.fileHashes.$name){throw 'Reports executor file pin changed.'}}
 }
 
+function Assert-GatewayComponentSourceResume {
+  param($Component, $Control, $CurrentSource)
+  $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/gateway-component-reuse.mjs')
+  if($Component.PSObject.Properties['operationsBootstrapAddition']){
+    $addition=$Component.operationsBootstrapAddition
+    $entry=[ordered]@{enabled=$true;enabledSiteIds=@('stg133-20261010-r01-a1','stg133-20261010-r01-a2');identityEnabled=$false;reportsEnabled=$true}
+    if($addition.kind-cne 'gated-community-operations-bootstrap-addition-v1' -or $addition.rootReviewed-ne $true -or $addition.tenantId-cne 'gated-community' -or
+        (ConvertTo-SigningContinuationCanonicalJson $addition.entry)-cne (ConvertTo-SigningContinuationCanonicalJson $entry) -or
+        (Get-SigningContinuationHash $addition.preimageReview.path)-cne $addition.preimageReview.sha256){throw 'Gateway exact Operations bootstrap source addition changed.'}
+    $allowed+=@('deploy/helm/veyviz-hub/templates/_helpers.tpl','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')
+  }
+  if ($Component.kind -cne 'gateway-calibration-binary-component-reuse-v1' -or $Component.rootReviewed -ne $true -or
+      [DateTimeOffset]$Component.expiresAt -le [DateTimeOffset]::UtcNow -or
+      $Component.baseSourceCommit -cne 'ef87b5b428567576a12bf2cc51807150f53d01dc' -or
+      $Component.gatewaySourceCommit -cnotmatch '^[a-f0-9]{40}$' -or
+      $Component.executorCommit -cne $CurrentSource.commit -or $Control.executorCommit -cne $CurrentSource.commit -or
+      $Control.imageSourceCommit -cne '400a92a6420b3aa30bbd863b5aca9210836048e7' -or
+      (ConvertTo-SigningContinuationCanonicalJson $Component.sourceControl) -cne (ConvertTo-SigningContinuationCanonicalJson $Control) -or
+      (ConvertTo-SigningContinuationCanonicalJson $Control.allowedFiles) -cne (ConvertTo-SigningContinuationCanonicalJson $allowed) -or
+      (ConvertTo-SigningContinuationCanonicalJson @($Control.fileHashes.PSObject.Properties.Name | Sort-Object)) -cne
+      (ConvertTo-SigningContinuationCanonicalJson @($allowed | Sort-Object))) { throw 'Gateway component exact source/control admission changed.' }
+  foreach($name in $allowed){if((Get-SigningContinuationHash (Join-Path $repoRoot $name))-cne $Control.fileHashes.$name){throw 'Gateway executor file pin changed.'}}
+  foreach($pin in @($Component.sourceDeltaProof,$Component.nativeBuild,$Component.mergeSelection,$Component.baselineObservation,$Component.independentClosure)) {
+    if($pin.sha256 -cnotmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $pin.path)-cne $pin.sha256){throw 'Gateway component source/native/baseline pin changed.'}
+  }
+  $native=Get-Content -LiteralPath $Component.nativeBuild.path -Raw | ConvertFrom-Json
+  if($native.status -cne 'SUCCESS' -or $native.projectId -cne 'veyviz-staging' -or $native.id -cne $Component.buildId -or
+      $native.source.connectedRepository.revision -cne $Component.gatewaySourceCommit -or
+      $native.substitutions._SOURCE_REVISION -cne $Component.gatewaySourceCommit -or
+      $native.substitutions._RELEASE_CONFIG_DIGEST -cne $Component.releaseConfigDigest -or
+      $Component.releaseConfigDigest -cnotmatch '^sha256:[a-f0-9]{64}$' -or @($native.results.images).Count -ne 1 -or
+      $native.results.images[0].name -cnotmatch '^asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:' -or
+      $native.results.images[0].digest -cne $Component.digest -or $Component.digest -cnotmatch '^sha256:[a-f0-9]{64}$' -or
+      $native.PSObject.Properties['imageOrigins'] -or $native.PSObject.Properties['evidenceType']) { throw 'Gateway exact native source, config, build or digest changed.' }
+  & node '--max-old-space-size=128' (Join-Path $repoRoot 'tools/deploy/gateway-component-reuse.mjs') '--verify-source-proof' $repoRoot $Component.gatewaySourceCommit $Component.sourceDeltaProof.path $Component.sourceDeltaProof.sha256
+  if($LASTEXITCODE -ne 0){throw 'Gateway exact committed binary-fix source proof refused.'}
+  & git -C $repoRoot merge-base --is-ancestor $Component.gatewaySourceCommit $CurrentSource.commit
+  if($LASTEXITCODE -ne 0){throw 'Gateway image source must precede the published executor.'}
+  $changed=@(& git -C $repoRoot diff --no-renames --name-only "$($Component.gatewaySourceCommit)..$($CurrentSource.commit)" --)
+  if($LASTEXITCODE -ne 0 -or @($changed|Where-Object {$_ -and $_ -cnotin $allowed}).Count){throw 'Gateway executor changed outside exact four control files.'}
+}
+
 function Assert-ReportsComponentSigningBatch {
   param($Continuation, $Jobs)
   $component=$Continuation.reportsComponentReuse
@@ -2819,6 +2861,24 @@ function Assert-SelectedRuntimeControlResume {
   $control = $Custody.selectedImages.sourceControl
   $allowed = @('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs')
   $component = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['reportsComponentReuse'] } else { $null }
+  $gateway = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['gatewayComponentReuse'] } else { $null }
+  if ($gateway) {
+    $addition=$Custody.selectedImages.PSObject.Properties['operationsBootstrapAddition']
+    $kind=if($addition){'gateway-binary-operations-runtime-follow-up'}else{'gateway-binary-runtime-follow-up'}
+    if (-not $RuntimeIterationPath -or -not $SkipImageSigning -or $component -or
+        $Custody.selectedImages.PSObject.Properties['bootstrapRetirement'] -or
+        $Custody.selectedImages.kind -cne $kind -or
+        (ConvertTo-SigningContinuationCanonicalJson $Continuation.operationsBootstrapAddition) -cne
+        (ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.operationsBootstrapAddition) -or
+        (ConvertTo-SigningContinuationCanonicalJson $gateway.Value.operationsBootstrapAddition) -cne
+        (ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.operationsBootstrapAddition) -or
+        (ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.selectedKeys) -cne '["api-gateway"]' -or
+        (ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.gatewayComponentReuse) -cne
+        (ConvertTo-SigningContinuationCanonicalJson $gateway.Value)) { throw 'Gateway follow-up exact unsigned authority changed.' }
+    Assert-GatewayComponentSourceResume $gateway.Value $control $CurrentSource
+    $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/gateway-component-reuse.mjs')
+    if($addition){$allowed+=@('deploy/helm/veyviz-hub/templates/_helpers.tpl','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')}
+  }
   if ($component) {
     if ((ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.reportsComponentReuse) -cne
         (ConvertTo-SigningContinuationCanonicalJson $component.Value) -or
@@ -2832,7 +2892,7 @@ function Assert-SelectedRuntimeControlResume {
       (ConvertTo-SigningContinuationCanonicalJson $control.allowedFiles) -cne (ConvertTo-SigningContinuationCanonicalJson $allowed)) {
     throw 'Selected Runtime exact image/control source admission mismatch.'
   }
-  $comparisonSource = if ($component) { $component.Value.reportsSourceCommit } else { $Existing.source.commit }
+  $comparisonSource = if ($gateway) { $gateway.Value.gatewaySourceCommit } elseif ($component) { $component.Value.reportsSourceCommit } else { $Existing.source.commit }
   & git -C $repoRoot merge-base --is-ancestor $comparisonSource $CurrentSource.commit
   if ($LASTEXITCODE -ne 0) { throw 'Selected image source must be an ancestor of the pushed control source.' }
   $changed = @(& git -C $repoRoot diff --no-renames --name-only "$comparisonSource..$($CurrentSource.commit)" --)
@@ -2849,6 +2909,7 @@ function Assert-SelectedRuntimeControlResume {
   }
   $excluded = @('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1', $runtimeInputPath,
     'runtime-values-selection','reviewed-runtime-custody','reviewed-runtime-checker','reviewed-runtime-observer-checker','preserve-admin-runtime')
+  if($gateway -and $addition){$excluded+=@('deploy/helm/veyviz-hub/templates/_helpers.tpl')}
   if (@($Existing.config.files | Where-Object { $_.path -ceq $runtimeInputPath }).Count) {
     throw 'New reviewed runtime overlay must not shadow an original release input.'
   }

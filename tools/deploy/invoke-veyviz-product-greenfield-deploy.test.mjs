@@ -39,7 +39,20 @@ import {
   initializedAuthBodyName,
   heldTailscaleValues,
   assertControlHashInventory,
+  assertGatewayFollowupBaseline,
+  assertGatewayHookRuns,
+  assertOperationsBootstrapAddition,
+  operationsAdditionEntry,
+  writePrivateRuntimeDiagnostic,
+  checkRenderArguments,
+  liveRelease,
 } from './assert-reviewed-runtime-custody.mjs';
+import {
+  GATEWAY_BASE_SOURCE,
+  gatewayControlFiles,
+  proveGatewaySourceDelta,
+  resolveGatewayComponentBuild,
+} from './gateway-component-reuse.mjs';
 
 const scriptPath = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1';
 const runbookPath = 'docs/product-readiness/veyviz-product-greenfield-deployment-runbook.md';
@@ -5484,6 +5497,629 @@ test('unsigned whole-resource comparison binds both Gateway workload containers 
   gateway.spec.template.spec.containers[0].image = 'invalid-unqualified-image';
   assert.throws(compare, /native proof|owner digest/);
 });
+test('Gateway follow-up changes exactly both Gateway owner images and keeps every hook and resource copy', (t) => {
+  const f = selectedControlFixture(t),
+    selected = f.selected();
+  f.packet.selectedImages.gatewayComponentReuse = {};
+  f.packet.selectedImages.unsignedIteration = {};
+  selected.values.images['api-gateway'] = selected.values.images['alerts-service'];
+  f.after.splice(0, f.after.length, ...structuredClone(f.before));
+  for (const name of ['api-gateway-alerts', 'api-gateway-core']) {
+    const old = structuredClone(f.before.find((row) => row.metadata.name === 'alerts-service'));
+    old.metadata.name = name;
+    old.spec.template.spec.containers[0].name = name;
+    const next = structuredClone(old),
+      image = selected.values.images['api-gateway'];
+    next.spec.template.spec.containers[0].image = `${image.repository}@${image.digest}`;
+    f.before.push(old);
+    f.after.push(next);
+  }
+  f.syncBaseline();
+  const compare = () =>
+    assertSelectedResourceCopies({
+      packet: f.packet,
+      beforeText: f.text(f.before),
+      afterText: f.text(f.after),
+      ...selected,
+    });
+  assert.deepEqual(compare().changed, [
+    'Deployment/api-gateway-alerts',
+    'Deployment/api-gateway-core',
+  ]);
+  for (const kind of ['Job', 'NetworkPolicy', 'ConfigMap']) {
+    const body = f.after.find((row) => row.kind === kind),
+      old = structuredClone(body);
+    body.metadata.annotations = { ...body.metadata.annotations, unapproved: 'true' };
+    assert.throws(compare, /Unapproved whole-resource/);
+    Object.keys(body).forEach((key) => delete body[key]);
+    Object.assign(body, old);
+  }
+  const third = f.after.find((row) => row.metadata.name === 'watchlist-service');
+  const image = third.spec.template.spec.containers[0].image;
+  third.spec.template.spec.containers[0].image =
+    selected.values.images['api-gateway'].repository +
+    '@' +
+    selected.values.images['api-gateway'].digest;
+  assert.throws(compare, /Unapproved whole-resource/);
+  third.spec.template.spec.containers[0].image = image;
+  const core = f.after.find((row) => row.metadata.name === 'api-gateway-core');
+  core.spec.template.spec.containers[0].image = f.before.find(
+    (row) => row.metadata.name === 'api-gateway-core',
+  ).spec.template.spec.containers[0].image;
+  assert.throws(compare, /owner digest/);
+  f.packet.selectedImages.bootstrapRetirement = {};
+  assert.throws(compare, /cannot retire/);
+});
+
+function gatewaySourceGit(source = 'a'.repeat(40)) {
+  const files = [
+    'services/api-gateway/src/api/topology/camera-calibration-frames.controller.spec.ts',
+    'services/api-gateway/src/api/topology/camera-calibration-frames.controller.ts',
+  ];
+  return (args) => {
+    if (args[0] === 'merge-base') return Buffer.from('');
+    if (args[0] === 'diff')
+      return Buffer.from(
+        args[3].startsWith(GATEWAY_BASE_SOURCE) ? files.join('\n') : gatewayControlFiles.join('\n'),
+      );
+    const [revision, name] = args[1].split(':');
+    assert(files.includes(name));
+    return Buffer.from((revision === GATEWAY_BASE_SOURCE ? 'before:' : 'after:') + name);
+  };
+}
+
+test('Gateway follow-up native merge binds the new one-image source, config and result without relabeling held images', async (t) => {
+  const f = selectedControlFixture(t),
+    gatewaySourceCommit = 'a'.repeat(40),
+    executorCommit = 'b'.repeat(40);
+  const git = gatewaySourceGit(gatewaySourceCommit);
+  const { EXPECTED_IMAGES } = await import('./validate-cloudbuild-images.mjs');
+  const { EXTERNAL_IMAGES } = await import('./generate-helm-image-values.mjs');
+  const { mergeSelectedFirstPartyBuildEvidence } = await import(
+    './merge-first-party-build-evidence.mjs'
+  );
+  const registry = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz';
+  const digest = 'sha256:' + 'c'.repeat(64),
+    releaseConfigDigest = 'sha256:' + 'd'.repeat(64);
+  const native = {
+    id: '11111111-1111-1111-1111-111111111111',
+    projectId: 'veyviz-staging',
+    status: 'SUCCESS',
+    source: { connectedRepository: { revision: gatewaySourceCommit } },
+    substitutions: {
+      _SOURCE_REVISION: gatewaySourceCommit,
+      _RELEASE_CONFIG_DIGEST: releaseConfigDigest,
+    },
+    results: { images: [{ name: registry + '/api-gateway:new', digest }] },
+  };
+  const images = Object.fromEntries(
+    [...EXPECTED_IMAGES, ...EXTERNAL_IMAGES].map((key) => [
+      key,
+      {
+        repository: registry + '/' + key,
+        digest: 'sha256:' + 'e'.repeat(64),
+        originBuildId: 'held-native-' + key,
+        sourceRevision: 'f'.repeat(40),
+        releaseConfigDigest: 'sha256:' + '1'.repeat(64),
+      },
+    ]),
+  );
+  const liveInventory = f.pin({ revision: 142, images });
+  const liveSnapshot = f.pin({
+    capturedUtc: new Date().toISOString(),
+    namespace: 'veyviz-staging',
+    context: 'gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1',
+    helm: { revision: 142, status: 'deployed' },
+    workloads: [
+      { containers: [{ image: registry + '/api-gateway@' + images['api-gateway'].digest }] },
+    ],
+  });
+  const nativeBuild = f.pin(native);
+  const mergeSelection = {
+    schemaVersion: 1,
+    rootReviewed: true,
+    authorizedBy: 'root',
+    project: 'veyviz-staging',
+    selectedKeys: ['api-gateway'],
+    nativeBuild,
+    liveInventory,
+    liveSnapshot,
+  };
+  const readPin = (pin) => {
+    const bytes = readFileSync(pin.path);
+    assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), pin.sha256);
+    return bytes.toString();
+  };
+  const merged = mergeSelectedFirstPartyBuildEvidence({
+    selection: mergeSelection,
+    nativeBytes: readFileSync(nativeBuild.path),
+    inventoryBytes: readFileSync(liveInventory.path),
+    snapshotBytes: readFileSync(liveSnapshot.path),
+  });
+  assert(merged.valid);
+  const sourceControl = {
+    imageSourceCommit: f.packet.selectedImages.sourceRevision,
+    executorCommit,
+    allowedFiles: gatewayControlFiles,
+  };
+  const component = {
+    kind: 'gateway-calibration-binary-component-reuse-v1',
+    rootReviewed: true,
+    expiresAt: '2099-01-01T00:00:00Z',
+    baseSourceCommit: GATEWAY_BASE_SOURCE,
+    gatewaySourceCommit,
+    executorCommit,
+    buildId: native.id,
+    releaseConfigDigest,
+    digest,
+    nativeBuild,
+    sourceControl,
+    sourceDeltaProof: f.pin(proveGatewaySourceDelta(gatewaySourceCommit, git)),
+    mergeSelection: f.pin(mergeSelection),
+  };
+  const selection = {
+    gatewayComponentReuse: component,
+    sourceControl,
+    unsignedIteration: {},
+    firstPartyBuild: f.pin(merged.evidence),
+  };
+  assert.deepEqual(resolveGatewayComponentBuild(selection, readPin, git), merged.evidence);
+  for (const field of ['digest', 'gatewaySourceCommit', 'releaseConfigDigest', 'buildId']) {
+    const old = component[field];
+    component[field] = field === 'gatewaySourceCommit' ? '9'.repeat(40) : 'wrong';
+    assert.throws(() => resolveGatewayComponentBuild(selection, readPin, git));
+    component[field] = old;
+  }
+  const wrong = structuredClone(merged.evidence);
+  wrong.imageOrigins['reports-service'].sourceRevision = gatewaySourceCommit;
+  selection.firstPartyBuild = f.pin(wrong);
+  assert.throws(
+    () => resolveGatewayComponentBuild(selection, readPin, git),
+    /merged evidence changed/,
+  );
+  selection.firstPartyBuild = f.pin(merged.evidence);
+  selection.bootstrapRetirement = {};
+  assert.throws(() => resolveGatewayComponentBuild(selection, readPin, git), /retirement/);
+  assert.throws(
+    () =>
+      proveGatewaySourceDelta(gatewaySourceCommit, (args) =>
+        args[0] === 'diff' ? Buffer.from('unrelated.ts') : git(args),
+      ),
+    /only exact/,
+  );
+});
+
+test('Gateway follow-up freshness, exact post-initial copies and unchanged hook execution custody cannot drift', (t) => {
+  const f = selectedControlFixture(t),
+    now = new Date().toISOString();
+  const deployments = ['api-gateway-alerts', 'api-gateway-core'].map((name) => ({
+    apiVersion: 'apps/v1',
+    kind: 'Deployment',
+    metadata: { name, namespace: 'veyviz-staging', uid: name },
+    spec: { template: { spec: { containers: [{ name, image: 'native-image' }] } } },
+  }));
+  const job = {
+    apiVersion: 'batch/v1',
+    kind: 'Job',
+    metadata: {
+      name: 'held-hook',
+      namespace: 'veyviz-staging',
+      annotations: { 'helm.sh/hook': 'post-upgrade' },
+    },
+    spec: { template: { spec: { containers: [{ name: 'held', image: 'native-image' }] } } },
+  };
+  const maps = Array.from({ length: 294 }, (_, i) => ({
+    apiVersion: 'v1',
+    kind: 'ConfigMap',
+    metadata: { name: 'held-' + i },
+    data: { held: 'true' },
+  }));
+  const rows = [...deployments, job, ...maps, maps[0]],
+    manifest = f.pin(f.text(rows)),
+    hooks = f.pin('');
+  const hub = { revision: 142, manifest, hooks, values: f.pin({ images: {} }) };
+  const tail = { revision: 99, manifest: f.pin(''), hooks: f.pin(''), values: f.pin({}) };
+  const captures = [
+    [hub, 'veyviz-staging', 'veyviz-staging'],
+    [tail, 'tailscale-operator', 'tailscale'],
+  ].map(([scope, release, namespace]) => {
+    const history = f.pin([{ revision: scope.revision, status: 'deployed' }]);
+    return {
+      release,
+      namespace,
+      revision: scope.revision,
+      pins: {
+        ...scope,
+        history,
+        endHistory: history,
+        status: f.pin({
+          name: release,
+          namespace,
+          version: scope.revision,
+          info: { status: 'deployed' },
+        }),
+      },
+    };
+  });
+  const observation = {
+    kind: 'fresh-helm-auth-hook-retirement-observation-v1',
+    completed: true,
+    leaseReleased: true,
+    remainingOwnedChildren: [],
+    project: 'veyviz-staging',
+    namespace: 'veyviz-staging',
+    cluster: 'veyviz-staging-gke-asia-south1',
+    context: 'gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1',
+    atUtc: now,
+    finishedUtc: now,
+    mutations: 0,
+    masterLogins: 0,
+    humanLoginFlows: 0,
+    captures,
+    commands: Array.from({ length: 16 }, (_, i) => ({
+      pid: i + 1,
+      birthUtc: now,
+      exitCode: 0,
+      independentlyAbsent: true,
+    })),
+    native: { workloads: f.pin({ items: deployments }) },
+  };
+  const component = {
+    baselineObservation: f.pin(observation),
+    hookExecution: {
+      kind: 'unchanged-hook-jobs-will-execute-v1',
+      rootReviewed: true,
+      hooks,
+      jobs: [{ key: 'batch/v1/Job/veyviz-staging/held-hook', bodySHA256: f.bodyHash(job) }],
+    },
+  };
+  const closure = {
+    kind: 'independent-auth-hook-readonly-child-closure',
+    originalChildrenAbsent: true,
+    mutexIndependentlyUnheld: true,
+    mutations: 0,
+    checkedAtUtc: now,
+    source: component.baselineObservation,
+  };
+  component.independentClosure = f.pin(closure);
+  const snapshot = {
+    capturedUtc: now,
+    namespace: 'veyviz-staging',
+    context: observation.context,
+    helm: { revision: 142, status: 'deployed' },
+    workloads: deployments.map((body) => ({
+      name: body.metadata.name,
+      kind: body.kind,
+      uid: body.metadata.uid,
+      containers: body.spec.template.spec.containers,
+    })),
+  };
+  component.mergeSelection = f.pin({ liveSnapshot: f.pin(snapshot) });
+  const packet = {
+    project: 'veyviz-staging',
+    namespace: 'veyviz-staging',
+    cluster: observation.cluster,
+    release: 'veyviz-staging',
+    hub,
+    tailscale: tail,
+    selectedImages: {
+      unsignedIteration: {},
+      gatewayComponentReuse: component,
+      baselineCopies: {
+        manifest: 298,
+        hooks: 0,
+        total: 298,
+        identities: 297,
+        resourcesSHA256: resourceHash(f.text(rows)),
+      },
+    },
+  };
+  assert.equal(assertGatewayFollowupBaseline(packet).hookEffectsQualified, false);
+  const status = {
+    hooks: [
+      {
+        kind: 'Job',
+        name: 'held-hook',
+        manifest: f.text([job]),
+        last_run: { phase: 'Succeeded', started_at: now, completed_at: now },
+      },
+    ],
+  };
+  assert.equal(assertGatewayHookRuns(packet, status).completed, true);
+  status.hooks[0].last_run.phase = 'Failed';
+  assert.throws(() => assertGatewayHookRuns(packet, status), /successful current execution/);
+  status.hooks[0].last_run.phase = 'Succeeded';
+  status.hooks[0].last_run.started_at = new Date(Date.now() - 1000).toISOString();
+  assert.throws(() => assertGatewayHookRuns(packet, status), /successful current execution/);
+  observation.atUtc = new Date(Date.now() - 16 * 60 * 1000).toISOString();
+  component.baselineObservation = f.pin(observation);
+  assert.throws(() => assertGatewayFollowupBaseline(packet), /fresh post-initial/);
+  observation.atUtc = now;
+  component.baselineObservation = f.pin(observation);
+  closure.source = component.baselineObservation;
+  component.independentClosure = f.pin(closure);
+  component.hookExecution.jobs = [];
+  assert.throws(() => assertGatewayFollowupBaseline(packet), /hook execution inventory/);
+  packet.selectedImages.bootstrapRetirement = {};
+  assert.throws(() => assertGatewayFollowupBaseline(packet), /refuses bootstrap/);
+});
+
+test('Gateway follow-up actual PowerShell source guard refuses extra files, hashes and native provenance', (t) => {
+  const f = selectedControlFixture(t),
+    directory = path.dirname(f.packet.hub.values.path);
+  const native = {
+    id: '11111111-1111-1111-1111-111111111111',
+    projectId: 'veyviz-staging',
+    status: 'SUCCESS',
+    source: { connectedRepository: { revision: 'a'.repeat(40) } },
+    substitutions: {
+      _SOURCE_REVISION: 'a'.repeat(40),
+      _RELEASE_CONFIG_DIGEST: 'sha256:' + 'c'.repeat(64),
+    },
+    results: {
+      images: [
+        {
+          name: 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:new',
+          digest: 'sha256:' + 'd'.repeat(64),
+        },
+      ],
+    },
+  };
+  const nativePin = f.pin(native),
+    controlFile = path.join(directory, 'gateway-control.ps1');
+  const controller = path.resolve('tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1');
+  const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
+  writeFileSync(
+    controlFile,
+    `$ErrorActionPreference='Stop'
+$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile(${quote(controller)},[ref]$tokens,[ref]$errors)
+if($errors.Count){throw 'Candidate parse errors'}
+foreach($name in @('Assert-GatewayComponentSourceResume','ConvertTo-SigningContinuationCanonicalJson')){
+ $found=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name)
+ if($found.Count-ne 1){throw 'Exact function missing'}
+ Set-Item ('Function:'+$name) $found[0].Body.GetScriptBlock()
+}
+function Get-SigningContinuationHash {param($Path) return ('f'*64)}
+function git {if($args -contains 'diff'){$script:changed};$global:LASTEXITCODE=0}
+function node {$global:LASTEXITCODE=0}
+$repoRoot=${quote(path.resolve('.'))}
+$allowed=@(${gatewayControlFiles.map(quote).join(',')})
+$hashes=@{};foreach($name in $allowed){$hashes[$name]='f'*64}
+$source=[pscustomobject]@{commit='${'b'.repeat(40)}'}
+$control=[pscustomobject]@{imageSourceCommit='400a92a6420b3aa30bbd863b5aca9210836048e7';executorCommit=$source.commit;allowedFiles=$allowed;fileHashes=[pscustomobject]$hashes}
+$pin=[pscustomobject]@{path=${quote(nativePin.path)};sha256='f'*64}
+$component=[pscustomobject]@{kind='gateway-calibration-binary-component-reuse-v1';rootReviewed=$true;expiresAt='2099-01-01T00:00:00Z';baseSourceCommit='${GATEWAY_BASE_SOURCE}';gatewaySourceCommit='${'a'.repeat(40)}';executorCommit=$source.commit;sourceControl=$control;sourceDeltaProof=$pin;nativeBuild=$pin;mergeSelection=$pin;baselineObservation=$pin;independentClosure=$pin;buildId='${native.id}';releaseConfigDigest='${native.substitutions._RELEASE_CONFIG_DIGEST}';digest='${native.results.images[0].digest}'}
+$script:changed=$allowed
+Assert-GatewayComponentSourceResume $component $control $source
+$script:changed=$allowed+@('services/api-gateway/unapproved.ts');$refused=$false
+try{Assert-GatewayComponentSourceResume $component $control $source}catch{$refused=$true}
+if(-not $refused){throw 'Unapproved product file admitted'}
+$script:changed=$allowed
+Add-Member -InputObject $control.fileHashes -NotePropertyName extra -NotePropertyValue ('f'*64)
+$refused=$false;try{Assert-GatewayComponentSourceResume $component $control $source}catch{$refused=$true}
+if(-not $refused){throw 'Extra hash inventory admitted'}
+$control.fileHashes.PSObject.Properties.Remove('extra')
+$component.digest='sha256:'+'e'*64;$refused=$false
+try{Assert-GatewayComponentSourceResume $component $control $source}catch{$refused=$true}
+if(-not $refused){throw 'Wrong native digest admitted'}
+Write-Output 'gateway-powershell-source-controls-pass'
+`,
+  );
+  const run = spawnSync('pwsh', ['-NoProfile', '-File', controlFile], {
+    encoding: 'utf8',
+    timeout: 30000,
+    windowsHide: true,
+  });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /gateway-powershell-source-controls-pass/);
+});
+
+test('Gateway follow-up chart path binds actual directory identity and diagnostic paths remain private', (t) => {
+  const f = selectedControlFixture(t),
+    chart = f.packet.chart.path;
+  const args = [
+    'template',
+    'veyviz-staging',
+    chart,
+    '--namespace',
+    'veyviz-staging',
+    '--dry-run=server',
+    '--is-upgrade',
+  ];
+  assert.doesNotThrow(() => checkRenderArguments(args, 'veyviz-staging', chart, 'veyviz-staging'));
+  if (process.platform === 'win32') {
+    args[2] = chart.replaceAll('\\', '/');
+    assert.doesNotThrow(() =>
+      checkRenderArguments(args, 'veyviz-staging', chart, 'veyviz-staging'),
+    );
+  }
+  args[2] = path.dirname(chart);
+  assert.throws(() => checkRenderArguments(args, 'veyviz-staging', chart, 'veyviz-staging'));
+  args[2] = path.join(chart, 'missing-chart');
+  assert.throws(() => checkRenderArguments(args, 'veyviz-staging', chart, 'veyviz-staging'));
+  assert.equal(writePrivateRuntimeDiagnostic(new Error('source-control-only'), ''), false);
+  assert.throws(() =>
+    writePrivateRuntimeDiagnostic(
+      new Error('source-control-only'),
+      path.join(chart, 'diagnostic.json'),
+    ),
+  );
+  assert.equal(existsSync(path.join(chart, 'diagnostic.json')), false);
+  const expected = {
+    revision: 99,
+    values: f.pin({ effective: true, defaults: { held: true } }),
+    manifest: f.pin(''),
+    hooks: f.pin(''),
+  };
+  let drift = false;
+  const helm = (argv) => {
+    if (argv[0] === 'status')
+      return JSON.stringify({
+        name: 'tailscale-operator',
+        namespace: 'tailscale',
+        version: 99,
+        info: { status: 'deployed' },
+      });
+    if (argv[1] === 'values') {
+      assert(argv.includes('--all'));
+      return JSON.stringify({ effective: true, defaults: { held: !drift } });
+    }
+    return '';
+  };
+  assert.doesNotThrow(() => liveRelease({}, 'tailscale-operator', 'tailscale', expected, helm));
+  drift = true;
+  assert.throws(
+    () => liveRelease({}, 'tailscale-operator', 'tailscale', expected, helm),
+    /Preserved Helm values changed/,
+  );
+});
+
+test('Gateway Operations addition admits only three JSON additions, three reload annotations and two Gateway image changes', (t) => {
+  const f = selectedControlFixture(t),
+    selected = f.selected();
+  f.after.splice(0, f.after.length, ...structuredClone(f.before));
+  f.packet.project = 'veyviz-staging';
+  f.packet.namespace = 'veyviz-staging';
+  selected.values.images['api-gateway'] = selected.values.images['alerts-service'];
+  const image = selected.values.images['api-gateway'];
+  for (const name of ['api-gateway-alerts', 'api-gateway-core', 'operations-ledger-service']) {
+    const old = structuredClone(f.before.find((row) => row.metadata.name === 'alerts-service'));
+    old.metadata.name = name;
+    old.spec.template.metadata = { annotations: { held: 'true' } };
+    old.spec.template.spec.containers[0].name = name;
+    const next = structuredClone(old);
+    if (name !== 'operations-ledger-service')
+      next.spec.template.spec.containers[0].image = `${image.repository}@${image.digest}`;
+    f.before.push(old);
+    f.after.push(next);
+  }
+  const live = JSON.parse(readFileSync(f.packet.hub.values.path));
+  const opsImage = f.before.find((row) => row.metadata.name === 'operations-ledger-service').spec
+    .template.spec.containers[0].image;
+  live.images['operations-ledger-service'] = {
+    repository: opsImage.split('@')[0],
+    digest: opsImage.split('@')[1],
+  };
+  f.packet.hub.values = f.pin(live);
+  const tenants = ['bhive-workspace', 'kgf-studio', 'pukalakkatt-builders', 'sparemate'];
+  const config = Object.fromEntries(tenants.map((tenantId) => [tenantId, { enabled: false }]));
+  for (const name of [
+    'api-gateway-alerts-config',
+    'api-gateway-core-config',
+    'operations-ledger-config',
+  ]) {
+    const body = {
+      apiVersion: 'v1',
+      kind: 'ConfigMap',
+      metadata: { name },
+      data: {
+        OPERATIONS_LEDGER_TENANT_CONFIG_JSON: JSON.stringify(config),
+        OPERATIONS_LEDGER_BOOTSTRAP_ENABLED: 'true',
+        held: 'unchanged',
+      },
+    };
+    f.before.push(body);
+    f.after.push(structuredClone(body));
+  }
+  f.syncBaseline();
+  const contractName = 'libs/shared/src/domain/operations-ledger.ts';
+  // This fixture uses the real repository contract through a standalone chart path.
+  f.packet.chart.path = path.resolve('deploy/helm/veyviz-hub');
+  const contract = readFileSync(contractName, 'utf8');
+  const packs = [
+    ...contract
+      .match(/export const OperationsRulePackIdSchema = z\.enum\(\[([^\]]+)\]\)/)[1]
+      .matchAll(/'([^']+)'/g),
+  ].map((row) => row[1]);
+  const preimages = tenants.map((tenantId) => ({
+    tenantId,
+    enabled: false,
+    enabledSiteIds: [],
+    rulePacks: packs,
+    identityEnabled: false,
+    reportsEnabled: true,
+  }));
+  const review = {
+    kind: 'operations-ledger-cold-bootstrap-preimages-v1',
+    rootReviewed: true,
+    completed: true,
+    mutations: 0,
+    project: 'veyviz-staging',
+    namespace: 'veyviz-staging',
+    atUtc: new Date().toISOString(),
+    heldImageRef: opsImage,
+    heldSourceCommit: GATEWAY_BASE_SOURCE,
+    reader: f.pin('synthetic-cold-reader'),
+    originals: [f.pin({ sourceControlOnly: true })],
+    rows: f.pin(preimages),
+  };
+  const addition = {
+    kind: 'gated-community-operations-bootstrap-addition-v1',
+    rootReviewed: true,
+    tenantId: 'gated-community',
+    entry: structuredClone(operationsAdditionEntry),
+    preimageReview: f.pin(review),
+    bootstrapEffects: {
+      existingTenantIds: tenants,
+      existingSemanticFields: 'unchanged-by-proved-preimages',
+      updatedFields: ['updatedAt', 'updatedBy'],
+      addedTenantId: 'gated-community',
+      addedSemanticFields: [
+        'enabled',
+        'enabledSiteIds',
+        'rulePacks',
+        'identityEnabled',
+        'reportsEnabled',
+      ],
+      updatedBy: 'helm-bootstrap',
+    },
+  };
+  f.packet.selectedImages.gatewayComponentReuse = {};
+  f.packet.selectedImages.unsignedIteration = {};
+  f.packet.selectedImages.operationsBootstrapAddition = addition;
+  const admitted = assertOperationsBootstrapAddition(f.packet);
+  for (const body of f.after) {
+    if (
+      ['api-gateway-alerts', 'api-gateway-core', 'operations-ledger-service'].includes(
+        body.metadata.name,
+      )
+    )
+      body.spec.template.metadata.annotations[
+        'checksum.veyviz.com/operations-ledger-tenant-config'
+      ] = admitted.checksum;
+    if (
+      ['api-gateway-alerts-config', 'api-gateway-core-config', 'operations-ledger-config'].includes(
+        body.metadata.name,
+      )
+    )
+      body.data.OPERATIONS_LEDGER_TENANT_CONFIG_JSON = admitted.configJSON;
+  }
+  const compare = () =>
+    assertSelectedResourceCopies({
+      packet: f.packet,
+      beforeText: f.text(f.before),
+      afterText: f.text(f.after),
+      ...selected,
+    });
+  assert.equal(compare().changed.length, 6);
+  const ops = f.after.find((row) => row.metadata.name === 'operations-ledger-service');
+  const heldImage = ops.spec.template.spec.containers[0].image;
+  ops.spec.template.spec.containers[0].image = `${image.repository}@${image.digest}`;
+  assert.throws(compare, /outside exact selected/);
+  ops.spec.template.spec.containers[0].image = heldImage;
+  const map = f.after.find((row) => row.metadata.name === 'operations-ledger-config');
+  map.data.held = 'changed';
+  assert.throws(compare, /outside exact selected/);
+  map.data.held = 'unchanged';
+  addition.entry.enabledSiteIds.push('foreign-site');
+  assert.throws(compare, /sites or feature/);
+  addition.entry.enabledSiteIds.pop();
+  preimages[0].enabled = true;
+  review.rows = f.pin(preimages);
+  addition.preimageReview = f.pin(review);
+  assert.throws(compare, /semantic bootstrap rewrite/);
+});
+
 test('selected source controls cannot substitute digest/origin or omit signed38/native retained proof', (t) => {
   const f = selectedControlFixture(t);
   const result = f.selected();

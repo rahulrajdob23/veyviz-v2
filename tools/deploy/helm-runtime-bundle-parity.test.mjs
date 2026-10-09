@@ -8,6 +8,128 @@ import test from 'node:test';
 import yaml from 'js-yaml';
 import { filterRuntimeDocuments, renderBundle } from './render-helm-runtime-bundle.mjs';
 
+test('Operations tenant override reloads only the three cost-cell consumers and preserves held tenant entries', async () => {
+  const { createHash } = await import('node:crypto');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'veyviz-operations-override-'));
+  try {
+    const chart = path.join(directory, 'chart');
+    fs.cpSync('deploy/helm/veyviz-hub', chart, { recursive: true });
+    const owners = ['api-gateway-alerts', 'api-gateway-core', 'operations-ledger-service'];
+    const configs = [
+      'api-gateway-alerts-config',
+      'api-gateway-core-config',
+      'operations-ledger-config',
+    ];
+    const canonical = spawnSync('kubectl', ['kustomize', 'deploy/k8s/overlays/env/cost-cell'], {
+      encoding: 'utf8',
+      timeout: 30000,
+      maxBuffer: 8 * 1024 * 1024,
+    });
+    assert.equal(canonical.status, 0, canonical.stderr);
+    const documents = yaml
+      .loadAll(canonical.stdout)
+      .filter(
+        (body) =>
+          body &&
+          ((body.kind === 'Deployment' && owners.includes(body.metadata.name)) ||
+            (body.kind === 'ConfigMap' && configs.includes(body.metadata.name))),
+      );
+    assert.equal(documents.length, 6);
+    for (const body of documents)
+      if (body.kind === 'ConfigMap')
+        Object.assign(body.data, {
+          HELD: 'unchanged',
+          OPERATIONS_LEDGER_TENANT_CONFIG_JSON: '<operations-ledger-tenant-config-json>',
+        });
+    const transformed = filterRuntimeDocuments(documents);
+    const cost = renderBundle(transformed, { profile: 'cost-cell' });
+    assert.equal(cost.split('checksum.veyviz.com/operations-ledger-tenant-config:').length - 1, 3);
+    assert.equal(
+      renderBundle(transformed).includes('checksum.veyviz.com/operations-ledger-tenant-config:'),
+      false,
+    );
+    fs.writeFileSync(path.join(chart, 'templates/runtime-bundle-cost-cell.yaml'), cost);
+    const entry = {
+      enabled: true,
+      enabledSiteIds: ['stg133-20261010-r01-a1', 'stg133-20261010-r01-a2'],
+      identityEnabled: false,
+      reportsEnabled: true,
+    };
+    const render = (override) => {
+      const values = path.join(directory, 'override.json');
+      fs.writeFileSync(
+        values,
+        JSON.stringify({
+          runtimeBundle: { enabled: true, profile: 'cost-cell' },
+          ...(override
+            ? { operationsLedger: { tenantConfigOverrides: { 'gated-community': entry } } }
+            : {}),
+        }),
+      );
+      const result = spawnSync(
+        process.platform === 'win32' ? 'helm.exe' : 'helm',
+        [
+          'template',
+          'operations-override',
+          chart,
+          '--namespace',
+          'veyviz-staging',
+          '-f',
+          'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml',
+          '-f',
+          values,
+          '--show-only',
+          'templates/runtime-bundle-cost-cell.yaml',
+        ],
+        { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, timeout: 30000 },
+      );
+      assert.equal(result.status, 0, result.stderr);
+      return yaml.loadAll(result.stdout).filter(Boolean);
+    };
+    const held = render(false),
+      changed = render(true);
+    for (const name of configs) {
+      const before = held.find((body) => body.kind === 'ConfigMap' && body.metadata.name === name);
+      const after = changed.find(
+        (body) => body.kind === 'ConfigMap' && body.metadata.name === name,
+      );
+      const priorConfig = JSON.parse(before.data.OPERATIONS_LEDGER_TENANT_CONFIG_JSON);
+      const nextConfig = JSON.parse(after.data.OPERATIONS_LEDGER_TENANT_CONFIG_JSON);
+      assert.deepEqual(nextConfig['gated-community'], entry);
+      delete nextConfig['gated-community'];
+      assert.deepEqual(nextConfig, priorConfig);
+      assert.equal(after.data.HELD, 'unchanged');
+    }
+    const json = changed.find((body) => body.metadata.name === configs[0]).data
+      .OPERATIONS_LEDGER_TENANT_CONFIG_JSON;
+    const checksum = 'sha256:' + createHash('sha256').update(json).digest('hex');
+    for (const name of owners) {
+      const before = held.find((body) => body.kind === 'Deployment' && body.metadata.name === name);
+      const after = changed.find(
+        (body) => body.kind === 'Deployment' && body.metadata.name === name,
+      );
+      assert.equal(
+        after.spec.template.metadata.annotations[
+          'checksum.veyviz.com/operations-ledger-tenant-config'
+        ],
+        checksum,
+      );
+      delete after.spec.template.metadata.annotations[
+        'checksum.veyviz.com/operations-ledger-tenant-config'
+      ];
+      assert.deepEqual(after, before);
+    }
+  } finally {
+    assert(
+      path.dirname(directory) === fs.realpathSync(os.tmpdir()) &&
+        path.basename(directory).startsWith('veyviz-operations-override-') &&
+        !fs.lstatSync(directory).isSymbolicLink() &&
+        fs.realpathSync(directory) === directory,
+    );
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test('deferred runtime features retain binding-derived checksums and complete consumer gates', () => {
   const config = {
     apiVersion: 'v1',

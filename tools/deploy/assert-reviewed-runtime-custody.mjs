@@ -14,6 +14,10 @@ import {
 import { EXPECTED_IMAGES } from './validate-cloudbuild-images.mjs';
 import { mergeFirstPartyBuildEvidence } from './merge-first-party-build-evidence.mjs';
 import { buildImageSigningManifest } from './generate-image-signing-manifest.mjs';
+import {
+  gatewayControlFilesFor,
+  resolveGatewayComponentBuild,
+} from './gateway-component-reuse.mjs';
 
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const requireEqual = (actual, expected, message) => {
@@ -48,11 +52,58 @@ const parsePinJSON = (pin) => {
   }
 };
 
+export function writePrivateRuntimeDiagnostic(
+  error,
+  target = process.env.ROOT_RUNTIME_DIAGNOSTIC_PATH,
+) {
+  if (!target) return false;
+  const absolute = path.resolve(target),
+    directory = path.dirname(absolute);
+  assert(
+    process.platform === 'win32' &&
+      /^C:\\secure\\/i.test(absolute) &&
+      !fs.lstatSync(directory).isSymbolicLink() &&
+      fs.realpathSync(directory).toLowerCase() === directory.toLowerCase(),
+    'Private diagnostic directory refused',
+  );
+  const result = execFileSync(
+    'pwsh',
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      "$ErrorActionPreference='Stop';$d=[IO.Path]::GetDirectoryName($env:ROOT_RUNTIME_DIAGNOSTIC_PATH);$a=Get-Acl -LiteralPath $d;$allowed=@([Security.Principal.WindowsIdentity]::GetCurrent().User.Value,'S-1-5-18','S-1-5-32-544');foreach($r in $a.Access){if($r.AccessControlType-eq 'Allow' -and $r.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value-notin $allowed){exit 2}};Write-Output 'private-qualified'",
+    ],
+    {
+      env: { ...process.env, ROOT_RUNTIME_DIAGNOSTIC_PATH: absolute },
+      encoding: 'utf8',
+      timeout: 10000,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  );
+  assert(result.trim() === 'private-qualified', 'Private diagnostic ACL refused');
+  fs.writeFileSync(
+    absolute,
+    JSON.stringify({
+      kind: 'private-runtime-custody-refusal',
+      atUtc: new Date().toISOString(),
+      name: error?.name,
+      message: error?.message,
+      stack: error?.stack,
+    }) + '\n',
+    { flag: 'wx' },
+  );
+  return true;
+}
+
 const selectedKeys = ['alerts-service', 'watchlist-service'];
 const selectedKeysFor = (packet) =>
-  packet.selectedImages?.unsignedIteration
-    ? [...selectedKeys, 'reports-service', 'api-gateway']
-    : selectedKeys;
+  packet.selectedImages?.gatewayComponentReuse
+    ? ['api-gateway']
+    : packet.selectedImages?.unsignedIteration
+      ? [...selectedKeys, 'reports-service', 'api-gateway']
+      : selectedKeys;
 export const selectedWorkloadsFor = (packet) =>
   selectedKeysFor(packet).flatMap((key) =>
     key === 'api-gateway' ? ['api-gateway-alerts', 'api-gateway-core'] : [key],
@@ -973,10 +1024,340 @@ const records38 = (records) => {
   return new Map(records.map((r) => [r.key, r]));
 };
 
+export const operationsAdditionEntry = {
+  enabled: true,
+  enabledSiteIds: ['stg133-20261010-r01-a1', 'stg133-20261010-r01-a2'],
+  identityEnabled: false,
+  reportsEnabled: true,
+};
+const operationsConfigNames = [
+  'api-gateway-alerts-config',
+  'api-gateway-core-config',
+  'operations-ledger-config',
+];
+const operationsDeployments = [
+  'api-gateway-alerts',
+  'api-gateway-core',
+  'operations-ledger-service',
+];
+
+export function assertOperationsBootstrapAddition(packet) {
+  const addition = packet.selectedImages.operationsBootstrapAddition;
+  assert(
+    packet.selectedImages.gatewayComponentReuse &&
+      addition?.kind === 'gated-community-operations-bootstrap-addition-v1' &&
+      addition.rootReviewed === true &&
+      addition.tenantId === 'gated-community',
+    'Exact Gated operations bootstrap addition required',
+  );
+  requireEqual(
+    addition.entry,
+    operationsAdditionEntry,
+    'Operations addition sites or feature semantics changed',
+  );
+  const live = parsePinJSON(packet.hub.values);
+  assert(
+    !Object.keys(live.operationsLedger?.tenantConfigOverrides ?? {}).length,
+    'Operations addition requires an unchanged catalog with no prior override',
+  );
+  const rows = resources(readPin(packet.hub.manifest));
+  const configs = operationsConfigNames.map((name) => {
+    const found = rows.filter(
+      ([, body]) => body.kind === 'ConfigMap' && body.metadata.name === name,
+    );
+    assert(found.length === 1, 'Operations addition exact three current ConfigMaps required');
+    return found[0][1];
+  });
+  const before = JSON.parse(configs[0].data.OPERATIONS_LEDGER_TENANT_CONFIG_JSON);
+  requireEqual(
+    Object.keys(before).sort(),
+    [...initializedRealms].sort(),
+    'Operations four held catalog entries changed',
+  );
+  for (const config of configs)
+    requireEqual(
+      JSON.parse(config.data.OPERATIONS_LEDGER_TENANT_CONFIG_JSON),
+      before,
+      'Operations current three JSON bindings differ',
+    );
+  const opsConfig = configs[2];
+  assert(
+    opsConfig.data.OPERATIONS_LEDGER_BOOTSTRAP_ENABLED === 'true',
+    'Operations held owner bootstrap must be enabled',
+  );
+  const review = parsePinJSON(addition.preimageReview);
+  assert(
+    review.kind === 'operations-ledger-cold-bootstrap-preimages-v1' &&
+      review.rootReviewed === true &&
+      review.completed === true &&
+      review.mutations === 0 &&
+      review.project === packet.project &&
+      review.namespace === packet.namespace &&
+      freshTime(review.atUtc) &&
+      review.heldImageRef === imageRef(live.images['operations-ledger-service']) &&
+      /^[a-f0-9]{40}$/.test(review.heldSourceCommit),
+    'Fresh real Operations cold preimages for held image required',
+  );
+  readPin(review.reader);
+  assert(
+    Array.isArray(review.originals) && review.originals.length > 0,
+    'Operations native cold-read originals required',
+  );
+  for (const pin of review.originals) readPin(pin);
+  const preimages = parsePinJSON(review.rows);
+  assert(
+    Array.isArray(preimages) &&
+      preimages.length === 4 &&
+      new Set(preimages.map((row) => row.tenantId)).size === 4,
+    'Operations existing four rows and absent new Gated settings required',
+  );
+  const root = path.resolve(packet.chart.path, '../../..');
+  const schema = fs.readFileSync(
+    path.join(root, 'libs/shared/src/domain/operations-ledger.ts'),
+    'utf8',
+  );
+  const packsBlock = schema.match(
+    /export const OperationsRulePackIdSchema = z\.enum\(\[([^\]]+)\]\)/,
+  );
+  assert(packsBlock, 'Operations held fallback rule pack contract missing');
+  const defaultPacks = [...packsBlock[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
+  const semanticFields = [
+    'enabled',
+    'enabledSiteIds',
+    'rulePacks',
+    'identityEnabled',
+    'reportsEnabled',
+  ];
+  for (const tenantId of initializedRealms) {
+    const entry = before[tenantId],
+      actual = preimages.find((row) => row.tenantId === tenantId);
+    assert(actual, 'Operations cold preimage tenant missing');
+    const expected = {
+      enabled: entry.enabled ?? true,
+      enabledSiteIds: entry.enabledSiteIds ?? [],
+      rulePacks: entry.rulePacks ?? defaultPacks,
+      identityEnabled: entry.identityEnabled ?? false,
+      reportsEnabled: entry.reportsEnabled ?? true,
+    };
+    requireEqual(
+      Object.fromEntries(semanticFields.map((name) => [name, actual[name]])),
+      expected,
+      'Operations existing tenant would suffer an unadmitted semantic bootstrap rewrite',
+    );
+  }
+  requireEqual(
+    addition.bootstrapEffects,
+    {
+      existingTenantIds: [...initializedRealms],
+      existingSemanticFields: 'unchanged-by-proved-preimages',
+      updatedFields: ['updatedAt', 'updatedBy'],
+      addedTenantId: 'gated-community',
+      addedSemanticFields: semanticFields,
+      updatedBy: opsConfig.data.OPERATIONS_LEDGER_UPDATED_BY || 'helm-bootstrap',
+    },
+    'Operations bootstrap effect accounting changed',
+  );
+  const next = { ...before, 'gated-community': operationsAdditionEntry };
+  const configJSON = JSON.stringify(canonical(next));
+  return {
+    ...addition,
+    configJSON,
+    checksum: 'sha256:' + hash(configJSON),
+    heldSourceCommit: review.heldSourceCommit,
+  };
+}
+
+export function assertGatewayFollowupBaseline(packet) {
+  const selection = packet.selectedImages,
+    component = selection.gatewayComponentReuse;
+  assert(
+    component &&
+      selection.unsignedIteration &&
+      !selection.bootstrapRetirement &&
+      !selection.reportsComponentReuse,
+    'Gateway follow-up refuses bootstrap retirement and Reports authority',
+  );
+  const observation = parsePinJSON(component.baselineObservation);
+  const closure = parsePinJSON(component.independentClosure);
+  assert(
+    observation.kind === 'fresh-helm-auth-hook-retirement-observation-v1' &&
+      observation.completed === true &&
+      observation.leaseReleased === true &&
+      Array.isArray(observation.remainingOwnedChildren) &&
+      !observation.remainingOwnedChildren.length &&
+      observation.project === packet.project &&
+      observation.namespace === packet.namespace &&
+      observation.cluster === packet.cluster &&
+      observation.context === 'gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1' &&
+      observation.mutations === 0 &&
+      observation.masterLogins === 0 &&
+      observation.humanLoginFlows === 0 &&
+      freshTime(observation.atUtc) &&
+      freshTime(observation.finishedUtc) &&
+      Date.parse(observation.finishedUtc) >= Date.parse(observation.atUtc),
+    'Gateway complete fresh post-initial metadata observation required',
+  );
+  assert(
+    closure.kind === 'independent-auth-hook-readonly-child-closure' &&
+      closure.originalChildrenAbsent === true &&
+      closure.mutexIndependentlyUnheld === true &&
+      closure.mutations === 0 &&
+      freshTime(closure.checkedAtUtc) &&
+      Date.parse(closure.checkedAtUtc) >= Date.parse(observation.finishedUtc),
+    'Gateway independent metadata process handback required',
+  );
+  requireEqual(
+    closure.source,
+    component.baselineObservation,
+    'Gateway independent capture binding changed',
+  );
+  assert(
+    Array.isArray(observation.commands) &&
+      observation.commands.length === 16 &&
+      observation.commands.every(
+        (row) => row.exitCode === 0 && row.pid && row.birthUtc && row.independentlyAbsent === true,
+      ),
+    'Gateway complete finite native read inventory required',
+  );
+  for (const [release, scope, namespace] of [
+    [packet.release, packet.hub, packet.namespace],
+    ['tailscale-operator', packet.tailscale, 'tailscale'],
+  ]) {
+    const captures = observation.captures.filter((row) => row.release === release);
+    assert(
+      captures.length === 1 &&
+        captures[0].revision === scope.revision &&
+        captures[0].namespace === namespace,
+      'Gateway captured release identity changed',
+    );
+    const capture = captures[0];
+    for (const name of ['values', 'manifest', 'hooks'])
+      requireEqual(
+        capture.pins[name],
+        scope[name],
+        'Gateway complete original release pin changed',
+      );
+    const history = parsePinJSON(capture.pins.history),
+      status = parsePinJSON(capture.pins.status);
+    readPin(capture.pins.endHistory);
+    assert(
+      capture.pins.history.sha256 === capture.pins.endHistory.sha256 &&
+        Array.isArray(history) &&
+        history.length,
+      'Gateway capture history changed during observation',
+    );
+    const latest = [...history].sort((a, b) => Number(a.revision) - Number(b.revision)).at(-1);
+    assert(
+      Number(latest.revision) === scope.revision &&
+        latest.status === 'deployed' &&
+        status.name === release &&
+        status.namespace === namespace &&
+        status.version === scope.revision &&
+        status.info?.status === 'deployed',
+      'Gateway complete deployed baseline required',
+    );
+  }
+  const baseline = reviewedBaselineCopies(packet);
+  assert(
+    packet.hub.revision >= 142 && baseline.total === 298 && baseline.identities === 297,
+    'Gateway post-initial 298-copy baseline required',
+  );
+  const rows = resources(readPin(packet.hub.manifest) + '\n---\n' + readPin(packet.hub.hooks));
+  assert(
+    !rows.some(([key]) => retiredBootstrapKeys.includes(key)),
+    'Gateway baseline still contains bootstrap retirement resources',
+  );
+  const hookJobs = rows
+    .filter(
+      ([, body]) =>
+        body.kind === 'Job' &&
+        body.metadata.annotations?.['helm.sh/hook']
+          ?.split(',')
+          .some((event) => ['pre-upgrade', 'post-upgrade'].includes(event)),
+    )
+    .map(([key, body]) => ({ key, bodySHA256: hash(JSON.stringify(body)) }))
+    .sort((a, b) => a.key.localeCompare(b.key) || a.bodySHA256.localeCompare(b.bodySHA256));
+  const accounting = component.hookExecution;
+  assert(
+    accounting?.kind === 'unchanged-hook-jobs-will-execute-v1' &&
+      accounting.rootReviewed === true &&
+      hookJobs.length > 0,
+    'Gateway unchanged hook executions must be explicitly admitted',
+  );
+  requireEqual(accounting.hooks, packet.hub.hooks, 'Gateway hook original pin changed');
+  requireEqual(
+    accounting.jobs,
+    hookJobs,
+    'Gateway full unchanged hook execution inventory changed',
+  );
+  const mergeSelection = parsePinJSON(component.mergeSelection);
+  const snapshot = parsePinJSON(mergeSelection.liveSnapshot);
+  const workloadList = parsePinJSON(observation.native.workloads);
+  assert(Array.isArray(workloadList.items), 'Gateway complete native workload list required');
+  const workloads = workloadList.items
+    .filter((body) => ['Deployment', 'StatefulSet', 'DaemonSet', 'CronJob'].includes(body.kind))
+    .map((body) => {
+      const spec = body.spec?.template?.spec ?? body.spec?.jobTemplate?.spec?.template?.spec;
+      return {
+        name: body.metadata.name,
+        kind: body.kind,
+        uid: body.metadata.uid,
+        containers: [...(spec?.containers ?? []), ...(spec?.initContainers ?? [])].map(
+          ({ name, image }) => ({ name, image }),
+        ),
+      };
+    })
+    .filter((row) => row.containers.length)
+    .sort((a, b) => (a.kind + '/' + a.name).localeCompare(b.kind + '/' + b.name));
+  requireEqual(
+    snapshot,
+    {
+      capturedUtc: observation.atUtc,
+      namespace: packet.namespace,
+      context: observation.context,
+      helm: { revision: packet.hub.revision, status: 'deployed' },
+      workloads,
+    },
+    'Gateway merge snapshot differs from complete native capture',
+  );
+  return { baseline, hookJobs, hookEffectsQualified: false };
+}
+
+export function assertGatewayHookRuns(packet, status) {
+  const component = packet.selectedImages.gatewayComponentReuse;
+  const observation = parsePinJSON(component.baselineObservation);
+  assert(Array.isArray(status.hooks), 'Gateway actual Helm hook execution readback required');
+  for (const admitted of component.hookExecution.jobs) {
+    const name = admitted.key.split('/').at(-1);
+    const hooks = status.hooks.filter((hook) => hook.kind === 'Job' && hook.name === name);
+    assert(hooks.length === 1, 'Gateway executed hook identity missing or duplicated');
+    const hook = hooks[0],
+      bodies = resources(hook.manifest);
+    assert(
+      bodies.length === 1 &&
+        bodies[0][0] === admitted.key &&
+        hash(JSON.stringify(bodies[0][1])) === admitted.bodySHA256 &&
+        hook.last_run?.phase === 'Succeeded' &&
+        Date.parse(hook.last_run.started_at) >= Date.parse(observation.finishedUtc) &&
+        Date.parse(hook.last_run.completed_at) >= Date.parse(hook.last_run.started_at) &&
+        Date.parse(hook.last_run.completed_at) <= Date.now(),
+      'Gateway unchanged hook body must have actual successful current execution',
+    );
+  }
+  return { completed: true, jobs: component.hookExecution.jobs.map(({ key }) => key) };
+}
+
 export function checkSelectedCustody(packet) {
   const selection = packet.selectedImages;
+  const gateway = selection?.gatewayComponentReuse;
   assert(
-    selection?.schema === 1 && selection.kind === 'alerts-watchlist-runtime-selection',
+    selection?.schema === 1 &&
+      selection.kind ===
+        (gateway
+          ? selection.operationsBootstrapAddition
+            ? 'gateway-binary-operations-runtime-follow-up'
+            : 'gateway-binary-runtime-follow-up'
+          : 'alerts-watchlist-runtime-selection'),
     'Exact selected-image custody required',
   );
   assert(
@@ -995,16 +1376,22 @@ export function checkSelectedCustody(packet) {
     'Selected runtime requires preserved admin and image source400',
   );
   const component = selection.reportsComponentReuse;
-  const build = component
-    ? resolveReportsComponentBuild(
+  const build = gateway
+    ? resolveGatewayComponentBuild(
         selection,
         readPin,
-        EXPECTED_IMAGES,
-        mergeFirstPartyBuildEvidence,
         gitReader(path.resolve(packet.chart.path, '../../..')),
       )
-    : JSON.parse(readPin(selection.firstPartyBuild));
-  if (!component)
+    : component
+      ? resolveReportsComponentBuild(
+          selection,
+          readPin,
+          EXPECTED_IMAGES,
+          mergeFirstPartyBuildEvidence,
+          gitReader(path.resolve(packet.chart.path, '../../..')),
+        )
+      : JSON.parse(readPin(selection.firstPartyBuild));
+  if (!component && !gateway)
     assert(
       build.status === 'SUCCESS' &&
         build.projectId === 'veyviz-staging' &&
@@ -1019,7 +1406,11 @@ export function checkSelectedCustody(packet) {
   );
   requireEqual(
     control.allowedFiles,
-    component ? componentControlFiles : selectionControlFiles,
+    gateway
+      ? gatewayControlFilesFor(selection)
+      : component
+        ? componentControlFiles
+        : selectionControlFiles,
     'Selected control source allowlist changed',
   );
   if (selection.unsignedIteration) {
@@ -1045,6 +1436,8 @@ export function checkSelectedCustody(packet) {
     'Fresh live38 image values required',
   );
   reviewedBaselineCopies(packet);
+  if (gateway) assertGatewayFollowupBaseline(packet);
+  if (selection.operationsBootstrapAddition) assertOperationsBootstrapAddition(packet);
   selectedPreservationValues(packet);
   if (selection.bootstrapRetirement) assertBootstrapRetirement(packet);
   assertHistoricalRenditions(packet);
@@ -1174,6 +1567,16 @@ export function assertUnsignedIteration(packet, iteration) {
     canonical(packet.selectedImages.reportsComponentReuse),
     'Unsigned Reports source/digest custody changed',
   );
+  requireEqual(
+    iteration.gatewayComponentReuse,
+    packet.selectedImages.gatewayComponentReuse,
+    'Unsigned Gateway source/digest custody changed',
+  );
+  requireEqual(
+    iteration.operationsBootstrapAddition,
+    packet.selectedImages.operationsBootstrapAddition,
+    'Unsigned operations bootstrap authority changed',
+  );
   unsignedNativeOrigins(iteration);
 }
 
@@ -1204,6 +1607,10 @@ export function unsignedSelectedImageValues(packet, manifest, iteration) {
     'Complete live image key set changed',
   );
   const values = { ...selectedPreservationValues(packet), images: structuredClone(live.images) };
+  if (packet.selectedImages.operationsBootstrapAddition) {
+    const { tenantId, entry } = assertOperationsBootstrapAddition(packet);
+    values.operationsLedger = { tenantConfigOverrides: { [tenantId]: entry } };
+  }
   for (const key of selectedKeysFor(packet)) {
     const record = current.get(key),
       origin = resolvedComponentOrigin(
@@ -1215,9 +1622,11 @@ export function unsignedSelectedImageValues(packet, manifest, iteration) {
     assert(
       record.classification === 'first-party' &&
         origin.sourceRevision ===
-          (key === 'reports-service'
-            ? packet.selectedImages.reportsComponentReuse.reportsSourceCommit
-            : selectionSource) &&
+          (packet.selectedImages.gatewayComponentReuse
+            ? packet.selectedImages.gatewayComponentReuse.gatewaySourceCommit
+            : key === 'reports-service'
+              ? packet.selectedImages.reportsComponentReuse.reportsSourceCommit
+              : selectionSource) &&
         qualified.get(record.imageRef)?.originBuildId === origin.buildId,
       'Unsigned selected native origin changed',
     );
@@ -1229,6 +1638,50 @@ export function unsignedSelectedImageValues(packet, manifest, iteration) {
   }
   for (const [key, image] of Object.entries(values.images))
     assert(qualified.get(imageRef(image))?.key === key, 'Held image lacks actual native origin');
+  if (packet.selectedImages.gatewayComponentReuse) {
+    const mergeSelection = parsePinJSON(packet.selectedImages.gatewayComponentReuse.mergeSelection);
+    const inventory = parsePinJSON(mergeSelection.liveInventory);
+    const natives = iteration.originSets.flatMap((set) => set.nativeBuilds.map(parsePinJSON));
+    assert(
+      inventory.revision === packet.hub.revision,
+      'Gateway retained inventory revision changed',
+    );
+    for (const [key, image] of Object.entries(live.images)) {
+      const held = inventory.images[key],
+        origin = qualified.get(imageRef(image));
+      const native = natives.find((row) => row.id === origin?.originBuildId);
+      assert(
+        held &&
+          imageRef(held) === imageRef(image) &&
+          origin?.key === key &&
+          held.originBuildId === origin.originBuildId &&
+          (origin.classification !== 'first-party' ||
+            (held.sourceRevision === native?.substitutions?._SOURCE_REVISION &&
+              held.releaseConfigDigest === native?.substitutions?._RELEASE_CONFIG_DIGEST)),
+        'Gateway held native inventory origin or digest changed',
+      );
+    }
+    if (packet.selectedImages.operationsBootstrapAddition) {
+      const addition = assertOperationsBootstrapAddition(packet);
+      const origin = qualified.get(imageRef(live.images['operations-ledger-service']));
+      const native = natives.find((row) => row.id === origin.originBuildId);
+      assert(
+        native.substitutions._SOURCE_REVISION === addition.heldSourceCommit,
+        'Operations cold preimage held source changed',
+      );
+      const git = gitReader(path.resolve(packet.chart.path, '../../..'));
+      for (const name of [
+        'services/operations-ledger/src/domain/operations-ledger-domain.service.ts',
+        'libs/shared/src/domain/operations-ledger.ts',
+      ])
+        assert(
+          git(['show', `${addition.heldSourceCommit}:${name}`]).equals(
+            git(['show', `HEAD:${name}`]),
+          ),
+          'Operations held bootstrap source or fallback semantics changed',
+        );
+    }
+  }
   const tailValues = heldTailscaleValues(parsePinJSON(packet.tailscale.values), qualified);
   const effectiveRecords = Object.keys(values.images)
     .sort()
@@ -1427,7 +1880,13 @@ function compareWholeCopies({
   expectedCopies,
   selectedOwners,
   retiredKeys = [],
+  gatewayOnly = false,
 }) {
+  assert(!gatewayOnly || retiredKeys.length === 0, 'Gateway follow-up cannot retire resources');
+  const operations =
+    gatewayOnly && packet.selectedImages.operationsBootstrapAddition
+      ? assertOperationsBootstrapAddition(packet)
+      : null;
   const index = (rows) => {
     const map = new Map();
     for (const [key, body] of rows) map.set(key, [...(map.get(key) ?? []), body]);
@@ -1501,7 +1960,33 @@ function compareWholeCopies({
         );
         assert(containers.length === 1, 'Selected owner container missing or ambiguous');
         containers[0].image = imageRef(values.images[workloadImageKey(old.metadata.name)]);
-      } else if (old.kind === 'NetworkPolicy' && old.metadata.name === 'alerts-ingress-boundary') {
+        if (operations)
+          expected.spec.template.metadata.annotations[
+            'checksum.veyviz.com/operations-ledger-tenant-config'
+          ] = operations.checksum;
+      } else if (
+        operations &&
+        old.kind === 'Deployment' &&
+        old.metadata.name === 'operations-ledger-service'
+      ) {
+        assert(
+          expected.spec.template.metadata?.annotations,
+          'Operations held deployment annotation map missing',
+        );
+        expected.spec.template.metadata.annotations[
+          'checksum.veyviz.com/operations-ledger-tenant-config'
+        ] = operations.checksum;
+      } else if (
+        operations &&
+        old.kind === 'ConfigMap' &&
+        operationsConfigNames.includes(old.metadata.name)
+      ) {
+        expected.data.OPERATIONS_LEDGER_TENANT_CONFIG_JSON = operations.configJSON;
+      } else if (
+        !gatewayOnly &&
+        old.kind === 'NetworkPolicy' &&
+        old.metadata.name === 'alerts-ingress-boundary'
+      ) {
         const rule = expected.spec.ingress.find((r) =>
           r.from?.some(
             (c) => c.podSelector?.matchLabels?.['app.kubernetes.io/name'] === 'api-gateway-alerts',
@@ -1516,7 +2001,11 @@ function compareWholeCopies({
           );
           rule.from.push({ podSelector: { matchLabels: { 'app.kubernetes.io/name': name } } });
         }
-      } else if (old.kind === 'Job' && old.metadata.name === 'mongodb-index-migrations') {
+      } else if (
+        !gatewayOnly &&
+        old.kind === 'Job' &&
+        old.metadata.name === 'mongodb-index-migrations'
+      ) {
         const oldScript = old.spec.template.spec.containers[0].args[0];
         const block = (name) =>
           new RegExp(
@@ -1579,9 +2068,16 @@ function compareWholeCopies({
     }
     assert(available.length === 0, 'Every resource duplicate must match the transformed multiset');
   }
-  const effects = ['Job/mongodb-index-migrations', 'NetworkPolicy/alerts-ingress-boundary'];
+  const effects = gatewayOnly
+    ? []
+    : ['Job/mongodb-index-migrations', 'NetworkPolicy/alerts-ingress-boundary'];
   if (selectedOwners)
     effects.push(...selectedWorkloadsFor(packet).map((key) => 'Deployment/' + key));
+  if (operations)
+    effects.push(
+      'Deployment/operations-ledger-service',
+      ...operationsConfigNames.map((name) => 'ConfigMap/' + name),
+    );
   requireEqual([...changed].sort(), effects.sort(), 'Exact selected/additive effects required');
   return {
     copiesBefore: beforeRows.length,
@@ -1592,6 +2088,11 @@ function compareWholeCopies({
 }
 
 export function assertSelectedResourceCopies(options) {
+  const gatewayOnly = Boolean(options.packet.selectedImages.gatewayComponentReuse);
+  assert(
+    !gatewayOnly || !options.packet.selectedImages.bootstrapRetirement,
+    'Gateway follow-up cannot retire resources',
+  );
   const baseline = reviewedBaselineCopies(options.packet, options.beforeText);
   const retiredKeys = options.packet.selectedImages.bootstrapRetirement
     ? assertBootstrapRetirement(options.packet)
@@ -1601,6 +2102,7 @@ export function assertSelectedResourceCopies(options) {
     expectedCopies: baseline.total,
     selectedOwners: true,
     retiredKeys,
+    gatewayOnly,
   });
 }
 
@@ -1735,9 +2237,11 @@ export function checkCustody({
         'Preserved initialized Keycloak bootstrap hook execution is not admitted; lane held',
       );
     const root = path.resolve(packet.chart.path, '../../..');
-    const controlFiles = packet.selectedImages.reportsComponentReuse
-      ? componentControlFiles
-      : selectionControlFiles;
+    const controlFiles = packet.selectedImages.gatewayComponentReuse
+      ? gatewayControlFilesFor(packet.selectedImages)
+      : packet.selectedImages.reportsComponentReuse
+        ? componentControlFiles
+        : selectionControlFiles;
     assertControlHashInventory(packet.selectedImages.sourceControl.fileHashes, controlFiles);
     for (const name of controlFiles)
       readPin({
@@ -1809,9 +2313,13 @@ export function assertAdminManifests({
   );
 }
 
-function liveRelease(packet, name, namespace, expected) {
-  const helm = (args) =>
-    execFileSync('helm', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+export function liveRelease(
+  packet,
+  name,
+  namespace,
+  expected,
+  helm = (args) => execFileSync('helm', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }),
+) {
   const status = () => {
     const current = JSON.parse(
       helm(['status', name, '--namespace', namespace, '--output', 'json']),
@@ -1826,7 +2334,7 @@ function liveRelease(packet, name, namespace, expected) {
   };
   status();
   const revisionArgs = [name, '--namespace', namespace, '--revision', String(expected.revision)];
-  const values = JSON.parse(helm(['get', 'values', ...revisionArgs, '--output', 'json']));
+  const values = JSON.parse(helm(['get', 'values', ...revisionArgs, '--output', 'json', '--all']));
   requireEqual(
     canonical(values),
     canonical(JSON.parse(readPin(expected.values))),
@@ -1848,9 +2356,14 @@ function liveRelease(packet, name, namespace, expected) {
   return { values, text: manifest + '\n---\n' + hooks };
 }
 
-function checkRenderArguments(argv, release, chart, namespace) {
+export function checkRenderArguments(argv, release, chart, namespace) {
   assert(
-    Array.isArray(argv) && argv[0] === 'template' && argv[1] === release && argv[2] === chart,
+    Array.isArray(argv) &&
+      argv[0] === 'template' &&
+      argv[1] === release &&
+      typeof argv[2] === 'string' &&
+      path.isAbsolute(argv[2]) &&
+      fs.realpathSync(argv[2]) === fs.realpathSync(chart),
     'Reviewed native render command changed',
   );
   for (let i = 3; i < argv.length; i++) {
@@ -1994,8 +2507,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             actual.info.status === 'deployed',
           'Selected rollout exact next revision/status required',
         );
+        return actual;
       };
-      status();
+      const deployedStatus = status();
+      if (packet.selectedImages.gatewayComponentReuse)
+        assertGatewayHookRuns(packet, deployedStatus);
       const actual =
         helm(['get', 'manifest', packet.release, '--namespace', packet.namespace]) +
         '\n---\n' +
@@ -2153,7 +2669,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         mongoRolloutNonce: packet.mongoRolloutNonce,
       }),
     );
-  } catch {
+  } catch (error) {
+    try {
+      writePrivateRuntimeDiagnostic(error);
+    } catch {
+      /* Public errors must never expose private diagnostics. */
+    }
     console.error('Reviewed runtime custody or native admin preservation check refused.');
     process.exitCode = 1;
   }
