@@ -22,6 +22,10 @@ import {
   assertUnsignedIteration,
   chartFiles,
   checkCustody,
+  assertRuntimeAdmissionReceipt,
+  assertAdmittedDeploymentStatus,
+  assertAdmittedHookRuns,
+  assertRetainedTailscaleHealth,
   assertAdminManifests,
   resourceHash,
   resources,
@@ -7511,4 +7515,244 @@ test('unsigned runtime keeps signed continuation and whole-resource preservation
       ),
     /Fresh unsigned/,
   );
+});
+
+test('native stage admission binds current invocation, immutable inputs and actual next revision without extending pre-effect freshness', (t) => {
+  const f = selectedControlFixture(t),
+    now = Date.now();
+  const chart = path.join(path.dirname(f.packet.hub.values.path), 'stage-chart');
+  mkdirSync(chart);
+  writeFileSync(path.join(chart, 'Chart.yaml'), 'apiVersion: v2\nname: bounded\nversion: 1.0.0\n');
+  const packet = {
+    ...f.packet,
+    chart: { path: chart, files: chartFiles(chart) },
+    release: 'veyviz-staging',
+    namespace: 'veyviz-staging',
+    tailscale: { revision: 19 },
+    hub: { ...f.packet.hub, revision: 142, candidateResourcesSha256: 'a'.repeat(64) },
+    selectedImages: { sourceControl: { executorCommit: 'e'.repeat(40) } },
+  };
+  const custodyPin = f.pin(packet),
+    iterationPin = f.pin({
+      attempt: 'stage-current',
+      expiresAt: new Date(now + 60000).toISOString(),
+    });
+  const attemptPin = f.pin({
+    kind: 'unsigned-staging-runtime-attempt',
+    admission: iterationPin,
+    invocation: { pid: process.ppid, startedUtc: new Date(now - 60000).toISOString() },
+  });
+  const bindings = { selectedOverlay: 'strict-pin' },
+    receipt = {
+      kind: 'native-pre-effect-runtime-admission-v1',
+      completed: true,
+      accepted: false,
+      runtimeExecuted: false,
+      admittedUtc: new Date(now).toISOString(),
+      attempt: 'stage-current',
+      custody: custodyPin,
+      iteration: iterationPin,
+      attemptJournal: attemptPin,
+      bindings,
+      parentPid: process.ppid,
+      parentStartedUtc: new Date(now - 60000).toISOString(),
+      executorCommit: 'e'.repeat(40),
+      candidateResourcesSha256: 'a'.repeat(64),
+      hubRevision: 142,
+      tailRevision: 19,
+      inputPins: [custodyPin, iterationPin, attemptPin],
+      selected: { values: { images: {} } },
+      hookJobs: [],
+    };
+  const options = {
+    custodyPin,
+    iterationPin,
+    attemptPin,
+    bindings,
+    git: (args) => Buffer.from(args[0] === 'rev-parse' ? 'e'.repeat(40) : ''),
+  };
+  assert.doesNotThrow(() => assertRuntimeAdmissionReceipt(receipt, options));
+  for (const change of [
+    (r) => {
+      r.admittedUtc = new Date(now - 36 * 60000).toISOString();
+    },
+    (r) => {
+      r.parentPid++;
+    },
+    (r) => {
+      r.attempt = 'old-attempt';
+    },
+    (r) => {
+      r.candidateResourcesSha256 = 'b'.repeat(64);
+    },
+    (r) => {
+      r.bindings = {};
+    },
+    (r) => {
+      r.executorCommit = 'f'.repeat(40);
+    },
+  ]) {
+    const bad = structuredClone(receipt);
+    change(bad);
+    assert.throws(() => assertRuntimeAdmissionReceipt(bad, options));
+  }
+  const status = {
+    name: packet.release,
+    namespace: packet.namespace,
+    version: 143,
+    info: { status: 'deployed', last_deployed: new Date(now).toISOString() },
+    hooks: [],
+  };
+  assert.doesNotThrow(() => assertAdmittedDeploymentStatus(receipt, packet, status));
+  for (const change of [
+    (s) => {
+      s.version = 144;
+    },
+    (s) => {
+      s.info.status = 'failed';
+    },
+    (s) => {
+      s.info.last_deployed = new Date(now - 1000).toISOString();
+    },
+    (s) => {
+      s.namespace = 'elsewhere';
+    },
+  ]) {
+    const bad = structuredClone(status);
+    change(bad);
+    assert.throws(() => assertAdmittedDeploymentStatus(receipt, packet, bad));
+  }
+  const manifest = 'apiVersion: batch/v1\nkind: Job\nmetadata:\n  name: bootstrap\n';
+  receipt.hookJobs = [{ name: 'bootstrap', resourceHash: resourceHash(manifest) }];
+  status.hooks = [
+    {
+      name: 'bootstrap',
+      kind: 'Job',
+      manifest,
+      last_run: {
+        phase: 'Succeeded',
+        started_at: receipt.admittedUtc,
+        completed_at: receipt.admittedUtc,
+      },
+    },
+  ];
+  assert.doesNotThrow(() => assertAdmittedHookRuns(receipt, status));
+  status.hooks[0].last_run.phase = 'Failed';
+  assert.throws(() => assertAdmittedHookRuns(receipt, status));
+  writeFileSync(iterationPin.path, '{}');
+  assert.throws(() => assertRuntimeAdmissionReceipt(receipt, options), /pin changed/);
+});
+
+test('retained native Tail health refuses old summary receipts, reduced windows and live UID/image/restart/generation drift', (t) => {
+  const f = selectedControlFixture(t),
+    now = Date.now();
+  const sample = {
+    pods: [
+      {
+        name: 'operator',
+        uid: 'pod-1',
+        owner: null,
+        phase: 'Running',
+        deletionTimestamp: null,
+        containers: [
+          {
+            name: 'operator',
+            image: 'repo@sha256:123',
+            imageID: 'containerd://repo@sha256:123',
+            init: false,
+            ready: true,
+            restartCount: 0,
+            waitingReason: null,
+          },
+        ],
+      },
+    ],
+    controllers: [
+      {
+        kind: 'Deployment',
+        name: 'operator',
+        uid: 'deploy-1',
+        generation: 4,
+        observedGeneration: 4,
+        oneShot: false,
+        desired: 1,
+        ready: 1,
+        suspended: false,
+        active: 0,
+        succeeded: 0,
+        failed: 0,
+        backoffLimit: 6,
+        failedCondition: false,
+      },
+    ],
+  };
+  const report = {
+    schemaVersion: 1,
+    ok: true,
+    violations: [],
+    namespace: 'tailscale',
+    release: 'tailscale-operator',
+    observationSeconds: 330,
+    startedAt: new Date(now - 331000).toISOString(),
+    observedAt: new Date(now).toISOString(),
+    nativeEndpoints: { first: structuredClone(sample), second: structuredClone(sample) },
+  };
+  const readerPath = path.resolve('tools/deploy/assert-release-workloads-live.mjs');
+  const stage = {
+    kind: 'native-pre-effect-and-retained-tail-health-v1',
+    rootReviewed: true,
+    retainedTailHealth: {
+      receipt: f.pin(report),
+      reader: {
+        path: readerPath,
+        sha256: crypto.createHash('sha256').update(readFileSync(readerPath)).digest('hex'),
+      },
+    },
+  };
+  const packet = {
+    chart: { path: path.resolve('deploy/helm/veyviz-hub') },
+    selectedImages: {
+      runtimeStageAdmission: stage,
+      unsignedIteration: f.pin({ runtimeStageAdmission: stage }),
+    },
+  };
+  assert.doesNotThrow(() => assertRetainedTailscaleHealth(packet, sample));
+  for (const change of [
+    (s) => {
+      s.pods[0].uid = 'replacement';
+    },
+    (s) => {
+      s.pods[0].containers[0].restartCount++;
+    },
+    (s) => {
+      s.pods[0].containers[0].image = 'foreign';
+    },
+    (s) => {
+      s.controllers[0].generation++;
+    },
+    (s) => {
+      s.pods[0].containers[0].ready = false;
+    },
+  ]) {
+    const bad = structuredClone(sample);
+    change(bad);
+    assert.throws(() => assertRetainedTailscaleHealth(packet, bad));
+  }
+  for (const change of [
+    (r) => {
+      delete r.nativeEndpoints;
+    },
+    (r) => {
+      r.observationSeconds = 90;
+    },
+    (r) => {
+      r.observedAt = new Date(now - 31 * 60000).toISOString();
+    },
+  ]) {
+    const bad = structuredClone(report);
+    change(bad);
+    stage.retainedTailHealth.receipt = f.pin(bad);
+    packet.selectedImages.unsignedIteration = f.pin({ runtimeStageAdmission: stage });
+    assert.throws(() => assertRetainedTailscaleHealth(packet, sample));
+  }
 });

@@ -6,7 +6,13 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 import {
+  parseSample,
+  evaluateSamples,
+  DEFAULT_OBSERVATION_SECONDS,
+} from './assert-release-workloads-live.mjs';
+import {
   componentControlFiles,
+  componentControlFilesFor,
   resolveReportsComponentBuild,
   resolvedComponentOrigin,
   gitReader,
@@ -15,7 +21,101 @@ import { EXPECTED_IMAGES } from './validate-cloudbuild-images.mjs';
 import { mergeFirstPartyBuildEvidence } from './merge-first-party-build-evidence.mjs';
 import { buildImageSigningManifest } from './generate-image-signing-manifest.mjs';
 
+export function assertRetainedTailscaleHealth(packet, currentSample) {
+  const stage = packet.selectedImages?.runtimeStageAdmission;
+  assert(
+    stage?.kind === 'native-pre-effect-and-retained-tail-health-v1' && stage.rootReviewed === true,
+    'Explicit native stage admission required',
+  );
+  const iteration = parsePinJSON(packet.selectedImages.unsignedIteration);
+  requireEqual(iteration.runtimeStageAdmission, stage, 'Iteration stage admission changed');
+  const report = parsePinJSON(stage.retainedTailHealth.receipt);
+  readPin(stage.retainedTailHealth.reader);
+  const readerPath = path.join(
+    path.resolve(packet.chart.path, '../../..'),
+    'tools/deploy/assert-release-workloads-live.mjs',
+  );
+  assert(
+    fs.realpathSync(stage.retainedTailHealth.reader.path) === fs.realpathSync(readerPath),
+    'Maintained native health reader required',
+  );
+  assert(
+    report.schemaVersion === 1 &&
+      report.ok === true &&
+      report.violations?.length === 0 &&
+      report.namespace === 'tailscale' &&
+      report.release === 'tailscale-operator' &&
+      report.observationSeconds >= DEFAULT_OBSERVATION_SECONDS &&
+      Date.parse(report.observedAt) <= Date.now() &&
+      Date.parse(report.observedAt) > Date.now() - 30 * 60 * 1000 &&
+      Date.parse(report.observedAt) - Date.parse(report.startedAt) >=
+        DEFAULT_OBSERVATION_SECONDS * 1000 &&
+      report.nativeEndpoints?.first &&
+      report.nativeEndpoints?.second,
+    'Recent full-window native endpoint health receipt required',
+  );
+  const { first, second } = report.nativeEndpoints;
+  assert(
+    evaluateSamples(first, second).ok && evaluateSamples(second, currentSample).ok,
+    'Retained or current Tail health failed',
+  );
+  const identity = (sample) => ({
+    pods: sample.pods
+      .map((row) => ({
+        name: row.name,
+        uid: row.uid,
+        owner: row.owner,
+        phase: row.phase,
+        deletionTimestamp: row.deletionTimestamp,
+        containers: row.containers,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    controllers: [...sample.controllers].sort((a, b) =>
+      (a.kind + '/' + a.name).localeCompare(b.kind + '/' + b.name),
+    ),
+  });
+  for (const sample of [first, second, currentSample])
+    assert(
+      sample.pods.length > 0 &&
+        sample.pods.every(
+          (row) =>
+            row.uid &&
+            !row.deletionTimestamp &&
+            row.containers.length > 0 &&
+            row.containers.every(
+              (container) =>
+                container.image &&
+                container.imageID &&
+                Number.isSafeInteger(container.restartCount),
+            ),
+        ) &&
+        sample.controllers.every(
+          (row) =>
+            row.uid &&
+            Number.isSafeInteger(row.generation) &&
+            row.generation === row.observedGeneration,
+        ),
+      'Native Tail UID/image/restart/generation endpoints required',
+    );
+  requireEqual(
+    identity(first),
+    identity(second),
+    'Tail identity/image/restarts changed during retained window',
+  );
+  requireEqual(
+    identity(second),
+    identity(currentSample),
+    'Tail identity/image/restarts changed after retained window',
+  );
+  return {
+    completed: true,
+    observationSeconds: report.observationSeconds,
+    retainedReceipt: stage.retainedTailHealth.receipt,
+  };
+}
+
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
+const admissionReadPins = new Map();
 const requireEqual = (actual, expected, message) => {
   // Assertions otherwise print both operands, which may contain Helm secrets.
   assert(JSON.stringify(canonical(actual)) === JSON.stringify(canonical(expected)), message);
@@ -37,6 +137,7 @@ const readPin = (pin) => {
   assert(pin?.path && /^[a-f0-9]{64}$/.test(pin.sha256), 'Runtime custody input pin missing');
   const bytes = fs.readFileSync(pin.path);
   assert(hash(bytes) === pin.sha256, 'Runtime custody input pin changed');
+  admissionReadPins.set(path.resolve(pin.path), { path: pin.path, sha256: pin.sha256 });
   return bytes.toString('utf8');
 };
 const parsePinJSON = (pin) => {
@@ -47,6 +148,40 @@ const parsePinJSON = (pin) => {
     assert.fail('Pinned custody JSON invalid; private original retained');
   }
 };
+
+function assertProtectedRuntimeFile(target) {
+  const absolute = path.resolve(target),
+    directory = path.dirname(absolute);
+  assert(
+    process.platform === 'win32' &&
+      /^C:\\secure\\/i.test(absolute) &&
+      !fs.lstatSync(directory).isSymbolicLink() &&
+      fs.realpathSync(directory).toLowerCase() === directory.toLowerCase(),
+    'Private diagnostic directory refused',
+  );
+  if (fs.existsSync(absolute))
+    assert(
+      fs.lstatSync(absolute).isFile() && !fs.lstatSync(absolute).isSymbolicLink(),
+      'Protected receipt file identity refused',
+    );
+  const result = execFileSync(
+    'pwsh',
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      "$ErrorActionPreference='Stop';$d=[IO.Path]::GetDirectoryName($env:ROOT_RUNTIME_DIAGNOSTIC_PATH);$a=Get-Acl -LiteralPath $d;$allowed=@([Security.Principal.WindowsIdentity]::GetCurrent().User.Value,'S-1-5-18','S-1-5-32-544');foreach($r in $a.Access){if($r.AccessControlType-eq 'Allow' -and $r.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value-notin $allowed){exit 2}};Write-Output 'private-qualified'",
+    ],
+    {
+      env: { ...process.env, ROOT_RUNTIME_DIAGNOSTIC_PATH: absolute },
+      encoding: 'utf8',
+      timeout: 10000,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  );
+  assert(result.trim() === 'private-qualified', 'Private diagnostic ACL refused');
+}
 
 const selectedKeys = ['alerts-service', 'watchlist-service'];
 const selectedKeysFor = (packet) =>
@@ -1019,7 +1154,7 @@ export function checkSelectedCustody(packet) {
   );
   requireEqual(
     control.allowedFiles,
-    component ? componentControlFiles : selectionControlFiles,
+    component ? componentControlFilesFor(packet.selectedImages) : selectionControlFiles,
     'Selected control source allowlist changed',
   );
   if (selection.unsignedIteration) {
@@ -1173,6 +1308,11 @@ export function assertUnsignedIteration(packet, iteration) {
     canonical(iteration.reportsComponentReuse),
     canonical(packet.selectedImages.reportsComponentReuse),
     'Unsigned Reports source/digest custody changed',
+  );
+  requireEqual(
+    iteration.runtimeStageAdmission,
+    packet.selectedImages.runtimeStageAdmission,
+    'Unsigned stage authority changed',
   );
   unsignedNativeOrigins(iteration);
 }
@@ -1736,7 +1876,7 @@ export function checkCustody({
       );
     const root = path.resolve(packet.chart.path, '../../..');
     const controlFiles = packet.selectedImages.reportsComponentReuse
-      ? componentControlFiles
+      ? componentControlFilesFor(packet.selectedImages)
       : selectionControlFiles;
     assertControlHashInventory(packet.selectedImages.sourceControl.fileHashes, controlFiles);
     for (const name of controlFiles)
@@ -1768,6 +1908,101 @@ export function resources(text) {
 }
 
 export const resourceHash = (text) => hash(JSON.stringify(resources(text)));
+
+export function assertRuntimeAdmissionReceipt(
+  receipt,
+  { custodyPin, iterationPin, attemptPin, bindings, git: suppliedGit },
+) {
+  const packet = parsePinJSON(custodyPin),
+    iteration = parsePinJSON(iterationPin),
+    attempt = parsePinJSON(attemptPin);
+  assert(
+    receipt.kind === 'native-pre-effect-runtime-admission-v1' &&
+      receipt.completed === true &&
+      receipt.accepted === false &&
+      receipt.runtimeExecuted === false &&
+      Number.isFinite(Date.parse(receipt.admittedUtc)) &&
+      Date.parse(receipt.admittedUtc) <= Date.now() &&
+      Date.parse(receipt.admittedUtc) > Date.now() - 35 * 60 * 1000,
+    'Current bounded native pre-effect admission required',
+  );
+  requireEqual(receipt.custody, custodyPin, 'Pre-effect custody changed');
+  requireEqual(receipt.iteration, iterationPin, 'Pre-effect iteration changed');
+  requireEqual(receipt.attemptJournal, attemptPin, 'Pre-effect attempt journal changed');
+  requireEqual(receipt.bindings, bindings, 'Pre-effect final selection bindings changed');
+  assert(
+    iteration.attempt === receipt.attempt && attempt.kind === 'unsigned-staging-runtime-attempt',
+    'Pre-effect current attempt changed',
+  );
+  assert(
+    attempt.invocation?.pid === process.ppid &&
+      receipt.parentPid === process.ppid &&
+      receipt.parentStartedUtc === attempt.invocation.startedUtc,
+    'Pre-effect receipt belongs to another native invocation',
+  );
+  requireEqual(attempt.admission, iterationPin, 'Pre-effect original attempt admission changed');
+  assert(
+    Date.parse(receipt.admittedUtc) <= Date.parse(iteration.expiresAt),
+    'Pre-effect iteration was expired',
+  );
+  assert(
+    receipt.executorCommit === packet.selectedImages.sourceControl.executorCommit &&
+      receipt.candidateResourcesSha256 === packet.hub.candidateResourcesSha256 &&
+      receipt.hubRevision === packet.hub.revision &&
+      receipt.tailRevision === packet.tailscale.revision,
+    'Pre-effect source/baseline/candidate changed',
+  );
+  assert(
+    Array.isArray(receipt.inputPins) && receipt.inputPins.length > 0,
+    'Pre-effect immutable input closure missing',
+  );
+  for (const pin of receipt.inputPins) readPin(pin);
+  requireEqual(chartFiles(packet.chart.path), packet.chart.files, 'Post-admission chart changed');
+  const git = suppliedGit ?? gitReader(path.resolve(packet.chart.path, '../../..'));
+  assert(
+    git(['rev-parse', 'HEAD']).toString().trim() === receipt.executorCommit &&
+      !git(['status', '--porcelain']).toString().trim(),
+    'Post-admission executor changed',
+  );
+  return { packet, selected: receipt.selected };
+}
+
+export function assertAdmittedDeploymentStatus(receipt, packet, status) {
+  const deployed = Date.parse(status.info?.last_deployed),
+    admitted = Date.parse(receipt.admittedUtc);
+  assert(
+    status.name === packet.release &&
+      status.namespace === packet.namespace &&
+      status.version === receipt.hubRevision + 1 &&
+      status.info.status === 'deployed' &&
+      Number.isFinite(deployed) &&
+      deployed >= admitted &&
+      deployed <= admitted + 3 * 60 * 1000 &&
+      deployed <= Date.now() &&
+      Date.now() < admitted + 35 * 60 * 1000,
+    'Fresh actual admitted next Helm revision required; rollback or old attempt refused',
+  );
+}
+
+export function assertAdmittedHookRuns(receipt, status) {
+  assert(
+    Array.isArray(receipt.hookJobs) && Array.isArray(status.hooks),
+    'Admitted native hook inventory required',
+  );
+  for (const admitted of receipt.hookJobs) {
+    const hooks = status.hooks.filter((hook) => hook.kind === 'Job' && hook.name === admitted.name);
+    assert(hooks.length === 1, 'Admitted hook execution missing or duplicated');
+    const hook = hooks[0];
+    assert(
+      resourceHash(hook.manifest) === admitted.resourceHash &&
+        hook.last_run?.phase === 'Succeeded' &&
+        Date.parse(hook.last_run.started_at) >= Date.parse(receipt.admittedUtc) &&
+        Date.parse(hook.last_run.completed_at) >= Date.parse(hook.last_run.started_at) &&
+        Date.parse(hook.last_run.completed_at) <= Date.now(),
+      'Actual current admitted hook execution required',
+    );
+  }
+}
 
 export function assertAdminManifests({
   tailscaleCandidate,
@@ -1886,15 +2121,79 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       assert(args.includes(key) && args[args.indexOf(key) + 1], 'Runtime custody argument missing');
       return args[args.indexOf(key) + 1];
     };
-    const packet = checkCustody({
+    const custodyOptions = {
       custodyPath: value('--custody'),
       custodySha256: value('--sha256'),
       runId: value('--run-id'),
       runtimeValuesPath: value('--runtime-values'),
       preserveAdminRuntime: args.includes('--preserve-admin'),
-    });
-    let selected;
+    };
+    const selectionBindingKeys = [
+      '--unsigned-iteration',
+      '--unsigned-iteration-sha256',
+      '--signed-manifest',
+      '--signed-manifest-sha256',
+      '--selection-overlay',
+      '--selection-overlay-sha256',
+      '--selection-tail-overlay',
+      '--selection-tail-overlay-sha256',
+    ];
+    const bindings = () => Object.fromEntries(selectionBindingKeys.map((key) => [key, value(key)]));
+    let postAdmission;
+    if (args.includes('--pre-effect-admission')) {
+      assert(
+        args.includes('--check-selected-deployed') &&
+          !args.includes('--check-render') &&
+          args.includes('--unsigned-iteration'),
+        'Admission receipt is post-effect only',
+      );
+      const ref = {
+        path: value('--pre-effect-admission'),
+        sha256: value('--pre-effect-admission-sha256'),
+      };
+      assertProtectedRuntimeFile(ref.path);
+      const receipt = parsePinJSON(ref);
+      postAdmission = {
+        receipt,
+        ...assertRuntimeAdmissionReceipt(receipt, {
+          custodyPin: { path: custodyOptions.custodyPath, sha256: custodyOptions.custodySha256 },
+          iterationPin: {
+            path: value('--unsigned-iteration'),
+            sha256: value('--unsigned-iteration-sha256'),
+          },
+          attemptPin: {
+            path: value('--runtime-attempt'),
+            sha256: value('--runtime-attempt-sha256'),
+          },
+          bindings: bindings(),
+        }),
+      };
+      assert(
+        postAdmission.packet.runId === custodyOptions.runId &&
+          postAdmission.packet.preserveAdminRuntime === custodyOptions.preserveAdminRuntime &&
+          path.resolve(postAdmission.packet.runtimeValues.path) ===
+            path.resolve(custodyOptions.runtimeValuesPath),
+        'Post-effect runtime target changed',
+      );
+    }
+    const packet = postAdmission?.packet ?? checkCustody(custodyOptions);
+    let selected = postAdmission?.selected;
+    if (args.includes('--check-retained-tail-health')) {
+      liveRelease(packet, 'tailscale-operator', 'tailscale', packet.tailscale);
+      const kubectl = (resource) =>
+        execFileSync('kubectl', ['get', resource, '--namespace', 'tailscale', '--output=json'], {
+          encoding: 'utf8',
+          maxBuffer: 64 * 1024 * 1024,
+        });
+      const sample = parseSample(
+        kubectl('pods'),
+        kubectl('deployments,statefulsets,daemonsets,jobs,cronjobs'),
+      );
+      assertRetainedTailscaleHealth(packet, sample);
+      liveRelease(packet, 'tailscale-operator', 'tailscale', packet.tailscale);
+    }
     if (
+      !postAdmission &&
       packet.selectedImages &&
       (args.includes('--prepare-selection') ||
         args.includes('--check-render') ||
@@ -2003,18 +2302,27 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             actual.info.status === 'deployed',
           'Selected rollout exact next revision/status required',
         );
+        if (postAdmission) assertAdmittedDeploymentStatus(postAdmission.receipt, packet, actual);
+        return actual;
       };
-      status();
+      const deployedStatus = status();
+      if (postAdmission) assertAdmittedHookRuns(postAdmission.receipt, deployedStatus);
       const actual =
         helm(['get', 'manifest', packet.release, '--namespace', packet.namespace]) +
         '\n---\n' +
         helm(['get', 'hooks', packet.release, '--namespace', packet.namespace]);
-      assertSelectedResourceCopies({
-        packet,
-        beforeText: readPin(packet.hub.manifest) + '\n---\n' + readPin(packet.hub.hooks),
-        afterText: actual,
-        ...selected,
-      });
+      if (postAdmission)
+        assert(
+          resourceHash(actual) === postAdmission.receipt.candidateResourcesSha256,
+          'Actual deployed complete resource multiset differs from admitted candidate',
+        );
+      else
+        assertSelectedResourceCopies({
+          packet,
+          beforeText: readPin(packet.hub.manifest) + '\n---\n' + readPin(packet.hub.hooks),
+          afterText: actual,
+          ...selected,
+        });
       const live = JSON.parse(
         helm([
           'get',
@@ -2154,6 +2462,75 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       // Refuse a concurrent rollout between the native reads and candidate rendering.
       liveRelease(packet, packet.release, packet.namespace, packet.hub);
       if (tailscale) liveRelease(packet, 'tailscale-operator', 'tailscale', packet.tailscale);
+      if (args.includes('--admit-output')) {
+        assert(
+          selected &&
+            args.includes('--unsigned-iteration') &&
+            packet.preserveAdminRuntime &&
+            !args.includes('--hub-only'),
+          'Complete unsigned pre-effect boundary required',
+        );
+        // Native rendering can take minutes. All original 15-minute checks must still
+        // pass at the actual final admission boundary, after the status sandwich.
+        checkCustody(custodyOptions);
+        const iterationPin = {
+          path: value('--unsigned-iteration'),
+          sha256: value('--unsigned-iteration-sha256'),
+        };
+        const iteration = parsePinJSON(iterationPin);
+        const attemptJournal = {
+          path: value('--runtime-attempt'),
+          sha256: value('--runtime-attempt-sha256'),
+        };
+        const attempt = parsePinJSON(attemptJournal);
+        assert(
+          attempt.kind === 'unsigned-staging-runtime-attempt',
+          'Native current attempt journal required',
+        );
+        assert(
+          attempt.invocation?.pid === process.ppid &&
+            typeof attempt.invocation.startedUtc === 'string',
+          'Current native parent invocation required',
+        );
+        requireEqual(attempt.admission, iterationPin, 'Current attempt iteration changed');
+        const output = value('--admit-output');
+        assertProtectedRuntimeFile(output);
+        assert(
+          path.basename(path.dirname(output)) === 'runtime-pre-effect-' + iteration.attempt,
+          'Protected receipt must belong to current attempt',
+        );
+        const receipt = {
+          kind: 'native-pre-effect-runtime-admission-v1',
+          completed: true,
+          admittedUtc: new Date().toISOString(),
+          attempt: iteration.attempt,
+          custody: { path: custodyOptions.custodyPath, sha256: custodyOptions.custodySha256 },
+          iteration: iterationPin,
+          attemptJournal,
+          executorCommit: packet.selectedImages.sourceControl.executorCommit,
+          hubRevision: packet.hub.revision,
+          parentPid: process.ppid,
+          parentStartedUtc: attempt.invocation.startedUtc,
+          tailRevision: packet.tailscale.revision,
+          candidateResourcesSha256: resourceHash(hubCandidate),
+          bindings: bindings(),
+          hookJobs: resources(hubCandidate)
+            .filter(
+              ([, body]) =>
+                body.kind === 'Job' &&
+                /(?:pre|post)-upgrade/.test(body.metadata.annotations?.['helm.sh/hook'] ?? ''),
+            )
+            .map(([, body]) => ({
+              name: body.metadata.name,
+              resourceHash: resourceHash(yaml.dump(body)),
+            })),
+          inputPins: [...admissionReadPins.values()],
+          selected,
+          runtimeExecuted: false,
+          accepted: false,
+        };
+        fs.writeFileSync(output, JSON.stringify(receipt) + '\n', { flag: 'wx' });
+      }
     }
     console.log(
       JSON.stringify({
