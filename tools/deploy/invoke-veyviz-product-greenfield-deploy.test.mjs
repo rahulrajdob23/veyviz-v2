@@ -36,6 +36,7 @@ import {
   assertBootstrapRetirement,
   assertInitializedAuthObservation,
   assertLoopbackAuthTransport,
+  initializedAuthBodyName,
 } from './assert-reviewed-runtime-custody.mjs';
 
 const scriptPath = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1';
@@ -6321,6 +6322,25 @@ test('loopback initialized owner controls require exact source, transport and in
     assert.throws(() => assertLoopbackAuthTransport(f.custody, f.result, f.admission));
     Object.assign(f, saved);
   }
+});
+
+test('initialized owner response names bind the exact pinned native reader', () => {
+  const root =
+    'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261010/unsigned-runtime/';
+  const filePin = (file) => ({
+    sha256: crypto.createHash('sha256').update(readFileSync(file)).digest('hex'),
+  });
+  const direct = filePin(
+    'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261008/release-auth-hook-observation01/initialized-auth-read01.cjs',
+  );
+  const loopback = filePin(root + 'initialized-auth-loopback01.cjs');
+  assert.equal(initializedAuthBodyName(direct.sha256, 1), 'initialized-auth-read01-001.json');
+  assert.equal(
+    initializedAuthBodyName(loopback.sha256, 58),
+    'initialized-auth-loopback01-058.json',
+  );
+  assert.throws(() => initializedAuthBodyName('0'.repeat(64), 1));
+  assert.throws(() => initializedAuthBodyName(loopback.sha256, 97));
 });
 
 test('loopback closure preserves exact birth precision across native JSON serialization', (t) => {

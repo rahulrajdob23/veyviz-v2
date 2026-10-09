@@ -195,6 +195,18 @@ export function assertLoopbackAuthTransport(custody, result, admission) {
   );
 }
 
+export function initializedAuthBodyName(readerSHA256, ordinal) {
+  assert(
+    [initializedReaderSHA256, loopbackReaderSHA256].includes(readerSHA256),
+    'Unknown initialized-auth reader',
+  );
+  assert(
+    Number.isInteger(ordinal) && ordinal > 0 && ordinal <= 96,
+    'Invalid initialized-auth GET ordinal',
+  );
+  return `${readerSHA256 === loopbackReaderSHA256 ? 'initialized-auth-loopback01' : 'initialized-auth-read01'}-${String(ordinal).padStart(3, '0')}.json`;
+}
+
 export function assertInitializedAuthObservation(packet, capture) {
   const custody = packet.selectedImages.bootstrapRetirement.initializedAuthObservation;
   assert(
@@ -548,8 +560,7 @@ export function assertInitializedAuthObservation(packet, capture) {
       directory = path.resolve(admission.privateDirectory);
     assert(
       path.dirname(file).toLowerCase() === directory.toLowerCase() &&
-        path.basename(file) ===
-          `initialized-auth-read01-${String(ordinal).padStart(3, '0')}.json` &&
+        path.basename(file) === initializedAuthBodyName(custody.reader.sha256, ordinal) &&
         !bodyPaths.has(file.toLowerCase()),
       'Raw GET pin must identify exact private native response',
     );
