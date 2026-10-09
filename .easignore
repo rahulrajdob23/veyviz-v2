@@ -171,7 +171,7 @@ tools/ai-reader_v2.zip
 # The native upload excludes retained execution evidence and local signing inputs.
 artifacts/
 logs/
-.git/
+.git
 .husky/
 **/node_modules/
 **/.expo/
