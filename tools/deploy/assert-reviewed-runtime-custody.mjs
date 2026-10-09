@@ -50,6 +50,12 @@ const selectedKeysFor = (packet) =>
   packet.selectedImages?.unsignedIteration
     ? [...selectedKeys, 'reports-service', 'api-gateway']
     : selectedKeys;
+export const selectedWorkloadsFor = (packet) =>
+  selectedKeysFor(packet).flatMap((key) =>
+    key === 'api-gateway' ? ['api-gateway-alerts', 'api-gateway-core'] : [key],
+  );
+const workloadImageKey = (name) =>
+  ['api-gateway-alerts', 'api-gateway-core'].includes(name) ? 'api-gateway' : name;
 const selectionSource = '400a92a6420b3aa30bbd863b5aca9210836048e7';
 const initializedRealms = ['bhive-workspace', 'kgf-studio', 'pukalakkatt-builders', 'sparemate'];
 const initializedReaderSHA256 = 'ea101f088919e9e2a691e771f6f9cfb7827c5e5dcf380d5454651890ffcf0c00';
@@ -1439,13 +1445,14 @@ function compareWholeCopies({
       if (
         selectedOwners &&
         next.kind === 'Deployment' &&
-        selectedKeysFor(packet).includes(next.metadata.name)
+        selectedWorkloadsFor(packet).includes(next.metadata.name)
       ) {
         const owner = next.spec.template.spec.containers.filter(
           (c) => c.name === next.metadata.name,
         );
         assert(
-          owner.length === 1 && owner[0].image === imageRef(values.images[next.metadata.name]),
+          owner.length === 1 &&
+            owner[0].image === imageRef(values.images[workloadImageKey(next.metadata.name)]),
           'Every selected copy requires admitted owner digest',
         );
       }
@@ -1460,13 +1467,13 @@ function compareWholeCopies({
       if (
         selectedOwners &&
         old.kind === 'Deployment' &&
-        selectedKeysFor(packet).includes(old.metadata.name)
+        selectedWorkloadsFor(packet).includes(old.metadata.name)
       ) {
         const containers = expected.spec.template.spec.containers.filter(
           (c) => c.name === old.metadata.name,
         );
         assert(containers.length === 1, 'Selected owner container missing or ambiguous');
-        containers[0].image = imageRef(values.images[old.metadata.name]);
+        containers[0].image = imageRef(values.images[workloadImageKey(old.metadata.name)]);
       } else if (old.kind === 'NetworkPolicy' && old.metadata.name === 'alerts-ingress-boundary') {
         const rule = expected.spec.ingress.find((r) =>
           r.from?.some(
@@ -1546,7 +1553,8 @@ function compareWholeCopies({
     assert(available.length === 0, 'Every resource duplicate must match the transformed multiset');
   }
   const effects = ['Job/mongodb-index-migrations', 'NetworkPolicy/alerts-ingress-boundary'];
-  if (selectedOwners) effects.push(...selectedKeysFor(packet).map((key) => 'Deployment/' + key));
+  if (selectedOwners)
+    effects.push(...selectedWorkloadsFor(packet).map((key) => 'Deployment/' + key));
   requireEqual([...changed].sort(), effects.sort(), 'Exact selected/additive effects required');
   return {
     copiesBefore: beforeRows.length,
@@ -2014,13 +2022,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             'pods',
             '--namespace',
             packet.namespace,
-            '--selector=app.kubernetes.io/name in (' + selectedKeysFor(packet).join(',') + ')',
+            '--selector=app.kubernetes.io/name in (' + selectedWorkloadsFor(packet).join(',') + ')',
             '--output=json',
           ],
           { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
         ),
       );
-      for (const key of selectedKeysFor(packet)) {
+      for (const key of selectedWorkloadsFor(packet)) {
         const owned = pods.items.filter(
           (pod) =>
             pod.metadata.labels?.['app.kubernetes.io/name'] === key &&
@@ -2033,10 +2041,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             pod.status.containerStatuses?.filter((container) => container.name === key) ?? [];
           assert(
             containers.length === 1 &&
-              containers[0].image === imageRef(selected.values.images[key]) &&
+              containers[0].image === imageRef(selected.values.images[workloadImageKey(key)]) &&
               statuses.length === 1 &&
               statuses[0].ready === true &&
-              statuses[0].imageID?.endsWith(selected.values.images[key].digest),
+              statuses[0].imageID?.endsWith(selected.values.images[workloadImageKey(key)].digest),
             'Selected actual ready pod digest readback refused',
           );
           for (const image of podImages({ spec: pod.spec }))

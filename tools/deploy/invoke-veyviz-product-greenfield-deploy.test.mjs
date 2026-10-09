@@ -5449,6 +5449,38 @@ test('unsigned focused selection requires Gateway with Alerts Watchlist and Repo
     /Unsigned selected Runtime service set changed/,
   );
 });
+test('unsigned whole-resource comparison binds both Gateway workload containers and refuses unrelated effects', (t) => {
+  const f = selectedControlFixture(t);
+  const selected = f.selected();
+  selected.values.images['reports-service'] = selected.values.images['alerts-service'];
+  selected.values.images['api-gateway'] = selected.values.images['watchlist-service'];
+  f.packet.selectedImages.unsignedIteration = {};
+  for (const name of ['reports-service', 'api-gateway-alerts', 'api-gateway-core']) {
+    const old = structuredClone(
+      f.before.find((b) => b.kind === 'Deployment' && b.metadata.name === 'alerts-service'),
+    );
+    old.metadata.name = name;
+    old.spec.template.spec.containers[0].name = name;
+    const next = structuredClone(old);
+    const key = name.startsWith('api-gateway-') ? 'api-gateway' : name;
+    const image = selected.values.images[key];
+    next.spec.template.spec.containers[0].image = image.repository + '@' + image.digest;
+    f.before.push(old);
+    f.after.push(next);
+  }
+  f.syncBaseline();
+  const compare = () =>
+    assertSelectedResourceCopies({
+      packet: f.packet,
+      beforeText: f.text(f.before),
+      afterText: f.text(f.after),
+      ...selected,
+    });
+  assert.ok(compare().changed.includes('Deployment/api-gateway-core'));
+  const gateway = f.after.find((b) => b.metadata.name === 'api-gateway-alerts');
+  gateway.spec.template.spec.containers[0].image = 'invalid-unqualified-image';
+  assert.throws(compare, /native proof|owner digest/);
+});
 test('selected source controls cannot substitute digest/origin or omit signed38/native retained proof', (t) => {
   const f = selectedControlFixture(t);
   const result = f.selected();
