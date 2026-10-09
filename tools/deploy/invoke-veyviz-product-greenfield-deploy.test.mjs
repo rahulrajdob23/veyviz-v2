@@ -35,6 +35,7 @@ import {
   retiredBootstrapKeys,
   assertBootstrapRetirement,
   assertInitializedAuthObservation,
+  assertLoopbackAuthTransport,
 } from './assert-reviewed-runtime-custody.mjs';
 
 const scriptPath = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1';
@@ -6096,6 +6097,182 @@ test('selected source controls permit only the typed seven-body305-to298 retirem
     accepted: false,
     humanCredentialsValidated: false,
   });
+});
+
+test('frozen initialized owner reader refuses unrepresented transport rewrites', (t) => {
+  const f = bootstrapRetirementFixture(t);
+  f.ownerAdmission.transport = { kind: 'owned-keycloak-service-loopback-transport-v1' };
+  f.ownerResult.transport = f.ownerAdmission.transport;
+  f.syncOwnerEvidence();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /Frozen reader cannot qualify/);
+});
+
+function loopbackTransportFixture(t) {
+  // Typed guard fixture only: synthetic Service/PID data never qualifies live state.
+  const dir = mkdtempSync(path.join(tmpdir(), 'loopback-transport-control-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  let next = 0;
+  const filePin = (file) => ({
+    path: file,
+    sha256: crypto.createHash('sha256').update(readFileSync(file)).digest('hex'),
+  });
+  const pin = (value) => {
+    const file = path.join(dir, `${next++}.json`);
+    writeFileSync(file, JSON.stringify(value));
+    return filePin(file);
+  };
+  const root =
+    'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261010/unsigned-runtime/';
+  const custody = {
+    reader: filePin(root + 'initialized-auth-loopback01.cjs'),
+    owningLauncher: filePin(root + 'invoke-loopback-owner.ps1'),
+  };
+  const now = new Date().toISOString(),
+    uid = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+  const service = {
+    name: 'keycloak',
+    namespace: 'veyviz-staging',
+    port: 8080,
+    uid,
+    native: pin({
+      sourceControlOnly: true,
+      metadata: { name: 'keycloak', namespace: 'veyviz-staging', uid },
+      spec: { ports: [{ port: 8080 }] },
+    }),
+  };
+  const transport = {
+    kind: 'owned-keycloak-service-loopback-transport-v1',
+    project: 'veyviz-staging',
+    context: 'gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1',
+    namespace: 'veyviz-staging',
+    logicalOrigin: 'https://control.ts.net',
+    actualOrigin: 'http://127.0.0.1:18080',
+    privateTlsRouteQualified: false,
+    service,
+    launcher: custody.owningLauncher,
+    kubeconfig: filePin(
+      'C:/secure/iam-audit-selected-runtime-20261008-baseline05/staging-adc.kubeconfig.json',
+    ),
+  };
+  const startup = {
+    sourceControlOnly: true,
+    kind: 'owned-keycloak-loopback-startup-v1',
+    preexistingListener: false,
+    ready: true,
+    readyUtc: now,
+    resourceMutations: 0,
+    actualOrigin: transport.actualOrigin,
+    service,
+    launcher: transport.launcher,
+    kubeconfig: transport.kubeconfig,
+    bridge: { pid: 1, birthUtc: now },
+  };
+  const admission = {
+      sourceControlOnly: true,
+      baseURL: 'https://control.ts.net/keycloak',
+      transport,
+    },
+    result = {
+      sourceControlOnly: true,
+      atUtc: now,
+      finishedUtc: now,
+      transport,
+      privateTlsRouteQualified: false,
+      capture: pin('synthetic capture'),
+    };
+  const identity = { pid: 1, kernelBirthUtc: now, resolvedImagePath: process.execPath };
+  const terminal = {
+    sourceControlOnly: true,
+    kind: 'owned-keycloak-loopback-owner-terminal-v1',
+    completed: true,
+    ownerExitCode: 0,
+    resourceMutations: 0,
+    listenerAbsent: true,
+    physicalLeaseReleased: true,
+    postTerminalResidualChildCount: 0,
+    startedUtc: now,
+    finishedUtc: now,
+    observedExactIdentities: [identity],
+    owningLauncherIdentity: { ...identity, pid: 2 },
+  };
+  const independent = {
+    sourceControlOnly: true,
+    kind: 'independent-owned-loopback-transport-closure-v1',
+    listenerAbsent: true,
+    physicalMutexAcquired: true,
+    allRecordedBirthsAbsent: true,
+    resourceMutations: 0,
+    checkedAtUtc: now,
+    identities: [identity, { ...identity, pid: 2 }].map((row) => ({ ...row, currentAbsent: true })),
+  };
+  const sync = () => {
+    transport.startup = pin(startup);
+    result.admission = pin(admission);
+    Object.assign(terminal, {
+      reader: custody.reader,
+      launcher: custody.owningLauncher,
+      capture: result.capture,
+      admission: result.admission,
+      startup: transport.startup,
+    });
+    custody.transportTerminal = pin(terminal);
+    independent.terminal = custody.transportTerminal;
+    custody.transportClosure = pin(independent);
+  };
+  sync();
+  return { custody, result, admission, transport, startup, terminal, independent, sync };
+}
+
+test('loopback initialized owner controls require exact source, transport and independent closure', (t) => {
+  const f = loopbackTransportFixture(t);
+  assert.doesNotThrow(() => assertLoopbackAuthTransport(f.custody, f.result, f.admission));
+  const cases = [
+    () => {
+      f.transport.actualOrigin = 'http://127.0.0.1:18081';
+    },
+    () => {
+      f.transport.service.name = 'api-gateway-core';
+    },
+    () => {
+      f.transport.service.port = 3001;
+    },
+    () => {
+      f.transport.privateTlsRouteQualified = true;
+    },
+    () => {
+      f.startup.preexistingListener = true;
+    },
+    () => {
+      f.startup.readyUtc = '2020-01-01T00:00:00Z';
+    },
+    () => {
+      f.terminal.listenerAbsent = false;
+    },
+    () => {
+      f.terminal.finishedUtc = '2020-01-01T00:00:00Z';
+    },
+    () => {
+      f.independent.identities[0].currentAbsent = false;
+    },
+    () => {
+      f.independent.physicalMutexAcquired = false;
+    },
+    () => {
+      f.independent.identities.pop();
+    },
+    () => {
+      f.custody.owningLauncher = { ...f.custody.owningLauncher, sha256: '0'.repeat(64) };
+    },
+  ];
+  for (const mutate of cases) {
+    const row = loopbackTransportFixture(t);
+    const saved = f;
+    Object.assign(f, row);
+    mutate();
+    f.sync();
+    assert.throws(() => assertLoopbackAuthTransport(f.custody, f.result, f.admission));
+    Object.assign(f, saved);
+  }
 });
 
 test('initialized owner controls do not borrow projected acceptance or initialization flags', (t) => {

@@ -51,11 +51,132 @@ const selectedKeysFor = (packet) =>
 const selectionSource = '400a92a6420b3aa30bbd863b5aca9210836048e7';
 const initializedRealms = ['bhive-workspace', 'kgf-studio', 'pukalakkatt-builders', 'sparemate'];
 const initializedReaderSHA256 = 'ea101f088919e9e2a691e771f6f9cfb7827c5e5dcf380d5454651890ffcf0c00';
+const loopbackReaderSHA256 = 'ce7bed32769a7d059bc841e2130d3b93db49a9cd88f37dd4980f90fb66664089';
+const loopbackLauncherSHA256 = '24c35f51c4cd00de4b2f26f89b2ec20624569a1165ff293fc0e097c075689f83';
 const initializedModuleSHA256 = 'a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e';
 const freshTime = (value) =>
   Number.isFinite(Date.parse(value)) &&
   Date.parse(value) <= Date.now() &&
   Date.parse(value) > Date.now() - 15 * 60 * 1000;
+
+export function assertLoopbackAuthTransport(custody, result, admission) {
+  const transport = admission.transport;
+  assert(
+    transport?.kind === 'owned-keycloak-service-loopback-transport-v1' &&
+      transport.project === 'veyviz-staging' &&
+      transport.context === 'gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1' &&
+      transport.namespace === 'veyviz-staging' &&
+      /^https:\/\/[a-z0-9.-]+\.ts\.net$/.test(transport.logicalOrigin) &&
+      admission.baseURL === transport.logicalOrigin + '/keycloak' &&
+      transport.actualOrigin === 'http://127.0.0.1:18080' &&
+      transport.privateTlsRouteQualified === false &&
+      result.privateTlsRouteQualified === false,
+    'Exact truthful loopback transport binding required',
+  );
+  requireEqual(result.transport, transport, 'Owner result transport binding changed');
+  assert(
+    custody.owningLauncher.sha256 === loopbackLauncherSHA256 &&
+      transport.launcher.sha256 === loopbackLauncherSHA256,
+    'Reviewed loopback launcher source changed',
+  );
+  requireEqual(transport.launcher, custody.owningLauncher, 'Transport launcher pin changed');
+  readPin(transport.launcher);
+  readPin(transport.kubeconfig);
+  assert(
+    transport.kubeconfig.sha256 ===
+      '10b488c8bfda26b160a4970f8ef5f764091919b8a268c2df27fdffc3cc262b3e',
+    'Reviewed loopback kubeconfig changed',
+  );
+  const service = transport.service,
+    nativeService = parsePinJSON(service.native);
+  assert(
+    service.name === 'keycloak' &&
+      service.namespace === 'veyviz-staging' &&
+      service.port === 8080 &&
+      /^[a-f0-9-]{16,64}$/.test(service.uid) &&
+      nativeService.metadata?.name === service.name &&
+      nativeService.metadata?.namespace === service.namespace &&
+      nativeService.metadata?.uid === service.uid &&
+      nativeService.spec?.ports?.filter((port) => port.port === 8080).length === 1,
+    'Actual existing Keycloak Service identity required',
+  );
+  const startup = parsePinJSON(transport.startup);
+  assert(
+    startup.kind === 'owned-keycloak-loopback-startup-v1' &&
+      startup.preexistingListener === false &&
+      startup.ready === true &&
+      startup.resourceMutations === 0 &&
+      startup.actualOrigin === transport.actualOrigin &&
+      Number.isInteger(startup.bridge?.pid) &&
+      startup.bridge.pid > 0 &&
+      Number.isFinite(Date.parse(startup.bridge.birthUtc)) &&
+      freshTime(startup.readyUtc) &&
+      Date.parse(startup.readyUtc) <= Date.parse(result.atUtc),
+    'Fresh owned loopback startup required',
+  );
+  for (const key of ['service', 'launcher', 'kubeconfig'])
+    requireEqual(startup[key], transport[key], 'Loopback startup binding changed');
+  const terminal = parsePinJSON(custody.transportTerminal),
+    independent = parsePinJSON(custody.transportClosure);
+  assert(
+    terminal.kind === 'owned-keycloak-loopback-owner-terminal-v1' &&
+      terminal.completed === true &&
+      terminal.ownerExitCode === 0 &&
+      terminal.resourceMutations === 0 &&
+      terminal.listenerAbsent === true &&
+      terminal.physicalLeaseReleased === true &&
+      terminal.postTerminalResidualChildCount === 0 &&
+      freshTime(terminal.finishedUtc) &&
+      Date.parse(terminal.startedUtc) <= Date.parse(startup.readyUtc) &&
+      Date.parse(terminal.finishedUtc) >= Date.parse(result.finishedUtc),
+    'Owned bridge lifetime and terminal closure required',
+  );
+  for (const [key, pin] of Object.entries({
+    reader: custody.reader,
+    launcher: custody.owningLauncher,
+    capture: result.capture,
+    admission: result.admission,
+    startup: transport.startup,
+  }))
+    requireEqual(terminal[key], pin, 'Loopback terminal pin changed');
+  assert(
+    independent.kind === 'independent-owned-loopback-transport-closure-v1' &&
+      independent.listenerAbsent === true &&
+      independent.physicalMutexAcquired === true &&
+      independent.allRecordedBirthsAbsent === true &&
+      independent.resourceMutations === 0 &&
+      freshTime(independent.checkedAtUtc) &&
+      Date.parse(independent.checkedAtUtc) >= Date.parse(terminal.finishedUtc),
+    'Independent loopback closure missing or stale',
+  );
+  requireEqual(
+    independent.terminal,
+    custody.transportTerminal,
+    'Independent transport terminal changed',
+  );
+  const identities = [...terminal.observedExactIdentities, terminal.owningLauncherIdentity];
+  requireEqual(
+    independent.identities.map(({ pid, kernelBirthUtc }) => ({ pid, kernelBirthUtc })),
+    identities.map(({ pid, kernelBirthUtc }) => ({ pid, kernelBirthUtc })),
+    'Independent transport identity vector changed',
+  );
+  assert(
+    independent.identities.every(
+      (row) =>
+        Number.isInteger(row.pid) &&
+        row.pid > 0 &&
+        Number.isFinite(Date.parse(row.kernelBirthUtc)) &&
+        row.currentAbsent === true,
+    ),
+    'Loopback child birth still present',
+  );
+  assert(
+    identities.some(
+      (row) => row.pid === startup.bridge.pid && row.kernelBirthUtc === startup.bridge.birthUtc,
+    ),
+    'Started bridge absent from closed identity vector',
+  );
+}
 
 export function assertInitializedAuthObservation(packet, capture) {
   const custody = packet.selectedImages.bootstrapRetirement.initializedAuthObservation;
@@ -69,11 +190,19 @@ export function assertInitializedAuthObservation(packet, capture) {
   );
   readPin(custody.reader);
   assert(
-    custody.reader.sha256 === initializedReaderSHA256,
+    [initializedReaderSHA256, loopbackReaderSHA256].includes(custody.reader.sha256),
     'Initialized-auth reader differs from reviewed narrow source',
   );
   const result = parsePinJSON(custody.result),
     admission = parsePinJSON(result.admission);
+  if (custody.reader.sha256 === loopbackReaderSHA256) {
+    assertLoopbackAuthTransport(custody, result, admission);
+  } else {
+    assert(
+      !result.transport && !admission.transport,
+      'Frozen reader cannot qualify transport rewrite',
+    );
+  }
   assert(
     result.kind === 'current-keycloak-initialized-owner-presence-observation-v1' &&
       result.completed === true &&
