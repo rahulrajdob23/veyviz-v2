@@ -1,5 +1,16 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync, symlinkSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  mkdirSync,
+  symlinkSync,
+  realpathSync,
+  lstatSync,
+  unlinkSync,
+  existsSync,
+} from 'node:fs';
 import crypto from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -12,6 +23,16 @@ import {
   assertAdminManifests,
   resourceHash,
   resources,
+  checkSelectedCustody,
+  selectedImageValues,
+  assertSelectedResourceCopies,
+  selectionControlFiles,
+  preservedPublicFields,
+  selectedPreservationValues,
+  reviewedBaselineCopies,
+  retiredBootstrapKeys,
+  assertBootstrapRetirement,
+  assertInitializedAuthObservation,
 } from './assert-reviewed-runtime-custody.mjs';
 
 const scriptPath = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1';
@@ -4530,9 +4551,36 @@ test('cached authenticated bytes cannot bypass fresh native identity KMS policy 
     },
   ];
   const now = Date.now;
+  // Unit-fixture clock only: original scans/receipts and the five-day gate stay unchanged.
+  const fixtureTime = Date.parse('2026-10-07T13:00:00Z');
+  const databaseWindows = [
+    ...request.objects,
+    ...request.continuation.importedSelectedProofs.flatMap((selection) => selection.objects),
+  ]
+    .filter((object) => object.uri.endsWith('/image-vulnerabilities.json'))
+    .map((object) => {
+      const scan = JSON.parse(readFileSync(object.contentPath, 'utf8'));
+      const built = Date.parse(scan.descriptor.db.status.built);
+      const scanned = Date.parse(scan.descriptor.timestamp);
+      const maximumAge = scan.descriptor.configuration.db['max-allowed-built-age'];
+      assert.equal(maximumAge, 432000000000000, 'unchanged native five-day scanner window');
+      assert(
+        Number.isFinite(built) &&
+          Number.isFinite(scanned) &&
+          built <= scanned &&
+          scanned <= fixtureTime,
+      );
+      assert(
+        fixtureTime - built <= maximumAge / 1e6,
+        'positive unit clock lies inside every original native window',
+      );
+      return { expiresAt: built + maximumAge / 1e6 };
+    });
+  assert.equal(databaseWindows.length, 9, 'same current proof and eight original imported scans');
   const retainedCompatibilityPath = request.continuation.legacySigningCompatibility.path;
   const retainedCompatibilityBytes = readFileSync(retainedCompatibilityPath);
   try {
+    Date.now = () => fixtureTime;
     assert.throws(
       () => evaluate(request),
       /reviewed_legacy_signing_compatibility_binding_required/,
@@ -4572,6 +4620,12 @@ test('cached authenticated bytes cannot bypass fresh native identity KMS policy 
         kind,
       );
     }
+    Date.now = () => Math.min(...databaseWindows.map((window) => window.expiresAt)) + 1;
+    assert.throws(
+      () => evaluate(request),
+      /canonical_database_age_expired/,
+      'unchanged imported bytes expire one millisecond beyond the original five-day window',
+    );
     Date.now = () => Date.parse('2030-01-01T00:00:00Z');
     assert.throws(
       () => evaluate(request),
@@ -4990,3 +5044,1862 @@ $script:runtimeObserverStart|ConvertTo-Json -Depth 20 -Compress
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+const ownedSelectedControlPaths = new Set();
+function makeSelectedControlDirectory(prefix) {
+  assert(
+    ['selected-source-control-', 'selected-resume-source-control-'].includes(prefix),
+    'Unknown source-control temp prefix',
+  );
+  const directory = mkdtempSync(path.join(realpathSync(tmpdir()), prefix));
+  ownedSelectedControlPaths.add(directory);
+  return directory;
+}
+function cleanupSelectedControlDirectory(directory) {
+  const absolute = path.resolve(directory),
+    root = realpathSync(tmpdir());
+  assert(
+    ownedSelectedControlPaths.has(directory) &&
+      path.isAbsolute(directory) &&
+      absolute !== path.parse(absolute).root &&
+      path.dirname(absolute).toLowerCase() === root.toLowerCase(),
+    'Cleanup must target this task-owned real temp child',
+  );
+  assert(
+    /^(selected-source-control-|selected-resume-source-control-)/.test(path.basename(absolute)),
+    'Cleanup prefix changed',
+  );
+  assert(
+    lstatSync(absolute).isDirectory() &&
+      !lstatSync(absolute).isSymbolicLink() &&
+      realpathSync(absolute).toLowerCase() === absolute.toLowerCase(),
+    'Cleanup reparse/path drift refused',
+  );
+  rmSync(absolute, { recursive: true, force: true });
+  ownedSelectedControlPaths.delete(directory);
+}
+
+function selectedControlFixture(t) {
+  const directory = makeSelectedControlDirectory('selected-source-control-');
+  t.after(() => cleanupSelectedControlDirectory(directory));
+  let serial = 0;
+  const pin = (value) => {
+    const target = path.join(directory, `input-${serial++}.json`);
+    writeFileSync(target, typeof value === 'string' ? value : JSON.stringify(value));
+    return {
+      path: target,
+      sha256: crypto.createHash('sha256').update(readFileSync(target)).digest('hex'),
+    };
+  };
+  const source400 = '400a92a6420b3aa30bbd863b5aca9210836048e7';
+  const keys = [
+    'alerts-service',
+    'watchlist-service',
+    ...Array.from({ length: 34 }, (_, i) => `fixture-${i}`),
+    'tailscale-operator',
+    'tailscale-proxy',
+  ];
+  const ref = (key, offset) =>
+    `asia-south1-docker.pkg.dev/veyviz-staging/veyviz/${key}@sha256:${offset.toString(16).padStart(64, '0')}`;
+  const records = keys.map((key, i) => ({
+    key,
+    classification: 'first-party',
+    imageRef: ref(key, i + 101),
+    sourceRevision: source400,
+    originBuildId: '00000000-0000-0000-0000-000000000001',
+    releaseConfigDigest: 'sha256:' + 'a'.repeat(64),
+  }));
+  const historical = records.map((record, i) => ({
+    ...record,
+    imageRef: ref(record.key, i + 1),
+    sourceRevision: 'b'.repeat(40),
+  }));
+  const validator = pin({ sourceControlOnly: true, executable: false });
+  const policy = pin({ sourceControlOnly: true });
+  const firstPartyBuild = pin({
+    sourceControlOnly: true,
+    status: 'SUCCESS',
+    projectId: 'veyviz-staging',
+    id: records[0].originBuildId,
+    source: { connectedRepository: { revision: source400 } },
+    substitutions: {
+      _SOURCE_REVISION: source400,
+      _RELEASE_CONFIG_DIGEST: records[0].releaseConfigDigest,
+    },
+    results: {
+      images: records.map((record) => ({
+        name: record.imageRef.split('@')[0] + ':fixture',
+        digest: record.imageRef.split('@')[1],
+      })),
+    },
+  });
+  const previous = pin({
+    sourceControlOnly: true,
+    effectiveRecords: historical,
+    validator,
+    currentSecurityPolicy: policy,
+  });
+  const requests = keys.map(() => pin({ sourceControlOnly: true, nativeExecuted: false }));
+  const packet = {
+    preserveAdminRuntime: true,
+    chart: { path: directory },
+    hub: {
+      values: pin({
+        cleanInstall: { enabled: true },
+        keycloakBootstrap: { enabled: true },
+        images: Object.fromEntries(
+          historical.map((r) => [
+            r.key,
+            { repository: r.imageRef.split('@')[0], digest: r.imageRef.split('@')[1] },
+          ]),
+        ),
+      }),
+    },
+    tailscale: {
+      values: pin({
+        'tailscale-operator': Object.fromEntries(
+          [
+            ['operatorConfig', 'tailscale-operator'],
+            ['proxyConfig', 'tailscale-proxy'],
+          ].map(([group, key]) => {
+            const image = historical.find((r) => r.key === key).imageRef;
+            return [
+              group,
+              { image: { repository: image.split('@')[0], digest: image.split('@')[1] } },
+            ];
+          }),
+        ),
+      }),
+    },
+    selectedImages: {
+      schema: 1,
+      kind: 'alerts-watchlist-runtime-selection',
+      rootReviewed: true,
+      expiresAt: '2099-01-01T00:00:00Z',
+      selectedKeys: keys.slice(0, 2),
+      sourceRevision: source400,
+      firstPartyBuild,
+      sourceControl: {
+        imageSourceCommit: source400,
+        executorCommit: 'c'.repeat(40),
+        allowedFiles: selectionControlFiles,
+      },
+      retainedProofs: keys.map((key, i) => ({
+        key,
+        jobId: '00000000-0000-0000-0000-000000000002',
+        continuation: previous,
+        request: requests[i],
+      })),
+    },
+  };
+  const current = pin({
+    originalSourceCommit: source400,
+    executorCommit: 'c'.repeat(40),
+    effectiveRecords: records,
+    validator,
+    currentSecurityPolicy: policy,
+    runtimeInputs: { firstPartyBuild },
+  });
+  const proof = {
+    custodySHA256: 'd'.repeat(64),
+    currentContinuation: current,
+    currentProof: { completed: true, effectiveRecords: records },
+    retainedRecords: historical.map((record, i) => ({
+      record,
+      jobId: packet.selectedImages.retainedProofs[i].jobId,
+      continuation: previous,
+      request: requests[i],
+      coreAdmission: true,
+      coreProof: true,
+    })),
+  };
+  const manifest = { records: structuredClone(records) };
+  const selected = () => selectedImageValues(packet, manifest, proof, proof.custodySHA256);
+  const oldBlock = `cat >/tmp/migrations-alerts.json <<'JSON'\n{"authority":"alerts","migrations":[]}\nJSON\napply /tmp/migrations-alerts.json authority alerts"\nunset AUTHORITY_URI\n`;
+  const authority = {
+    name: 'alerts-incidents',
+    secretPath: 'ALERTS_URI',
+    migrations: [{ name: 'fixture-index', sourceControlOnly: true }],
+  };
+  writeFileSync(
+    path.join(directory, 'values.yaml'),
+    JSON.stringify({ mongodbIndexMigrations: { authorities: [authority] } }),
+  );
+  const newBlock = `cat >/tmp/migrations-alerts-incidents.json <<'JSON'\n${JSON.stringify({ authority: authority.name, migrations: authority.migrations })}\nJSON\n${oldBlock.split('\nJSON\n')[1].replaceAll('migrations-alerts.', 'migrations-alerts-incidents.').replaceAll('authority alerts"', 'authority alerts-incidents"')}`;
+  const deployment = (key) => ({
+    apiVersion: 'apps/v1',
+    kind: 'Deployment',
+    metadata: { name: key },
+    spec: {
+      template: {
+        spec: {
+          containers: [{ name: key, image: historical.find((r) => r.key === key).imageRef }],
+          initContainers: [{ name: 'fixture-init', image: historical[2].imageRef }],
+        },
+      },
+    },
+  });
+  const before = [
+    deployment(keys[0]),
+    deployment(keys[1]),
+    {
+      apiVersion: 'batch/v1',
+      kind: 'Job',
+      metadata: { name: 'mongodb-index-migrations' },
+      spec: {
+        template: {
+          spec: {
+            containers: [
+              {
+                name: 'fixture-migration',
+                image: historical[2].imageRef,
+                args: [oldBlock + 'mongo-index-migrations complete authorities=1'],
+              },
+            ],
+          },
+        },
+      },
+    },
+    {
+      apiVersion: 'networking.k8s.io/v1',
+      kind: 'NetworkPolicy',
+      metadata: { name: 'alerts-ingress-boundary' },
+      spec: {
+        ingress: [
+          {
+            ports: [{ port: 7001, protocol: 'TCP' }],
+            from: [
+              { podSelector: { matchLabels: { 'app.kubernetes.io/name': 'api-gateway-alerts' } } },
+            ],
+          },
+        ],
+      },
+    },
+    deployment(keys[0]),
+    ...Array.from({ length: 290 }, (_, i) => ({
+      apiVersion: 'v1',
+      kind: 'ConfigMap',
+      metadata: { name: `fixture-${i}` },
+      data: { synthetic: 'true' },
+    })),
+  ];
+  before.splice(
+    before.length - 4,
+    4,
+    {
+      apiVersion: 'v1',
+      kind: 'ConfigMap',
+      metadata: { name: 'keycloak-config' },
+      data: { publicFixture: 'true' },
+    },
+    {
+      apiVersion: 'apps/v1',
+      kind: 'Deployment',
+      metadata: { name: 'keycloak' },
+      spec: {
+        template: {
+          metadata: {
+            annotations: {
+              'checksum.veyviz.com/configmap-keycloak-config': 'sha256:' + 'f'.repeat(64),
+            },
+          },
+          spec: { containers: [{ name: 'keycloak', image: historical[2].imageRef }] },
+        },
+      },
+    },
+    {
+      apiVersion: 'v1',
+      kind: 'ConfigMap',
+      metadata: { name: 'keycloak-prod-bootstrap-script' },
+      data: { sourceControlOnly: 'true' },
+    },
+    {
+      apiVersion: 'batch/v1',
+      kind: 'Job',
+      metadata: {
+        name: 'keycloak-prod-bootstrap',
+        annotations: { 'helm.sh/hook': 'post-install,post-upgrade' },
+      },
+      spec: {
+        template: { spec: { containers: [{ name: 'bootstrap', image: historical[2].imageRef }] } },
+      },
+    },
+  );
+  const after = structuredClone(before);
+  for (const body of after)
+    if (body.kind === 'Deployment' && keys.slice(0, 2).includes(body.metadata.name))
+      body.spec.template.spec.containers[0].image = records.find(
+        (r) => r.key === body.metadata.name,
+      ).imageRef;
+  after[2].spec.template.spec.containers[0].args[0] =
+    oldBlock + newBlock + 'mongo-index-migrations complete authorities=2';
+  for (const key of ['watchlist-service', 'lpr-service'])
+    after[3].spec.ingress[0].from.push({
+      podSelector: { matchLabels: { 'app.kubernetes.io/name': key } },
+    });
+  const text = (rows) => rows.map((row) => JSON.stringify(row)).join('\n---\n');
+  const canonical = (v) =>
+    Array.isArray(v)
+      ? v.map(canonical)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(
+            Object.keys(v)
+              .sort()
+              .map((k) => [k, canonical(v[k])]),
+          )
+        : v;
+  const bodyHash = (v) =>
+    crypto
+      .createHash('sha256')
+      .update(JSON.stringify(canonical(v)))
+      .digest('hex');
+  const booleans = {
+    cleanInstall: { enabled: true },
+    keycloakBootstrap: { enabled: true },
+    tenantClientReconcile: { enabled: false },
+    runtimeFeatures: Object.fromEntries(
+      preservedPublicFields
+        .filter((k) => k.startsWith('runtimeFeatures.'))
+        .map((k) => [k.split('.')[1], false]),
+    ),
+  };
+  packet.selectedImages.preservation = {
+    kind: 'exact-live-public-configuration',
+    rootReviewed: true,
+    fields: preservedPublicFields,
+    baselineValues: packet.hub.values,
+    values: pin(booleans),
+    keycloakResources: {
+      configMapSHA256: bodyHash(before.find((b) => b.metadata.name === 'keycloak-config')),
+      deploymentSHA256: bodyHash(before.find((b) => b.metadata.name === 'keycloak')),
+    },
+  };
+  const syncBaseline = () => {
+    packet.hub.manifest = pin(text(before));
+    packet.hub.hooks = pin('');
+    packet.selectedImages.baselineCopies = {
+      manifest: before.length,
+      hooks: 0,
+      total: before.length,
+      identities: new Set(resources(text(before)).map(([k]) => k)).size,
+      resourcesSHA256: resourceHash(text(before)),
+    };
+  };
+  syncBaseline();
+  const historicalAfter = structuredClone(after);
+  for (const [i, body] of historicalAfter.entries())
+    if (body.kind === 'Deployment')
+      body.spec.template.spec.containers = structuredClone(before[i].spec.template.spec.containers);
+  packet.selectedImages.historicalRenditionProof = pin({
+    completed: true,
+    preservedResourceCopies: { before: 295, after: 295 },
+    baseline: pin({ outputs: [{ label: 'held23', ...pin(text(before)) }] }),
+    output: pin(text(historicalAfter)),
+  });
+  const compare = () =>
+    assertSelectedResourceCopies({
+      packet,
+      beforeText: text(before),
+      afterText: text(after),
+      ...selected(),
+    });
+  return {
+    packet,
+    manifest,
+    proof,
+    before,
+    after,
+    selected,
+    compare,
+    text,
+    pin,
+    syncBaseline,
+    bodyHash,
+  };
+}
+
+test('selected source controls require exact two workloads/source and retained proof custody', (t) => {
+  const f = selectedControlFixture(t);
+  checkSelectedCustody(f.packet);
+  f.packet.selectedImages.selectedKeys.push('reports-service');
+  assert.throws(() => checkSelectedCustody(f.packet), /Only Alerts and Watchlist/);
+  f.packet.selectedImages.selectedKeys.pop();
+  f.packet.selectedImages.sourceRevision = 'e'.repeat(40);
+  assert.throws(() => checkSelectedCustody(f.packet), /source400/);
+  f.packet.selectedImages.sourceRevision = f.packet.selectedImages.sourceControl.imageSourceCommit;
+  f.packet.selectedImages.retainedProofs = [];
+  assert.throws(() => checkSelectedCustody(f.packet), /lane held/);
+});
+test('selected source controls cannot substitute digest/origin or omit signed38/native retained proof', (t) => {
+  const f = selectedControlFixture(t);
+  const result = f.selected();
+  assert.equal(Object.keys(result.values.images).length, 38);
+  assert.equal(
+    result.values.images['fixture-0'].digest,
+    f.before[0].spec.template.spec.initContainers[0].image.split('@')[1],
+  );
+  f.proof.retainedRecords[2].coreProof = false;
+  assert.throws(f.selected, /Actual retained core/);
+  f.proof.retainedRecords[2].coreProof = true;
+  f.proof.currentProof.completed = false;
+  assert.throws(f.selected, /complete current signing/);
+  f.proof.currentProof.completed = true;
+  f.manifest.records[0] = {
+    ...f.manifest.records[0],
+    imageRef: f.manifest.records[0].imageRef.replace(/.$/, 'f'),
+  };
+  assert.throws(f.selected, /differs from core proof/);
+});
+test('selected source controls compare all295 copies including duplicate selected owner and init image', (t) => {
+  const f = selectedControlFixture(t);
+  assert.equal(f.compare().copiesAfter, 295);
+  f.after[4].spec.template.spec.containers[0].image =
+    f.before[4].spec.template.spec.containers[0].image;
+  // One duplicate did not acquire the authorized image; count/hash labels cannot conceal it.
+  assert.throws(f.compare, /Every selected copy/);
+});
+test('selected source controls reject unrelated body, missing copy and unqualified hook/init image', (t) => {
+  const f = selectedControlFixture(t);
+  f.after[5].data.synthetic = 'changed';
+  assert.throws(f.compare, /Unapproved whole-resource/);
+  f.after[5].data.synthetic = 'true';
+  f.after[2].spec.template.spec.containers[0].image = 'unqualified@sha256:' + 'f'.repeat(64);
+  assert.throws(f.compare, /Hook\/init/);
+  f.after[2].spec.template.spec.containers[0].image =
+    f.before[2].spec.template.spec.containers[0].image;
+  f.after.pop();
+  assert.throws(f.compare, /Complete pinned resource copy count/);
+});
+test('selected source controls reject changes inside policy/index beyond exact reviewed addition', (t) => {
+  const f = selectedControlFixture(t);
+  f.after[3].spec.ingress[0].ports[0].port = 7002;
+  assert.throws(f.compare, /Resource copy changed/);
+  f.after[3].spec.ingress[0].ports[0].port = 7001;
+  f.after[2].spec.template.spec.containers[0].args[0] += '\nunrelated mutation';
+  assert.throws(f.compare, /Migration changed/);
+});
+
+test('selected source controls bind actual retained305 metadata without converting it to295', () => {
+  const root = 'C:/secure/iam-successor-runtime-9a8f130f-20261008-failure31314-baseline01/';
+  const manifest = {
+    path: root + 'veyviz-staging.manifest.yaml',
+    sha256: '06335cad2151f51d911abecd09bdfcd7f3e1049fceafaa7806a379eb0a66393d',
+  };
+  const hooks = {
+    path: root + 'veyviz-staging.hooks.yaml',
+    sha256: 'dc2ef833695868e94ed0b5f20ec7813332e407a6b9b5b2ad132f2b12cfcbaae2',
+  };
+  const text = readFileSync(manifest.path, 'utf8') + '\n---\n' + readFileSync(hooks.path, 'utf8');
+  const baselineCopies = {
+    manifest: 258,
+    hooks: 47,
+    total: 305,
+    identities: 304,
+    resourcesSHA256: resourceHash(text),
+  };
+  const packet = { hub: { manifest, hooks }, selectedImages: { baselineCopies } };
+  assert.equal(reviewedBaselineCopies(packet, text).total, 305);
+  packet.selectedImages.baselineCopies = { ...baselineCopies, total: 295 };
+  assert.throws(
+    () => reviewedBaselineCopies(packet, text),
+    /Pinned complete live resource counts\/bodies/,
+  );
+});
+
+test('selected source controls preserve explicit bootstrap, absent reconciliation and only public KC fields', (t) => {
+  const f = selectedControlFixture(t),
+    selected = f.selected();
+  assert.equal(selected.values.cleanInstall.enabled, true);
+  assert.equal(selected.values.keycloakBootstrap.enabled, true);
+  assert.equal(selected.values.tenantClientReconcile.enabled, false);
+  assert.deepEqual(selected.values.reviewedKeycloakRuntime.pool, {});
+  const original = f.packet.selectedImages.preservation.values;
+  const publicValues = JSON.parse(readFileSync(original.path, 'utf8'));
+  publicValues.cleanInstall.enabled = false;
+  f.packet.selectedImages.preservation.values = f.pin(publicValues);
+  assert.throws(() => selectedPreservationValues(f.packet), /explicit live value/);
+  publicValues.cleanInstall.enabled = true;
+  publicValues.tenantClientReconcile.enabled = true;
+  f.packet.selectedImages.preservation.values = f.pin(publicValues);
+  assert.throws(() => selectedPreservationValues(f.packet), /Absent live reconciliation/);
+  publicValues.tenantClientReconcile.enabled = false;
+  publicValues.runtimeConfig = { unauthorized: 'fixture' };
+  f.packet.selectedImages.preservation.values = f.pin(publicValues);
+  assert.throws(() => selectedPreservationValues(f.packet), /fields missing or unapproved/);
+});
+
+test('selected source controls reject bootstrap retirement, reconciliation addition and KC pool/checksum deltas', (t) => {
+  const f = selectedControlFixture(t);
+  const bootstrap = f.after.findIndex((b) => b.metadata.name === 'keycloak-prod-bootstrap');
+  const prior = f.after.splice(bootstrap, 1)[0];
+  assert.throws(f.compare, /Complete pinned resource copy count/);
+  f.after.splice(bootstrap, 0, prior);
+  f.after.push({ ...structuredClone(prior), metadata: { name: 'tenant-client-reconcile' } });
+  assert.throws(f.compare, /Complete pinned resource copy count/);
+  f.after.pop();
+  const config = f.after.find((b) => b.metadata.name === 'keycloak-config');
+  config.data.KC_DB_POOL_MAX_SIZE = '10';
+  assert.throws(f.compare, /Unapproved whole-resource/);
+  delete config.data.KC_DB_POOL_MAX_SIZE;
+  f.after.find((b) => b.metadata.name === 'keycloak').spec.template.metadata.annotations[
+    'checksum.veyviz.com/configmap-keycloak-config'
+  ] = 'sha256:' + 'e'.repeat(64);
+  assert.throws(f.compare, /Unapproved whole-resource/);
+});
+
+test('selected source controls compare distinct changed duplicates as an order-independent transformed multiset', (t) => {
+  const f = selectedControlFixture(t);
+  f.before[0].spec.template.spec.containers[0].image =
+    f.before[2].spec.template.spec.containers[0].image;
+  f.before[0].spec.template.spec.initContainers[0].name = 'a';
+  f.before[4].spec.template.spec.initContainers[0].name = 'z';
+  for (const i of [0, 4]) {
+    f.after[i] = structuredClone(f.before[i]);
+    f.after[i].spec.template.spec.containers[0].image = f.manifest.records[0].imageRef;
+  }
+  f.syncBaseline();
+  f.after.reverse();
+  assert.equal(f.compare().copiesAfter, f.before.length);
+});
+
+test('selected source controls keep chart default KC output and require an explicit reviewed override', () => {
+  const code = readFileSync(
+    new URL(
+      '../../deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  assert.match(code, /\$reviewedKC := \.Values\.reviewedKeycloakRuntime \| default dict/);
+  assert.match(
+    code,
+    /\{\{- else \}\}\s+KC_DB_POOL_INITIAL_SIZE: '1'\s+KC_DB_POOL_MAX_SIZE: '10'\s+KC_DB_POOL_MIN_SIZE: '1'/,
+  );
+  assert.match(
+    code,
+    /required "Reviewed live Keycloak checksum is required" \$reviewedKC.checksum/,
+  );
+  assert.match(
+    code,
+    /else \}\}sha256:c4d9604974f25dc1cac2c7640221815ea5a4cc1b8d625c21afcfed2139e6fe1d\{\{ end/,
+  );
+  assert.match(code, /runtimeBundle.profile "cost-cell"/);
+  const checker = readFileSync(
+    new URL('./assert-reviewed-runtime-custody.mjs', import.meta.url),
+    'utf8',
+  );
+  assert.match(
+    checker,
+    /assert\(JSON\.parse\(readPin\(packet\.hub\.values\)\)\.keycloakBootstrap\?\.enabled === false,/,
+  );
+  assert.match(
+    checker,
+    /Preserved initialized Keycloak bootstrap hook execution is not admitted; lane held/,
+  );
+});
+
+// Synthetic typed-guard fixture only: it never calls the collector or qualifies initialized auth.
+function bootstrapRetirementFixture(t) {
+  const f = selectedControlFixture(t);
+  f.before.push(
+    ...Array.from({ length: 10 }, (_, i) => ({
+      apiVersion: 'v1',
+      kind: 'ConfigMap',
+      metadata: { name: `retirement-fixture-${i}` },
+      data: { synthetic: 'true' },
+    })),
+  );
+  const key = (body) =>
+    `${body.apiVersion}/${body.kind}/${body.metadata.namespace ?? ''}/${body.metadata.name}`;
+  const missing = retiredBootstrapKeys.filter((k) => !f.before.some((body) => key(body) === k));
+  for (const [i, name] of missing.entries()) {
+    const parts = name.split('/'),
+      version = parts.length === 5 ? parts.slice(0, 2).join('/') : parts[0];
+    const kind = parts.length === 5 ? parts[2] : parts[1];
+    const body = { apiVersion: version, kind, metadata: { name: parts.at(-1) } };
+    if (kind === 'Job') {
+      body.metadata.annotations = { 'helm.sh/hook': 'post-install,post-upgrade' };
+      body.spec = {
+        template: {
+          spec: {
+            containers: [
+              { name: 'bootstrap', image: f.before[2].spec.template.spec.containers[0].image },
+            ],
+          },
+        },
+      };
+    }
+    f.before[9 + i] = body;
+  }
+  const jobNames = retiredBootstrapKeys
+    .filter((k) => k.startsWith('batch/v1/Job/'))
+    .map((k) => k.split('/').at(-1));
+  for (const job of f.before.filter(
+    (body) => body.kind === 'Job' && jobNames.includes(body.metadata.name),
+  )) {
+    const realm =
+      job.metadata.name === 'keycloak-prod-bootstrap'
+        ? 'kgf-studio'
+        : job.metadata.name.slice('keycloak-prod-bootstrap-'.length);
+    const env = {
+      KEYCLOAK_REALM: realm,
+      KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME: realm + '-admin',
+      KEYCLOAK_BOOTSTRAP_VIEWER_USERNAME: realm + '-viewer',
+      MOBILE_API_V1_ENABLED: realm === 'kgf-studio' ? 'true' : 'false',
+    };
+    if (realm === 'kgf-studio')
+      Object.assign(env, {
+        KEYCLOAK_BOOTSTRAP_SHARED_VIEWER_USERNAMES: 'unit-shared-viewer',
+        KEYCLOAK_BOOTSTRAP_LNPR_DENIED_USERNAME: 'unit-denied-viewer',
+      });
+    job.spec.template.spec.containers[0].env = Object.entries(env).map(([name, value]) => ({
+      name,
+      value,
+    }));
+  }
+  f.before.find((body) => body.kind === 'SecretProviderClass').spec = {
+    parameters: { secrets: '[]' },
+  };
+  f.before[18] = {
+    apiVersion: 'networking.k8s.io/v1',
+    kind: 'Ingress',
+    metadata: { name: 'keycloak-admin-tailscale' },
+    spec: { rules: [{ host: 'unit-only.ts.net' }] },
+  };
+  f.before[19] = {
+    apiVersion: 'secrets-store.csi.x-k8s.io/v1',
+    kind: 'SecretProviderClass',
+    metadata: { name: 'unit-admin-bindings' },
+    spec: {
+      parameters: {
+        secrets: JSON.stringify(
+          ['KEYCLOAK_ADMIN', 'KEYCLOAK_ADMIN_PASSWORD'].map((key) => ({
+            path: key,
+            resourceName:
+              'projects/veyviz-staging/secrets/veyviz-staging-premium-cell-' +
+              key.toLowerCase() +
+              '/versions/latest',
+          })),
+        ),
+      },
+    },
+  };
+  f.syncBaseline = () => {
+    const hooks = f.before.filter(
+      (body) => body.kind === 'Job' && jobNames.includes(body.metadata.name),
+    );
+    const manifest = f.before.filter((body) => !hooks.includes(body));
+    f.packet.hub.manifest = f.pin(f.text(manifest));
+    f.packet.hub.hooks = f.pin(f.text(hooks));
+    f.packet.selectedImages.baselineCopies = {
+      manifest: manifest.length,
+      hooks: hooks.length,
+      total: f.before.length,
+      identities: new Set(resources(f.text(f.before)).map(([k]) => k)).size,
+      resourcesSHA256: resourceHash(f.text(f.before)),
+    };
+  };
+  const migration = structuredClone(f.after[2]),
+    policy = structuredClone(f.after[3]);
+  const next = structuredClone(f.before).filter(
+    (body) => !retiredBootstrapKeys.includes(key(body)),
+  );
+  for (const body of next)
+    if (
+      body.kind === 'Deployment' &&
+      ['alerts-service', 'watchlist-service'].includes(body.metadata.name)
+    )
+      body.spec.template.spec.containers[0].image = f.manifest.records.find(
+        (r) => r.key === body.metadata.name,
+      ).imageRef;
+  next[next.findIndex((body) => body.metadata.name === 'mongodb-index-migrations')] = migration;
+  next[next.findIndex((body) => body.metadata.name === 'alerts-ingress-boundary')] = policy;
+  f.after.splice(0, f.after.length, ...next);
+  f.syncBaseline();
+  Object.assign(f.packet, {
+    project: 'veyviz-staging',
+    namespace: 'veyviz-staging',
+    release: 'veyviz-staging',
+  });
+  f.packet.hub.revision = 141;
+  Object.assign(f.packet.tailscale, { revision: 99, manifest: f.pin(''), hooks: f.pin('') });
+  const booleans = JSON.parse(
+    readFileSync(f.packet.selectedImages.preservation.values.path, 'utf8'),
+  );
+  booleans.keycloakBootstrap.enabled = false;
+  f.packet.selectedImages.preservation.values = f.pin(booleans);
+  const list = (items) => ({
+    apiVersion: 'v1',
+    kind: 'List',
+    metadata: { resourceVersion: '1' },
+    items: items.map((item) => ({
+      apiVersion: item.kind === 'Job' ? 'batch/v1' : item.kind === 'Deployment' ? 'apps/v1' : 'v1',
+      ...item,
+    })),
+  });
+  const observation = {
+    sourceControlOnly: true,
+    kind: 'fresh-helm-auth-hook-retirement-observation-v1',
+    completed: true,
+    atUtc: new Date().toISOString(),
+    finishedUtc: new Date().toISOString(),
+    leaseReleased: true,
+    remainingOwnedChildren: [],
+    project: f.packet.project,
+    namespace: f.packet.namespace,
+    cluster: 'veyviz-staging-gke-asia-south1',
+    context: 'gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1',
+    mutations: 0,
+    masterLogins: 0,
+    humanLoginFlows: 0,
+    commands: [
+      {
+        stem: 'synthetic-unit-only',
+        pid: 1,
+        birthUtc: new Date().toISOString(),
+        exitCode: 0,
+        independentlyAbsent: true,
+      },
+    ],
+    children: [{ pid: 1, birthUtc: new Date().toISOString() }],
+    initializedAuthQualified: false,
+    accepted: false,
+    captures: [
+      ['veyviz-staging', f.packet.hub],
+      ['tailscale-operator', f.packet.tailscale],
+    ].map(([release, scope]) => {
+      const history = f.pin([{ revision: scope.revision, status: 'deployed' }]),
+        namespace = release === 'veyviz-staging' ? 'veyviz-staging' : 'tailscale';
+      return {
+        release,
+        namespace,
+        revision: scope.revision,
+        pins: {
+          values: scope.values,
+          manifest: scope.manifest,
+          hooks: scope.hooks,
+          history,
+          endHistory: history,
+          status: f.pin({
+            name: release,
+            namespace,
+            version: scope.revision,
+            info: { status: 'deployed' },
+          }),
+        },
+      };
+    }),
+    native: { jobs: f.pin(list([])), pods: f.pin(list([])), workloads: f.pin(list([])) },
+  };
+  f.packet.selectedImages.bootstrapRetirement = {
+    schema: 1,
+    kind: 'reviewed-keycloak-bootstrap-seven-retirement',
+    rootReviewed: true,
+    expiresAt: '2099-01-01T00:00:00Z',
+    baseline: {
+      values: f.packet.hub.values,
+      manifest: f.packet.hub.manifest,
+      hooks: f.packet.hub.hooks,
+    },
+    retirements: retiredBootstrapKeys.map((k) => ({
+      key: k,
+      copies: 1,
+      bodySHA256: [f.bodyHash(f.before.find((body) => key(body) === k))],
+    })),
+  };
+  let owner;
+  const syncObservation = () => {
+    f.packet.selectedImages.bootstrapRetirement.nativeObservation = f.pin(observation);
+    owner?.syncOwnerEvidence();
+  };
+  syncObservation();
+  owner = initializedOwnerFixture(f, observation);
+  return { ...f, observation, list, syncObservation, ...owner };
+}
+
+function initializedOwnerFixture(f, capture) {
+  const preparation =
+    'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261008/release-auth-hook-observation01/';
+  const filePin = (target) => ({
+    path: target,
+    sha256: crypto.createHash('sha256').update(readFileSync(target)).digest('hex'),
+  });
+  const reader = filePin(preparation + 'initialized-auth-read01.cjs');
+  const privateDirectory = path.join(f.packet.chart.path, 'private-native-responses');
+  mkdirSync(privateDirectory);
+  capture.privateAcl = { directory: privateDirectory, protected: true };
+  const priorAccounting = filePin(preparation + 'accounting-review01.json');
+  const admission = {
+    sourceControlOnly: true,
+    kind: 'purpose-bounded-current-keycloak-owner-observation-admission-v1',
+    rootReviewed: true,
+    maxAdminTokenExchangeAttempts: 1,
+    maxGets: 96,
+    numericRemainingAuthority: 'unknown',
+    observerQualification: 'retained-read-observer-only',
+    realms: ['bhive-workspace', 'kgf-studio', 'pukalakkatt-builders', 'sparemate'],
+    accountingReview: priorAccounting,
+    originalReader: filePin(
+      'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-current-GDC-realm04-readonly.cjs',
+    ),
+    privateDirectory,
+    credentialSource: {
+      kind: 'native-staging-secret-manager-bindings',
+      usernameResource:
+        'projects/veyviz-staging/secrets/veyviz-staging-premium-cell-keycloak_admin/versions/latest',
+      passwordResource:
+        'projects/veyviz-staging/secrets/veyviz-staging-premium-cell-keycloak_admin_password/versions/latest',
+    },
+  };
+  const ownerResult = {
+    sourceControlOnly: true,
+    kind: 'current-keycloak-initialized-owner-presence-observation-v1',
+    atUtc: new Date().toISOString(),
+    finishedUtc: new Date().toISOString(),
+    observer: {
+      ...filePin('E:/vw/veyviz-mobile-app-v2/services/iam/dist/clients/keycloak-admin.service.js'),
+      qualification: 'retained-read-observer-only',
+      releaseRuntimeEquivalenceClaimed: false,
+    },
+    priorAccounting,
+    numericRemainingAuthority: 'unknown',
+    adminTokenExchangeAttempts: 1,
+    adminTokenExchangesSucceeded: 1,
+    tokenExchangeIsGenuineAuthEffect: true,
+    adminSessionCleanup:
+      'No token persisted or revocation write; ordinary expiry requires root admission',
+    gets: 0,
+    readOnlyGets: [],
+    ownerConfigurationWrites: 0,
+    retries: 0,
+    secretReads: 0,
+    humanSignIns: 0,
+    tokenPayloadPersisted: false,
+    secretsPrinted: false,
+    configuredRealms: admission.realms,
+    configuredStatePresent: true,
+    humanCredentialsValidated: false,
+    completed: true,
+    accepted: false,
+    credentialEnvironmentRestored: true,
+    realms: [],
+  };
+  const rawBodies = [];
+  const get = (route, value) => {
+    const ordinal = rawBodies.length + 1,
+      file = path.join(
+        privateDirectory,
+        'initialized-auth-read01-' + String(ordinal).padStart(3, '0') + '.json',
+      );
+    writeFileSync(file, JSON.stringify(value));
+    const record = {
+      ordinal,
+      pathHash: crypto
+        .createHash('sha256')
+        .update('/keycloak/admin/' + route)
+        .digest('hex'),
+      status: 200,
+      body: { ...filePin(file), bytes: readFileSync(file).length },
+    };
+    ownerResult.readOnlyGets.push(record);
+    rawBodies.push({ route, value, record });
+  };
+  // Match the genuine reader's original YAML order, including mobile/shared/denied identities and email fallback.
+  const names = retiredBootstrapKeys
+    .filter((k) => k.startsWith('batch/v1/Job/'))
+    .map((k) => k.split('/').at(-1));
+  for (const job of f.before.filter(
+    (body) => body.kind === 'Job' && names.includes(body.metadata.name),
+  )) {
+    const env = Object.fromEntries(
+        job.spec.template.spec.containers[0].env.map((row) => [row.name, row.value]),
+      ),
+      realm = env.KEYCLOAK_REALM,
+      prefix = 'realms/' + realm;
+    const summary = { realm, enabled: true, clients: [], roles: [], configuredUsers: 0 };
+    get(prefix, { realm, enabled: true });
+    for (const id of [
+      'hub-api',
+      'hub-bridge',
+      'hub-web',
+      ...(env.MOBILE_API_V1_ENABLED === 'true' ? ['hub-mobile'] : []),
+      'hub-e2e',
+      'hub-mobile-native-direct',
+    ]) {
+      get(prefix + '/clients?' + new URLSearchParams({ clientId: id }), [
+        { clientId: id, enabled: true },
+      ]);
+      summary.clients.push({ clientId: id, present: true, enabled: true });
+    }
+    for (const name of ['admin', 'viewer']) {
+      get(prefix + '/roles/' + name, { name });
+      summary.roles.push({ name, present: true });
+    }
+    const users = [
+      { name: env.KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME, role: 'admin' },
+      { name: env.KEYCLOAK_BOOTSTRAP_VIEWER_USERNAME, role: 'viewer' },
+      ...String(env.KEYCLOAK_BOOTSTRAP_SHARED_VIEWER_USERNAMES || '')
+        .split(',')
+        .filter(Boolean)
+        .map((name) => ({ name, role: 'viewer' })),
+    ];
+    if (env.KEYCLOAK_BOOTSTRAP_LNPR_DENIED_USERNAME)
+      users.push({ name: env.KEYCLOAK_BOOTSTRAP_LNPR_DENIED_USERNAME, role: 'viewer' });
+    for (const [index, user] of users.entries()) {
+      const id = realm + '-unit-user-' + index,
+        fallback = realm === 'kgf-studio' && index === 1;
+      get(
+        prefix + '/users?' + new URLSearchParams({ username: user.name, exact: 'true', max: '2' }),
+        fallback ? [] : [{ username: user.name, enabled: true, id }],
+      );
+      if (fallback)
+        get(
+          prefix +
+            '/users?' +
+            new URLSearchParams({ email: user.name + '@veyviz.com', exact: 'true', max: '2' }),
+          [{ email: user.name + '@veyviz.com', enabled: true, id }],
+        );
+      get(prefix + '/users/' + id + '/role-mappings/realm', [{ name: user.role }]);
+      summary.configuredUsers++;
+    }
+    ownerResult.realms.push(summary);
+  }
+  ownerResult.gets = rawBodies.length;
+  const attempt = {
+    sourceControlOnly: true,
+    kind: 'one-new-purpose-master-exchange-attempt',
+    atUtc: ownerResult.atUtc,
+    attempt: 1,
+    numericRemainingAuthority: 'unknown',
+    noUnusedBudgetClaim: true,
+    priorAccounting,
+  };
+  const owningLauncher = f.pin('// Synthetic non-executable launcher custody fixture.');
+  const closure = {
+    sourceControlOnly: true,
+    kind: 'root-independent-initialized-auth-observer-process-handback-v1',
+    checkedAtUtc: new Date().toISOString(),
+    recordedObserverVectorComplete: true,
+    historicalDescendantCensusComplete: false,
+    owningLauncherAbsent: true,
+    physicalMutexAcquired: true,
+    resourceHandbackQualified: true,
+    postTerminalResidualChildCount: 0,
+    observedExactIdentities: [
+      {
+        pid: 1,
+        kernelBirthUtc: ownerResult.atUtc,
+        resolvedImagePath: path.resolve(process.execPath),
+        currentAbsent: true,
+      },
+    ],
+  };
+  const syncOwnerEvidence = () => {
+    const native = (f.packet.selectedImages.bootstrapRetirement.nativeObservation = f.pin(capture));
+    admission.capture = native;
+    admission.independentClosure = f.pin({
+      sourceControlOnly: true,
+      kind: 'independent-auth-hook-readonly-child-closure',
+      source: native,
+      atUtc: new Date().toISOString(),
+      accepted: false,
+      mutations: 0,
+      children: capture.children.map((row) => ({ ...row, sameBirthPresent: false })),
+      originalChildrenAbsent: true,
+      mutexIndependentlyUnheld: true,
+    });
+    ownerResult.capture = native;
+    ownerResult.admission = f.pin(admission);
+    attempt.admission = ownerResult.admission;
+    const result = f.pin(ownerResult),
+      attemptPin = f.pin(attempt);
+    Object.assign(closure, {
+      resultPath: result.path,
+      resultSha256: result.sha256,
+      attemptJournalPath: attemptPin.path,
+      attemptJournalSha256: attemptPin.sha256,
+      owningLauncherPath: owningLauncher.path,
+      owningLauncherSha256: owningLauncher.sha256,
+      reader,
+      admission: ownerResult.admission,
+      capture: native,
+    });
+    f.packet.selectedImages.bootstrapRetirement.initializedAuthObservation = {
+      result,
+      reader,
+      attempt: attemptPin,
+      owningLauncher,
+      independentClosure: f.pin(closure),
+    };
+  };
+  const repinRaw = (row) => {
+    writeFileSync(row.record.body.path, JSON.stringify(row.value));
+    Object.assign(row.record.body, filePin(row.record.body.path), {
+      bytes: readFileSync(row.record.body.path).length,
+    });
+  };
+  syncOwnerEvidence();
+  return {
+    ownerResult,
+    ownerAdmission: admission,
+    ownerAttempt: attempt,
+    ownerClosure: closure,
+    rawBodies,
+    syncOwnerEvidence,
+    repinRaw,
+  };
+}
+
+test('selected source controls contain recursive cleanup within real task-owned temp directories', (t) => {
+  const directory = makeSelectedControlDirectory('selected-source-control-');
+  t.after(() => {
+    if (ownedSelectedControlPaths.has(directory)) cleanupSelectedControlDirectory(directory);
+  });
+  assert.throws(() => cleanupSelectedControlDirectory(tmpdir()), /task-owned real temp child/);
+  assert.throws(
+    () => cleanupSelectedControlDirectory(path.join(directory, '..')),
+    /task-owned real temp child/,
+  );
+  cleanupSelectedControlDirectory(directory);
+  assert.throws(() => cleanupSelectedControlDirectory(directory), /task-owned real temp child/);
+});
+
+test('selected source controls refuse recursive cleanup after owned temp path becomes a junction', (t) => {
+  const target = makeSelectedControlDirectory('selected-source-control-');
+  const alias = makeSelectedControlDirectory('selected-resume-source-control-');
+  cleanupSelectedControlDirectory(alias);
+  t.after(() => {
+    if (existsSync(alias)) unlinkSync(alias);
+    ownedSelectedControlPaths.delete(alias);
+    cleanupSelectedControlDirectory(target);
+  });
+  symlinkSync(target, alias, process.platform === 'win32' ? 'junction' : 'dir');
+  ownedSelectedControlPaths.add(alias); // Simulate drift after this task allocated the exact path.
+  assert.throws(() => cleanupSelectedControlDirectory(alias), /reparse\/path drift/);
+  assert(lstatSync(target).isDirectory());
+});
+
+test('selected source controls permit only the typed seven-body305-to298 retirement', (t) => {
+  const f = bootstrapRetirementFixture(t),
+    result = f.compare();
+  assert.equal(result.copiesBefore, 305);
+  assert.equal(result.copiesAfter, 298);
+  assert.deepEqual(result.retiredKeys, retiredBootstrapKeys);
+  assert.equal(f.selected().values.cleanInstall.enabled, true);
+  assert.equal(f.selected().values.keycloakBootstrap.enabled, false);
+  assert.equal(f.selected().values.tenantClientReconcile.enabled, false);
+  assert.equal(f.observation.initializedAuthQualified, false);
+  assert.deepEqual(assertInitializedAuthObservation(f.packet, f.observation), {
+    configuredStatePresent: true,
+    accepted: false,
+    humanCredentialsValidated: false,
+  });
+});
+
+test('initialized owner controls do not borrow projected acceptance or initialization flags', (t) => {
+  const f = bootstrapRetirementFixture(t);
+  for (const [object, key] of [
+    [f.observation, 'initializedAuthQualified'],
+    [f.observation, 'accepted'],
+    [f.ownerResult, 'accepted'],
+    [f.ownerResult, 'humanCredentialsValidated'],
+  ]) {
+    object[key] = true;
+    f.syncOwnerEvidence();
+    assert.throws(() => assertBootstrapRetirement(f.packet), /must not be relabeled/);
+    object[key] = false;
+  }
+  f.ownerResult.configuredStatePresent = false;
+  f.syncOwnerEvidence();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /Complete configured-owner/);
+});
+
+test('initialized owner controls require exact durable one-exchange zero-write accounting', (t) => {
+  const f = bootstrapRetirementFixture(t);
+  for (const [key, bad] of [
+    ['adminTokenExchangeAttempts', 2],
+    ['adminTokenExchangesSucceeded', 0],
+    ['ownerConfigurationWrites', 1],
+    ['retries', 1],
+    ['secretReads', 1],
+    ['humanSignIns', 1],
+    ['tokenPayloadPersisted', true],
+    ['credentialEnvironmentRestored', false],
+  ]) {
+    const saved = f.ownerResult[key];
+    f.ownerResult[key] = bad;
+    f.syncOwnerEvidence();
+    assert.throws(() => assertBootstrapRetirement(f.packet), /one-exchange\/zero-write/);
+    f.ownerResult[key] = saved;
+  }
+  f.ownerAttempt.attempt = 0;
+  f.syncOwnerEvidence();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /Durable before-dispatch/);
+  f.ownerAttempt.attempt = 1;
+  f.ownerAttempt.priorAccounting = f.pin({ falseUnusedAllowance: 1 });
+  f.syncOwnerEvidence();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /Attempt journal accounting changed/);
+});
+
+test('initialized owner controls bind original accounting and independent birth/lease closure', (t) => {
+  const f = bootstrapRetirementFixture(t);
+  f.ownerClosure.observedExactIdentities[0].resolvedImagePath = null;
+  f.syncOwnerEvidence();
+  assertBootstrapRetirement(f.packet);
+  f.ownerClosure.historicalDescendantCensusComplete = true;
+  f.syncOwnerEvidence();
+  assert.throws(
+    () => assertBootstrapRetirement(f.packet),
+    /Independent owner read closure missing/,
+  );
+  f.ownerClosure.historicalDescendantCensusComplete = false;
+  for (const key of [
+    'recordedObserverVectorComplete',
+    'owningLauncherAbsent',
+    'physicalMutexAcquired',
+    'resourceHandbackQualified',
+  ]) {
+    f.ownerClosure[key] = false;
+    f.syncOwnerEvidence();
+    assert.throws(
+      () => assertBootstrapRetirement(f.packet),
+      /Independent owner read closure missing/,
+    );
+    f.ownerClosure[key] = true;
+  }
+  f.ownerClosure.observedExactIdentities[0].currentAbsent = false;
+  f.syncOwnerEvidence();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /exact-birth child closure/);
+  f.ownerClosure.observedExactIdentities[0].currentAbsent = true;
+  f.ownerAdmission.accountingReview = f.pin({
+    kind: 'bounded-master-auth-attempt-accounting-source-review',
+    numericRemainingAuthority: 'unknown',
+  });
+  f.ownerResult.priorAccounting = f.ownerAdmission.accountingReview;
+  f.syncOwnerEvidence();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /Bounded prior attempt accounting/);
+});
+
+test('initialized owner controls reparse every configured realm/client/role/user/membership GET', (t) => {
+  const f = bootstrapRetirementFixture(t);
+  const changes = [
+    [
+      (row) => row.route === 'realms/kgf-studio',
+      { realm: 'kgf-studio', enabled: false },
+      /Configured realm missing/,
+    ],
+    [
+      (row) => row.route.endsWith('clients?clientId=hub-mobile'),
+      [{ clientId: 'hub-mobile', enabled: false }],
+      /Exact configured client/,
+    ],
+    [(row) => row.route.endsWith('/roles/admin'), { name: 'viewer' }, /Configured realm role/],
+    [
+      (row) => row.route.includes('users?username=') && row.value.length,
+      [{ username: 'unconfigured', enabled: true, id: 'unit-wrong' }],
+      /Configured username differs/,
+    ],
+    [
+      (row) => row.route.includes('users?email='),
+      [{ email: 'wrong@veyviz.com', enabled: true, id: 'unit-wrong' }],
+      /Configured email fallback/,
+    ],
+    [
+      (row) => row.route.endsWith('/role-mappings/realm'),
+      [{ name: 'wrong' }],
+      /Configured user realm membership/,
+    ],
+  ];
+  for (const [predicate, wrong, expected] of changes) {
+    const row = f.rawBodies.find(predicate),
+      saved = row.value;
+    assert(row, 'Synthetic graph fixture must reach branch');
+    row.value = wrong;
+    f.repinRaw(row);
+    f.syncOwnerEvidence();
+    assert.throws(() => assertBootstrapRetirement(f.packet), expected);
+    row.value = saved;
+    f.repinRaw(row);
+  }
+  f.syncOwnerEvidence();
+  assertBootstrapRetirement(f.packet);
+});
+
+test('initialized owner controls reject missing/extra/reordered/wrong-path GETs and summary-only success', (t) => {
+  const f = bootstrapRetirementFixture(t),
+    records = f.ownerResult.readOnlyGets;
+  records[0].pathHash = 'e'.repeat(64);
+  f.syncOwnerEvidence();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /exact path differs/);
+  records[0].pathHash = crypto
+    .createHash('sha256')
+    .update('/keycloak/admin/' + f.rawBodies[0].route)
+    .digest('hex');
+  [records[0], records[1]] = [records[1], records[0]];
+  f.syncOwnerEvidence();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /ordinal\/status\/exact path/);
+  [records[0], records[1]] = [records[1], records[0]];
+  const last = records.pop();
+  f.ownerResult.gets--;
+  f.syncOwnerEvidence();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /exact path differs/);
+  records.push(last, { ...last });
+  f.ownerResult.gets += 2;
+  f.syncOwnerEvidence();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /Unexpected extra native GET/);
+  records.pop();
+  f.ownerResult.gets--;
+  f.ownerResult.realms[0].configuredUsers = 99;
+  f.syncOwnerEvidence();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /Projected owner summary differs/);
+});
+
+test('initialized owner controls bind fresh native status/capture/secret bridge and private response bytes', (t) => {
+  const f = bootstrapRetirementFixture(t),
+    status = f.observation.captures[0].pins.status;
+  f.observation.captures[0].pins.status = f.pin({
+    name: 'veyviz-staging',
+    namespace: 'veyviz-staging',
+    version: 140,
+    info: { status: 'deployed' },
+  });
+  f.syncObservation();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /Helm status\/revision/);
+  f.observation.captures[0].pins.status = status;
+  f.ownerAdmission.credentialSource.usernameResource =
+    'projects/veyviz-staging/secrets/unrelated/versions/latest';
+  f.syncObservation();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /native secret binding/);
+  f.ownerAdmission.credentialSource.usernameResource =
+    'projects/veyviz-staging/secrets/veyviz-staging-premium-cell-keycloak_admin/versions/latest';
+  f.ownerResult.readOnlyGets[0].body.bytes++;
+  f.syncOwnerEvidence();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /raw GET body bound/);
+  f.ownerResult.readOnlyGets[0].body.bytes--;
+  f.ownerResult.readOnlyGets[0].body.sha256 = 'e'.repeat(64);
+  f.syncOwnerEvidence();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /Runtime custody input pin changed/);
+});
+
+test('observed owner closure controls refuse missing real kernel birth and duplicate exact identities', (t) => {
+  const f = bootstrapRetirementFixture(t),
+    identity = f.ownerClosure.observedExactIdentities[0];
+  identity.birthUtc = identity.kernelBirthUtc;
+  delete identity.kernelBirthUtc;
+  f.syncOwnerEvidence();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /exact-birth child closure incomplete/);
+  identity.kernelBirthUtc = identity.birthUtc;
+  delete identity.birthUtc;
+  f.ownerClosure.observedExactIdentities.push({ ...identity });
+  f.syncOwnerEvidence();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /exact-birth child closure incomplete/);
+});
+
+test('observed owner closure controls refuse residual children without inventing executable paths', (t) => {
+  const f = bootstrapRetirementFixture(t);
+  f.ownerClosure.observedExactIdentities[0].resolvedImagePath = null;
+  f.syncOwnerEvidence();
+  assertBootstrapRetirement(f.packet);
+  f.ownerClosure.postTerminalResidualChildCount = 1;
+  f.syncOwnerEvidence();
+  assert.throws(
+    () => assertBootstrapRetirement(f.packet),
+    /Independent owner read closure missing/,
+  );
+  delete f.ownerClosure.postTerminalResidualChildCount;
+  f.syncOwnerEvidence();
+  assert.throws(
+    () => assertBootstrapRetirement(f.packet),
+    /Independent owner read closure missing/,
+  );
+});
+
+test('observed owner closure controls refuse disconnected real source/result/admission chain', (t) => {
+  const f = bootstrapRetirementFixture(t),
+    custody = f.packet.selectedImages.bootstrapRetirement.initializedAuthObservation;
+  const closure = JSON.parse(readFileSync(custody.independentClosure.path, 'utf8'));
+  closure.capture = f.pin({ sourceControlOnly: true, wrongCapture: true });
+  custody.independentClosure = f.pin(closure);
+  assert.throws(
+    () => assertBootstrapRetirement(f.packet),
+    /Owner closure input\/source binding changed/,
+  );
+  f.syncOwnerEvidence();
+  const fresh = f.packet.selectedImages.bootstrapRetirement.initializedAuthObservation;
+  const disconnected = JSON.parse(readFileSync(fresh.independentClosure.path, 'utf8'));
+  disconnected.resultSha256 = 'e'.repeat(64);
+  fresh.independentClosure = f.pin(disconnected);
+  assert.throws(
+    () => assertBootstrapRetirement(f.packet),
+    /Owner closure result\/attempt\/launcher pin changed/,
+  );
+});
+
+test('selected source controls refuse wrong seven, missing native and missing initialized-auth qualification', (t) => {
+  const f = bootstrapRetirementFixture(t),
+    admission = f.packet.selectedImages.bootstrapRetirement;
+  admission.retirements[0].key = 'v1/ServiceAccount//unrelated';
+  assert.throws(() => assertBootstrapRetirement(f.packet), /Only exact seven/);
+  admission.retirements[0].key = retiredBootstrapKeys[0];
+  const body = admission.retirements[0].bodySHA256[0];
+  admission.retirements[0].bodySHA256[0] = 'f'.repeat(64);
+  assert.throws(() => assertBootstrapRetirement(f.packet), /Only exact seven/);
+  admission.retirements[0].bodySHA256[0] = body;
+  const jobs = f.observation.native.jobs;
+  delete f.observation.native.jobs;
+  f.syncObservation();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /Runtime custody input pin missing/);
+  f.observation.native.jobs = jobs;
+  f.syncObservation();
+  delete admission.initializedAuthObservation;
+  assert.throws(
+    () => assertBootstrapRetirement(f.packet),
+    /Separate initialized-auth observation pins missing/,
+  );
+});
+
+test('selected source controls refuse existing hook jobs/pods, dependencies and extra auth/resource effects', (t) => {
+  const f = bootstrapRetirementFixture(t),
+    jobs = f.observation.native.jobs,
+    pods = f.observation.native.pods,
+    workloads = f.observation.native.workloads;
+  const meta = (name) => ({
+    name,
+    namespace: 'veyviz-staging',
+    uid: '00000000-0000-0000-0000-000000000001',
+  });
+  f.observation.native.jobs = f.pin(
+    f.list([{ kind: 'Job', metadata: meta('keycloak-prod-bootstrap'), spec: {} }]),
+  );
+  f.syncObservation();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /Job still exists/);
+  f.observation.native.jobs = jobs;
+  f.observation.native.pods = f.pin(
+    f.list([{ kind: 'Pod', metadata: meta('keycloak-prod-bootstrap-fixture'), spec: {} }]),
+  );
+  f.syncObservation();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /pod still exists/);
+  f.observation.native.pods = pods;
+  f.observation.native.workloads = f.pin(
+    f.list([
+      {
+        kind: 'Deployment',
+        metadata: meta('unrelated'),
+        spec: { template: { spec: { serviceAccountName: 'keycloak-bootstrap-sparemate' } } },
+      },
+    ]),
+  );
+  f.syncObservation();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /depends on retired/);
+  f.observation.native.workloads = workloads;
+  f.syncObservation();
+  f.observation.native.workloads = f.pin(
+    f.list([
+      {
+        kind: 'Deployment',
+        metadata: { ...meta('unrelated'), namespace: 'other-namespace' },
+        spec: {},
+      },
+    ]),
+  );
+  f.syncObservation();
+  assert.throws(() => assertBootstrapRetirement(f.packet), /kind\/UID\/namespace/);
+  f.observation.native.workloads = workloads;
+  f.syncObservation();
+  f.after.find((body) => body.metadata.name === 'keycloak-config').data.KC_DB_POOL_MAX_SIZE = '10';
+  assert.throws(f.compare, /Unapproved whole-resource/);
+  delete f.after.find((body) => body.metadata.name === 'keycloak-config').data.KC_DB_POOL_MAX_SIZE;
+  const removed = f.after.pop();
+  f.after.push({ ...removed, metadata: { name: 'unrelated-new' } });
+  assert.throws(f.compare, /Resource duplicate copy count/); // Same total does not authorize another retirement/addition.
+  f.after.pop();
+  assert.throws(f.compare, /Complete pinned resource copy count/);
+});
+test('selected source controls retain full signed38 and late overlay/checks in the actual controller', () => {
+  const code = readFileSync(
+    new URL('./invoke-veyviz-product-greenfield-deploy.ps1', import.meta.url),
+    'utf8',
+  );
+  assert.match(code, /Invoke-SigningContinuationReadback -Continuation \$historical/);
+  assert.match(
+    code,
+    /Invoke-StrictRuntimeImageSelection -Mode prepare -InvocationId prepare\s+Invoke-ReviewedRuntimeImageSelection/,
+  );
+  assert.match(
+    code,
+    /\$imageOverlayPath\) \+ \$script:reviewedSelectedImageArguments \+ \$reviewedRuntimeOverrides/,
+  );
+  assert.match(
+    code,
+    /Assert-ReviewedSelectedDeployment\s+Invoke-StrictRuntimeImageSelection -Mode after-helm/,
+  );
+  assert.match(
+    code,
+    /Selected Runtime source changed outside exact four reviewed control\/chart files/,
+  );
+  assert.match(code, /--assert-rendered/);
+});
+
+test('selected source controls execute isolated actual source-resume guard against unauthorized files/config/source', (t) => {
+  const directory = makeSelectedControlDirectory('selected-resume-source-control-');
+  t.after(() => cleanupSelectedControlDirectory(directory));
+  const controller = new URL('./invoke-veyviz-product-greenfield-deploy.ps1', import.meta.url);
+  const controlFile = path.join(directory, 'control.ps1');
+  const sourcePath = path.resolve(
+    decodeURIComponent(controller.pathname).replace(/^\/(.:\/)/, '$1'),
+  );
+  writeFileSync(
+    controlFile,
+    `$ErrorActionPreference='Stop'
+$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${sourcePath.replaceAll("'", "''")}',[ref]$tokens,[ref]$errors)
+if($errors.Count){throw 'Candidate controller parse errors'}
+$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq 'Assert-SelectedRuntimeControlResume')
+if($fn.Count -ne 1){throw 'Exact guard missing'}
+Set-Item Function:Assert-SelectedRuntimeControlResume $fn[0].Body.GetScriptBlock()
+function ConvertTo-SigningContinuationCanonicalJson($v){ConvertTo-Json -InputObject $v -Depth 30 -Compress}
+function Get-SigningContinuationHash($p){'a'*64}
+function git { $global:LASTEXITCODE=0; if($args -contains 'diff'){$script:changed} }
+$repoRoot='C:/source-control-only';$RuntimeValuesPath='C:/secure/source-control-only-values.json'
+$selectedPhases=@('Runtime');$RuntimeRetainedClosurePath='';$PreserveAdminRuntime=$true;$SkipImageSigning=$false;$AllowOrchestratorOnlyResume=$false;$AllowInfrastructureOnlyResume=$false
+$allowed=@('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs')
+$hashes=@{};foreach($name in $allowed){$hashes[$name]='a'*64}
+$source='400a92a6420b3aa30bbd863b5aca9210836048e7';$executor='c'*40
+$existing=[pscustomobject]@{source=[pscustomobject]@{commit=$source};config=[pscustomobject]@{files=@()}}
+$currentSource=[pscustomobject]@{commit=$executor};$currentConfig=[pscustomobject]@{files=@()}
+$custody=[pscustomobject]@{selectedImages=[pscustomobject]@{sourceControl=[pscustomobject]@{imageSourceCommit=$source;executorCommit=$executor;allowedFiles=$allowed;fileHashes=[pscustomobject]$hashes}}}
+$script:changed=$allowed
+Assert-SelectedRuntimeControlResume $null $existing $currentSource $currentConfig $custody
+foreach($bad in @('services/alerts/src/app.service.ts','.dockerignore','deploy/helm/veyviz-hub/values.yaml')){
+ $script:changed=@($bad);$refused=$false
+ try{Assert-SelectedRuntimeControlResume $null $existing $currentSource $currentConfig $custody}catch{$refused=$true}
+ if(-not $refused){throw 'Unauthorized changed file admitted'}
+}
+$script:changed=$allowed;$currentSource.commit='d'*40;$refused=$false
+try{Assert-SelectedRuntimeControlResume $null $existing $currentSource $currentConfig $custody}catch{$refused=$true}
+if(-not $refused){throw 'Wrong executor source admitted'}
+$currentSource.commit=$executor;$currentConfig.files=@([pscustomobject]@{path='deploy/terraform/modules/tenant-cell/main.tf';sha256='e'*64});$refused=$false
+try{Assert-SelectedRuntimeControlResume $null $existing $currentSource $currentConfig $custody}catch{$refused=$true}
+if(-not $refused){throw 'Unrelated release config admitted'}
+Write-Output 'isolated-source-resume-controls-pass; no product or transport execution'
+`,
+  );
+  const actual = spawnSync('pwsh', ['-NoProfile', '-File', controlFile], {
+    encoding: 'utf8',
+    timeout: 30000,
+    maxBuffer: 65536,
+  });
+  assert.equal(actual.status, 0, actual.stderr);
+  assert.match(actual.stdout, /isolated-source-resume-controls-pass/);
+});
+
+// Synthetic component controls cannot qualify native signing or runtime evidence.
+{
+  const {
+    SOURCE400,
+    REPORTS_SOURCE,
+    proveReportsSourceDelta,
+    retainedBaseline,
+    componentSigningBatch,
+    componentQueue,
+    effectiveProofLedger,
+    assertComponentRuntimeManifest,
+    resolvedComponentOrigin,
+  } = await import('./reports-component-reuse.mjs');
+  const reportsCommit = REPORTS_SOURCE;
+  const registry = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/';
+  function sourceFixture() {
+    const install =
+      '  && apt-get install -y --no-install-recommends ca-certificates libssl3 fonts-freefont-ttf fonts-dejavu-core';
+    const browser =
+      '  && node node_modules/playwright/cli.js install --with-deps --only-shell chromium \\\n';
+    const guard =
+      "  && dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' perl-base)\" ge '5.36.0-7+deb12u4' \\\n";
+    const before = `${install} \\\n${browser}`;
+    const after = before
+      .replace(install, `${install} perl-base`)
+      .replace(browser, `${browser}${guard}`);
+    const mutable = {
+      changed: 'services/reports/Dockerfile',
+      numstat: '2\t1\tservices/reports/Dockerfile',
+      after,
+      commonChanged: false,
+      sharedChanged: false,
+    };
+    const git = (args) => {
+      if (args[0] === 'merge-base') return Buffer.alloc(0);
+      if (args[0] === 'diff')
+        return Buffer.from(args.includes('--numstat') ? mutable.numstat : mutable.changed);
+      if (args[0] === 'ls-tree')
+        return Buffer.from(
+          mutable.sharedChanged && args.includes(reportsCommit)
+            ? 'changed-blob'
+            : 'unchanged-shared-blob-inventory',
+        );
+      const revisionPath = args[1];
+      if (revisionPath.endsWith(':services/reports/Dockerfile'))
+        return Buffer.from(revisionPath.startsWith(SOURCE400) ? before : mutable.after);
+      return Buffer.from(
+        mutable.commonChanged && revisionPath.startsWith(reportsCommit)
+          ? 'changed-common-bytes'
+          : 'common-bytes',
+      );
+    };
+    return { mutable, git };
+  }
+
+  test('exact Reports patch produces common byte pins; altered patch/numstat/common/shared inputs refuse', () => {
+    const f = sourceFixture();
+    const proof = proveReportsSourceDelta(reportsCommit, f.git);
+    assert.equal(proof.commonInputs.length, 8);
+    assert.ok(proof.commonInputs.every((p) => p.beforeSHA256 === p.afterSHA256));
+    assert.equal(proof.imageQualified, false);
+    f.mutable.after += '\nRUN apt-get dist-upgrade\n';
+    assert.throws(() => proveReportsSourceDelta(reportsCommit, f.git), /patch-bytes/);
+    const f2 = sourceFixture();
+    f2.mutable.numstat = '3\t1\tservices/reports/Dockerfile';
+    assert.throws(() => proveReportsSourceDelta(reportsCommit, f2.git), /two-insertions/);
+    const f3 = sourceFixture();
+    f3.mutable.commonChanged = true;
+    assert.throws(() => proveReportsSourceDelta(reportsCommit, f3.git), /common-input/);
+    const f4 = sourceFixture();
+    f4.mutable.sharedChanged = true;
+    assert.throws(() => proveReportsSourceDelta(reportsCommit, f4.git), /shared-library/);
+  });
+
+  test('unrelated changed path or original Reports source cannot qualify component reuse', () => {
+    const f = sourceFixture();
+    f.mutable.changed += '\npnpm-lock.yaml';
+    assert.throws(() => proveReportsSourceDelta(reportsCommit, f.git), /Dockerfile-only/);
+    assert.throws(() => proveReportsSourceDelta(SOURCE400, f.git), /commit-required/);
+  });
+
+  test('retained baseline is truthful native source400, explicitly never deployed', () => {
+    const keys = ['reports-service', ...Array.from({ length: 26 }, (_, i) => `component-${i}`)];
+    const native = {
+      id: '00000000-0000-0000-0000-000000000001',
+      status: 'SUCCESS',
+      projectId: 'veyviz-staging',
+      source: { connectedRepository: { revision: SOURCE400 } },
+      substitutions: {
+        _SOURCE_REVISION: SOURCE400,
+        _RELEASE_CONFIG_DIGEST: `sha256:${'1'.repeat(64)}`,
+      },
+      results: {
+        images: keys.map((key) => ({
+          name: `${registry}${key}:old`,
+          digest: `sha256:${'2'.repeat(64)}`,
+        })),
+      },
+    };
+    const baseline = retainedBaseline(native, keys);
+    assert.equal(baseline.deployedBaseline, false);
+    assert.ok(
+      Object.values(baseline.images).every(
+        (v) => v.sourceRevision === SOURCE400 && v.originBuildId === native.id,
+      ),
+    );
+    assert.throws(
+      () => retainedBaseline({ ...native, status: 'FAILURE' }, keys),
+      /success-required/,
+    );
+    assert.throws(() => retainedBaseline({ ...native, imageOrigins: {} }, keys), /must-be-native/);
+    const bad = structuredClone(native);
+    bad.results.images[0].name = `${registry}wrong-component:old`;
+    assert.throws(() => retainedBaseline(bad, keys), /image-invalid/);
+  });
+
+  function signingFixture() {
+    const keys = ['reports-service', ...Array.from({ length: 37 }, (_, i) => `component-${i}`)];
+    const originalRecords = keys.map((key) => ({
+      key,
+      classification: 'first-party',
+      mirroredSource: 'NONE',
+      sourceRevision: SOURCE400,
+      originBuildId: 'old-origin',
+      releaseConfigDigest: `sha256:${'1'.repeat(64)}`,
+      imageRef: `${registry}${key}@sha256:${'2'.repeat(64)}`,
+    }));
+    const effectiveRecords = structuredClone(originalRecords);
+    Object.assign(effectiveRecords[0], {
+      sourceRevision: reportsCommit,
+      originBuildId: 'new-origin',
+      imageRef: `${registry}reports-service@sha256:${'3'.repeat(64)}`,
+    });
+    const originalJobs = originalRecords
+      .slice(0, 30)
+      .map((record, i) => ({ id: `old-signing-${i}`, key: record.key, record }));
+    const originalNativeStatuses = originalJobs.map((j) => ({
+      id: j.id,
+      key: j.key,
+      status: j.key === 'reports-service' ? 'FAILURE' : 'SUCCESS',
+    }));
+    return { originalRecords, effectiveRecords, originalJobs, originalNativeStatuses };
+  }
+
+  test('29 successes plus historical Reports failure and8 unsubmitted remain exact; replacement first budget1', () => {
+    const f = signingFixture();
+    const batch = componentSigningBatch({
+      ...f,
+      phase: 'reports-replacement',
+      batchKeys: ['reports-service'],
+    });
+    assert.equal(batch.submissionBudget, 1);
+    assert.equal(batch.originalUnsubmittedKeys.length, 8);
+    assert.equal(batch.deferredKeys.length, 37);
+    assert.equal(batch.finalEffectiveProofCountRequired, 38);
+    assert.equal(batch.historicalAttemptCountAfterCompletion, 39);
+    assert.deepEqual(batch.retryBuildIds, []);
+    assert.equal(batch.imageQualified, false);
+  });
+
+  test('unaffected origin relabel, hidden failed prior, or fake old Reports success refuses', () => {
+    const f = signingFixture();
+    f.effectiveRecords[1].sourceRevision = reportsCommit;
+    assert.throws(
+      () =>
+        componentSigningBatch({
+          ...f,
+          phase: 'reports-replacement',
+          batchKeys: ['reports-service'],
+        }),
+      /relabel/,
+    );
+    const f2 = signingFixture();
+    f2.originalNativeStatuses[1].status = 'FAILURE';
+    assert.throws(
+      () =>
+        componentSigningBatch({
+          ...f2,
+          phase: 'reports-replacement',
+          batchKeys: ['reports-service'],
+        }),
+      /29-success/,
+    );
+    const f3 = signingFixture();
+    f3.originalNativeStatuses[0].status = 'SUCCESS';
+    assert.throws(
+      () =>
+        componentSigningBatch({
+          ...f3,
+          phase: 'reports-replacement',
+          batchKeys: ['reports-service'],
+        }),
+      /29-success/,
+    );
+  });
+
+  test('only previously unsubmitted exact keys may enter later batches of at most2', () => {
+    const f = signingFixture();
+    const keys = f.originalRecords.slice(30, 32).map((r) => r.key);
+    assert.equal(
+      componentSigningBatch({ ...f, phase: 'remaining-eight', batchKeys: keys }).submissionBudget,
+      2,
+    );
+    for (const batchKeys of [
+      ['reports-service'],
+      [f.originalJobs[1].key],
+      [...keys, f.originalRecords[32].key],
+      [keys[0], keys[0]],
+    ]) {
+      assert.throws(() => componentSigningBatch({ ...f, phase: 'remaining-eight', batchKeys }));
+    }
+  });
+
+  test('component queue separates old failed Reports from new effective signing; exact attempt cannot retry', () => {
+    const f = signingFixture();
+    const request = {
+      records: f.effectiveRecords,
+      jobs: f.originalJobs,
+      readbacks: f.originalNativeStatuses.map((n) => ({
+        buildId: n.id,
+        key: n.key,
+        status: n.status,
+      })),
+      eligibleKeys: ['reports-service'],
+      deferredKeys: f.effectiveRecords.slice(1).map((r) => r.key),
+      readOnly: false,
+    };
+    assert.deepEqual(componentQueue(request).toSubmit, [f.effectiveRecords[0]]);
+    const replacement = {
+      id: 'new-reports-signing',
+      key: 'reports-service',
+      record: f.effectiveRecords[0],
+    };
+    request.jobs.push(replacement);
+    request.readbacks.push({ buildId: replacement.id, key: replacement.key, status: 'QUEUED' });
+    assert.deepEqual(componentQueue(request).toSubmit, []);
+    assert.ok(componentQueue(request).pending.includes('reports-service'));
+    request.readbacks.at(-1).status = 'FAILURE';
+    assert.throws(() => componentQueue(request), /existing-attempt-no-retry/);
+    request.readbacks.at(-1).status = 'EXPIRED';
+    assert.throws(() => componentQueue(request), /existing-attempt-no-retry/);
+    request.readbacks.pop();
+    assert.throws(() => componentQueue(request), /fresh-native-readback/);
+  });
+
+  test('actual component controller queue executes old-failure/new-record and remaining-proof guards without SDK', (t) => {
+    const directory = makeSelectedControlDirectory('selected-resume-source-control-');
+    t.after(() => cleanupSelectedControlDirectory(directory));
+    const controller = path.resolve(
+      decodeURIComponent(
+        new URL('./invoke-veyviz-product-greenfield-deploy.ps1', import.meta.url).pathname,
+      ).replace(/^\/(.:\/)/, '$1'),
+    );
+    const repo = path.resolve(path.dirname(controller), '../..');
+    const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
+    const control = path.join(directory, 'component-queue.ps1');
+    writeFileSync(
+      control,
+      `$ErrorActionPreference='Stop'
+$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile(${quote(controller)},[ref]$tokens,[ref]$errors)
+if($errors.Count){throw 'controller parse errors'}
+foreach($name in @('Invoke-ReportsComponentQueue','Get-SigningContinuationHash')){
+  $fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name)
+  if($fn.Count-ne 1){throw 'queue function missing'};Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()
+}
+function ConvertTo-SigningContinuationCanonicalJson($v){ConvertTo-Json -InputObject $v -Depth 30 -Compress}
+function Write-SigningContinuationImmutable($p,$v){if(Test-Path -LiteralPath $p){throw 'collision'};[IO.File]::WriteAllText($p,($v|ConvertTo-Json -Depth 30),[Text.UTF8Encoding]::new($false))}
+$repoRoot=${quote(repo)};$directory=${quote(directory)}
+$old=[pscustomobject]@{key='reports-service';imageRef='old'};$new=[pscustomobject]@{key='reports-service';imageRef='new'}
+$job=[pscustomobject]@{id='old-failed-ID';key='reports-service';record=$old}
+$rows=@([pscustomobject]@{buildId=$job.id;status='FAILURE'})
+$c=[pscustomobject]@{originalSourceCommit='${SOURCE400}';effectiveRecords=@($new);newEligibleKeys=@('reports-service');deferredKeys=@();reportsComponentReuse=[pscustomobject]@{helper=[pscustomobject]@{sha256=(Get-SigningContinuationHash (Join-Path $repoRoot 'tools/deploy/reports-component-reuse.mjs'))};signingBatch=[pscustomobject]@{phase='reports-replacement'}}}
+$queue=Invoke-ReportsComponentQueue $c @($job) $rows $false $directory 'first'
+if(@($queue.toSubmit).Count-ne 1 -or $queue.toSubmit[0].imageRef-cne 'new'){throw 'old failure selected as retry'}
+$next=[pscustomobject]@{id='new-queued-ID';key='reports-service';record=$new}
+$rows+=([pscustomobject]@{buildId=$next.id;status='QUEUED'})
+$queue=Invoke-ReportsComponentQueue $c @($job,$next) $rows $false $directory 'queued'
+if(@($queue.toSubmit).Count -or $queue.pending[0]-cne 'reports-service'){throw 'queued attempt resubmitted'}
+$c.reportsComponentReuse.signingBatch.phase='remaining-eight'
+try{Invoke-ReportsComponentQueue $c @($job,$next) $rows $false $directory 'held'|Out-Null;throw 'missing security proof accepted'}catch{if($_.Exception.Message -notlike '*actual new Reports authenticated security proof first*'){throw}}
+Write-Output 'component-actual-queue-controls-pass'
+`,
+    );
+    const run = spawnSync('powershell.exe', ['-NoProfile', '-File', control], {
+      encoding: 'utf8',
+      timeout: 30000,
+      maxBuffer: 512 * 1024,
+    });
+    if (run.error?.code === 'ENOENT') return t.skip('Requires Windows PowerShell');
+    assert.equal(run.status, 0, run.stderr || run.stdout);
+    assert.match(run.stdout, /component-actual-queue-controls-pass/);
+  });
+
+  test('component effective38 ledger preserves failed history and binds distinct actual signing IDs', () => {
+    const f = signingFixture();
+    const jobs = [
+      ...f.originalJobs,
+      ...f.effectiveRecords
+        .filter((r) => r.key === 'reports-service' || !f.originalJobs.some((j) => j.key === r.key))
+        .map((record, i) => ({ id: `new-${i}`, key: record.key, record })),
+    ];
+    for (const job of jobs) {
+      job.signingConfigDigest = `sha256:${'8'.repeat(64)}`;
+      job.substitutions = { _KMS_KEY_REF: 'fixture-kms' };
+    }
+    const proofs = f.effectiveRecords.map((record) => {
+      const job = jobs.find((j) => JSON.stringify(j.record) === JSON.stringify(record));
+      return {
+        key: record.key,
+        status: 'SUCCESS',
+        buildId: job.id,
+        imageRef: record.imageRef,
+        originBuildId: record.originBuildId,
+        sourceRevision: record.sourceRevision,
+        releaseConfigDigest: job.signingConfigDigest,
+        kmsKey: job.substitutions._KMS_KEY_REF,
+      };
+    });
+    const ledger = effectiveProofLedger(f.effectiveRecords, jobs, proofs, SOURCE400);
+    assert.equal(jobs.length, 39);
+    assert.equal(ledger.length, 38);
+    assert.equal(jobs[0].id, 'old-signing-0');
+    assert.equal(ledger.find((r) => r.key === 'reports-service').signingBuildId, 'new-0');
+    const duplicate = structuredClone(proofs);
+    duplicate[1].buildId = duplicate[0].buildId;
+    assert.throws(
+      () => effectiveProofLedger(f.effectiveRecords, jobs, duplicate, SOURCE400),
+      /distinct-proofs/,
+    );
+    const relabel = structuredClone(proofs);
+    relabel[1].sourceRevision = REPORTS_SOURCE;
+    assert.throws(
+      () => effectiveProofLedger(f.effectiveRecords, jobs, relabel, SOURCE400),
+      /record-mismatch/,
+    );
+    const old = structuredClone(proofs);
+    old[0].buildId = f.originalJobs[0].id;
+    assert.throws(
+      () => effectiveProofLedger(f.effectiveRecords, jobs, old, SOURCE400),
+      /record-mismatch/,
+    );
+    const wrongConfig = structuredClone(proofs);
+    wrongConfig[1].releaseConfigDigest = `sha256:${'9'.repeat(64)}`;
+    assert.throws(
+      () => effectiveProofLedger(f.effectiveRecords, jobs, wrongConfig, SOURCE400),
+      /record-mismatch/,
+    );
+  });
+
+  test('component runtime resolves old blank first-party origins without changing derived or original records', () => {
+    const f = signingFixture();
+    const config = f.originalRecords[0].releaseConfigDigest;
+    for (const record of f.effectiveRecords.slice(1)) {
+      record.sourceRevision = '';
+      record.releaseConfigDigest = '';
+    }
+    Object.assign(f.effectiveRecords.at(-1), {
+      classification: 'derived-support',
+      sourceRevision: '5abc28be4b533acf6c14b9a12f7a6ac705ba3c1a',
+      releaseConfigDigest: `sha256:${'7'.repeat(64)}`,
+      baseImageRef: 'fixture-base',
+    });
+    const build = {
+      imageOrigins: Object.fromEntries(
+        f.effectiveRecords
+          .filter((r) => r.classification === 'first-party')
+          .map((r) => [
+            r.key,
+            {
+              buildId: r.originBuildId,
+              sourceRevision: r.sourceRevision || SOURCE400,
+              releaseConfigDigest: r.releaseConfigDigest || config,
+            },
+          ]),
+      ),
+    };
+    const rendered = f.effectiveRecords.map((r) =>
+      r.classification === 'first-party'
+        ? {
+            ...r,
+            sourceRevision: r.sourceRevision || SOURCE400,
+            releaseConfigDigest: r.releaseConfigDigest || config,
+          }
+        : { ...r },
+    );
+    const before = JSON.stringify(f.effectiveRecords);
+    assertComponentRuntimeManifest(rendered, f.effectiveRecords, build, SOURCE400, config);
+    assert.equal(JSON.stringify(f.effectiveRecords), before);
+    assert.equal(
+      resolvedComponentOrigin(f.effectiveRecords[1], build, SOURCE400, config).sourceRevision,
+      SOURCE400,
+    );
+    const bad = structuredClone(rendered);
+    bad.at(-1).sourceRevision = SOURCE400;
+    assert.throws(
+      () => assertComponentRuntimeManifest(bad, f.effectiveRecords, build, SOURCE400, config),
+      /origin-or-record/,
+    );
+    const wrong = structuredClone(build);
+    wrong.imageOrigins[f.effectiveRecords[1].key].buildId = 'new-origin';
+    assert.throws(
+      () => assertComponentRuntimeManifest(rendered, f.effectiveRecords, wrong, SOURCE400, config),
+      /origin-relabel/,
+    );
+    assert.equal(
+      componentSigningBatch({ ...signingFixture(), phase: 'runtime-complete', batchKeys: [] })
+        .submissionBudget,
+      0,
+    );
+  });
+}

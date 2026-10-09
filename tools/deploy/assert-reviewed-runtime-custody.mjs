@@ -5,6 +5,14 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
+import {
+  componentControlFiles,
+  resolveReportsComponentBuild,
+  resolvedComponentOrigin,
+  gitReader,
+} from './reports-component-reuse.mjs';
+import { EXPECTED_IMAGES } from './validate-cloudbuild-images.mjs';
+import { mergeFirstPartyBuildEvidence } from './merge-first-party-build-evidence.mjs';
 
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const requireEqual = (actual, expected, message) => {
@@ -27,6 +35,1211 @@ const readPin = (pin) => {
   assert(hash(bytes) === pin.sha256, 'Runtime custody input pin changed');
   return bytes.toString('utf8');
 };
+const parsePinJSON = (pin) => {
+  const text = readPin(pin);
+  try {
+    return JSON.parse(text);
+  } catch {
+    assert.fail('Pinned custody JSON invalid; private original retained');
+  }
+};
+
+const selectedKeys = ['alerts-service', 'watchlist-service'];
+const selectionSource = '400a92a6420b3aa30bbd863b5aca9210836048e7';
+const initializedRealms = ['bhive-workspace', 'kgf-studio', 'pukalakkatt-builders', 'sparemate'];
+const initializedReaderSHA256 = 'ea101f088919e9e2a691e771f6f9cfb7827c5e5dcf380d5454651890ffcf0c00';
+const initializedModuleSHA256 = 'a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e';
+const freshTime = (value) =>
+  Number.isFinite(Date.parse(value)) &&
+  Date.parse(value) <= Date.now() &&
+  Date.parse(value) > Date.now() - 15 * 60 * 1000;
+
+export function assertInitializedAuthObservation(packet, capture) {
+  const custody = packet.selectedImages.bootstrapRetirement.initializedAuthObservation;
+  assert(
+    custody?.result &&
+      custody.reader &&
+      custody.attempt &&
+      custody.independentClosure &&
+      custody.owningLauncher,
+    'Separate initialized-auth observation pins missing; lane held',
+  );
+  readPin(custody.reader);
+  assert(
+    custody.reader.sha256 === initializedReaderSHA256,
+    'Initialized-auth reader differs from reviewed narrow source',
+  );
+  const result = parsePinJSON(custody.result),
+    admission = parsePinJSON(result.admission);
+  assert(
+    result.kind === 'current-keycloak-initialized-owner-presence-observation-v1' &&
+      result.completed === true &&
+      result.configuredStatePresent === true &&
+      !result.failure,
+    'Complete configured-owner presence observation required',
+  );
+  assert(
+    result.accepted === false &&
+      result.humanCredentialsValidated === false &&
+      capture.initializedAuthQualified === false &&
+      capture.accepted === false,
+    'Configured presence must not be relabeled as acceptance or human-password qualification',
+  );
+  assert(
+    freshTime(result.atUtc) &&
+      freshTime(result.finishedUtc) &&
+      Date.parse(result.finishedUtc) >= Date.parse(result.atUtc) &&
+      Date.parse(result.finishedUtc) - Date.parse(result.atUtc) <= 300000 &&
+      Date.parse(result.atUtc) >= Date.parse(capture.finishedUtc),
+    'Initialized-auth observation stale or outside bounded capture order',
+  );
+  assert(
+    admission.kind === 'purpose-bounded-current-keycloak-owner-observation-admission-v1' &&
+      admission.rootReviewed === true &&
+      admission.maxAdminTokenExchangeAttempts === 1 &&
+      admission.maxGets === 96 &&
+      admission.numericRemainingAuthority === 'unknown' &&
+      admission.observerQualification === 'retained-read-observer-only',
+    'Exact one-exchange purpose admission required',
+  );
+  requireEqual(admission.realms, initializedRealms, 'Purpose admission realm scope changed');
+  requireEqual(result.configuredRealms, initializedRealms, 'Observed realm scope changed');
+  requireEqual(
+    result.capture,
+    packet.selectedImages.bootstrapRetirement.nativeObservation,
+    'Owner result capture pin changed',
+  );
+  requireEqual(admission.capture, result.capture, 'Owner admission capture pin changed');
+  assert(
+    capture.privateAcl?.protected === true &&
+      typeof capture.privateAcl.directory === 'string' &&
+      path.isAbsolute(capture.privateAcl.directory),
+    'Protected native private directory missing',
+  );
+  assert(
+    admission.privateDirectory === capture.privateAcl.directory,
+    'Owner private directory differs from native capture',
+  );
+  const metadataClosure = parsePinJSON(admission.independentClosure);
+  assert(
+    metadataClosure.kind === 'independent-auth-hook-readonly-child-closure' &&
+      metadataClosure.originalChildrenAbsent === true &&
+      metadataClosure.mutexIndependentlyUnheld === true &&
+      metadataClosure.accepted === false &&
+      metadataClosure.mutations === 0,
+    'Independent metadata child closure missing',
+  );
+  requireEqual(metadataClosure.source, admission.capture, 'Metadata closure capture pin changed');
+  assert(
+    Array.isArray(metadataClosure.children) && Array.isArray(capture.children),
+    'Metadata closure birth identities missing',
+  );
+  requireEqual(
+    metadataClosure.children.map(({ pid, birthUtc }) => ({ pid, birthUtc })),
+    capture.children.map(({ pid, birthUtc }) => ({ pid, birthUtc })),
+    'Metadata closure must cover every captured child birth',
+  );
+  assert(
+    metadataClosure.children.every(
+      (row) =>
+        Number.isInteger(row.pid) &&
+        row.pid > 0 &&
+        Number.isFinite(Date.parse(row.birthUtc)) &&
+        row.sameBirthPresent === false,
+    ),
+    'Metadata child birth still present or invalid',
+  );
+  requireEqual(result.priorAccounting, admission.accountingReview, 'Owner accounting pin changed');
+  const accounting = parsePinJSON(admission.accountingReview);
+  assert(
+    accounting.kind === 'bounded-master-auth-attempt-accounting-source-review' &&
+      accounting.counterAbsentMustNotMeanZero === true &&
+      accounting.explicitCounterSubsetOnly === true &&
+      accounting.numericRemainingAuthority === 'unknown' &&
+      accounting.newAuthAttempts === 0 &&
+      accounting.newSDKCalls === 0 &&
+      accounting.accepted === false,
+    'Bounded prior attempt accounting missing or falsely complete',
+  );
+  assert(
+    Array.isArray(accounting.sourcePins) &&
+      accounting.sourcePins.length > 0 &&
+      Array.isArray(accounting.prior) &&
+      accounting.prior.length > 0,
+    'Original accounting sources and receipts required',
+  );
+  accounting.sourcePins.forEach(readPin);
+  let priorTotal = 0;
+  for (const row of accounting.prior) {
+    const prior = parsePinJSON(row.pin),
+      present = Object.hasOwn(prior, 'adminTokenExchanges');
+    assert(
+      row.adminCounterPresent === present && row.completed === prior.completed,
+      'Prior accounting receipt projection changed',
+    );
+    if (present) {
+      assert(
+        Number.isInteger(prior.adminTokenExchanges) &&
+          prior.adminTokenExchanges >= 0 &&
+          row.recordedAdminTokenExchanges === prior.adminTokenExchanges,
+        'Prior genuine attempt counter changed',
+      );
+      priorTotal += prior.adminTokenExchanges;
+    } else
+      assert(
+        row.recordedAdminTokenExchanges === null,
+        'Missing historical attempt counter cannot be zero',
+      );
+  }
+  assert(
+    accounting.observedExplicitCounters === priorTotal,
+    'Prior observed subset attempt sum changed',
+  );
+  readPin(admission.originalReader);
+  assert(
+    admission.originalReader.sha256 ===
+      '80b56cf5d6149f4a4e3df8958afa4f8bac5b9488fa0b8830ea956a5f1c3a8f33',
+    'Retained original owner reader changed',
+  );
+  readPin(result.observer);
+  assert(
+    result.observer.sha256 === initializedModuleSHA256 &&
+      result.observer.qualification === 'retained-read-observer-only' &&
+      result.observer.releaseRuntimeEquivalenceClaimed === false,
+    'Retained native reader module qualification changed',
+  );
+  assert(
+    result.adminTokenExchangeAttempts === 1 &&
+      result.adminTokenExchangesSucceeded === 1 &&
+      result.tokenExchangeIsGenuineAuthEffect === true &&
+      result.numericRemainingAuthority === 'unknown' &&
+      result.ownerConfigurationWrites === 0 &&
+      result.retries === 0 &&
+      result.secretReads === 0 &&
+      result.humanSignIns === 0 &&
+      result.tokenPayloadPersisted === false &&
+      result.secretsPrinted === false &&
+      result.credentialEnvironmentRestored === true,
+    'Actual one-exchange/zero-write owner accounting required',
+  );
+  assert(
+    result.adminSessionCleanup ===
+      'No token persisted or revocation write; ordinary expiry requires root admission',
+    'Ordinary session expiry must retain separate root admission',
+  );
+  const attempt = parsePinJSON(custody.attempt);
+  assert(
+    attempt.kind === 'one-new-purpose-master-exchange-attempt' &&
+      attempt.attempt === 1 &&
+      attempt.numericRemainingAuthority === 'unknown' &&
+      attempt.noUnusedBudgetClaim === true &&
+      Date.parse(attempt.atUtc) >= Date.parse(result.atUtc) &&
+      Date.parse(attempt.atUtc) <= Date.parse(result.finishedUtc),
+    'Durable before-dispatch attempt journal missing',
+  );
+  requireEqual(attempt.admission, result.admission, 'Attempt journal purpose admission changed');
+  requireEqual(
+    attempt.priorAccounting,
+    admission.accountingReview,
+    'Attempt journal accounting changed',
+  );
+  const closure = parsePinJSON(custody.independentClosure);
+  readPin(custody.owningLauncher);
+  assert(
+    closure.kind === 'root-independent-initialized-auth-observer-process-handback-v1' &&
+      closure.recordedObserverVectorComplete === true &&
+      closure.historicalDescendantCensusComplete === false &&
+      closure.owningLauncherAbsent === true &&
+      closure.physicalMutexAcquired === true &&
+      closure.resourceHandbackQualified === true &&
+      closure.postTerminalResidualChildCount === 0 &&
+      freshTime(closure.checkedAtUtc) &&
+      Date.parse(closure.checkedAtUtc) >= Date.parse(result.finishedUtc),
+    'Independent owner read closure missing',
+  );
+  for (const [key, pin] of Object.entries({
+    reader: custody.reader,
+    admission: result.admission,
+    capture: result.capture,
+  }))
+    requireEqual(closure[key], pin, 'Owner closure input/source binding changed');
+  for (const [prefix, pin] of [
+    ['result', custody.result],
+    ['attemptJournal', custody.attempt],
+    ['owningLauncher', custody.owningLauncher],
+  ])
+    assert(
+      closure[prefix + 'Path'] === pin.path && closure[prefix + 'Sha256'] === pin.sha256,
+      'Owner closure result/attempt/launcher pin changed',
+    );
+  // CIM may not expose an exited observer's image path; preserve null without inventing a historical census.
+  assert(
+    Array.isArray(closure.observedExactIdentities) &&
+      closure.observedExactIdentities.length > 0 &&
+      closure.observedExactIdentities.every(
+        (row) =>
+          Number.isInteger(row.pid) &&
+          row.pid > 0 &&
+          Number.isFinite(Date.parse(row.kernelBirthUtc)) &&
+          Object.hasOwn(row, 'resolvedImagePath') &&
+          (row.resolvedImagePath === null ||
+            (typeof row.resolvedImagePath === 'string' &&
+              path.isAbsolute(row.resolvedImagePath))) &&
+          row.currentAbsent === true,
+      ) &&
+      new Set(closure.observedExactIdentities.map((row) => `${row.pid}/${row.kernelBirthUtc}`))
+        .size === closure.observedExactIdentities.length,
+    'Owner exact-birth child closure incomplete',
+  );
+
+  const hub = capture.captures.find(
+    (row) => row.release === packet.release && row.namespace === packet.namespace,
+  );
+  const manifest = resources(readPin(hub.pins.manifest)).map(([, body]) => body);
+  const ingress = manifest.filter(
+    (body) => body.kind === 'Ingress' && body.metadata.name === 'keycloak-admin-tailscale',
+  );
+  assert(
+    ingress.length === 1 && /^[a-z0-9.-]+\.ts\.net$/.test(ingress[0].spec?.rules?.[0]?.host),
+    'Exact fresh private admin ingress missing',
+  );
+  const bindings = manifest
+    .filter((body) => body.kind === 'SecretProviderClass')
+    .flatMap((body) => yaml.load(body.spec.parameters.secrets) || []);
+  assert(
+    admission.credentialSource?.kind === 'native-staging-secret-manager-bindings',
+    'Existing private master-admin credential bridge required',
+  );
+  for (const [key, field] of [
+    ['KEYCLOAK_ADMIN', 'usernameResource'],
+    ['KEYCLOAK_ADMIN_PASSWORD', 'passwordResource'],
+  ]) {
+    const names = [
+      ...new Set(bindings.filter((row) => row.path === key).map((row) => row.resourceName)),
+    ];
+    assert(
+      names.length === 1 &&
+        /^projects\/veyviz-staging\/secrets\/veyviz-staging-premium-cell-[A-Za-z0-9_-]+\/versions\/latest$/.test(
+          names[0],
+        ) &&
+        admission.credentialSource[field] === names[0],
+      'Owner credential source differs from pinned native secret binding',
+    );
+  }
+  // The native reader traverses the captured YAML order; resource comparison sorting must not reorder its GETs.
+  const hooks = yaml
+    .loadAll(readPin(hub.pins.hooks), undefined, { schema: yaml.JSON_SCHEMA })
+    .filter(Boolean);
+  const names = retiredBootstrapKeys
+    .filter((key) => key.startsWith('batch/v1/Job/'))
+    .map((key) => key.split('/').at(-1));
+  const jobs = hooks.filter((body) => body.kind === 'Job' && names.includes(body.metadata.name));
+  assert(
+    jobs.length === 4 && new Set(jobs.map((job) => job.metadata.name)).size === 4,
+    'Exact four captured bootstrap owner plans required',
+  );
+  const plans = jobs.map((job) => {
+    const containers = job.spec?.template?.spec?.containers;
+    assert(
+      containers?.length === 1 && Array.isArray(containers[0].env),
+      'Owner plan container configuration missing',
+    );
+    const entries = containers[0].env.filter((row) => typeof row.value === 'string');
+    assert(
+      new Set(entries.map((row) => row.name)).size === entries.length,
+      'Ambiguous plain owner environment',
+    );
+    const env = Object.fromEntries(entries.map((row) => [row.name, row.value]));
+    const users = [
+      { name: env.KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME, role: 'admin' },
+      { name: env.KEYCLOAK_BOOTSTRAP_VIEWER_USERNAME, role: 'viewer' },
+      ...String(env.KEYCLOAK_BOOTSTRAP_SHARED_VIEWER_USERNAMES || '')
+        .split(',')
+        .filter(Boolean)
+        .map((name) => ({ name, role: 'viewer' })),
+    ];
+    if (env.KEYCLOAK_BOOTSTRAP_LNPR_DENIED_USERNAME)
+      users.push({ name: env.KEYCLOAK_BOOTSTRAP_LNPR_DENIED_USERNAME, role: 'viewer' });
+    assert(
+      initializedRealms.includes(env.KEYCLOAK_REALM) &&
+        users.length <= 6 &&
+        users.every(
+          (user) =>
+            typeof user.name === 'string' && user.name.length > 0 && user.name.length <= 256,
+        ),
+      'Exact configured owner identities missing',
+    );
+    return { realm: env.KEYCLOAK_REALM, users, mobile: env.MOBILE_API_V1_ENABLED === 'true' };
+  });
+  requireEqual(
+    plans.map((plan) => plan.realm).sort(),
+    initializedRealms,
+    'Captured owner realm graph changed',
+  );
+  assert(
+    Number.isInteger(result.gets) &&
+      result.gets > 0 &&
+      result.gets <= 96 &&
+      Array.isArray(result.readOnlyGets) &&
+      result.gets === result.readOnlyGets.length,
+    'Complete bounded native GET receipt sequence missing',
+  );
+  let ordinal = 0;
+  const bodyPaths = new Set(),
+    summaries = [];
+  const get = (route) => {
+    const record = result.readOnlyGets[ordinal++];
+    assert(
+      record?.ordinal === ordinal &&
+        record.status === 200 &&
+        record.pathHash === hash('/keycloak/admin/' + route),
+      'Native GET ordinal/status/exact path differs from configured graph',
+    );
+    const file = path.resolve(record.body?.path || ''),
+      directory = path.resolve(admission.privateDirectory);
+    assert(
+      path.dirname(file).toLowerCase() === directory.toLowerCase() &&
+        path.basename(file) ===
+          `initialized-auth-read01-${String(ordinal).padStart(3, '0')}.json` &&
+        !bodyPaths.has(file.toLowerCase()),
+      'Raw GET pin must identify exact private native response',
+    );
+    bodyPaths.add(file.toLowerCase());
+    assert(
+      fs.lstatSync(file).isFile() &&
+        !fs.lstatSync(file).isSymbolicLink() &&
+        path.dirname(fs.realpathSync(file)).toLowerCase() ===
+          fs.realpathSync(directory).toLowerCase(),
+      'Private raw GET response reparse drift refused',
+    );
+    assert(
+      Number.isInteger(record.body.bytes) &&
+        record.body.bytes > 0 &&
+        record.body.bytes <= 262144 &&
+        fs.statSync(file).size === record.body.bytes,
+      'Private raw GET body bound changed',
+    );
+    return parsePinJSON(record.body);
+  };
+  for (const plan of plans) {
+    const prefix = 'realms/' + encodeURIComponent(plan.realm),
+      realm = get(prefix);
+    assert(
+      realm.realm === plan.realm && realm.enabled === true,
+      'Configured realm missing or disabled in raw GET',
+    );
+    const row = { realm: plan.realm, enabled: true, clients: [], roles: [], configuredUsers: 0 };
+    for (const id of [
+      'hub-api',
+      'hub-bridge',
+      'hub-web',
+      ...(plan.mobile ? ['hub-mobile'] : []),
+      'hub-e2e',
+      'hub-mobile-native-direct',
+    ]) {
+      const clients = get(prefix + '/clients?' + new URLSearchParams({ clientId: id }));
+      assert(
+        Array.isArray(clients) &&
+          clients.length === 1 &&
+          clients[0].clientId === id &&
+          clients[0].enabled === true,
+        'Exact configured client missing/ambiguous/disabled in raw GET',
+      );
+      row.clients.push({ clientId: id, present: true, enabled: true });
+    }
+    for (const id of ['admin', 'viewer']) {
+      assert(get(prefix + '/roles/' + id).name === id, 'Configured realm role missing in raw GET');
+      row.roles.push({ name: id, present: true });
+    }
+    for (const user of plan.users) {
+      let list = get(
+        prefix + '/users?' + new URLSearchParams({ username: user.name, exact: 'true', max: '2' }),
+      );
+      assert(Array.isArray(list) && list.length <= 1, 'Ambiguous configured username in raw GET');
+      if (!list.length) {
+        const email = user.name.includes('@') ? user.name : user.name + '@veyviz.com';
+        list = get(prefix + '/users?' + new URLSearchParams({ email, exact: 'true', max: '2' }));
+        assert(
+          Array.isArray(list) && list.length === 1 && list[0].email === email,
+          'Configured email fallback missing/ambiguous in raw GET',
+        );
+      } else assert(list[0].username === user.name, 'Configured username differs in raw GET');
+      assert(
+        list[0].enabled === true && /^[A-Za-z0-9-]{1,128}$/.test(list[0].id),
+        'Configured user disabled or invalid in raw GET',
+      );
+      const roles = get(
+        prefix + '/users/' + encodeURIComponent(list[0].id) + '/role-mappings/realm',
+      );
+      assert(
+        Array.isArray(roles) && roles.some((role) => role.name === user.role),
+        'Configured user realm membership missing in raw GET',
+      );
+      row.configuredUsers++;
+    }
+    summaries.push(row);
+  }
+  assert(ordinal === result.gets, 'Unexpected extra native GET outside exact configured graph');
+  requireEqual(result.realms, summaries, 'Projected owner summary differs from original GET graph');
+  return { configuredStatePresent: true, accepted: false, humanCredentialsValidated: false };
+}
+export const selectionControlFiles = [
+  'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  'tools/deploy/assert-reviewed-runtime-custody.mjs',
+  'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1',
+  'tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs',
+];
+const imageRef = (value) => `${value.repository}@${value.digest}`;
+export const preservedPublicFields = [
+  'cleanInstall.enabled',
+  'keycloakBootstrap.enabled',
+  'tenantClientReconcile.enabled',
+  'runtimeFeatures.dashboardStatsStream',
+  'runtimeFeatures.topologyAlerts',
+  'runtimeFeatures.deviceForensicsValidation',
+  'runtimeFeatures.forensicsAiInbox',
+  'runtimeFeatures.facadeIam',
+  'runtimeFeatures.tenancyNativeCredential',
+].sort();
+const publicLeaves = (value, prefix = '') =>
+  Object.entries(value).flatMap(([key, item]) => {
+    const name = prefix ? `${prefix}.${key}` : key;
+    return item && typeof item === 'object' && !Array.isArray(item)
+      ? publicLeaves(item, name)
+      : [[name, item]];
+  });
+const getField = (value, name) => name.split('.').reduce((item, key) => item?.[key], value);
+export const retiredBootstrapKeys = [
+  'batch/v1/Job//keycloak-prod-bootstrap',
+  'batch/v1/Job//keycloak-prod-bootstrap-bhive-workspace',
+  'batch/v1/Job//keycloak-prod-bootstrap-pukalakkatt-builders',
+  'batch/v1/Job//keycloak-prod-bootstrap-sparemate',
+  'v1/ConfigMap//keycloak-prod-bootstrap-script',
+  'v1/ServiceAccount//keycloak-bootstrap-sparemate',
+  'secrets-store.csi.x-k8s.io/v1/SecretProviderClass//keycloak-bootstrap-sparemate-credentials',
+].sort();
+
+export function assertBootstrapRetirement(packet) {
+  const admission = packet.selectedImages.bootstrapRetirement;
+  assert(
+    admission?.schema === 1 &&
+      admission.kind === 'reviewed-keycloak-bootstrap-seven-retirement' &&
+      admission.rootReviewed === true &&
+      Date.parse(admission.expiresAt) > Date.now(),
+    'Typed seven-resource bootstrap retirement is not admitted',
+  );
+  requireEqual(
+    canonical(admission.baseline),
+    canonical({
+      values: packet.hub.values,
+      manifest: packet.hub.manifest,
+      hooks: packet.hub.hooks,
+    }),
+    'Typed bootstrap retirement baseline changed',
+  );
+  const baseline = reviewedBaselineCopies(packet);
+  assert(
+    baseline.total === 305 && baseline.identities === 304,
+    'Typed bootstrap retirement requires exact reviewed305 baseline',
+  );
+  const rows = resources(readPin(packet.hub.manifest) + '\n---\n' + readPin(packet.hub.hooks));
+  const records = retiredBootstrapKeys.map((key) => {
+    const bodies = rows
+      .filter(([name]) => name === key)
+      .map(([, body]) => hash(JSON.stringify(body)))
+      .sort();
+    assert(bodies.length === 1, 'Typed retired resource missing or duplicated');
+    return { key, copies: bodies.length, bodySHA256: bodies };
+  });
+  requireEqual(
+    canonical(admission.retirements),
+    canonical(records),
+    'Only exact seven pinned bootstrap bodies may retire',
+  );
+  const observation = JSON.parse(readPin(admission.nativeObservation));
+  assert(
+    observation.kind === 'fresh-helm-auth-hook-retirement-observation-v1' &&
+      observation.completed === true &&
+      observation.leaseReleased === true &&
+      Array.isArray(observation.remainingOwnedChildren) &&
+      observation.remainingOwnedChildren.length === 0,
+    'Fresh native retirement observation/independent closure missing',
+  );
+  assert(
+    observation.project === packet.project &&
+      observation.namespace === packet.namespace &&
+      observation.cluster === 'veyviz-staging-gke-asia-south1' &&
+      observation.context === 'gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1' &&
+      observation.mutations === 0 &&
+      observation.masterLogins === 0 &&
+      observation.humanLoginFlows === 0,
+    'Native retirement observation target/effect custody changed',
+  );
+  assert(
+    Date.parse(observation.atUtc) > Date.now() - 15 * 60 * 1000 &&
+      Date.parse(observation.atUtc) <= Date.now() &&
+      Date.parse(observation.finishedUtc) >= Date.parse(observation.atUtc) &&
+      Date.parse(observation.finishedUtc) <= Date.now(),
+    'Native retirement observation is stale',
+  );
+  assert(
+    Array.isArray(observation.commands) &&
+      observation.commands.length > 0 &&
+      observation.commands.every(
+        (row) => row.exitCode === 0 && row.pid && row.birthUtc && row.independentlyAbsent === true,
+      ),
+    'Native retirement capture command custody missing',
+  );
+  for (const [release, scope] of [
+    [packet.release, packet.hub],
+    ['tailscale-operator', packet.tailscale],
+  ]) {
+    const captures = observation.captures.filter((row) => row.release === release);
+    assert(
+      captures.length === 1 &&
+        captures[0].revision === scope.revision &&
+        captures[0].namespace === (release === packet.release ? packet.namespace : 'tailscale'),
+      'Native retirement release revision changed',
+    );
+    for (const kind of ['values', 'manifest', 'hooks'])
+      requireEqual(
+        canonical(captures[0].pins[kind]),
+        canonical(scope[kind]),
+        'Native retirement captures differ from fresh custody',
+      );
+    const history = JSON.parse(readPin(captures[0].pins.history));
+    const endHistory = readPin(captures[0].pins.endHistory);
+    assert(
+      captures[0].pins.endHistory.sha256 === captures[0].pins.history.sha256 &&
+        endHistory === readPin(captures[0].pins.history),
+      'Native retirement Helm history changed during capture',
+    );
+    assert(Array.isArray(history) && history.length > 0, 'Complete native Helm history required');
+    const latest = [...history].sort((a, b) => Number(a.revision) - Number(b.revision)).at(-1);
+    assert(
+      Number(latest.revision) === scope.revision && latest.status === 'deployed',
+      'Native retirement latest Helm revision is not deployed',
+    );
+    const status = JSON.parse(readPin(captures[0].pins.status));
+    assert(
+      status.name === release &&
+        status.namespace === captures[0].namespace &&
+        status.version === scope.revision &&
+        status.info?.status === 'deployed',
+      'Native retirement Helm status/revision differs from pinned custody',
+    );
+  }
+  const lists = Object.fromEntries(
+    ['jobs', 'pods', 'workloads'].map((kind) => [
+      kind,
+      JSON.parse(readPin(observation.native[kind])),
+    ]),
+  );
+  const kinds = {
+    jobs: ['Job'],
+    pods: ['Pod'],
+    workloads: ['Deployment', 'StatefulSet', 'DaemonSet', 'ReplicaSet', 'CronJob'],
+  };
+  const retiredNames = retiredBootstrapKeys.map((key) => key.split('/').at(-1));
+  const jobNames = retiredBootstrapKeys
+    .filter((key) => key.startsWith('batch/v1/Job/'))
+    .map((key) => key.split('/').at(-1));
+  const references = (value) =>
+    typeof value === 'string'
+      ? retiredNames.some((name) => value.includes(name))
+      : value && typeof value === 'object'
+        ? Object.values(value).some(references)
+        : false;
+  for (const [kind, list] of Object.entries(lists)) {
+    assert(
+      list.apiVersion &&
+        ['List', ...(kind === 'jobs' ? ['JobList'] : kind === 'pods' ? ['PodList'] : [])].includes(
+          list.kind,
+        ) &&
+        list.metadata &&
+        Array.isArray(list.items),
+      'Complete native Kubernetes list required',
+    );
+    for (const item of list.items) {
+      const version = ['Deployment', 'StatefulSet', 'DaemonSet', 'ReplicaSet'].includes(item.kind)
+        ? 'apps/v1'
+        : ['Job', 'CronJob'].includes(item.kind)
+          ? 'batch/v1'
+          : 'v1';
+      assert(
+        kinds[kind].includes(item.kind) &&
+          item.apiVersion === version &&
+          item.metadata?.namespace === packet.namespace &&
+          /^[a-f0-9-]{36}$/.test(item.metadata.uid) &&
+          item.metadata.name,
+        'Native retirement item kind/UID/namespace invalid',
+      );
+      assert(
+        !(kind === 'jobs' && jobNames.includes(item.metadata.name)),
+        'Retired bootstrap Job still exists; execution/cleanup admission missing',
+      );
+      assert(
+        !(
+          kind === 'pods' &&
+          (jobNames.some((name) => item.metadata.name.startsWith(name + '-')) ||
+            item.metadata.ownerReferences?.some((owner) => jobNames.includes(owner.name)))
+        ),
+        'Retired bootstrap pod still exists; lane held',
+      );
+      assert(
+        !references(item.spec),
+        'Non-retired live workload/job/pod depends on retired bootstrap resource',
+      );
+    }
+  }
+  assertInitializedAuthObservation(packet, observation);
+  return retiredBootstrapKeys;
+}
+
+export function selectedPreservationValues(packet) {
+  const admission = packet.selectedImages.preservation;
+  assert(
+    admission?.kind === 'exact-live-public-configuration' && admission.rootReviewed === true,
+    'Exact public configuration preservation review required',
+  );
+  requireEqual(admission.baselineValues, packet.hub.values, 'Public preservation baseline changed');
+  requireEqual(
+    admission.fields,
+    preservedPublicFields,
+    'Only nine public boolean fields may override generated inputs',
+  );
+  const values = JSON.parse(readPin(admission.values));
+  const leaves = publicLeaves(values).sort(([a], [b]) => a.localeCompare(b));
+  requireEqual(
+    leaves.map(([name]) => name),
+    preservedPublicFields,
+    'Public preservation fields missing or unapproved',
+  );
+  assert(
+    leaves.every(([, value]) => typeof value === 'boolean'),
+    'Public preservation may contain boolean controls only',
+  );
+  const baseline = JSON.parse(readPin(packet.hub.values));
+  for (const [name, value] of leaves) {
+    const prior = getField(baseline, name);
+    if (
+      name === 'keycloakBootstrap.enabled' &&
+      prior === true &&
+      value === false &&
+      packet.selectedImages.bootstrapRetirement
+    )
+      assertBootstrapRetirement(packet);
+    else if (prior !== undefined)
+      assert(prior === value, 'Public preservation differs from explicit live value');
+    else if (name === 'tenantClientReconcile.enabled')
+      assert(value === false, 'Absent live reconciliation must remain disabled');
+    else assert(name.startsWith('runtimeFeatures.'), 'Live bootstrap control missing; lane held');
+  }
+  if (packet.selectedImages.bootstrapRetirement)
+    assert(
+      values.cleanInstall.enabled === true &&
+        values.keycloakBootstrap.enabled === false &&
+        values.tenantClientReconcile.enabled === false,
+      'Typed retirement permits bootstrap suppression only; clean-install/reconciliation changed',
+    );
+  const keycloak = resources(readPin(packet.hub.manifest));
+  const maps = keycloak.filter(
+    ([, body]) => body.kind === 'ConfigMap' && body.metadata.name === 'keycloak-config',
+  );
+  const deployments = keycloak.filter(
+    ([, body]) => body.kind === 'Deployment' && body.metadata.name === 'keycloak',
+  );
+  assert(
+    maps.length === 1 && deployments.length === 1,
+    'Exact live Keycloak ConfigMap/Deployment required',
+  );
+  const config = maps[0][1],
+    deployment = deployments[0][1];
+  requireEqual(
+    canonical(admission.keycloakResources),
+    canonical({
+      configMapSHA256: hash(JSON.stringify(config)),
+      deploymentSHA256: hash(JSON.stringify(deployment)),
+    }),
+    'Reviewed live Keycloak body pins changed',
+  );
+  const pool = {};
+  for (const key of ['KC_DB_POOL_INITIAL_SIZE', 'KC_DB_POOL_MAX_SIZE', 'KC_DB_POOL_MIN_SIZE']) {
+    if (Object.hasOwn(config.data, key)) {
+      assert(
+        typeof config.data[key] === 'string' && /^[0-9]+$/.test(config.data[key]),
+        'Live Keycloak pool value must be a decimal string',
+      );
+      pool[key] = config.data[key];
+    }
+  }
+  const checksum =
+    deployment.spec.template.metadata.annotations['checksum.veyviz.com/configmap-keycloak-config'];
+  assert(/^sha256:[a-f0-9]{64}$/.test(checksum), 'Exact live Keycloak config checksum required');
+  values.reviewedKeycloakRuntime = { enabled: true, pool, checksum };
+  return values;
+}
+
+export function reviewedBaselineCopies(packet, text) {
+  const manifest = readPin(packet.hub.manifest),
+    hooks = readPin(packet.hub.hooks);
+  const combined = manifest + '\n---\n' + hooks;
+  const rows = resources(combined),
+    admission = packet.selectedImages.baselineCopies;
+  const actual = {
+    manifest: resources(manifest).length,
+    hooks: resources(hooks).length,
+    total: rows.length,
+    identities: new Set(rows.map(([key]) => key)).size,
+    resourcesSHA256: resourceHash(combined),
+  };
+  requireEqual(
+    canonical(admission),
+    canonical(actual),
+    'Pinned complete live resource counts/bodies changed',
+  );
+  if (text !== undefined)
+    assert(
+      resourceHash(text) === actual.resourcesSHA256,
+      'Comparison baseline differs from pinned live manifest/hooks',
+    );
+  return actual;
+}
+const records38 = (records) => {
+  assert(Array.isArray(records) && records.length === 38, 'Complete signed38 records required');
+  assert(new Set(records.map((r) => r.key)).size === 38, 'Unique signed38 records required');
+  for (const record of records)
+    assert(/@sha256:[a-f0-9]{64}$/.test(record.imageRef), 'Immutable effective image required');
+  return new Map(records.map((r) => [r.key, r]));
+};
+
+export function checkSelectedCustody(packet) {
+  const selection = packet.selectedImages;
+  assert(
+    selection?.schema === 1 && selection.kind === 'alerts-watchlist-runtime-selection',
+    'Exact selected-image custody required',
+  );
+  assert(
+    selection.rootReviewed === true && Date.parse(selection.expiresAt) > Date.now(),
+    'Fresh selected-image root review required',
+  );
+  requireEqual(selection.selectedKeys, selectedKeys, 'Only Alerts and Watchlist may be selected');
+  assert(
+    packet.preserveAdminRuntime === true && selection.sourceRevision === selectionSource,
+    'Selected runtime requires preserved admin and image source400',
+  );
+  const component = selection.reportsComponentReuse;
+  const build = component
+    ? resolveReportsComponentBuild(
+        selection,
+        readPin,
+        EXPECTED_IMAGES,
+        mergeFirstPartyBuildEvidence,
+        gitReader(path.resolve(packet.chart.path, '../../..')),
+      )
+    : JSON.parse(readPin(selection.firstPartyBuild));
+  if (!component)
+    assert(
+      build.status === 'SUCCESS' &&
+        build.projectId === 'veyviz-staging' &&
+        build.source?.connectedRepository?.revision === selectionSource &&
+        build.substitutions?._SOURCE_REVISION === selectionSource,
+      'Actual selected native build/source required',
+    );
+  const control = selection.sourceControl;
+  assert(
+    control?.imageSourceCommit === selectionSource && /^[a-f0-9]{40}$/.test(control.executorCommit),
+    'Exact image/executor source custody required',
+  );
+  requireEqual(
+    control.allowedFiles,
+    component ? componentControlFiles : selectionControlFiles,
+    'Selected control source allowlist changed',
+  );
+  assert(
+    Array.isArray(selection.retainedProofs) && selection.retainedProofs.length > 0,
+    'Retained native image proofs missing; lane held',
+  );
+  for (const retained of selection.retainedProofs) {
+    assert(
+      /^[a-z0-9][a-z0-9-]{0,80}$/.test(retained.key) && /^[a-f0-9-]{36}$/.test(retained.jobId),
+      'Retained signing job identity required',
+    );
+    readPin(retained.continuation);
+    readPin(retained.request);
+  }
+  const values = JSON.parse(readPin(packet.hub.values));
+  assert(
+    values.images && Object.keys(values.images).length === 38,
+    'Fresh live38 image values required',
+  );
+  reviewedBaselineCopies(packet);
+  selectedPreservationValues(packet);
+  if (selection.bootstrapRetirement) assertBootstrapRetirement(packet);
+  assertHistoricalRenditions(packet);
+  return selection;
+}
+
+// Proof bytes are created only after the controller's actual current/retained core validation.
+export function selectedImageValues(packet, manifest, proof, custodySHA256) {
+  checkSelectedCustody(packet);
+  assert(
+    proof.custodySHA256 === custodySHA256 && proof.currentProof?.completed === true,
+    'This invocation complete current signing proof required',
+  );
+  const current = JSON.parse(readPin(proof.currentContinuation));
+  assert(
+    current.originalSourceCommit === selectionSource &&
+      current.executorCommit === packet.selectedImages.sourceControl.executorCommit,
+    'Signing proof image/executor source mismatch',
+  );
+  if (packet.selectedImages.reportsComponentReuse)
+    requireEqual(
+      canonical(current.reportsComponentReuse),
+      canonical(packet.selectedImages.reportsComponentReuse),
+      'Current Reports component differs from runtime custody',
+    );
+  const orderedRecords = (records) =>
+    canonical([...records].sort((a, b) => a.key.localeCompare(b.key)));
+  requireEqual(
+    orderedRecords(proof.currentProof.effectiveRecords),
+    orderedRecords(current.effectiveRecords),
+    'Current core proof record set changed',
+  );
+  requireEqual(
+    orderedRecords(manifest.records),
+    orderedRecords(current.effectiveRecords),
+    'Current signed manifest differs from core proof',
+  );
+  const signed = records38(manifest.records);
+  requireEqual(
+    current.runtimeInputs.firstPartyBuild,
+    packet.selectedImages.firstPartyBuild,
+    'Selected build differs from completed current signing input',
+  );
+  const build = JSON.parse(readPin(packet.selectedImages.firstPartyBuild));
+  assert(
+    Array.isArray(proof.retainedRecords) && proof.retainedRecords.length > 0,
+    'Retained core proof records required',
+  );
+  const qualified = new Map();
+  for (const retained of proof.retainedRecords) {
+    assert(
+      retained.coreAdmission === true && retained.coreProof === true,
+      'Actual retained core admission/proof required',
+    );
+    const binding = packet.selectedImages.retainedProofs.find(
+      (p) =>
+        p.key === retained.record.key &&
+        p.jobId === retained.jobId &&
+        p.continuation.sha256 === retained.continuation.sha256 &&
+        p.request.sha256 === retained.request.sha256,
+    );
+    assert(binding, 'Retained proof is outside reviewed custody');
+    const continuation = JSON.parse(readPin(binding.continuation));
+    readPin(binding.request);
+    requireEqual(
+      continuation.currentSecurityPolicy,
+      current.currentSecurityPolicy,
+      'Retained proof must satisfy current security policy',
+    );
+    requireEqual(
+      continuation.validator,
+      current.validator,
+      'Retained proof must use current real core validator',
+    );
+    const historical = records38(continuation.effectiveRecords).get(retained.record.key);
+    requireEqual(
+      canonical(historical),
+      canonical(retained.record),
+      'Retained effective origin record changed',
+    );
+    qualified.set(retained.record.imageRef, retained.record);
+  }
+  const live = JSON.parse(readPin(packet.hub.values));
+  requireEqual(
+    Object.keys(live.images).sort(),
+    [...signed.keys()].sort(),
+    'Fresh live image key set differs from complete signed38',
+  );
+  const values = { ...selectedPreservationValues(packet), images: structuredClone(live.images) };
+  for (const key of selectedKeys) {
+    const record = signed.get(key);
+    const separator = record.imageRef.lastIndexOf('@');
+    const actual = build.results.images.filter((image) =>
+      image.name.startsWith(record.imageRef.slice(0, separator) + ':'),
+    );
+    const origin = packet.selectedImages.reportsComponentReuse
+      ? resolvedComponentOrigin(
+          record,
+          build,
+          current.originalSourceCommit,
+          current.originalConfigDigest,
+        )
+      : {
+          sourceRevision: record.sourceRevision,
+          buildId: build.id,
+          releaseConfigDigest: build.substitutions._RELEASE_CONFIG_DIGEST,
+        };
+    assert(
+      record.classification === 'first-party' &&
+        origin.sourceRevision === selectionSource &&
+        record.originBuildId === origin.buildId &&
+        (record.releaseConfigDigest || current.originalConfigDigest) ===
+          origin.releaseConfigDigest &&
+        actual.length === 1 &&
+        actual[0].digest === record.imageRef.slice(separator + 1),
+      'Selected image must match exact native source400 result/origin/config',
+    );
+    values.images[key] = {
+      repository: record.imageRef.slice(0, separator),
+      digest: record.imageRef.slice(separator + 1),
+    };
+    qualified.set(record.imageRef, record);
+  }
+  for (const [key, value] of Object.entries(values.images)) {
+    const record = qualified.get(imageRef(value));
+    assert(
+      record?.key === key,
+      'Effective live image lacks authenticated retained/current origin; lane held',
+    );
+  }
+  const liveTail = JSON.parse(readPin(packet.tailscale.values));
+  const tailValues = { 'tailscale-operator': {} };
+  for (const [key, group] of [
+    ['tailscale-operator', 'operatorConfig'],
+    ['tailscale-proxy', 'proxyConfig'],
+  ]) {
+    const image = liveTail['tailscale-operator']?.[group]?.image;
+    assert(
+      image &&
+        qualified.get(imageRef(image))?.key === key &&
+        imageRef(values.images[key]) === imageRef(image),
+      'Live Tailscale image lacks matching retained origin; lane held',
+    );
+    tailValues['tailscale-operator'][group] = { image: structuredClone(image) };
+  }
+  const effectiveRecords = Object.keys(values.images)
+    .sort()
+    .map((key) => qualified.get(imageRef(values.images[key])));
+  records38(effectiveRecords);
+  return { values, tailValues, effectiveRecords, qualifiedImages: [...qualified.keys()] };
+}
+
+const podImages = (body) => {
+  const result = [];
+  const spec = body.spec?.containers
+    ? body.spec
+    : (body.spec?.template?.spec ?? body.spec?.jobTemplate?.spec?.template?.spec);
+  if (!spec) return result;
+  for (const key of ['containers', 'initContainers', 'ephemeralContainers'])
+    for (const container of spec[key] ?? []) {
+      assert(typeof container.image === 'string', 'Container image missing');
+      result.push(container.image);
+    }
+  return result;
+};
+
+function compareWholeCopies({
+  packet,
+  beforeText,
+  afterText,
+  values,
+  qualifiedImages,
+  expectedCopies,
+  selectedOwners,
+  retiredKeys = [],
+}) {
+  const index = (rows) => {
+    const map = new Map();
+    for (const [key, body] of rows) map.set(key, [...(map.get(key) ?? []), body]);
+    return map;
+  };
+  const beforeRows = resources(beforeText),
+    afterRows = resources(afterText);
+  assert(
+    beforeRows.length === expectedCopies &&
+      afterRows.length === expectedCopies - retiredKeys.length,
+    'Complete pinned resource copy count changed',
+  );
+  const before = index(beforeRows),
+    after = index(afterRows),
+    changed = new Set();
+  assert(before.size === after.size + retiredKeys.length, 'Resource identity set changed');
+  const sourceValues = yaml.load(
+    fs.readFileSync(path.join(packet.chart.path, 'values.yaml'), 'utf8'),
+  );
+  const authority = sourceValues.mongodbIndexMigrations.authorities.find(
+    (a) => a.name === 'alerts-incidents',
+  );
+  assert(authority?.secretPath === 'ALERTS_URI', 'Exact Alerts-only authority required');
+  for (const [key, oldRows] of before) {
+    const nextRows = after.get(key);
+    if (retiredKeys.includes(key)) {
+      assert(
+        oldRows.length === 1 && !nextRows,
+        'Typed retired identity remains or has changed multiplicity',
+      );
+      continue;
+    }
+    assert(nextRows?.length === oldRows.length, 'Resource duplicate copy count changed');
+    const available = [...nextRows];
+    for (const next of nextRows) {
+      if (qualifiedImages)
+        for (const image of podImages(next))
+          assert(
+            qualifiedImages.includes(image),
+            'Hook/init/workload effective image lacks native proof; lane held',
+          );
+      if (
+        selectedOwners &&
+        next.kind === 'Deployment' &&
+        selectedKeys.includes(next.metadata.name)
+      ) {
+        const owner = next.spec.template.spec.containers.filter(
+          (c) => c.name === next.metadata.name,
+        );
+        assert(
+          owner.length === 1 && owner[0].image === imageRef(values.images[next.metadata.name]),
+          'Every selected copy requires admitted owner digest',
+        );
+      }
+    }
+    for (const old of oldRows) {
+      const unchanged = available.findIndex((next) => JSON.stringify(old) === JSON.stringify(next));
+      if (unchanged >= 0) {
+        available.splice(unchanged, 1);
+        continue;
+      }
+      const expected = structuredClone(old);
+      if (selectedOwners && old.kind === 'Deployment' && selectedKeys.includes(old.metadata.name)) {
+        const containers = expected.spec.template.spec.containers.filter(
+          (c) => c.name === old.metadata.name,
+        );
+        assert(containers.length === 1, 'Selected owner container missing or ambiguous');
+        containers[0].image = imageRef(values.images[old.metadata.name]);
+      } else if (old.kind === 'NetworkPolicy' && old.metadata.name === 'alerts-ingress-boundary') {
+        const rule = expected.spec.ingress.find((r) =>
+          r.from?.some(
+            (c) => c.podSelector?.matchLabels?.['app.kubernetes.io/name'] === 'api-gateway-alerts',
+          ),
+        );
+        assert(rule, 'Existing Gateway Alerts ingress rule missing');
+        requireEqual(rule.ports, [{ port: 7001, protocol: 'TCP' }], 'Alerts ingress port changed');
+        for (const name of ['watchlist-service', 'lpr-service']) {
+          assert(
+            !rule.from.some((c) => c.podSelector?.matchLabels?.['app.kubernetes.io/name'] === name),
+            'Selected ingress addition already differs from reviewed baseline',
+          );
+          rule.from.push({ podSelector: { matchLabels: { 'app.kubernetes.io/name': name } } });
+        }
+      } else if (old.kind === 'Job' && old.metadata.name === 'mongodb-index-migrations') {
+        const oldScript = old.spec.template.spec.containers[0].args[0];
+        const block = (name) =>
+          new RegExp(
+            `cat >/tmp/migrations-${name}\\.json <<'JSON'\\n([^\\n]+)\\nJSON\\n([\\s\\S]*?unset AUTHORITY_URI\\n)`,
+          );
+        const existing = oldScript.match(block('alerts'));
+        const next = available.find((candidate) => {
+          const script = candidate.spec.template.spec.containers[0].args[0],
+            inserted = script.match(block('alerts-incidents'));
+          const counts = [...script.matchAll(/mongo-index-migrations complete authorities=(\d+)/g)];
+          return (
+            inserted &&
+            counts.length === 1 &&
+            script
+              .replace(inserted[0], '')
+              .replace(
+                'mongo-index-migrations complete authorities=' + counts[0][1],
+                'mongo-index-migrations complete authorities=' + (Number(counts[0][1]) - 1),
+              ) === oldScript
+          );
+        });
+        assert(next, 'Migration changed beyond additive Alerts block');
+        const newScript = next.spec.template.spec.containers[0].args[0],
+          inserted = newScript.match(block('alerts-incidents'));
+        assert(inserted && existing, 'Exact migration blocks missing');
+        requireEqual(
+          canonical(JSON.parse(inserted[1])),
+          canonical({ authority: authority.name, migrations: authority.migrations }),
+          'Additive Alerts index authority changed',
+        );
+        requireEqual(
+          inserted[2],
+          existing[2]
+            .replaceAll('migrations-alerts.', 'migrations-alerts-incidents.')
+            .replaceAll('authority alerts"', 'authority alerts-incidents"'),
+          'Migration secret/owner binding changed',
+        );
+        const counts = [
+          ...newScript.matchAll(/mongo-index-migrations complete authorities=(\d+)/g),
+        ];
+        assert(counts.length === 1, 'Migration completion authority count missing');
+        requireEqual(
+          newScript
+            .replace(inserted[0], '')
+            .replace(
+              'mongo-index-migrations complete authorities=' + counts[0][1],
+              'mongo-index-migrations complete authorities=' + (Number(counts[0][1]) - 1),
+            ),
+          oldScript,
+          'Migration changed beyond additive Alerts block',
+        );
+        expected.spec.template.spec.containers[0].args[0] = newScript;
+      } else assert(false, 'Unapproved whole-resource effect');
+      const matched = available.findIndex(
+        (next) => JSON.stringify(canonical(expected)) === JSON.stringify(next),
+      );
+      assert(matched >= 0, 'Resource copy changed outside exact selected/additive effect');
+      available.splice(matched, 1);
+      changed.add(`${old.kind}/${old.metadata.name}`);
+    }
+    assert(available.length === 0, 'Every resource duplicate must match the transformed multiset');
+  }
+  const effects = ['Job/mongodb-index-migrations', 'NetworkPolicy/alerts-ingress-boundary'];
+  if (selectedOwners) effects.push('Deployment/alerts-service', 'Deployment/watchlist-service');
+  requireEqual([...changed].sort(), effects.sort(), 'Exact selected/additive effects required');
+  return {
+    copiesBefore: beforeRows.length,
+    copiesAfter: afterRows.length,
+    changed: [...changed].sort(),
+    retiredKeys,
+  };
+}
+
+export function assertSelectedResourceCopies(options) {
+  const baseline = reviewedBaselineCopies(options.packet, options.beforeText);
+  const retiredKeys = options.packet.selectedImages.bootstrapRetirement
+    ? assertBootstrapRetirement(options.packet)
+    : [];
+  return compareWholeCopies({
+    ...options,
+    expectedCopies: baseline.total,
+    selectedOwners: true,
+    retiredKeys,
+  });
+}
+
+export function assertHistoricalRenditions(packet) {
+  const proof = JSON.parse(readPin(packet.selectedImages.historicalRenditionProof));
+  assert(
+    proof.completed === true &&
+      proof.preservedResourceCopies?.before === 295 &&
+      proof.preservedResourceCopies?.after === 295,
+    'Historical295 rendition qualification missing',
+  );
+  const previous = JSON.parse(readPin(proof.baseline));
+  const held = previous.outputs.find((row) => row.label === 'held23');
+  assert(held, 'Historical held295 rendition missing');
+  const result = compareWholeCopies({
+    packet,
+    beforeText: readPin(held),
+    afterText: readPin(proof.output),
+    expectedCopies: 295,
+    selectedOwners: false,
+  });
+  return { ...result, historicalOnly: true, runtimeAuthority: false };
+}
 
 export function chartFiles(root) {
   const files = [];
@@ -127,6 +1340,30 @@ export function checkCustody({
         mongo.networkPolicy?.mode === 'clients',
       'Runtime custody requires retained enforced/clients Mongo nonce',
     );
+  }
+  if (packet.selectedImages) {
+    checkSelectedCustody(packet);
+    // Existing bootstrap writes initialized auth state. This selection grants no hook exception.
+    if (packet.selectedImages.bootstrapRetirement) assertBootstrapRetirement(packet);
+    else
+      assert(
+        JSON.parse(readPin(packet.hub.values)).keycloakBootstrap?.enabled === false,
+        'Preserved initialized Keycloak bootstrap hook execution is not admitted; lane held',
+      );
+    const root = path.resolve(packet.chart.path, '../../..');
+    const controlFiles = packet.selectedImages.reportsComponentReuse
+      ? componentControlFiles
+      : selectionControlFiles;
+    requireEqual(
+      Object.keys(packet.selectedImages.sourceControl.fileHashes).sort(),
+      controlFiles,
+      'Exact control file hash inventory required',
+    );
+    for (const name of controlFiles)
+      readPin({
+        path: path.join(root, name),
+        sha256: packet.selectedImages.sourceControl.fileHashes[name],
+      });
   }
   return packet;
 }
@@ -267,6 +1504,179 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       runtimeValuesPath: value('--runtime-values'),
       preserveAdminRuntime: args.includes('--preserve-admin'),
     });
+    let selected;
+    if (
+      packet.selectedImages &&
+      (args.includes('--prepare-selection') ||
+        args.includes('--check-render') ||
+        args.includes('--check-selected-deployed'))
+    ) {
+      const proof = JSON.parse(
+        readPin({ path: value('--selection-proof'), sha256: value('--selection-proof-sha256') }),
+      );
+      const manifest = JSON.parse(
+        readPin({ path: value('--signed-manifest'), sha256: value('--signed-manifest-sha256') }),
+      );
+      selected = selectedImageValues(packet, manifest, proof, value('--sha256'));
+      if (args.includes('--prepare-selection')) {
+        const target = value('--selection-output');
+        const tailTarget = value('--selection-tail-output');
+        fs.writeFileSync(target, JSON.stringify(selected.values) + '\n', { flag: 'wx' });
+        fs.writeFileSync(tailTarget, JSON.stringify(selected.tailValues) + '\n', { flag: 'wx' });
+        const receipt = target + '.selection.json';
+        fs.writeFileSync(
+          receipt,
+          JSON.stringify({
+            kind: 'reviewed-alerts-watchlist-effective-selection',
+            custodySHA256: value('--sha256'),
+            proofSHA256: value('--selection-proof-sha256'),
+            selectedKeys,
+            preservationFields: preservedPublicFields,
+            preservationPin: packet.selectedImages.preservation.values,
+            keycloakBodyPins: packet.selectedImages.preservation.keycloakResources,
+            baselineCopies: packet.selectedImages.baselineCopies,
+            historicalRenditionProof: packet.selectedImages.historicalRenditionProof,
+            effectiveRecords: selected.effectiveRecords,
+            runtimeExecuted: false,
+            hookEffectsQualified: false,
+            accepted: false,
+          }) + '\n',
+          { flag: 'wx' },
+        );
+        console.log(
+          JSON.stringify({
+            path: target,
+            sha256: hash(fs.readFileSync(target)),
+            tailPath: tailTarget,
+            tailSHA256: hash(fs.readFileSync(tailTarget)),
+            receipt,
+            receiptSHA256: hash(fs.readFileSync(receipt)),
+          }),
+        );
+        process.exit(0);
+      }
+      requireEqual(
+        yaml.load(
+          readPin({
+            path: value('--selection-overlay'),
+            sha256: value('--selection-overlay-sha256'),
+          }),
+        ),
+        selected.values,
+        'Final selected image overlay changed',
+      );
+      requireEqual(
+        yaml.load(
+          readPin({
+            path: value('--selection-tail-overlay'),
+            sha256: value('--selection-tail-overlay-sha256'),
+          }),
+        ),
+        selected.tailValues,
+        'Retained Tailscale image overlay changed',
+      );
+    }
+    if (args.includes('--check-selected-deployed')) {
+      assert(selected, 'Selected deployed check requires actual signing custody');
+      const helm = (argv) =>
+        execFileSync('helm', argv, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+      const status = () => {
+        const actual = JSON.parse(
+          helm(['status', packet.release, '--namespace', packet.namespace, '--output', 'json']),
+        );
+        assert(
+          actual.name === packet.release &&
+            actual.namespace === packet.namespace &&
+            actual.version === packet.hub.revision + 1 &&
+            actual.info.status === 'deployed',
+          'Selected rollout exact next revision/status required',
+        );
+      };
+      status();
+      const actual =
+        helm(['get', 'manifest', packet.release, '--namespace', packet.namespace]) +
+        '\n---\n' +
+        helm(['get', 'hooks', packet.release, '--namespace', packet.namespace]);
+      assertSelectedResourceCopies({
+        packet,
+        beforeText: readPin(packet.hub.manifest) + '\n---\n' + readPin(packet.hub.hooks),
+        afterText: actual,
+        ...selected,
+      });
+      const live = JSON.parse(
+        helm([
+          'get',
+          'values',
+          packet.release,
+          '--namespace',
+          packet.namespace,
+          '--output',
+          'json',
+        ]),
+      );
+      requireEqual(
+        canonical(live.images),
+        canonical(selected.values.images),
+        'Deployed selected/retained image values changed',
+      );
+      for (const name of preservedPublicFields)
+        assert(
+          getField(live, name) === getField(selected.values, name),
+          'Deployed public preservation field changed',
+        );
+      requireEqual(
+        canonical(live.reviewedKeycloakRuntime),
+        canonical(selected.values.reviewedKeycloakRuntime),
+        'Deployed reviewed Keycloak preservation values changed',
+      );
+      assert(
+        live.mongodb?.auth?.rolloutNonce === packet.mongoRolloutNonce &&
+          live.machineIngress?.turnTcpProxy?.reconcileNonce === packet.turnReconcileNonce,
+        'Deployed preserved nonce changed',
+      );
+      const pods = JSON.parse(
+        execFileSync(
+          'kubectl',
+          [
+            'get',
+            'pods',
+            '--namespace',
+            packet.namespace,
+            '--selector=app.kubernetes.io/name in (alerts-service,watchlist-service)',
+            '--output=json',
+          ],
+          { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+        ),
+      );
+      for (const key of selectedKeys) {
+        const owned = pods.items.filter(
+          (pod) =>
+            pod.metadata.labels?.['app.kubernetes.io/name'] === key &&
+            !pod.metadata.deletionTimestamp,
+        );
+        assert(owned.length > 0, 'Selected owner has no current pod');
+        for (const pod of owned) {
+          const containers = pod.spec.containers.filter((container) => container.name === key);
+          const statuses =
+            pod.status.containerStatuses?.filter((container) => container.name === key) ?? [];
+          assert(
+            containers.length === 1 &&
+              containers[0].image === imageRef(selected.values.images[key]) &&
+              statuses.length === 1 &&
+              statuses[0].ready === true &&
+              statuses[0].imageID?.endsWith(selected.values.images[key].digest),
+            'Selected actual ready pod digest readback refused',
+          );
+          for (const image of podImages({ spec: pod.spec }))
+            assert(
+              selected.qualifiedImages.includes(image),
+              'Actual pod/init image lacks qualified origin',
+            );
+        }
+      }
+      liveRelease(packet, 'tailscale-operator', 'tailscale', packet.tailscale);
+      status();
+    }
     if (args.includes('--check-render')) {
       const hub = liveRelease(packet, packet.release, packet.namespace, packet.hub);
       const tailscale = args.includes('--hub-only')
@@ -283,6 +1693,29 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       const render = (argv) =>
         execFileSync('helm', argv, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       const hubCandidate = render(templateArgs.hub);
+      if (selected) {
+        const overlay = value('--selection-overlay');
+        const positions = templateArgs.hub
+          .map((arg, i) => (arg === '--values' ? i : -1))
+          .filter((i) => i >= 0);
+        assert(
+          templateArgs.hub[positions.at(-1) + 1] === overlay,
+          'Selected image overlay must follow every other values file',
+        );
+        const tailPositions = templateArgs.tailscale
+          .map((arg, i) => (arg === '--values' ? i : -1))
+          .filter((i) => i >= 0);
+        assert(
+          templateArgs.tailscale[tailPositions.at(-1) + 1] === value('--selection-tail-overlay'),
+          'Retained Tailscale images must have final values precedence',
+        );
+        assertSelectedResourceCopies({
+          packet,
+          beforeText: hub.text,
+          afterText: hubCandidate,
+          ...selected,
+        });
+      }
       assert(
         resourceHash(hubCandidate) === packet.hub.candidateResourcesSha256,
         'Reviewed effective hub render changed',

@@ -2245,6 +2245,11 @@ function Assert-ReviewedRuntimeCustody {
   return ($result.Output -join [Environment]::NewLine) | ConvertFrom-Json
 }
 $script:runtimeSigningProofComplete = $false
+$script:runtimeCurrentSigningProof = $null
+$script:reviewedSelectedImageArguments = @()
+$script:reviewedSelectedTailImageArguments = @()
+$script:reviewedSelectionCheckArguments = @()
+$script:reviewedSelectedImageReceiptPin = $null
 $script:runtimeObserverStart = $null
 function Start-ReviewedRuntimeObserver {
   if ($preview -or -not $ReviewedRuntimeCustodyPath) { return }
@@ -2288,6 +2293,74 @@ function Write-SigningContinuationImmutable {
     $stream.Write($bytes, 0, $bytes.Length)
   } finally { $stream.Dispose() }
 }
+# Isolated functions for root integration into candidate07. Not a standalone deploy runner.
+# Existing generic guards and authenticated Admission/Proof/readbacks stay in place.
+function Assert-ReportsComponentSourceResume {
+  param($Component, $Control, $CurrentSource)
+  if ($Component.kind -cne 'reports-perl-security-component-reuse-v1' -or $Component.rootReviewed -ne $true -or
+      [DateTimeOffset]$Component.expiresAt -le [DateTimeOffset]::UtcNow -or
+      $Component.baseSourceCommit -cne '400a92a6420b3aa30bbd863b5aca9210836048e7' -or
+      $Component.reportsSourceCommit -cne 'e5626dad2e816b6472c4824b217e11e905fed481' -or
+      $Component.executorCommit -cne $CurrentSource.commit -or $Control.imageSourceCommit -cne $Component.baseSourceCommit) {
+    throw 'Reports component exact source binding refused.'
+  }
+  $helper = Join-Path $repoRoot 'tools/deploy/reports-component-reuse.mjs'
+  if ((Get-SigningContinuationHash $helper) -cne $Component.helper.sha256 -or
+      (Get-SigningContinuationHash $Component.sourceDeltaProof.path) -cne $Component.sourceDeltaProof.sha256) {
+    throw 'Reports component source/helper proof pin changed.'
+  }
+  # This recomputes the exact3-line Git delta and common input bytes; no SDK.
+  & node '--max-old-space-size=128' $helper '--verify-source-proof' $repoRoot $Component.reportsSourceCommit $Component.sourceDeltaProof.path $Component.sourceDeltaProof.sha256
+  if ($LASTEXITCODE -ne 0) { throw 'Reports component committed source byte proof refused.' }
+  & git -C $repoRoot merge-base --is-ancestor $Component.reportsSourceCommit $CurrentSource.commit
+  if ($LASTEXITCODE -ne 0) { throw 'Reports source must precede executor source.' }
+  $allowed=@('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/reports-component-reuse.mjs')
+  if ((ConvertTo-SigningContinuationCanonicalJson $Control.allowedFiles) -cne (ConvertTo-SigningContinuationCanonicalJson $allowed)) { throw 'Reports component exact executor allowlist changed.' }
+  if ((ConvertTo-SigningContinuationCanonicalJson @($Control.fileHashes.PSObject.Properties.Name | Sort-Object)) -cne
+      (ConvertTo-SigningContinuationCanonicalJson @($allowed | Sort-Object))) { throw 'Reports component exact executor hash inventory changed.' }
+  $changed=@(& git -C $repoRoot diff --no-renames --name-only "$($Component.reportsSourceCommit)..$($CurrentSource.commit)" --)
+  if ($LASTEXITCODE -ne 0 -or @($changed|Where-Object {$_ -and $_ -cnotin $allowed}).Count) { throw 'Reports executor source changed outside exact five control files.' }
+  foreach($name in $allowed){if((Get-SigningContinuationHash (Join-Path $repoRoot $name))-cne $Control.fileHashes.$name){throw 'Reports executor file pin changed.'}}
+}
+
+function Assert-ReportsComponentSigningBatch {
+  param($Continuation, $Jobs)
+  $component=$Continuation.reportsComponentReuse
+  $batch=$component.signingBatch
+  $helper=Join-Path $repoRoot 'tools/deploy/reports-component-reuse.mjs'
+  if((Get-SigningContinuationHash $helper)-cne $component.helper.sha256){throw 'Component signing helper pin changed.'}
+  # Re-derive accounting from exact original38/jobs30 and native30 receipt bytes.
+  & node '--max-old-space-size=128' $helper '--verify-signing-batch' $component.signingInputs.path $component.signingInputs.sha256 $SigningContinuationPath $SigningContinuationSha256
+  if($LASTEXITCODE-ne 0){throw 'Component signing actual receipt derivation refused.'}
+  if($component.kind-cne 'reports-perl-security-component-reuse-v1' -or $component.rootReviewed-ne $true -or
+      $batch.kind-cne 'reports-component-signing-batch-v1' -or $batch.coreAdmissionProofRequired-ne $true -or
+      $batch.originalSubmittedCount-ne 30 -or $batch.retainedSuccessfulCount-ne 29 -or
+      $batch.finalEffectiveProofCountRequired-ne 38 -or $batch.historicalAttemptCountAfterCompletion-ne 39 -or
+      @($batch.originalUnsubmittedKeys).Count-ne 8 -or @($Continuation.retryBuildIds).Count-ne 0){throw 'Reports component exact signing accounting refused.'}
+  if($batch.phase-ceq 'reports-replacement'){
+    if(@($Continuation.newEligibleKeys).Count-ne 1 -or $Continuation.newEligibleKeys[0]-cne 'reports-service' -or $Continuation.submissionBudget-ne 1){throw 'Reports replacement requires budget1.'}
+  }elseif($batch.phase-ceq 'remaining-eight'){
+    if(@($Continuation.newEligibleKeys).Count-lt 1 -or @($Continuation.newEligibleKeys).Count-gt 2 -or
+        @($Continuation.newEligibleKeys|Where-Object {$_ -cnotin $batch.originalUnsubmittedKeys}).Count){throw 'Remaining signing batch must be within exact8, at most2.'}
+  }elseif($batch.phase-ceq 'runtime-complete'){
+    if(@($Continuation.newEligibleKeys).Count -or $Continuation.submissionBudget-ne 0){throw 'Reports runtime requires zero submission budget.'}
+  }else{throw 'Reports component signing phase refused.'}
+  $keys=@($Continuation.newEligibleKeys)+@($Continuation.deferredKeys)
+  if($keys.Count-ne 38 -or @($keys|Sort-Object -Unique).Count-ne 38 -or
+      @($keys|Where-Object {$_ -cnotin $Continuation.effectiveRecords.key}).Count -or
+      $Continuation.submissionBudget-ne @($Continuation.newEligibleKeys).Count){throw 'Reports component signing partition refused.'}
+  if($null-ne $Jobs){foreach($key in $Continuation.newEligibleKeys){
+    $record=@($Continuation.effectiveRecords|Where-Object key -CEQ $key)
+    $same=@($Jobs|Where-Object {(ConvertTo-SigningContinuationCanonicalJson $_.record)-ceq(ConvertTo-SigningContinuationCanonicalJson $record[0])})
+    if($record.Count-ne 1 -or $same.Count-gt 1){
+      throw 'Component submission identity is ambiguous; reconcile its exact IDs, never resubmit.'
+    }
+    foreach($job in $same){Assert-SigningContinuationJob $Continuation $job}
+    # A discovered exact job is read back by the existing controller. Its SUCCESS
+    #satisfies proof, PENDING holds, FAILURE/EXPIRED cannot pass the no-retry guard.
+  }}
+}
+
 function Read-SigningContinuation {
   param([string]$Path, [string]$Sha256)
   if ($Sha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $Path) -cne $Sha256) { throw 'Signing continuation admission hash mismatch.' }
@@ -2335,6 +2408,10 @@ function Read-SigningContinuation {
 }
 function Assert-SigningContinuationBatch {
   param($Continuation, $Jobs = $null)
+  if ($Continuation.PSObject.Properties['reportsComponentReuse']) {
+    Assert-ReportsComponentSigningBatch $Continuation $Jobs
+    return
+  }
   $deferred = $Continuation.PSObject.Properties['deferredKeys']
   $budget = $Continuation.PSObject.Properties['submissionBudget']
   if (-not $deferred -and -not $budget) { return }
@@ -2630,6 +2707,133 @@ function Assert-SigningContinuationResume {
   }
   $pushed = Get-SourceProvenance -RequirePushed
   if ($pushed.commit -cne $CurrentSource.commit) { throw 'Signing continuation executor is not the admitted pushed commit.' }
+  if ($c.PSObject.Properties['reportsComponentReuse']) {
+    Assert-ReportsComponentSourceResume $c.reportsComponentReuse $c.reportsComponentReuse.sourceControl $CurrentSource
+  }
+  if ($ReviewedRuntimeCustodyPath) {
+    $custody = Get-Content -LiteralPath $ReviewedRuntimeCustodyPath -Raw | ConvertFrom-Json
+    if ($custody.PSObject.Properties['selectedImages']) {
+      Assert-SelectedRuntimeControlResume -Continuation $c -Existing $Existing -CurrentSource $CurrentSource -CurrentConfig $CurrentConfig -Custody $custody
+    }
+  }
+}
+
+function Assert-SelectedRuntimeControlResume {
+  param($Continuation, $Existing, $CurrentSource, $CurrentConfig, $Custody)
+  if (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -cne 'Runtime' -or $RuntimeRetainedClosurePath -or
+      -not $PreserveAdminRuntime -or $SkipImageSigning -or $AllowOrchestratorOnlyResume -or $AllowInfrastructureOnlyResume) {
+    throw 'Selected Runtime requires complete generic signing continuation, preservation and no alternate resume/typed authority.'
+  }
+  $control = $Custody.selectedImages.sourceControl
+  $allowed = @('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs')
+  $component = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['reportsComponentReuse'] } else { $null }
+  if ($component) {
+    if ((ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.reportsComponentReuse) -cne
+        (ConvertTo-SigningContinuationCanonicalJson $component.Value) -or
+        (ConvertTo-SigningContinuationCanonicalJson $control) -cne
+        (ConvertTo-SigningContinuationCanonicalJson $component.Value.sourceControl)) { throw 'Selected Reports component custody changed.' }
+    Assert-ReportsComponentSourceResume $component.Value $control $CurrentSource
+    $allowed += 'tools/deploy/reports-component-reuse.mjs'
+  }
+  if ($Existing.source.commit -cne '400a92a6420b3aa30bbd863b5aca9210836048e7' -or
+      $control.imageSourceCommit -cne $Existing.source.commit -or $control.executorCommit -cne $CurrentSource.commit -or
+      (ConvertTo-SigningContinuationCanonicalJson $control.allowedFiles) -cne (ConvertTo-SigningContinuationCanonicalJson $allowed)) {
+    throw 'Selected Runtime exact image/control source admission mismatch.'
+  }
+  $comparisonSource = if ($component) { $component.Value.reportsSourceCommit } else { $Existing.source.commit }
+  & git -C $repoRoot merge-base --is-ancestor $comparisonSource $CurrentSource.commit
+  if ($LASTEXITCODE -ne 0) { throw 'Selected image source must be an ancestor of the pushed control source.' }
+  $changed = @(& git -C $repoRoot diff --no-renames --name-only "$comparisonSource..$($CurrentSource.commit)" --)
+  if ($LASTEXITCODE -ne 0 -or @($changed | Where-Object { $_ -and $_ -cnotin $allowed }).Count) {
+    throw 'Selected Runtime source changed outside exact four reviewed control/chart files.'
+  }
+  foreach ($name in $allowed) {
+    if ((Get-SigningContinuationHash (Join-Path $repoRoot $name)) -cne $control.fileHashes.$name) { throw 'Selected control file pin changed.' }
+  }
+  # Runtime-only reviewed inputs may be added; every image/infrastructure release input stays exact.
+  $runtimeInputPath = 'external/' + [IO.Path]::GetFileName($RuntimeValuesPath)
+  if ($RuntimeValuesPath.StartsWith($repoRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+    $runtimeInputPath = $RuntimeValuesPath.Substring($repoRoot.Length + 1).Replace('\','/')
+  }
+  $excluded = @('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1', $runtimeInputPath,
+    'runtime-values-selection','reviewed-runtime-custody','reviewed-runtime-checker','reviewed-runtime-observer-checker','preserve-admin-runtime')
+  if (@($Existing.config.files | Where-Object { $_.path -ceq $runtimeInputPath }).Count) {
+    throw 'New reviewed runtime overlay must not shadow an original release input.'
+  }
+  $oldFiles = @($Existing.config.files | Where-Object { $_.path -cnotin $excluded })
+  $newFiles = @($CurrentConfig.files | Where-Object { $_.path -cnotin $excluded })
+  if ((ConvertTo-SigningContinuationCanonicalJson $oldFiles) -cne (ConvertTo-SigningContinuationCanonicalJson $newFiles)) {
+    throw 'Selected Runtime changed image/declarative release inputs.'
+  }
+}
+
+function Invoke-ReviewedRuntimeImageSelection {
+  if ($preview -or -not $ReviewedRuntimeCustodyPath) { return }
+  $custody = Get-Content -LiteralPath $ReviewedRuntimeCustodyPath -Raw | ConvertFrom-Json
+  if (-not $custody.PSObject.Properties['selectedImages']) { return }
+  $null = Assert-ReviewedRuntimeCustody
+  if (-not $script:runtimeSigningProofComplete -or -not $script:runtimeCurrentSigningProof -or $script:runtimeImageSelectionAuthorityPin) {
+    throw 'Selected Runtime requires this invocation full38 core proof and no IAM typed selector.'
+  }
+  $current = Read-SigningContinuation $SigningContinuationPath $SigningContinuationSha256
+  $directory = Join-Path $signingEvidenceDir "continuations\$SigningAttemptId\selected-runtime"
+  if (Test-Path -LiteralPath $directory) { throw 'Selected Runtime proof directory collision; no retry.' }
+  New-Item -ItemType Directory -Path $directory | Out-Null
+  $records = @()
+  $admittedContinuations = @{}
+  foreach ($binding in $custody.selectedImages.retainedProofs) {
+    foreach ($pin in @($binding.continuation,$binding.request)) {
+      if ((Get-SigningContinuationHash $pin.path) -cne $pin.sha256) { throw 'Retained native custody changed; lane held.' }
+    }
+    $historical = Get-Content -LiteralPath $binding.continuation.path -Raw | ConvertFrom-Json
+    if ((ConvertTo-SigningContinuationCanonicalJson $historical.validator) -cne (ConvertTo-SigningContinuationCanonicalJson $current.validator) -or
+        (ConvertTo-SigningContinuationCanonicalJson $historical.currentSecurityPolicy) -cne (ConvertTo-SigningContinuationCanonicalJson $current.currentSecurityPolicy) -or
+        (Get-SigningContinuationHash $historical.validator.path) -cne $historical.validator.sha256 -or
+        (Get-SigningContinuationHash $historical.currentSecurityPolicy.path) -cne $historical.currentSecurityPolicy.sha256) {
+      throw 'Retained proof must use exact current real validator/security policy; lane held.'
+    }
+    $jobs = @($historical.jobs | Where-Object { $_.id -ceq $binding.jobId -and $_.key -ceq $binding.key })
+    if ($jobs.Count -ne 1 -or @($historical.effectiveRecords).Count -ne 38) {
+      throw 'Retained full38 authenticated core admission refused; lane held.'
+    }
+    if (-not $admittedContinuations.ContainsKey($binding.continuation.sha256)) {
+      if ((& $historical.validator.path -Mode Admission -Continuation $historical) -ne $true) { throw 'Retained authenticated core admission refused; lane held.' }
+      $admittedContinuations[$binding.continuation.sha256] = $true
+    }
+    $jobDirectory = Join-Path $directory "$($binding.key)-$($binding.jobId)"
+    New-Item -ItemType Directory -Path $jobDirectory | Out-Null
+    # Existing readback verifies actual SUCCESS, generation/hash, KMS and current vulnerability policy.
+    $actual = Invoke-SigningContinuationReadback -Continuation $historical -Job $jobs[0] -AttemptDirectory $jobDirectory
+    if ($actual.status -cne 'SUCCESS' -or $actual.imageRef -cne $jobs[0].record.imageRef) { throw 'Retained actual native proof refused; lane held.' }
+    $records += [pscustomobject]@{ record=$jobs[0].record;jobId=$jobs[0].id;continuation=$binding.continuation;request=$binding.request;coreAdmission=$true;coreProof=$true;actual=$actual }
+  }
+  $proofPath = Join-Path $directory 'core-proof.actual.json'
+  Write-SigningContinuationImmutable $proofPath ([ordered]@{custodySHA256=$ReviewedRuntimeCustodySha256;
+    currentContinuation=[ordered]@{path=$SigningContinuationPath;sha256=$SigningContinuationSha256};currentProof=$script:runtimeCurrentSigningProof;retainedRecords=$records})
+  $script:reviewedSelectionCheckArguments = @('--selection-proof',$proofPath,'--selection-proof-sha256',(Get-SigningContinuationHash $proofPath),
+    '--signed-manifest',$runtimeSignedManifestPath,'--signed-manifest-sha256',(Get-SigningContinuationHash $runtimeSignedManifestPath))
+  $overlay = Join-Path $directory 'selected-image-values.json'
+  $tailOverlay = Join-Path $directory 'retained-tailscale-image-values.json'
+  $result = Invoke-NativeProcess -FilePath 'node' -Arguments (@((Join-Path $repoRoot 'tools\deploy\assert-reviewed-runtime-custody.mjs'),
+    '--custody',$ReviewedRuntimeCustodyPath,'--sha256',$ReviewedRuntimeCustodySha256,'--run-id',$RunId,
+    '--runtime-values',$RuntimeValuesPath,'--preserve-admin','--prepare-selection','--selection-output',$overlay,'--selection-tail-output',$tailOverlay) + $script:reviewedSelectionCheckArguments)
+  if ($result.ExitCode -ne 0) { throw 'Selected Runtime effective image custody refused; lane held.' }
+  $descriptor = ($result.Output -join [Environment]::NewLine) | ConvertFrom-Json
+  if ($descriptor.path -cne $overlay -or (Get-SigningContinuationHash $overlay) -cne $descriptor.sha256 -or
+      $descriptor.tailPath -cne $tailOverlay -or (Get-SigningContinuationHash $tailOverlay) -cne $descriptor.tailSHA256 -or
+      $descriptor.receipt -cne ($overlay + '.selection.json') -or (Get-SigningContinuationHash $descriptor.receipt) -cne $descriptor.receiptSHA256) { throw 'Selected/retained image overlay output identity changed.' }
+  $script:reviewedSelectedImageReceiptPin = [pscustomobject]@{path=$descriptor.receipt;sha256=$descriptor.receiptSHA256}
+  $script:reviewedSelectedImageArguments = @('--values',$overlay)
+  $script:reviewedSelectedTailImageArguments = @('--values',$tailOverlay)
+  $script:reviewedSelectionCheckArguments += @('--selection-overlay',$overlay,'--selection-overlay-sha256',$descriptor.sha256)
+  $script:reviewedSelectionCheckArguments += @('--selection-tail-overlay',$tailOverlay,'--selection-tail-overlay-sha256',$descriptor.tailSHA256)
+}
+
+function Assert-ReviewedSelectedDeployment {
+  if (-not $script:reviewedSelectionCheckArguments.Count) { return }
+  Invoke-NativeCommand -Stage 'Runtime' -FilePath 'node' -Arguments (@((Join-Path $repoRoot 'tools\deploy\assert-reviewed-runtime-custody.mjs'),
+    '--custody',$ReviewedRuntimeCustodyPath,'--sha256',$ReviewedRuntimeCustodySha256,'--run-id',$RunId,
+    '--runtime-values',$RuntimeValuesPath,'--preserve-admin','--check-selected-deployed') + $script:reviewedSelectionCheckArguments)
 }
 function Get-SigningContinuationObjectByteReuse {
   param($Continuation, $Job, [string]$Uri, $Metadata)
@@ -2734,6 +2938,27 @@ function Invoke-SigningContinuationReadback {
   if ($verified -ne $true) { throw 'Signing authenticated security/policy proof refused.' }
   return [pscustomobject]@{key=$Job.key; imageRef=$Job.record.imageRef; originBuildId=$Job.record.originBuildId; classification=$Job.record.classification; kmsKey=$Job.substitutions._KMS_KEY_REF; buildId=$Job.id; status='SUCCESS'; sourceRevision=$Job.substitutions._SOURCE_REVISION; releaseConfigDigest=$Job.substitutions._RELEASE_CONFIG_DIGEST; currentSecurityPolicy=$Continuation.currentSecurityPolicy; validator=$Continuation.validator; objects=$objects; buildPath=$buildPath; buildSHA256=(Get-SigningContinuationHash $buildPath)}
 }
+function Invoke-ReportsComponentQueue {
+  param($Continuation, $Jobs, $Readbacks, [bool]$ReadOnly, [string]$Directory, [string]$Label)
+  $component = $Continuation.reportsComponentReuse
+  if ($component.signingBatch.phase -ceq 'remaining-eight') {
+    $report = @($Continuation.effectiveRecords | Where-Object key -CEQ 'reports-service')
+    $same = @($Jobs | Where-Object { (ConvertTo-SigningContinuationCanonicalJson $_.record) -ceq (ConvertTo-SigningContinuationCanonicalJson $report[0]) })
+    $qualified = @($Readbacks | Where-Object { $_.status -ceq 'SUCCESS' -and $_.buildId -cin $same.id })
+    if ($same.Count -ne 1 -or $qualified.Count -ne 1) { throw 'Remaining eight require the actual new Reports authenticated security proof first.' }
+  }
+  $helper = Join-Path $repoRoot 'tools/deploy/reports-component-reuse.mjs'
+  if ((Get-SigningContinuationHash $helper) -cne $component.helper.sha256) { throw 'Component queue helper pin changed.' }
+  $requestPath = Join-Path $Directory "$Label.component-queue.json"
+  Write-SigningContinuationImmutable $requestPath ([ordered]@{
+    records=@($Continuation.effectiveRecords); jobs=@($Jobs); readbacks=@($Readbacks)
+    eligibleKeys=@($Continuation.newEligibleKeys); deferredKeys=@($Continuation.deferredKeys)
+    readOnly=$ReadOnly; sourceDefault=$Continuation.originalSourceCommit
+  })
+  $text = & node '--max-old-space-size=128' $helper '--select-signing-queue' $requestPath (Get-SigningContinuationHash $requestPath)
+  if ($LASTEXITCODE -ne 0) { throw 'Component exact native queue/no-retry/ledger refused.' }
+  return (($text -join [Environment]::NewLine) | ConvertFrom-Json)
+}
 function Invoke-SigningContinuation {
   param([switch]$ReadOnly)
   $c = Read-SigningContinuation $SigningContinuationPath $SigningContinuationSha256
@@ -2809,6 +3034,11 @@ function Invoke-SigningContinuation {
   if ($errors.Count) { throw 'Signing prior submitted proofs refused; all submitted IDs were attempted before any new job.' }
   $proofs = @(); $pending = @(); $toSubmit = @()
   $selectiveBatch = $null -ne $c.PSObject.Properties['deferredKeys']
+  $componentBatch = $null -ne $c.PSObject.Properties['reportsComponentReuse']
+  if ($componentBatch) {
+    $queue = Invoke-ReportsComponentQueue $c $jobs $readbacks $ReadOnly $attemptDirectory 'before-submit'
+    $proofs = @($queue.proofs); $pending = @($queue.pending); $toSubmit = @($queue.toSubmit)
+  } else {
   foreach ($record in @($c.effectiveRecords)) {
     $same = @($jobs | Where-Object { (ConvertTo-SigningContinuationCanonicalJson $_.record) -ceq (ConvertTo-SigningContinuationCanonicalJson $record) })
     $sameIds = @($same | ForEach-Object { $_.id })
@@ -2823,6 +3053,7 @@ function Invoke-SigningContinuation {
     if ($ReadOnly) { $pending += $record.key; continue }
     if ($record.key -notin $c.newEligibleKeys -or @($same | Where-Object { $_.id -notin $c.retryBuildIds }).Count) { throw "Signing record $($record.key) is not admitted for a new attempt." }
     $toSubmit += $record
+  }
   }
   if ($selectiveBatch -and $toSubmit.Count -gt $c.submissionBudget) { throw 'Signing selective submission budget exceeded.' }
   # Resolve eligibility for the entire remaining set before the first paid signing job.
@@ -2840,9 +3071,20 @@ function Invoke-SigningContinuation {
     $job.id = [string]$submission.id
     Write-SigningContinuationImmutable (Join-Path $attemptDirectory "$($record.key).submitted.json") $job
     $result = Invoke-SigningContinuationReadback $c $job $attemptDirectory
+    $jobs += $job; $readbacks += $result
     if ($result.status -eq 'SUCCESS') { $proofs += $result } else { $pending += $record.key }
   }
+  if ($componentBatch) {
+    $queue = Invoke-ReportsComponentQueue $c $jobs $readbacks $ReadOnly $attemptDirectory 'after-submit'
+    $proofs = @($queue.proofs); $pending = @($queue.pending)
+  }
   $output = [pscustomobject]@{schema=1; admissionSha256=$SigningContinuationSha256; original=$c.original; replacements=$c.replacements; attempt=$SigningAttemptId; effectiveRecords=$c.effectiveRecords; proofs=$proofs; pending=$pending; completed=($proofs.Count -eq 38 -and @($proofs.key | Sort-Object -Unique).Count -eq 38)}
+  if ($componentBatch) {
+    Add-Member -InputObject $output -NotePropertyName historicalJobs -NotePropertyValue @($jobs)
+    Add-Member -InputObject $output -NotePropertyName historicalReadbacks -NotePropertyValue @($readbacks)
+    Add-Member -InputObject $output -NotePropertyName effectiveLedger -NotePropertyValue $queue.effectiveLedger
+    if ($output.completed -and @($output.effectiveLedger).Count -ne 38) { throw 'Reports complete effective native ledger requires38 exact IDs.' }
+  }
   Write-SigningContinuationImmutable (Join-Path $attemptDirectory 'result.json') $output
   if (-not $output.completed) { throw 'Signing continuation is incomplete; Runtime remains refused.' }
   return $output
@@ -2945,7 +3187,8 @@ function Assert-SigningContinuationRuntimeImages {
     if ($pin.sha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $pin.path) -cne $pin.sha256) { throw 'Runtime effective native origin/build input missing or mismatched.' }
   }
   $attemptDirectory = if ($OutputDirectory) { $OutputDirectory } else { Join-Path $signingEvidenceDir "continuations\$($Proof.attempt)" }
-  $runtimeManifest = Join-Path $attemptDirectory 'runtime-effective-image-manifest.json'
+  $component = $Continuation.PSObject.Properties['reportsComponentReuse']
+  $runtimeManifest = Join-Path $attemptDirectory $(if ($component) { 'runtime-origin-image-manifest.json' } else { 'runtime-effective-image-manifest.json' })
   Invoke-NativeCommand -Stage 'Runtime' -FilePath 'node' -Arguments @(
     (Join-Path $repoRoot 'tools\deploy\generate-image-signing-manifest.mjs'),
     '--build', $Continuation.runtimeInputs.firstPartyBuild.path,
@@ -2953,6 +3196,21 @@ function Assert-SigningContinuationRuntimeImages {
     '--external-evidence', $Continuation.runtimeInputs.externalEvidence.path, '--out', $runtimeManifest)
   $rendered = Get-Content -LiteralPath $runtimeManifest -Raw | ConvertFrom-Json
   if (@($rendered.records).Count -ne 38 -or @($rendered.records.key | Sort-Object -Unique).Count -ne 38) { throw 'Runtime requires exactly 38 effective image records.' }
+  if ($component) {
+    $request = Join-Path $attemptDirectory 'runtime-component-manifest-check.json'
+    Write-SigningContinuationImmutable $request ([ordered]@{
+      continuation=[ordered]@{path=$SigningContinuationPath;sha256=$SigningContinuationSha256}
+      manifest=[ordered]@{path=$runtimeManifest;sha256=(Get-SigningContinuationHash $runtimeManifest)};proof=$Proof
+    })
+    $helper = Join-Path $repoRoot 'tools/deploy/reports-component-reuse.mjs'
+    if ((Get-SigningContinuationHash $helper) -cne $component.Value.helper.sha256) { throw 'Component runtime helper pin changed.' }
+    & node '--max-old-space-size=128' $helper '--verify-runtime-manifest' $request (Get-SigningContinuationHash $request)
+    if ($LASTEXITCODE -ne 0) { throw 'Component generated origin/38-proof ledger mismatch.' }
+    # Preserve the historical blank fields after comparing their authenticated actual origins.
+    $rendered.records = $Continuation.effectiveRecords
+    $runtimeManifest = Join-Path $attemptDirectory 'runtime-effective-image-manifest.json'
+    Write-SigningContinuationImmutable $runtimeManifest $rendered
+  }
   foreach ($expected in @($Continuation.effectiveRecords)) {
     $match = @($rendered.records | Where-Object { $_.key -ceq $expected.key })
     if ($match.Count -ne 1) { throw 'Runtime effective image record missing.' }
@@ -3105,6 +3363,7 @@ function Assert-ReleaseImageSigningEvidence {
       Assert-SigningContinuationRuntimeImages -Continuation $continuation -Proof $proof
     }
     $script:runtimeSigningProofComplete = $true
+    $script:runtimeCurrentSigningProof = $proof
     return
   }
   Assert-Artifact -Path $signingManifestPath -Description 'image signing manifest'
@@ -3596,6 +3855,7 @@ foreach ($currentPhase in $selectedPhases) {
         )
       }
       Invoke-StrictRuntimeImageSelection -Mode prepare -InvocationId prepare
+      Invoke-ReviewedRuntimeImageSelection
       Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
         (Join-Path $repoRoot 'tools\deploy\generate-tailscale-runtime-values.mjs'),
         '--input', $tailscaleRuntimePath, '--out', $tailscaleRuntimeOverlayPath,
@@ -3646,12 +3906,12 @@ foreach ($currentPhase in $selectedPhases) {
           '--values', $runtimeOverlayPath, '--values', $imageOverlayPath,
           '--set-string', 'mongodb.auth.phase=enforced',
           '--set-string', 'mongodb.networkPolicy.mode=clients'
-        ) + $rotationHelmOverrides + @(
+        ) + $script:reviewedSelectedImageArguments + $rotationHelmOverrides + @(
           '--chart', $tailscaleChartPath, '--release', 'tailscale-operator',
           '--namespace', 'tailscale',
           '--values', $tailscaleValuesPath, '--values', $tailscaleImageOverlayPath,
           '--values', $tailscaleRuntimeOverlayPath
-        ))
+        ) + $script:reviewedSelectedTailImageArguments)
 
       # A relay credential that cannot authenticate must fail HERE too, for the same
       # reason the secret-existence gate above exists: the alternative is finding out
@@ -3673,7 +3933,7 @@ foreach ($currentPhase in $selectedPhases) {
           '--values', $baseValuesPath, '--values', $productValuesPath
         ) + $runtimeValuesArguments + @(
           '--values', $runtimeOverlayPath, '--values', $imageOverlayPath
-        ) + $rotationHelmOverrides)
+        ) + $script:reviewedSelectedImageArguments + $rotationHelmOverrides)
 
       $temporaryRenderedManifestPath = Join-Path ([System.IO.Path]::GetTempPath()) `
         "$project-render-$PID-$([guid]::NewGuid().ToString('N')).yaml"
@@ -3723,11 +3983,11 @@ foreach ($currentPhase in $selectedPhases) {
           $reviewedRenderArguments = [ordered]@{
             hub = @('template', $release, $chartPath, '--dry-run=server', '--is-upgrade', '--namespace', $namespace,
               '--values', $baseValuesPath, '--values', $productValuesPath) + $runtimeValuesArguments + @(
-              '--values', $runtimeOverlayPath, '--values', $imageOverlayPath) + $reviewedRuntimeOverrides + @(
+              '--values', $runtimeOverlayPath, '--values', $imageOverlayPath) + $script:reviewedSelectedImageArguments + $reviewedRuntimeOverrides + @(
               '--set-string', 'mongodb.auth.phase=enforced', '--set-string', 'mongodb.networkPolicy.mode=clients',
               '--set-string', "mongodb.auth.rolloutNonce=$reviewedMongoNonce")
             tailscale = @('template', 'tailscale-operator', $tailscaleChartPath, '--dry-run=server', '--is-upgrade', '--namespace', 'tailscale',
-              '--values', $tailscaleValuesPath, '--values', $tailscaleImageOverlayPath, '--values', $tailscaleRuntimeOverlayPath)
+              '--values', $tailscaleValuesPath, '--values', $tailscaleImageOverlayPath, '--values', $tailscaleRuntimeOverlayPath) + $script:reviewedSelectedTailImageArguments
           }
           if (-not $preview) { Write-SafeJson -Path $temporaryPreservationArgumentsPath -Value $reviewedRenderArguments }
           $reviewedCheckArguments = @((Join-Path $repoRoot 'tools\deploy\assert-reviewed-runtime-custody.mjs'),
@@ -3735,6 +3995,7 @@ foreach ($currentPhase in $selectedPhases) {
             '--run-id', $RunId, '--runtime-values', $RuntimeValuesPath,
             '--check-render', '--render-arguments', $temporaryPreservationArgumentsPath, '--tailscale-chart', $tailscaleChartPath)
           if ($PreserveAdminRuntime) { $reviewedCheckArguments += '--preserve-admin' }
+          $reviewedCheckArguments += $script:reviewedSelectionCheckArguments
           Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments $reviewedCheckArguments
         }
         # The immutable launch policy is config-bound; start the live observer only after
@@ -3817,7 +4078,7 @@ foreach ($currentPhase in $selectedPhases) {
         ) + $runtimeValuesArguments + @(
           '--values', $runtimeOverlayPath,
           '--values', $imageOverlayPath
-        ) + $runtimeRotationOverrides
+        ) + $script:reviewedSelectedImageArguments + $runtimeRotationOverrides
         # The validator gets the same ROTATION overrides, so the render it inspects carries
         # the operator's typed kid rather than the values-file default. Not full argument
         # parity, and do not claim it: the two Mongo-phase `--set-string` overrides below
@@ -3830,7 +4091,7 @@ foreach ($currentPhase in $selectedPhases) {
             '-f', $runtimeOverlayPath, '-f', $imageOverlayPath,
             '--target-tfvars', $tfvarsPath,
             '--reject-placeholders', '--require-digests'
-          ) + $runtimeRotationOverrides)
+          ) + $script:reviewedSelectedImageArguments + $runtimeRotationOverrides)
         $bootstrapHelmValueArguments = $helmValueArguments + @(
           '--set-string', 'mongodb.auth.phase=bootstrap',
           '--set-string', 'mongodb.networkPolicy.mode=closed'
@@ -3942,6 +4203,7 @@ foreach ($currentPhase in $selectedPhases) {
           ))
         Assert-HelmReleaseHealthy -Release $release -Namespace $namespace `
           -StatusPath $helmStatusPath -WorkloadsPath $workloadsLivePath
+        Assert-ReviewedSelectedDeployment
         Invoke-StrictRuntimeImageSelection -Mode after-helm -InvocationId post-upgrade
       } finally {
         # The cleanup cannot be allowed to throw, for the same reason the manifest update was
