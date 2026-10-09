@@ -28,7 +28,7 @@ module.exports = {
       rules: {},
     },
     {
-      files: ['services/**/*.{ts,tsx}', 'libs/**/*.{ts,tsx}'],
+      files: ['services/**/*.{ts,tsx}', 'libs/**/*.{ts,tsx}', 'apps/mobile/**/*.{ts,tsx}'],
       excludedFiles: ['**/*.d.ts'],
       extends: ['plugin:@typescript-eslint/recommended', 'prettier'],
       parser: '@typescript-eslint/parser',

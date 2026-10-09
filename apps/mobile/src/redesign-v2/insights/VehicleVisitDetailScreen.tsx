@@ -20,7 +20,7 @@ import {
 } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import { useServices } from '../state/ServicesContext';
-import { formatLnprOccurredAt } from './lnprProjection';
+import { formatLnprOccurredAt, type VehicleVisitEvidenceDestination } from './lnprProjection';
 import { presentDisposition } from './LnprListScreen';
 import { useVehicleVisitDetail, type VehicleVisitDetailModel } from './useVehicleVisitDetail';
 
@@ -76,7 +76,7 @@ export function VehicleVisitDetailScreen({
 }: {
   visitId: string;
   onBack: () => void;
-  onOpenEvidence: (visitId: string) => void;
+  onOpenEvidence: (destination: VehicleVisitEvidenceDestination) => void;
   // The alertRef is an opaque id, per lnprProjection.ts's own rule for it -
   // it is only ever handed to navigation, never rendered.
   onOpenRelatedAlert: (alertRef: string) => void;
@@ -98,7 +98,7 @@ export function VehicleVisitDetailScreen({
           {(model) => (
             <VehicleVisitDetailBody
               model={model}
-              onOpenEvidence={() => onOpenEvidence(visitId)}
+              onOpenEvidence={onOpenEvidence}
               onOpenRelatedAlert={onOpenRelatedAlert}
             />
           )}
@@ -114,7 +114,7 @@ function VehicleVisitDetailBody({
   onOpenRelatedAlert,
 }: {
   model: VehicleVisitDetailModel;
-  onOpenEvidence: () => void;
+  onOpenEvidence: (destination: VehicleVisitEvidenceDestination) => void;
   onOpenRelatedAlert: (alertRef: string) => void;
 }) {
   const theme = useTheme();
@@ -128,6 +128,7 @@ function VehicleVisitDetailBody({
   // button below never has to assert it.
   const alertRef = model.hasRelatedAlert ? model.alertRef : null;
   const photo = useVisitPhoto(model.evidence?.available ? alertRef : null);
+  const evidenceDestination = model.evidence?.available ? model.evidence.destination : undefined;
 
   return (
     <View style={{ gap: theme.spacing.md }}>
@@ -269,8 +270,11 @@ function VehicleVisitDetailBody({
           so nothing about evidence is said until this detail fetch answers -
           never a fabricated "no evidence" while it is still unknown. */}
       {model.evidence ? (
-        model.evidence.available ? (
-          <SecondaryButton label="View evidence" onPress={onOpenEvidence} />
+        evidenceDestination ? (
+          <SecondaryButton
+            label="View evidence"
+            onPress={() => onOpenEvidence(evidenceDestination)}
+          />
         ) : (
           <Text
             style={{
@@ -279,7 +283,9 @@ function VehicleVisitDetailBody({
               fontSize: theme.fontSize.body,
             }}
           >
-            {model.evidence.message}
+            {model.evidence.available
+              ? 'This evidence cannot be opened on this device.'
+              : model.evidence.message}
           </Text>
         )
       ) : null}

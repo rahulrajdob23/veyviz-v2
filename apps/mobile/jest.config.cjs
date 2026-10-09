@@ -1,7 +1,8 @@
 module.exports = {
   preset: 'jest-expo',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
-  testMatch: ['<rootDir>/tests/render/**/*.render.test.tsx'],
+  // Jest escapes the separator before .codex in Windows absolute globs.
+  testMatch: ['**/tests/render/**/*.render.test.tsx'],
   // Transform everything. A name-based .pnpm whitelist cannot work here: the
   // repo's .npmrc sets virtual-store-dir-max-length=40, which truncates store
   // folder names mid-word ("@react-native+virtualized-lists@..." becomes

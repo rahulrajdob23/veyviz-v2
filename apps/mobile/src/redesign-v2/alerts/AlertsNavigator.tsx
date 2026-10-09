@@ -35,7 +35,7 @@ export type AlertsStackParamList = {
   // Opened from a camera, the queue holds that camera's alerts. Opened from the tab
   // bar it holds everything, as before.
   AlertsList: { cameraId?: string } | undefined;
-  AlertDetail: { alertId: string };
+  AlertDetail: AlertDetailRouteParams;
   // The viewer is a pure-props screen, so the already-built, already-human
   // record travels as the route parameter rather than being resolved again.
   EvidenceViewer: { evidence: EvidenceViewerAlert };

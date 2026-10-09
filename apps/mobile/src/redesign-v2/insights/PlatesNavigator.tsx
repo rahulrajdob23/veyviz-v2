@@ -19,7 +19,11 @@ import {
   type ProjectedPlateSummary,
 } from './analyticsProjection';
 import { LnprListScreen } from './LnprListScreen';
-import { projectLnprVisits, type ProjectedVehicleVisit } from './lnprProjection';
+import {
+  projectLnprVisits,
+  type ProjectedVehicleVisit,
+  type VehicleVisitEvidenceDestination,
+} from './lnprProjection';
 import { VehicleVisitDetailScreen } from './VehicleVisitDetailScreen';
 
 export type PlatesStackParamList = {
@@ -111,6 +115,30 @@ function openRelatedAlert(navigation: NavigatesAcrossTabs, alertRef: string) {
     screen: 'Alerts',
     params: { screen: 'AlertDetail', params: { alertId: alertRef } },
   });
+}
+
+function openVisitEvidence(
+  navigation: NavigatesAcrossTabs,
+  destination: VehicleVisitEvidenceDestination,
+) {
+  const parent = navigation.getParent() as
+    | { navigate: (name: string, params?: unknown) => void }
+    | undefined;
+  parent?.navigate(
+    'Tabs',
+    destination.kind === 'alert'
+      ? {
+          screen: 'Alerts',
+          params: {
+            screen: 'AlertDetail',
+            params: { alertId: destination.alertId, openEvidence: true },
+          },
+        }
+      : {
+          screen: 'More',
+          params: { screen: 'RecordingPlayer', params: { recordingId: destination.recordingId } },
+        },
+  );
 }
 
 export default function PlatesNavigator() {
@@ -206,12 +234,7 @@ export default function PlatesNavigator() {
         }: NativeStackScreenProps<PlatesStackParamList, 'VehicleVisitDetail'>) => (
           <VehicleVisitDetailScreen
             onBack={() => navigation.goBack()}
-            // The evidence viewer belongs to the Alerts stack and takes an
-            // alertId, not a visitId - there is no registered screen a visit's
-            // own evidence opens in. Rather than navigate somewhere that does
-            // not exist, the related alert is the only honest destination, so
-            // evidence stays where the plan that builds it will put it.
-            onOpenEvidence={() => undefined}
+            onOpenEvidence={(destination) => openVisitEvidence(navigation, destination)}
             onOpenRelatedAlert={(alertRef: string) => openRelatedAlert(navigation, alertRef)}
             onReauthenticate={services.onRequestReauth}
             visitId={route.params.visitId}

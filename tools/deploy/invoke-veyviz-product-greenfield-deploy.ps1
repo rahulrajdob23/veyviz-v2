@@ -996,17 +996,22 @@ function Assert-RemoteWebPreflightReceipt {
 }
 
 function Invoke-RemoteWebPreflight {
-  param([string]$SourceRevision, [string]$ReleaseServiceAccount, [string]$Substitutions, [string[]]$SourceArguments)
+  param([string]$SourceRevision, [string]$ReleaseServiceAccount, [string[]]$SourceArguments)
   if ($project -cne 'veyviz-staging' -or -not $SourceRepositoryResource) {
     throw 'Remote Web preflight requires the staging connected repository source.'
   }
   $configSha = (Get-Sha256Digest $webPreflightCloudBuildConfigPath) -replace '^sha256:', ''
+  $preflightSubstitutions = @(
+    "_REGISTRY=$registry", "_RELEASE_SERVICE_ACCOUNT=$ReleaseServiceAccount",
+    "_SOURCE_REVISION=$SourceRevision", "_RELEASE_CONFIG_DIGEST=$($script:releaseConfigSnapshot.digest)",
+    "_WEB_PREFLIGHT_CONFIG_SHA=$configSha"
+  ) -join ','
   $buildPath = Join-Path $artifactDir 'cloudbuild-web-preflight.json'
   Invoke-NativeCapture -Stage 'Preflight' -FilePath $gcloudCommand -Arguments (@(
     'builds', 'submit', $SourceRepositoryResource, "--project=$project", "--region=$region",
     "--service-account=$ReleaseServiceAccount"
   ) + $SourceArguments + @(
-    "--config=$webPreflightCloudBuildConfigPath", "--substitutions=$Substitutions,_WEB_PREFLIGHT_CONFIG_SHA=$configSha",
+    "--config=$webPreflightCloudBuildConfigPath", "--substitutions=$preflightSubstitutions",
     '--format=json', '--quiet'
   )) -OutputPath $buildPath
   if ($preview) { return }
@@ -3472,7 +3477,7 @@ foreach ($currentPhase in $selectedPhases) {
       }
       if ($SourceRepositoryResource) {
         Invoke-RemoteWebPreflight -SourceRevision $sourceRevision -ReleaseServiceAccount $releaseServiceAccount `
-          -Substitutions $firstPartySubstitutions -SourceArguments $firstPartySourceArguments
+          -SourceArguments $firstPartySourceArguments
       }
       $submittedConfigPath = $firstPartyCloudBuildConfigPath
       $submittedBuildPath = $firstPartyBuildPath

@@ -2458,7 +2458,7 @@ test('remote Web compile preflight preserves the local default and runs before i
   const config = readFileSync('cloudbuild.web-preflight.yaml', 'utf8');
   assert.match(config, /test '\$\{PROJECT_ID\}' = 'veyviz-staging'/u);
   assert.match(config, /sha256sum -c -/u);
-  assert.match(config, /'--target', 'builder'/u);
+  assert.match(config, /'--target',\s*'builder'/u);
   assert.doesNotMatch(config, /^images:|--push|'push'/mu);
   const dockerfile = readFileSync('apps/web/Dockerfile', 'utf8');
   const builder = dockerfile.slice(
@@ -2467,6 +2467,116 @@ test('remote Web compile preflight preserves the local default and runs before i
   );
   assert(builder.indexOf('@veyviz/contracts build') < builder.indexOf('@veyviz/shared build'));
   assert(builder.indexOf('@veyviz/shared build') < builder.indexOf('@veyviz/web build'));
+});
+
+test('remote Web compile preflight submits exactly the referenced template substitutions', (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'remote-web-substitutions-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
+  const configPath = path.resolve('cloudbuild.web-preflight.yaml');
+  const config = readFileSync(configPath, 'utf8');
+  const configSha = crypto.createHash('sha256').update(config).digest('hex');
+  const referenced = [
+    ...new Set([...config.matchAll(/\$\{(_[A-Z0-9_]+)\}/gu)].map((match) => match[1])),
+  ].sort();
+  const declared = [
+    ...config.slice(0, config.indexOf('\nserviceAccount:')).matchAll(/^  (_[A-Z0-9_]+):/gmu),
+  ]
+    .map((match) => match[1])
+    .sort();
+  assert.deepEqual(
+    declared,
+    referenced,
+    'declared user substitutions must be used by the template',
+  );
+  const sourceRevision = 'a'.repeat(40);
+  const registry = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz';
+  const serviceAccount =
+    'projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com';
+  const repository =
+    'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2';
+  const digest = `sha256:${'b'.repeat(64)}`;
+  const expected = {
+    _REGISTRY: registry,
+    _RELEASE_SERVICE_ACCOUNT: serviceAccount,
+    _SOURCE_REVISION: sourceRevision,
+    _RELEASE_CONFIG_DIGEST: digest,
+    _WEB_PREFLIGHT_CONFIG_SHA: configSha,
+  };
+  const inherited = Object.entries({
+    ...expected,
+    _TAG: 'image-tag-only',
+    _KEYCLOAK_BASE_IMAGE: 'image-build-only',
+  })
+    .filter(([key]) => key !== '_WEB_PREFLIGHT_CONFIG_SHA')
+    .map(([key, value]) => `${key}=${value}`)
+    .join(',');
+  const script = path.join(directory, 'check.ps1');
+  writeFileSync(
+    script,
+    [
+      "$ErrorActionPreference='Stop';Set-StrictMode -Version Latest",
+      `$sourcePath=${quote(path.resolve(scriptPath))};$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile($sourcePath,[ref]$tokens,[ref]$errors);if($errors.Count){throw 'source syntax error'}`,
+      "$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq 'Invoke-RemoteWebPreflight');if($fn.Count -ne 1){throw 'exact preflight required'};Set-Item -LiteralPath Function:Invoke-RemoteWebPreflight -Value $fn[0].Body.GetScriptBlock()",
+      `$project='veyviz-staging';$region='asia-south1';$registry=${quote(registry)};$SourceRepositoryResource=${quote(repository)};$webPreflightCloudBuildConfigPath=${quote(configPath)};$artifactDir=${quote(directory)};$gcloudCommand='gcloud';$preview=$true;$script:releaseConfigSnapshot=@{digest=${quote(digest)}};$firstPartySubstitutions=${quote(inherited)}`,
+      `function Get-Sha256Digest { param([string]$Path) if($Path -cne ${quote(configPath)}){throw 'wrong config pin'};return ${quote(`sha256:${configSha}`)} }`,
+      'function Invoke-NativeCapture { param($Stage,$FilePath,[string[]]$Arguments,$OutputPath) $script:captured=@{stage=$Stage;command=$FilePath;arguments=$Arguments;outputPath=$OutputPath} }',
+      "function Assert-RemoteWebPreflightReceipt { throw 'preview unexpectedly reached receipt evaluation' }",
+      `Invoke-RemoteWebPreflight -SourceRevision ${quote(sourceRevision)} -ReleaseServiceAccount ${quote(serviceAccount)} -SourceArguments @(${quote(`--revision=${sourceRevision}`)})`,
+      '$script:captured.parameterNames=@($fn[0].Body.ParamBlock.Parameters|ForEach-Object{$_.Name.VariablePath.UserPath})',
+      '$script:captured|ConvertTo-Json -Depth 4 -Compress',
+    ].join('\n'),
+  );
+  const result = spawnSync('pwsh', ['-NoProfile', '-File', script], {
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 30000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const captured = JSON.parse(result.stdout);
+  assert(
+    !captured.parameterNames.includes('Substitutions'),
+    'preflight must not accept the image substitution bag',
+  );
+  assert.equal(captured.stage, 'Preflight');
+  assert.equal(captured.command, 'gcloud');
+  assert.deepEqual(captured.arguments.slice(0, 3), ['builds', 'submit', repository]);
+  for (const argument of [
+    `--project=veyviz-staging`,
+    '--region=asia-south1',
+    `--service-account=${serviceAccount}`,
+    `--revision=${sourceRevision}`,
+    `--config=${configPath}`,
+  ]) {
+    assert(captured.arguments.includes(argument), argument);
+  }
+  const substitutionArguments = captured.arguments.filter((argument) =>
+    argument.startsWith('--substitutions='),
+  );
+  assert.equal(substitutionArguments.length, 1);
+  const entries = substitutionArguments[0]
+    .slice('--substitutions='.length)
+    .split(',')
+    .map((entry) => {
+      const separator = entry.indexOf('=');
+      assert(separator > 0);
+      return [entry.slice(0, separator), entry.slice(separator + 1)];
+    });
+  assert.equal(
+    new Set(entries.map(([key]) => key)).size,
+    entries.length,
+    'no duplicate substitutions',
+  );
+  assert.deepEqual(
+    entries.map(([key]) => key).sort(),
+    referenced,
+    'submitted keys match referenced template keys',
+  );
+  assert.deepEqual(
+    Object.fromEntries(entries),
+    expected,
+    'source, service account and both config pins remain exact',
+  );
 });
 
 test('remote Web compile preflight rejects incomplete or mismatched native receipts', (t) => {

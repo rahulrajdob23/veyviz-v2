@@ -1,8 +1,9 @@
 // apps/mobile/tests/render/v2/plates-navigator.render.test.tsx
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RefreshControl } from 'react-native';
-import { act, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 // useConnectivity loads this lazily and the installed module has no native side
 // under jest, so it is stubbed to report "online" rather than throwing partway
@@ -13,8 +14,24 @@ jest.mock('@react-native-community/netinfo', () => ({
   fetch: () => Promise.resolve({ isConnected: true, isInternetReachable: true }),
 }));
 
+jest.mock('../../../src/native/media/NativeRecordingVideoSurface', () => {
+  const ReactLib = require('react');
+  const { View } = require('react-native');
+  return {
+    NativeRecordingVideoSurface: (props: { source: { uri: string } }) =>
+      ReactLib.createElement(View, {
+        accessibilityLabel: props.source.uri.endsWith('/recording-owner-1/clip')
+          ? 'Protected visit recording'
+          : 'Unexpected recording',
+      }),
+  };
+});
+
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import PlatesNavigator from '../../../src/redesign-v2/insights/PlatesNavigator';
+import AlertsNavigator from '../../../src/redesign-v2/alerts/AlertsNavigator';
+import { RecordingPlayerScreen } from '../../../src/redesign-v2/more/RecordingPlayerScreen';
+import type { MoreStackParamList } from '../../../src/redesign-v2/more/MoreNavigator';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
@@ -100,6 +117,210 @@ function wrap(node: React.ReactElement) {
 }
 
 describe('PlatesNavigator', () => {
+  it.each([
+    'available',
+    'opaque',
+    'recording',
+    'denied',
+    'unauthorized',
+    'missing',
+    'restricted',
+    'unresolved',
+    'url',
+    'path',
+    'backslash',
+    'storage',
+  ] as const)('opens visit evidence through the real alert owner route (%s)', async (outcome) => {
+    const startedAt = Date.now();
+    const checkpoint = (stage: string) =>
+      console.info(
+        `native-evidence case=${outcome} stage=${stage} elapsedMs=${Date.now() - startedAt}`,
+      );
+    checkpoint('begin');
+    const Root = createNativeStackNavigator();
+    const Tabs = createNativeStackNavigator();
+    const More = createNativeStackNavigator<MoreStackParamList>();
+    function TestMore() {
+      return (
+        <More.Navigator screenOptions={{ headerShown: false }}>
+          <More.Screen name="RecordingPlayer" component={RecordingPlayerScreen} />
+        </More.Navigator>
+      );
+    }
+    function TestTabs() {
+      return (
+        <Tabs.Navigator initialRouteName="Plates" screenOptions={{ headerShown: false }}>
+          <Tabs.Screen name="Plates" component={PlatesNavigator} />
+          <Tabs.Screen name="Alerts" component={AlertsNavigator} />
+          <Tabs.Screen name="More" component={TestMore} />
+        </Tabs.Navigator>
+      );
+    }
+
+    const rejectedReference = ['url', 'path', 'backslash', 'storage'].includes(outcome);
+    const alertId =
+      outcome === 'opaque'
+        ? `owner#${'x'.repeat(240)}?opaque=1`
+        : outcome === 'url'
+          ? 'https://owner.invalid/object'
+          : outcome === 'path'
+            ? 'private/owner-1'
+            : outcome === 'backslash'
+              ? 'private\\owner-1'
+              : outcome === 'storage'
+                ? 'gs:owner-key'
+                : 'alert-owner-1';
+    const alert = {
+      id: alertId,
+      title: 'Vehicle detected',
+      hasPreview: true,
+      hasClip: false,
+      cameraId: 'camera-1',
+      siteId: 'site-gate',
+      occurredAt: visits[0].occurredAt,
+    };
+    const session = {
+      accessToken: 'test-token',
+      tenantId: 'tenant-a',
+      principalId: 'principal-a',
+    };
+    const loadPreview = jest.fn((_input: unknown) =>
+      apiResult({ uri: 'file:///private/visit-still.jpg' }),
+    );
+    const status =
+      outcome === 'denied'
+        ? 403
+        : outcome === 'unauthorized'
+          ? 401
+          : outcome === 'missing'
+            ? 404
+            : null;
+    const getAlertDetail = jest.fn(() =>
+      status
+        ? Promise.resolve({
+            ok: false as const,
+            error: { status, code: `HTTP_${status}`, message: 'refused', retryable: false },
+          })
+        : apiResult({ alert }),
+    );
+    const testServices = {
+      ...services,
+      session,
+      names: { ...services.names, camera: new Map([['camera-1', 'Gate camera']]) },
+      api: {
+        getLnprVisits: jest.fn(() => apiResult(visits)),
+        getAnalytics: jest.fn(() => apiResult(analytics)),
+        getLnprVisitDetail: jest.fn(() =>
+          apiResult({
+            ...visits[0],
+            relationRefs:
+              outcome === 'unresolved'
+                ? { evidenceRef: 'generic-evidence-1', evidence: { state: 'available' } }
+                : outcome === 'recording'
+                  ? { recordingRef: 'recording-owner-1', evidence: { state: 'available' } }
+                  : {
+                      alertRef: alert.id,
+                      evidence: {
+                        state: outcome === 'restricted' ? 'restricted' : 'available',
+                        alertRef: alert.id,
+                      },
+                    },
+          }),
+        ),
+        listSites: jest.fn(() => apiResult(services.sites)),
+        listZones: jest.fn(() => apiResult([])),
+        getCameras: jest.fn(() => apiResult([])),
+        getVehicleHistory: jest.fn(() => apiResult([])),
+        getAlerts: jest.fn(() => apiResult([])),
+        getAlertAggregate: jest.fn(() => apiResult({ bySeverity: null, byCategory: null })),
+        getAlertDetail,
+      },
+      acknowledgement: { acknowledge: jest.fn(), confirmTerminalReceipt: jest.fn() },
+      evidenceRuntime: {
+        loadPreview,
+        prepareClipPlayback: jest.fn(),
+        handleNavigationAway: jest.fn(() => Promise.resolve()),
+      },
+    };
+    checkpoint('render-start');
+    const view = render(
+      <ThemeProvider scheme="dark">
+        <ServicesProvider value={testServices as never}>
+          <CapabilityProvider granted={['live']}>
+            <ScopeProvider>
+              <NavigationContainer>
+                <Root.Navigator screenOptions={{ headerShown: false }}>
+                  <Root.Screen name="Tabs" component={TestTabs} />
+                </Root.Navigator>
+              </NavigationContainer>
+            </ScopeProvider>
+          </CapabilityProvider>
+        </ServicesProvider>
+      </ThemeProvider>,
+    );
+    checkpoint('render-complete');
+    try {
+      await waitFor(() => expect(view.getByText('•••• •• ••31')).toBeTruthy());
+      checkpoint('visit-list-ready');
+      fireEvent.press(view.getByText('•••• •• ••31'));
+      await waitFor(() => expect(view.getByText('KA05 MH 2231')).toBeTruthy());
+      checkpoint('visit-detail-ready');
+      if (outcome === 'unresolved' || outcome === 'restricted' || rejectedReference) {
+        expect(view.queryByText('View evidence')).toBeNull();
+        expect(
+          view.getByText(
+            outcome !== 'restricted'
+              ? 'This evidence cannot be opened on this device.'
+              : 'Evidence is restricted for your current role or camera scope.',
+          ),
+        ).toBeTruthy();
+        expect(getAlertDetail).not.toHaveBeenCalled();
+        expect(loadPreview).not.toHaveBeenCalled();
+        if (rejectedReference) expect(view.queryByText('Related alert')).toBeNull();
+        checkpoint('non-routable-assertions-complete');
+        return;
+      }
+      checkpoint('evidence-navigation-start');
+      fireEvent.press(view.getByText('View evidence'));
+      if (outcome === 'recording') {
+        await waitFor(() => expect(view.getByLabelText('Protected visit recording')).toBeTruthy());
+        expect(getAlertDetail).not.toHaveBeenCalled();
+        expect(loadPreview).not.toHaveBeenCalled();
+        checkpoint('recording-source-issued');
+        return;
+      }
+      await waitFor(() => expect(getAlertDetail).toHaveBeenCalledWith(session, alert.id));
+      checkpoint('alert-owner-requested');
+      if (status) {
+        const title =
+          status === 403
+            ? 'Not available to you'
+            : status === 401
+              ? 'Sign in again'
+              : 'Not available here';
+        await waitFor(() => expect(view.getByText(title)).toBeTruthy());
+        expect(view.queryByLabelText('Close evidence viewer')).toBeNull();
+        checkpoint('owner-refusal-observed');
+      } else {
+        await waitFor(() => expect(view.getByLabelText('Close evidence viewer')).toBeTruthy());
+        checkpoint('evidence-viewer-ready');
+        expect(view.getAllByText('Gate camera').length).toBeGreaterThan(0);
+        // The detail photo and the viewer each ask the existing private
+        // runtime; the visit id or generic evidenceRef is never an alert id.
+        expect(loadPreview.mock.calls.length).toBeGreaterThanOrEqual(2);
+        for (const [input] of loadPreview.mock.calls) {
+          expect(input).toEqual({ session, alertId: alert.id });
+        }
+      }
+      expect(testServices.evidenceRuntime.prepareClipPlayback).not.toHaveBeenCalled();
+      checkpoint('assertions-complete');
+    } finally {
+      checkpoint('cleanup-start');
+      view.unmount();
+      checkpoint('cleanup-complete');
+    }
+  });
+
   // ScopeProvider starts at "all sites", which is the scope the defect lives in:
   // the list really does cover every site, the counts above it cannot.
   it('says which site the header counts cover when they are narrower than the list', async () => {

@@ -4,7 +4,7 @@
 // notification or a deep link lands on directly, with only `route.params` to
 // go on - it must render correctly mounted straight at AlertDetail, not only
 // when reached by tapping through the app.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Image, ScrollView, Text, View } from 'react-native';
 
 import type { NativeAlertEvidenceVideoSurface as NativeAlertEvidenceVideoSurfaceComponent } from '../../native/media/NativeAlertEvidenceVideoSurface';
@@ -101,13 +101,14 @@ const TONE_ICON: Record<StatusTone, string> = {
   neutral: 'notifications',
 };
 
-export type AlertDetailRouteParams = { alertId: string };
+export type AlertDetailRouteParams = { alertId: string; openEvidence?: boolean };
 
 // The parent stack (AlertsNavigator) is built by a sibling task and is not
 // typed here - this screen only ever needs `route.params` and a way back,
 // same shape RecordingPlayerScreen already uses for the same reason.
 export type AlertDetailNavigation = {
   goBack: () => void;
+  setParams?: (params: { openEvidence: boolean }) => void;
   getParent?: () => { navigate: (name: string, params?: unknown) => void } | undefined;
 };
 
@@ -169,6 +170,37 @@ export function AlertDetailScreen({
   }, [services, alertId]);
 
   const resource = useResource<AlertDetailModel>(loader);
+  const openedEvidence = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!route.params.openEvidence) {
+      openedEvidence.current = null;
+      return;
+    }
+    const model = resource.data;
+    if (
+      openedEvidence.current === alertId ||
+      resource.status !== 'ready' ||
+      resource.refreshing ||
+      model?.id !== alertId ||
+      !(model.hasPreview || model.hasClip) ||
+      !onOpenEvidence
+    )
+      return;
+    // Resolve the alert's own media availability before opening the existing
+    // viewer. A visit's "available" flag cannot invent preview/clip authority.
+    openedEvidence.current = alertId;
+    navigation.setParams?.({ openEvidence: false });
+    onOpenEvidence(toEvidence(model));
+  }, [
+    alertId,
+    navigation,
+    onOpenEvidence,
+    resource.data,
+    resource.refreshing,
+    resource.status,
+    route.params.openEvidence,
+  ]);
 
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
