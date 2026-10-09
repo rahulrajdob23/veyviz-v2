@@ -1909,6 +1909,45 @@ export function resources(text) {
 
 export const resourceHash = (text) => hash(JSON.stringify(resources(text)));
 
+export function nativeRuntimeParentIdentity() {
+  const text = execFileSync(
+    'pwsh',
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      "$ErrorActionPreference='Stop';$p=Get-Process -Id ([int]$env:ROOT_RUNTIME_PARENT_PID);[ordered]@{pid=$p.Id;startedUtc=$p.StartTime.ToUniversalTime().ToString('o')}|ConvertTo-Json -Compress",
+    ],
+    {
+      env: { ...process.env, ROOT_RUNTIME_PARENT_PID: String(process.ppid) },
+      encoding: 'utf8',
+      timeout: 10000,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  );
+  return JSON.parse(text);
+}
+
+export function assertNativeRuntimeParentIdentity(
+  attempt,
+  readParent = nativeRuntimeParentIdentity,
+) {
+  const expected = attempt.invocation;
+  assert(
+    expected?.pid === process.ppid && typeof expected.startedUtc === 'string',
+    'Current native parent invocation required',
+  );
+  const current = readParent();
+  assert(
+    current.pid === expected.pid &&
+      typeof current.startedUtc === 'string' &&
+      birthTime(current.startedUtc) === birthTime(expected.startedUtc),
+    'Native kernel parent PID/birth changed; reused invocation refused',
+  );
+  return current;
+}
+
 export function assertRuntimeAdmissionReceipt(
   receipt,
   { custodyPin, iterationPin, attemptPin, bindings, git: suppliedGit },
@@ -1940,6 +1979,7 @@ export function assertRuntimeAdmissionReceipt(
       receipt.parentStartedUtc === attempt.invocation.startedUtc,
     'Pre-effect receipt belongs to another native invocation',
   );
+  assertNativeRuntimeParentIdentity(attempt);
   requireEqual(attempt.admission, iterationPin, 'Pre-effect original attempt admission changed');
   assert(
     Date.parse(receipt.admittedUtc) <= Date.parse(iteration.expiresAt),
@@ -2492,6 +2532,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             typeof attempt.invocation.startedUtc === 'string',
           'Current native parent invocation required',
         );
+        const nativeParent = assertNativeRuntimeParentIdentity(attempt);
         requireEqual(attempt.admission, iterationPin, 'Current attempt iteration changed');
         const output = value('--admit-output');
         assertProtectedRuntimeFile(output);
@@ -2510,7 +2551,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           executorCommit: packet.selectedImages.sourceControl.executorCommit,
           hubRevision: packet.hub.revision,
           parentPid: process.ppid,
-          parentStartedUtc: attempt.invocation.startedUtc,
+          parentStartedUtc: nativeParent.startedUtc,
           tailRevision: packet.tailscale.revision,
           candidateResourcesSha256: resourceHash(hubCandidate),
           bindings: bindings(),

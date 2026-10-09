@@ -23,6 +23,8 @@ import {
   chartFiles,
   checkCustody,
   assertRuntimeAdmissionReceipt,
+  nativeRuntimeParentIdentity,
+  assertNativeRuntimeParentIdentity,
   assertAdmittedDeploymentStatus,
   assertAdmittedHookRuns,
   assertRetainedTailscaleHealth,
@@ -6893,6 +6895,19 @@ if(-not $refused){throw 'Wrong component executor source admitted'}
 $currentSource.commit=$executor;$currentConfig.files=@([pscustomobject]@{path='deploy/terraform/modules/tenant-cell/main.tf';sha256='e'*64});$refused=$false
 try{Assert-SelectedRuntimeControlResume $continuation $existing $currentSource $currentConfig $custody}catch{$refused=$true}
 if(-not $refused){throw 'Unrelated component release config admitted'}
+$currentConfig.files=@()
+$stage=[pscustomobject]@{kind='native-pre-effect-and-retained-tail-health-v1';rootReviewed=$true}
+Add-Member -InputObject $component -NotePropertyName runtimeStageAdmission -NotePropertyValue $stage
+$healthFiles=@('tools/deploy/assert-release-workloads-live.mjs','tools/deploy/assert-release-workloads-live.test.mjs')
+$stageAllowed=$componentAllowed+$healthFiles;$stageHashes=@{};foreach($name in $stageAllowed){$stageHashes[$name]='a'*64}
+$control.allowedFiles=$stageAllowed;$control.fileHashes=[pscustomobject]$stageHashes;$script:changed=$stageAllowed
+Assert-ReportsComponentSourceResume $component $control $currentSource
+$control.allowedFiles=$componentAllowed;$refused=$false
+try{Assert-ReportsComponentSourceResume $component $control $currentSource}catch{$refused=$true}
+if(-not $refused){throw 'Typed stage admitted truncated health allowlist'}
+$control.allowedFiles=$stageAllowed;$script:changed=$stageAllowed+@('services/api-gateway/unapproved.ts');$refused=$false
+try{Assert-ReportsComponentSourceResume $component $control $currentSource}catch{$refused=$true}
+if(-not $refused){throw 'Typed stage admitted unrelated product source'}
 Write-Output 'isolated-source-resume-controls-pass; no product or transport execution'
 `,
   );
@@ -7520,6 +7535,7 @@ test('unsigned runtime keeps signed continuation and whole-resource preservation
 test('native stage admission binds current invocation, immutable inputs and actual next revision without extending pre-effect freshness', (t) => {
   const f = selectedControlFixture(t),
     now = Date.now();
+  const nativeParent = nativeRuntimeParentIdentity();
   const chart = path.join(path.dirname(f.packet.hub.values.path), 'stage-chart');
   mkdirSync(chart);
   writeFileSync(path.join(chart, 'Chart.yaml'), 'apiVersion: v2\nname: bounded\nversion: 1.0.0\n');
@@ -7540,7 +7556,7 @@ test('native stage admission binds current invocation, immutable inputs and actu
   const attemptPin = f.pin({
     kind: 'unsigned-staging-runtime-attempt',
     admission: iterationPin,
-    invocation: { pid: process.ppid, startedUtc: new Date(now - 60000).toISOString() },
+    invocation: { pid: process.ppid, startedUtc: nativeParent.startedUtc },
   });
   const bindings = { selectedOverlay: 'strict-pin' },
     receipt = {
@@ -7555,7 +7571,7 @@ test('native stage admission binds current invocation, immutable inputs and actu
       attemptJournal: attemptPin,
       bindings,
       parentPid: process.ppid,
-      parentStartedUtc: new Date(now - 60000).toISOString(),
+      parentStartedUtc: nativeParent.startedUtc,
       executorCommit: 'e'.repeat(40),
       candidateResourcesSha256: 'a'.repeat(64),
       hubRevision: 142,
@@ -7572,6 +7588,40 @@ test('native stage admission binds current invocation, immutable inputs and actu
     git: (args) => Buffer.from(args[0] === 'rev-parse' ? 'e'.repeat(40) : ''),
   };
   assert.doesNotThrow(() => assertRuntimeAdmissionReceipt(receipt, options));
+  assert.doesNotThrow(() => assertNativeRuntimeParentIdentity({ invocation: nativeParent }));
+  const fractionalParent = { pid: process.ppid, startedUtc: '2026-10-09T23:00:00.1234567Z' };
+  assert.equal(Date.parse(fractionalParent.startedUtc), Date.parse('2026-10-09T23:00:00.1234568Z'));
+  assert.throws(
+    () =>
+      assertNativeRuntimeParentIdentity({ invocation: fractionalParent }, () => ({
+        pid: process.ppid,
+        startedUtc: '2026-10-09T23:00:00.1234568Z',
+      })),
+    /kernel parent PID\/birth/,
+  );
+  assert.throws(
+    () =>
+      assertNativeRuntimeParentIdentity({ invocation: nativeParent }, () => ({
+        ...nativeParent,
+        pid: process.ppid + 1,
+      })),
+    /kernel parent PID\/birth/,
+  );
+  const oldAttemptPin = f.pin({
+    kind: 'unsigned-staging-runtime-attempt',
+    admission: iterationPin,
+    invocation: fractionalParent,
+  });
+  const oldReceipt = {
+    ...receipt,
+    parentStartedUtc: fractionalParent.startedUtc,
+    attemptJournal: oldAttemptPin,
+  };
+  assert.throws(
+    () => assertRuntimeAdmissionReceipt(oldReceipt, { ...options, attemptPin: oldAttemptPin }),
+    /kernel parent PID\/birth/,
+  );
+
   for (const change of [
     (r) => {
       r.admittedUtc = new Date(now - 36 * 60000).toISOString();
