@@ -2314,12 +2314,12 @@ function Assert-ReportsComponentSourceResume {
   if ($LASTEXITCODE -ne 0) { throw 'Reports component committed source byte proof refused.' }
   & git -C $repoRoot merge-base --is-ancestor $Component.reportsSourceCommit $CurrentSource.commit
   if ($LASTEXITCODE -ne 0) { throw 'Reports source must precede executor source.' }
-  $allowed=@('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/reports-component-reuse.mjs')
+  $allowed=@('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/reports-component-reuse.mjs','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')
   if ((ConvertTo-SigningContinuationCanonicalJson $Control.allowedFiles) -cne (ConvertTo-SigningContinuationCanonicalJson $allowed)) { throw 'Reports component exact executor allowlist changed.' }
   if ((ConvertTo-SigningContinuationCanonicalJson @($Control.fileHashes.PSObject.Properties.Name | Sort-Object)) -cne
       (ConvertTo-SigningContinuationCanonicalJson @($allowed | Sort-Object))) { throw 'Reports component exact executor hash inventory changed.' }
   $changed=@(& git -C $repoRoot diff --no-renames --name-only "$($Component.reportsSourceCommit)..$($CurrentSource.commit)" --)
-  if ($LASTEXITCODE -ne 0 -or @($changed|Where-Object {$_ -and $_ -cnotin $allowed}).Count) { throw 'Reports executor source changed outside exact five control files.' }
+  if ($LASTEXITCODE -ne 0 -or @($changed|Where-Object {$_ -and $_ -cnotin $allowed}).Count) { throw 'Reports executor source changed outside exact seven control files.' }
   foreach($name in $allowed){if((Get-SigningContinuationHash (Join-Path $repoRoot $name))-cne $Control.fileHashes.$name){throw 'Reports executor file pin changed.'}}
 }
 
@@ -2733,7 +2733,7 @@ function Assert-SelectedRuntimeControlResume {
         (ConvertTo-SigningContinuationCanonicalJson $control) -cne
         (ConvertTo-SigningContinuationCanonicalJson $component.Value.sourceControl)) { throw 'Selected Reports component custody changed.' }
     Assert-ReportsComponentSourceResume $component.Value $control $CurrentSource
-    $allowed += 'tools/deploy/reports-component-reuse.mjs'
+    $allowed += @('tools/deploy/reports-component-reuse.mjs','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')
   }
   if ($Existing.source.commit -cne '400a92a6420b3aa30bbd863b5aca9210836048e7' -or
       $control.imageSourceCommit -cne $Existing.source.commit -or $control.executorCommit -cne $CurrentSource.commit -or

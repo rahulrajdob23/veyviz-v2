@@ -13,6 +13,8 @@ export const componentControlFiles = [
   'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1',
   'tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs',
   'tools/deploy/reports-component-reuse.mjs',
+  'tools/deploy/render-helm-runtime-bundle.mjs',
+  'tools/deploy/helm-runtime-bundle-parity.test.mjs',
 ];
 const reportPath = 'services/reports/Dockerfile';
 const globalInputs = [

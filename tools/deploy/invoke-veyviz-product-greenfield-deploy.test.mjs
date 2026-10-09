@@ -6440,7 +6440,13 @@ test('selected source controls retain full signed38 and late overlay/checks in t
   assert.match(code, /--assert-rendered/);
 });
 
-test('selected source controls execute isolated actual source-resume guard against unauthorized files/config/source', (t) => {
+test('selected source controls execute isolated actual source-resume guard against unauthorized files/config/source', async (t) => {
+  const { componentControlFiles } = await import('./reports-component-reuse.mjs');
+  assert.equal(componentControlFiles.length, 7);
+  assert.deepEqual(componentControlFiles.slice(-2), [
+    'tools/deploy/render-helm-runtime-bundle.mjs',
+    'tools/deploy/helm-runtime-bundle-parity.test.mjs',
+  ]);
   const directory = makeSelectedControlDirectory('selected-resume-source-control-');
   t.after(() => cleanupSelectedControlDirectory(directory));
   const controller = new URL('./invoke-veyviz-product-greenfield-deploy.ps1', import.meta.url);
@@ -6480,6 +6486,41 @@ if(-not $refused){throw 'Wrong executor source admitted'}
 $currentSource.commit=$executor;$currentConfig.files=@([pscustomobject]@{path='deploy/terraform/modules/tenant-cell/main.tf';sha256='e'*64});$refused=$false
 try{Assert-SelectedRuntimeControlResume $null $existing $currentSource $currentConfig $custody}catch{$refused=$true}
 if(-not $refused){throw 'Unrelated release config admitted'}
+$currentConfig.files=@();$currentSource.commit=$executor
+$componentFn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq 'Assert-ReportsComponentSourceResume')
+if($componentFn.Count -ne 1){throw 'Exact component source guard missing'}
+Set-Item Function:Assert-ReportsComponentSourceResume $componentFn[0].Body.GetScriptBlock()
+# Match the existing synthetic git/hash seams; real source-delta verification has its own component controls.
+function node { $global:LASTEXITCODE=0 }
+$componentAllowed=@(${componentControlFiles.map((name) => "'" + name.replaceAll("'", "''") + "'").join(',')})
+$componentHashes=@{};foreach($name in $componentAllowed){$componentHashes[$name]='a'*64}
+$control=[pscustomobject]@{imageSourceCommit=$source;executorCommit=$executor;allowedFiles=$componentAllowed;fileHashes=[pscustomobject]$componentHashes}
+$component=[pscustomobject]@{kind='reports-perl-security-component-reuse-v1';rootReviewed=$true;expiresAt=[DateTimeOffset]::UtcNow.AddMinutes(1).ToString('o');baseSourceCommit=$source;reportsSourceCommit='e5626dad2e816b6472c4824b217e11e905fed481';executorCommit=$executor;helper=[pscustomobject]@{sha256='a'*64};sourceDeltaProof=[pscustomobject]@{path='C:/source-control-only/proof.json';sha256='a'*64};sourceControl=$control}
+$continuation=[pscustomobject]@{reportsComponentReuse=$component}
+$custody.selectedImages.sourceControl=$control
+Add-Member -InputObject $custody.selectedImages -NotePropertyName reportsComponentReuse -NotePropertyValue $component
+$script:changed=$componentAllowed
+Assert-ReportsComponentSourceResume $component $control $currentSource
+Assert-SelectedRuntimeControlResume $continuation $existing $currentSource $currentConfig $custody
+foreach($bad in @('services/alerts/src/app.service.ts','.dockerignore','deploy/helm/veyviz-hub/values.yaml','tools/deploy/unrelated-control.mjs')){
+ $script:changed=@($bad);$refused=$false
+ try{Assert-SelectedRuntimeControlResume $continuation $existing $currentSource $currentConfig $custody}catch{$refused=$true}
+ if(-not $refused){throw 'Unauthorized component path admitted'}
+}
+$script:changed=$componentAllowed;$control.allowedFiles=$componentAllowed+@('tools/deploy/unrelated-control.mjs');$refused=$false
+try{Assert-ReportsComponentSourceResume $component $control $currentSource}catch{$refused=$true}
+if(-not $refused){throw 'Extra component allowlist path admitted'}
+$control.allowedFiles=$componentAllowed
+Add-Member -InputObject $control.fileHashes -NotePropertyName 'tools/deploy/unrelated-control.mjs' -NotePropertyValue ('a'*64)
+$refused=$false;try{Assert-ReportsComponentSourceResume $component $control $currentSource}catch{$refused=$true}
+if(-not $refused){throw 'Extra component hash key admitted'}
+$control.fileHashes.PSObject.Properties.Remove('tools/deploy/unrelated-control.mjs')
+$refused=$false;$currentSource.commit='d'*40
+try{Assert-SelectedRuntimeControlResume $continuation $existing $currentSource $currentConfig $custody}catch{$refused=$true}
+if(-not $refused){throw 'Wrong component executor source admitted'}
+$currentSource.commit=$executor;$currentConfig.files=@([pscustomobject]@{path='deploy/terraform/modules/tenant-cell/main.tf';sha256='e'*64});$refused=$false
+try{Assert-SelectedRuntimeControlResume $continuation $existing $currentSource $currentConfig $custody}catch{$refused=$true}
+if(-not $refused){throw 'Unrelated component release config admitted'}
 Write-Output 'isolated-source-resume-controls-pass; no product or transport execution'
 `,
   );
