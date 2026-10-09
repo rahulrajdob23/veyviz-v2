@@ -39,7 +39,105 @@ import {
   initializedAuthBodyName,
   heldTailscaleValues,
   assertControlHashInventory,
+  checkRenderArguments,
+  liveRelease,
 } from './assert-reviewed-runtime-custody.mjs';
+
+test('native render binds equivalent paths to the same pinned chart directory', (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'render-path-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const chart = path.join(directory, 'chart'),
+    other = path.join(directory, 'other');
+  mkdirSync(chart);
+  mkdirSync(other);
+  const argv = (value) => [
+    'template',
+    'veyviz-staging',
+    value,
+    '--dry-run=server',
+    '--is-upgrade',
+    '--namespace',
+    'veyviz-staging',
+  ];
+  checkRenderArguments(argv(chart + path.sep + '.'), 'veyviz-staging', chart, 'veyviz-staging');
+  if (process.platform === 'win32')
+    checkRenderArguments(
+      argv(chart.replaceAll('\\', '/')),
+      'veyviz-staging',
+      chart,
+      'veyviz-staging',
+    );
+  assert.throws(
+    () => checkRenderArguments(argv(other), 'veyviz-staging', chart, 'veyviz-staging'),
+    /render command changed/,
+  );
+  assert.throws(() =>
+    checkRenderArguments(
+      argv(path.join(directory, 'missing')),
+      'veyviz-staging',
+      chart,
+      'veyviz-staging',
+    ),
+  );
+  assert.throws(
+    () => checkRenderArguments(argv('chart'), 'veyviz-staging', chart, 'veyviz-staging'),
+    /render command changed/,
+  );
+});
+
+test('live release compares coalesced held values and rejects actual value drift', (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'coalesced-held-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const pin = (name, bytes) => {
+    const file = path.join(directory, name);
+    writeFileSync(file, bytes);
+    return { path: file, sha256: crypto.createHash('sha256').update(bytes).digest('hex') };
+  };
+  const supplied = {
+    'tailscale-operator': { operatorConfig: { image: { digest: 'sha256:' + 'a'.repeat(64) } } },
+  };
+  const coalesced = structuredClone(supplied);
+  coalesced['tailscale-operator'].operatorConfig.image.pullPolicy = 'IfNotPresent';
+  const manifest =
+    'apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: held\n  namespace: tailscale\ndata:\n  unchanged: "true"\n';
+  const expected = {
+    revision: 99,
+    values: pin('values.json', JSON.stringify(coalesced)),
+    manifest: pin('manifest.yaml', manifest),
+    hooks: pin('hooks.yaml', ''),
+  };
+  const native = (args) => {
+    if (args[0] === 'status')
+      return JSON.stringify({
+        name: 'tailscale-operator',
+        namespace: 'tailscale',
+        version: 99,
+        info: { status: 'deployed' },
+      });
+    if (args[1] === 'values') return JSON.stringify(args.includes('--all') ? coalesced : supplied);
+    if (args[1] === 'manifest') return manifest;
+    if (args[1] === 'hooks') return '';
+    throw Error('Unexpected native call');
+  };
+  assert.deepEqual(
+    liveRelease({}, 'tailscale-operator', 'tailscale', expected, native).values,
+    coalesced,
+  );
+  assert.throws(
+    () =>
+      liveRelease({}, 'tailscale-operator', 'tailscale', expected, (args) =>
+        native(args.filter((arg) => arg !== '--all')),
+      ),
+    /Preserved Helm values changed/,
+  );
+  assert.throws(
+    () =>
+      liveRelease({}, 'tailscale-operator', 'tailscale', expected, (args) =>
+        args[1] === 'values' ? JSON.stringify({ ...coalesced, drift: true }) : native(args),
+      ),
+    /Preserved Helm values changed/,
+  );
+});
 
 const scriptPath = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1';
 const runbookPath = 'docs/product-readiness/veyviz-product-greenfield-deployment-runbook.md';

@@ -1809,9 +1809,13 @@ export function assertAdminManifests({
   );
 }
 
-function liveRelease(packet, name, namespace, expected) {
-  const helm = (args) =>
-    execFileSync('helm', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+export function liveRelease(
+  packet,
+  name,
+  namespace,
+  expected,
+  helm = (args) => execFileSync('helm', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }),
+) {
   const status = () => {
     const current = JSON.parse(
       helm(['status', name, '--namespace', namespace, '--output', 'json']),
@@ -1826,7 +1830,7 @@ function liveRelease(packet, name, namespace, expected) {
   };
   status();
   const revisionArgs = [name, '--namespace', namespace, '--revision', String(expected.revision)];
-  const values = JSON.parse(helm(['get', 'values', ...revisionArgs, '--output', 'json']));
+  const values = JSON.parse(helm(['get', 'values', ...revisionArgs, '--output', 'json', '--all']));
   requireEqual(
     canonical(values),
     canonical(JSON.parse(readPin(expected.values))),
@@ -1848,9 +1852,14 @@ function liveRelease(packet, name, namespace, expected) {
   return { values, text: manifest + '\n---\n' + hooks };
 }
 
-function checkRenderArguments(argv, release, chart, namespace) {
+export function checkRenderArguments(argv, release, chart, namespace) {
   assert(
-    Array.isArray(argv) && argv[0] === 'template' && argv[1] === release && argv[2] === chart,
+    Array.isArray(argv) &&
+      argv[0] === 'template' &&
+      argv[1] === release &&
+      typeof argv[2] === 'string' &&
+      path.isAbsolute(argv[2]) &&
+      fs.realpathSync(argv[2]) === fs.realpathSync(chart),
     'Reviewed native render command changed',
   );
   for (let i = 3; i < argv.length; i++) {
