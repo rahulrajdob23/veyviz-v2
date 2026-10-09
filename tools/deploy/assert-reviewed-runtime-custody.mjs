@@ -18,8 +18,11 @@ import { buildImageSigningManifest } from './generate-image-signing-manifest.mjs
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const requireEqual = (actual, expected, message) => {
   // Assertions otherwise print both operands, which may contain Helm secrets.
-  assert(JSON.stringify(actual) === JSON.stringify(expected), message);
+  assert(JSON.stringify(canonical(actual)) === JSON.stringify(canonical(expected)), message);
 };
+// Windows JSON readers can remove fractional trailing zeroes. Preserve every
+// significant birth-time digit; Date.parse would discard submillisecond identity.
+const birthTime = (value) => value.replace(/(\.\d+?)0+Z$/, '$1Z').replace(/\.0Z$/, 'Z');
 const canonical = (value) =>
   Array.isArray(value)
     ? value.map(canonical)
@@ -164,8 +167,14 @@ export function assertLoopbackAuthTransport(custody, result, admission) {
   );
   const identities = [...terminal.observedExactIdentities, terminal.owningLauncherIdentity];
   requireEqual(
-    independent.identities.map(({ pid, kernelBirthUtc }) => ({ pid, kernelBirthUtc })),
-    identities.map(({ pid, kernelBirthUtc }) => ({ pid, kernelBirthUtc })),
+    independent.identities.map(({ pid, kernelBirthUtc }) => ({
+      pid,
+      kernelBirthUtc: birthTime(kernelBirthUtc),
+    })),
+    identities.map(({ pid, kernelBirthUtc }) => ({
+      pid,
+      kernelBirthUtc: birthTime(kernelBirthUtc),
+    })),
     'Independent transport identity vector changed',
   );
   assert(
@@ -275,8 +284,8 @@ export function assertInitializedAuthObservation(packet, capture) {
     'Metadata closure birth identities missing',
   );
   requireEqual(
-    metadataClosure.children.map(({ pid, birthUtc }) => ({ pid, birthUtc })),
-    capture.children.map(({ pid, birthUtc }) => ({ pid, birthUtc })),
+    metadataClosure.children.map(({ pid, birthUtc }) => ({ pid, birthUtc: birthTime(birthUtc) })),
+    capture.children.map(({ pid, birthUtc }) => ({ pid, birthUtc: birthTime(birthUtc) })),
     'Metadata closure must cover every captured child birth',
   );
   assert(

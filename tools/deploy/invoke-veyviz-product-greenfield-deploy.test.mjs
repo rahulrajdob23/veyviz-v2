@@ -6268,7 +6268,7 @@ function loopbackTransportFixture(t) {
     custody.transportClosure = pin(independent);
   };
   sync();
-  return { custody, result, admission, transport, startup, terminal, independent, sync };
+  return { custody, result, admission, transport, startup, terminal, independent, sync, pin };
 }
 
 test('loopback initialized owner controls require exact source, transport and independent closure', (t) => {
@@ -6321,6 +6321,27 @@ test('loopback initialized owner controls require exact source, transport and in
     assert.throws(() => assertLoopbackAuthTransport(f.custody, f.result, f.admission));
     Object.assign(f, saved);
   }
+});
+
+test('loopback closure preserves exact birth precision across native JSON serialization', (t) => {
+  const f = loopbackTransportFixture(t);
+  const precise = f.startup.bridge.birthUtc.replace(/\.\d+Z$/, '.1234560Z');
+  f.startup.bridge.birthUtc = precise;
+  f.terminal.observedExactIdentities[0].kernelBirthUtc = precise;
+  f.independent.identities[0].kernelBirthUtc = precise.replace('.1234560Z', '.123456Z');
+  f.sync();
+  f.independent.terminal = {
+    sha256: f.custody.transportTerminal.sha256,
+    path: f.custody.transportTerminal.path,
+  };
+  f.custody.transportClosure = f.pin(f.independent);
+  assert.doesNotThrow(() => assertLoopbackAuthTransport(f.custody, f.result, f.admission));
+  f.independent.identities[0].kernelBirthUtc = precise.replace('.1234560Z', '.1234561Z');
+  f.custody.transportClosure = f.pin(f.independent);
+  assert.throws(
+    () => assertLoopbackAuthTransport(f.custody, f.result, f.admission),
+    /identity vector changed/,
+  );
 });
 
 test('initialized owner controls do not borrow projected acceptance or initialization flags', (t) => {
