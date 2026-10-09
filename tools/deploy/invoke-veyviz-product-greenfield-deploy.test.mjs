@@ -5433,6 +5433,22 @@ test('selected source controls require exact two workloads/source and retained p
   f.packet.selectedImages.retainedProofs = [];
   assert.throws(() => checkSelectedCustody(f.packet), /lane held/);
 });
+test('unsigned focused selection requires Gateway with Alerts Watchlist and Reports and rejects extra workloads', (t) => {
+  const f = selectedControlFixture(t);
+  f.packet.selectedImages.unsignedIteration = {};
+  f.packet.selectedImages.selectedKeys.push('reports-service');
+  assert.throws(
+    () => checkSelectedCustody(f.packet),
+    /Unsigned selected Runtime service set changed/,
+  );
+  f.packet.selectedImages.selectedKeys.push('api-gateway');
+  assert.throws(() => checkSelectedCustody(f.packet), /Runtime custody input pin missing/);
+  f.packet.selectedImages.selectedKeys.push('web');
+  assert.throws(
+    () => checkSelectedCustody(f.packet),
+    /Unsigned selected Runtime service set changed/,
+  );
+});
 test('selected source controls cannot substitute digest/origin or omit signed38/native retained proof', (t) => {
   const f = selectedControlFixture(t);
   const result = f.selected();

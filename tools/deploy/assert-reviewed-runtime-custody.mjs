@@ -47,7 +47,9 @@ const parsePinJSON = (pin) => {
 
 const selectedKeys = ['alerts-service', 'watchlist-service'];
 const selectedKeysFor = (packet) =>
-  packet.selectedImages?.unsignedIteration ? [...selectedKeys, 'reports-service'] : selectedKeys;
+  packet.selectedImages?.unsignedIteration
+    ? [...selectedKeys, 'reports-service', 'api-gateway']
+    : selectedKeys;
 const selectionSource = '400a92a6420b3aa30bbd863b5aca9210836048e7';
 const initializedRealms = ['bhive-workspace', 'kgf-studio', 'pukalakkatt-builders', 'sparemate'];
 const initializedReaderSHA256 = 'ea101f088919e9e2a691e771f6f9cfb7827c5e5dcf380d5454651890ffcf0c00';
