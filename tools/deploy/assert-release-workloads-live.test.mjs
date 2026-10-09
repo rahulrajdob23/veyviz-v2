@@ -18,7 +18,67 @@ import {
   collectSamples,
   evaluateSamples,
   parseSample,
+  endpointHealthReport,
 } from './assert-release-workloads-live.mjs';
+
+test('native endpoint health receipt retains UID, image digest, restart and controller generation across the full window', () => {
+  const pods = {
+    items: [
+      {
+        metadata: { name: 'operator', uid: 'pod-native' },
+        status: {
+          phase: 'Running',
+          containerStatuses: [
+            {
+              name: 'operator',
+              ready: true,
+              restartCount: 3,
+              image: 'held@sha256:123',
+              imageID: 'containerd://held@sha256:123',
+            },
+          ],
+        },
+      },
+    ],
+  };
+  const workloads = {
+    items: [
+      {
+        kind: 'Deployment',
+        metadata: { name: 'operator', uid: 'deployment-native', generation: 7 },
+        spec: { replicas: 1 },
+        status: { readyReplicas: 1, observedGeneration: 7 },
+      },
+    ],
+  };
+  const first = parseSample(pods, workloads),
+    second = parseSample(pods, workloads);
+  const report = endpointHealthReport(first, second, {
+    namespace: 'tailscale',
+    release: 'tailscale-operator',
+    observationSeconds: DEFAULT_OBSERVATION_SECONDS,
+    startedAt: '2026-10-09T23:00:00Z',
+    observedAt: '2026-10-09T23:05:30Z',
+  });
+  assert.equal(report.ok, true);
+  assert.equal(report.nativeEndpoints.second.pods[0].uid, 'pod-native');
+  assert.equal(report.nativeEndpoints.second.pods[0].containers[0].restartCount, 3);
+  assert.equal(
+    report.nativeEndpoints.second.pods[0].containers[0].imageID,
+    'containerd://held@sha256:123',
+  );
+  assert.equal(report.nativeEndpoints.second.controllers[0].generation, 7);
+  const restarted = structuredClone(second);
+  restarted.pods[0].containers[0].restartCount++;
+  assert.equal(
+    endpointHealthReport(first, restarted, {
+      namespace: 'tailscale',
+      release: 'tailscale-operator',
+      observationSeconds: 330,
+    }).ok,
+    false,
+  );
+});
 
 function container({
   name = 'operator',

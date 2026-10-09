@@ -18,8 +18,12 @@ export const gatewayControlFiles = [
   'tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs',
   'tools/deploy/gateway-component-reuse.mjs',
 ];
-export const gatewayControlFilesFor = (selection) =>
-  selection.operationsBootstrapAddition
+export const runtimeStageProofFiles = [
+  'tools/deploy/assert-release-workloads-live.mjs',
+  'tools/deploy/assert-release-workloads-live.test.mjs',
+];
+export const gatewayControlFilesFor = (selection) => [
+  ...(selection.operationsBootstrapAddition
     ? [
         ...gatewayControlFiles,
         'deploy/helm/veyviz-hub/templates/_helpers.tpl',
@@ -27,7 +31,9 @@ export const gatewayControlFilesFor = (selection) =>
         'tools/deploy/render-helm-runtime-bundle.mjs',
         'tools/deploy/helm-runtime-bundle-parity.test.mjs',
       ]
-    : gatewayControlFiles;
+    : gatewayControlFiles),
+  ...(selection.runtimeStageAdmission ? runtimeStageProofFiles : []),
+];
 const canonical = (value) =>
   JSON.stringify(value, (_, item) =>
     item && !Array.isArray(item) && typeof item === 'object'
@@ -111,6 +117,11 @@ export function resolveGatewayComponentBuild(selection, readPin, git) {
     component.operationsBootstrapAddition,
     selection.operationsBootstrapAddition,
     'Gateway operations component authority changed',
+  );
+  equal(
+    component.runtimeStageAdmission,
+    selection.runtimeStageAdmission,
+    'Gateway stage source authority changed',
   );
   const controlFiles = gatewayControlFilesFor(selection);
   equal(

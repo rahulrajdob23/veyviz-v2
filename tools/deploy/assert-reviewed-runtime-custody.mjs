@@ -6,6 +6,11 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 import {
+  parseSample,
+  evaluateSamples,
+  DEFAULT_OBSERVATION_SECONDS,
+} from './assert-release-workloads-live.mjs';
+import {
   componentControlFiles,
   resolveReportsComponentBuild,
   resolvedComponentOrigin,
@@ -19,7 +24,101 @@ import {
   resolveGatewayComponentBuild,
 } from './gateway-component-reuse.mjs';
 
+export function assertRetainedTailscaleHealth(packet, currentSample) {
+  const stage = packet.selectedImages?.runtimeStageAdmission;
+  assert(
+    stage?.kind === 'native-pre-effect-and-retained-tail-health-v1' && stage.rootReviewed === true,
+    'Explicit native stage admission required',
+  );
+  const iteration = parsePinJSON(packet.selectedImages.unsignedIteration);
+  requireEqual(iteration.runtimeStageAdmission, stage, 'Iteration stage admission changed');
+  const report = parsePinJSON(stage.retainedTailHealth.receipt);
+  readPin(stage.retainedTailHealth.reader);
+  const readerPath = path.join(
+    path.resolve(packet.chart.path, '../../..'),
+    'tools/deploy/assert-release-workloads-live.mjs',
+  );
+  assert(
+    fs.realpathSync(stage.retainedTailHealth.reader.path) === fs.realpathSync(readerPath),
+    'Maintained native health reader required',
+  );
+  assert(
+    report.schemaVersion === 1 &&
+      report.ok === true &&
+      report.violations?.length === 0 &&
+      report.namespace === 'tailscale' &&
+      report.release === 'tailscale-operator' &&
+      report.observationSeconds >= DEFAULT_OBSERVATION_SECONDS &&
+      Date.parse(report.observedAt) <= Date.now() &&
+      Date.parse(report.observedAt) > Date.now() - 30 * 60 * 1000 &&
+      Date.parse(report.observedAt) - Date.parse(report.startedAt) >=
+        DEFAULT_OBSERVATION_SECONDS * 1000 &&
+      report.nativeEndpoints?.first &&
+      report.nativeEndpoints?.second,
+    'Recent full-window native endpoint health receipt required',
+  );
+  const { first, second } = report.nativeEndpoints;
+  assert(
+    evaluateSamples(first, second).ok && evaluateSamples(second, currentSample).ok,
+    'Retained or current Tail health failed',
+  );
+  const identity = (sample) => ({
+    pods: sample.pods
+      .map((row) => ({
+        name: row.name,
+        uid: row.uid,
+        owner: row.owner,
+        phase: row.phase,
+        deletionTimestamp: row.deletionTimestamp,
+        containers: row.containers,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    controllers: [...sample.controllers].sort((a, b) =>
+      (a.kind + '/' + a.name).localeCompare(b.kind + '/' + b.name),
+    ),
+  });
+  for (const sample of [first, second, currentSample])
+    assert(
+      sample.pods.length > 0 &&
+        sample.pods.every(
+          (row) =>
+            row.uid &&
+            !row.deletionTimestamp &&
+            row.containers.length > 0 &&
+            row.containers.every(
+              (container) =>
+                container.image &&
+                container.imageID &&
+                Number.isSafeInteger(container.restartCount),
+            ),
+        ) &&
+        sample.controllers.every(
+          (row) =>
+            row.uid &&
+            Number.isSafeInteger(row.generation) &&
+            row.generation === row.observedGeneration,
+        ),
+      'Native Tail UID/image/restart/generation endpoints required',
+    );
+  requireEqual(
+    identity(first),
+    identity(second),
+    'Tail identity/image/restarts changed during retained window',
+  );
+  requireEqual(
+    identity(second),
+    identity(currentSample),
+    'Tail identity/image/restarts changed after retained window',
+  );
+  return {
+    completed: true,
+    observationSeconds: report.observationSeconds,
+    retainedReceipt: stage.retainedTailHealth.receipt,
+  };
+}
+
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
+const admissionReadPins = new Map();
 const requireEqual = (actual, expected, message) => {
   // Assertions otherwise print both operands, which may contain Helm secrets.
   assert(JSON.stringify(canonical(actual)) === JSON.stringify(canonical(expected)), message);
@@ -41,6 +140,7 @@ const readPin = (pin) => {
   assert(pin?.path && /^[a-f0-9]{64}$/.test(pin.sha256), 'Runtime custody input pin missing');
   const bytes = fs.readFileSync(pin.path);
   assert(hash(bytes) === pin.sha256, 'Runtime custody input pin changed');
+  admissionReadPins.set(path.resolve(pin.path), { path: pin.path, sha256: pin.sha256 });
   return bytes.toString('utf8');
 };
 const parsePinJSON = (pin) => {
@@ -57,6 +157,23 @@ export function writePrivateRuntimeDiagnostic(
   target = process.env.ROOT_RUNTIME_DIAGNOSTIC_PATH,
 ) {
   if (!target) return false;
+  assertProtectedRuntimeFile(target);
+  const absolute = path.resolve(target);
+  fs.writeFileSync(
+    absolute,
+    JSON.stringify({
+      kind: 'private-runtime-custody-refusal',
+      atUtc: new Date().toISOString(),
+      name: error?.name,
+      message: error?.message,
+      stack: error?.stack,
+    }) + '\n',
+    { flag: 'wx' },
+  );
+  return true;
+}
+
+function assertProtectedRuntimeFile(target) {
   const absolute = path.resolve(target),
     directory = path.dirname(absolute);
   assert(
@@ -66,6 +183,11 @@ export function writePrivateRuntimeDiagnostic(
       fs.realpathSync(directory).toLowerCase() === directory.toLowerCase(),
     'Private diagnostic directory refused',
   );
+  if (fs.existsSync(absolute))
+    assert(
+      fs.lstatSync(absolute).isFile() && !fs.lstatSync(absolute).isSymbolicLink(),
+      'Protected receipt file identity refused',
+    );
   const result = execFileSync(
     'pwsh',
     [
@@ -83,18 +205,6 @@ export function writePrivateRuntimeDiagnostic(
     },
   );
   assert(result.trim() === 'private-qualified', 'Private diagnostic ACL refused');
-  fs.writeFileSync(
-    absolute,
-    JSON.stringify({
-      kind: 'private-runtime-custody-refusal',
-      atUtc: new Date().toISOString(),
-      name: error?.name,
-      message: error?.message,
-      stack: error?.stack,
-    }) + '\n',
-    { flag: 'wx' },
-  );
-  return true;
 }
 
 const selectedKeys = ['alerts-service', 'watchlist-service'];
@@ -1099,6 +1209,74 @@ export function assertOperationsBootstrapAddition(packet) {
     'Fresh real Operations cold preimages for held image required',
   );
   readPin(review.reader);
+  const collector = parsePinJSON(review.originalCollectorReceipt);
+  assert(
+    collector.kind === 'operations-ledger-cold-bootstrap-preimages-v1' &&
+      collector.rootReviewed === false &&
+      collector.completed === true &&
+      collector.structuralGuardPassed === true &&
+      collector.stable === true &&
+      collector.gatedCommunityAbsent === true &&
+      collector.metadataOnlyForExistingTenants === true &&
+      collector.mutations === 0 &&
+      collector.ownerWrites === 0 &&
+      collector.indexInitialization === false &&
+      collector.project === packet.project &&
+      collector.namespace === packet.namespace &&
+      collector.heldImageRef === review.heldImageRef &&
+      collector.heldSourceCommit === review.heldSourceCommit &&
+      collector.collection === 'operations_ledger_settings' &&
+      collector.database === 'veyviz_operations_ledger' &&
+      freshTime(collector.atUtc) &&
+      freshTime(collector.freshatUtc),
+    'Original closed Operations collector receipt required',
+  );
+  requireEqual(
+    collector.queriedTenants,
+    [...initializedRealms, 'gated-community'].sort(),
+    'Operations exact five-tenant query changed',
+  );
+  requireEqual(
+    collector.observedTenants,
+    initializedRealms,
+    'Operations exact four observed tenants changed',
+  );
+  requireEqual(
+    collector.readOperations,
+    ['find-exact-five-tenants-limit6-majority', 'find-exact-five-tenants-limit6-majority'],
+    'Operations native owner reads changed',
+  );
+  assert(
+    Array.isArray(collector.independentReads) &&
+      collector.independentReads.length === 2 &&
+      collector.independentReads.every(
+        (row) =>
+          row.clientClosed === true &&
+          freshTime(row.atUtc) &&
+          row.sha256 === collector.rowsPin.sha256 &&
+          row.bytes === collector.rowsPin.bytes,
+      ),
+    'Two stable independently closed Operations reads required',
+  );
+  requireEqual(collector.readerPin, review.reader, 'Original Operations reader binding changed');
+  assert(
+    collector.readerPin.sha256 ===
+      '5e5657a6499267da0bb4fdc341ccd07f4f5d174f3f95596d8bdca6820ebca483',
+    'Reviewed exact Operations collector source required',
+  );
+  requireEqual(collector.rowsPin, review.rows, 'Original Operations rows binding changed');
+  requireEqual(
+    Object.values(collector.originalsPins ?? {}),
+    review.originals,
+    'Original Operations native inputs changed',
+  );
+  for (const name of ['readerPin', 'dependencyPin', 'rowsPin']) readPin(collector[name]);
+  assert(
+    collector.sourcePins &&
+      Object.keys(collector.sourcePins).length >= 5 &&
+      Object.values(collector.sourcePins).every((value) => /^[a-f0-9]{64}$/.test(value)),
+    'Original Operations owner source pins missing',
+  );
   assert(
     Array.isArray(review.originals) && review.originals.length > 0,
     'Operations native cold-read originals required',
@@ -1529,7 +1707,54 @@ export function unsignedNativeOrigins(iteration) {
       qualified.set(record.imageRef, record);
     }
   }
+  if (iteration.gatewayComponentReuse) qualifyGatewayNativeOrigin(iteration, qualified);
   return qualified;
+}
+
+export function qualifyGatewayNativeOrigin(iteration, qualified) {
+  const component = iteration.gatewayComponentReuse;
+  assert(
+    component?.kind === 'gateway-calibration-binary-component-reuse-v1' &&
+      component.rootReviewed === true &&
+      Date.parse(component.expiresAt) > Date.now() &&
+      /^[a-f0-9]{40}$/.test(component.gatewaySourceCommit),
+    'Gateway one-image native admission required',
+  );
+  const native = parsePinJSON(component.nativeBuild);
+  assert(
+    native.status === 'SUCCESS' &&
+      native.projectId === 'veyviz-staging' &&
+      !native.evidenceType &&
+      !native.imageOrigins &&
+      !native.sourceControlOnly &&
+      native.id === component.buildId &&
+      native.source?.connectedRepository?.revision === component.gatewaySourceCommit &&
+      native.substitutions?._SOURCE_REVISION === component.gatewaySourceCommit &&
+      native.substitutions?._RELEASE_CONFIG_DIGEST === component.releaseConfigDigest &&
+      /^sha256:[a-f0-9]{64}$/.test(component.releaseConfigDigest) &&
+      native.results?.images?.length === 1 &&
+      native.results.images[0].name.startsWith(
+        'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:',
+      ) &&
+      native.results.images[0].digest === component.digest &&
+      /^sha256:[a-f0-9]{64}$/.test(component.digest),
+    'Gateway one-image actual native source/config/digest required',
+  );
+  const record = {
+    key: 'api-gateway',
+    imageRef: 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@' + component.digest,
+    classification: 'first-party',
+    originBuildId: component.buildId,
+    sourceRevision: component.gatewaySourceCommit,
+    releaseConfigDigest: component.releaseConfigDigest,
+    mirroredSource: 'NONE',
+  };
+  assert(
+    !qualified.has(record.imageRef),
+    'Gateway follow-up requires a genuinely new effective digest',
+  );
+  qualified.set(record.imageRef, record);
+  return record;
 }
 
 export function assertUnsignedIteration(packet, iteration) {
@@ -1576,6 +1801,11 @@ export function assertUnsignedIteration(packet, iteration) {
     iteration.operationsBootstrapAddition,
     packet.selectedImages.operationsBootstrapAddition,
     'Unsigned operations bootstrap authority changed',
+  );
+  requireEqual(
+    iteration.runtimeStageAdmission,
+    packet.selectedImages.runtimeStageAdmission,
+    'Unsigned stage authority changed',
   );
   unsignedNativeOrigins(iteration);
 }
@@ -2273,6 +2503,141 @@ export function resources(text) {
 
 export const resourceHash = (text) => hash(JSON.stringify(resources(text)));
 
+export function nativeRuntimeParentIdentity() {
+  const text = execFileSync(
+    'pwsh',
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      "$ErrorActionPreference='Stop';$p=Get-Process -Id ([int]$env:ROOT_RUNTIME_PARENT_PID);[ordered]@{pid=$p.Id;startedUtc=$p.StartTime.ToUniversalTime().ToString('o')}|ConvertTo-Json -Compress",
+    ],
+    {
+      env: { ...process.env, ROOT_RUNTIME_PARENT_PID: String(process.ppid) },
+      encoding: 'utf8',
+      timeout: 10000,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  );
+  return JSON.parse(text);
+}
+
+export function assertNativeRuntimeParentIdentity(
+  attempt,
+  readParent = nativeRuntimeParentIdentity,
+) {
+  const expected = attempt.invocation;
+  assert(
+    expected?.pid === process.ppid && typeof expected.startedUtc === 'string',
+    'Current native parent invocation required',
+  );
+  const current = readParent();
+  assert(
+    current.pid === expected.pid &&
+      typeof current.startedUtc === 'string' &&
+      birthTime(current.startedUtc) === birthTime(expected.startedUtc),
+    'Native kernel parent PID/birth changed; reused invocation refused',
+  );
+  return current;
+}
+
+export function assertRuntimeAdmissionReceipt(
+  receipt,
+  { custodyPin, iterationPin, attemptPin, bindings, git: suppliedGit },
+) {
+  const packet = parsePinJSON(custodyPin),
+    iteration = parsePinJSON(iterationPin),
+    attempt = parsePinJSON(attemptPin);
+  assert(
+    receipt.kind === 'native-pre-effect-runtime-admission-v1' &&
+      receipt.completed === true &&
+      receipt.accepted === false &&
+      receipt.runtimeExecuted === false &&
+      Number.isFinite(Date.parse(receipt.admittedUtc)) &&
+      Date.parse(receipt.admittedUtc) <= Date.now() &&
+      Date.parse(receipt.admittedUtc) > Date.now() - 35 * 60 * 1000,
+    'Current bounded native pre-effect admission required',
+  );
+  requireEqual(receipt.custody, custodyPin, 'Pre-effect custody changed');
+  requireEqual(receipt.iteration, iterationPin, 'Pre-effect iteration changed');
+  requireEqual(receipt.attemptJournal, attemptPin, 'Pre-effect attempt journal changed');
+  requireEqual(receipt.bindings, bindings, 'Pre-effect final selection bindings changed');
+  assert(
+    iteration.attempt === receipt.attempt && attempt.kind === 'unsigned-staging-runtime-attempt',
+    'Pre-effect current attempt changed',
+  );
+  assert(
+    attempt.invocation?.pid === process.ppid &&
+      receipt.parentPid === process.ppid &&
+      receipt.parentStartedUtc === attempt.invocation.startedUtc,
+    'Pre-effect receipt belongs to another native invocation',
+  );
+  assertNativeRuntimeParentIdentity(attempt);
+  requireEqual(attempt.admission, iterationPin, 'Pre-effect original attempt admission changed');
+  assert(
+    Date.parse(receipt.admittedUtc) <= Date.parse(iteration.expiresAt),
+    'Pre-effect iteration was expired',
+  );
+  assert(
+    receipt.executorCommit === packet.selectedImages.sourceControl.executorCommit &&
+      receipt.candidateResourcesSha256 === packet.hub.candidateResourcesSha256 &&
+      receipt.hubRevision === packet.hub.revision &&
+      receipt.tailRevision === packet.tailscale.revision,
+    'Pre-effect source/baseline/candidate changed',
+  );
+  assert(
+    Array.isArray(receipt.inputPins) && receipt.inputPins.length > 0,
+    'Pre-effect immutable input closure missing',
+  );
+  for (const pin of receipt.inputPins) readPin(pin);
+  requireEqual(chartFiles(packet.chart.path), packet.chart.files, 'Post-admission chart changed');
+  const git = suppliedGit ?? gitReader(path.resolve(packet.chart.path, '../../..'));
+  assert(
+    git(['rev-parse', 'HEAD']).toString().trim() === receipt.executorCommit &&
+      !git(['status', '--porcelain']).toString().trim(),
+    'Post-admission executor changed',
+  );
+  return { packet, selected: receipt.selected };
+}
+
+export function assertAdmittedDeploymentStatus(receipt, packet, status) {
+  const deployed = Date.parse(status.info?.last_deployed),
+    admitted = Date.parse(receipt.admittedUtc);
+  assert(
+    status.name === packet.release &&
+      status.namespace === packet.namespace &&
+      status.version === receipt.hubRevision + 1 &&
+      status.info.status === 'deployed' &&
+      Number.isFinite(deployed) &&
+      deployed >= admitted &&
+      deployed <= admitted + 3 * 60 * 1000 &&
+      deployed <= Date.now() &&
+      Date.now() < admitted + 35 * 60 * 1000,
+    'Fresh actual admitted next Helm revision required; rollback or old attempt refused',
+  );
+}
+
+export function assertAdmittedHookRuns(receipt, status) {
+  assert(
+    Array.isArray(receipt.hookJobs) && Array.isArray(status.hooks),
+    'Admitted native hook inventory required',
+  );
+  for (const admitted of receipt.hookJobs) {
+    const hooks = status.hooks.filter((hook) => hook.kind === 'Job' && hook.name === admitted.name);
+    assert(hooks.length === 1, 'Admitted hook execution missing or duplicated');
+    const hook = hooks[0];
+    assert(
+      resourceHash(hook.manifest) === admitted.resourceHash &&
+        hook.last_run?.phase === 'Succeeded' &&
+        Date.parse(hook.last_run.started_at) >= Date.parse(receipt.admittedUtc) &&
+        Date.parse(hook.last_run.completed_at) >= Date.parse(hook.last_run.started_at) &&
+        Date.parse(hook.last_run.completed_at) <= Date.now(),
+      'Actual current admitted hook execution required',
+    );
+  }
+}
+
 export function assertAdminManifests({
   tailscaleCandidate,
   tailscaleDeployed,
@@ -2390,15 +2755,79 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       assert(args.includes(key) && args[args.indexOf(key) + 1], 'Runtime custody argument missing');
       return args[args.indexOf(key) + 1];
     };
-    const packet = checkCustody({
+    const custodyOptions = {
       custodyPath: value('--custody'),
       custodySha256: value('--sha256'),
       runId: value('--run-id'),
       runtimeValuesPath: value('--runtime-values'),
       preserveAdminRuntime: args.includes('--preserve-admin'),
-    });
-    let selected;
+    };
+    const selectionBindingKeys = [
+      '--unsigned-iteration',
+      '--unsigned-iteration-sha256',
+      '--signed-manifest',
+      '--signed-manifest-sha256',
+      '--selection-overlay',
+      '--selection-overlay-sha256',
+      '--selection-tail-overlay',
+      '--selection-tail-overlay-sha256',
+    ];
+    const bindings = () => Object.fromEntries(selectionBindingKeys.map((key) => [key, value(key)]));
+    let postAdmission;
+    if (args.includes('--pre-effect-admission')) {
+      assert(
+        args.includes('--check-selected-deployed') &&
+          !args.includes('--check-render') &&
+          args.includes('--unsigned-iteration'),
+        'Admission receipt is post-effect only',
+      );
+      const ref = {
+        path: value('--pre-effect-admission'),
+        sha256: value('--pre-effect-admission-sha256'),
+      };
+      assertProtectedRuntimeFile(ref.path);
+      const receipt = parsePinJSON(ref);
+      postAdmission = {
+        receipt,
+        ...assertRuntimeAdmissionReceipt(receipt, {
+          custodyPin: { path: custodyOptions.custodyPath, sha256: custodyOptions.custodySha256 },
+          iterationPin: {
+            path: value('--unsigned-iteration'),
+            sha256: value('--unsigned-iteration-sha256'),
+          },
+          attemptPin: {
+            path: value('--runtime-attempt'),
+            sha256: value('--runtime-attempt-sha256'),
+          },
+          bindings: bindings(),
+        }),
+      };
+      assert(
+        postAdmission.packet.runId === custodyOptions.runId &&
+          postAdmission.packet.preserveAdminRuntime === custodyOptions.preserveAdminRuntime &&
+          path.resolve(postAdmission.packet.runtimeValues.path) ===
+            path.resolve(custodyOptions.runtimeValuesPath),
+        'Post-effect runtime target changed',
+      );
+    }
+    const packet = postAdmission?.packet ?? checkCustody(custodyOptions);
+    let selected = postAdmission?.selected;
+    if (args.includes('--check-retained-tail-health')) {
+      liveRelease(packet, 'tailscale-operator', 'tailscale', packet.tailscale);
+      const kubectl = (resource) =>
+        execFileSync('kubectl', ['get', resource, '--namespace', 'tailscale', '--output=json'], {
+          encoding: 'utf8',
+          maxBuffer: 64 * 1024 * 1024,
+        });
+      const sample = parseSample(
+        kubectl('pods'),
+        kubectl('deployments,statefulsets,daemonsets,jobs,cronjobs'),
+      );
+      assertRetainedTailscaleHealth(packet, sample);
+      liveRelease(packet, 'tailscale-operator', 'tailscale', packet.tailscale);
+    }
     if (
+      !postAdmission &&
       packet.selectedImages &&
       (args.includes('--prepare-selection') ||
         args.includes('--check-render') ||
@@ -2507,21 +2936,29 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             actual.info.status === 'deployed',
           'Selected rollout exact next revision/status required',
         );
+        if (postAdmission) assertAdmittedDeploymentStatus(postAdmission.receipt, packet, actual);
         return actual;
       };
       const deployedStatus = status();
+      if (postAdmission) assertAdmittedHookRuns(postAdmission.receipt, deployedStatus);
       if (packet.selectedImages.gatewayComponentReuse)
         assertGatewayHookRuns(packet, deployedStatus);
       const actual =
         helm(['get', 'manifest', packet.release, '--namespace', packet.namespace]) +
         '\n---\n' +
         helm(['get', 'hooks', packet.release, '--namespace', packet.namespace]);
-      assertSelectedResourceCopies({
-        packet,
-        beforeText: readPin(packet.hub.manifest) + '\n---\n' + readPin(packet.hub.hooks),
-        afterText: actual,
-        ...selected,
-      });
+      if (postAdmission)
+        assert(
+          resourceHash(actual) === postAdmission.receipt.candidateResourcesSha256,
+          'Actual deployed complete resource multiset differs from admitted candidate',
+        );
+      else
+        assertSelectedResourceCopies({
+          packet,
+          beforeText: readPin(packet.hub.manifest) + '\n---\n' + readPin(packet.hub.hooks),
+          afterText: actual,
+          ...selected,
+        });
       const live = JSON.parse(
         helm([
           'get',
@@ -2661,6 +3098,76 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       // Refuse a concurrent rollout between the native reads and candidate rendering.
       liveRelease(packet, packet.release, packet.namespace, packet.hub);
       if (tailscale) liveRelease(packet, 'tailscale-operator', 'tailscale', packet.tailscale);
+      if (args.includes('--admit-output')) {
+        assert(
+          selected &&
+            args.includes('--unsigned-iteration') &&
+            packet.preserveAdminRuntime &&
+            !args.includes('--hub-only'),
+          'Complete unsigned pre-effect boundary required',
+        );
+        // Native rendering can take minutes. All original 15-minute checks must still
+        // pass at the actual final admission boundary, after the status sandwich.
+        checkCustody(custodyOptions);
+        const iterationPin = {
+          path: value('--unsigned-iteration'),
+          sha256: value('--unsigned-iteration-sha256'),
+        };
+        const iteration = parsePinJSON(iterationPin);
+        const attemptJournal = {
+          path: value('--runtime-attempt'),
+          sha256: value('--runtime-attempt-sha256'),
+        };
+        const attempt = parsePinJSON(attemptJournal);
+        assert(
+          attempt.kind === 'unsigned-staging-runtime-attempt',
+          'Native current attempt journal required',
+        );
+        assert(
+          attempt.invocation?.pid === process.ppid &&
+            typeof attempt.invocation.startedUtc === 'string',
+          'Current native parent invocation required',
+        );
+        const nativeParent = assertNativeRuntimeParentIdentity(attempt);
+        requireEqual(attempt.admission, iterationPin, 'Current attempt iteration changed');
+        const output = value('--admit-output');
+        assertProtectedRuntimeFile(output);
+        assert(
+          path.basename(path.dirname(output)) === 'runtime-pre-effect-' + iteration.attempt,
+          'Protected receipt must belong to current attempt',
+        );
+        const receipt = {
+          kind: 'native-pre-effect-runtime-admission-v1',
+          completed: true,
+          admittedUtc: new Date().toISOString(),
+          attempt: iteration.attempt,
+          custody: { path: custodyOptions.custodyPath, sha256: custodyOptions.custodySha256 },
+          iteration: iterationPin,
+          attemptJournal,
+          executorCommit: packet.selectedImages.sourceControl.executorCommit,
+          hubRevision: packet.hub.revision,
+          parentPid: process.ppid,
+          parentStartedUtc: nativeParent.startedUtc,
+          tailRevision: packet.tailscale.revision,
+          candidateResourcesSha256: resourceHash(hubCandidate),
+          bindings: bindings(),
+          hookJobs: resources(hubCandidate)
+            .filter(
+              ([, body]) =>
+                body.kind === 'Job' &&
+                /(?:pre|post)-upgrade/.test(body.metadata.annotations?.['helm.sh/hook'] ?? ''),
+            )
+            .map(([, body]) => ({
+              name: body.metadata.name,
+              resourceHash: resourceHash(yaml.dump(body)),
+            })),
+          inputPins: [...admissionReadPins.values()],
+          selected,
+          runtimeExecuted: false,
+          accepted: false,
+        };
+        fs.writeFileSync(output, JSON.stringify(receipt) + '\n', { flag: 'wx' });
+      }
     }
     console.log(
       JSON.stringify({

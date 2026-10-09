@@ -46,6 +46,13 @@ import {
   writePrivateRuntimeDiagnostic,
   checkRenderArguments,
   liveRelease,
+  qualifyGatewayNativeOrigin,
+  assertRuntimeAdmissionReceipt,
+  nativeRuntimeParentIdentity,
+  assertNativeRuntimeParentIdentity,
+  assertAdmittedDeploymentStatus,
+  assertAdmittedHookRuns,
+  assertRetainedTailscaleHealth,
 } from './assert-reviewed-runtime-custody.mjs';
 import {
   GATEWAY_BASE_SOURCE,
@@ -5914,6 +5921,60 @@ Write-Output 'gateway-powershell-source-controls-pass'
   assert.match(run.stdout, /gateway-powershell-source-controls-pass/);
 });
 
+test('Gateway one-image native admission adds only the new Gateway proof without relabeling held origins', (t) => {
+  const f = selectedControlFixture(t),
+    source = 'a'.repeat(40),
+    config = 'sha256:' + 'b'.repeat(64),
+    digest = 'sha256:' + 'c'.repeat(64);
+  const native = {
+    id: '11111111-1111-1111-1111-111111111111',
+    status: 'SUCCESS',
+    projectId: 'veyviz-staging',
+    source: { connectedRepository: { revision: source } },
+    substitutions: { _SOURCE_REVISION: source, _RELEASE_CONFIG_DIGEST: config },
+    results: {
+      images: [
+        { name: 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:new', digest },
+      ],
+    },
+  };
+  const component = {
+    kind: 'gateway-calibration-binary-component-reuse-v1',
+    rootReviewed: true,
+    expiresAt: '2099-01-01T00:00:00Z',
+    gatewaySourceCommit: source,
+    releaseConfigDigest: config,
+    digest,
+    buildId: native.id,
+    nativeBuild: f.pin(native),
+  };
+  const held = {
+    key: 'reports-service',
+    imageRef: 'held-reports-image',
+    sourceRevision: '',
+    releaseConfigDigest: '',
+  };
+  const qualified = new Map([[held.imageRef, held]]),
+    iteration = { gatewayComponentReuse: component };
+  const next = qualifyGatewayNativeOrigin(iteration, qualified);
+  assert.equal(qualified.size, 2);
+  assert.equal(qualified.get(held.imageRef), held);
+  assert.equal(next.key, 'api-gateway');
+  assert.throws(() => qualifyGatewayNativeOrigin(iteration, qualified), /genuinely new/);
+  component.digest = 'sha256:' + 'd'.repeat(64);
+  assert.throws(
+    () => qualifyGatewayNativeOrigin(iteration, new Map()),
+    /native source\/config\/digest/,
+  );
+  component.digest = digest;
+  native.source.connectedRepository.revision = 'e'.repeat(40);
+  component.nativeBuild = f.pin(native);
+  assert.throws(
+    () => qualifyGatewayNativeOrigin(iteration, new Map()),
+    /native source\/config\/digest/,
+  );
+});
+
 test('Gateway follow-up chart path binds actual directory identity and diagnostic paths remain private', (t) => {
   const f = selectedControlFixture(t),
     chart = f.packet.chart.path;
@@ -6049,10 +6110,49 @@ test('Gateway Operations addition admits only three JSON additions, three reload
     atUtc: new Date().toISOString(),
     heldImageRef: opsImage,
     heldSourceCommit: GATEWAY_BASE_SOURCE,
-    reader: f.pin('synthetic-cold-reader'),
+    reader: f.pin(
+      readFileSync(
+        'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261010/permissions/operations-cold-preimages.mjs',
+        'utf8',
+      ),
+    ),
     originals: [f.pin({ sourceControlOnly: true })],
     rows: f.pin(preimages),
   };
+  review.rows.bytes = readFileSync(review.rows.path).length;
+  const originalCollector = {
+    ...review,
+    rootReviewed: false,
+    readerPin: review.reader,
+    rowsPin: review.rows,
+    originalsPins: { configMap: review.originals[0] },
+    dependencyPin: review.reader,
+    sourcePins: Object.fromEntries(
+      ['model', 'mongo', 'contracts', 'domain', 'shared'].map((name) => [name, 'a'.repeat(64)]),
+    ),
+    structuralGuardPassed: true,
+    stable: true,
+    gatedCommunityAbsent: true,
+    metadataOnlyForExistingTenants: true,
+    freshatUtc: review.atUtc,
+    collection: 'operations_ledger_settings',
+    database: 'veyviz_operations_ledger',
+    queriedTenants: [...tenants, 'gated-community'].sort(),
+    observedTenants: tenants,
+    ownerWrites: 0,
+    indexInitialization: false,
+    readOperations: [
+      'find-exact-five-tenants-limit6-majority',
+      'find-exact-five-tenants-limit6-majority',
+    ],
+    independentReads: [0, 1].map(() => ({
+      atUtc: review.atUtc,
+      sha256: review.rows.sha256,
+      bytes: review.rows.bytes,
+      clientClosed: true,
+    })),
+  };
+  review.originalCollectorReceipt = f.pin(originalCollector);
   const addition = {
     kind: 'gated-community-operations-bootstrap-addition-v1',
     rootReviewed: true,
@@ -6114,8 +6214,42 @@ test('Gateway Operations addition admits only three JSON additions, three reload
   addition.entry.enabledSiteIds.push('foreign-site');
   assert.throws(compare, /sites or feature/);
   addition.entry.enabledSiteIds.pop();
+  for (const change of [
+    (row) => {
+      row.independentReads[0].clientClosed = false;
+    },
+    (row) => {
+      row.ownerWrites = 1;
+    },
+    (row) => {
+      row.indexInitialization = true;
+    },
+    (row) => {
+      row.queriedTenants = tenants;
+    },
+    (row) => {
+      row.metadataOnlyForExistingTenants = false;
+    },
+    (row) => {
+      row.rootReviewed = true;
+    },
+  ]) {
+    const bad = structuredClone(originalCollector);
+    change(bad);
+    review.originalCollectorReceipt = f.pin(bad);
+    addition.preimageReview = f.pin(review);
+    assert.throws(compare);
+  }
+  review.originalCollectorReceipt = f.pin(originalCollector);
   preimages[0].enabled = true;
   review.rows = f.pin(preimages);
+  review.rows.bytes = readFileSync(review.rows.path).length;
+  originalCollector.rowsPin = review.rows;
+  originalCollector.independentReads.forEach((row) => {
+    row.sha256 = review.rows.sha256;
+    row.bytes = review.rows.bytes;
+  });
+  review.originalCollectorReceipt = f.pin(originalCollector);
   addition.preimageReview = f.pin(review);
   assert.throws(compare, /semantic bootstrap rewrite/);
 });
@@ -7427,6 +7561,19 @@ if(-not $refused){throw 'Wrong component executor source admitted'}
 $currentSource.commit=$executor;$currentConfig.files=@([pscustomobject]@{path='deploy/terraform/modules/tenant-cell/main.tf';sha256='e'*64});$refused=$false
 try{Assert-SelectedRuntimeControlResume $continuation $existing $currentSource $currentConfig $custody}catch{$refused=$true}
 if(-not $refused){throw 'Unrelated component release config admitted'}
+$currentConfig.files=@()
+$stage=[pscustomobject]@{kind='native-pre-effect-and-retained-tail-health-v1';rootReviewed=$true}
+Add-Member -InputObject $component -NotePropertyName runtimeStageAdmission -NotePropertyValue $stage
+$healthFiles=@('tools/deploy/assert-release-workloads-live.mjs','tools/deploy/assert-release-workloads-live.test.mjs')
+$stageAllowed=$componentAllowed+$healthFiles;$stageHashes=@{};foreach($name in $stageAllowed){$stageHashes[$name]='a'*64}
+$control.allowedFiles=$stageAllowed;$control.fileHashes=[pscustomobject]$stageHashes;$script:changed=$stageAllowed
+Assert-ReportsComponentSourceResume $component $control $currentSource
+$control.allowedFiles=$componentAllowed;$refused=$false
+try{Assert-ReportsComponentSourceResume $component $control $currentSource}catch{$refused=$true}
+if(-not $refused){throw 'Typed stage admitted truncated health allowlist'}
+$control.allowedFiles=$stageAllowed;$script:changed=$stageAllowed+@('services/api-gateway/unapproved.ts');$refused=$false
+try{Assert-ReportsComponentSourceResume $component $control $currentSource}catch{$refused=$true}
+if(-not $refused){throw 'Typed stage admitted unrelated product source'}
 Write-Output 'isolated-source-resume-controls-pass; no product or transport execution'
 `,
   );
@@ -8049,4 +8196,279 @@ test('unsigned runtime keeps signed continuation and whole-resource preservation
       ),
     /Fresh unsigned/,
   );
+});
+
+test('native stage admission binds current invocation, immutable inputs and actual next revision without extending pre-effect freshness', (t) => {
+  const f = selectedControlFixture(t),
+    now = Date.now();
+  const nativeParent = nativeRuntimeParentIdentity();
+  const chart = path.join(path.dirname(f.packet.hub.values.path), 'stage-chart');
+  mkdirSync(chart);
+  writeFileSync(path.join(chart, 'Chart.yaml'), 'apiVersion: v2\nname: bounded\nversion: 1.0.0\n');
+  const packet = {
+    ...f.packet,
+    chart: { path: chart, files: chartFiles(chart) },
+    release: 'veyviz-staging',
+    namespace: 'veyviz-staging',
+    tailscale: { revision: 19 },
+    hub: { ...f.packet.hub, revision: 142, candidateResourcesSha256: 'a'.repeat(64) },
+    selectedImages: { sourceControl: { executorCommit: 'e'.repeat(40) } },
+  };
+  const custodyPin = f.pin(packet),
+    iterationPin = f.pin({
+      attempt: 'stage-current',
+      expiresAt: new Date(now + 60000).toISOString(),
+    });
+  const attemptPin = f.pin({
+    kind: 'unsigned-staging-runtime-attempt',
+    admission: iterationPin,
+    invocation: { pid: process.ppid, startedUtc: nativeParent.startedUtc },
+  });
+  const bindings = { selectedOverlay: 'strict-pin' },
+    receipt = {
+      kind: 'native-pre-effect-runtime-admission-v1',
+      completed: true,
+      accepted: false,
+      runtimeExecuted: false,
+      admittedUtc: new Date(now).toISOString(),
+      attempt: 'stage-current',
+      custody: custodyPin,
+      iteration: iterationPin,
+      attemptJournal: attemptPin,
+      bindings,
+      parentPid: process.ppid,
+      parentStartedUtc: nativeParent.startedUtc,
+      executorCommit: 'e'.repeat(40),
+      candidateResourcesSha256: 'a'.repeat(64),
+      hubRevision: 142,
+      tailRevision: 19,
+      inputPins: [custodyPin, iterationPin, attemptPin],
+      selected: { values: { images: {} } },
+      hookJobs: [],
+    };
+  const options = {
+    custodyPin,
+    iterationPin,
+    attemptPin,
+    bindings,
+    git: (args) => Buffer.from(args[0] === 'rev-parse' ? 'e'.repeat(40) : ''),
+  };
+  assert.doesNotThrow(() => assertRuntimeAdmissionReceipt(receipt, options));
+  assert.doesNotThrow(() => assertNativeRuntimeParentIdentity({ invocation: nativeParent }));
+  const fractionalParent = { pid: process.ppid, startedUtc: '2026-10-09T23:00:00.1234567Z' };
+  assert.equal(Date.parse(fractionalParent.startedUtc), Date.parse('2026-10-09T23:00:00.1234568Z'));
+  assert.throws(
+    () =>
+      assertNativeRuntimeParentIdentity({ invocation: fractionalParent }, () => ({
+        pid: process.ppid,
+        startedUtc: '2026-10-09T23:00:00.1234568Z',
+      })),
+    /kernel parent PID\/birth/,
+  );
+  assert.throws(
+    () =>
+      assertNativeRuntimeParentIdentity({ invocation: nativeParent }, () => ({
+        ...nativeParent,
+        pid: process.ppid + 1,
+      })),
+    /kernel parent PID\/birth/,
+  );
+  const oldAttemptPin = f.pin({
+    kind: 'unsigned-staging-runtime-attempt',
+    admission: iterationPin,
+    invocation: fractionalParent,
+  });
+  const oldReceipt = {
+    ...receipt,
+    parentStartedUtc: fractionalParent.startedUtc,
+    attemptJournal: oldAttemptPin,
+  };
+  assert.throws(
+    () => assertRuntimeAdmissionReceipt(oldReceipt, { ...options, attemptPin: oldAttemptPin }),
+    /kernel parent PID\/birth/,
+  );
+
+  for (const change of [
+    (r) => {
+      r.admittedUtc = new Date(now - 36 * 60000).toISOString();
+    },
+    (r) => {
+      r.parentPid++;
+    },
+    (r) => {
+      r.attempt = 'old-attempt';
+    },
+    (r) => {
+      r.candidateResourcesSha256 = 'b'.repeat(64);
+    },
+    (r) => {
+      r.bindings = {};
+    },
+    (r) => {
+      r.executorCommit = 'f'.repeat(40);
+    },
+  ]) {
+    const bad = structuredClone(receipt);
+    change(bad);
+    assert.throws(() => assertRuntimeAdmissionReceipt(bad, options));
+  }
+  const status = {
+    name: packet.release,
+    namespace: packet.namespace,
+    version: 143,
+    info: { status: 'deployed', last_deployed: new Date(now).toISOString() },
+    hooks: [],
+  };
+  assert.doesNotThrow(() => assertAdmittedDeploymentStatus(receipt, packet, status));
+  for (const change of [
+    (s) => {
+      s.version = 144;
+    },
+    (s) => {
+      s.info.status = 'failed';
+    },
+    (s) => {
+      s.info.last_deployed = new Date(now - 1000).toISOString();
+    },
+    (s) => {
+      s.namespace = 'elsewhere';
+    },
+  ]) {
+    const bad = structuredClone(status);
+    change(bad);
+    assert.throws(() => assertAdmittedDeploymentStatus(receipt, packet, bad));
+  }
+  const manifest = 'apiVersion: batch/v1\nkind: Job\nmetadata:\n  name: bootstrap\n';
+  receipt.hookJobs = [{ name: 'bootstrap', resourceHash: resourceHash(manifest) }];
+  status.hooks = [
+    {
+      name: 'bootstrap',
+      kind: 'Job',
+      manifest,
+      last_run: {
+        phase: 'Succeeded',
+        started_at: receipt.admittedUtc,
+        completed_at: receipt.admittedUtc,
+      },
+    },
+  ];
+  assert.doesNotThrow(() => assertAdmittedHookRuns(receipt, status));
+  status.hooks[0].last_run.phase = 'Failed';
+  assert.throws(() => assertAdmittedHookRuns(receipt, status));
+  writeFileSync(iterationPin.path, '{}');
+  assert.throws(() => assertRuntimeAdmissionReceipt(receipt, options), /pin changed/);
+});
+
+test('retained native Tail health refuses old summary receipts, reduced windows and live UID/image/restart/generation drift', (t) => {
+  const f = selectedControlFixture(t),
+    now = Date.now();
+  const sample = {
+    pods: [
+      {
+        name: 'operator',
+        uid: 'pod-1',
+        owner: null,
+        phase: 'Running',
+        deletionTimestamp: null,
+        containers: [
+          {
+            name: 'operator',
+            image: 'repo@sha256:123',
+            imageID: 'containerd://repo@sha256:123',
+            init: false,
+            ready: true,
+            restartCount: 0,
+            waitingReason: null,
+          },
+        ],
+      },
+    ],
+    controllers: [
+      {
+        kind: 'Deployment',
+        name: 'operator',
+        uid: 'deploy-1',
+        generation: 4,
+        observedGeneration: 4,
+        oneShot: false,
+        desired: 1,
+        ready: 1,
+        suspended: false,
+        active: 0,
+        succeeded: 0,
+        failed: 0,
+        backoffLimit: 6,
+        failedCondition: false,
+      },
+    ],
+  };
+  const report = {
+    schemaVersion: 1,
+    ok: true,
+    violations: [],
+    namespace: 'tailscale',
+    release: 'tailscale-operator',
+    observationSeconds: 330,
+    startedAt: new Date(now - 331000).toISOString(),
+    observedAt: new Date(now).toISOString(),
+    nativeEndpoints: { first: structuredClone(sample), second: structuredClone(sample) },
+  };
+  const readerPath = path.resolve('tools/deploy/assert-release-workloads-live.mjs');
+  const stage = {
+    kind: 'native-pre-effect-and-retained-tail-health-v1',
+    rootReviewed: true,
+    retainedTailHealth: {
+      receipt: f.pin(report),
+      reader: {
+        path: readerPath,
+        sha256: crypto.createHash('sha256').update(readFileSync(readerPath)).digest('hex'),
+      },
+    },
+  };
+  const packet = {
+    chart: { path: path.resolve('deploy/helm/veyviz-hub') },
+    selectedImages: {
+      runtimeStageAdmission: stage,
+      unsignedIteration: f.pin({ runtimeStageAdmission: stage }),
+    },
+  };
+  assert.doesNotThrow(() => assertRetainedTailscaleHealth(packet, sample));
+  for (const change of [
+    (s) => {
+      s.pods[0].uid = 'replacement';
+    },
+    (s) => {
+      s.pods[0].containers[0].restartCount++;
+    },
+    (s) => {
+      s.pods[0].containers[0].image = 'foreign';
+    },
+    (s) => {
+      s.controllers[0].generation++;
+    },
+    (s) => {
+      s.pods[0].containers[0].ready = false;
+    },
+  ]) {
+    const bad = structuredClone(sample);
+    change(bad);
+    assert.throws(() => assertRetainedTailscaleHealth(packet, bad));
+  }
+  for (const change of [
+    (r) => {
+      delete r.nativeEndpoints;
+    },
+    (r) => {
+      r.observationSeconds = 90;
+    },
+    (r) => {
+      r.observedAt = new Date(now - 31 * 60000).toISOString();
+    },
+  ]) {
+    const bad = structuredClone(report);
+    change(bad);
+    stage.retainedTailHealth.receipt = f.pin(bad);
+    packet.selectedImages.unsignedIteration = f.pin({ runtimeStageAdmission: stage });
+    assert.throws(() => assertRetainedTailscaleHealth(packet, sample));
+  }
 });

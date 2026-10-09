@@ -2339,6 +2339,7 @@ function Assert-ReportsComponentSourceResume {
   & git -C $repoRoot merge-base --is-ancestor $Component.reportsSourceCommit $CurrentSource.commit
   if ($LASTEXITCODE -ne 0) { throw 'Reports source must precede executor source.' }
   $allowed=@('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/reports-component-reuse.mjs','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')
+  if($Component.PSObject.Properties['runtimeStageAdmission']){$allowed+=@('tools/deploy/assert-release-workloads-live.mjs','tools/deploy/assert-release-workloads-live.test.mjs')}
   if ((ConvertTo-SigningContinuationCanonicalJson $Control.allowedFiles) -cne (ConvertTo-SigningContinuationCanonicalJson $allowed)) { throw 'Reports component exact executor allowlist changed.' }
   if ((ConvertTo-SigningContinuationCanonicalJson @($Control.fileHashes.PSObject.Properties.Name | Sort-Object)) -cne
       (ConvertTo-SigningContinuationCanonicalJson @($allowed | Sort-Object))) { throw 'Reports component exact executor hash inventory changed.' }
@@ -2358,6 +2359,7 @@ function Assert-GatewayComponentSourceResume {
         (Get-SigningContinuationHash $addition.preimageReview.path)-cne $addition.preimageReview.sha256){throw 'Gateway exact Operations bootstrap source addition changed.'}
     $allowed+=@('deploy/helm/veyviz-hub/templates/_helpers.tpl','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')
   }
+  if($Component.PSObject.Properties['runtimeStageAdmission']){$allowed+=@('tools/deploy/assert-release-workloads-live.mjs','tools/deploy/assert-release-workloads-live.test.mjs')}
   if ($Component.kind -cne 'gateway-calibration-binary-component-reuse-v1' -or $Component.rootReviewed -ne $true -or
       [DateTimeOffset]$Component.expiresAt -le [DateTimeOffset]::UtcNow -or
       $Component.baseSourceCommit -cne 'ef87b5b428567576a12bf2cc51807150f53d01dc' -or
@@ -2829,6 +2831,7 @@ function Start-UnsignedRuntimeAttempt {
   }
   Write-SigningContinuationImmutable (Join-Path $directory 'admission.actual.json') ([ordered]@{
     kind='unsigned-staging-runtime-attempt';admission=[ordered]@{path=$RuntimeIterationPath;sha256=$RuntimeIterationSha256}
+    invocation=[ordered]@{pid=$PID;startedUtc=(Get-Process -Id $PID).StartTime.ToUniversalTime().ToString('o')}
     executor=$script:executorProvenance;configuration=$script:releaseConfigSnapshot
     dependencyScanning='deferred-until-all-133';imageSigning='deferred-until-all-133';runtimeExecuted=$false
   })
@@ -2878,6 +2881,7 @@ function Assert-SelectedRuntimeControlResume {
     Assert-GatewayComponentSourceResume $gateway.Value $control $CurrentSource
     $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/gateway-component-reuse.mjs')
     if($addition){$allowed+=@('deploy/helm/veyviz-hub/templates/_helpers.tpl','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')}
+    if($Custody.selectedImages.runtimeStageAdmission){$allowed+=@('tools/deploy/assert-release-workloads-live.mjs','tools/deploy/assert-release-workloads-live.test.mjs')}
   }
   if ($component) {
     if ((ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.reportsComponentReuse) -cne
@@ -3011,9 +3015,15 @@ function Invoke-ReviewedRuntimeImageSelection {
 
 function Assert-ReviewedSelectedDeployment {
   if (-not $script:reviewedSelectionCheckArguments.Count) { return }
+  $postArguments = @()
+  if ($RuntimeIterationPath) {
+    if (-not $script:runtimePreEffectAdmissionPin) { throw 'Unsigned post-effect verification requires this attempt native pre-effect admission.' }
+    $postArguments = @('--pre-effect-admission',$script:runtimePreEffectAdmissionPin.path,'--pre-effect-admission-sha256',$script:runtimePreEffectAdmissionPin.sha256,
+      '--runtime-attempt',$script:runtimePreEffectAttemptPin.path,'--runtime-attempt-sha256',$script:runtimePreEffectAttemptPin.sha256)
+  }
   Invoke-NativeCommand -Stage 'Runtime' -FilePath 'node' -Arguments (@((Join-Path $repoRoot 'tools\deploy\assert-reviewed-runtime-custody.mjs'),
     '--custody',$ReviewedRuntimeCustodyPath,'--sha256',$ReviewedRuntimeCustodySha256,'--run-id',$RunId,
-    '--runtime-values',$RuntimeValuesPath,'--preserve-admin','--check-selected-deployed') + $script:reviewedSelectionCheckArguments)
+    '--runtime-values',$RuntimeValuesPath,'--preserve-admin','--check-selected-deployed') + $script:reviewedSelectionCheckArguments + $postArguments)
 }
 function Get-SigningContinuationObjectByteReuse {
   param($Continuation, $Job, [string]$Uri, $Metadata)
@@ -4207,8 +4217,15 @@ foreach ($currentPhase in $selectedPhases) {
               '--timeout', '20m', '--history-max', '20'
             ))
           }
-          Assert-HelmReleaseHealthy -Release 'tailscale-operator' -Namespace 'tailscale' `
-            -StatusPath $tailscaleHelmStatusPath -WorkloadsPath $tailscaleWorkloadsLivePath -DeferFailure
+          if ($PreserveAdminRuntime -and $RuntimeIterationPath -and $reviewedRuntime.selectedImages.runtimeStageAdmission) {
+            Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
+              (Join-Path $repoRoot 'tools\deploy\assert-reviewed-runtime-custody.mjs'),
+              '--custody',$ReviewedRuntimeCustodyPath,'--sha256',$ReviewedRuntimeCustodySha256,'--run-id',$RunId,
+              '--runtime-values',$RuntimeValuesPath,'--preserve-admin','--check-retained-tail-health')
+          } else {
+            Assert-HelmReleaseHealthy -Release 'tailscale-operator' -Namespace 'tailscale' `
+              -StatusPath $tailscaleHelmStatusPath -WorkloadsPath $tailscaleWorkloadsLivePath -DeferFailure
+          }
         } catch {
           $tailscaleFailure = "Runtime tailscale admin-plane step failed: $($_.Exception.Message)"
           Write-Warning $tailscaleFailure
@@ -4373,7 +4390,23 @@ foreach ($currentPhase in $selectedPhases) {
           $null = Assert-ReviewedRuntimeCustody
           $finalReviewedCheckArguments = $reviewedCheckArguments
           if (-not $PreserveAdminRuntime) { $finalReviewedCheckArguments += '--hub-only' }
+          if ($RuntimeIterationPath -and $PreserveAdminRuntime) {
+            $iteration = Read-RuntimeIteration
+            $privateParent = Split-Path -Parent ([IO.Path]::GetFullPath($ReviewedRuntimeCustodyPath))
+            if ($privateParent -cnotmatch '^C:\\secure\\') { throw 'Pre-effect Runtime receipt requires protected custody parent.' }
+            $privateAttemptDirectory = Join-Path $privateParent "runtime-pre-effect-$($iteration.attempt)"
+            if (Test-Path -LiteralPath $privateAttemptDirectory) { throw 'Pre-effect Runtime attempt already consumed.' }
+            New-Item -ItemType Directory -Path $privateAttemptDirectory | Out-Null
+            $preEffectPath = Join-Path $privateAttemptDirectory 'admission.actual.json'
+            $attemptJournal = Join-Path $runtimeArtifactDir 'admission.actual.json'
+            $script:runtimePreEffectAttemptPin = [pscustomobject]@{path=$attemptJournal;sha256=(Get-SigningContinuationHash $attemptJournal)}
+            $finalReviewedCheckArguments += @('--admit-output',$preEffectPath,'--runtime-attempt',$attemptJournal,
+              '--runtime-attempt-sha256',$script:runtimePreEffectAttemptPin.sha256)
+          }
           Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments $finalReviewedCheckArguments
+          if ($RuntimeIterationPath -and $PreserveAdminRuntime) {
+            $script:runtimePreEffectAdmissionPin = [pscustomobject]@{path=$preEffectPath;sha256=(Get-SigningContinuationHash $preEffectPath)}
+          }
         }
         Invoke-StrictRuntimeImageSelection -Mode before-helm -InvocationId pre-upgrade -RenderArgumentsPath $temporaryPreservationArgumentsPath
         Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
