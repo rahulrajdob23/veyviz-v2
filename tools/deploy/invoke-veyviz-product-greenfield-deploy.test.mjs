@@ -37,6 +37,7 @@ import {
   assertInitializedAuthObservation,
   assertLoopbackAuthTransport,
   initializedAuthBodyName,
+  heldTailscaleValues,
 } from './assert-reviewed-runtime-custody.mjs';
 
 const scriptPath = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1';
@@ -7212,6 +7213,31 @@ Write-Output 'component-actual-queue-controls-pass'
     );
   });
 }
+
+test('held Tailscale images follow their own release scope with exact native origins', () => {
+  const image = {
+    repository: 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tailscale-operator',
+    digest: 'sha256:' + '1'.repeat(64),
+    tag: '',
+    pullPolicy: 'Always',
+  };
+  const proxy = {
+    ...image,
+    repository: image.repository.replace('operator', 'proxy'),
+    digest: 'sha256:' + '2'.repeat(64),
+  };
+  const live = {
+    'tailscale-operator': { operatorConfig: { image }, proxyConfig: { image: proxy } },
+  };
+  const qualified = new Map([
+    [image.repository + '@' + image.digest, { key: 'tailscale-operator' }],
+    [proxy.repository + '@' + proxy.digest, { key: 'tailscale-proxy' }],
+  ]);
+  assert.deepEqual(heldTailscaleValues(live, qualified), live);
+  assert.throws(() => heldTailscaleValues(live, new Map()), /origin changed/);
+  qualified.get(image.repository + '@' + image.digest).key = 'tailscale-proxy';
+  assert.throws(() => heldTailscaleValues(live, qualified), /origin changed/);
+});
 
 test('unsigned native admission binds every selected and held origin without scan/signing receipts', async (t) => {
   const { EXPECTED_IMAGES } = await import('./validate-cloudbuild-images.mjs');

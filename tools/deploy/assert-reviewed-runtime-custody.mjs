@@ -1229,26 +1229,25 @@ export function unsignedSelectedImageValues(packet, manifest, iteration) {
   }
   for (const [key, image] of Object.entries(values.images))
     assert(qualified.get(imageRef(image))?.key === key, 'Held image lacks actual native origin');
-  const tailValues = { 'tailscale-operator': {} },
-    liveTail = parsePinJSON(packet.tailscale.values);
-  for (const [key, group] of [
-    ['tailscale-operator', 'operatorConfig'],
-    ['tailscale-proxy', 'proxyConfig'],
-  ]) {
-    const image = liveTail['tailscale-operator']?.[group]?.image;
-    assert(
-      image &&
-        qualified.get(imageRef(image))?.key === key &&
-        imageRef(values.images[key]) === imageRef(image),
-      'Held Tailscale origin changed',
-    );
-    tailValues['tailscale-operator'][group] = { image: structuredClone(image) };
-  }
+  const tailValues = heldTailscaleValues(parsePinJSON(packet.tailscale.values), qualified);
   const effectiveRecords = Object.keys(values.images)
     .sort()
     .map((key) => qualified.get(imageRef(values.images[key])));
   records38(effectiveRecords);
   return { values, tailValues, effectiveRecords, qualifiedImages: [...qualified.keys()] };
+}
+
+export function heldTailscaleValues(liveTail, qualified) {
+  const tailValues = { 'tailscale-operator': {} };
+  for (const [key, group] of [
+    ['tailscale-operator', 'operatorConfig'],
+    ['tailscale-proxy', 'proxyConfig'],
+  ]) {
+    const image = liveTail['tailscale-operator']?.[group]?.image;
+    assert(image && qualified.get(imageRef(image))?.key === key, 'Held Tailscale origin changed');
+    tailValues['tailscale-operator'][group] = { image: structuredClone(image) };
+  }
+  return tailValues;
 }
 
 // Proof bytes are created only after the controller's actual current/retained core validation.
