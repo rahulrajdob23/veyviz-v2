@@ -38,6 +38,7 @@ import {
   assertLoopbackAuthTransport,
   initializedAuthBodyName,
   heldTailscaleValues,
+  assertControlHashInventory,
 } from './assert-reviewed-runtime-custody.mjs';
 
 const scriptPath = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1';
@@ -7213,6 +7214,20 @@ Write-Output 'component-actual-queue-controls-pass'
     );
   });
 }
+
+test('selected control hash inventory accepts exact seven paths regardless of insertion order', async () => {
+  const { componentControlFiles } = await import('./reports-component-reuse.mjs');
+  const hashes = Object.fromEntries(componentControlFiles.map((name) => [name, '1'.repeat(64)]));
+  assert.doesNotThrow(() => assertControlHashInventory(hashes, componentControlFiles));
+  assert.throws(() =>
+    assertControlHashInventory(
+      { ...hashes, 'tools/deploy/unapproved.mjs': '1'.repeat(64) },
+      componentControlFiles,
+    ),
+  );
+  delete hashes[componentControlFiles[0]];
+  assert.throws(() => assertControlHashInventory(hashes, componentControlFiles));
+});
 
 test('held Tailscale images follow their own release scope with exact native origins', () => {
   const image = {

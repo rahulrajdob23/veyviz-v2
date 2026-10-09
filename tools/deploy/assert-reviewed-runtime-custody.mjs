@@ -1250,6 +1250,14 @@ export function heldTailscaleValues(liveTail, qualified) {
   return tailValues;
 }
 
+export function assertControlHashInventory(fileHashes, controlFiles) {
+  requireEqual(
+    Object.keys(fileHashes).sort(),
+    [...controlFiles].sort(),
+    'Exact control file hash inventory required',
+  );
+}
+
 // Proof bytes are created only after the controller's actual current/retained core validation.
 export function selectedImageValues(packet, manifest, proof, custodySHA256) {
   checkSelectedCustody(packet);
@@ -1730,11 +1738,7 @@ export function checkCustody({
     const controlFiles = packet.selectedImages.reportsComponentReuse
       ? componentControlFiles
       : selectionControlFiles;
-    requireEqual(
-      Object.keys(packet.selectedImages.sourceControl.fileHashes).sort(),
-      controlFiles,
-      'Exact control file hash inventory required',
-    );
+    assertControlHashInventory(packet.selectedImages.sourceControl.fileHashes, controlFiles);
     for (const name of controlFiles)
       readPin({
         path: path.join(root, name),
