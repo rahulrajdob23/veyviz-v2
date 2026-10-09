@@ -62,6 +62,7 @@
     "native-proof": {
       "extends": "preview",
       "developmentClient": false,
+      "pnpm": "9.12.3",
       "android": {
         "buildType": "apk",
         "credentialsSource": "local"
