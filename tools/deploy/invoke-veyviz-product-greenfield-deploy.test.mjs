@@ -18,6 +18,8 @@ import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { renderGreenfieldTargetProfile } from './render-greenfield-target-profile.mjs';
 import {
+  unsignedNativeOrigins,
+  assertUnsignedIteration,
   chartFiles,
   checkCustody,
   assertAdminManifests,
@@ -5590,7 +5592,7 @@ test('selected source controls keep chart default KC output and require an expli
   );
   assert.match(
     checker,
-    /assert\(JSON\.parse\(readPin\(packet\.hub\.values\)\)\.keycloakBootstrap\?\.enabled === false,/,
+    /assert\(\s*JSON\.parse\(readPin\(packet\.hub\.values\)\)\.keycloakBootstrap\?\.enabled === false,/,
   );
   assert.match(
     checker,
@@ -6944,3 +6946,164 @@ Write-Output 'component-actual-queue-controls-pass'
     );
   });
 }
+
+test('unsigned native admission binds every selected and held origin without scan/signing receipts', async (t) => {
+  const { EXPECTED_IMAGES } = await import('./validate-cloudbuild-images.mjs');
+  const { EXTERNAL_IMAGES, EXPECTED_EXTERNAL_SOURCES } = await import(
+    './generate-helm-image-values.mjs'
+  );
+  const directory = mkdtempSync(path.join(tmpdir(), 'unsigned-origin-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const sha = (value) => crypto.createHash('sha256').update(value).digest('hex');
+  const pin = (name, value) => {
+    const file = path.join(directory, name);
+    const bytes = JSON.stringify(value);
+    writeFileSync(file, bytes);
+    return { path: file, sha256: sha(bytes) };
+  };
+  const revision = '4'.repeat(40),
+    config = 'sha256:' + '5'.repeat(64);
+  const registry = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz';
+  const native = (id, keys) => ({
+    id,
+    status: 'SUCCESS',
+    projectId: 'veyviz-staging',
+    source: { connectedRepository: { revision } },
+    substitutions: { _SOURCE_REVISION: revision, _RELEASE_CONFIG_DIGEST: config },
+    results: {
+      images: keys.map((key) => ({
+        name: `${registry}/${key}:test`,
+        digest: 'sha256:' + sha(key),
+      })),
+    },
+  });
+  const first = native('11111111-1111-1111-1111-111111111111', EXPECTED_IMAGES);
+  const external = native('22222222-2222-2222-2222-222222222222', EXTERNAL_IMAGES);
+  delete external.source;
+  external.images = external.results.images.map((image) => image.name);
+  external.steps = EXTERNAL_IMAGES.flatMap((key) => [
+    {
+      id: 'pull-' + key,
+      args: ['pull', '--platform=linux/amd64', EXPECTED_EXTERNAL_SOURCES.get(key)],
+    },
+    {
+      id: 'tag-' + key,
+      args: ['tag', EXPECTED_EXTERNAL_SOURCES.get(key), `${registry}/${key}:test`],
+    },
+  ]);
+  const externalEvidence = {
+    images: Object.fromEntries(
+      EXTERNAL_IMAGES.map((key) => [
+        key,
+        {
+          repository: `${registry}/${key}`,
+          digest: 'sha256:' + sha(key),
+          originBuildId: external.id,
+          source: EXPECTED_EXTERNAL_SOURCES.get(key),
+        },
+      ]),
+    ),
+  };
+  const set = {
+    sourceRevision: revision,
+    releaseConfigDigest: config,
+    inputs: {
+      firstPartyBuild: pin('first.json', first),
+      externalBuild: pin('external.json', external),
+      externalEvidence: pin('evidence.json', externalEvidence),
+    },
+    nativeBuilds: [pin('native-first.json', first), pin('native-external.json', external)],
+  };
+  const admission = { originSets: [set] };
+  assert.equal(unsignedNativeOrigins(admission).size, 38);
+  for (const [name, mutate, expected] of [
+    [
+      'failed',
+      (value) => {
+        value.status = 'FAILURE';
+      },
+      /Successful actual native/,
+    ],
+    [
+      'digest',
+      (value) => {
+        value.results.images[0].digest = 'sha256:' + '0'.repeat(64);
+      },
+      /digest mismatch/,
+    ],
+    [
+      'source',
+      (value) => {
+        value.substitutions._SOURCE_REVISION = '6'.repeat(40);
+        value.source.connectedRepository.revision = '6'.repeat(40);
+      },
+      /source\/config mismatch/,
+    ],
+    [
+      'config',
+      (value) => {
+        value.substitutions._RELEASE_CONFIG_DIGEST = 'sha256:' + '7'.repeat(64);
+      },
+      /source\/config mismatch/,
+    ],
+    [
+      'synthetic',
+      (value) => {
+        value.evidenceType = 'merged';
+      },
+      /Successful actual native/,
+    ],
+  ]) {
+    const bad = structuredClone(admission),
+      changed = structuredClone(first);
+    mutate(changed);
+    bad.originSets[0].nativeBuilds[0] = pin(name + '.json', changed);
+    assert.throws(() => unsignedNativeOrigins(bad), expected, name);
+  }
+  const wrongMirror = structuredClone(admission),
+    wrongExternal = structuredClone(external);
+  wrongExternal.steps[0].args[2] = 'docker.io/unapproved/image:latest';
+  wrongMirror.originSets[0].nativeBuilds[1] = pin('wrong-mirror.json', wrongExternal);
+  assert.throws(() => unsignedNativeOrigins(wrongMirror), /mirrored upstream changed/);
+  const duplicate = structuredClone(admission);
+  duplicate.originSets[0].nativeBuilds.push(duplicate.originSets[0].nativeBuilds[0]);
+  assert.throws(() => unsignedNativeOrigins(duplicate), /Duplicate native/);
+  const forged = structuredClone(admission);
+  forged.originSets[0].inputs.firstPartyBuild.sha256 = '0'.repeat(64);
+  assert.throws(() => unsignedNativeOrigins(forged), /input pin changed/);
+});
+
+test('unsigned runtime keeps signed continuation and whole-resource preservation gates', () => {
+  assert.match(
+    source,
+    /\$SigningContinuationPath -and \(@\(\$selectedPhases\)\.Count[\s\S]*?\$SkipImageSigning\)/,
+  );
+  assert.match(
+    source,
+    /\$SkipImageSigning -and -not \$RuntimeIterationPath\) -or -not \$script:retainedDerivedSelectionPin/,
+  );
+  assert.match(source, /Assert-SelectedRuntimeControlResume -Continuation \$admission/);
+  assert.match(
+    source,
+    /if \(\$preview -or \$SigningContinuationPath -or \$RuntimeIterationPath\) \{ return \}/,
+  );
+  assert.match(source, /\$script:runtimeNativeOriginComplete = \$true/);
+  const unsigned = source.slice(
+    source.indexOf('function Invoke-UnsignedRuntimeImages'),
+    source.indexOf('function Assert-SelectedRuntimeControlResume'),
+  );
+  assert.doesNotMatch(unsigned, /runtimeSigningProofComplete\s*=\s*\$true/);
+  assert.throws(
+    () =>
+      assertUnsignedIteration(
+        {},
+        {
+          kind: 'unsigned-staging-runtime-iteration-v1',
+          schema: 1,
+          rootReviewed: true,
+          expiresAt: '2000-01-01T00:00:00Z',
+        },
+      ),
+    /Fresh unsigned/,
+  );
+});

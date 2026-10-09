@@ -13,6 +13,7 @@ import {
 } from './reports-component-reuse.mjs';
 import { EXPECTED_IMAGES } from './validate-cloudbuild-images.mjs';
 import { mergeFirstPartyBuildEvidence } from './merge-first-party-build-evidence.mjs';
+import { buildImageSigningManifest } from './generate-image-signing-manifest.mjs';
 
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const requireEqual = (actual, expected, message) => {
@@ -45,6 +46,8 @@ const parsePinJSON = (pin) => {
 };
 
 const selectedKeys = ['alerts-service', 'watchlist-service'];
+const selectedKeysFor = (packet) =>
+  packet.selectedImages?.unsignedIteration ? [...selectedKeys, 'reports-service'] : selectedKeys;
 const selectionSource = '400a92a6420b3aa30bbd863b5aca9210836048e7';
 const initializedRealms = ['bhive-workspace', 'kgf-studio', 'pukalakkatt-builders', 'sparemate'];
 const initializedReaderSHA256 = 'ea101f088919e9e2a691e771f6f9cfb7827c5e5dcf380d5454651890ffcf0c00';
@@ -823,7 +826,13 @@ export function checkSelectedCustody(packet) {
     selection.rootReviewed === true && Date.parse(selection.expiresAt) > Date.now(),
     'Fresh selected-image root review required',
   );
-  requireEqual(selection.selectedKeys, selectedKeys, 'Only Alerts and Watchlist may be selected');
+  requireEqual(
+    selection.selectedKeys,
+    selectedKeysFor(packet),
+    selection.unsignedIteration
+      ? 'Unsigned selected Runtime service set changed'
+      : 'Only Alerts and Watchlist may be selected',
+  );
   assert(
     packet.preserveAdminRuntime === true && selection.sourceRevision === selectionSource,
     'Selected runtime requires preserved admin and image source400',
@@ -856,17 +865,22 @@ export function checkSelectedCustody(packet) {
     component ? componentControlFiles : selectionControlFiles,
     'Selected control source allowlist changed',
   );
-  assert(
-    Array.isArray(selection.retainedProofs) && selection.retainedProofs.length > 0,
-    'Retained native image proofs missing; lane held',
-  );
-  for (const retained of selection.retainedProofs) {
+  if (selection.unsignedIteration) {
+    const iteration = parsePinJSON(selection.unsignedIteration);
+    assertUnsignedIteration(packet, iteration);
+  } else {
     assert(
-      /^[a-z0-9][a-z0-9-]{0,80}$/.test(retained.key) && /^[a-f0-9-]{36}$/.test(retained.jobId),
-      'Retained signing job identity required',
+      Array.isArray(selection.retainedProofs) && selection.retainedProofs.length > 0,
+      'Retained native image proofs missing; lane held',
     );
-    readPin(retained.continuation);
-    readPin(retained.request);
+    for (const retained of selection.retainedProofs) {
+      assert(
+        /^[a-z0-9][a-z0-9-]{0,80}$/.test(retained.key) && /^[a-f0-9-]{36}$/.test(retained.jobId),
+        'Retained signing job identity required',
+      );
+      readPin(retained.continuation);
+      readPin(retained.request);
+    }
   }
   const values = JSON.parse(readPin(packet.hub.values));
   assert(
@@ -878,6 +892,206 @@ export function checkSelectedCustody(packet) {
   if (selection.bootstrapRetirement) assertBootstrapRetirement(packet);
   assertHistoricalRenditions(packet);
   return selection;
+}
+
+export function unsignedNativeOrigins(iteration) {
+  assert(
+    Array.isArray(iteration.originSets) && iteration.originSets.length > 0,
+    'Pinned native origin sets required',
+  );
+  const qualified = new Map();
+  for (const set of iteration.originSets) {
+    const inputs = Object.fromEntries(
+      Object.entries(set.inputs).map(([name, pin]) => [name, parsePinJSON(pin)]),
+    );
+    requireEqual(
+      Object.keys(inputs).sort(),
+      ['externalBuild', 'externalEvidence', 'firstPartyBuild'],
+      'Native origin input inventory changed',
+    );
+    const generated = buildImageSigningManifest(inputs);
+    assert(generated.valid, 'Native origin manifest cannot be derived');
+    records38(generated.records);
+    const natives = set.nativeBuilds.map(parsePinJSON);
+    assert(
+      new Set(natives.map((build) => build.id)).size === natives.length,
+      'Duplicate native origin job',
+    );
+    for (const record of generated.records) {
+      const native = natives.find((build) => build.id === record.originBuildId);
+      assert(
+        native?.status === 'SUCCESS' &&
+          native.projectId === 'veyviz-staging' &&
+          !native.evidenceType &&
+          !native.imageOrigins &&
+          !native.sourceControlOnly,
+        'Successful actual native build required',
+      );
+      const split = record.imageRef.lastIndexOf('@');
+      const actual = native.results?.images?.filter(
+        (image) => image.name.split(':')[0] === record.imageRef.slice(0, split),
+      );
+      assert(
+        actual?.length === 1 && actual[0].digest === record.imageRef.slice(split + 1),
+        'Native origin digest mismatch',
+      );
+      const source = native.substitutions?._SOURCE_REVISION;
+      assert(/^[a-f0-9]{40}$/.test(source), 'Actual native source revision required');
+      if (record.classification === 'mirrored-support') {
+        assert(!native.source, 'Mirror origin must use the actual no-source build');
+        const pulls = native.steps?.filter((step) => step.id === 'pull-' + record.key);
+        assert(pulls?.length === 1, 'Exact native mirror pull missing');
+        requireEqual(
+          pulls[0].args,
+          ['pull', '--platform=linux/amd64', record.mirroredSource],
+          'Native mirrored upstream changed',
+        );
+        const tags = native.steps?.filter((step) => step.id === 'tag-' + record.key);
+        assert(
+          tags?.length === 1 && native.images?.includes(actual[0].name),
+          'Native mirror tag/push result missing',
+        );
+        requireEqual(
+          tags[0].args,
+          ['tag', record.mirroredSource, actual[0].name],
+          'Native mirror destination changed',
+        );
+      } else {
+        assert(
+          native.source?.connectedRepository?.revision === source,
+          'Actual native connected source required',
+        );
+        const config = native.substitutions?._RELEASE_CONFIG_DIGEST;
+        assert(/^sha256:[a-f0-9]{64}$/.test(config), 'Native origin configuration required');
+        assert(
+          (record.sourceRevision || set.sourceRevision) === source &&
+            (record.releaseConfigDigest || set.releaseConfigDigest) === config,
+          'Native origin source/config mismatch',
+        );
+      }
+      const prior = qualified.get(record.imageRef);
+      if (prior)
+        requireEqual(
+          canonical(prior),
+          canonical(record),
+          'Conflicting native origin for same digest',
+        );
+      qualified.set(record.imageRef, record);
+    }
+  }
+  return qualified;
+}
+
+export function assertUnsignedIteration(packet, iteration) {
+  assert(
+    iteration.kind === 'unsigned-staging-runtime-iteration-v1' &&
+      iteration.schema === 1 &&
+      iteration.rootReviewed === true &&
+      Date.parse(iteration.expiresAt) > Date.now(),
+    'Fresh unsigned iteration admission required',
+  );
+  assert(
+    iteration.runId === packet.runId &&
+      iteration.project === packet.project &&
+      iteration.originalSourceCommit === packet.originalSourceCommit &&
+      iteration.originalConfigDigest === packet.originalConfigDigest,
+    'Unsigned original target/source/config changed',
+  );
+  requireEqual(iteration.originalRun, packet.originalRun, 'Unsigned original run pin changed');
+  assert(
+    iteration.executorCommit === packet.selectedImages.sourceControl.executorCommit,
+    'Unsigned executor changed',
+  );
+  assert(
+    iteration.dependencyScanning === 'deferred-until-all-133' &&
+      iteration.imageSigning === 'deferred-until-all-133',
+    'Explicit scan/sign deferral required',
+  );
+  requireEqual(
+    iteration.runtimeInputs.firstPartyBuild,
+    packet.selectedImages.firstPartyBuild,
+    'Unsigned Reports replacement build changed',
+  );
+  requireEqual(
+    canonical(iteration.reportsComponentReuse),
+    canonical(packet.selectedImages.reportsComponentReuse),
+    'Unsigned Reports source/digest custody changed',
+  );
+  unsignedNativeOrigins(iteration);
+}
+
+export function unsignedSelectedImageValues(packet, manifest, iteration) {
+  checkSelectedCustody(packet);
+  assertUnsignedIteration(packet, iteration);
+  const inputs = Object.fromEntries(
+    Object.entries(iteration.runtimeInputs).map(([name, pin]) => [name, parsePinJSON(pin)]),
+  );
+  requireEqual(
+    Object.keys(inputs).sort(),
+    ['externalBuild', 'externalEvidence', 'firstPartyBuild'],
+    'Unsigned runtime input inventory changed',
+  );
+  const generated = buildImageSigningManifest(inputs);
+  assert(generated.valid, 'Unsigned runtime origin manifest invalid');
+  requireEqual(
+    canonical(manifest.records),
+    canonical(generated.records),
+    'Unsigned generated manifest changed',
+  );
+  const current = records38(manifest.records),
+    qualified = unsignedNativeOrigins(iteration);
+  const live = parsePinJSON(packet.hub.values);
+  requireEqual(
+    Object.keys(live.images).sort(),
+    [...current.keys()].sort(),
+    'Complete live image key set changed',
+  );
+  const values = { ...selectedPreservationValues(packet), images: structuredClone(live.images) };
+  for (const key of selectedKeysFor(packet)) {
+    const record = current.get(key),
+      origin = resolvedComponentOrigin(
+        record,
+        inputs.firstPartyBuild,
+        iteration.originalSourceCommit,
+        iteration.originalConfigDigest,
+      );
+    assert(
+      record.classification === 'first-party' &&
+        origin.sourceRevision ===
+          (key === 'reports-service'
+            ? packet.selectedImages.reportsComponentReuse.reportsSourceCommit
+            : selectionSource) &&
+        qualified.get(record.imageRef)?.originBuildId === origin.buildId,
+      'Unsigned selected native origin changed',
+    );
+    const split = record.imageRef.lastIndexOf('@');
+    values.images[key] = {
+      repository: record.imageRef.slice(0, split),
+      digest: record.imageRef.slice(split + 1),
+    };
+  }
+  for (const [key, image] of Object.entries(values.images))
+    assert(qualified.get(imageRef(image))?.key === key, 'Held image lacks actual native origin');
+  const tailValues = { 'tailscale-operator': {} },
+    liveTail = parsePinJSON(packet.tailscale.values);
+  for (const [key, group] of [
+    ['tailscale-operator', 'operatorConfig'],
+    ['tailscale-proxy', 'proxyConfig'],
+  ]) {
+    const image = liveTail['tailscale-operator']?.[group]?.image;
+    assert(
+      image &&
+        qualified.get(imageRef(image))?.key === key &&
+        imageRef(values.images[key]) === imageRef(image),
+      'Held Tailscale origin changed',
+    );
+    tailValues['tailscale-operator'][group] = { image: structuredClone(image) };
+  }
+  const effectiveRecords = Object.keys(values.images)
+    .sort()
+    .map((key) => qualified.get(imageRef(values.images[key])));
+  records38(effectiveRecords);
+  return { values, tailValues, effectiveRecords, qualifiedImages: [...qualified.keys()] };
 }
 
 // Proof bytes are created only after the controller's actual current/retained core validation.
@@ -1094,7 +1308,7 @@ function compareWholeCopies({
       if (
         selectedOwners &&
         next.kind === 'Deployment' &&
-        selectedKeys.includes(next.metadata.name)
+        selectedKeysFor(packet).includes(next.metadata.name)
       ) {
         const owner = next.spec.template.spec.containers.filter(
           (c) => c.name === next.metadata.name,
@@ -1112,7 +1326,11 @@ function compareWholeCopies({
         continue;
       }
       const expected = structuredClone(old);
-      if (selectedOwners && old.kind === 'Deployment' && selectedKeys.includes(old.metadata.name)) {
+      if (
+        selectedOwners &&
+        old.kind === 'Deployment' &&
+        selectedKeysFor(packet).includes(old.metadata.name)
+      ) {
         const containers = expected.spec.template.spec.containers.filter(
           (c) => c.name === old.metadata.name,
         );
@@ -1197,7 +1415,7 @@ function compareWholeCopies({
     assert(available.length === 0, 'Every resource duplicate must match the transformed multiset');
   }
   const effects = ['Job/mongodb-index-migrations', 'NetworkPolicy/alerts-ingress-boundary'];
-  if (selectedOwners) effects.push('Deployment/alerts-service', 'Deployment/watchlist-service');
+  if (selectedOwners) effects.push(...selectedKeysFor(packet).map((key) => 'Deployment/' + key));
   requireEqual([...changed].sort(), effects.sort(), 'Exact selected/additive effects required');
   return {
     copiesBefore: beforeRows.length,
@@ -1511,13 +1729,32 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         args.includes('--check-render') ||
         args.includes('--check-selected-deployed'))
     ) {
-      const proof = JSON.parse(
-        readPin({ path: value('--selection-proof'), sha256: value('--selection-proof-sha256') }),
+      const unsigned = args.includes('--unsigned-iteration');
+      assert(
+        unsigned === Boolean(packet.selectedImages.unsignedIteration),
+        'Signed/unsigned custody mode changed',
       );
+      const proof = unsigned
+        ? parsePinJSON({
+            path: value('--unsigned-iteration'),
+            sha256: value('--unsigned-iteration-sha256'),
+          })
+        : parsePinJSON({
+            path: value('--selection-proof'),
+            sha256: value('--selection-proof-sha256'),
+          });
+      if (unsigned)
+        requireEqual(
+          packet.selectedImages.unsignedIteration,
+          { path: value('--unsigned-iteration'), sha256: value('--unsigned-iteration-sha256') },
+          'Unsigned admission pin changed',
+        );
       const manifest = JSON.parse(
         readPin({ path: value('--signed-manifest'), sha256: value('--signed-manifest-sha256') }),
       );
-      selected = selectedImageValues(packet, manifest, proof, value('--sha256'));
+      selected = unsigned
+        ? unsignedSelectedImageValues(packet, manifest, proof)
+        : selectedImageValues(packet, manifest, proof, value('--sha256'));
       if (args.includes('--prepare-selection')) {
         const target = value('--selection-output');
         const tailTarget = value('--selection-tail-output');
@@ -1529,8 +1766,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           JSON.stringify({
             kind: 'reviewed-alerts-watchlist-effective-selection',
             custodySHA256: value('--sha256'),
-            proofSHA256: value('--selection-proof-sha256'),
-            selectedKeys,
+            proofSHA256: value(
+              unsigned ? '--unsigned-iteration-sha256' : '--selection-proof-sha256',
+            ),
+            dependencyScanning: unsigned ? 'deferred-until-all-133' : 'signed-proof',
+            imageSigning: unsigned ? 'deferred-until-all-133' : 'signed-proof',
+            selectedKeys: selectedKeysFor(packet),
             preservationFields: preservedPublicFields,
             preservationPin: packet.selectedImages.preservation.values,
             keycloakBodyPins: packet.selectedImages.preservation.keycloakResources,
@@ -1642,13 +1883,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             'pods',
             '--namespace',
             packet.namespace,
-            '--selector=app.kubernetes.io/name in (alerts-service,watchlist-service)',
+            '--selector=app.kubernetes.io/name in (' + selectedKeysFor(packet).join(',') + ')',
             '--output=json',
           ],
           { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
         ),
       );
-      for (const key of selectedKeys) {
+      for (const key of selectedKeysFor(packet)) {
         const owned = pods.items.filter(
           (pod) =>
             pod.metadata.labels?.['app.kubernetes.io/name'] === key &&

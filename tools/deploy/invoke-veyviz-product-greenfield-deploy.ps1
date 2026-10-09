@@ -137,6 +137,9 @@ param(
   [switch]$SkipImageSigning,
   # Exact reviewed continuation admission; never a global sourceRunId override.
   [string]$SigningContinuationPath = '',
+  # Unsigned staging iteration keeps native origins and reviewed runtime custody separate from signing.
+  [string]$RuntimeIterationPath = '',
+  [string]$RuntimeIterationSha256 = '',
   [string]$RuntimeRetainedClosurePath = '',
   [string]$RuntimeRetainedClosureSha256 = '',
   [string]$SigningRetainedProofIndexPath = '',
@@ -417,6 +420,15 @@ if ($Phase -contains 'Signing') {
   $selectedPhases = @('Signing')
 }
 $selectedPhases = @($selectedPhases)
+if ($RuntimeIterationPath -or $RuntimeIterationSha256) {
+  if (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -cne 'Runtime' -or
+      -not $SkipImageSigning -or -not $PreserveAdminRuntime -or -not $ReviewedRuntimeCustodyPath -or
+      -not $RuntimeIterationPath -or $RuntimeIterationSha256 -notmatch '^[a-f0-9]{64}$' -or
+      $SigningContinuationPath -or $RuntimeRetainedClosurePath -or $SigningRetainedProofIndexPath -or
+      $AllowOrchestratorOnlyResume -or $AllowInfrastructureOnlyResume) {
+    throw 'Unsigned iteration requires Runtime alone, pinned admission and preserved staging custody; signing and alternate resumes cannot mix.'
+  }
+}
 if ($SigningContinuationPath -and (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -notin @('Signing','Runtime') -or $SkipImageSigning)) {
   throw 'Signing continuation requires Signing or Runtime alone with full signing proof.'
 }
@@ -444,7 +456,9 @@ if ($ReviewedRuntimeCustodyPath -or $ReviewedRuntimeCustodySha256 -or $PreserveA
       $EnvironmentName -cne 'veyviz-staging' -or $project -cne 'veyviz-staging' -or $region -cne 'asia-south1' -or
       $cluster -cne 'veyviz-staging-gke-asia-south1' -or $namespace -cne 'veyviz-staging' -or $release -cne 'veyviz-staging' -or
       -not $ReviewedRuntimeCustodyPath -or $ReviewedRuntimeCustodySha256 -notmatch '^[a-f0-9]{64}$' -or
-      -not $RuntimeValuesPath -or -not $SigningContinuationPath -or $SkipImageSigning) {
+      -not $RuntimeValuesPath -or
+      (-not $SigningContinuationPath -and -not $RuntimeIterationPath) -or
+      ($SkipImageSigning -and -not $RuntimeIterationPath)) {
     throw 'Reviewed runtime custody requires staging Runtime alone, pinned custody/values and the complete signing continuation.'
   }
 }
@@ -568,6 +582,7 @@ if ($BuildTag.Length -gt 128 -or $BuildTag -notmatch '^[A-Za-z0-9_][A-Za-z0-9_.-
 }
 
 $artifactDir = Join-Path $repoRoot "artifacts\deploy\$project-greenfield\$RunId"
+$runtimeArtifactDir = $artifactDir
 $planStoreRoot = if ($PlanStorePath) {
   [System.IO.Path]::GetFullPath($PlanStorePath)
 } else {
@@ -1084,7 +1099,7 @@ function Get-SourceProvenance {
 }
 
 function Update-ReleaseRunManifest {
-  if ($preview -or $SigningContinuationPath) { return } # Original RunId evidence stays immutable; continuation attempts retain their own manifests.
+  if ($preview -or $SigningContinuationPath -or $RuntimeIterationPath) { return } # Original RunId evidence stays immutable; continuation attempts retain their own manifests.
   # NO -ErrorAction SilentlyContinue on the traversal. Suppressing it meant an unreadable
   # artifact subdirectory produced a SHORTER list and no exception, so the wrapper below saw
   # success and wrote an incomplete artifact list as a completed manifest update - a manifest
@@ -1300,6 +1315,13 @@ function Initialize-ReleaseRun {
   if (Test-Path -LiteralPath $runManifestPath) {
     $existing = Get-Content -LiteralPath $runManifestPath -Raw | ConvertFrom-Json
     Restore-RetainedDerivedSelection -Existing $existing
+    if ($RuntimeIterationPath) {
+      Assert-UnsignedRuntimeResume -Existing $existing -CurrentSource $currentSource -CurrentConfig $currentConfig
+      Start-UnsignedRuntimeAttempt
+      $script:sourceProvenance = $existing.source
+      $script:releaseConfigSnapshot = $existing.config
+      return
+    }
     if ($SigningContinuationPath) {
       Assert-SigningContinuationResume -Existing $existing -CurrentSource $currentSource -CurrentConfig $currentConfig
       $script:sourceProvenance = $existing.source
@@ -1313,6 +1335,7 @@ function Initialize-ReleaseRun {
       $script:releaseConfigSnapshot = $existing.config
     }
   }
+  if ($RuntimeIterationPath) { throw 'Unsigned iteration requires original existing RunId evidence.' }
   if ($SigningContinuationPath) { throw 'Signing continuation requires the original existing RunId evidence.' }
   Update-ReleaseRunManifest
 }
@@ -2133,7 +2156,7 @@ function Restore-RetainedDerivedSelection {
   $script:retainedDerivedSelectionPin = if ($anchor) { $anchor.Value } else { $null }
   $record = @($Existing.artifacts | Where-Object { $_.path -ceq 'external-image-evidence-selection.json' })
   if (-not (Test-Path -LiteralPath $retainedDerivedSelectionPath)) { if ($record.Count -or $script:retainedDerivedSelectionPin) { throw 'Retained derived selection is missing.' }; return }
-  if ($SkipImageSigning -or -not $script:retainedDerivedSelectionPin -or $script:retainedDerivedSelectionPin.path -cne 'external-image-evidence-selection.json' -or
+  if (($SkipImageSigning -and -not $RuntimeIterationPath) -or -not $script:retainedDerivedSelectionPin -or $script:retainedDerivedSelectionPin.path -cne 'external-image-evidence-selection.json' -or
       $record.Count -ne 1 -or $record[0].sha256 -cne $script:retainedDerivedSelectionPin.sha256 -or
       (Get-Sha256Digest $retainedDerivedSelectionPath) -cne $script:retainedDerivedSelectionPin.sha256) { throw 'Retained derived selection custody changed or signing skipped.' }
   $selection = Get-Content -LiteralPath $retainedDerivedSelectionPath -Raw | ConvertFrom-Json
@@ -2245,6 +2268,7 @@ function Assert-ReviewedRuntimeCustody {
   return ($result.Output -join [Environment]::NewLine) | ConvertFrom-Json
 }
 $script:runtimeSigningProofComplete = $false
+$script:runtimeNativeOriginComplete = $false
 $script:runtimeCurrentSigningProof = $null
 $script:reviewedSelectedImageArguments = @()
 $script:reviewedSelectedTailImageArguments = @()
@@ -2257,7 +2281,7 @@ function Start-ReviewedRuntimeObserver {
   $custody = Get-Content -LiteralPath $ReviewedRuntimeCustodyPath -Raw | ConvertFrom-Json
   $observer = $custody.PSObject.Properties['externalCreationReceiptCollector']
   if (-not $observer -or -not $observer.Value.PSObject.Properties['lateStart']) { return }
-  if (-not $script:runtimeSigningProofComplete -or $script:runtimeObserverStart) {
+  if ((-not $script:runtimeSigningProofComplete -and -not $script:runtimeNativeOriginComplete) -or $script:runtimeObserverStart) {
     throw 'Late runtime observer requires this invocation completed signing proof and one start.'
   }
   $result = Invoke-NativeProcess -FilePath 'node' -Arguments @(
@@ -2718,10 +2742,78 @@ function Assert-SigningContinuationResume {
   }
 }
 
+function Read-RuntimeIteration {
+  if ($RuntimeIterationSha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $RuntimeIterationPath) -cne $RuntimeIterationSha256) { throw 'Unsigned iteration admission hash changed.' }
+  $admission = Get-Content -LiteralPath $RuntimeIterationPath -Raw | ConvertFrom-Json
+  if ($admission.kind -cne 'unsigned-staging-runtime-iteration-v1' -or $admission.schema -ne 1 -or
+      $admission.rootReviewed -ne $true -or [DateTimeOffset]$admission.expiresAt -le [DateTimeOffset]::UtcNow -or
+      $admission.runId -cne $RunId -or $admission.project -cne 'veyviz-staging' -or $project -cne $admission.project -or
+      $region -cne 'asia-south1' -or $EnvironmentName -cne 'veyviz-staging' -or
+      $admission.dependencyScanning -cne 'deferred-until-all-133' -or $admission.imageSigning -cne 'deferred-until-all-133') {
+    throw 'Unsigned iteration target, authority, expiry or explicit deferral changed.'
+  }
+  foreach ($pin in @($admission.originalRun,$admission.runtimeInputs.firstPartyBuild,$admission.runtimeInputs.externalBuild,$admission.runtimeInputs.externalEvidence)) {
+    if ($pin.sha256 -notmatch '^[a-f0-9]{64}$' -or (Get-SigningContinuationHash $pin.path) -cne $pin.sha256) { throw 'Unsigned original/native input pin changed.' }
+  }
+  return $admission
+}
+
+function Assert-UnsignedRuntimeResume {
+  param($Existing, $CurrentSource, $CurrentConfig)
+  $admission = Read-RuntimeIteration
+  if ((Get-SigningContinuationHash $runManifestPath) -cne $admission.originalRun.sha256 -or
+      $Existing.source.commit -cne $admission.originalSourceCommit -or $Existing.config.digest -cne $admission.originalConfigDigest -or
+      $CurrentSource.commit -cne $admission.executorCommit -or -not $CurrentSource.clean) {
+    throw 'Unsigned iteration original/executor source and configuration mismatch.'
+  }
+  $pushed = Get-SourceProvenance -RequirePushed
+  if ($pushed.commit -cne $CurrentSource.commit) { throw 'Unsigned iteration executor is not the admitted pushed source.' }
+  $custody = Get-Content -LiteralPath $ReviewedRuntimeCustodyPath -Raw | ConvertFrom-Json
+  if ((ConvertTo-SigningContinuationCanonicalJson $custody.selectedImages.unsignedIteration) -cne
+      (ConvertTo-SigningContinuationCanonicalJson ([ordered]@{path=$RuntimeIterationPath;sha256=$RuntimeIterationSha256}))) { throw 'Unsigned iteration differs from selected runtime custody.' }
+  Assert-SelectedRuntimeControlResume -Continuation $admission -Existing $Existing -CurrentSource $CurrentSource -CurrentConfig $CurrentConfig -Custody $custody
+}
+
+function Start-UnsignedRuntimeAttempt {
+  $admission = Read-RuntimeIteration
+  $directory = Join-Path $artifactDir "unsigned-iterations/$($admission.attempt)"
+  if ($admission.attempt -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$' -or (Test-Path -LiteralPath $directory)) { throw 'Unsigned iteration attempt invalid or already consumed.' }
+  New-Item -ItemType Directory -Path $directory | Out-Null
+  $script:runtimeArtifactDir = $directory
+  foreach ($name in @('terraformRuntimePath','terraformMediaRuntimePath','tailscaleRuntimePath','runtimeOverlayPath','tailscaleRuntimeOverlayPath',
+      'helmStatusPath','workloadsLivePath','tailscaleHelmStatusPath','tailscaleWorkloadsLivePath')) {
+    $oldPath = Get-Variable -Name $name -ValueOnly -Scope Script
+    Set-Variable -Name $name -Value (Join-Path $directory ([IO.Path]::GetFileName($oldPath))) -Scope Script
+  }
+  Write-SigningContinuationImmutable (Join-Path $directory 'admission.actual.json') ([ordered]@{
+    kind='unsigned-staging-runtime-attempt';admission=[ordered]@{path=$RuntimeIterationPath;sha256=$RuntimeIterationSha256}
+    executor=$script:executorProvenance;configuration=$script:releaseConfigSnapshot
+    dependencyScanning='deferred-until-all-133';imageSigning='deferred-until-all-133';runtimeExecuted=$false
+  })
+}
+
+function Invoke-UnsignedRuntimeImages {
+  if ($preview -or -not $RuntimeIterationPath) { return }
+  $admission = Read-RuntimeIteration
+  $directory = $runtimeArtifactDir
+  if ($directory -ceq $artifactDir -or -not (Test-Path -LiteralPath (Join-Path $directory 'admission.actual.json'))) { throw 'Unsigned Runtime attempt must precede every capture.' }
+  $script:firstPartyBuildPath = $admission.runtimeInputs.firstPartyBuild.path
+  $script:externalBuildPath = $admission.runtimeInputs.externalBuild.path
+  $script:externalEvidencePath = $admission.runtimeInputs.externalEvidence.path
+  $script:imageOverlayPath = Join-Path $directory 'image-values.yaml'
+  $script:tailscaleImageOverlayPath = Join-Path $directory 'tailscale-image-values.yaml'
+  $script:runtimeSignedManifestPath = Join-Path $directory 'native-origin-manifest.json'
+  Invoke-NativeCommand -Stage 'Runtime' -FilePath 'node' -Arguments @(
+    (Join-Path $repoRoot 'tools/deploy/generate-image-signing-manifest.mjs'), '--build',$firstPartyBuildPath,
+    '--external-build',$externalBuildPath,'--external-evidence',$externalEvidencePath,'--out',$runtimeSignedManifestPath)
+  # This is native-origin validation only. Never set a signing-proof flag for unsigned admission.
+  $script:runtimeNativeOriginComplete = $true
+}
+
 function Assert-SelectedRuntimeControlResume {
   param($Continuation, $Existing, $CurrentSource, $CurrentConfig, $Custody)
   if (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -cne 'Runtime' -or $RuntimeRetainedClosurePath -or
-      -not $PreserveAdminRuntime -or $SkipImageSigning -or $AllowOrchestratorOnlyResume -or $AllowInfrastructureOnlyResume) {
+      -not $PreserveAdminRuntime -or ($SkipImageSigning -and -not $RuntimeIterationPath) -or $AllowOrchestratorOnlyResume -or $AllowInfrastructureOnlyResume) {
     throw 'Selected Runtime requires complete generic signing continuation, preservation and no alternate resume/typed authority.'
   }
   $control = $Custody.selectedImages.sourceControl
@@ -2767,11 +2859,38 @@ function Assert-SelectedRuntimeControlResume {
   }
 }
 
+function Invoke-UnsignedRuntimeSelection {
+  if (-not $script:runtimeNativeOriginComplete -or $script:runtimeImageSelectionAuthorityPin) { throw 'Unsigned selection requires native origins and no alternate selector.' }
+  $directory = Split-Path $runtimeSignedManifestPath -Parent
+  $overlay = Join-Path $directory 'selected-image-values.json'
+  $tailOverlay = Join-Path $directory 'retained-tailscale-image-values.json'
+  $script:reviewedSelectionCheckArguments = @('--unsigned-iteration',$RuntimeIterationPath,'--unsigned-iteration-sha256',$RuntimeIterationSha256,
+    '--signed-manifest',$runtimeSignedManifestPath,'--signed-manifest-sha256',(Get-SigningContinuationHash $runtimeSignedManifestPath))
+  $result = Invoke-NativeProcess -FilePath 'node' -Arguments (@((Join-Path $repoRoot 'tools/deploy/assert-reviewed-runtime-custody.mjs'),
+    '--custody',$ReviewedRuntimeCustodyPath,'--sha256',$ReviewedRuntimeCustodySha256,'--run-id',$RunId,
+    '--runtime-values',$RuntimeValuesPath,'--preserve-admin','--prepare-selection','--selection-output',$overlay,'--selection-tail-output',$tailOverlay) + $script:reviewedSelectionCheckArguments)
+  if ($result.ExitCode -ne 0) { throw 'Unsigned selected/retained native-origin custody refused.' }
+  $descriptor = ($result.Output -join [Environment]::NewLine) | ConvertFrom-Json
+  foreach ($pin in @(@{path=$overlay;sha256=$descriptor.sha256},@{path=$tailOverlay;sha256=$descriptor.tailSHA256},@{path=($overlay+'.selection.json');sha256=$descriptor.receiptSHA256})) {
+    if ((Get-SigningContinuationHash $pin.path) -cne $pin.sha256) { throw 'Unsigned overlay output changed.' }
+  }
+  if ($descriptor.path -cne $overlay -or $descriptor.tailPath -cne $tailOverlay -or $descriptor.receipt -cne ($overlay+'.selection.json')) { throw 'Unsigned overlay output identity changed.' }
+  $script:reviewedSelectedImageReceiptPin = [pscustomobject]@{path=$descriptor.receipt;sha256=$descriptor.receiptSHA256}
+  $script:reviewedSelectedImageArguments = @('--values',$overlay)
+  $script:reviewedSelectedTailImageArguments = @('--values',$tailOverlay)
+  $script:reviewedSelectionCheckArguments += @('--selection-overlay',$overlay,'--selection-overlay-sha256',$descriptor.sha256,
+    '--selection-tail-overlay',$tailOverlay,'--selection-tail-overlay-sha256',$descriptor.tailSHA256)
+}
+
 function Invoke-ReviewedRuntimeImageSelection {
   if ($preview -or -not $ReviewedRuntimeCustodyPath) { return }
   $custody = Get-Content -LiteralPath $ReviewedRuntimeCustodyPath -Raw | ConvertFrom-Json
   if (-not $custody.PSObject.Properties['selectedImages']) { return }
   $null = Assert-ReviewedRuntimeCustody
+  if ($RuntimeIterationPath) {
+    Invoke-UnsignedRuntimeSelection
+    return
+  }
   if (-not $script:runtimeSigningProofComplete -or -not $script:runtimeCurrentSigningProof -or $script:runtimeImageSelectionAuthorityPin) {
     throw 'Selected Runtime requires this invocation full38 core proof and no IAM typed selector.'
   }
@@ -3837,6 +3956,7 @@ foreach ($currentPhase in $selectedPhases) {
         '--input', $terraformRuntimePath, '--media-input', $terraformMediaRuntimePath,
         '--out', $runtimeOverlayPath
       )
+      Invoke-UnsignedRuntimeImages
       Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
         (Join-Path $repoRoot 'tools\deploy\generate-helm-image-values.mjs'),
         '--build', $firstPartyBuildPath, '--external', $externalEvidencePath,
@@ -3899,7 +4019,7 @@ foreach ($currentPhase in $selectedPhases) {
           (Join-Path $repoRoot 'tools\deploy\assert-required-secrets-exist.mjs'),
           '--project', $project,
           '--target-tfvars', $tfvarsPath,
-          '--out', (Join-Path $artifactDir 'required-secrets.json'),
+          '--out', (Join-Path $runtimeArtifactDir 'required-secrets.json'),
           '--chart', $chartPath, '--release', $release, '--namespace', $namespace,
           '--values', $baseValuesPath, '--values', $productValuesPath
         ) + $runtimeValuesArguments + @(
@@ -3928,7 +4048,7 @@ foreach ($currentPhase in $selectedPhases) {
           (Join-Path $repoRoot 'tools\deploy\assert-smtp-relay-auth.mjs'),
           '--project', $project,
           '--secret-prefix', $secretPrefix,
-          '--out', (Join-Path $artifactDir 'smtp-relay-auth.json'),
+          '--out', (Join-Path $runtimeArtifactDir 'smtp-relay-auth.json'),
           '--chart', $chartPath, '--release', $release, '--namespace', $namespace,
           '--values', $baseValuesPath, '--values', $productValuesPath
         ) + $runtimeValuesArguments + @(
