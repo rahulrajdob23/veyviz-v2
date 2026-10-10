@@ -2419,7 +2419,7 @@ function Assert-HeldReportsRuntimeOperationBudget {
   $bytes=[IO.File]::ReadAllBytes($ReviewedRuntimeCustodyPath)
   $hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
   if($hash-cne$ReviewedRuntimeCustodySha256){throw 'Actual runtime custody changed before first effect'}
-  $custody=[Text.Encoding]::UTF8.GetString($bytes)|ConvertFrom-Json
+  $custody=[Text.Encoding]::UTF8.GetString($bytes)|ConvertFrom-Json -DateKind String
   $hold=$custody.selectedImages.PSObject.Properties['reportsContainmentHold']
   if(-not $hold){return '30m'}
   $expected=[ordered]@{kind='held-reports-initial-runtime-operation-budget-v1';rootReviewed=$true;helmTimeoutSeconds=600;rollbackTimeoutSeconds=600;readbackBudgetSeconds=600;closureReserveSeconds=90;hardDeadlineUtc='2026-10-10T06:30:00.000Z'}
