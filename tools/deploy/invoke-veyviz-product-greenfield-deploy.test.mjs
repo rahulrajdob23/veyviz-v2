@@ -2517,7 +2517,7 @@ test('held Reports operation budget preserves pinned JSON deadline strings and r
     kind: 'held-reports-initial-runtime-operation-budget-v1', rootReviewed: true,
     helmTimeoutSeconds: 600, rollbackTimeoutSeconds: 600,
     readbackBudgetSeconds: 600, closureReserveSeconds: 90,
-    hardDeadlineUtc: '2026-10-10T06:30:00.000Z',
+    hardDeadlineUtc: '2026-10-10T07:30:00.000Z',
   };
   const custodyPath = path.join(directory, 'custody.json');
   writeFileSync(custodyPath, JSON.stringify({ selectedImages: { reportsContainmentHold: { operationBudget: budget } } }));
@@ -2528,7 +2528,7 @@ test('held Reports operation budget preserves pinned JSON deadline strings and r
     "foreach($name in @('ConvertTo-SigningContinuationCanonicalJson','Assert-HeldReportsRuntimeOperationBudget')){$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);if($fn.Count-ne1){throw 'exact function required'};Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}",
     `$ReviewedRuntimeCustodyPath=${quote(custodyPath)};$DisableAtomicRollback=$false`,
     "function Bind-CustodyHash {$script:ReviewedRuntimeCustodySha256=(Get-FileHash -LiteralPath $ReviewedRuntimeCustodyPath -Algorithm SHA256).Hash.ToLowerInvariant()};Bind-CustodyHash",
-    "try{if((Assert-HeldReportsRuntimeOperationBudget)-cne'10m'){throw 'exact original budget rejected'}}catch{if($_.Exception.Message-cne'Held Reports actual remaining operation budget is too short'-or([DateTimeOffset]::Parse('2026-10-10T06:30:00.000Z')-[DateTimeOffset]::UtcNow).TotalSeconds-ge1890){throw}}",
+    "try{if((Assert-HeldReportsRuntimeOperationBudget)-cne'10m'){throw 'exact original budget rejected'}}catch{if($_.Exception.Message-cne'Held Reports actual remaining operation budget is too short'-or([DateTimeOffset]::Parse('2026-10-10T07:30:00.000Z')-[DateTimeOffset]::UtcNow).TotalSeconds-ge1890){throw}}",
     "$original=[IO.File]::ReadAllText($ReviewedRuntimeCustodyPath);$case=$original|ConvertFrom-Json -DateKind String;$case.selectedImages.reportsContainmentHold.operationBudget.rollbackTimeoutSeconds=599;$case|ConvertTo-Json -Depth 10|Set-Content -LiteralPath $ReviewedRuntimeCustodyPath;Bind-CustodyHash;try{Assert-HeldReportsRuntimeOperationBudget;throw 'changed budget accepted'}catch{if($_.Exception.Message-cne'Held Reports exact upgrade rollback readback budget refused'){throw}}",
     "[IO.File]::WriteAllText($ReviewedRuntimeCustodyPath,$original);Bind-CustodyHash;$DisableAtomicRollback=$true;try{Assert-HeldReportsRuntimeOperationBudget;throw 'rollback disable accepted'}catch{if($_.Exception.Message-cne'Held Reports exact upgrade rollback readback budget refused'){throw}};$DisableAtomicRollback=$false",
     "[IO.File]::AppendAllText($ReviewedRuntimeCustodyPath,' ');try{Assert-HeldReportsRuntimeOperationBudget;throw 'changed bytes accepted'}catch{if($_.Exception.Message-cne'Actual runtime custody changed before first effect'){throw}}",

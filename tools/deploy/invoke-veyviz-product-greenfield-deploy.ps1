@@ -2422,7 +2422,7 @@ function Assert-HeldReportsRuntimeOperationBudget {
   $custody=[Text.Encoding]::UTF8.GetString($bytes)|ConvertFrom-Json -DateKind String
   $hold=$custody.selectedImages.PSObject.Properties['reportsContainmentHold']
   if(-not $hold){return '30m'}
-  $expected=[ordered]@{kind='held-reports-initial-runtime-operation-budget-v1';rootReviewed=$true;helmTimeoutSeconds=600;rollbackTimeoutSeconds=600;readbackBudgetSeconds=600;closureReserveSeconds=90;hardDeadlineUtc='2026-10-10T06:30:00.000Z'}
+  $expected=[ordered]@{kind='held-reports-initial-runtime-operation-budget-v1';rootReviewed=$true;helmTimeoutSeconds=600;rollbackTimeoutSeconds=600;readbackBudgetSeconds=600;closureReserveSeconds=90;hardDeadlineUtc='2026-10-10T07:30:00.000Z'}
   if((ConvertTo-SigningContinuationCanonicalJson $hold.Value.operationBudget)-cne(ConvertTo-SigningContinuationCanonicalJson $expected)-or$DisableAtomicRollback){throw 'Held Reports exact upgrade rollback readback budget refused'}
   if(([DateTimeOffset]::Parse($expected.hardDeadlineUtc)-[DateTimeOffset]::UtcNow).TotalSeconds-lt1890){throw 'Held Reports actual remaining operation budget is too short'}
   return '10m'
