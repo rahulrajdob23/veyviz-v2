@@ -44,6 +44,22 @@ test('Measurement V2 default bytes are held in both profiles and enabled output 
       assert.equal(prior.status, 0);
       fs.writeFileSync(path.join(oldChart, name), prior.stdout);
     }
+    const currentChart = path.join(directory, 'current-chart');
+    fs.cpSync('deploy/helm/veyviz-hub', currentChart, { recursive: true });
+    // Only the temporary source-diff fixtures replace random generation. This
+    // preserves complete Secret keys/metadata; it does not qualify TLS material.
+    for (const chart of [oldChart, currentChart]) {
+      const pkiPath = path.join(chart, 'templates/internal-http-pki.yaml');
+      let fixture = fs.readFileSync(pkiPath, 'utf8');
+      for (const [original, deterministic] of [
+        ['genCA (printf "%s-internal-http-ca" .Release.Name) $days', '(dict "Cert" "SOURCE-DIFF-CA-CERT" "Key" "SOURCE-DIFF-CA-KEY")'],
+        ['genSignedCert $service nil $dns $days $ca', '(dict "Cert" "SOURCE-DIFF-SERVICE-CERT" "Key" "SOURCE-DIFF-SERVICE-KEY")'],
+      ]) {
+        assert.equal(fixture.split(original).length - 1, 1, 'Exact PKI generator fixture changed');
+        fixture = fixture.replace(original, deterministic);
+      }
+      fs.writeFileSync(pkiPath, fixture);
+    }
     const override = path.join(directory, 'flags.json');
     const heldImages = Object.fromEntries(
       OWNER_KEYS.map((key) => [
@@ -86,7 +102,7 @@ test('Measurement V2 default bytes are held in both profiles and enabled output 
     }
     for (const profile of ['default', 'cost-cell']) {
       const old = render(oldChart, profile),
-        held = render('deploy/helm/veyviz-hub', profile);
+        held = render(currentChart, profile);
       assert.equal(held, old, (() => {
         let offset = 0;
         while (offset < Math.min(held.length, old.length) && held[offset] === old[offset]) offset++;
@@ -94,7 +110,7 @@ test('Measurement V2 default bytes are held in both profiles and enabled output 
           '; heldContext=' + JSON.stringify(held.slice(Math.max(0, offset - 100), offset + 180)) +
           '; originalContext=' + JSON.stringify(old.slice(Math.max(0, offset - 100), offset + 180));
       })());
-      const enabled = render('deploy/helm/veyviz-hub', profile, true);
+      const enabled = render(currentChart, profile, true);
       const control = {
         executorCommit: 'a'.repeat(40),
         imageSourceCommit: ANALYTICS_SOURCE,
