@@ -2879,6 +2879,21 @@ export function checkRenderArguments(argv, release, chart, namespace) {
   );
 }
 
+export function readReviewedRuntimeRenderArguments(pin) {
+  const document = parsePinJSON(pin);
+  assert(
+    document &&
+      Object.keys(document).sort().join(',') === 'hub,tailscale' &&
+      ['hub', 'tailscale'].every(
+        (name) =>
+          Array.isArray(document[name]) &&
+          document[name].every((argument) => typeof argument === 'string'),
+      ),
+    'Reviewed Runtime render arguments require exact Hub and Tail arrays',
+  );
+  return document;
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const args = process.argv.slice(2);
@@ -2886,6 +2901,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       assert(args.includes(key) && args[args.indexOf(key) + 1], 'Runtime custody argument missing');
       return args[args.indexOf(key) + 1];
     };
+    const templateArgs = args.includes('--check-render')
+      ? readReviewedRuntimeRenderArguments({
+          path: value('--render-arguments'),
+          sha256: value('--render-arguments-sha256'),
+        })
+      : null;
     const custodyOptions = {
       custodyPath: value('--custody'),
       custodySha256: value('--sha256'),
@@ -3165,11 +3186,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       status();
     }
     if (args.includes('--check-render')) {
-      const hub = liveRelease(packet, packet.release, packet.namespace, packet.hub);
-      const tailscale = args.includes('--hub-only')
-        ? null
-        : liveRelease(packet, 'tailscale-operator', 'tailscale', packet.tailscale);
-      const templateArgs = JSON.parse(fs.readFileSync(value('--render-arguments'), 'utf8'));
       checkRenderArguments(templateArgs.hub, packet.release, packet.chart.path, packet.namespace);
       checkRenderArguments(
         templateArgs.tailscale,
@@ -3177,6 +3193,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         value('--tailscale-chart'),
         'tailscale',
       );
+      const hub = liveRelease(packet, packet.release, packet.namespace, packet.hub);
+      const tailscale = args.includes('--hub-only')
+        ? null
+        : liveRelease(packet, 'tailscale-operator', 'tailscale', packet.tailscale);
       const render = (argv) =>
         execFileSync('helm', argv, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       const hubCandidate = render(templateArgs.hub);

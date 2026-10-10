@@ -48,6 +48,7 @@ import {
   operationsAdditionEntry,
   writePrivateRuntimeDiagnostic,
   checkRenderArguments,
+  readReviewedRuntimeRenderArguments,
   liveRelease,
   qualifyGatewayNativeOrigin,
   assertRuntimeAdmissionReceipt,
@@ -1099,9 +1100,10 @@ test('runtime retains redacted Helm convergence and incremental certificate evid
   // claimed product -> deferred -> manifest ordering did not hold. It cannot throw now.
   assert.match(
     source,
-    /\} finally \{(?:\s*#[^\r\n]*\r?\n)*\s*try \{\s*\r?\n\s*if \(Test-Path -LiteralPath \$temporaryRenderedManifestPath\) \{\s*\r?\n\s*Remove-Item -LiteralPath \$temporaryRenderedManifestPath -Force\s*\r?\n\s*\}\s*\r?\n\s*if \(Test-Path -LiteralPath \$temporaryDeployedManifestPath\) \{\s*\r?\n\s*Remove-Item -LiteralPath \$temporaryDeployedManifestPath -Force\s*\r?\n\s*\}\s*\r?\n\s*if \(Test-Path -LiteralPath \$temporaryPreservationArgumentsPath\) \{\s*\r?\n\s*Remove-Item -LiteralPath \$temporaryPreservationArgumentsPath -Force\s*\r?\n\s*\}\s*\r?\n\s*\} catch \{/,
-    'all temporary manifest/argument cleanups run from a finally, so they must be wrapped in their own catch or they replace the failure in flight',
+    /\} finally \{(?:\s*#[^\r\n]*\r?\n)*\s*try \{\s*\r?\n\s*if \(Test-Path -LiteralPath \$temporaryRenderedManifestPath\) \{\s*\r?\n\s*Remove-Item -LiteralPath \$temporaryRenderedManifestPath -Force\s*\r?\n\s*\}\s*\r?\n\s*if \(Test-Path -LiteralPath \$temporaryDeployedManifestPath\) \{\s*\r?\n\s*Remove-Item -LiteralPath \$temporaryDeployedManifestPath -Force\s*\r?\n\s*\}\s*\r?\n\s*\} catch \{/,
+    'temporary manifest cleanups stay non-fatal while reviewed arguments remain retained',
   );
+  assert.doesNotMatch(source, /Remove-Item[^\r\n]*(?:PreservationArgumentsPath|reviewedRenderArgumentsPath)/);
   // And the manifest must not report success over a list it could not finish reading. The
   // write failure was reported; the ENUMERATION failure was suppressed, so an unreadable
   // artifact subdirectory produced a shorter list and a green update.
@@ -3650,6 +3652,332 @@ test('reviewed runtime target and signing exclusions refuse before deployment to
   }
 });
 
+test('reviewed Runtime render arguments survive both native children and manifest cleanup', (t) => {
+  const normalized = source.replaceAll('\r\n', '\n');
+  const definition = (name) => {
+    const start = normalized.indexOf(`function ${name} {`);
+    const end = normalized.indexOf('\nfunction ', start + 1);
+    assert(start >= 0 && end > start, name);
+    return normalized.slice(start, end);
+  };
+  const firstStart = normalized.indexOf('          $reviewedRenderArguments = [ordered]@{');
+  const firstEnd = normalized.indexOf(
+    '\n        }\n        # The immutable launch policy',
+    firstStart,
+  );
+  const finalStart = normalized.indexOf(
+    '          $finalReviewedCheckArguments = $reviewedCheckArguments',
+  );
+  const finalInvoke = normalized.indexOf(
+    "          Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments $finalReviewedCheckArguments",
+    finalStart,
+  );
+  const finalEnd = normalized.indexOf(
+    '\n          if ($RuntimeIterationPath -and $PreserveAdminRuntime)',
+    finalInvoke,
+  );
+  const cleanupStart = normalized.indexOf(
+    '        try {\n          if (Test-Path -LiteralPath $temporaryRenderedManifestPath)',
+    finalEnd,
+  );
+  const cleanupEnd = normalized.indexOf('\n      }\n\n      # The drain', cleanupStart);
+  assert(
+    firstStart >= 0 &&
+      firstEnd > firstStart &&
+      finalInvoke > finalStart &&
+      finalEnd > finalInvoke &&
+      cleanupEnd > cleanupStart,
+  );
+  const directory = mkdtempSync(path.join(tmpdir(), 'reviewed-render-arguments-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const child = path.join(directory, 'child.mjs');
+  writeFileSync(
+    child,
+    `import { readReviewedRuntimeRenderArguments } from ${JSON.stringify(new URL('./assert-reviewed-runtime-custody.mjs', import.meta.url).href)};
+const pin={path:process.argv[2],sha256:process.argv[3]};
+const document=readReviewedRuntimeRenderArguments(pin);
+process.stdout.write(JSON.stringify({pin,document}));
+if(process.argv[4]==='failure')process.exitCode=1;
+`,
+  );
+  const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
+  const chart = path.resolve('deploy/helm/veyviz-hub');
+  const tailChart = path.resolve('deploy/helm/tailscale-operator');
+  for (const scenario of ['success', 'failure', 'duplicate', 'preview', 'changed-readback']) {
+    const parent = path.join(directory, scenario);
+    mkdirSync(parent);
+    const custody = path.join(parent, 'custody.json');
+    writeFileSync(custody, '{}');
+    const guard = "$privateParent -cnotmatch '^C:\\\\secure\\\\'";
+    const producer = definition('Write-ReviewedRuntimeRenderArguments');
+    assert.equal(producer.split(guard).length - 1, 1);
+    // Only the Windows storage boundary is remapped for this portable Cloud contract.
+    const portableProducer = producer.replace(guard, `$privateParent -cne ${quote(parent)}`);
+    const script = `
+$ErrorActionPreference='Stop';$preview=$${scenario === 'preview'};$scenario=${quote(scenario)}
+$ReviewedRuntimeCustodyPath=${quote(custody)};$ReviewedRuntimeCustodySha256=('a'*64);$RuntimeIterationPath='synthetic-iteration';$SigningAttemptId='';$RunId='run'
+$repoRoot=${quote(process.cwd())};$currentPhase='Runtime';$release='veyviz-staging';$namespace='veyviz-staging';$chartPath=${quote(chart)};$tailscaleChartPath=${quote(tailChart)}
+$baseValuesPath='base';$productValuesPath='staging';$runtimeValuesArguments=@('--values','reviewed');$runtimeOverlayPath='regenerated-TF';$imageOverlayPath='regenerated-images';$reviewedRuntimeOverrides=@('--set-string','reviewed-override=true');$reviewedMongoNonce='retained-mongo'
+$tailscaleValuesPath='tail-base';$tailscaleImageOverlayPath='tail-images';$tailscaleRuntimeOverlayPath='tail-runtime';$RuntimeValuesPath='reviewed';$PreserveAdminRuntime=$false
+$script:reviewedSelectedImageArguments=@('--values','selected-hub');$script:reviewedSelectedTailImageArguments=@('--values','selected-tail');$script:reviewedSelectionCheckArguments=@('--selection-overlay','selected-hub')
+$reviewedRenderArgumentsPath='';$reviewedRenderArgumentsSha256='';$script:children=@();$script:childCount=0;$script:plans=0
+$temporaryRenderedManifestPath=${quote(path.join(parent, 'render.yaml'))};$temporaryDeployedManifestPath=${quote(path.join(parent, 'deployed.yaml'))}
+[IO.File]::WriteAllText($temporaryRenderedManifestPath,'dummy');[IO.File]::WriteAllText($temporaryDeployedManifestPath,'dummy')
+function Read-RuntimeIteration { return @{attempt='lifetime'} }
+function Write-PlannedCommand { param($Stage,$FilePath,$Arguments) $script:plans++ }
+${['Get-SigningContinuationHash', 'ConvertTo-SigningContinuationCanonicalJson', 'Write-SigningContinuationImmutable', 'Invoke-NativeCommand'].map(definition).join('\n')}
+${portableProducer}
+if($scenario -eq 'duplicate'){New-Item -ItemType Directory -Path (Join-Path ${quote(parent)} 'runtime-render-arguments-lifetime')|Out-Null}
+if($scenario -eq 'changed-readback'){
+  $script:originalWriter=(Get-Item Function:Write-SigningContinuationImmutable).ScriptBlock
+  function Write-SigningContinuationImmutable {param($Path,$Document);& $script:originalWriter $Path $Document;[IO.File]::WriteAllText($Path,'{"hub":[],"tailscale":[]}')}
+}
+function Invoke-NativeProcess { param($FilePath,[string[]]$Arguments)
+  $script:childCount++
+  $p=$Arguments[[Array]::IndexOf($Arguments,'--render-arguments')+1];$h=$Arguments[[Array]::IndexOf($Arguments,'--render-arguments-sha256')+1]
+  $mode=if($scenario -eq 'failure' -and $script:childCount -eq 2){'failure'}else{'success'}
+  $output=@(& ${quote(process.execPath)} ${quote(child)} $p $h $mode);$exit=$LASTEXITCODE
+  if($output.Count){$script:children+=@(($output -join '')|ConvertFrom-Json)}
+  return [pscustomobject]@{Output=$output;ExitCode=$exit}
+}
+$failure=$null
+try {
+${normalized.slice(firstStart, firstEnd)}
+${normalized.slice(finalStart, finalEnd)}
+}catch{$failure=$_.Exception.Message}finally{
+${normalized.slice(cleanupStart, cleanupEnd)}
+}
+@{failure=$failure;childCount=$script:childCount;children=$script:children;plans=$script:plans;path=$reviewedRenderArgumentsPath;sha256=$reviewedRenderArgumentsSha256;directoryExists=(Test-Path -LiteralPath (Join-Path ${quote(parent)} 'runtime-render-arguments-lifetime'));renderExists=(Test-Path -LiteralPath $temporaryRenderedManifestPath);deployedExists=(Test-Path -LiteralPath $temporaryDeployedManifestPath)}|ConvertTo-Json -Depth 20 -Compress
+`;
+    const result = spawnSync('pwsh', ['-NoProfile', '-Command', script], {
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 30000,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const receipt = JSON.parse(result.stdout);
+    assert.equal(receipt.renderExists, false);
+    assert.equal(receipt.deployedExists, false);
+    if (['success', 'failure'].includes(scenario)) {
+      assert.equal(receipt.childCount, 2);
+      assert.deepEqual(receipt.children[0], receipt.children[1]);
+      assert.deepEqual(receipt.children[0].pin, { path: receipt.path, sha256: receipt.sha256 });
+      assert.equal(
+        receipt.sha256,
+        crypto.createHash('sha256').update(readFileSync(receipt.path)).digest('hex'),
+      );
+      assert.deepEqual(receipt.children[0].document, {
+        hub: [
+          'template',
+          'veyviz-staging',
+          chart,
+          '--dry-run=server',
+          '--is-upgrade',
+          '--namespace',
+          'veyviz-staging',
+          '--values',
+          'base',
+          '--values',
+          'staging',
+          '--values',
+          'reviewed',
+          '--values',
+          'regenerated-TF',
+          '--values',
+          'regenerated-images',
+          '--values',
+          'selected-hub',
+          '--set-string',
+          'reviewed-override=true',
+          '--set-string',
+          'mongodb.auth.phase=enforced',
+          '--set-string',
+          'mongodb.networkPolicy.mode=clients',
+          '--set-string',
+          'mongodb.auth.rolloutNonce=retained-mongo',
+        ],
+        tailscale: [
+          'template',
+          'tailscale-operator',
+          tailChart,
+          '--dry-run=server',
+          '--is-upgrade',
+          '--namespace',
+          'tailscale',
+          '--values',
+          'tail-base',
+          '--values',
+          'tail-images',
+          '--values',
+          'tail-runtime',
+          '--values',
+          'selected-tail',
+        ],
+      });
+      assert.equal(receipt.directoryExists, true);
+      if (scenario === 'failure') assert.match(receipt.failure, /Runtime failed.*exit 1/);
+      else assert.equal(receipt.failure, null);
+    } else {
+      assert.equal(receipt.childCount, 0);
+      if (scenario === 'duplicate') assert.match(receipt.failure, /attempt already consumed/);
+      if (scenario === 'changed-readback')
+        assert.match(receipt.failure, /immediate readback changed/);
+      if (scenario === 'preview') {
+        assert.equal(receipt.failure, null);
+        assert.equal(receipt.directoryExists, false);
+        assert.equal(receipt.path, '');
+        assert.equal(receipt.plans, 2);
+      }
+    }
+  }
+});
+
+test('reviewed Runtime render arguments reject missing changed malformed pins before native reads', (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'reviewed-render-pins-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const target = path.join(directory, 'arguments.json');
+  const document = { hub: ['template', 'dummy-hub'], tailscale: ['template', 'dummy-tail'] };
+  const writePin = (text) => {
+    writeFileSync(target, text);
+    return {
+      path: target,
+      sha256: crypto.createHash('sha256').update(readFileSync(target)).digest('hex'),
+    };
+  };
+  const valid = writePin(JSON.stringify(document));
+  assert.deepEqual(readReviewedRuntimeRenderArguments(valid), document);
+  const checker = readFileSync('tools/deploy/assert-reviewed-runtime-custody.mjs', 'utf8');
+  const pinnedRead = checker.indexOf("    const templateArgs = args.includes('--check-render')");
+  const custodyRead = checker.indexOf(
+    '    const packet = postAdmission?.packet ?? checkCustody(custodyOptions);',
+  );
+  const renderBlock = checker.indexOf("    if (args.includes('--check-render')) {");
+  assert(pinnedRead >= 0 && pinnedRead < custodyRead);
+  assert(
+    checker.indexOf('      checkRenderArguments(templateArgs.hub', renderBlock) <
+      checker.indexOf('      const hub = liveRelease(', renderBlock),
+  );
+  const cases = [
+    [
+      'missing',
+      () => {
+        unlinkSync(target);
+        return valid;
+      },
+      /ENOENT/,
+    ],
+    [
+      'changed',
+      () => {
+        writePin(JSON.stringify({ ...document, hub: ['changed'] }));
+        return valid;
+      },
+      /input pin changed/,
+    ],
+    ['malformed', () => writePin('{'), /Pinned custody JSON invalid/],
+    [
+      'wrong-arrays',
+      () => writePin(JSON.stringify({ hub: [], tailscale: 'wrong' })),
+      /exact Hub and Tail arrays/,
+    ],
+  ];
+  for (const [name, arrange, refusal] of cases) {
+    writePin(JSON.stringify(document));
+    const pin = arrange();
+    assert.throws(() => readReviewedRuntimeRenderArguments(pin), refusal, name);
+    const missingCustody = path.join(directory, 'must-not-read-custody.json');
+    const result = spawnSync(
+      process.execPath,
+      [
+        'tools/deploy/assert-reviewed-runtime-custody.mjs',
+        '--custody',
+        missingCustody,
+        '--sha256',
+        'a'.repeat(64),
+        '--run-id',
+        'dummy',
+        '--runtime-values',
+        'dummy',
+        '--check-render',
+        '--render-arguments',
+        pin.path,
+        '--render-arguments-sha256',
+        pin.sha256,
+        '--tailscale-chart',
+        'dummy',
+      ],
+      { encoding: 'utf8', windowsHide: true, timeout: 30000 },
+    );
+    assert.notEqual(result.status, 0, name);
+    assert.match(
+      result.stderr,
+      /Reviewed runtime custody or native admin preservation check refused/,
+      name,
+    );
+    assert.equal(
+      result.stderr.includes(missingCustody),
+      false,
+      'public failure retains private input details',
+    );
+    assert.equal(existsSync(target), name !== 'missing', 'refusal never recreates missing input');
+  }
+});
+
+test('reviewed Runtime render arguments keep their original pin through strict selection', (t) => {
+  const normalized = source.replaceAll('\r\n', '\n');
+  const definition = (name) => {
+    const start = normalized.indexOf(`function ${name} {`);
+    const end = normalized.indexOf('\nfunction ', start + 1);
+    assert(start >= 0 && end > start);
+    return normalized.slice(start, end);
+  };
+  const directory = mkdtempSync(path.join(tmpdir(), 'reviewed-render-selection-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
+  for (const scenario of ['valid', 'missing', 'changed', 'preview']) {
+    const parent = path.join(directory, scenario);
+    mkdirSync(parent);
+    const target = path.join(parent, 'arguments.json');
+    writeFileSync(target, JSON.stringify({ hub: ['dummy'], tailscale: ['dummy'] }));
+    const originalSha = crypto.createHash('sha256').update(readFileSync(target)).digest('hex');
+    if (scenario === 'missing') unlinkSync(target);
+    if (scenario === 'changed') writeFileSync(target, '{}');
+    const result = spawnSync(
+      'pwsh',
+      [
+        '-NoProfile',
+        '-Command',
+        `
+$ErrorActionPreference='Stop';$preview=$${scenario === 'preview'};$repoRoot=${quote(process.cwd())}
+$script:runtimeImageSelectionAuthorityPin=@{path='synthetic';sha256=('a'*64)};$script:retainedRuntimeOutputDirectory=${quote(parent)}
+$SigningContinuationPath='synthetic';$SigningContinuationSha256=('a'*64);$script:retainedRuntimeCheckerReceiptPin=@{path='synthetic';sha256=('b'*64)}
+$script:children=0;$script:request=$null
+${['Get-SigningContinuationHash', 'Write-SigningContinuationImmutable', 'Invoke-StrictRuntimeImageSelection'].map(definition).join('\n')}
+$selection=Join-Path ${quote(parent)} 'runtime-selection';New-Item -ItemType Directory -Path $selection|Out-Null
+$receipt=Join-Path $selection 'selection.json';[IO.File]::WriteAllText($receipt,'{}')
+$script:descriptor=@{receipt=$receipt;sha256=(Get-SigningContinuationHash $receipt);hubOverlay=(Join-Path $selection 'image-values.json');tailOverlay=(Join-Path $selection 'tailscale-image-values.json')}
+function node {$script:children++;$script:request=Get-Content -LiteralPath $args[-1] -Raw|ConvertFrom-Json;$global:LASTEXITCODE=0;return ($script:descriptor|ConvertTo-Json -Compress)}
+$failure=$null;try{Invoke-StrictRuntimeImageSelection -Mode before-helm -InvocationId pre-observer -RenderArgumentsPath ${quote(target)} -RenderArgumentsSha256 ${quote(originalSha)}}catch{$failure=$_.Exception.Message}
+@{children=$script:children;request=$script:request;failure=$failure;requestExists=(Test-Path -LiteralPath (Join-Path ${quote(parent)} 'runtime-selection-pre-observer.request.json'))}|ConvertTo-Json -Depth 10 -Compress
+`,
+      ],
+      { encoding: 'utf8', windowsHide: true, timeout: 30000 },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const receipt = JSON.parse(result.stdout);
+    if (scenario === 'valid') {
+      assert.equal(receipt.failure, null);
+      assert.equal(receipt.children, 1);
+      assert.deepEqual(receipt.request.renderArguments, { path: target, sha256: originalSha });
+    } else {
+      assert.equal(receipt.children, 0);
+      assert.equal(receipt.requestExists, false);
+      if (scenario === 'preview') assert.equal(receipt.failure, null);
+      else assert(receipt.failure);
+    }
+  }
+});
+
 test('native preservation refusal stops before Helm effects and admitted preservation retains health', () => {
   const start = source.indexOf('        $atomicArguments = if ($DisableAtomicRollback)');
   const end = source.indexOf(
@@ -3662,11 +3990,12 @@ test('native preservation refusal stops before Helm effects and admitted preserv
     [true, false, 0, 1],
     [true, true, 0, 0],
   ]) {
-    const expression = `$ErrorActionPreference='Stop';$preview=$false;$DisableAtomicRollback=$false;$PreserveAdminRuntime=$${preserve};$refuse=$${refuse};$ReviewedRuntimeCustodyPath=$(if($PreserveAdminRuntime){'custody'}else{''});$ReviewedRuntimeCustodySha256='hash';$RunId='new-run';$repoRoot='repo';$release='veyviz-staging';$namespace='veyviz-staging';$chartPath='reviewed-chart';$currentPhase='Runtime';$runtimeValuesArguments=@('--values','reviewed-values');$rotationHelmOverrides=@();$baseValuesPath='base';$productValuesPath='staging';$runtimeOverlayPath='regenerated-TF';$imageOverlayPath='regenerated-images';$tailscaleChartPath='tailscale-chart';$tailscaleValuesPath='base-tailscale';$tailscaleImageOverlayPath='tailscale-images';$tailscaleRuntimeOverlayPath='tailscale-runtime';$RuntimeValuesPath='reviewed-values';$temporaryPreservationArgumentsPath='private-arguments';$tailscaleHelmStatusPath='status';$tailscaleWorkloadsLivePath='live';$script:deferredRuntimeFailures=@();$script:upgrades=0;$script:health=0;$script:render=$null
+    const expression = `$ErrorActionPreference='Stop';$preview=$false;$DisableAtomicRollback=$false;$PreserveAdminRuntime=$${preserve};$refuse=$${refuse};$ReviewedRuntimeCustodyPath=$(if($PreserveAdminRuntime){'custody'}else{''});$ReviewedRuntimeCustodySha256='hash';$RunId='new-run';$repoRoot='repo';$release='veyviz-staging';$namespace='veyviz-staging';$chartPath='reviewed-chart';$currentPhase='Runtime';$runtimeValuesArguments=@('--values','reviewed-values');$rotationHelmOverrides=@();$baseValuesPath='base';$productValuesPath='staging';$runtimeOverlayPath='regenerated-TF';$imageOverlayPath='regenerated-images';$tailscaleChartPath='tailscale-chart';$tailscaleValuesPath='base-tailscale';$tailscaleImageOverlayPath='tailscale-images';$tailscaleRuntimeOverlayPath='tailscale-runtime';$RuntimeValuesPath='reviewed-values';$reviewedRenderArgumentsPath='';$reviewedRenderArgumentsSha256='';$tailscaleHelmStatusPath='status';$tailscaleWorkloadsLivePath='live';$script:deferredRuntimeFailures=@();$script:upgrades=0;$script:health=0;$script:render=$null
 function Assert-ReviewedRuntimeCustody { return @{chartPath='reviewed-chart';turnReconcileNonce='retained-run';mongoRolloutNonce='retained-run-enforced'} }
 function Get-DeployedOperatorAssertionKid { return 'retained-kid' }
-function Write-SafeJson { param($Path,$Value) $script:render=$Value }
-function Invoke-StrictRuntimeImageSelection { param($Mode,$InvocationId,$RenderArgumentsPath) $script:guardCalls+=@('selection:'+$Mode+':'+$InvocationId) }
+function Write-ReviewedRuntimeRenderArguments { param($Document) $script:render=$Document;return @{path='private-arguments';sha256=('a'*64)} }
+function Read-PinnedRuntimeStageAdmission { return $null }
+function Invoke-StrictRuntimeImageSelection { param($Mode,$InvocationId,$RenderArgumentsPath,$RenderArgumentsSha256) $script:guardCalls+=@('selection:'+$Mode+':'+$InvocationId) }
 function Start-ReviewedRuntimeObserver { $script:guardCalls+=@('start-observer') }
 function Assert-ReviewedRuntimeObserver { param($MinimumWaitSeconds) $script:guardCalls+=@("observer:$MinimumWaitSeconds") }
 function Invoke-NativeCommand { param($Stage,$FilePath,$Arguments) if($FilePath -eq 'node' -and $refuse){throw 'native comparison refused'};if($FilePath -eq 'helm'){$script:upgrades++} }

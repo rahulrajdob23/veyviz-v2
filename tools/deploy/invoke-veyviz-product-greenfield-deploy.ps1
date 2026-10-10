@@ -2486,6 +2486,29 @@ function Write-SigningContinuationImmutable {
     $stream.Write($bytes, 0, $bytes.Length)
   } finally { $stream.Dispose() }
 }
+function Write-ReviewedRuntimeRenderArguments {
+  param($Document)
+  if ($preview) { return $null }
+  $privateParent = Split-Path -Parent ([IO.Path]::GetFullPath($ReviewedRuntimeCustodyPath))
+  if ($privateParent -cnotmatch '^C:\\secure\\' -or
+    ([IO.File]::GetAttributes($privateParent) -band [IO.FileAttributes]::ReparsePoint)) {
+    throw 'Reviewed Runtime render arguments require protected custody parent.'
+  }
+  $attempt = if ($RuntimeIterationPath) { (Read-RuntimeIteration).attempt } elseif ($SigningAttemptId) { $SigningAttemptId } else { $RunId }
+  if ($attempt -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$' -or $attempt.Contains('..')) { throw 'Reviewed Runtime render arguments attempt invalid.' }
+  $directory = Join-Path $privateParent "runtime-render-arguments-$attempt"
+  if (Test-Path -LiteralPath $directory) { throw 'Reviewed Runtime render arguments attempt already consumed.' }
+  New-Item -ItemType Directory -Path $directory | Out-Null
+  $path = Join-Path $directory 'arguments.json'
+  Write-SigningContinuationImmutable $path $Document
+  $sha256 = Get-SigningContinuationHash $path
+  $readback = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+  if ((ConvertTo-SigningContinuationCanonicalJson $readback) -cne (ConvertTo-SigningContinuationCanonicalJson $Document) -or
+    (Get-SigningContinuationHash $path) -cne $sha256) {
+    throw 'Reviewed Runtime render arguments immediate readback changed.'
+  }
+  return [pscustomobject]@{path=$path;sha256=$sha256}
+}
 # Isolated functions for root integration into candidate07. Not a standalone deploy runner.
 # Existing generic guards and authenticated Admission/Proof/readbacks stay in place.
 function Assert-ReportsComponentSourceResume {
@@ -3546,13 +3569,17 @@ function Invoke-RetainedRuntime38 {
 function Invoke-StrictRuntimeImageSelection {
   param([ValidateSet('prepare','before-helm','after-helm')][string]$Mode,
     [ValidateSet('prepare','pre-observer','pre-upgrade','post-upgrade')][string]$InvocationId,
-    [string]$RenderArgumentsPath = '')
-  if (-not $script:runtimeImageSelectionAuthorityPin) { return }
+    [string]$RenderArgumentsPath = '', [string]$RenderArgumentsSha256 = '')
+  if ($preview -or -not $script:runtimeImageSelectionAuthorityPin) { return }
+  if ($Mode -ceq 'before-helm' -and ($RenderArgumentsSha256 -cnotmatch '^[a-f0-9]{64}$' -or
+    (Get-SigningContinuationHash $RenderArgumentsPath) -cne $RenderArgumentsSha256)) {
+    throw 'Reviewed Runtime render arguments original pin changed before selection.'
+  }
   $checkerPath = Join-Path $repoRoot 'tools\deploy\assert-retained-runtime38.mjs'
   $requestPath = Join-Path $script:retainedRuntimeOutputDirectory ("runtime-selection-$InvocationId.request.json")
   Write-SigningContinuationImmutable $requestPath ([ordered]@{
     phase=$Mode;invocationId=$InvocationId;authority=$script:runtimeImageSelectionAuthorityPin
-    renderArguments=$(if ($Mode -ceq 'before-helm') { [ordered]@{path=$RenderArgumentsPath;sha256=(Get-SigningContinuationHash $RenderArgumentsPath)} } else { $null })
+    renderArguments=$(if ($Mode -ceq 'before-helm') { [ordered]@{path=$RenderArgumentsPath;sha256=$RenderArgumentsSha256} } else { $null })
     continuation=[ordered]@{path=$SigningContinuationPath;sha256=$SigningContinuationSha256}
     retainedReceipt=$script:retainedRuntimeCheckerReceiptPin;checkerPath=$checkerPath
   })
@@ -4343,8 +4370,8 @@ foreach ($currentPhase in $selectedPhases) {
         "$project-render-$PID-$([guid]::NewGuid().ToString('N')).yaml"
       $temporaryDeployedManifestPath = Join-Path ([System.IO.Path]::GetTempPath()) `
         "$project-deployed-render-$PID-$([guid]::NewGuid().ToString('N')).yaml"
-      $temporaryPreservationArgumentsPath = Join-Path ([System.IO.Path]::GetTempPath()) `
-        "$project-reviewed-runtime-$PID-$([guid]::NewGuid().ToString('N')).json"
+      $reviewedRenderArgumentsPath = ''
+      $reviewedRenderArgumentsSha256 = ''
       try {
         Invoke-NativeCommand -Stage $currentPhase -FilePath $gcloudCommand -Arguments @(
           'container', 'clusters', 'get-credentials', $cluster,
@@ -4394,18 +4421,23 @@ foreach ($currentPhase in $selectedPhases) {
             tailscale = @('template', 'tailscale-operator', $tailscaleChartPath, '--dry-run=server', '--is-upgrade', '--namespace', 'tailscale',
               '--values', $tailscaleValuesPath, '--values', $tailscaleImageOverlayPath, '--values', $tailscaleRuntimeOverlayPath) + $script:reviewedSelectedTailImageArguments
           }
-          if (-not $preview) { Write-SafeJson -Path $temporaryPreservationArgumentsPath -Value $reviewedRenderArguments }
+          $reviewedRenderArgumentsPin = Write-ReviewedRuntimeRenderArguments -Document $reviewedRenderArguments
+          if ($reviewedRenderArgumentsPin) {
+            $reviewedRenderArgumentsPath = $reviewedRenderArgumentsPin.path
+            $reviewedRenderArgumentsSha256 = $reviewedRenderArgumentsPin.sha256
+          }
           $reviewedCheckArguments = @((Join-Path $repoRoot 'tools\deploy\assert-reviewed-runtime-custody.mjs'),
             '--custody', $ReviewedRuntimeCustodyPath, '--sha256', $ReviewedRuntimeCustodySha256,
             '--run-id', $RunId, '--runtime-values', $RuntimeValuesPath,
-            '--check-render', '--render-arguments', $temporaryPreservationArgumentsPath, '--tailscale-chart', $tailscaleChartPath)
+            '--check-render', '--render-arguments', $reviewedRenderArgumentsPath,
+            '--render-arguments-sha256', $reviewedRenderArgumentsSha256, '--tailscale-chart', $tailscaleChartPath)
           if ($PreserveAdminRuntime) { $reviewedCheckArguments += '--preserve-admin' }
           $reviewedCheckArguments += $script:reviewedSelectionCheckArguments
           Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments $reviewedCheckArguments
         }
         # The immutable launch policy is config-bound; start the live observer only after
         # this invocation's fresh signing proof and exact render have both succeeded.
-        Invoke-StrictRuntimeImageSelection -Mode before-helm -InvocationId pre-observer -RenderArgumentsPath $temporaryPreservationArgumentsPath
+        Invoke-StrictRuntimeImageSelection -Mode before-helm -InvocationId pre-observer -RenderArgumentsPath $reviewedRenderArgumentsPath -RenderArgumentsSha256 $reviewedRenderArgumentsSha256
         Start-ReviewedRuntimeObserver
         # Observer failure must escape the deferred Tailscale catch and block hub effects.
         Assert-ReviewedRuntimeObserver -MinimumWaitSeconds $(if ($PreserveAdminRuntime) { 1800 } else { 1200 })
@@ -4622,7 +4654,7 @@ foreach ($currentPhase in $selectedPhases) {
             $script:runtimePreEffectAdmissionPin = [pscustomobject]@{path=$preEffectPath;sha256=(Get-SigningContinuationHash $preEffectPath)}
           }
         }
-        Invoke-StrictRuntimeImageSelection -Mode before-helm -InvocationId pre-upgrade -RenderArgumentsPath $temporaryPreservationArgumentsPath
+        Invoke-StrictRuntimeImageSelection -Mode before-helm -InvocationId pre-upgrade -RenderArgumentsPath $reviewedRenderArgumentsPath -RenderArgumentsSha256 $reviewedRenderArgumentsSha256
         Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
         $hubRuntimeTimeout = Assert-HeldReportsRuntimeOperationBudget
         Assert-RuntimeControllerResourceAdmission
@@ -4650,9 +4682,6 @@ foreach ($currentPhase in $selectedPhases) {
           }
           if (Test-Path -LiteralPath $temporaryDeployedManifestPath) {
             Remove-Item -LiteralPath $temporaryDeployedManifestPath -Force
-          }
-          if (Test-Path -LiteralPath $temporaryPreservationArgumentsPath) {
-            Remove-Item -LiteralPath $temporaryPreservationArgumentsPath -Force
           }
         } catch {
           Write-Warning ("Could not delete the temporary rendered manifest " +
