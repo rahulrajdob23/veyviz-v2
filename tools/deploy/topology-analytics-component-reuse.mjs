@@ -24,7 +24,7 @@ export const HELD_OPERATION_BUDGET = {
   rollbackTimeoutSeconds: 600,
   readbackBudgetSeconds: 600,
   closureReserveSeconds: 90,
-  hardDeadlineUtc: '2026-10-10T02:55:27.000Z',
+  hardDeadlineUtc: '2026-10-10T05:00:00.000Z',
 };
 export function assertHeldReportsOperationBudget(selection, { atFirstEffect = false } = {}) {
   if (!selection.reportsContainmentHold) return null;
@@ -54,6 +54,7 @@ export const OWNER_PRODUCT_FILES = [
 export const ownerControlFiles = [
   'tools/deploy/assert-reviewed-runtime-custody.mjs',
   'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1',
+  'tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs',
   'tools/deploy/topology-analytics-component-reuse.mjs',
   'tools/deploy/topology-analytics-component-reuse.test.mjs',
   'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',

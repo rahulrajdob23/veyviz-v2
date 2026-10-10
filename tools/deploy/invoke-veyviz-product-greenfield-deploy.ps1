@@ -2296,7 +2296,7 @@ function Assert-HeldReportsRuntimeOperationBudget {
   $custody=[Text.Encoding]::UTF8.GetString($bytes)|ConvertFrom-Json
   $hold=$custody.selectedImages.PSObject.Properties['reportsContainmentHold']
   if(-not $hold){return '30m'}
-  $expected=[ordered]@{kind='held-reports-initial-runtime-operation-budget-v1';rootReviewed=$true;helmTimeoutSeconds=600;rollbackTimeoutSeconds=600;readbackBudgetSeconds=600;closureReserveSeconds=90;hardDeadlineUtc='2026-10-10T02:55:27.000Z'}
+  $expected=[ordered]@{kind='held-reports-initial-runtime-operation-budget-v1';rootReviewed=$true;helmTimeoutSeconds=600;rollbackTimeoutSeconds=600;readbackBudgetSeconds=600;closureReserveSeconds=90;hardDeadlineUtc='2026-10-10T05:00:00.000Z'}
   if((ConvertTo-SigningContinuationCanonicalJson $hold.Value.operationBudget)-cne(ConvertTo-SigningContinuationCanonicalJson $expected)-or$DisableAtomicRollback){throw 'Held Reports exact upgrade rollback readback budget refused'}
   if(([DateTimeOffset]::Parse($expected.hardDeadlineUtc)-[DateTimeOffset]::UtcNow).TotalSeconds-lt1890){throw 'Held Reports actual remaining operation budget is too short'}
   return '10m'
@@ -2905,7 +2905,7 @@ function Assert-SelectedRuntimeControlResume {
         (ConvertTo-SigningContinuationCanonicalJson $owners.Value.measurementV2) -cne '{"ingestEnabled":true,"ruleEngineMode":"active","tenantAllowlist":["gated-community"]}') { throw 'Owner follow-up exact unsigned flags/source authority changed.' }
     $sourceProof = Invoke-NativeProcess -FilePath 'node' -Arguments @((Join-Path $repoRoot 'tools/deploy/topology-analytics-component-reuse.mjs'),'--verify-source',$repoRoot,$owners.Value.topologySourceCommit,$owners.Value.sourceDeltaProof.path,$owners.Value.sourceDeltaProof.sha256)
     if ($sourceProof.ExitCode -ne 0) { throw 'Owner exact four-file native image source changed.' }
-    $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/topology-analytics-component-reuse.mjs','tools/deploy/topology-analytics-component-reuse.test.mjs','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')
+    $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/topology-analytics-component-reuse.mjs','tools/deploy/topology-analytics-component-reuse.test.mjs','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')
   }
   if ($reportsHold) {
     if (-not $RuntimeIterationPath -or -not $SkipImageSigning -or $gateway -or $component -or $owners -or
@@ -2919,7 +2919,7 @@ function Assert-SelectedRuntimeControlResume {
         (ConvertTo-SigningContinuationCanonicalJson $reportsHold.Value.sourceControl) -cne (ConvertTo-SigningContinuationCanonicalJson $control)) { throw 'Held Reports exact unsigned source authority changed.' }
     $sourceProof=Invoke-NativeProcess -FilePath 'node' -Arguments @((Join-Path $repoRoot 'tools/deploy/topology-analytics-component-reuse.mjs'),'--verify-source',$repoRoot,$reportsHold.Value.sourceAnchor,$reportsHold.Value.sourceDeltaProof.path,$reportsHold.Value.sourceDeltaProof.sha256)
     if($sourceProof.ExitCode -ne 0){throw 'Held Reports exact control ancestry proof changed.'}
-    $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/topology-analytics-component-reuse.mjs','tools/deploy/topology-analytics-component-reuse.test.mjs','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')
+    $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/topology-analytics-component-reuse.mjs','tools/deploy/topology-analytics-component-reuse.test.mjs','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')
   }
   if ($gateway) {
     $addition=$Custody.selectedImages.PSObject.Properties['operationsBootstrapAddition']

@@ -2584,6 +2584,31 @@ export function resources(text) {
 export const resourceHash = (text) => hash(JSON.stringify(resources(text)));
 
 export function nativeRuntimeParentIdentity() {
+  if (process.platform === 'linux') {
+    const statPath = `/proc/${process.ppid}/stat`;
+    const readStartTicks = () => {
+      const stat = fs.readFileSync(statPath, 'utf8');
+      const fields = stat.slice(stat.lastIndexOf(')') + 2).trim().split(/\s+/);
+      assert(/^\d+$/.test(fields[19] ?? ''), 'Native parent kernel start ticks missing');
+      return BigInt(fields[19]);
+    };
+    const startTicks = readStartTicks();
+    const bootTime = fs.readFileSync('/proc/stat', 'utf8').match(/^btime (\d+)$/m)?.[1];
+    const tickText = execFileSync('getconf', ['CLK_TCK'], {
+      encoding: 'utf8', timeout: 10000, stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim();
+    assert(bootTime && /^\d+$/.test(tickText), 'Native kernel clock metadata missing');
+    const ticksPerSecond = BigInt(tickText);
+    assert(ticksPerSecond > 0n && ticksPerSecond <= 10000000n, 'Native kernel clock precision unsupported');
+    assert(readStartTicks() === startTicks, 'Native parent changed during kernel identity read');
+    const seconds = BigInt(bootTime) + startTicks / ticksPerSecond;
+    const fraction = ((startTicks % ticksPerSecond) * 10000000n / ticksPerSecond)
+      .toString().padStart(7, '0');
+    return {
+      pid: process.ppid,
+      startedUtc: new Date(Number(seconds * 1000n)).toISOString().replace('.000Z', `.${fraction}Z`),
+    };
+  }
   const text = execFileSync(
     'pwsh',
     [

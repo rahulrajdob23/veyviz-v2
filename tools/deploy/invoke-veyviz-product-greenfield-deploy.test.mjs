@@ -6112,7 +6112,9 @@ test('Gateway Operations addition admits only three JSON additions, three reload
     heldSourceCommit: GATEWAY_BASE_SOURCE,
     reader: f.pin(
       readFileSync(
-        'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261010/permissions/operations-cold-preimages.mjs',
+        process.env.OPERATIONS_COLD_PREIMAGES_TEST_SOURCE ?? path.resolve(
+          'artifacts/workflow-recovery-20261001/execution/resume-20261010/permissions/operations-cold-preimages.mjs',
+        ),
         'utf8',
       ),
     ),
@@ -7505,7 +7507,7 @@ Set-Item Function:Assert-SelectedRuntimeControlResume $fn[0].Body.GetScriptBlock
 function ConvertTo-SigningContinuationCanonicalJson($v){ConvertTo-Json -InputObject $v -Depth 30 -Compress}
 function Get-SigningContinuationHash($p){'a'*64}
 function git { $global:LASTEXITCODE=0; if($args -contains 'diff'){$script:changed} }
-$repoRoot='C:/source-control-only';$RuntimeValuesPath='C:/secure/source-control-only-values.json'
+$repoRoot='${directory.replaceAll("'", "''")}';$RuntimeValuesPath=Join-Path $repoRoot 'source-control-only-values.json'
 $selectedPhases=@('Runtime');$RuntimeRetainedClosurePath='';$PreserveAdminRuntime=$true;$SkipImageSigning=$false;$AllowOrchestratorOnlyResume=$false;$AllowInfrastructureOnlyResume=$false
 $allowed=@('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs')
 $hashes=@{};foreach($name in $allowed){$hashes[$name]='a'*64}
@@ -7535,7 +7537,7 @@ function node { $global:LASTEXITCODE=0 }
 $componentAllowed=@(${componentControlFiles.map((name) => "'" + name.replaceAll("'", "''") + "'").join(',')})
 $componentHashes=@{};foreach($name in $componentAllowed){$componentHashes[$name]='a'*64}
 $control=[pscustomobject]@{imageSourceCommit=$source;executorCommit=$executor;allowedFiles=$componentAllowed;fileHashes=[pscustomobject]$componentHashes}
-$component=[pscustomobject]@{kind='reports-perl-security-component-reuse-v1';rootReviewed=$true;expiresAt=[DateTimeOffset]::UtcNow.AddMinutes(1).ToString('o');baseSourceCommit=$source;reportsSourceCommit='e5626dad2e816b6472c4824b217e11e905fed481';executorCommit=$executor;helper=[pscustomobject]@{sha256='a'*64};sourceDeltaProof=[pscustomobject]@{path='C:/source-control-only/proof.json';sha256='a'*64};sourceControl=$control}
+$component=[pscustomobject]@{kind='reports-perl-security-component-reuse-v1';rootReviewed=$true;expiresAt=[DateTimeOffset]::UtcNow.AddMinutes(1).ToString('o');baseSourceCommit=$source;reportsSourceCommit='e5626dad2e816b6472c4824b217e11e905fed481';executorCommit=$executor;helper=[pscustomobject]@{sha256='a'*64};sourceDeltaProof=[pscustomobject]@{path=(Join-Path $repoRoot 'proof.json');sha256='a'*64};sourceControl=$control}
 $continuation=[pscustomobject]@{reportsComponentReuse=$component}
 $custody.selectedImages.sourceControl=$control
 Add-Member -InputObject $custody.selectedImages -NotePropertyName reportsComponentReuse -NotePropertyValue $component
