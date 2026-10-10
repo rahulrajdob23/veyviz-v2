@@ -12,6 +12,7 @@ import {
   existsSync,
 } from 'node:fs';
 import crypto from 'node:crypto';
+import yaml from 'js-yaml';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -2481,6 +2482,110 @@ test('Builds can submit from the connected repository without uploading local so
     /\^projects\/\{0\}\/locations\/\{1\}\/connections\/\[\^\/\]\+\/repositories\/\[\^\/\]\+\$/u,
   );
   assert.match(source, /\[regex\]::Escape\(\$project\), \[regex\]::Escape\(\$region\)/u);
+});
+
+test('remote manifest preflight binds current pushed staging source before release initialization', () => {
+  const preflight = source.slice(source.indexOf("if ($project -ceq 'veyviz-staging') {", source.indexOf("Assert-Tool 'node'")), source.indexOf('Initialize-ReleaseRun', source.indexOf("Assert-Tool 'node'")));
+  assert(preflight.indexOf('Get-SourceProvenance -RequirePushed') < preflight.indexOf('Invoke-RemoteManifestPreflight'));
+  assert(preflight.indexOf('Get-ReleaseConfigSnapshot') < preflight.indexOf('Invoke-RemoteManifestPreflight'));
+  assert.match(preflight, /-SourceRevision \$manifestPreflightSource\.commit -ConfigDigest \$manifestPreflightConfig\.digest/u);
+  assert.match(source, /if \(\$project -ceq 'veyviz-staging' -and -not \$SourceRepositoryResource\)\s*\{\s*throw/u);
+  assert.match(source.slice(source.indexOf('function Get-ReleaseConfigSnapshot'), source.indexOf('function Assert-RemoteWebPreflightReceipt')), /cloudbuild\.manifest-preflight\.yaml/u);
+  const configText = readFileSync('cloudbuild.manifest-preflight.yaml', 'utf8');
+  const config = yaml.load(configText);
+  const referenced = [...new Set([...configText.matchAll(/\$\{(_[A-Z0-9_]+)\}/gu)].map((match) => match[1]))].sort();
+  assert.deepEqual(Object.keys(config.substitutions).sort(), referenced);
+  assert.match(config.steps[0].args[1], /test '\$\{PROJECT_ID\}' = 'veyviz-staging'/u);
+  assert.match(config.steps[0].args[1], /sha256sum -c -/u);
+  assert.match(config.steps[1].args[1], /command -v kubectl/u);
+  assert.match(config.steps[2].args[1], /--ignore-scripts js-yaml@4\.1\.1 prettier@3\.6\.2/u);
+  assert.deepEqual(config.steps.slice(3).map(({ entrypoint, args }) => ({ entrypoint, args })), [
+    { entrypoint: 'node', args: ['tools/deploy/render-greenfield-target-profile.mjs', '--environments', '--check', '--env', 'veyviz-staging'] },
+    { entrypoint: 'node', args: ['tools/k8s/validate-production-day-one-parity.mjs'] },
+    { entrypoint: 'node', args: ['tools/k8s/validate-all-kustomize.mjs'] },
+    { entrypoint: 'node', args: ['tools/deploy/audit-helm-runtime-bundle-parity.mjs', '--enforce'] },
+  ]);
+  assert(config.steps.every(({ name }) => /@sha256:[a-f0-9]{64}$/u.test(name)));
+  assert.equal(config.images, undefined);
+});
+
+test('remote manifest preflight rejects changed native source, config, validators and published images', (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'remote-manifest-receipt-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
+  const configPath = path.resolve('cloudbuild.manifest-preflight.yaml');
+  const configSha = crypto.createHash('sha256').update(readFileSync(configPath)).digest('hex');
+  const config = yaml.load(readFileSync(configPath, 'utf8'));
+  const revision = 'a'.repeat(40), digest = `sha256:${'b'.repeat(64)}`;
+  const repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2';
+  const serviceAccount = 'projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com';
+  const build = {
+    id: '11111111-2222-3333-4444-555555555555', projectId: 'veyviz-staging', status: 'SUCCESS',
+    name: 'projects/687844045024/locations/asia-south1/builds/11111111-2222-3333-4444-555555555555',
+    serviceAccount, source: { connectedRepository: { repository, revision } }, sourceProvenance: {},
+    substitutions: { _SOURCE_REVISION: revision, _RELEASE_SERVICE_ACCOUNT: serviceAccount, _RELEASE_CONFIG_DIGEST: digest, _MANIFEST_PREFLIGHT_CONFIG_SHA: configSha },
+    steps: config.steps.map((step) => ({ ...step, status: 'SUCCESS', args: step.args.map((argument) => argument.replaceAll('${PROJECT_ID}', 'veyviz-staging').replaceAll('${_SOURCE_REVISION}', revision).replaceAll('${_RELEASE_CONFIG_DIGEST}', digest).replaceAll('${_RELEASE_SERVICE_ACCOUNT}', serviceAccount).replaceAll('${_MANIFEST_PREFLIGHT_CONFIG_SHA}', configSha).replaceAll('$$', '$')) })),
+  };
+  const changes = {
+    valid: '', validResolved: '$b.sourceProvenance|Add-Member resolvedConnectedRepository $b.source.connectedRepository',
+    failed: "$b.status='FAILURE'", source: "$b.source.connectedRepository.revision='other'",
+    repository: "$b.source.connectedRepository.repository='other'", project: "$b.projectId='other'",
+    region: "$b.name=$b.name.Replace('asia-south1','other')", identity: "$b.serviceAccount='other'",
+    digest: "$b.substitutions._RELEASE_CONFIG_DIGEST='other'", config: "$b.substitutions._MANIFEST_PREFLIGHT_CONFIG_SHA='other'",
+    resolved: '$b.sourceProvenance|Add-Member resolvedConnectedRepository ([pscustomobject]@{repository="other";revision="other"})',
+    missingValidator: '$b.steps=@($b.steps|Select-Object -First 6)', command: "$b.steps[3].args[2]='--write'",
+    provenanceCommand: "$b.steps[0].args[1]='true'", dependencyCommand: "$b.steps[2].args[1]='true'",
+    unresolvedSource: "$b.steps[0].args[1]=$b.steps[0].args[1].Replace('" + revision + "','${_SOURCE_REVISION}')",
+    kustomizeCommand: "$b.steps[1].args[1]='true'", kustomizePath: "$b.steps[5].env=@('PATH=/elsewhere')",
+    injectedEnvironment: "$b.steps[3]|Add-Member env @('NODE_OPTIONS=--require=/elsewhere')",
+    profile: "$b.steps[3].args[4]='other'", parity: "$b.steps[6].args[1]='--json'",
+    queuedStep: "$b.steps[4].status='QUEUED'", exit: '$b.steps[4]|Add-Member exitCode 1',
+    builder: "$b.steps[5].name='untrusted'", images: "$b|Add-Member images @('runtime-image')",
+    resultImages: "$b|Add-Member results ([pscustomobject]@{images=@('runtime-image')})",
+  };
+  const script = path.join(directory, 'check.ps1');
+  writeFileSync(script, [
+    "$ErrorActionPreference='Stop';Set-StrictMode -Version Latest",
+    `$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile(${quote(path.resolve(scriptPath))},[ref]$tokens,[ref]$errors);if($errors.Count){throw 'source syntax error'}`,
+    "foreach($name in @('Get-Sha256Digest','Assert-RemoteManifestPreflightReceipt')){$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);if($fn.Count -ne 1){throw 'exact gate required'};Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}",
+    `$project='veyviz-staging';$region='asia-south1';$SourceRepositoryResource=${quote(repository)};$manifestPreflightCloudBuildConfigPath=${quote(configPath)};$script:releaseConfigSnapshot=@{digest='held-config-must-not-be-used'}`,
+    `$original=${quote(JSON.stringify(build))};$rows=@()`,
+    ...Object.entries(changes).map(([name, mutation]) => `$b=$original|ConvertFrom-Json;${mutation};$admitted=$false;$failure=$null;try{Assert-RemoteManifestPreflightReceipt $b ${quote(revision)} ${quote(serviceAccount)} ${quote(digest)} ${quote(configSha)};$admitted=$true}catch{$failure=$_.Exception.Message};$rows+=@{name=${quote(name)};admitted=$admitted;failure=$failure}`),
+    '$rows|ConvertTo-Json -Compress',
+  ].join('\n'));
+  const result = spawnSync('pwsh', ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
+  assert.equal(result.status, 0, result.stderr);
+  for (const row of JSON.parse(result.stdout)) assert.equal(row.admitted, ['valid', 'validResolved'].includes(row.name), `${row.name}: ${row.failure}`);
+});
+
+test('remote manifest preflight submits exact current pins and preserves failed Cloud output', (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'remote-manifest-submit-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
+  const configPath = path.resolve('cloudbuild.manifest-preflight.yaml');
+  const configSha = crypto.createHash('sha256').update(readFileSync(configPath)).digest('hex');
+  const revision = 'a'.repeat(40), digest = `sha256:${'b'.repeat(64)}`;
+  const repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2';
+  const script = path.join(directory, 'check.ps1');
+  writeFileSync(script, [
+    "$ErrorActionPreference='Stop';Set-StrictMode -Version Latest",
+    `$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile(${quote(path.resolve(scriptPath))},[ref]$tokens,[ref]$errors);if($errors.Count){throw 'source syntax error'}`,
+    "foreach($name in @('Get-Sha256Digest','Invoke-RemoteManifestPreflight')){$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}",
+    `$project='veyviz-staging';$region='asia-south1';$EnvironmentName='veyviz-staging';$targetProfile=$null;$SourceRepositoryResource=${quote(repository)};$UseGitArchiveSource=$false;$releaseServiceAccountId='veyviz-staging-release-build';$manifestPreflightCloudBuildConfigPath=${quote(configPath)};$artifactDir=${quote(path.join(directory, 'evidence'))};$gcloudCommand='gcloud';$preview=$false`,
+    "function Invoke-NativeProcess { param($FilePath,[string[]]$Arguments) $script:captured=@{command=$FilePath;arguments=$Arguments};Write-Error -ErrorAction Continue 'Cloud failure native-id retained';return [pscustomobject]@{Output=@('Cloud failure original stdout');ExitCode=1} }",
+    `try{Invoke-RemoteManifestPreflight -SourceRevision ${quote(revision)} -ConfigDigest ${quote(digest)};throw 'failed build admitted'}catch{if($_.Exception.Message -notmatch 'Remote manifest preflight failed'){throw};$script:captured.failure=$_.Exception.Message}`,
+    "$script:captured.stdout=Get-Content -LiteralPath (Join-Path $artifactDir 'cloudbuild-manifest-preflight.json') -Raw;$script:captured.stderr=Get-Content -LiteralPath (Join-Path $artifactDir 'cloudbuild-manifest-preflight.stderr.log') -Raw",
+    `$SourceRepositoryResource='';try{Invoke-RemoteManifestPreflight -SourceRevision ${quote(revision)} -ConfigDigest ${quote(digest)};throw 'missing repository admitted'}catch{if($_.Exception.Message -notmatch 'connected repository source'){throw}}`,
+    '$script:captured|ConvertTo-Json -Compress -Depth 5',
+  ].join('\n'));
+  const result = spawnSync('pwsh', ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
+  assert.equal(result.status, 0, result.stderr);
+  const receipt = JSON.parse(result.stdout);
+  assert.deepEqual(receipt.arguments.slice(0, 3), ['builds', 'submit', repository]);
+  for (const argument of ['--project=veyviz-staging', '--region=asia-south1', `--revision=${revision}`, `--config=${configPath}`]) assert(receipt.arguments.includes(argument), argument);
+  assert.equal(receipt.arguments.find((argument) => argument.startsWith('--substitutions=')), `--substitutions=_RELEASE_SERVICE_ACCOUNT=projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com,_SOURCE_REVISION=${revision},_RELEASE_CONFIG_DIGEST=${digest},_MANIFEST_PREFLIGHT_CONFIG_SHA=${configSha}`);
+  assert.match(receipt.stdout, /Cloud failure original stdout/u);
+  assert.match(receipt.stderr, /Cloud failure native-id retained/u);
 });
 
 test('remote Web compile preflight preserves the local default and runs before image submissions', () => {

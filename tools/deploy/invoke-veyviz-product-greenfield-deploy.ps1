@@ -207,6 +207,7 @@ $tailscaleChartPath = Join-Path $repoRoot 'deploy\helm\tailscale-operator'
 $tailscaleValuesPath = Join-Path $tailscaleChartPath 'values.yaml'
 $firstPartyCloudBuildConfigPath = Join-Path $repoRoot 'cloudbuild.images.yaml'
 $webPreflightCloudBuildConfigPath = Join-Path $repoRoot 'cloudbuild.web-preflight.yaml'
+$manifestPreflightCloudBuildConfigPath = Join-Path $repoRoot 'cloudbuild.manifest-preflight.yaml'
 $externalCloudBuildConfigPath = Join-Path $repoRoot 'cloudbuild.external-images.yaml'
 $signingCloudBuildConfigPath = Join-Path $repoRoot 'cloudbuild.sign-image.yaml'
 $targetRendererPath = Join-Path $repoRoot 'tools\deploy\render-greenfield-target-profile.mjs'
@@ -928,7 +929,7 @@ function Get-ReleaseConfigSnapshot {
       $signingCloudBuildConfigPath, $targetRendererPath, $tfvarsPath, $backendPath, $targetInputPath, $ProjectBootstrapTfvarsPath, $RuntimeValuesPath) | Where-Object { $_ }) {
     $paths.Add((Resolve-Path -LiteralPath $path).Path)
   }
-  foreach ($relative in @('cloudbuild.web-preflight.yaml','cloudbuild.tailscale-derived.yaml','docker\tailscale-operator\Dockerfile','docker\tailscale-proxy\Dockerfile')) {
+  foreach ($relative in @('cloudbuild.web-preflight.yaml','cloudbuild.manifest-preflight.yaml','cloudbuild.tailscale-derived.yaml','docker\tailscale-operator\Dockerfile','docker\tailscale-proxy\Dockerfile')) {
     $paths.Add((Resolve-Path -LiteralPath (Join-Path $repoRoot $relative)).Path)
   }
   foreach ($root in @((Join-Path $repoRoot 'deploy\terraform\bootstrap-project'), (Join-Path $repoRoot 'deploy\terraform\bootstrap-state'), (Join-Path $repoRoot 'deploy\terraform\modules'), $terraformDir, (Join-Path $repoRoot 'deploy\helm\veyviz-hub'), $tailscaleChartPath)) {
@@ -1038,6 +1039,117 @@ function Invoke-RemoteWebPreflight {
     sourceRevision = $SourceRevision; sourceRepository = $SourceRepositoryResource
     resolvedSourceAvailable = [bool]($build.PSObject.Properties['sourceProvenance'] -and $build.sourceProvenance -and $build.sourceProvenance.PSObject.Properties['resolvedConnectedRepository'])
     releaseConfigDigest = $script:releaseConfigSnapshot.digest; configSha256 = "sha256:$configSha"
+    buildReceiptSha256 = Get-Sha256Digest $buildPath; runtimeImagesPublished = 0
+  })
+}
+
+function Assert-RemoteManifestPreflightReceipt {
+  param([object]$Build, [string]$SourceRevision, [string]$ReleaseServiceAccount, [string]$ConfigDigest, [string]$ConfigSha)
+  if ($project -cne 'veyviz-staging' -or $SourceRevision -cnotmatch '^[a-f0-9]{40}$' -or
+      $ConfigDigest -cnotmatch '^sha256:[a-f0-9]{64}$' -or $Build.id -cnotmatch '^[a-f0-9-]{36}$' -or
+      $Build.status -cne 'SUCCESS' -or $Build.projectId -cne $project -or
+      $Build.serviceAccount -cne $ReleaseServiceAccount -or
+      $Build.name -cnotmatch "^projects/[^/]+/locations/$([regex]::Escape($region))/builds/$([regex]::Escape($Build.id))$" -or
+      $Build.source.connectedRepository.repository -cne $SourceRepositoryResource -or
+      $Build.source.connectedRepository.revision -cne $SourceRevision -or
+      $Build.substitutions._SOURCE_REVISION -cne $SourceRevision -or
+      $Build.substitutions._RELEASE_SERVICE_ACCOUNT -cne $ReleaseServiceAccount -or
+      $Build.substitutions._RELEASE_CONFIG_DIGEST -cne $ConfigDigest -or
+      $Build.substitutions._MANIFEST_PREFLIGHT_CONFIG_SHA -cne $ConfigSha -or
+      $ConfigSha -cne ((Get-Sha256Digest $manifestPreflightCloudBuildConfigPath) -replace '^sha256:', '')) {
+    throw 'Remote manifest preflight requires SUCCESS with exact staging source, identity and configuration custody.'
+  }
+  if ($Build.PSObject.Properties['sourceProvenance'] -and $Build.sourceProvenance -and
+      $Build.sourceProvenance.PSObject.Properties['resolvedConnectedRepository']) {
+    $resolved = $Build.sourceProvenance.resolvedConnectedRepository
+    if (-not $resolved -or $resolved.repository -cne $SourceRepositoryResource -or $resolved.revision -cne $SourceRevision) {
+      throw 'Remote manifest preflight resolved source differs from the exact connected repository SHA.'
+    }
+  }
+  $steps = @($Build.steps)
+  $expectedIds = @('verify-manifest-preflight-provenance', 'manifest-kustomize-runtime', 'manifest-dependencies',
+    'validate-staging-profile', 'validate-day-one-parity', 'validate-all-kustomize', 'audit-runtime-bundle-parity')
+  $provenanceScript = @'
+test '${PROJECT_ID}' = 'veyviz-staging'
+[[ '${_SOURCE_REVISION}' =~ ^[a-f0-9]{40}$ ]]
+[[ '${_RELEASE_CONFIG_DIGEST}' =~ ^sha256:[a-f0-9]{64}$ ]]
+case '${_RELEASE_SERVICE_ACCOUNT}' in
+  projects/${PROJECT_ID}/serviceAccounts/*@${PROJECT_ID}.iam.gserviceaccount.com) ;;
+  *) echo 'release service account must belong to staging' >&2; exit 2 ;;
+esac
+echo '${_MANIFEST_PREFLIGHT_CONFIG_SHA}  cloudbuild.manifest-preflight.yaml' | sha256sum -c -
+'@
+  $dependencyScript = @'
+npm install --prefix /workspace/manifest-deps --no-save --ignore-scripts js-yaml@4.1.1 prettier@3.6.2
+test ! -e /workspace/node_modules
+ln -s /workspace/manifest-deps/node_modules /workspace/node_modules
+'@
+  $expectedArguments = @(
+    @('-ceu', $provenanceScript),
+    @('-ceu', 'mkdir -p /workspace/manifest-bin; cp "$$(command -v kubectl)" /workspace/manifest-bin/kubectl'),
+    @('-ceu', $dependencyScript),
+    @('tools/deploy/render-greenfield-target-profile.mjs', '--environments', '--check', '--env', 'veyviz-staging'),
+    @('tools/k8s/validate-production-day-one-parity.mjs'),
+    @('tools/k8s/validate-all-kustomize.mjs'),
+    @('tools/deploy/audit-helm-runtime-bundle-parity.mjs', '--enforce')
+  )
+  if ($steps.Count -ne $expectedIds.Count) { throw 'Remote manifest preflight must retain every validator.' }
+  for ($index = 0; $index -lt $steps.Count; $index++) {
+    $step = $steps[$index]
+    $expectedBuilder = if ($index -eq 1) { 'gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae' } else { 'node:22-bookworm@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8' }
+    $expectedEntrypoint = if ($index -in @(0, 2)) { 'bash' } elseif ($index -eq 1) { 'sh' } else { 'node' }
+    $expected = (@($expectedArguments[$index]) -join "`n").Replace("`r`n", "`n").TrimEnd("`n")
+    $rendered = $expected.Replace('${PROJECT_ID}', $project).Replace('${_SOURCE_REVISION}', $SourceRevision).Replace('${_RELEASE_CONFIG_DIGEST}', $ConfigDigest).Replace('${_RELEASE_SERVICE_ACCOUNT}', $ReleaseServiceAccount).Replace('${_MANIFEST_PREFLIGHT_CONFIG_SHA}', $ConfigSha).Replace('$$', '$')
+    $actual = (@($step.args) -join "`n").Replace("`r`n", "`n").TrimEnd("`n")
+    $expectedEnvironment = if ($index -ge 5) { 'PATH=/workspace/manifest-bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' } else { '' }
+    $actualEnvironment = if ($step.PSObject.Properties['env']) { @($step.env) -join "`n" } else { '' }
+    if ($step.id -cne $expectedIds[$index] -or $step.name -cne $expectedBuilder -or
+        $step.status -cne 'SUCCESS' -or ($step.PSObject.Properties['exitCode'] -and $step.exitCode -ne 0) -or
+        $step.entrypoint -cne $expectedEntrypoint -or $actual -cne $rendered -or
+        $actualEnvironment -cne $expectedEnvironment) {
+      throw 'Remote manifest preflight step differs from the exact validator or did not complete successfully.'
+    }
+  }
+  if (($Build.PSObject.Properties['images'] -and @($Build.images).Count -gt 0) -or
+      ($Build.PSObject.Properties['results'] -and $Build.results.PSObject.Properties['images'] -and @($Build.results.images).Count -gt 0)) {
+    throw 'Remote manifest preflight must not publish runtime images.'
+  }
+}
+
+function Invoke-RemoteManifestPreflight {
+  param([string]$SourceRevision, [string]$ConfigDigest)
+  $expectedResourcePattern = '^projects/{0}/locations/{1}/connections/[^/]+/repositories/[^/]+$' -f `
+    [regex]::Escape($project), [regex]::Escape($region)
+  if ($project -cne 'veyviz-staging' -or $EnvironmentName -cne 'veyviz-staging' -or $targetProfile -or
+      -not $SourceRepositoryResource -or $SourceRepositoryResource -cnotmatch $expectedResourcePattern -or $UseGitArchiveSource) {
+    throw 'Remote manifest preflight requires the staging environment and its connected repository source.'
+  }
+  $releaseServiceAccount = "projects/$project/serviceAccounts/$releaseServiceAccountId@$project.iam.gserviceaccount.com"
+  $configSha = (Get-Sha256Digest $manifestPreflightCloudBuildConfigPath) -replace '^sha256:', ''
+  $substitutions = @("_RELEASE_SERVICE_ACCOUNT=$releaseServiceAccount", "_SOURCE_REVISION=$SourceRevision",
+    "_RELEASE_CONFIG_DIGEST=$ConfigDigest", "_MANIFEST_PREFLIGHT_CONFIG_SHA=$configSha") -join ','
+  $arguments = @('builds', 'submit', $SourceRepositoryResource, "--project=$project", "--region=$region",
+    "--service-account=$releaseServiceAccount", "--revision=$SourceRevision",
+    "--config=$manifestPreflightCloudBuildConfigPath", "--substitutions=$substitutions", '--format=json', '--quiet')
+  $buildPath = Join-Path $artifactDir 'cloudbuild-manifest-preflight.json'
+  if ($preview) {
+    Write-PlannedCommand -Stage 'Preflight' -FilePath $gcloudCommand -Arguments $arguments
+    return
+  }
+  New-Item -ItemType Directory -Path $artifactDir -Force | Out-Null
+  $diagnosticPath = Join-Path $artifactDir 'cloudbuild-manifest-preflight.stderr.log'
+  $result = Invoke-NativeProcess -FilePath $gcloudCommand -Arguments $arguments 2> $diagnosticPath
+  [System.IO.File]::WriteAllText($buildPath, ($result.Output -join [Environment]::NewLine), (New-Object System.Text.UTF8Encoding($false)))
+  if ($result.ExitCode -ne 0) {
+    throw "Remote manifest preflight failed (exit $($result.ExitCode)); Cloud Build output retained at $buildPath and $diagnosticPath."
+  }
+  $build = Get-Content -LiteralPath $buildPath -Raw | ConvertFrom-Json
+  Assert-RemoteManifestPreflightReceipt -Build $build -SourceRevision $SourceRevision `
+    -ReleaseServiceAccount $releaseServiceAccount -ConfigDigest $ConfigDigest -ConfigSha $configSha
+  Write-SafeJson -Path (Join-Path $artifactDir 'manifest-preflight-receipt.json') -Value ([ordered]@{
+    kind = 'remote-manifest-preflight'; buildId = $build.id; status = $build.status
+    sourceRevision = $SourceRevision; sourceRepository = $SourceRepositoryResource
+    releaseConfigDigest = $ConfigDigest; configSha256 = "sha256:$configSha"
     buildReceiptSha256 = Get-Sha256Digest $buildPath; runtimeImagesPublished = 0
   })
 }
@@ -2905,7 +3017,7 @@ function Assert-SelectedRuntimeControlResume {
         (ConvertTo-SigningContinuationCanonicalJson $owners.Value.measurementV2) -cne '{"ingestEnabled":true,"ruleEngineMode":"active","tenantAllowlist":["gated-community"]}') { throw 'Owner follow-up exact unsigned flags/source authority changed.' }
     $sourceProof = Invoke-NativeProcess -FilePath 'node' -Arguments @((Join-Path $repoRoot 'tools/deploy/topology-analytics-component-reuse.mjs'),'--verify-source',$repoRoot,$owners.Value.topologySourceCommit,$owners.Value.sourceDeltaProof.path,$owners.Value.sourceDeltaProof.sha256)
     if ($sourceProof.ExitCode -ne 0) { throw 'Owner exact four-file native image source changed.' }
-    $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/topology-analytics-component-reuse.mjs','tools/deploy/topology-analytics-component-reuse.test.mjs','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')
+    $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/topology-analytics-component-reuse.mjs','tools/deploy/topology-analytics-component-reuse.test.mjs','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs','cloudbuild.manifest-preflight.yaml')
   }
   if ($reportsHold) {
     if (-not $RuntimeIterationPath -or -not $SkipImageSigning -or $gateway -or $component -or $owners -or
@@ -2919,7 +3031,7 @@ function Assert-SelectedRuntimeControlResume {
         (ConvertTo-SigningContinuationCanonicalJson $reportsHold.Value.sourceControl) -cne (ConvertTo-SigningContinuationCanonicalJson $control)) { throw 'Held Reports exact unsigned source authority changed.' }
     $sourceProof=Invoke-NativeProcess -FilePath 'node' -Arguments @((Join-Path $repoRoot 'tools/deploy/topology-analytics-component-reuse.mjs'),'--verify-source',$repoRoot,$reportsHold.Value.sourceAnchor,$reportsHold.Value.sourceDeltaProof.path,$reportsHold.Value.sourceDeltaProof.sha256)
     if($sourceProof.ExitCode -ne 0){throw 'Held Reports exact control ancestry proof changed.'}
-    $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/topology-analytics-component-reuse.mjs','tools/deploy/topology-analytics-component-reuse.test.mjs','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')
+    $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/topology-analytics-component-reuse.mjs','tools/deploy/topology-analytics-component-reuse.test.mjs','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs','cloudbuild.manifest-preflight.yaml')
   }
   if ($gateway) {
     $addition=$Custody.selectedImages.PSObject.Properties['operationsBootstrapAddition']
@@ -2969,7 +3081,7 @@ function Assert-SelectedRuntimeControlResume {
   }
   $excluded = @('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1', $runtimeInputPath,
     'runtime-values-selection','reviewed-runtime-custody','reviewed-runtime-checker','reviewed-runtime-observer-checker','preserve-admin-runtime')
-  if($owners -or $reportsHold){$excluded+=@('deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml')}
+  if($owners -or $reportsHold){$excluded+=@('deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml','cloudbuild.manifest-preflight.yaml')}
   if($gateway -and $addition){$excluded+=@('deploy/helm/veyviz-hub/templates/_helpers.tpl')}
   if (@($Existing.config.files | Where-Object { $_.path -ceq $runtimeInputPath }).Count) {
     throw 'New reviewed runtime overlay must not shadow an original release input.'
@@ -3703,7 +3815,7 @@ if ($ReviewedRuntimeCustodyPath) {
 
 foreach ($requiredPath in @($backendPath, $tfvarsPath, $baseValuesPath, $productValuesPath,
     $ProjectBootstrapTfvarsPath, $tailscaleValuesPath, $firstPartyCloudBuildConfigPath, $webPreflightCloudBuildConfigPath, $externalCloudBuildConfigPath,
-    $signingCloudBuildConfigPath, $targetRendererPath) | Where-Object { $_ }) {
+    $signingCloudBuildConfigPath, $manifestPreflightCloudBuildConfigPath, $targetRendererPath) | Where-Object { $_ }) {
   if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
     # For an -EnvironmentName target the backend, tfvars and values files are GENERATED
     # from deploy/config/environments/<name>.json, so "missing" almost always means the
@@ -3722,6 +3834,9 @@ foreach ($requiredPath in @($backendPath, $tfvarsPath, $baseValuesPath, $product
 Assert-Tool 'terraform'
 Assert-Tool $gcloudCommand
 Assert-Tool 'node'
+if ($project -ceq 'veyviz-staging' -and -not $SourceRepositoryResource) {
+  throw 'Staging preflight requires -SourceRepositoryResource; use the staging deployment wrapper.'
+}
 # The web-build preflight below is the only step that shells out to npx. Asserted here with the
 # others so a machine without it refuses by name, rather than failing mid-preflight with a raw
 # PowerShell "command not found" that names nothing an operator can act on.
@@ -3763,6 +3878,12 @@ if ($selectedPhases -contains 'Builds' -and -not $DerivedSupportImages -and -not
   }
 }
 
+if ($project -ceq 'veyviz-staging') {
+  # Validate the current pushed executor, before a held RunId can restore its older image source/config.
+  $manifestPreflightSource = Get-SourceProvenance -RequirePushed
+  $manifestPreflightConfig = Get-ReleaseConfigSnapshot
+  Invoke-RemoteManifestPreflight -SourceRevision $manifestPreflightSource.commit -ConfigDigest $manifestPreflightConfig.digest
+} else {
 if ($targetProfile) {
   Invoke-NativeCommand -Stage 'Preflight' -FilePath 'node' -Arguments @(
     $targetRendererPath,
@@ -3790,6 +3911,7 @@ Invoke-NativeCommand -Stage 'Preflight' -FilePath 'node' -Arguments @(
 Invoke-NativeCommand -Stage 'Preflight' -FilePath 'node' -Arguments @(
   (Join-Path $repoRoot 'tools\deploy\audit-helm-runtime-bundle-parity.mjs'), '--enforce'
 )
+}
 if (-not $preview) {
   $activeAccount = Get-NativeValue -Stage 'Preflight' -FilePath $gcloudCommand -Arguments @(
     'config', 'get-value', 'account', '--quiet'

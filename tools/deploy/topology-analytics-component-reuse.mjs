@@ -62,6 +62,7 @@ export const ownerControlFiles = [
   'deploy/helm/veyviz-hub/values.yaml',
   'tools/deploy/render-helm-runtime-bundle.mjs',
   'tools/deploy/helm-runtime-bundle-parity.test.mjs',
+  'cloudbuild.manifest-preflight.yaml',
 ];
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const canonical = (value) =>

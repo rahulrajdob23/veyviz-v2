@@ -1,0 +1,58 @@
+substitutions:
+  _RELEASE_SERVICE_ACCOUNT: REQUIRED_RELEASE_SERVICE_ACCOUNT
+  _SOURCE_REVISION: REQUIRED_SOURCE_REVISION
+  _RELEASE_CONFIG_DIGEST: REQUIRED_RELEASE_CONFIG_DIGEST
+  _MANIFEST_PREFLIGHT_CONFIG_SHA: REQUIRED_MANIFEST_PREFLIGHT_CONFIG_SHA
+
+serviceAccount: '${_RELEASE_SERVICE_ACCOUNT}'
+timeout: 600s
+options:
+  logging: CLOUD_LOGGING_ONLY
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - name: node:22-bookworm@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8
+    id: verify-manifest-preflight-provenance
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        test '${PROJECT_ID}' = 'veyviz-staging'
+        [[ '${_SOURCE_REVISION}' =~ ^[a-f0-9]{40}$ ]]
+        [[ '${_RELEASE_CONFIG_DIGEST}' =~ ^sha256:[a-f0-9]{64}$ ]]
+        case '${_RELEASE_SERVICE_ACCOUNT}' in
+          projects/${PROJECT_ID}/serviceAccounts/*@${PROJECT_ID}.iam.gserviceaccount.com) ;;
+          *) echo 'release service account must belong to staging' >&2; exit 2 ;;
+        esac
+        echo '${_MANIFEST_PREFLIGHT_CONFIG_SHA}  cloudbuild.manifest-preflight.yaml' | sha256sum -c -
+  - name: gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae
+    id: manifest-kustomize-runtime
+    entrypoint: sh
+    args: ['-ceu', 'mkdir -p /workspace/manifest-bin; cp "$$(command -v kubectl)" /workspace/manifest-bin/kubectl']
+  - name: node:22-bookworm@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8
+    id: manifest-dependencies
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        npm install --prefix /workspace/manifest-deps --no-save --ignore-scripts js-yaml@4.1.1 prettier@3.6.2
+        test ! -e /workspace/node_modules
+        ln -s /workspace/manifest-deps/node_modules /workspace/node_modules
+  - name: node:22-bookworm@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8
+    id: validate-staging-profile
+    entrypoint: node
+    args: ['tools/deploy/render-greenfield-target-profile.mjs', '--environments', '--check', '--env', 'veyviz-staging']
+  - name: node:22-bookworm@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8
+    id: validate-day-one-parity
+    entrypoint: node
+    args: ['tools/k8s/validate-production-day-one-parity.mjs']
+  - name: node:22-bookworm@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8
+    id: validate-all-kustomize
+    entrypoint: node
+    env: ['PATH=/workspace/manifest-bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin']
+    args: ['tools/k8s/validate-all-kustomize.mjs']
+  - name: node:22-bookworm@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8
+    id: audit-runtime-bundle-parity
+    entrypoint: node
+    env: ['PATH=/workspace/manifest-bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin']
+    args: ['tools/deploy/audit-helm-runtime-bundle-parity.mjs', '--enforce']
