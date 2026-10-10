@@ -3,7 +3,7 @@ set -euo pipefail
 umask 077
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq ca-certificates curl git python3 unzip libicu74
+apt-get install -y -qq ca-certificates curl git python3 unzip xz-utils libicu74
 install -d -m 700 /run/veyviz-private /tools/bin /tools/archives
 cd /tools/archives
 curl --fail --silent --show-error --location -o node.tar.xz https://nodejs.org/dist/v22.14.0/node-v22.14.0-linux-x64.tar.xz
