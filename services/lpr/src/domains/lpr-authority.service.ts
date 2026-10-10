@@ -12,11 +12,13 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { ClientProxy } from '@nestjs/microservices';
 import type { Model } from 'mongoose';
 import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { normalizePlateText } from '@veyviz/shared/dist/domain/plate-text';
+import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import {
   startAdaptivePoller,
   type AdaptivePoller,
@@ -974,7 +976,10 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
   }
 
   private withOptionalInternalToken(payload: LprDoc) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim() || process.env.INTERNAL_TOKEN?.trim();
+    const token = resolveSecretEnvValue({
+      fileKeys: ['INTERNAL_SERVICE_TOKEN_FILE'], valueKeys: ['INTERNAL_SERVICE_TOKEN', 'INTERNAL_TOKEN'],
+      readFile: path => readFileSync(path, 'utf8'),
+    });
     return token ? { ...payload, internalToken: token } : payload;
   }
 

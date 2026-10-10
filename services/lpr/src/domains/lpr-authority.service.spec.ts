@@ -1,5 +1,8 @@
 import { LprAuthorityService } from './lpr-authority.service';
 import { EMPTY, of, ReplaySubject, throwError, type Observable } from 'rxjs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 function chainLean<T>(value: T) {
   return {
@@ -228,6 +231,40 @@ describe('LprAuthorityService', () => {
       alertsClient,
     };
   }
+
+  describe('mounted outgoing Alerts authority', () => {
+    let directory: string;
+    let previous: Record<string, string | undefined>;
+    const keys = ['INTERNAL_SERVICE_TOKEN_FILE', 'INTERNAL_SERVICE_TOKEN', 'INTERNAL_TOKEN'];
+    beforeEach(() => {
+      previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+      directory = mkdtempSync(join(tmpdir(), 'lpr-alerts-token-'));
+      for (const key of keys) delete process.env[key];
+    });
+    afterEach(() => {
+      rmSync(directory, { recursive: true, force: true });
+      for (const key of keys) {
+        if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key];
+      }
+    });
+    it.each([
+      { file: ' mounted-token\n', direct: undefined, legacy: undefined, expected: 'mounted-token' },
+      { file: 'mounted-token', direct: 'direct-token', legacy: 'legacy-token', expected: 'mounted-token' },
+      { file: ' \n', direct: ' direct-token ', legacy: 'legacy-token', expected: 'direct-token' },
+      { file: undefined, direct: undefined, legacy: ' legacy-token ', expected: 'legacy-token' },
+    ])('authenticates the public authority flag with the admitted file/direct/legacy precedence: %j', async ({ file, direct, legacy, expected }) => {
+      if (file !== undefined) {
+        const path = join(directory, 'token'); writeFileSync(path, file, { mode: 0o600 });
+        process.env.INTERNAL_SERVICE_TOKEN_FILE = path;
+      }
+      if (direct !== undefined) process.env.INTERNAL_SERVICE_TOKEN = direct;
+      if (legacy !== undefined) process.env.INTERNAL_TOKEN = legacy;
+      const { service, alertsClient } = makeService();
+      await service.flagVisitToAuthorities({ tenantId: 'tenant-a', id: 'session-1', body: { reason: 'Controlled unit flag' }, allowedCameraIds: ['cam-1'] });
+      expect(alertsClient.send).toHaveBeenCalledWith({ cmd: 'alerts.notify' }, expect.objectContaining({ internalToken: expected, tenantId: 'tenant-a' }));
+      expect(process.env.INTERNAL_SERVICE_TOKEN).toBe(direct);
+    });
+  });
 
   it('upserts vehicle policies into the tenant-scoped native LPR read model', async () => {
     const { service, vehiclePolicyModel } = makeService();

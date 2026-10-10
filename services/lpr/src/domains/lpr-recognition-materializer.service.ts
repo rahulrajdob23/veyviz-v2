@@ -2,12 +2,14 @@ import { BadRequestException, ConflictException, Injectable, Optional, ServiceUn
 import { InjectModel } from '@nestjs/mongoose';
 import type { ClientProxy } from '@nestjs/microservices';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { Types, type Model } from 'mongoose';
 import { firstValueFrom, timeout } from 'rxjs';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { normalizePlateText } from '@veyviz/shared/dist/domain/plate-text';
+import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import {
   LNPR_EVENT_MODEL,
   LPR_VEHICLE_POLICY_MODEL,
@@ -359,7 +361,10 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
 
   private async resolveCamera(tenantId: string, cameraId: string, agentId?: string) {
     const reply = await firstValueFrom(this.topologyClient.send({ cmd: 'cameras.list' }, {
-      tenantId, internalToken: process.env.INTERNAL_SERVICE_TOKEN,
+      tenantId, internalToken: resolveSecretEnvValue({
+        fileKeys: ['INTERNAL_SERVICE_TOKEN_FILE'], valueKeys: ['INTERNAL_SERVICE_TOKEN'],
+        readFile: path => readFileSync(path, 'utf8'),
+      }) || undefined,
       query: { page: 1, limit: 2, cameraRef: cameraId, ...(agentId ? { agentId } : {}) },
     }).pipe(timeout(2_000))) as { data?: LprDoc[]; meta?: { page?: number; limit?: number } };
     if (!Array.isArray(reply?.data) || reply.data.length > 2 || reply.meta?.page !== 1 || reply.meta.limit !== 2) {

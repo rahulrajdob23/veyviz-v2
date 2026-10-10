@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { OperatorRealmBootstrapModule } from './operator-realm-bootstrap.module';
+import { TenantClientReconcileModule } from './tenant-client-reconcile.module';
 import { KeycloakProvisionerService } from './domain/keycloak-provisioner.service';
 
 export function reconciliationTargets(env: NodeJS.ProcessEnv) {
@@ -70,9 +70,9 @@ export async function reconcileTenantClients(
 
 export async function main() {
   // Validate before constructing any owner providers. Reuse the existing bounded
-  // bootstrap graph: no RPC listener, security dispatcher or invitation sweeper.
+  // client-only graph: no Mongo, binding backfill, transaction guard or worker lifecycle.
   reconciliationTargets(process.env);
-  const app = await NestFactory.createApplicationContext(OperatorRealmBootstrapModule, {
+  const app = await NestFactory.createApplicationContext(TenantClientReconcileModule, {
     logger: false,
     abortOnError: false,
   });

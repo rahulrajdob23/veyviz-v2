@@ -1,5 +1,8 @@
 import { LprReadService } from './lpr-read.service';
 import { NEVER, of, throwError } from 'rxjs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 describe('LprReadService', () => {
   function createFindModel(items: unknown[] = []) {
@@ -118,6 +121,62 @@ describe('LprReadService', () => {
       input?.recordingsClient as never,
     );
   }
+
+  describe('mounted outgoing media owner authority', () => {
+    let directory: string;
+    let previous: Record<string, string | undefined>;
+    const keys = ['INTERNAL_SERVICE_TOKEN_FILE', 'INTERNAL_SERVICE_TOKEN'];
+    beforeEach(() => {
+      previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+      directory = mkdtempSync(join(tmpdir(), 'lpr-media-token-'));
+      for (const key of keys) delete process.env[key];
+    });
+    afterEach(() => {
+      rmSync(directory, { recursive: true, force: true });
+      for (const key of keys) {
+        if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key];
+      }
+    });
+    function mediaService() {
+      const visits = createFindModel() as ReturnType<typeof createFindModel> & { findOne: jest.Mock };
+      visits.findOne = jest.fn(() => ({ lean: jest.fn().mockResolvedValue({ tenantId: 'tenant-a', id: 'visit-mounted',
+        cameraId: 'cam-1', entryAt: 1_800_000_000_000, alertId: 'alert-1', recordingId: 'recording-1',
+        snapshots: [{ tag: 'entry', ts: 1_800_000_000_000, alertId: 'alert-1' }] }) }));
+      const alertsClient = { send: jest.fn().mockReturnValue(of({ tenantId: 'tenant-a', cameraId: 'cam-1', id: 'alert-1' })) };
+      const recordingsClient = { send: jest.fn().mockReturnValue(of({ tenantId: 'tenant-a', cameraId: 'cam-1', id: 'recording-1', availability: 'available' })) };
+      return { service: createService({ visits, alertsClient, recordingsClient }), alertsClient, recordingsClient };
+    }
+    const request = { tenantId: 'tenant-a', id: 'visit-mounted', allowedCameraIds: ['cam-1'], allowedAlertCameraIds: ['cam-1'], allowedRecordingCameraIds: ['cam-1'] };
+    it('resolves both owner protocols when only the mounted token file is configured', async () => {
+      const path = join(directory, 'token'); writeFileSync(path, ' mounted-token\n', { mode: 0o600 });
+      process.env.INTERNAL_SERVICE_TOKEN_FILE = path;
+      const { service, alertsClient, recordingsClient } = mediaService();
+      const result = await service.getLprVisitSession(request);
+      expect(result.entrySnapshot).toMatchObject({ media: { state: 'available', owner: 'alerts', ref: 'alert-1' } });
+      expect(result.recording).toMatchObject({ state: 'available', owner: 'recordings', ref: 'recording-1' });
+      expect(alertsClient.send).toHaveBeenCalledWith({ cmd: 'alerts.detail' }, expect.objectContaining({ internalToken: 'mounted-token' }));
+      expect(recordingsClient.send).toHaveBeenCalledWith({ cmd: 'recordings.get' }, expect.objectContaining({ internalToken: 'mounted-token' }));
+      expect(recordingsClient.send).toHaveBeenCalledWith({ cmd: 'recordings.media_metadata' }, expect.objectContaining({ internalToken: 'mounted-token' }));
+      expect(process.env.INTERNAL_SERVICE_TOKEN).toBeUndefined();
+    });
+    it('retains direct-token fallback for an empty file', async () => {
+      const path = join(directory, 'token'); writeFileSync(path, ' \n', { mode: 0o600 });
+      process.env.INTERNAL_SERVICE_TOKEN_FILE = path;
+      process.env.INTERNAL_SERVICE_TOKEN = ' direct-token ';
+      const { service, alertsClient } = mediaService();
+      await service.getLprVisitSession(request);
+      expect(alertsClient.send).toHaveBeenCalledWith({ cmd: 'alerts.detail' }, expect.objectContaining({ internalToken: 'direct-token' }));
+    });
+    it('keeps owner calls absent without authority and refuses an unreadable configured file', async () => {
+      const { service, alertsClient, recordingsClient } = mediaService();
+      await service.getLprVisitSession(request);
+      expect(alertsClient.send).not.toHaveBeenCalled(); expect(recordingsClient.send).not.toHaveBeenCalled();
+      process.env.INTERNAL_SERVICE_TOKEN_FILE = join(directory, 'missing');
+      process.env.INTERNAL_SERVICE_TOKEN = 'must-not-bypass-file';
+      await expect(service.getLprVisitSession(request)).rejects.toThrow();
+      expect(alertsClient.send).not.toHaveBeenCalled(); expect(recordingsClient.send).not.toHaveBeenCalled();
+    });
+  });
 
   it('persists a tenant-scoped visit summary projection after deriving the read model', async () => {
     const lnprEventModel = createFindModel();

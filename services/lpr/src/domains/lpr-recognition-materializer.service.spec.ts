@@ -1,6 +1,9 @@
 import { LprRecognitionMaterializer } from './lpr-recognition-materializer.service';
 import { of, throwError } from 'rxjs';
 import { LPR_POLICY_EVALUATION_INDEX } from './lpr-read.schemas';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 describe('LprRecognitionMaterializer', () => {
   function createService() {
@@ -29,6 +32,49 @@ describe('LprRecognitionMaterializer', () => {
       vehiclePolicyModel, topologyClient, rows,
     };
   }
+
+  describe('mounted outgoing Topology authority', () => {
+    let directory: string;
+    let previousFile: string | undefined;
+    let previousValue: string | undefined;
+    beforeEach(() => {
+      previousFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
+      previousValue = process.env.INTERNAL_SERVICE_TOKEN;
+      directory = mkdtempSync(join(tmpdir(), 'lpr-topology-token-'));
+      delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+      delete process.env.INTERNAL_SERVICE_TOKEN;
+    });
+    afterEach(() => {
+      rmSync(directory, { recursive: true, force: true });
+      for (const [key, value] of [['INTERNAL_SERVICE_TOKEN_FILE', previousFile], ['INTERNAL_SERVICE_TOKEN', previousValue]]) {
+        if (value === undefined) delete process.env[key!]; else process.env[key!] = value;
+      }
+    });
+    const event = (id: string) => ({ tenantId: 'tenant-a', eventId: id, occurredAt: '2026-10-01T00:00:00Z',
+      cameraId: 'camera-1', agentId: 'agent-1', plateText: 'MH12AB1234' });
+    it('prefers the mounted value and reads its rotation on each public materialization', async () => {
+      const path = join(directory, 'token');
+      writeFileSync(path, ' mounted-first\n', { mode: 0o600 });
+      process.env.INTERNAL_SERVICE_TOKEN_FILE = path;
+      process.env.INTERNAL_SERVICE_TOKEN = 'direct-fallback';
+      const { service, topologyClient } = createService();
+      await service.materialize(event('file-1'));
+      expect(topologyClient.send).toHaveBeenLastCalledWith({ cmd: 'cameras.list' }, expect.objectContaining({ internalToken: 'mounted-first' }));
+      writeFileSync(path, 'mounted-rotated');
+      await service.materialize(event('file-2'));
+      expect(topologyClient.send).toHaveBeenLastCalledWith({ cmd: 'cameras.list' }, expect.objectContaining({ internalToken: 'mounted-rotated' }));
+      expect(process.env.INTERNAL_SERVICE_TOKEN).toBe('direct-fallback');
+    });
+    it('refuses an unreadable configured file before sending or writing recognition data', async () => {
+      process.env.INTERNAL_SERVICE_TOKEN_FILE = join(directory, 'missing');
+      process.env.INTERNAL_SERVICE_TOKEN = 'must-not-bypass-file';
+      const { service, topologyClient, lnprEventModel, visitSessionModel } = createService();
+      await expect(service.materialize(event('unreadable-file'))).rejects.toThrow();
+      expect(topologyClient.send).not.toHaveBeenCalled();
+      expect(lnprEventModel.findOneAndUpdate).not.toHaveBeenCalled();
+      expect(visitSessionModel.updateOne).not.toHaveBeenCalled();
+    });
+  });
 
   it('materializes an AI-rule LPR recognition into private event and visit-session read models', async () => {
     const { service, lnprEventModel, visitSessionModel } = createService();

@@ -2,11 +2,13 @@ import { BadRequestException, Injectable, NotFoundException, Optional } from '@n
 import { InjectModel } from '@nestjs/mongoose';
 import type { ClientProxy } from '@nestjs/microservices';
 import type { Model } from 'mongoose';
+import { readFileSync } from 'node:fs';
 import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { normalizePlateText } from '@veyviz/shared/dist/domain/plate-text';
+import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import {
   LNPR_EVENT_MODEL,
@@ -988,7 +990,10 @@ export class LprReadService {
     const tenantId = String(visit.tenantId ?? '');
     const cameraId = String(visit.cameraId ?? '');
     const refs = this.record(visit.relationRefs) ?? {};
-    const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+    const internalToken = resolveSecretEnvValue({
+      fileKeys: ['INTERNAL_SERVICE_TOKEN_FILE'], valueKeys: ['INTERNAL_SERVICE_TOKEN'],
+      readFile: path => readFileSync(path, 'utf8'),
+    });
     if (!internalToken) return visit;
 
     // Older LPR rows may contain only the Alerts-owned evidence/snapshot
