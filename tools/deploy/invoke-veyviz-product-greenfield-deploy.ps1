@@ -812,6 +812,60 @@ function Invoke-NativeProcess {
     [string]$FilePath,
     [string[]]$Arguments
   )
+  if ($env:ROOT_RUNTIME_NATIVE_STAGE_PATH) {
+    $stageRoot = [System.IO.Path]::GetFullPath('C:\secure\')
+    $stagePath = [System.IO.Path]::GetFullPath($env:ROOT_RUNTIME_NATIVE_STAGE_PATH)
+    if (-not [System.IO.Path]::IsPathRooted($env:ROOT_RUNTIME_NATIVE_STAGE_PATH) -or
+      -not $stagePath.StartsWith($stageRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+      throw 'Private native stage path must stay under C:/secure/.'
+    }
+    $stageParent = [System.IO.Path]::GetDirectoryName($stagePath)
+    if (-not [System.IO.Directory]::Exists($stageParent)) { throw 'Private native stage directory must already exist.' }
+    $stageAncestor = $stageParent
+    while ($stageAncestor -and ($stageAncestor -ieq $stageRoot.TrimEnd([System.IO.Path]::DirectorySeparatorChar) -or
+      $stageAncestor.StartsWith($stageRoot, [System.StringComparison]::OrdinalIgnoreCase))) {
+      if ([System.IO.File]::GetAttributes($stageAncestor) -band [System.IO.FileAttributes]::ReparsePoint) {
+        throw 'Private native stage directory must not redirect storage.'
+      }
+      $stageAncestor = [System.IO.Path]::GetDirectoryName($stageAncestor)
+    }
+    if ([System.IO.File]::Exists($stagePath) -and
+      ([System.IO.File]::GetAttributes($stagePath) -band [System.IO.FileAttributes]::ReparsePoint)) {
+      throw 'Private native stage file must not redirect storage.'
+    }
+    $executableName = [System.IO.Path]::GetFileName($FilePath)
+    $scriptName = $null
+    $scriptArgument = $null
+    if ($executableName -in @('node', 'node.exe') -and $Arguments -and $Arguments.Count) { $scriptArgument = $Arguments[0] }
+    if ($executableName -in @('powershell', 'powershell.exe', 'pwsh', 'pwsh.exe')) {
+      $fileIndex = [Array]::IndexOf($Arguments, '-File')
+      if ($fileIndex -ge 0 -and $fileIndex + 1 -lt $Arguments.Count) { $scriptArgument = $Arguments[$fileIndex + 1] }
+    }
+    if ($scriptArgument) {
+      try {
+        $scriptPath = [System.IO.Path]::GetFullPath($scriptArgument)
+        $toolsRoot = [System.IO.Path]::GetFullPath((Join-Path $repoRoot 'tools')) + [System.IO.Path]::DirectorySeparatorChar
+        $candidateName = [System.IO.Path]::GetFileName($scriptPath)
+        if ($scriptPath.StartsWith($toolsRoot, [System.StringComparison]::OrdinalIgnoreCase) -and
+          [System.IO.File]::Exists($scriptPath) -and $candidateName -cmatch '^[a-zA-Z0-9][a-zA-Z0-9._-]*\.(mjs|js|ps1)$') {
+          $scriptName = $candidateName
+        }
+      } catch { $scriptName = $null }
+    }
+    $stageTemporaryPath = $stagePath + '.' + [Guid]::NewGuid().ToString('N') + '.tmp'
+    try {
+      $stageProcess = [System.Diagnostics.Process]::GetCurrentProcess()
+      $stage = [ordered]@{ utc = [DateTime]::UtcNow.ToString('o'); callId = [Guid]::NewGuid().ToString('N'); pid = $stageProcess.Id; birthUtc = $stageProcess.StartTime.ToUniversalTime().ToString('o'); executable = $executableName; script = $scriptName }
+      $stageProcess.Dispose()
+      [System.IO.File]::WriteAllText($stageTemporaryPath, ($stage | ConvertTo-Json -Compress), [System.Text.UTF8Encoding]::new($false))
+      if ([System.IO.File]::Exists($stagePath)) { [System.IO.File]::Replace($stageTemporaryPath, $stagePath, $null) }
+      else { [System.IO.File]::Move($stageTemporaryPath, $stagePath) }
+    } catch {
+      throw 'Private native stage write failed before native launch.'
+    } finally {
+      if ([System.IO.File]::Exists($stageTemporaryPath)) { try { [System.IO.File]::Delete($stageTemporaryPath) } catch {} }
+    }
+  }
   # Windows PowerShell 5.1 turns text on a native command's stderr into a
   # terminating NativeCommandError when the script uses ErrorActionPreference=Stop.
   # Keep stderr visible, but let the caller decide success from the process exit code.
@@ -4301,6 +4355,7 @@ foreach ($currentPhase in $selectedPhases) {
       Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments (@(
           (Join-Path $repoRoot 'tools\deploy\assert-required-secrets-exist.mjs'),
           '--project', $project,
+          '--concurrency', '1',
           '--target-tfvars', $tfvarsPath,
           '--out', (Join-Path $runtimeArtifactDir 'required-secrets.json'),
           '--chart', $chartPath, '--release', $release, '--namespace', $namespace,

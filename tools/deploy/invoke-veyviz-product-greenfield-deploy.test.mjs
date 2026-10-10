@@ -1057,6 +1057,74 @@ test('native stderr stays non-fatal while native exit codes remain authoritative
   }
 });
 
+test('private native stage retains only safe identity and fails closed before launch', (t) => {
+  const start = source.indexOf('function Invoke-NativeProcess');
+  const end = source.indexOf('function Invoke-NativeCommand', start);
+  const original = source.slice(start, end);
+  assert.equal(original.split("[System.IO.Path]::GetFullPath('C:\\secure\\')").length - 1, 1);
+  assert.match(original, /\[System\.IO\.Path\]::IsPathRooted\(\$env:ROOT_RUNTIME_NATIVE_STAGE_PATH\)/);
+  assert.match(original, /\[System\.IO\.FileAttributes\]::ReparsePoint/);
+  const directory = mkdtempSync(path.join(tmpdir(), 'native-stage-contract-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const protectedDirectory = path.join(directory, 'secure');
+  mkdirSync(protectedDirectory);
+  const blockedPath = path.join(protectedDirectory, 'blocked.json');
+  mkdirSync(blockedPath);
+  const privateScript = path.join(directory, 'private-script.js');
+  writeFileSync(privateScript, 'private source must not enter native stage');
+  const stagePath = path.join(protectedDirectory, 'stage.json');
+  const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
+  // Remap only the fixed storage-root literal for the portable Cloud contract.
+  const body = original.replace(
+    "[System.IO.Path]::GetFullPath('C:\\secure\\')",
+    `[System.IO.Path]::GetFullPath(${quote(protectedDirectory + path.sep)})`,
+  );
+  const maintained = path.resolve('tools/deploy/assert-required-secrets-exist.mjs');
+  const privateArgument = 'secret-value-must-not-enter-native-stage';
+  const script = `
+$ErrorActionPreference='Stop';Set-StrictMode -Version 2.0
+$repoRoot=${quote(process.cwd())}
+$script:calls=0;$script:seen=@()
+function node { $script:calls++;$script:seen=@($args);$global:LASTEXITCODE=0;return 'native-ok' }
+${body}
+$env:ROOT_RUNTIME_NATIVE_STAGE_PATH=$null
+$without=Invoke-NativeProcess -FilePath 'node' -Arguments @(${quote(maintained)},${quote(privateArgument)})
+if($without.ExitCode -ne 0 -or $script:calls -ne 1 -or $script:seen.Count -ne 2 -or $script:seen[0] -cne ${quote(maintained)} -or $script:seen[1] -cne ${quote(privateArgument)}){throw 'unset stage changed native forwarding'}
+$env:ROOT_RUNTIME_NATIVE_STAGE_PATH=${quote(stagePath)}
+$with=Invoke-NativeProcess -FilePath 'node' -Arguments @(${quote(maintained)},${quote(privateArgument)})
+$first=Get-Content -LiteralPath $env:ROOT_RUNTIME_NATIVE_STAGE_PATH -Raw|ConvertFrom-Json
+if($with.ExitCode -ne 0 -or $script:calls -ne 2 -or $script:seen.Count -ne 2 -or $script:seen[0] -cne ${quote(maintained)} -or $script:seen[1] -cne ${quote(privateArgument)}){throw 'enabled stage changed native forwarding'}
+$null=Invoke-NativeProcess -FilePath 'node' -Arguments @(${quote(privateScript)},${quote(privateArgument)})
+$second=Get-Content -LiteralPath $env:ROOT_RUNTIME_NATIVE_STAGE_PATH -Raw|ConvertFrom-Json
+if($second.script -or $first.callId -ceq $second.callId){throw 'private script or repeated call identity admitted'}
+$failures=@()
+foreach($candidate in @(${quote(path.join(directory, 'outside.json'))},${quote(path.join(protectedDirectory, 'missing', 'stage.json'))},${quote(blockedPath)})) {
+  $env:ROOT_RUNTIME_NATIVE_STAGE_PATH=$candidate;$before=$script:calls;$failed=$false
+  try{$null=Invoke-NativeProcess -FilePath 'node' -Arguments @(${quote(privateArgument)})}catch{$failed=$true;$failures+=($_.Exception.Message)}
+  if(-not $failed -or $script:calls -ne $before){throw 'stage failure launched native command'}
+}
+@{first=$first;second=$second;failures=$failures;pid=$PID;birthUtc=[Diagnostics.Process]::GetCurrentProcess().StartTime.ToUniversalTime().ToString('o')}|ConvertTo-Json -Depth 5 -Compress
+`;
+  const result = spawnSync('pwsh', ['-NoProfile', '-Command', script], {
+    encoding: 'utf8', windowsHide: true, timeout: 30000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const receipt = JSON.parse(result.stdout);
+  for (const stage of [receipt.first, receipt.second]) {
+    assert.deepEqual(Object.keys(stage).sort(), ['birthUtc', 'callId', 'executable', 'pid', 'script', 'utc']);
+    assert.equal(stage.pid, receipt.pid);
+    assert.equal(stage.birthUtc, receipt.birthUtc);
+    assert.match(stage.callId, /^[a-f0-9]{32}$/);
+    assert(Number.isFinite(Date.parse(stage.utc)));
+    assert.equal(stage.executable, 'node');
+  }
+  assert.equal(receipt.first.script, 'assert-required-secrets-exist.mjs');
+  assert.equal(receipt.second.script, null);
+  assert.equal(receipt.failures.length, 3);
+  assert.match(receipt.failures[2], /Private native stage write failed before native launch/);
+  assert.doesNotMatch(result.stdout, new RegExp(privateArgument));
+});
+
 test('runtime retains redacted Helm convergence and incremental certificate evidence', () => {
   // Renamed from Write-HelmConvergenceEvidence when it was parameterised over the release,
   // so the tailscale operator gets the same two guards instead of a second copy of them.
@@ -3301,6 +3369,46 @@ ${chunk}
     const block = source.slice(source.indexOf(`'tools\\deploy\\${gate}'`));
     assert.match(block.slice(0, 1600), /\$runtimeValuesArguments/);
   }
+});
+
+test('Runtime required-secret call serializes probes without bypassing either chart or version checks', () => {
+  const needle = "      Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments (@(\n          (Join-Path $repoRoot 'tools\\deploy\\assert-required-secrets-exist.mjs'),";
+  const normalized = source.replaceAll('\r\n', '\n');
+  const start = normalized.indexOf(needle);
+  assert(start >= 0, 'required-secret gate remains an unconditional canonical Runtime invocation');
+  assert.equal(normalized.split(needle).length - 1, 1);
+  const call = normalized.slice(start, normalized.indexOf('\n\n', start));
+  const result = spawnSync('pwsh', ['-NoProfile', '-Command', `
+$ErrorActionPreference='Stop'
+$repoRoot='repo';$currentPhase='Runtime';$project='project';$tfvarsPath='tfvars';$runtimeArtifactDir='artifacts'
+$chartPath='hub';$release='release';$namespace='namespace';$baseValuesPath='base';$productValuesPath='target'
+$runtimeOverlayPath='runtime';$imageOverlayPath='images';$tailscaleChartPath='tailscale-chart';$tailscaleValuesPath='tailscale-values';$tailscaleImageOverlayPath='tailscale-images';$tailscaleRuntimeOverlayPath='tailscale-runtime'
+$runtimeValuesArguments=@('--values','reviewed');$script:reviewedSelectedImageArguments=@('--set-string','selected-image=value');$rotationHelmOverrides=@('--set','operatorRealmBootstrap.enabled=true');$script:reviewedSelectedTailImageArguments=@('--set-string','selected-tail-image=value')
+$calls=[Collections.Generic.List[object]]::new()
+function Invoke-NativeCommand { param($Stage,$FilePath,$Arguments) $calls.Add(@{stage=$Stage;tool=$FilePath;args=@($Arguments)}) }
+${call}
+@{calls=@($calls.ToArray())}|ConvertTo-Json -Depth 6 -Compress
+`], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
+  assert.equal(result.status, 0, result.stderr);
+  const { calls } = JSON.parse(result.stdout);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].stage, 'Runtime');
+  assert.equal(calls[0].tool, 'node');
+  assert.deepEqual(calls[0].args.map((value) => value.replaceAll('\\', '/')), [
+    'repo/tools/deploy/assert-required-secrets-exist.mjs', '--project', 'project', '--concurrency', '1',
+    '--target-tfvars', 'tfvars', '--out', 'artifacts/required-secrets.json',
+    '--chart', 'hub', '--release', 'release', '--namespace', 'namespace',
+    '--values', 'base', '--values', 'target', '--values', 'reviewed',
+    '--values', 'runtime', '--values', 'images', '--set-string', 'mongodb.auth.phase=enforced',
+    '--set-string', 'mongodb.networkPolicy.mode=clients', '--set-string', 'selected-image=value',
+    '--set', 'operatorRealmBootstrap.enabled=true', '--chart', 'tailscale-chart', '--release', 'tailscale-operator',
+    '--namespace', 'tailscale', '--values', 'tailscale-values', '--values', 'tailscale-images',
+    '--values', 'tailscale-runtime', '--set-string', 'selected-tail-image=value',
+  ]);
+  const helper = readFileSync('tools/deploy/assert-required-secrets-exist.mjs', 'utf8');
+  assert.match(helper, /const DEFAULT_CONCURRENCY = 12;/);
+  assert.match(helper, /versionStates = await readVersionStates\(args\.project, present, concurrency\)/);
+  assert.match(helper, /VERIFIABLE_VERSION,/);
 });
 
 test('runtime overlay rejects a missing file before invoking deployment tools', () => {
