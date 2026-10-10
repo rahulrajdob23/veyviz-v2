@@ -87,7 +87,13 @@ test('Measurement V2 default bytes are held in both profiles and enabled output 
     for (const profile of ['default', 'cost-cell']) {
       const old = render(oldChart, profile),
         held = render('deploy/helm/veyviz-hub', profile);
-      assert.equal(held, old, 'Default rendered bytes changed in ' + profile);
+      assert.equal(held, old, (() => {
+        let offset = 0;
+        while (offset < Math.min(held.length, old.length) && held[offset] === old[offset]) offset++;
+        return 'Default rendered bytes changed in ' + profile + '; firstOffset=' + offset +
+          '; heldContext=' + JSON.stringify(held.slice(Math.max(0, offset - 100), offset + 180)) +
+          '; originalContext=' + JSON.stringify(old.slice(Math.max(0, offset - 100), offset + 180));
+      })());
       const enabled = render('deploy/helm/veyviz-hub', profile, true);
       const control = {
         executorCommit: 'a'.repeat(40),

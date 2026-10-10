@@ -846,7 +846,7 @@ test('Canonical stage selection reads pinned custody after admission rather than
     `$ErrorActionPreference='Stop';Set-StrictMode -Version Latest
 $tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('${quote(controller)}',[ref]$tokens,[ref]$errors);if($errors.Count){throw 'Controller parse failed'}
 foreach($name in @('Assert-ReviewedRuntimeCustody','Read-PinnedRuntimeStageAdmission')){$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);if($fn.Count-ne1){throw 'Exact maintained function absent'};Set-Item "Function:$name" $fn[0].Body.GetScriptBlock()}
-$repoRoot='C:/source-only';$RunId='source-only';$RuntimeValuesPath='C:/source-only-values';$PreserveAdminRuntime=$true
+$repoRoot='${quote(directory)}';$RunId='source-only';$RuntimeValuesPath='${quote(path.join(directory, 'source-only-values'))}';$PreserveAdminRuntime=$true
 $ReviewedRuntimeCustodyPath='${quote(path.join(directory, 'custody.json'))}'
 $body='{"selectedImages":{"runtimeStageAdmission":{"kind":"native-pre-effect-and-retained-tail-health-v1","rootReviewed":true}}}'
 [IO.File]::WriteAllText($ReviewedRuntimeCustodyPath,$body,[Text.UTF8Encoding]::new($false))
