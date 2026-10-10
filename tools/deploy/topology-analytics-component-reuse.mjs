@@ -18,27 +18,47 @@ export const HELD_REPORTS_KEYS = ['alerts-service', 'watchlist-service', 'api-ga
 export const HELD_REPORTS_REF =
   'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:558619199abd73736c1f680e17d059f55b8c791ebe985bc2768caf42920c88b7';
 export const HELD_OPERATION_BUDGET = {
-  kind: 'held-reports-initial-runtime-operation-budget-v1',
+  kind: 'held-reports-initial-runtime-operation-budget-v2',
   rootReviewed: true,
   helmTimeoutSeconds: 600,
   rollbackTimeoutSeconds: 600,
   readbackBudgetSeconds: 600,
   closureReserveSeconds: 90,
-  hardDeadlineUtc: '2026-10-10T07:30:00.000Z',
+  maximumLeaseSeconds: 3600,
 };
-export function assertHeldReportsOperationBudget(selection, { atFirstEffect = false } = {}) {
+export function assertHeldReportsOperationBudget(selection, { atFirstEffect = false, iteration, now = Date.now() } = {}) {
   if (!selection.reportsContainmentHold) return null;
+  const budget = selection.reportsContainmentHold.operationBudget;
+  assert(budget && typeof budget === 'object', 'Held Reports explicit operation lease required');
+  const { attempt, executorCommit, issuedAtUtc, hardDeadlineUtc, ...policy } = budget;
   equal(
-    selection.reportsContainmentHold.operationBudget,
+    policy,
     HELD_OPERATION_BUDGET,
     'Held Reports exact source-bound operation budget changed',
   );
+  assert(
+    iteration && /^stg133-20261010-[a-f0-9-]{36}$/.test(attempt ?? '') &&
+      attempt === iteration.attempt && /^[a-f0-9]{40}$/.test(executorCommit ?? '') &&
+      executorCommit === iteration.executorCommit &&
+      executorCommit === selection.sourceControl?.executorCommit,
+    'Held Reports operation lease attempt or executor changed',
+  );
+  equal(budget, iteration.reportsContainmentHold?.operationBudget, 'Held Reports iteration operation lease changed');
+  const issued = Date.parse(issuedAtUtc), deadline = Date.parse(hardDeadlineUtc);
+  assert(
+    Number.isFinite(issued) && Number.isFinite(deadline) &&
+      new Date(issued).toISOString() === issuedAtUtc &&
+      new Date(deadline).toISOString() === hardDeadlineUtc &&
+      issued <= now && deadline > now && deadline > issued &&
+      deadline - issued <= HELD_OPERATION_BUDGET.maximumLeaseSeconds * 1000,
+    'Held Reports finite operation lease invalid expired future or overlong',
+  );
   if (atFirstEffect)
     assert(
-      Date.parse(HELD_OPERATION_BUDGET.hardDeadlineUtc) - Date.now() >= 1890000,
+      deadline - now >= 1890000,
       'Held Reports requires actual remaining upgrade rollback readback and closure budget',
     );
-  return HELD_OPERATION_BUDGET;
+  return budget;
 }
 export const OWNER_FLAGS = {
   ingestEnabled: true,
@@ -96,7 +116,7 @@ export function assertHeldReportsDescriptor(selection, readPin, git) {
       selection.runtimeStageAdmission.rootReviewed === true,
     'Separate initial held-Reports admission required',
   );
-  assertHeldReportsOperationBudget(selection);
+  assertHeldReportsOperationBudget(selection, { iteration: JSON.parse(readPin(selection.unsignedIteration)) });
   equal(
     selection.selectedKeys,
     HELD_REPORTS_KEYS,

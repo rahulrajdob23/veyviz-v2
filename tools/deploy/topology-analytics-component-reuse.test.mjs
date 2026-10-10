@@ -121,8 +121,9 @@ test('Held Reports mode binds the actual sandbox diagnostic and exact native B27
     sourceDeltaProof: { path: 'proof' },
     diagnosticReview: { path: 'review' },
     heldOrigin,
-    operationBudget: HELD_OPERATION_BUDGET,
+    operationBudget: { ...HELD_OPERATION_BUDGET, attempt: 'stg133-20261010-11111111-1111-1111-1111-111111111111', executorCommit: value.sourceControl.executorCommit, issuedAtUtc: new Date(Date.now() - 1000).toISOString(), hardDeadlineUtc: new Date(Date.now() + 3598000).toISOString() },
   };
+  pins.set('synthetic', { attempt: value.reportsContainmentHold.operationBudget.attempt, executorCommit: value.sourceControl.executorCommit, reportsContainmentHold: value.reportsContainmentHold });
   pins.set('proof', proveOwnerSourceDelta(OWNER_PRODUCT_SOURCE, gitReader(process.cwd())));
   pins.set('review', {
     kind: 'root-reviewed-native-reports-browser-containment-diagnostic-v1',
@@ -909,20 +910,15 @@ Write-Output 'summary-defect-reproduced;pinned-stage-selected;changed-bytes-reje
   assert(!ps.includes('$reviewedRuntime.selectedImages.runtimeStageAdmission'));
 });
 
-test('Held Reports first-effect budget admits exact10m upgrade rollback and readback only with actual sufficient time', (t) => {
+test('Held Reports first-effect budget admits exact10m upgrade rollback and readback only with actual sufficient time', () => {
+  const now = Date.UTC(2030, 0, 1);
+  const budget = { ...HELD_OPERATION_BUDGET, attempt: 'stg133-20261010-11111111-1111-1111-1111-111111111111', executorCommit: 'a'.repeat(40), issuedAtUtc: new Date(now - 1000).toISOString(), hardDeadlineUtc: new Date(now + 1890000).toISOString() };
   const value = {
-    reportsContainmentHold: { operationBudget: structuredClone(HELD_OPERATION_BUDGET) },
+    sourceControl: { executorCommit: budget.executorCommit }, reportsContainmentHold: { operationBudget: budget },
   };
-  let remaining = 1890000;
-  const clock = t.mock.method(
-    Date,
-    'now',
-    () => Date.parse(HELD_OPERATION_BUDGET.hardDeadlineUtc) - remaining,
-  );
-  assertHeldReportsOperationBudget(value, { atFirstEffect: true });
-  remaining = 1889000;
-  assert.throws(() => assertHeldReportsOperationBudget(value, { atFirstEffect: true }));
-  clock.mock.restore();
+  const iteration = { attempt: budget.attempt, executorCommit: budget.executorCommit, reportsContainmentHold: value.reportsContainmentHold };
+  assertHeldReportsOperationBudget(value, { atFirstEffect: true, iteration, now });
+  assert.throws(() => assertHeldReportsOperationBudget(value, { atFirstEffect: true, iteration, now: now + 1000 }));
   for (const field of [
     'helmTimeoutSeconds',
     'rollbackTimeoutSeconds',
@@ -931,7 +927,7 @@ test('Held Reports first-effect budget admits exact10m upgrade rollback and read
   ]) {
     const bad = structuredClone(value);
     bad.reportsContainmentHold.operationBudget[field]++;
-    assert.throws(() => assertHeldReportsOperationBudget(bad));
+    assert.throws(() => assertHeldReportsOperationBudget(bad, { iteration, now }));
   }
   assert.equal(assertHeldReportsOperationBudget({}), null);
   const ps = fs.readFileSync('tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1', 'utf8');

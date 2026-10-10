@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
+import { HELD_OPERATION_BUDGET, assertHeldReportsOperationBudget } from './topology-analytics-component-reuse.mjs';
 import { renderGreenfieldTargetProfile } from './render-greenfield-target-profile.mjs';
 import {
   unsignedNativeOrigins,
@@ -2510,18 +2511,22 @@ test('remote manifest preflight binds current pushed staging source before relea
   assert.equal(config.images, undefined);
 });
 
-test('held Reports operation budget preserves pinned JSON deadline strings and refuses changed custody', (t) => {
+test('held Reports operation budget preserves pinned per-attempt lease strings and refuses changed custody', (t) => {
   const directory = mkdtempSync(path.join(tmpdir(), 'held-reports-budget-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
   const budget = {
-    kind: 'held-reports-initial-runtime-operation-budget-v1', rootReviewed: true,
-    helmTimeoutSeconds: 600, rollbackTimeoutSeconds: 600,
-    readbackBudgetSeconds: 600, closureReserveSeconds: 90,
-    hardDeadlineUtc: '2026-10-10T07:30:00.000Z',
+    ...HELD_OPERATION_BUDGET,
+    attempt: 'stg133-20261010-' + crypto.randomUUID(), executorCommit: 'a'.repeat(40),
+    issuedAtUtc: new Date(Date.now() - 60000).toISOString(),
+    hardDeadlineUtc: new Date(Date.now() + 3540000).toISOString(),
   };
+  // Freeze both endpoints from the same instant, independently of the calendar date.
+  budget.hardDeadlineUtc = new Date(Date.parse(budget.issuedAtUtc) + 3600000).toISOString();
   const custodyPath = path.join(directory, 'custody.json');
-  writeFileSync(custodyPath, JSON.stringify({ selectedImages: { reportsContainmentHold: { operationBudget: budget } } }));
+  const iterationPath = path.join(directory, 'iteration.json');
+  writeFileSync(iterationPath, JSON.stringify({ attempt: budget.attempt, executorCommit: budget.executorCommit, reportsContainmentHold: { operationBudget: budget } }));
+  writeFileSync(custodyPath, JSON.stringify({ selectedImages: { sourceControl: { executorCommit: budget.executorCommit }, unsignedIteration: { path: iterationPath, sha256: crypto.createHash('sha256').update(readFileSync(iterationPath)).digest('hex') }, reportsContainmentHold: { operationBudget: budget } } }));
   const script = path.join(directory, 'check.ps1');
   writeFileSync(script, [
     "$ErrorActionPreference='Stop';Set-StrictMode -Version Latest",
@@ -2529,15 +2534,46 @@ test('held Reports operation budget preserves pinned JSON deadline strings and r
     "foreach($name in @('ConvertTo-SigningContinuationCanonicalJson','Assert-HeldReportsRuntimeOperationBudget')){$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);if($fn.Count-ne1){throw 'exact function required'};Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}",
     `$ReviewedRuntimeCustodyPath=${quote(custodyPath)};$DisableAtomicRollback=$false`,
     "function Bind-CustodyHash {$script:ReviewedRuntimeCustodySha256=(Get-FileHash -LiteralPath $ReviewedRuntimeCustodyPath -Algorithm SHA256).Hash.ToLowerInvariant()};Bind-CustodyHash",
-    "try{if((Assert-HeldReportsRuntimeOperationBudget)-cne'10m'){throw 'exact original budget rejected'}}catch{if($_.Exception.Message-cne'Held Reports actual remaining operation budget is too short'-or([DateTimeOffset]::Parse('2026-10-10T07:30:00.000Z')-[DateTimeOffset]::UtcNow).TotalSeconds-ge1890){throw}}",
+    "if((Assert-HeldReportsRuntimeOperationBudget)-cne'10m'){throw 'exact original budget rejected'}",
     "$original=[IO.File]::ReadAllText($ReviewedRuntimeCustodyPath);$case=$original|ConvertFrom-Json -DateKind String;$case.selectedImages.reportsContainmentHold.operationBudget.rollbackTimeoutSeconds=599;$case|ConvertTo-Json -Depth 10|Set-Content -LiteralPath $ReviewedRuntimeCustodyPath;Bind-CustodyHash;try{Assert-HeldReportsRuntimeOperationBudget;throw 'changed budget accepted'}catch{if($_.Exception.Message-cne'Held Reports exact upgrade rollback readback budget refused'){throw}}",
     "[IO.File]::WriteAllText($ReviewedRuntimeCustodyPath,$original);Bind-CustodyHash;$DisableAtomicRollback=$true;try{Assert-HeldReportsRuntimeOperationBudget;throw 'rollback disable accepted'}catch{if($_.Exception.Message-cne'Held Reports exact upgrade rollback readback budget refused'){throw}};$DisableAtomicRollback=$false",
+    `$iterationOriginal=[IO.File]::ReadAllText(${quote(iterationPath)});[IO.File]::AppendAllText(${quote(iterationPath)},' ');try{Assert-HeldReportsRuntimeOperationBudget;throw 'changed iteration bytes accepted'}catch{if($_.Exception.Message-cne'Held Reports operation iteration bytes changed'){throw}};[IO.File]::WriteAllText(${quote(iterationPath)},$iterationOriginal)`,
+    `function Set-LeaseCase($Field,$Value){$case=$original|ConvertFrom-Json -DateKind String;$case.selectedImages.reportsContainmentHold.operationBudget.$Field=$Value;$i=$iterationOriginal|ConvertFrom-Json -DateKind String;$i.reportsContainmentHold.operationBudget=$case.selectedImages.reportsContainmentHold.operationBudget;$i|ConvertTo-Json -Depth 20|Set-Content -LiteralPath ${quote(iterationPath)};$case.selectedImages.unsignedIteration.sha256=(Get-FileHash -LiteralPath ${quote(iterationPath)} -Algorithm SHA256).Hash.ToLowerInvariant();$case|ConvertTo-Json -Depth 20|Set-Content -LiteralPath $ReviewedRuntimeCustodyPath;Bind-CustodyHash}`,
+    "foreach($caseName in @('future','expired','overlong','crossAttempt','crossExecutor','short')){$field='hardDeadlineUtc';$value=[DateTimeOffset]::UtcNow.AddSeconds(1888).ToString('yyyy-MM-ddTHH:mm:ss.fffZ');$expected='Held Reports actual remaining operation budget is too short';if($caseName-eq'future'){$field='issuedAtUtc';$value=[DateTimeOffset]::UtcNow.AddMinutes(1).ToString('yyyy-MM-ddTHH:mm:ss.fffZ');$expected='Held Reports finite operation lease invalid expired future or overlong'};if($caseName-eq'expired'){$value=[DateTimeOffset]::UtcNow.AddSeconds(-1).ToString('yyyy-MM-ddTHH:mm:ss.fffZ');$expected='Held Reports finite operation lease invalid expired future or overlong'};if($caseName-eq'overlong'){$value=[DateTimeOffset]::UtcNow.AddHours(2).ToString('yyyy-MM-ddTHH:mm:ss.fffZ');$expected='Held Reports finite operation lease invalid expired future or overlong'};if($caseName-eq'crossAttempt'){$field='attempt';$value='stg133-20261010-'+[Guid]::NewGuid().ToString();$expected='Held Reports operation lease attempt or executor changed'};if($caseName-eq'crossExecutor'){$field='executorCommit';$value='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';$expected='Held Reports operation lease attempt or executor changed'};Set-LeaseCase $field $value;try{Assert-HeldReportsRuntimeOperationBudget;throw ('invalid lease accepted '+$caseName)}catch{if($_.Exception.Message-cne$expected){throw}}}",
+    `[IO.File]::WriteAllText(${quote(iterationPath)},$iterationOriginal);[IO.File]::WriteAllText($ReviewedRuntimeCustodyPath,$original);Bind-CustodyHash`,
     "[IO.File]::AppendAllText($ReviewedRuntimeCustodyPath,' ');try{Assert-HeldReportsRuntimeOperationBudget;throw 'changed bytes accepted'}catch{if($_.Exception.Message-cne'Actual runtime custody changed before first effect'){throw}}",
     "'exact-json-budget-and-rollback-PASS'",
   ].join('\n'));
   const result = spawnSync('pwsh', ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
   assert.equal(result.status, 0, result.stderr + result.stdout);
   assert.match(result.stdout, /exact-json-budget-and-rollback-PASS/u);
+});
+
+test('held Reports operation budget rejects stale future overlong and cross-attempt leases with exact reserve', () => {
+  const now = Date.UTC(2030, 0, 1);
+  const attempt = 'stg133-20261010-' + crypto.randomUUID();
+  const executorCommit = 'a'.repeat(40);
+  const budget = { ...HELD_OPERATION_BUDGET, attempt, executorCommit,
+    issuedAtUtc: new Date(now - 1000).toISOString(), hardDeadlineUtc: new Date(now + 3599000).toISOString() };
+  const iteration = { attempt, executorCommit, reportsContainmentHold: { operationBudget: budget } };
+  const selection = { sourceControl: { executorCommit }, reportsContainmentHold: { operationBudget: budget } };
+  assert.equal(assertHeldReportsOperationBudget(selection, { iteration, now, atFirstEffect: true }), budget);
+  for (const delta of [
+    { rollbackTimeoutSeconds: 599 }, { maximumLeaseSeconds: 3601 }, { rootReviewed: false },
+    { attempt: 'stg133-20261010-' + crypto.randomUUID() }, { executorCommit: 'b'.repeat(40) },
+    { issuedAtUtc: new Date(now + 1).toISOString() },
+    { hardDeadlineUtc: new Date(now - 1).toISOString() },
+    { hardDeadlineUtc: new Date(now + 3600000).toISOString() },
+    { issuedAtUtc: 'not-a-time' }, { extraAuthority: true },
+  ]) {
+    const changed = { ...budget, ...delta };
+    assert.throws(() => assertHeldReportsOperationBudget({ ...selection, reportsContainmentHold: { operationBudget: changed } }, { iteration: { ...iteration, reportsContainmentHold: { operationBudget: changed } }, now, atFirstEffect: true }));
+  }
+  assert.throws(() => assertHeldReportsOperationBudget(selection, { iteration: { ...iteration, reportsContainmentHold: { operationBudget: { ...budget, hardDeadlineUtc: new Date(now + 3500000).toISOString() } } }, now }), /iteration operation lease changed/);
+  const exact = { ...budget, hardDeadlineUtc: new Date(now + 1890000).toISOString() };
+  assert.doesNotThrow(() => assertHeldReportsOperationBudget({ ...selection, reportsContainmentHold: { operationBudget: exact } }, { iteration: { ...iteration, reportsContainmentHold: { operationBudget: exact } }, now, atFirstEffect: true }));
+  const short = { ...exact, hardDeadlineUtc: new Date(now + 1889000).toISOString() };
+  assert.throws(() => assertHeldReportsOperationBudget({ ...selection, reportsContainmentHold: { operationBudget: short } }, { iteration: { ...iteration, reportsContainmentHold: { operationBudget: short } }, now, atFirstEffect: true }), /remaining upgrade rollback/);
 });
 
 test('unsigned retained selection uses original native paths and isolates current executor outputs', (t) => {

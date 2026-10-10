@@ -3267,7 +3267,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           path.basename(path.dirname(output)) === 'runtime-pre-effect-' + iteration.attempt,
           'Protected receipt must belong to current attempt',
         );
-        assertHeldReportsOperationBudget(packet.selectedImages, { atFirstEffect: true });
+        assertHeldReportsOperationBudget(packet.selectedImages, { atFirstEffect: true, iteration });
         const receipt = {
           kind: 'native-pre-effect-runtime-admission-v1',
           completed: true,

@@ -2422,9 +2422,19 @@ function Assert-HeldReportsRuntimeOperationBudget {
   $custody=[Text.Encoding]::UTF8.GetString($bytes)|ConvertFrom-Json -DateKind String
   $hold=$custody.selectedImages.PSObject.Properties['reportsContainmentHold']
   if(-not $hold){return '30m'}
-  $expected=[ordered]@{kind='held-reports-initial-runtime-operation-budget-v1';rootReviewed=$true;helmTimeoutSeconds=600;rollbackTimeoutSeconds=600;readbackBudgetSeconds=600;closureReserveSeconds=90;hardDeadlineUtc='2026-10-10T07:30:00.000Z'}
-  if((ConvertTo-SigningContinuationCanonicalJson $hold.Value.operationBudget)-cne(ConvertTo-SigningContinuationCanonicalJson $expected)-or$DisableAtomicRollback){throw 'Held Reports exact upgrade rollback readback budget refused'}
-  if(([DateTimeOffset]::Parse($expected.hardDeadlineUtc)-[DateTimeOffset]::UtcNow).TotalSeconds-lt1890){throw 'Held Reports actual remaining operation budget is too short'}
+  $budget=$hold.Value.operationBudget
+  $expected=[ordered]@{kind='held-reports-initial-runtime-operation-budget-v2';rootReviewed=$true;helmTimeoutSeconds=600;rollbackTimeoutSeconds=600;readbackBudgetSeconds=600;closureReserveSeconds=90;maximumLeaseSeconds=3600}
+  $policy=[ordered]@{}
+  foreach($property in $budget.PSObject.Properties){if($property.Name-notin@('attempt','executorCommit','issuedAtUtc','hardDeadlineUtc')){$policy[$property.Name]=$property.Value}}
+  if((ConvertTo-SigningContinuationCanonicalJson $policy)-cne(ConvertTo-SigningContinuationCanonicalJson $expected)-or$DisableAtomicRollback){throw 'Held Reports exact upgrade rollback readback budget refused'}
+  $pin=$custody.selectedImages.unsignedIteration
+  $iterationBytes=[IO.File]::ReadAllBytes($pin.path)
+  if([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($iterationBytes)).ToLowerInvariant()-cne$pin.sha256){throw 'Held Reports operation iteration bytes changed'}
+  $iteration=[Text.Encoding]::UTF8.GetString($iterationBytes)|ConvertFrom-Json -DateKind String
+  if($budget.attempt-cnotmatch'^stg133-20261010-[a-f0-9-]{36}$'-or$budget.attempt-cne$iteration.attempt-or$budget.executorCommit-cnotmatch'^[a-f0-9]{40}$'-or$budget.executorCommit-cne$iteration.executorCommit-or$budget.executorCommit-cne$custody.selectedImages.sourceControl.executorCommit-or(ConvertTo-SigningContinuationCanonicalJson $budget)-cne(ConvertTo-SigningContinuationCanonicalJson $iteration.reportsContainmentHold.operationBudget)){throw 'Held Reports operation lease attempt or executor changed'}
+  $issued=[DateTimeOffset]::Parse($budget.issuedAtUtc);$deadline=[DateTimeOffset]::Parse($budget.hardDeadlineUtc);$now=[DateTimeOffset]::UtcNow
+  if($issued.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')-cne$budget.issuedAtUtc-or$deadline.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')-cne$budget.hardDeadlineUtc-or$issued-gt$now-or$deadline-le$now-or$deadline-le$issued-or($deadline-$issued).TotalSeconds-gt3600){throw 'Held Reports finite operation lease invalid expired future or overlong'}
+  if(($deadline-$now).TotalSeconds-lt1890){throw 'Held Reports actual remaining operation budget is too short'}
   return '10m'
 }
 $script:runtimeObserverStart = $null
