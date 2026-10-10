@@ -16,6 +16,31 @@ export class IamAuthorizationClient implements OnModuleDestroy {
     sourceIp?: string;
     requestId?: string;
   }): Promise<boolean> {
+    return this.hasSitePermission({ ...input, principalType: 'user' }, 'topology.sites.write');
+  }
+
+  async hasSiteReadPermission(input: {
+    tenantId: string;
+    siteId: string;
+    principalType: 'user' | 'client' | 'device';
+    principalIds: string[];
+    sourceIp?: string;
+    requestId?: string;
+  }): Promise<boolean> {
+    return this.hasSitePermission(input, 'topology.sites.read');
+  }
+
+  private async hasSitePermission(
+    input: {
+      tenantId: string;
+      siteId: string;
+      principalType: 'user' | 'client' | 'device';
+      principalIds: string[];
+      sourceIp?: string;
+      requestId?: string;
+    },
+    permissionId: 'topology.sites.read' | 'topology.sites.write',
+  ): Promise<boolean> {
     const responses = await Promise.all(
       [...new Set(input.principalIds)].map(async (principalId) => {
         const response: unknown = await firstValueFrom(
@@ -27,7 +52,7 @@ export class IamAuthorizationClient implements OnModuleDestroy {
                 requestId: input.requestId,
                 internalToken: requireInternalToken(),
                 body: {
-                  principalType: 'user',
+                  principalType: input.principalType,
                   principalId,
                   context: { siteId: input.siteId, sourceIp: input.sourceIp },
                 },
@@ -39,7 +64,7 @@ export class IamAuthorizationClient implements OnModuleDestroy {
         if (!Array.isArray(data) || data.some((permission) => typeof permission !== 'string')) {
           throw new Error('Invalid IAM permission response');
         }
-        return data.includes('topology.sites.write');
+        return data.includes(permissionId);
       }),
     );
     return responses.some(Boolean);

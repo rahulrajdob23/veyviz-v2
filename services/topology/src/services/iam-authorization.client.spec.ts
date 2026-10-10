@@ -72,6 +72,53 @@ describe('IamAuthorizationClient exact site-write resolution', () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
+  it.each(['user', 'client', 'device'] as const)(
+    'resolves empty-site read for the actual %s principal and exact context',
+    async (principalType) => {
+      send.mockReturnValue(of({ data: ['topology.sites.read'] }));
+      await expect(
+        new IamAuthorizationClient().hasSiteReadPermission({
+          ...input,
+          principalType,
+          requestId: 'read-request',
+        }),
+      ).resolves.toBe(true);
+      expect(send).toHaveBeenCalledWith(
+        { cmd: 'iam.permissions.resolve' },
+        {
+          tenantId: 'tenant-a',
+          requestId: 'read-request',
+          internalToken: 'test-iam-token',
+          body: {
+            principalType,
+            principalId: 'admin-a',
+            context: { siteId: 'site-b', sourceIp: '198.51.100.20' },
+          },
+        },
+      );
+    },
+  );
+
+  it('does not substitute site-write for read and re-resolves a revoked read', async () => {
+    const client = new IamAuthorizationClient();
+    const readInput = { ...input, principalType: 'user' as const };
+    send
+      .mockReturnValueOnce(of({ data: ['topology.sites.write'] }))
+      .mockReturnValueOnce(of({ data: ['topology.sites.read'] }))
+      .mockReturnValueOnce(of({ data: [] }));
+    await expect(client.hasSiteReadPermission(readInput)).resolves.toBe(false);
+    await expect(client.hasSiteReadPermission(readInput)).resolves.toBe(true);
+    await expect(client.hasSiteReadPermission(readInput)).resolves.toBe(false);
+    expect(send).toHaveBeenCalledTimes(3);
+  });
+
+  it('fails closed on a malformed empty-site read response', async () => {
+    send.mockReturnValue(of({ data: ['topology.sites.read', null] }));
+    await expect(
+      new IamAuthorizationClient().hasSiteReadPermission({ ...input, principalType: 'user' }),
+    ).rejects.toThrow('Invalid IAM permission response');
+  });
+
   it.each([null, {}, { data: 'topology.sites.write' }, { data: ['topology.sites.write', null] }])(
     'rejects malformed IAM responses: %j',
     async (response) => {

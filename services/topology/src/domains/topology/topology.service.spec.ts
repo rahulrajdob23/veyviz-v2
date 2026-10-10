@@ -45,17 +45,144 @@ describe('TopologyDomainService retained responsibilities', () => {
     tenantId: 'tenant-a',
   };
 
+  describe('site-read scope including empty sites', () => {
+    const authContext = {
+      principalType: 'user' as const,
+      principalIds: ['viewer-a', 'alias-a'],
+      permissionId: 'topology.sites.read',
+      sourceIp: '198.51.100.20',
+    };
+    const rows = [
+      { id: 'site-a', name: 'Allowed camera site' },
+      { id: 'site-b', name: 'Other camera site' },
+      { id: 'empty-owned', name: 'Allowed empty site' },
+      { id: 'empty-other', name: 'Other empty site' },
+    ];
+    const cameraItems = [
+      { id: 'camera-a', site: 'site-a', agentId: 'agent-a' },
+      { id: 'camera-b', site: 'site-b', agentId: 'agent-b' },
+    ];
+
+    function siteReader(items = cameraItems) {
+      const sites = { list: jest.fn().mockResolvedValue({ tenantId: 'tenant-a', data: rows }) };
+      const cameras = { registry: jest.fn().mockResolvedValue({ items }) };
+      const iam = {
+        resolveAllowedCameraIdsForPermission: jest.fn().mockResolvedValue(new Set(['camera-a'])),
+        hasSiteReadPermission: jest
+          .fn()
+          .mockImplementation(async ({ siteId }: { siteId: string }) => siteId === 'empty-owned'),
+      };
+      return { service: build({ sites, cameras, iam }), sites, cameras, iam };
+    }
+
+    it('keeps camera scope and includes only independently authorized empty sites', async () => {
+      const { service, iam } = siteReader();
+      await expect(
+        service.sitesList({ ...envelope, authContext, requestId: 'read-1' }),
+      ).resolves.toEqual({
+        tenantId: 'tenant-a',
+        data: [rows[0], rows[2]],
+      });
+      expect(iam.hasSiteReadPermission).toHaveBeenCalledTimes(2);
+      for (const siteId of ['empty-owned', 'empty-other']) {
+        expect(iam.hasSiteReadPermission).toHaveBeenCalledWith({
+          tenantId: 'tenant-a',
+          siteId,
+          principalType: 'user',
+          principalIds: ['viewer-a', 'alias-a'],
+          sourceIp: '198.51.100.20',
+          requestId: 'read-1',
+        });
+      }
+    });
+
+    it('preserves a site-scoped empty-camera admin without granting other empty sites', async () => {
+      const { service, iam } = siteReader([]);
+      await expect(service.sitesList({ ...envelope, authContext })).resolves.toEqual({
+        tenantId: 'tenant-a',
+        data: [rows[2]],
+      });
+      expect(iam.resolveAllowedCameraIdsForPermission).not.toHaveBeenCalled();
+      expect(iam.hasSiteReadPermission).toHaveBeenCalledTimes(4);
+    });
+
+    it('preserves tenant-wide read access to camera-backed and empty sites', async () => {
+      const { service, iam } = siteReader();
+      iam.resolveAllowedCameraIdsForPermission.mockResolvedValue(new Set(['camera-a', 'camera-b']));
+      iam.hasSiteReadPermission.mockResolvedValue(true);
+      await expect(service.sitesList({ ...envelope, authContext })).resolves.toEqual({
+        tenantId: 'tenant-a',
+        data: rows,
+      });
+    });
+
+    it('returns no sites when both camera and exact empty-site reads are denied', async () => {
+      const { service, iam } = siteReader();
+      iam.resolveAllowedCameraIdsForPermission.mockResolvedValue(new Set());
+      iam.hasSiteReadPermission.mockResolvedValue(false);
+      await expect(service.sitesList({ ...envelope, authContext })).resolves.toEqual({
+        tenantId: 'tenant-a',
+        data: [],
+      });
+    });
+
+    it('fails closed when the empty-site authorization service is unavailable', async () => {
+      const { service, iam } = siteReader();
+      iam.hasSiteReadPermission.mockRejectedValue(new Error('IAM unavailable'));
+      await expect(service.sitesList({ ...envelope, authContext })).rejects.toThrow(
+        'IAM unavailable',
+      );
+    });
+
+    it('preserves the existing trusted internal inventory path', async () => {
+      const { service, cameras, iam } = siteReader();
+      await expect(service.sitesList(envelope)).resolves.toEqual({
+        tenantId: 'tenant-a',
+        data: rows,
+      });
+      expect(cameras.registry).not.toHaveBeenCalled();
+      expect(iam.hasSiteReadPermission).not.toHaveBeenCalled();
+    });
+  });
+
   it('routes contextual IAM references to the native selector with token and tenant checks', async () => {
-    const referenceValidation = { resolvePermissionContext: jest.fn().mockResolvedValue({ data: null }) };
+    const referenceValidation = {
+      resolvePermissionContext: jest.fn().mockResolvedValue({ data: null }),
+    };
     const cameras = { registry: jest.fn() };
     const service = build({ referenceValidation, cameras });
     const context = { zoneId: 'empty-zone' };
-    await expect(service.topologyIamCameraReferencesList({ ...envelope, context, principalType: 'user' })).resolves.toEqual({ data: null });
-    expect(referenceValidation.resolvePermissionContext).toHaveBeenCalledWith('tenant-a', context, 'user');
+    await expect(
+      service.topologyIamCameraReferencesList({ ...envelope, context, principalType: 'user' }),
+    ).resolves.toEqual({ data: null });
+    expect(referenceValidation.resolvePermissionContext).toHaveBeenCalledWith(
+      'tenant-a',
+      context,
+      'user',
+    );
     expect(cameras.registry).not.toHaveBeenCalled();
-    await expect(service.topologyIamCameraReferencesList({ ...envelope, context, internalToken: 'wrong', principalType: 'user' })).rejects.toThrow('invalid internal token');
-    await expect(service.topologyIamCameraReferencesList({ ...envelope, context, principalType: 'invalid' as any })).rejects.toThrow('invalid permission context');
-    await expect(service.topologyIamCameraReferencesList({ ...envelope, context: [] as any, principalType: 'user' })).rejects.toThrow('invalid permission context');
+    await expect(
+      service.topologyIamCameraReferencesList({
+        ...envelope,
+        context,
+        internalToken: 'wrong',
+        principalType: 'user',
+      }),
+    ).rejects.toThrow('invalid internal token');
+    await expect(
+      service.topologyIamCameraReferencesList({
+        ...envelope,
+        context,
+        principalType: 'invalid' as any,
+      }),
+    ).rejects.toThrow('invalid permission context');
+    await expect(
+      service.topologyIamCameraReferencesList({
+        ...envelope,
+        context: [] as any,
+        principalType: 'user',
+      }),
+    ).rejects.toThrow('invalid permission context');
     expect(referenceValidation.resolvePermissionContext).toHaveBeenCalledTimes(1);
   });
 
@@ -246,12 +373,21 @@ describe('TopologyDomainService retained responsibilities', () => {
     expect(siteOperatorFacts.ownerSnapshot).toHaveBeenCalledTimes(1);
   });
 
-  it.each([{ allowedCameraIds: [] }, { allowedCameraIds: ['canonical-camera-a'] }])('preserves camera scope %j at the native operator-fact owner', async ({ allowedCameraIds }) => {
-    const siteOperatorFacts = { ownerSnapshot: jest.fn().mockResolvedValue({ authority: {}, approvals: [] }) };
-    const service = build({ siteOperatorFacts });
-    await service.operatorFactConfiguration({ ...envelope, siteId: 'site-a', allowedCameraIds });
-    expect(siteOperatorFacts.ownerSnapshot).toHaveBeenCalledWith('tenant-a', 'site-a', allowedCameraIds);
-  });
+  it.each([{ allowedCameraIds: [] }, { allowedCameraIds: ['canonical-camera-a'] }])(
+    'preserves camera scope %j at the native operator-fact owner',
+    async ({ allowedCameraIds }) => {
+      const siteOperatorFacts = {
+        ownerSnapshot: jest.fn().mockResolvedValue({ authority: {}, approvals: [] }),
+      };
+      const service = build({ siteOperatorFacts });
+      await service.operatorFactConfiguration({ ...envelope, siteId: 'site-a', allowedCameraIds });
+      expect(siteOperatorFacts.ownerSnapshot).toHaveBeenCalledWith(
+        'tenant-a',
+        'site-a',
+        allowedCameraIds,
+      );
+    },
+  );
 
   describe('operator-fact setup administrator authorization', () => {
     const command = {
@@ -352,11 +488,17 @@ describe('TopologyDomainService retained responsibilities', () => {
     });
 
     expect(topologySync.getSnapshot).toHaveBeenCalledWith('tenant-a', false);
-    expect(topologySync.listChanges).toHaveBeenCalledWith('tenant-a', '4', 25, ['camera', 'site'], false);
-    await service.topologySyncSnapshot({...envelope,includeMeasurementConfig:true});
-    await service.topologySyncChanges({...envelope,after:'4',includeMeasurementConfig:true});
-    expect(topologySync.getSnapshot).toHaveBeenLastCalledWith('tenant-a',true);
-    expect(topologySync.listChanges).toHaveBeenLastCalledWith('tenant-a','4',undefined,[],true);
+    expect(topologySync.listChanges).toHaveBeenCalledWith(
+      'tenant-a',
+      '4',
+      25,
+      ['camera', 'site'],
+      false,
+    );
+    await service.topologySyncSnapshot({ ...envelope, includeMeasurementConfig: true });
+    await service.topologySyncChanges({ ...envelope, after: '4', includeMeasurementConfig: true });
+    expect(topologySync.getSnapshot).toHaveBeenLastCalledWith('tenant-a', true);
+    expect(topologySync.listChanges).toHaveBeenLastCalledWith('tenant-a', '4', undefined, [], true);
   });
 
   it('keeps only narrow owner-facing inventory reference validation', async () => {

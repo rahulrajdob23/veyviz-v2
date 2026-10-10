@@ -326,24 +326,39 @@ export class TopologyDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const data = await this.sites.list(tenantId);
+    const auth = this.parsePermissionScopeAuthContext(payload.authContext);
     const scope = await this.resolveScopedTopologyView(tenantId, payload.authContext);
-    if (!scope) {
+    if (!scope || !auth) {
       return data;
     }
 
-    // Scoped views are derived from camera access. That means newly created sites with no cameras
-    // would otherwise disappear from the list, even for users who can manage sites. Keep scope
-    // filtering for sites with cameras, but always include "empty" sites (no cameras registered).
+    // Empty sites have no camera selector, so resolve their exact site-read permission.
     const registry = await this.cameras.registry(tenantId);
     const siteIdsWithCameras = new Set(
       (registry.items ?? [])
         .map((camera) => (typeof camera.site === 'string' ? camera.site.trim() : ''))
         .filter(Boolean),
     );
+    const readableEmptySiteIds = new Set<string>();
+    for (const site of data.data ?? []) {
+      if (!site.id || siteIdsWithCameras.has(site.id)) continue;
+      if (
+        await this.iam.hasSiteReadPermission({
+          tenantId,
+          siteId: site.id,
+          principalType: auth.principalType,
+          principalIds: auth.principalIds,
+          sourceIp: auth.sourceIp,
+          requestId: payload.requestId,
+        })
+      ) {
+        readableEmptySiteIds.add(site.id);
+      }
+    }
     return {
       ...data,
       data: (data.data ?? []).filter((site: { id?: string }) =>
-        site.id ? scope.siteIds.has(site.id) || !siteIdsWithCameras.has(site.id) : false,
+        site.id ? scope.siteIds.has(site.id) || readableEmptySiteIds.has(site.id) : false,
       ),
     };
   }
@@ -506,7 +521,13 @@ export class TopologyDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const entityTypes = this.normalizeTopologySyncEntityTypes(payload.entityTypes);
-    return this.topologySync.listChanges(tenantId, payload.after, payload.limit, entityTypes, payload.includeMeasurementConfig === true);
+    return this.topologySync.listChanges(
+      tenantId,
+      payload.after,
+      payload.limit,
+      entityTypes,
+      payload.includeMeasurementConfig === true,
+    );
   }
 
   async polygonsList(payload: PolygonMessage) {
@@ -764,13 +785,21 @@ export class TopologyDomainService {
   async taxonomyMutationReserve(payload: InternalMessage & TaxonomyMutation) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
-    return this.taxonomyFences.reserve({ tenantId, operationId: payload.operationId, keys: payload.keys });
+    return this.taxonomyFences.reserve({
+      tenantId,
+      operationId: payload.operationId,
+      keys: payload.keys,
+    });
   }
 
   async taxonomyMutationFinish(payload: InternalMessage & TaxonomyMutation) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
-    return this.taxonomyFences.finish({ tenantId, operationId: payload.operationId, keys: payload.keys });
+    return this.taxonomyFences.finish({
+      tenantId,
+      operationId: payload.operationId,
+      keys: payload.keys,
+    });
   }
 
   async drawingRuleDeactivate(payload: DrawingRevisionMessage) {
@@ -862,18 +891,28 @@ export class TopologyDomainService {
     return this.features.delete(tenantId, payload.id);
   }
 
-  async topologyIamCameraReferencesList(payload: InternalMessage & {
-    context?: { siteId?: string; zoneId?: string; cameraId?: string };
-    principalType?: 'user' | 'client' | 'device';
-  }) {
+  async topologyIamCameraReferencesList(
+    payload: InternalMessage & {
+      context?: { siteId?: string; zoneId?: string; cameraId?: string };
+      principalType?: 'user' | 'client' | 'device';
+    },
+  ) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     if (payload.context !== undefined) {
-      if (!payload.context || typeof payload.context !== 'object' || Array.isArray(payload.context) ||
-        !['user', 'client', 'device'].includes(payload.principalType ?? '')) {
+      if (
+        !payload.context ||
+        typeof payload.context !== 'object' ||
+        Array.isArray(payload.context) ||
+        !['user', 'client', 'device'].includes(payload.principalType ?? '')
+      ) {
         throw new BadRequestException('invalid permission context');
       }
-      return this.referenceValidation.resolvePermissionContext(tenantId, payload.context, payload.principalType!);
+      return this.referenceValidation.resolvePermissionContext(
+        tenantId,
+        payload.context,
+        payload.principalType!,
+      );
     }
     const registry = await this.cameras.registry(tenantId);
     return {
