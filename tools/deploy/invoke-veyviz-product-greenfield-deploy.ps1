@@ -2414,6 +2414,12 @@ $script:reviewedSelectedImageArguments = @()
 $script:reviewedSelectedTailImageArguments = @()
 $script:reviewedSelectionCheckArguments = @()
 $script:reviewedSelectedImageReceiptPin = $null
+function Assert-RuntimeControllerResourceAdmission {
+  if ($env:ROOT_RUNTIME_RESOURCE_STOP_PATH -and (Test-Path -LiteralPath $env:ROOT_RUNTIME_RESOURCE_STOP_PATH)) {
+    throw 'Runtime controller resource admission was withdrawn before Helm; transaction not started.'
+  }
+}
+
 function Assert-HeldReportsRuntimeOperationBudget {
   if(-not $ReviewedRuntimeCustodyPath){return '30m'}
   $bytes=[IO.File]::ReadAllBytes($ReviewedRuntimeCustodyPath)
@@ -4618,6 +4624,7 @@ foreach ($currentPhase in $selectedPhases) {
         Invoke-StrictRuntimeImageSelection -Mode before-helm -InvocationId pre-upgrade -RenderArgumentsPath $temporaryPreservationArgumentsPath
         Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
         $hubRuntimeTimeout = Assert-HeldReportsRuntimeOperationBudget
+        Assert-RuntimeControllerResourceAdmission
         Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
             'upgrade', $release, $chartPath, '--namespace', $namespace
           ) + $enforcedHelmValueArguments + $atomicArguments + @(

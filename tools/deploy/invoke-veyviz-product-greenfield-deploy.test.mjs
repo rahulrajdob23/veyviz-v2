@@ -2511,6 +2511,32 @@ test('remote manifest preflight binds current pushed staging source before relea
   assert.equal(config.images, undefined);
 });
 
+test('held Reports controller resource withdrawal refuses the next transaction and preserves the bounded atomic transaction', (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'runtime-resource-admission-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
+  const script = path.join(directory, 'check.ps1');
+  const stop = path.join(directory, 'resource-stop.json');
+  writeFileSync(script, [
+    "$ErrorActionPreference='Stop';Set-StrictMode -Version Latest",
+    `$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile(${quote(path.resolve(scriptPath))},[ref]$tokens,[ref]$errors);if($errors.Count){throw 'source syntax error'}`,
+    "$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq Assert-RuntimeControllerResourceAdmission);if($fn.Count-ne1){throw 'exact function required'};Set-Item -LiteralPath Function:Assert-RuntimeControllerResourceAdmission -Value $fn[0].Body.GetScriptBlock()",
+    "Remove-Item Env:ROOT_RUNTIME_RESOURCE_STOP_PATH -ErrorAction SilentlyContinue;Assert-RuntimeControllerResourceAdmission",
+    `$env:ROOT_RUNTIME_RESOURCE_STOP_PATH=${quote(stop)};Assert-RuntimeControllerResourceAdmission`,
+    `[IO.File]::WriteAllText(${quote(stop)},'{}');try{Assert-RuntimeControllerResourceAdmission;throw 'withdrawn admission accepted'}catch{if($_.Exception.Message-cne'Runtime controller resource admission was withdrawn before Helm; transaction not started.'){throw}}`,
+    "'resource-admission-PASS'",
+  ].join('\n'));
+  const result = spawnSync('pwsh', ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  assert.match(result.stdout, /resource-admission-PASS/u);
+  const budget = source.indexOf('        $hubRuntimeTimeout = Assert-HeldReportsRuntimeOperationBudget');
+  const gate = source.indexOf('        Assert-RuntimeControllerResourceAdmission', budget);
+  const transaction = source.indexOf("            'upgrade', $release, $chartPath", gate);
+  const readback = source.indexOf('        Assert-HelmReleaseHealthy -Release $release', transaction);
+  assert.ok(budget >= 0 && gate > budget && transaction > gate && readback > transaction);
+  assert.doesNotMatch(source.slice(transaction, readback), /Assert-RuntimeControllerResourceAdmission/u);
+});
+
 test('held Reports operation budget preserves pinned per-attempt lease strings and refuses changed custody', (t) => {
   const directory = mkdtempSync(path.join(tmpdir(), 'held-reports-budget-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
