@@ -850,7 +850,7 @@ test('PowerShell mirrors exact owner authority, source ancestry and default Gate
   assert(ps.includes('\'["topology-service","analytics-service"]\''));
   assert(
     ps.includes(
-      "if($owners -or $reportsHold){$excluded+=@('deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml')}",
+      "if($owners -or $reportsHold){$excluded+=@('deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml','cloudbuild.manifest-preflight.yaml')}",
     ),
   );
   assert(ps.includes("if($addition){$allowed+=@('deploy/helm/veyviz-hub/templates/_helpers.tpl'"));

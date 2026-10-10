@@ -196,6 +196,16 @@ test('Operations tenant override reloads only the three cost-cell consumers and 
     const transformed = filterRuntimeDocuments(documents);
     const cost = renderBundle(transformed, { profile: 'cost-cell' });
     assert.equal(cost.split('checksum.veyviz.com/operations-ledger-tenant-config:').length - 1, 3);
+    for (const text of [cost, fs.readFileSync('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml', 'utf8')]) {
+      for (const [index, owner] of owners.entries()) {
+        const body = text.split(/^---\s*$/m).find((document) => /^kind: Deployment$/m.test(document) && new RegExp(`^  name: ${owner}$`, 'm').test(document));
+        assert(body, owner);
+        const runtime = body.indexOf('checksum.veyviz.com/runtime-placeholders:');
+        const config = body.indexOf(`checksum.veyviz.com/configmap-${configs[index]}:`);
+        const operations = body.indexOf('checksum.veyviz.com/operations-ledger-tenant-config:');
+        assert(runtime >= 0 && runtime < config && config < operations, `${owner}: checksum annotation order drifted`);
+      }
+    }
     assert.equal(
       renderBundle(transformed).includes('checksum.veyviz.com/operations-ledger-tenant-config:'),
       false,

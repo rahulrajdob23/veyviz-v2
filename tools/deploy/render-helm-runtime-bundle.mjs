@@ -1974,13 +1974,13 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
           document.metadata.name,
         )
       ) {
-        const marker = /^(\s*)checksum\.veyviz\.com\/runtime-placeholders:.*$/gm;
+        const marker = /^(\s*)checksum\.veyviz\.com\/configmap-(?:api-gateway-alerts|api-gateway-core|operations-ledger)-config:.*$/gm;
         if ([...dumped.matchAll(marker)].length !== 1)
           throw new Error('Operations config consumer runtime checksum missing');
         dumped = dumped.replace(
           marker,
           (original, indent) =>
-            `{{- if .Values.operationsLedger.tenantConfigOverrides }}\n${indent}checksum.veyviz.com/operations-ledger-tenant-config: {{ printf "sha256:%s" (include "veyviz-hub.operationsLedgerTenantConfigJson" . | sha256sum) | quote }}\n{{- end }}\n${original}`,
+            `${original}\n{{- if .Values.operationsLedger.tenantConfigOverrides }}\n${indent}checksum.veyviz.com/operations-ledger-tenant-config: {{ printf "sha256:%s" (include "veyviz-hub.operationsLedgerTenantConfigJson" . | sha256sum) | quote }}\n{{- end }}`,
         );
       }
       const condition = helmConditionForRuntimeDocument(document);
