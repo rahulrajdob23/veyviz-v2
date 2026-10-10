@@ -27,6 +27,7 @@ import {
   resourceHash,
   resources,
   checkSelectedCustody,
+  assertHistoricalRenditions,
   selectedImageValues,
   assertSelectedResourceCopies,
   selectionControlFiles,
@@ -5665,6 +5666,118 @@ test('unsigned focused selection requires Gateway with Alerts Watchlist and Repo
     /Unsigned selected Runtime service set changed/,
   );
 });
+
+// Synthetic control fixtures only; these checks cannot qualify a deployed image or runtime.
+async function unsignedSelectedControlFixture(t) {
+  const f = selectedControlFixture(t),
+    selected = f.selected(),
+    native = await unsignedNativeOriginFixture(t);
+  selected.values.images['reports-service'] = selected.values.images['alerts-service'];
+  selected.values.images['api-gateway'] = selected.values.images['watchlist-service'];
+  for (const name of ['reports-service', 'api-gateway-alerts', 'api-gateway-core']) {
+    const old = structuredClone(f.before[0]);
+    old.metadata.name = name;
+    old.spec.template.spec.containers[0].name = name;
+    const next = structuredClone(old),
+      image = selected.values.images[name.startsWith('api-gateway-') ? 'api-gateway' : name];
+    next.spec.template.spec.containers[0].image = image.repository + '@' + image.digest;
+    f.before.push(old);
+    f.after.push(next);
+  }
+  for (let i = 0; i < 7; i++) {
+    const body = {
+      apiVersion: 'v1',
+      kind: 'ConfigMap',
+      metadata: { name: `current-baseline-${i}` },
+      data: { synthetic: 'true' },
+    };
+    f.before.push(body);
+    f.after.push(structuredClone(body));
+  }
+  f.syncBaseline();
+  Object.assign(f.packet, {
+    runId: 'unsigned-control-fixture',
+    project: 'veyviz-staging',
+    originalSourceCommit: native.admission.originSets[0].sourceRevision,
+    originalConfigDigest: native.admission.originSets[0].releaseConfigDigest,
+    originalRun: f.pin({ sourceControlOnly: true }),
+  });
+  const selection = f.packet.selectedImages;
+  selection.selectedKeys = ['alerts-service', 'watchlist-service', 'reports-service', 'api-gateway'];
+  selection.firstPartyBuild = native.admission.originSets[0].inputs.firstPartyBuild;
+  const iteration = {
+    kind: 'unsigned-staging-runtime-iteration-v1',
+    schema: 1,
+    rootReviewed: true,
+    expiresAt: selection.expiresAt,
+    runId: f.packet.runId,
+    project: f.packet.project,
+    originalSourceCommit: f.packet.originalSourceCommit,
+    originalConfigDigest: f.packet.originalConfigDigest,
+    originalRun: f.packet.originalRun,
+    executorCommit: selection.sourceControl.executorCommit,
+    dependencyScanning: 'deferred-until-all-133',
+    imageSigning: 'deferred-until-all-133',
+    runtimeInputs: native.admission.originSets[0].inputs,
+    ...native.admission,
+  };
+  selection.unsignedIteration = f.pin(iteration);
+  unlinkSync(selection.historicalRenditionProof.path);
+  f.compare = () =>
+    assertSelectedResourceCopies({
+      packet: f.packet,
+      beforeText: f.text(f.before),
+      afterText: f.text(f.after),
+      ...selected,
+    });
+  return { ...f, iteration, native };
+}
+
+test('unsigned selected archive split admits validated current305 without unavailable historical originals', async (t) => {
+  const f = await unsignedSelectedControlFixture(t);
+  assert.equal(existsSync(f.packet.selectedImages.historicalRenditionProof.path), false);
+  assert.equal(checkSelectedCustody(f.packet), f.packet.selectedImages);
+  assert.equal(f.packet.selectedImages.baselineCopies.total, 305);
+  assert.equal(f.packet.selectedImages.baselineCopies.identities, 304);
+  assert.equal(f.compare().copiesAfter, 305);
+  assert.throws(() => assertHistoricalRenditions(f.packet), /ENOENT/);
+});
+
+test('unsigned selected archive split keeps signed selection strict about historical originals', (t) => {
+  const f = selectedControlFixture(t);
+  assert.equal(checkSelectedCustody(f.packet), f.packet.selectedImages);
+  unlinkSync(f.packet.selectedImages.historicalRenditionProof.path);
+  assert.throws(() => checkSelectedCustody(f.packet), /ENOENT/);
+  assert.throws(() => assertHistoricalRenditions(f.packet), /ENOENT/);
+});
+
+test('unsigned selected archive split rejects changed iteration pins and invalid native origins', async (t) => {
+  const f = await unsignedSelectedControlFixture(t),
+    selection = f.packet.selectedImages,
+    iterationPin = selection.unsignedIteration;
+  selection.unsignedIteration = { ...iterationPin, sha256: '0'.repeat(64) };
+  assert.throws(() => checkSelectedCustody(f.packet), /Runtime custody input pin changed/);
+  selection.unsignedIteration = iterationPin;
+  const failed = structuredClone(f.native.first);
+  failed.status = 'FAILURE';
+  f.iteration.originSets[0].nativeBuilds[0] = f.native.pin('archive-failed-native.json', failed);
+  selection.unsignedIteration = f.pin(f.iteration);
+  assert.throws(() => checkSelectedCustody(f.packet), /Successful actual native build required/);
+});
+
+test('unsigned selected archive split requires current copies and refuses unauthorized effects', async (t) => {
+  const f = await unsignedSelectedControlFixture(t);
+  assert.equal(checkSelectedCustody(f.packet), f.packet.selectedImages);
+  const manifestPin = f.packet.hub.manifest;
+  f.packet.hub.manifest = { ...manifestPin, sha256: '0'.repeat(64) };
+  assert.throws(() => checkSelectedCustody(f.packet), /Runtime custody input pin changed/);
+  f.packet.hub.manifest = manifestPin;
+  const last = f.after.pop();
+  assert.throws(f.compare, /Complete pinned resource copy count/);
+  f.after.push(last);
+  last.data.synthetic = 'changed';
+  assert.throws(f.compare, /Unapproved whole-resource/);
+});
 test('unsigned whole-resource comparison binds both Gateway workload containers and refuses unrelated effects', (t) => {
   const f = selectedControlFixture(t);
   const selected = f.selected();
@@ -8232,7 +8345,7 @@ test('held Tailscale images follow their own release scope with exact native ori
   assert.throws(() => heldTailscaleValues(live, qualified), /origin changed/);
 });
 
-test('unsigned native admission binds every selected and held origin without scan/signing receipts', async (t) => {
+async function unsignedNativeOriginFixture(t) {
   const { EXPECTED_IMAGES } = await import('./validate-cloudbuild-images.mjs');
   const { EXTERNAL_IMAGES, EXPECTED_EXTERNAL_SOURCES } = await import(
     './generate-helm-image-values.mjs'
@@ -8246,7 +8359,7 @@ test('unsigned native admission binds every selected and held origin without sca
     writeFileSync(file, bytes);
     return { path: file, sha256: sha(bytes) };
   };
-  const revision = '4'.repeat(40),
+  const revision = '400a92a6420b3aa30bbd863b5aca9210836048e7',
     config = 'sha256:' + '5'.repeat(64);
   const registry = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz';
   const native = (id, keys) => ({
@@ -8300,6 +8413,11 @@ test('unsigned native admission binds every selected and held origin without sca
     nativeBuilds: [pin('native-first.json', first), pin('native-external.json', external)],
   };
   const admission = { originSets: [set] };
+  return { admission, first, external, pin };
+}
+
+test('unsigned native admission binds every selected and held origin without scan/signing receipts', async (t) => {
+  const { admission, first, external, pin } = await unsignedNativeOriginFixture(t);
   assert.equal(unsignedNativeOrigins(admission).size, 38);
   for (const [name, mutate, expected] of [
     [

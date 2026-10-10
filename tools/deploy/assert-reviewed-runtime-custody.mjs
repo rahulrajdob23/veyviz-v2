@@ -1657,7 +1657,7 @@ export function checkSelectedCustody(packet) {
   if (selection.operationsBootstrapAddition) assertOperationsBootstrapAddition(packet);
   selectedPreservationValues(packet);
   if (selection.bootstrapRetirement) assertBootstrapRetirement(packet);
-  assertHistoricalRenditions(packet);
+  if (!selection.unsignedIteration) assertHistoricalRenditions(packet);
   return selection;
 }
 
