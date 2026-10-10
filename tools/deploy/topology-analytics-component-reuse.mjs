@@ -24,7 +24,7 @@ export const HELD_OPERATION_BUDGET = {
   rollbackTimeoutSeconds: 600,
   readbackBudgetSeconds: 600,
   closureReserveSeconds: 90,
-  hardDeadlineUtc: '2026-10-10T05:30:00.000Z',
+  hardDeadlineUtc: '2026-10-10T06:30:00.000Z',
 };
 export function assertHeldReportsOperationBudget(selection, { atFirstEffect = false } = {}) {
   if (!selection.reportsContainmentHold) return null;

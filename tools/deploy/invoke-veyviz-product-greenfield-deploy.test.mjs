@@ -2509,6 +2509,64 @@ test('remote manifest preflight binds current pushed staging source before relea
   assert.equal(config.images, undefined);
 });
 
+test('unsigned retained selection uses original native paths and isolates current executor outputs', (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'unsigned-retained-selection-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
+  const runId = 'retained-native-run';
+  const original = path.join(directory, 'original', 'veyviz-staging-greenfield', runId);
+  const executor = path.join(directory, 'executor');
+  mkdirSync(original, { recursive: true });
+  mkdirSync(executor);
+  const hash = (filename) => crypto.createHash('sha256').update(readFileSync(filename)).digest('hex');
+  const pin = (name, value) => {
+    const filename = path.join(original, name);
+    writeFileSync(filename, JSON.stringify(value));
+    return { path: filename, sha256: hash(filename) };
+  };
+  const firstPartyBuild = pin('cloudbuild-first-party.json', { scope: 'unit-fixture' });
+  const externalBuild = pin('cloudbuild-external.json', { scope: 'unit-fixture' });
+  const mirroredEvidence = pin('external-image-evidence.json', { scope: 'unit-fixture' });
+  const effectiveEvidence = pin('external-image-evidence-derived.json', { scope: 'unit-fixture' });
+  const selection = pin('external-image-evidence-selection.json', {
+    runId, project: 'veyviz-staging', region: 'asia-south1', registry: 'registry',
+    sourceRevision: 'a'.repeat(40), releaseConfigDigest: 'sha256:' + 'b'.repeat(64),
+    firstPartyBuild, externalBuild, mirroredEvidence, effectiveEvidence,
+  });
+  const anchor = { path: 'external-image-evidence-selection.json', sha256: 'sha256:' + selection.sha256 };
+  const originalRun = pin('release-run.json', {
+    source: { commit: 'a'.repeat(40) }, config: { digest: 'sha256:' + 'b'.repeat(64) },
+    externalEvidenceSelection: anchor, artifacts: [anchor],
+  });
+  const currentRun = path.join(executor, 'release-run.json');
+  writeFileSync(currentRun, readFileSync(originalRun.path));
+  const admission = { attempt: 'fresh-attempt', originalRun, runtimeInputs: { firstPartyBuild, externalBuild, externalEvidence: effectiveEvidence } };
+  const script = path.join(directory, 'check.ps1');
+  writeFileSync(script, [
+    "$ErrorActionPreference='Stop';Set-StrictMode -Version Latest",
+    `$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile(${quote(path.resolve(scriptPath))},[ref]$tokens,[ref]$errors);if($errors.Count){throw 'source syntax error'}`,
+    "foreach($name in @('Restore-RetainedDerivedSelection','Start-UnsignedRuntimeAttempt')){$fn=@($ast.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)|Where-Object Name -eq $name);if($fn.Count -ne 1){throw 'exact function required'};Set-Item -LiteralPath ('Function:'+$name) -Value $fn[0].Body.GetScriptBlock()}",
+    `$script:admission=${quote(JSON.stringify(admission))}|ConvertFrom-Json;$existing=Get-Content -LiteralPath ${quote(currentRun)} -Raw|ConvertFrom-Json`,
+    `$preview=$false;$SkipImageSigning=$true;$RuntimeIterationPath='admitted-unsigned-iteration';$RuntimeIterationSha256='fixture';$RetainedDerivedSupportPath='';$RunId=${quote(runId)};$project='veyviz-staging';$region='asia-south1';$registry='registry';$repoRoot=(Get-Location).Path;$artifactDir=${quote(executor)};$runManifestPath=${quote(currentRun)};$retainedDerivedSelectionPath=Join-Path $artifactDir 'external-image-evidence-selection.json'`,
+    "function Read-RuntimeIteration {$script:admission};function Get-SigningContinuationHash($Path){(Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()};function Get-Sha256Digest($Path){'sha256:'+(Get-SigningContinuationHash $Path)}",
+    `function Invoke-NativeCommand {param($Stage,$FilePath,$Arguments);if($Arguments[3] -cne ${quote(selection.path)}){throw 'rebased native selection'};$script:validated=$true};function Write-SigningContinuationImmutable {param($Path,$Document)[IO.File]::WriteAllText($Path,'unit-attempt')}`,
+    "$script:validated=$false;Restore-RetainedDerivedSelection $existing;if(-not $script:validated -or $script:externalEvidencePath -cne $admission.runtimeInputs.externalEvidence.path){throw 'native selection not restored'}",
+    "foreach($name in @('terraformRuntimePath','terraformMediaRuntimePath','tailscaleRuntimePath','runtimeOverlayPath','tailscaleRuntimeOverlayPath','helmStatusPath','workloadsLivePath','tailscaleHelmStatusPath','tailscaleWorkloadsLivePath')){Set-Variable -Scope Script -Name $name -Value (Join-Path $artifactDir ($name+'.json'))};$script:executorProvenance=@{};$script:releaseConfigSnapshot=@{};Start-UnsignedRuntimeAttempt",
+    "if($script:firstPartyBuildPath -cne $admission.runtimeInputs.firstPartyBuild.path -or $script:externalBuildPath -cne $admission.runtimeInputs.externalBuild.path -or $script:externalEvidencePath -cne $admission.runtimeInputs.externalEvidence.path){throw 'Runtime pre-entry native paths not bound'};if($script:runtimeArtifactDir -cne (Join-Path $artifactDir 'unsigned-iterations/fresh-attempt')){throw 'attempt outputs left executor'}",
+    "[IO.File]::AppendAllText($runManifestPath,' ');try{Restore-RetainedDerivedSelection $existing;throw 'changed copied run accepted'}catch{if($_.Exception.Message -cne 'Unsigned retained selection original RunId custody changed.'){throw}};[IO.File]::WriteAllBytes($runManifestPath,[IO.File]::ReadAllBytes($admission.originalRun.path))",
+    `$selectionBytes=[IO.File]::ReadAllBytes(${quote(selection.path)});[IO.File]::AppendAllText(${quote(selection.path)},' ');try{Restore-RetainedDerivedSelection $existing;throw 'changed native selection accepted'}catch{if($_.Exception.Message -cne 'Retained derived selection custody changed or signing skipped.'){throw}};[IO.File]::WriteAllBytes(${quote(selection.path)},$selectionBytes)`,
+    "$saved=$admission.originalRun.path;$admission.originalRun.path=Join-Path $artifactDir 'release-run.json';try{Restore-RetainedDerivedSelection $existing;throw 'foreign run directory accepted'}catch{if($_.Exception.Message -cne 'Unsigned retained selection original RunId custody changed.'){throw}};$admission.originalRun.path=$saved",
+    "'original-selection-and-isolated-attempt-PASS'",
+  ].join('\n'));
+  const result = spawnSync('pwsh', ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  assert.match(result.stdout, /original-selection-and-isolated-attempt-PASS/u);
+  assert.equal(hash(originalRun.path), originalRun.sha256);
+  assert.equal(hash(selection.path), selection.sha256);
+  assert.equal(readFileSync(currentRun, 'utf8'), readFileSync(originalRun.path, 'utf8'));
+  assert(!existsSync(path.join(original, 'unsigned-iterations')));
+});
+
 test('remote manifest preflight rejects changed native source, config, validators and published images', (t) => {
   const directory = mkdtempSync(path.join(tmpdir(), 'remote-manifest-receipt-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));

@@ -2264,21 +2264,35 @@ function Save-RetainedDerivedSelection {
 function Restore-RetainedDerivedSelection {
   param($Existing)
   if ($preview) { return }
+  $selectionArtifactDir = $artifactDir
+  $selectionPath = $retainedDerivedSelectionPath
+  if ($SkipImageSigning -and $RuntimeIterationPath) {
+    $admission = Read-RuntimeIteration
+    $selectionArtifactDir = Split-Path -Parent $admission.originalRun.path
+    if ([IO.Path]::GetFileName($admission.originalRun.path) -cne 'release-run.json' -or
+        (Split-Path -Leaf $selectionArtifactDir) -cne $RunId -or
+        (Split-Path -Leaf (Split-Path -Parent $selectionArtifactDir)) -cne "$project-greenfield" -or
+        (Get-SigningContinuationHash $runManifestPath) -cne $admission.originalRun.sha256) {
+      throw 'Unsigned retained selection original RunId custody changed.'
+    }
+    # Original native paths remain unchanged; current-executor outputs stay in its fresh attempt.
+    $selectionPath = Join-Path $selectionArtifactDir 'external-image-evidence-selection.json'
+  }
   $anchor = $Existing.PSObject.Properties['externalEvidenceSelection']
   $script:retainedDerivedSelectionPin = if ($anchor) { $anchor.Value } else { $null }
   $record = @($Existing.artifacts | Where-Object { $_.path -ceq 'external-image-evidence-selection.json' })
-  if (-not (Test-Path -LiteralPath $retainedDerivedSelectionPath)) { if ($record.Count -or $script:retainedDerivedSelectionPin) { throw 'Retained derived selection is missing.' }; return }
+  if (-not (Test-Path -LiteralPath $selectionPath)) { if ($record.Count -or $script:retainedDerivedSelectionPin) { throw 'Retained derived selection is missing.' }; return }
   if (($SkipImageSigning -and -not $RuntimeIterationPath) -or -not $script:retainedDerivedSelectionPin -or $script:retainedDerivedSelectionPin.path -cne 'external-image-evidence-selection.json' -or
       $record.Count -ne 1 -or $record[0].sha256 -cne $script:retainedDerivedSelectionPin.sha256 -or
-      (Get-Sha256Digest $retainedDerivedSelectionPath) -cne $script:retainedDerivedSelectionPin.sha256) { throw 'Retained derived selection custody changed or signing skipped.' }
-  $selection = Get-Content -LiteralPath $retainedDerivedSelectionPath -Raw | ConvertFrom-Json
+      (Get-Sha256Digest $selectionPath) -cne $script:retainedDerivedSelectionPin.sha256) { throw 'Retained derived selection custody changed or signing skipped.' }
+  $selection = Get-Content -LiteralPath $selectionPath -Raw | ConvertFrom-Json
   if ($selection.runId -cne $RunId -or $selection.project -cne $project -or $selection.region -cne $region -or $selection.registry -cne $registry -or
       $selection.sourceRevision -cne $Existing.source.commit -or $selection.releaseConfigDigest -cne $Existing.config.digest -or
-      $selection.firstPartyBuild.path -cne (Join-Path $artifactDir 'cloudbuild-first-party.json') -or $selection.externalBuild.path -cne (Join-Path $artifactDir 'cloudbuild-external.json') -or
-      $selection.mirroredEvidence.path -cne (Join-Path $artifactDir 'external-image-evidence.json') -or $selection.effectiveEvidence.path -cne (Join-Path $artifactDir 'external-image-evidence-derived.json')) { throw 'Retained derived selection RunId/input binding mismatch.' }
+      $selection.firstPartyBuild.path -cne (Join-Path $selectionArtifactDir 'cloudbuild-first-party.json') -or $selection.externalBuild.path -cne (Join-Path $selectionArtifactDir 'cloudbuild-external.json') -or
+      $selection.mirroredEvidence.path -cne (Join-Path $selectionArtifactDir 'external-image-evidence.json') -or $selection.effectiveEvidence.path -cne (Join-Path $selectionArtifactDir 'external-image-evidence-derived.json')) { throw 'Retained derived selection RunId/input binding mismatch.' }
   if ($RetainedDerivedSupportPath -and ($selection.packet.path -cne $RetainedDerivedSupportPath -or $selection.packet.sha256 -cne $RetainedDerivedSupportSha256)) { throw 'Retained derived packet changed across phases.' }
   Invoke-NativeCommand -Stage 'Builds' -FilePath 'node' -Arguments @(
-    '--max-old-space-size=128',(Join-Path $repoRoot 'tools\deploy\merge-derived-support-evidence.mjs'),'--check-selection',$retainedDerivedSelectionPath
+    '--max-old-space-size=128',(Join-Path $repoRoot 'tools\deploy\merge-derived-support-evidence.mjs'),'--check-selection',$selectionPath
   )
   $script:externalEvidencePath = $selection.effectiveEvidence.path
 }
@@ -2408,7 +2422,7 @@ function Assert-HeldReportsRuntimeOperationBudget {
   $custody=[Text.Encoding]::UTF8.GetString($bytes)|ConvertFrom-Json
   $hold=$custody.selectedImages.PSObject.Properties['reportsContainmentHold']
   if(-not $hold){return '30m'}
-  $expected=[ordered]@{kind='held-reports-initial-runtime-operation-budget-v1';rootReviewed=$true;helmTimeoutSeconds=600;rollbackTimeoutSeconds=600;readbackBudgetSeconds=600;closureReserveSeconds=90;hardDeadlineUtc='2026-10-10T05:30:00.000Z'}
+  $expected=[ordered]@{kind='held-reports-initial-runtime-operation-budget-v1';rootReviewed=$true;helmTimeoutSeconds=600;rollbackTimeoutSeconds=600;readbackBudgetSeconds=600;closureReserveSeconds=90;hardDeadlineUtc='2026-10-10T06:30:00.000Z'}
   if((ConvertTo-SigningContinuationCanonicalJson $hold.Value.operationBudget)-cne(ConvertTo-SigningContinuationCanonicalJson $expected)-or$DisableAtomicRollback){throw 'Held Reports exact upgrade rollback readback budget refused'}
   if(([DateTimeOffset]::Parse($expected.hardDeadlineUtc)-[DateTimeOffset]::UtcNow).TotalSeconds-lt1890){throw 'Held Reports actual remaining operation budget is too short'}
   return '10m'
@@ -2963,6 +2977,9 @@ function Start-UnsignedRuntimeAttempt {
   if ($admission.attempt -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$' -or (Test-Path -LiteralPath $directory)) { throw 'Unsigned iteration attempt invalid or already consumed.' }
   New-Item -ItemType Directory -Path $directory | Out-Null
   $script:runtimeArtifactDir = $directory
+  $script:firstPartyBuildPath = $admission.runtimeInputs.firstPartyBuild.path
+  $script:externalBuildPath = $admission.runtimeInputs.externalBuild.path
+  $script:externalEvidencePath = $admission.runtimeInputs.externalEvidence.path
   foreach ($name in @('terraformRuntimePath','terraformMediaRuntimePath','tailscaleRuntimePath','runtimeOverlayPath','tailscaleRuntimeOverlayPath',
       'helmStatusPath','workloadsLivePath','tailscaleHelmStatusPath','tailscaleWorkloadsLivePath')) {
     $oldPath = Get-Variable -Name $name -ValueOnly -Scope Script
