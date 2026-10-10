@@ -27,6 +27,7 @@ import {
   resourceHash,
   selectedWorkloadsFor,
   assertSelectedResourceCopies,
+  unsignedSelectedOrigin,
 } from './assert-reviewed-runtime-custody.mjs';
 import { gitReader } from './reports-component-reuse.mjs';
 import { EXPECTED_IMAGES } from './validate-cloudbuild-images.mjs';
@@ -35,6 +36,35 @@ import {
   mergeSelectedFirstPartyBuildEvidence,
   mergeFirstPartyBuildEvidence,
 } from './merge-first-party-build-evidence.mjs';
+
+test('Held Reports raw native selection keeps actual source digest and origin without requiring merged evidence', () => {
+  const source = '4'.repeat(40), config = 'sha256:' + '2'.repeat(64);
+  const repository = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway';
+  const digest = 'sha256:' + '3'.repeat(64);
+  const build = { id: 'native-build', status: 'SUCCESS', projectId: 'veyviz-staging',
+    source: { connectedRepository: { revision: source } },
+    substitutions: { _SOURCE_REVISION: source, _RELEASE_CONFIG_DIGEST: config },
+    results: { images: [{ name: repository + ':source', digest }] } };
+  const record = { key: 'api-gateway', classification: 'first-party', imageRef: repository + '@' + digest,
+    originBuildId: build.id, sourceRevision: source, releaseConfigDigest: config };
+  assert.deepEqual(unsignedSelectedOrigin(record,build,source,config,true), {
+    buildId: build.id, sourceRevision: source, releaseConfigDigest: config,
+  });
+  assert.throws(() => unsignedSelectedOrigin(record,build,source,config), /component-origin-missing/);
+  for (const mutate of [
+    b => { b.status = 'FAILURE'; },
+    b => { b.projectId = 'foreign'; },
+    b => { b.id = 'another-build'; },
+    b => { b.source.connectedRepository.revision = '9'.repeat(40); },
+    b => { b.substitutions._SOURCE_REVISION = '9'.repeat(40); },
+    b => { b.substitutions._RELEASE_CONFIG_DIGEST = 'sha256:' + '9'.repeat(64); },
+    b => { b.results.images[0].digest = 'sha256:' + '9'.repeat(64); },
+    b => { b.results.images.push(structuredClone(b.results.images[0])); },
+  ]) {
+    const bad = structuredClone(build); mutate(bad);
+    assert.throws(() => unsignedSelectedOrigin(record,bad,source,config,true));
+  }
+});
 
 function selection() {
   const control = {

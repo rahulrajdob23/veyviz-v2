@@ -1868,6 +1868,31 @@ export function assertUnsignedIteration(packet, iteration) {
   unsignedNativeOrigins(iteration);
 }
 
+export function unsignedSelectedOrigin(record, build, sourceDefault, configDefault, nativeHeldReports = false) {
+  if (!nativeHeldReports || build.imageOrigins)
+    return resolvedComponentOrigin(record, build, sourceDefault, configDefault);
+  const source = build.substitutions?._SOURCE_REVISION;
+  const config = build.substitutions?._RELEASE_CONFIG_DIGEST;
+  assert(
+    build.status === 'SUCCESS' && build.projectId === 'veyviz-staging' && build.id &&
+      build.source?.connectedRepository?.revision === source &&
+      source === sourceDefault && /^sha256:[a-f0-9]{64}$/.test(config ?? ''),
+    'Held Reports selected native origin/source invalid',
+  );
+  const images = (build.results?.images ?? []).filter(image =>
+    `${image.name?.split(':')[0]}@${image.digest}` === record.imageRef,
+  );
+  assert(images.length === 1, 'Held Reports exact selected native image missing or duplicated');
+  const origin = { buildId: build.id, sourceRevision: source, releaseConfigDigest: config };
+  assert(
+    record.classification === 'first-party' && record.originBuildId === origin.buildId &&
+      (record.sourceRevision || sourceDefault) === origin.sourceRevision &&
+      (record.releaseConfigDigest || configDefault) === origin.releaseConfigDigest,
+    'Held Reports selected native origin relabel refused',
+  );
+  return origin;
+}
+
 export function unsignedSelectedImageValues(packet, manifest, iteration) {
   checkSelectedCustody(packet);
   assertUnsignedIteration(packet, iteration);
@@ -1913,11 +1938,12 @@ export function unsignedSelectedImageValues(packet, manifest, iteration) {
   }
   for (const key of selectedKeysFor(packet)) {
     const record = current.get(key),
-      origin = resolvedComponentOrigin(
+      origin = unsignedSelectedOrigin(
         record,
         inputs.firstPartyBuild,
         iteration.originalSourceCommit,
         iteration.originalConfigDigest,
+        Boolean(packet.selectedImages.reportsContainmentHold),
       );
     assert(
       record.classification === 'first-party' &&
