@@ -7,7 +7,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { protectForensicsEvidence, readForensicsEvidence } from './forensics-evidence';
+import { deriveForensicsRecordingUrl, protectForensicsEvidence, readForensicsEvidence } from './forensics-evidence';
 import { ForensicsDependencyClient } from '../../dependencies/forensics-dependency.client';
 import type { ForensicsSearchRecord, ForensicsSearchStart } from '../../services/forensics.types';
 import {
@@ -215,7 +215,7 @@ export class ForensicsOwnerFacade {
       !cameraId || !allowedCameraIds || allowedCameraIds.has(comparable(cameraId) ?? '');
     const items = record.results
       .filter((item) => isVisible(item.cameraId))
-      .map((item, index) => ({ ...item, id: item.id ?? `${record.id}:${index + 1}` }));
+      .map((item, index) => ({ ...item, recordingUrl: deriveForensicsRecordingUrl(record, item), id: item.id ?? `${record.id}:${index + 1}` }));
     const visibleResultIds = new Set(items.map((item) => item.id));
     const evidenceRefs = record.evidenceRefs?.filter(
       (ref) => Boolean(ref.url) && (!ref.resultId || visibleResultIds.has(ref.resultId)),
@@ -265,6 +265,7 @@ export class ForensicsOwnerFacade {
           ?.filter((item) => isVisible(item.cameraId))
           .map((item, index) => ({
             ...item,
+            recordingUrl: deriveForensicsRecordingUrl(record, item),
             id: item.id ?? `${task.taskId}:${index + 1}`,
           }));
         const taskResultIds = new Set(taskResults?.map((item) => item.id) ?? []);

@@ -239,4 +239,26 @@ describe('ForensicsOwnerFacade', () => {
       }),
     );
   });
+
+  it('serves derived native recording links through the same camera-authorized private evidence lookup', async () => {
+    const { facade, send } = setup();
+    const capturedAt = '2026-10-02T00:00:05.000Z';
+    const result = { id: 'native-visible', personId: 'p1', personName: 'P1', cameraId: 'cam-1', capturedAt,
+      sourceSnapshot: { sourceType: 'recording', recordingId: 'recording-a', cameraId: 'cam-1', capturedAt } };
+    const record = { id: 'native-search', tenantId: 'tenant-a', status: 'done', createdAt: capturedAt, updatedAt: capturedAt,
+      people: [], tasks: [], errors: [], source: { type: 'recording', recordingId: 'recording-a', cameraId: 'cam-1',
+        url: 'https://storage.googleapis.com/private-evidence/tenants/tenant-a/original.mp4?Signature=secret',
+        recordingInterval: { from: '2026-10-02T00:00:00.000Z', to: '2026-10-02T00:00:10.000Z', basis: 'recordings_owner' } },
+      results: [{ ...result, id: 'hidden', cameraId: 'cam-2' }, result],
+    } as unknown as ForensicsSearchRecord;
+    const projected = await facade.projectForRead('tenant-a', record, { principal });
+    expect(projected.items).toHaveLength(1);
+    expect(projected.items[0].recordingUrl).toBe('/web-api/media/forensics/native-search/evidence?path=%5B%22items%22%2C%220%22%2C%22recordingUrl%22%5D#t=5');
+    expect(JSON.stringify(projected)).not.toMatch(/storage.googleapis|private-evidence|Signature|secret/);
+    await expect(facade.readEvidence('tenant-a', record, { principal }, ['items','0','recordingUrl']))
+      .resolves.toEqual({ tenantId: 'tenant-a', bucket: 'private-evidence', objectKey: 'tenants/tenant-a/original.mp4' });
+    send.mockResolvedValueOnce({ data: [] });
+    await expect(facade.readEvidence('tenant-a', record, { principal }, ['items','0','recordingUrl'])).rejects.toThrow(NotFoundException);
+    expect(record.results[1]).not.toHaveProperty('recordingUrl');
+  });
 });

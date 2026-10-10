@@ -42,6 +42,29 @@ export function readForensicsEvidence(projection: unknown, mediaPath: unknown, t
   }
 }
 
+
+/** Recover the original clip handoff for native matches without persisting a signer URL. */
+export function deriveForensicsRecordingUrl(
+  record: Pick<ForensicsSearchRecord, 'tenantId' | 'source'>,
+  item: { recordingUrl?: string; cameraId?: string; capturedAt?: string;
+    sourceSnapshot?: { sourceType?: string; recordingId?: string; cameraId?: string; capturedAt?: string } },
+): string | undefined {
+  if (item.recordingUrl) return item.recordingUrl;
+  const source = record.source, snapshot = item.sourceSnapshot;
+  if (source.type !== 'recording' || !source.url || !source.cameraId ||
+      source.recordingInterval?.basis !== 'recordings_owner' ||
+      snapshot?.sourceType !== 'recording' || snapshot.recordingId !== source.recordingId ||
+      snapshot.cameraId !== source.cameraId || item.cameraId !== source.cameraId ||
+      !item.capturedAt || snapshot.capturedAt !== item.capturedAt) return undefined;
+  const from = Date.parse(source.recordingInterval.from), to = Date.parse(source.recordingInterval.to);
+  const capturedAt = Date.parse(item.capturedAt);
+  if (![from, to, capturedAt].every(Number.isFinite) || from >= to || capturedAt < from || capturedAt >= to) return undefined;
+  try {
+    const owned = readForensicsEvidence({ url: source.url }, ['url'], record.tenantId);
+    return 'gs://' + owned.bucket + '/' + owned.objectKey.split('/').map(encodeURIComponent).join('/');
+  } catch { return undefined; }
+}
+
 export function protectForensicsEvidence(
   projection: unknown,
   searchId: string,

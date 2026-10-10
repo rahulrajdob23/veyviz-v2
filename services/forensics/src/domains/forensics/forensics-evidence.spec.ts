@@ -1,5 +1,5 @@
 import { GoneException, NotFoundException } from '@nestjs/common';
-import { protectForensicsEvidence, readForensicsEvidence } from './forensics-evidence';
+import { deriveForensicsRecordingUrl, protectForensicsEvidence, readForensicsEvidence } from './forensics-evidence';
 
 describe('Forensics authenticated evidence projection', () => {
   const originalUrl = 'https://storage.googleapis.com/private-evidence/tenants/tenant-a/original.mp4?Signature=secret';
@@ -70,5 +70,25 @@ describe('Forensics authenticated evidence projection', () => {
     ]) expect(() => readForensicsEvidence({frameUrl:invalid}, ['frameUrl'], 'tenant-a')).toThrow(GoneException);
     expect(readForensicsEvidence({frameUrl:'gs://private-evidence/tenant-a/clip.mp4'}, ['frameUrl'], 'tenant-a').objectKey).toBe('tenant-a/clip.mp4');
     expect(raw.items[0].frameUrl).toBe(frameUrl); // Projection does not rewrite persisted worker input.
+  });
+
+  it('derives a native match recording handoff from committed owner evidence without signer query or stored mutation', () => {
+    const item = { cameraId: 'cam-1', capturedAt: '2026-10-02T00:00:05.000Z',
+      sourceSnapshot: { sourceType: 'recording', recordingId: owner.source.recordingId, cameraId: 'cam-1', capturedAt: '2026-10-02T00:00:05.000Z' } };
+    const record = { ...owner, source: { ...owner.source, cameraId: 'cam-1' } };
+    const recordingUrl = deriveForensicsRecordingUrl(record, item);
+    expect(recordingUrl).toBe('gs://private-evidence/tenants/tenant-a/original.mp4');
+    const projected = protectForensicsEvidence({ items: [{ ...item, recordingUrl }] }, 'native-search', record);
+    expect(JSON.stringify(projected)).toContain('#t=5');
+    expect(JSON.stringify(projected)).not.toMatch(/storage.googleapis|private-evidence|Signature|secret/);
+    expect(item).not.toHaveProperty('recordingUrl');
+    expect(record.source.url).toBe(originalUrl);
+    expect(deriveForensicsRecordingUrl(record, { ...item, sourceSnapshot: { ...item.sourceSnapshot, recordingId: 'other-recording' } })).toBeUndefined();
+    expect(deriveForensicsRecordingUrl(record, { ...item, cameraId: 'cam-2' })).toBeUndefined();
+    expect(deriveForensicsRecordingUrl(record, { ...item, capturedAt: record.source.recordingInterval.to,
+      sourceSnapshot: { ...item.sourceSnapshot, capturedAt: record.source.recordingInterval.to } })).toBeUndefined();
+    expect(deriveForensicsRecordingUrl({ ...record, tenantId: 'tenant-b' }, item)).toBeUndefined();
+    expect(deriveForensicsRecordingUrl({ ...record, source: { ...record.source, url: 'https://external.example/clip.mp4' } }, item)).toBeUndefined();
+    expect(deriveForensicsRecordingUrl({ ...record, source: { ...record.source, recordingInterval: undefined } }, item)).toBeUndefined();
   });
 });
