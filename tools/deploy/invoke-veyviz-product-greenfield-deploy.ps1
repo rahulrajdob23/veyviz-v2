@@ -354,7 +354,7 @@ if ($ProjectBootstrapTfvarsPath) {
 # against `git diff --name-only` and the release-config snapshot, both of which use forward
 # slashes relative to the repo root. It must follow the target, or a staging
 # infrastructure-only resume would allow and exclude PRODUCTION's tfvars file.
-$tfvarsRepoPath = if ($tfvarsPath.StartsWith($repoRoot.TrimEnd('\') + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
+$tfvarsRepoPath = if ($tfvarsPath.StartsWith($repoRoot.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
   $tfvarsPath.Substring($repoRoot.Length + 1).Replace('\', '/')
 } else {
   'external/' + [System.IO.Path]::GetFileName($tfvarsPath)
@@ -364,7 +364,7 @@ $tfvarsRepoPath = if ($tfvarsPath.StartsWith($repoRoot.TrimEnd('\') + '\', [Syst
 # may change that exact source together with the Helm/Terraform files it deterministically renders,
 # but never another environment's source.
 $targetInputPath = if ($resolvedTargetProfilePath) { $resolvedTargetProfilePath } else { $environmentInputPath }
-$targetProfileRepoPath = if ($targetInputPath.StartsWith($repoRoot.TrimEnd('\') + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
+$targetProfileRepoPath = if ($targetInputPath.StartsWith($repoRoot.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
   $targetInputPath.Substring($repoRoot.Length + 1).Replace('\', '/')
 } else {
   'external/' + [System.IO.Path]::GetFileName($targetInputPath)
@@ -589,7 +589,7 @@ $planStoreRoot = if ($PlanStorePath) {
 } else {
   Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "Veyviz\release-plans\$RunId"
 }
-$repoPrefix = $repoRoot.TrimEnd('\') + '\'
+$repoPrefix = $repoRoot.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
 if ($planStoreRoot.StartsWith($repoPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
   throw 'PlanStorePath must be outside the Git repository because saved plans can contain sensitive values.'
 }
@@ -941,8 +941,8 @@ function Get-ReleaseConfigSnapshot {
   }
   $entries = @($paths | Sort-Object -Unique | ForEach-Object {
       [pscustomobject]@{
-        path = if ($_.StartsWith($repoRoot.TrimEnd('\') + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
-          $_.Substring($repoRoot.Length + 1).Replace('\', '/')
+        path = if ($_.StartsWith($repoRoot.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
+          $_.Substring($repoRoot.Length + 1).Replace([IO.Path]::DirectorySeparatorChar, '/')
         } else {
           'external/' + [System.IO.Path]::GetFileName($_)
         }
@@ -1154,6 +1154,23 @@ function Invoke-RemoteManifestPreflight {
   })
 }
 
+function Assert-CurrentCloudBuildPublishedSource {
+  param([string]$Commit)
+  if ([IO.Path]::DirectorySeparatorChar -ne '/' -or $project -cne 'veyviz-staging' -or
+      $region -cne 'asia-south1' -or $env:PROJECT_ID -cne 'veyviz-staging' -or
+      $env:BUILD_ID -cnotmatch '^[a-f0-9-]{36}$') { throw 'Exact staging Cloud Build source boundary required.' }
+  $metadata = Get-NativeValue -Stage 'SourceProvenance' -FilePath $gcloudCommand -Arguments @(
+    'builds', 'describe', $env:BUILD_ID, '--project=veyviz-staging', '--region=asia-south1', '--format=json') | ConvertFrom-Json -DateKind String
+  $repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
+  $account = 'projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com'
+  $buildName = "projects/687844045024/locations/asia-south1/builds/$($env:BUILD_ID)"
+  if ($metadata.id -cne $env:BUILD_ID -or $metadata.name -cne $buildName -or
+      $metadata.status -cne 'WORKING' -or $metadata.serviceAccount -cne $account -or
+      $metadata.source.connectedRepository.repository -cne $repository -or
+      $metadata.source.connectedRepository.revision -cne $Commit) {
+    throw 'Current Cloud Build published source, target, account or revision changed.'
+  }
+}
 function Get-SourceProvenance {
   param([switch]$RequirePushed)
   if ($preview) {
@@ -1187,9 +1204,13 @@ function Get-SourceProvenance {
     if (-not $upstream -or -not $upstream.StartsWith("$DeclaredSourceRemote/", [System.StringComparison]::Ordinal)) {
       throw "Builds requires the current branch to track the declared remote $DeclaredSourceRemote."
     }
-    Invoke-NativeCommand -Stage 'SourceProvenance' -FilePath 'git' -Arguments @(
-      '-C', $repoRoot, 'fetch', '--quiet', '--prune', $DeclaredSourceRemote
-    )
+    if ([IO.Path]::DirectorySeparatorChar -eq '/' -and $env:BUILD_ID) {
+      Assert-CurrentCloudBuildPublishedSource -Commit $commit
+    } else {
+      Invoke-NativeCommand -Stage 'SourceProvenance' -FilePath 'git' -Arguments @(
+        '-C', $repoRoot, 'fetch', '--quiet', '--prune', $DeclaredSourceRemote
+      )
+    }
     $upstreamCommit = Get-NativeValue -Stage 'SourceProvenance' -FilePath 'git' -Arguments @(
       '-C', $repoRoot, 'rev-parse', $upstream
     )
@@ -1722,7 +1743,7 @@ function Read-PrivateConfig {
     throw 'PrivateConfigPath is required for Foundation, Runtime, and Edge phases.'
   }
   $resolvedPath = (Resolve-Path -LiteralPath $Path -ErrorAction Stop).Path
-  $repoPrefix = $repoRoot.TrimEnd('\') + '\'
+  $repoPrefix = $repoRoot.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
   if ($resolvedPath.StartsWith($repoPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
     throw 'PrivateConfigPath must be outside the Git repository.'
   }
@@ -2360,6 +2381,11 @@ function Get-ImageBuildSet {
 # Extracted continuation delta. No invocation occurs when this file is dot-sourced.
 function Get-SigningContinuationHash {
   param([string]$Path)
+  if ([IO.Path]::DirectorySeparatorChar -eq '/' -and $Path -cmatch '^[A-Za-z]:[\\/]') {
+    $resolved = & node (Join-Path $repoRoot 'tools/deploy/cloud-runtime/resolve-historical-pin.mjs') --path $Path
+    if ($LASTEXITCODE -ne 0) { throw 'Historical signing input transport refused.' }
+    $Path = ($resolved -join '').Trim()
+  }
   $stream = [IO.File]::OpenRead($Path)
   try { return ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($stream))).Replace('-', '').ToLowerInvariant() }
   finally { $stream.Dispose() }
@@ -2486,14 +2512,36 @@ function Write-SigningContinuationImmutable {
     $stream.Write($bytes, 0, $bytes.Length)
   } finally { $stream.Dispose() }
 }
+function Assert-ReviewedRuntimePrivateParent {
+  param([string]$Directory)
+  $directoryPath = [IO.Path]::GetFullPath($Directory)
+  if ([IO.File]::GetAttributes($directoryPath) -band [IO.FileAttributes]::ReparsePoint) {
+    throw 'Reviewed Runtime private parent must not be a link.'
+  }
+  if ([IO.Path]::DirectorySeparatorChar -eq '\') {
+    if ($directoryPath -cnotmatch '^C:\\secure\\') { throw 'Reviewed Runtime requires protected custody parent.' }
+    return
+  }
+  $boundary = '/run/veyviz-private'
+  if (-not $directoryPath.StartsWith($boundary + '/', [StringComparison]::Ordinal)) {
+    throw 'Linux reviewed Runtime requires the private Cloud boundary.'
+  }
+  # Check every private ancestor, so a protected leaf cannot conceal an exposed parent.
+  $current = $directoryPath
+  while ($true) {
+    if (([IO.File]::GetAttributes($current) -band [IO.FileAttributes]::ReparsePoint) -or
+        [int][IO.File]::GetUnixFileMode($current) -ne 448) {
+      throw 'Linux reviewed Runtime private ancestor must be an unlinked mode-0700 directory.'
+    }
+    if ($current -ceq $boundary) { break }
+    $current = [IO.Path]::GetDirectoryName($current)
+  }
+}
 function Write-ReviewedRuntimeRenderArguments {
   param($Document)
   if ($preview) { return $null }
   $privateParent = Split-Path -Parent ([IO.Path]::GetFullPath($ReviewedRuntimeCustodyPath))
-  if ($privateParent -cnotmatch '^C:\\secure\\' -or
-    ([IO.File]::GetAttributes($privateParent) -band [IO.FileAttributes]::ReparsePoint)) {
-    throw 'Reviewed Runtime render arguments require protected custody parent.'
-  }
+  Assert-ReviewedRuntimePrivateParent -Directory $privateParent
   $attempt = if ($RuntimeIterationPath) { (Read-RuntimeIteration).attempt } elseif ($SigningAttemptId) { $SigningAttemptId } else { $RunId }
   if ($attempt -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$' -or $attempt.Contains('..')) { throw 'Reviewed Runtime render arguments attempt invalid.' }
   $directory = Join-Path $privateParent "runtime-render-arguments-$attempt"
@@ -3133,7 +3181,7 @@ function Assert-SelectedRuntimeControlResume {
   }
   # Runtime-only reviewed inputs may be added; every image/infrastructure release input stays exact.
   $runtimeInputPath = 'external/' + [IO.Path]::GetFileName($RuntimeValuesPath)
-  if ($RuntimeValuesPath.StartsWith($repoRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+  if ($RuntimeValuesPath.StartsWith($repoRoot.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
     $runtimeInputPath = $RuntimeValuesPath.Substring($repoRoot.Length + 1).Replace('\','/')
   }
   $excluded = @('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1', $runtimeInputPath,
@@ -4640,7 +4688,7 @@ foreach ($currentPhase in $selectedPhases) {
           if ($RuntimeIterationPath -and $PreserveAdminRuntime) {
             $iteration = Read-RuntimeIteration
             $privateParent = Split-Path -Parent ([IO.Path]::GetFullPath($ReviewedRuntimeCustodyPath))
-            if ($privateParent -cnotmatch '^C:\\secure\\') { throw 'Pre-effect Runtime receipt requires protected custody parent.' }
+            Assert-ReviewedRuntimePrivateParent -Directory $privateParent
             $privateAttemptDirectory = Join-Path $privateParent "runtime-pre-effect-$($iteration.attempt)"
             if (Test-Path -LiteralPath $privateAttemptDirectory) { throw 'Pre-effect Runtime attempt already consumed.' }
             New-Item -ItemType Directory -Path $privateAttemptDirectory | Out-Null

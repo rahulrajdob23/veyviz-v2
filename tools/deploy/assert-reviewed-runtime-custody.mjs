@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { cloudReaderSHA256, assertCloudAuthTransport } from './cloud-runtime/cloud-native-validation.mjs';
+import { readHistoricalPin } from './cloud-runtime/resolve-historical-pin.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -150,7 +152,7 @@ const canonical = (value) =>
       : value;
 const readPin = (pin) => {
   assert(pin?.path && /^[a-f0-9]{64}$/.test(pin.sha256), 'Runtime custody input pin missing');
-  const bytes = fs.readFileSync(pin.path);
+  const bytes = readHistoricalPin(pin);
   assert(hash(bytes) === pin.sha256, 'Runtime custody input pin changed');
   admissionReadPins.set(path.resolve(pin.path), { path: pin.path, sha256: pin.sha256 });
   return bytes.toString('utf8');
@@ -374,14 +376,14 @@ export function assertLoopbackAuthTransport(custody, result, admission) {
 
 export function initializedAuthBodyName(readerSHA256, ordinal) {
   assert(
-    [initializedReaderSHA256, loopbackReaderSHA256].includes(readerSHA256),
+    [initializedReaderSHA256, loopbackReaderSHA256, cloudReaderSHA256].includes(readerSHA256),
     'Unknown initialized-auth reader',
   );
   assert(
     Number.isInteger(ordinal) && ordinal > 0 && ordinal <= 96,
     'Invalid initialized-auth GET ordinal',
   );
-  return `${readerSHA256 === loopbackReaderSHA256 ? 'initialized-auth-loopback01' : 'initialized-auth-read01'}-${String(ordinal).padStart(3, '0')}.json`;
+  return `${readerSHA256 === cloudReaderSHA256 ? 'initialized-auth-cloud01' : readerSHA256 === loopbackReaderSHA256 ? 'initialized-auth-loopback01' : 'initialized-auth-read01'}-${String(ordinal).padStart(3, '0')}.json`;
 }
 
 export function assertInitializedAuthObservation(packet, capture) {
@@ -396,12 +398,14 @@ export function assertInitializedAuthObservation(packet, capture) {
   );
   readPin(custody.reader);
   assert(
-    [initializedReaderSHA256, loopbackReaderSHA256].includes(custody.reader.sha256),
+    [initializedReaderSHA256, loopbackReaderSHA256, cloudReaderSHA256].includes(custody.reader.sha256),
     'Initialized-auth reader differs from reviewed narrow source',
   );
   const result = parsePinJSON(custody.result),
     admission = parsePinJSON(result.admission);
-  if (custody.reader.sha256 === loopbackReaderSHA256) {
+  if (custody.reader.sha256 === cloudReaderSHA256) {
+    assertCloudAuthTransport(custody, result, admission);
+  } else if (custody.reader.sha256 === loopbackReaderSHA256) {
     assertLoopbackAuthTransport(custody, result, admission);
   } else {
     assert(

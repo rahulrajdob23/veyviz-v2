@@ -3708,11 +3708,12 @@ if(process.argv[4]==='failure')process.exitCode=1;
     mkdirSync(parent);
     const custody = path.join(parent, 'custody.json');
     writeFileSync(custody, '{}');
-    const guard = "$privateParent -cnotmatch '^C:\\\\secure\\\\'";
+    const guard = 'Assert-ReviewedRuntimePrivateParent -Directory $privateParent';
     const producer = definition('Write-ReviewedRuntimeRenderArguments');
     assert.equal(producer.split(guard).length - 1, 1);
-    // Only the Windows storage boundary is remapped for this portable Cloud contract.
-    const portableProducer = producer.replace(guard, `$privateParent -cne ${quote(parent)}`);
+    // The actual private-directory guard has its own Linux filesystem qualification.
+    // This test isolates the immutable wire lifetime and readback contract.
+    const portableProducer = producer.replace(guard, `if ($privateParent -cne ${quote(parent)}) { throw 'Unexpected private test parent.' }`);
     const script = `
 $ErrorActionPreference='Stop';$preview=$${scenario === 'preview'};$scenario=${quote(scenario)}
 $ReviewedRuntimeCustodyPath=${quote(custody)};$ReviewedRuntimeCustodySha256=('a'*64);$RuntimeIterationPath='synthetic-iteration';$SigningAttemptId='';$RunId='run'
