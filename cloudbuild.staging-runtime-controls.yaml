@@ -1,7 +1,6 @@
 timeout: 1200s
 serviceAccount: projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com
 options:
-  machineType: E2_HIGHCPU_8
   logging: CLOUD_LOGGING_ONLY
 substitutions:
   _EXECUTOR_COMMIT: REQUIRED_PUBLISHED_COMMIT
@@ -41,8 +40,8 @@ steps:
         pwsh -NoProfile -File tools/deploy/cloud-runtime/cloud-runtime-portability.test.ps1 -SourcePath tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
         pwsh -NoProfile -File tools/deploy/cloud-runtime/cloud-source-provenance.test.ps1 -SourcePath tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
         node --test --test-name-pattern='reviewed.*render|unsigned native|unsigned runtime|retained native Tail|initialized owner controls|observed owner closure|selected source controls|held.*operation' tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs tools/deploy/topology-analytics-component-reuse.test.mjs
-        for source in tools/deploy/cloud-runtime/*.mjs tools/deploy/cloud-runtime/*.cjs; do node --check "$source"; done
-        pwsh -NoProfile -Command '$files=@("tools/deploy/cloud-runtime.ps1")+@(Get-ChildItem tools/deploy/cloud-runtime/*.ps1); foreach($file in $files){$tokens=$null;$errors=$null;[System.Management.Automation.Language.Parser]::ParseFile([string]$file,[ref]$tokens,[ref]$errors)|Out-Null;if($errors.Count){throw ($errors|Out-String)}}'
+        for source in tools/deploy/cloud-runtime/*.mjs tools/deploy/cloud-runtime/*.cjs; do node --check "$$source"; done
+        pwsh -NoProfile -Command '$$files=@("tools/deploy/cloud-runtime.ps1")+@(Get-ChildItem tools/deploy/cloud-runtime/*.ps1); foreach($$file in $$files){$$tokens=$$null;$$errors=$$null;[System.Management.Automation.Language.Parser]::ParseFile([string]$$file,[ref]$$tokens,[ref]$$errors)|Out-Null;if($$errors.Count){throw ($$errors|Out-String)}}'
         node --test tools/deploy/cloud-runtime/*.test.mjs
     volumes:
       - {name: private-input, path: /cloud-private}

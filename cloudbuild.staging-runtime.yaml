@@ -1,7 +1,6 @@
 timeout: 3600s
 serviceAccount: projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com
 options:
-  machineType: E2_HIGHCPU_8
   logging: CLOUD_LOGGING_ONLY
 substitutions:
   _EXECUTOR_COMMIT: REQUIRED_PUBLISHED_QUALIFIED_COMMIT
