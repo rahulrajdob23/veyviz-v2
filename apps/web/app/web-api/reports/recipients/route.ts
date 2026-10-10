@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 import { withLocaleHeaders } from '@/app/web-api/locale';
 import { guardMutationRequest } from '@/app/web-api/request-guards';
 import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
+import { proxyJsonResponse } from '@/app/web-api/_shared';
 import {
   recordPwaReplayAudit,
   requireTenantScopedCaller as ensureAuthenticated,
@@ -65,9 +66,7 @@ async function readUpstreamJson(upstream: Response): Promise<unknown> {
 
 async function proxyRecipientsResponse(upstream: Response): Promise<NextResponse<unknown>> {
   if (!upstream.ok) {
-    const payload = await readUpstreamJson(upstream);
-    const status = upstream.status;
-    return NextResponse.json(payload as unknown, { status });
+    return proxyJsonResponse(upstream);
   }
 
   const payload = (await readUpstreamJson(upstream)) as UpstreamRecipientsPayload;
