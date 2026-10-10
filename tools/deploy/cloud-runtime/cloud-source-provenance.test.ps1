@@ -9,7 +9,7 @@ foreach($name in @('Assert-CurrentCloudBuildPublishedSource','Get-SourceProvenan
  Invoke-Expression $definition[0].Extent.Text
 }
 $env:BUILD_ID='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';$env:PROJECT_ID='veyviz-staging'
-$project='veyviz-staging';$region='asia-south1';$gcloudCommand='gcloud';$preview=$false;$repoRoot='/workspace'
+$Phase=@('Builds');$project='veyviz-staging';$region='asia-south1';$gcloudCommand='gcloud';$preview=$false;$repoRoot='/workspace'
 $DeclaredSourceRemote='origin';$DeclaredSourceRepository='https://github.com/accumenbridge/veyviz-mobile-app-v2.git'
 $commit='1'*40;$script:dirty='';$script:metadataReads=0;$script:fetches=0
 function Fixture {
@@ -45,4 +45,29 @@ foreach($case in @('repository','revision','service-account','project','region',
 $script:fixture=Fixture;$script:dirty=' M tools/deploy/cloud-runtime.ps1';$beforeReads=$script:metadataReads
 Refuses {Get-SourceProvenance -RequirePushed|Out-Null}
 if($script:metadataReads-ne$beforeReads){throw 'Tampered tree reached the Cloud publication proof.'}
-Write-Output 'Actual canonical Cloud published-source guard passed exact source and wrong repository/revision/account/project/region/build/status/tampered-tree refusals.'
+$script:dirty='';$admin='projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com'
+foreach($phases in @(@('Foundation'),@('Runtime'),@('Foundation','Runtime'))){
+ $Phase=$phases;$script:fixture=Fixture;$script:fixture.serviceAccount=$admin
+ $actual=Get-SourceProvenance -RequirePushed
+ if(!$actual.pushedReachable-or!$actual.clean){throw 'Existing exact deployment identity rejected'}
+}
+foreach($phases in @(@('Builds'),@('Signing'),@('All'),@('Foundation','Builds'),@('Runtime','Signing'))){
+ $Phase=$phases;$script:fixture=Fixture;$script:fixture.serviceAccount=$admin
+ Refuses {Get-SourceProvenance -RequirePushed|Out-Null}
+ $script:fixture=Fixture;$null=Get-SourceProvenance -RequirePushed
+}
+$Phase=@('Runtime');$script:fixture=Fixture
+Refuses {Get-SourceProvenance -RequirePushed|Out-Null}
+foreach($case in @('repository','revision','id','name','status')){
+ $script:fixture=Fixture;$script:fixture.serviceAccount=$admin
+ switch($case){repository{$script:fixture.source.connectedRepository.repository+='-wrong'} revision{$script:fixture.source.connectedRepository.revision='2'*40} id{$script:fixture.id='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'} name{$script:fixture.name+='-wrong'} status{$script:fixture.status='SUCCESS'}}
+ Refuses {Get-SourceProvenance -RequirePushed|Out-Null}
+}
+$budget=@($ast.FindAll({param($node)$node-is[Management.Automation.Language.FunctionDefinitionAst]-and$node.Name-ceq'Assert-HeldReportsRuntimeOperationBudget'},$true))
+if($budget.Count-ne1){throw 'Actual canonical Runtime timeout helper absent'}
+Invoke-Expression $budget[0].Extent.Text
+$ReviewedRuntimeCustodyPath=''
+if((Assert-HeldReportsRuntimeOperationBudget)-cne'30m'){throw 'Default ordinary Runtime timeout changed'}
+if((Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout 10m)-cne'10m'){throw 'Explicit ordinary Runtime10m timeout rejected'}
+Refuses {Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout 20m|Out-Null}
+Write-Output 'Actual source guard admits existing admin only Foundation/Runtime, preserves image/signing identity and exact native source refusals; ordinary timeout default30m/explicit10m validated.'

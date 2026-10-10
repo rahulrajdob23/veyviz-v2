@@ -15,6 +15,9 @@ param(
   [string]$ReviewedRuntimeCustodyPath = '',
   [string]$ReviewedRuntimeCustodySha256 = '',
   [switch]$PreserveAdminRuntime,
+  # Ordinary hub upgrades may request 10m; existing callers retain 30m.
+  [ValidateSet('10m', '30m')]
+  [string]$RuntimeHelmTimeout = '30m',
   [string]$EnvironmentName = '',
   [string]$GoogleCredentialsPath = '',
   [string]$ProjectBootstrapTfvarsPath = '',
@@ -565,6 +568,10 @@ if ($PSBoundParameters.ContainsKey('OperatorRealmBootstrapAdminEmail')) {
   # tests it as a boolean; the address is --set-string because an address is never a number.
   $rotationHelmOverrides += @('--set', 'operatorRealmBootstrap.enabled=true')
   $rotationHelmOverrides += @('--set-string', "operatorRealmBootstrap.adminEmail=$bootstrapEmail")
+}
+if ($PSBoundParameters.ContainsKey('RuntimeHelmTimeout') -and
+    (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -ne 'Runtime' -or $ReviewedRuntimeCustodyPath)) {
+  throw 'RuntimeHelmTimeout applies only to ordinary Runtime; typed budgets remain unchanged.'
 }
 if ($rotationHelmOverrides.Count -gt 0 -and
     (@($selectedPhases).Count -ne 1 -or @($selectedPhases)[0] -ne 'Runtime')) {
@@ -1155,14 +1162,17 @@ function Invoke-RemoteManifestPreflight {
 }
 
 function Assert-CurrentCloudBuildPublishedSource {
-  param([string]$Commit)
+  param([string]$Commit, [string[]]$DeploymentPhases = @())
   if ([IO.Path]::DirectorySeparatorChar -ne '/' -or $project -cne 'veyviz-staging' -or
       $region -cne 'asia-south1' -or $env:PROJECT_ID -cne 'veyviz-staging' -or
       $env:BUILD_ID -cnotmatch '^[a-f0-9-]{36}$') { throw 'Exact staging Cloud Build source boundary required.' }
   $metadata = Get-NativeValue -Stage 'SourceProvenance' -FilePath $gcloudCommand -Arguments @(
     'builds', 'describe', $env:BUILD_ID, '--project=veyviz-staging', '--region=asia-south1', '--format=json') | ConvertFrom-Json -DateKind String
   $repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
-  $account = 'projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com'
+  $deploymentOnly = @($DeploymentPhases).Count -gt 0 -and
+    @($DeploymentPhases | Where-Object { $_ -notin @('Foundation', 'Runtime') }).Count -eq 0
+  $account = if ($deploymentOnly) { 'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com' }
+    else { 'projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com' }
   $buildName = "projects/687844045024/locations/asia-south1/builds/$($env:BUILD_ID)"
   if ($metadata.id -cne $env:BUILD_ID -or $metadata.name -cne $buildName -or
       $metadata.status -cne 'WORKING' -or $metadata.serviceAccount -cne $account -or
@@ -1205,7 +1215,7 @@ function Get-SourceProvenance {
       throw "Builds requires the current branch to track the declared remote $DeclaredSourceRemote."
     }
     if ([IO.Path]::DirectorySeparatorChar -eq '/' -and $env:BUILD_ID) {
-      Assert-CurrentCloudBuildPublishedSource -Commit $commit
+      Assert-CurrentCloudBuildPublishedSource -Commit $commit -DeploymentPhases $Phase
     } else {
       Invoke-NativeCommand -Stage 'SourceProvenance' -FilePath 'git' -Arguments @(
         '-C', $repoRoot, 'fetch', '--quiet', '--prune', $DeclaredSourceRemote
@@ -2447,7 +2457,8 @@ function Assert-RuntimeControllerResourceAdmission {
 }
 
 function Assert-HeldReportsRuntimeOperationBudget {
-  if(-not $ReviewedRuntimeCustodyPath){return '30m'}
+  param([ValidateSet('10m','30m')][string]$OrdinaryRuntimeHelmTimeout='30m')
+  if(-not $ReviewedRuntimeCustodyPath){return $OrdinaryRuntimeHelmTimeout}
   $bytes=[IO.File]::ReadAllBytes($ReviewedRuntimeCustodyPath)
   $hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
   if($hash-cne$ReviewedRuntimeCustodySha256){throw 'Actual runtime custody changed before first effect'}
@@ -4680,7 +4691,7 @@ foreach ($currentPhase in $selectedPhases) {
               'upgrade', '--install', $release, $chartPath,
               '--namespace', $namespace, '--create-namespace'
             ) + $bootstrapHelmValueArguments + @(
-              '--timeout', '30m', '--history-max', '20'
+              '--timeout', $RuntimeHelmTimeout, '--history-max', '20'
             ))
         } elseif ($mongoState.Phase -ne 'enforced' -or
                   $mongoState.NetworkMode -notin @('closed', 'clients')) {
@@ -4716,7 +4727,7 @@ foreach ($currentPhase in $selectedPhases) {
             Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
                 'upgrade', $release, $chartPath, '--namespace', $namespace
               ) + $turnTcpTransitionArguments + $atomicArguments + @(
-                '--wait', '--wait-for-jobs', '--timeout', '30m', '--history-max', '20'
+                '--wait', '--wait-for-jobs', '--timeout', $RuntimeHelmTimeout, '--history-max', '20'
               ))
             Invoke-NativeCapture -Stage $currentPhase -FilePath 'helm' -Arguments @(
               'get', 'manifest', $release, '--namespace', $namespace
@@ -4761,7 +4772,7 @@ foreach ($currentPhase in $selectedPhases) {
         }
         Invoke-StrictRuntimeImageSelection -Mode before-helm -InvocationId pre-upgrade -RenderArgumentsPath $reviewedRenderArgumentsPath -RenderArgumentsSha256 $reviewedRenderArgumentsSha256
         Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
-        $hubRuntimeTimeout = Assert-HeldReportsRuntimeOperationBudget
+        $hubRuntimeTimeout = Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout $RuntimeHelmTimeout
         Assert-RuntimeControllerResourceAdmission
         Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
             'upgrade', $release, $chartPath, '--namespace', $namespace
