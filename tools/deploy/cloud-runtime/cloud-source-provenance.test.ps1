@@ -71,3 +71,10 @@ if((Assert-HeldReportsRuntimeOperationBudget)-cne'30m'){throw 'Default ordinary 
 if((Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout 10m)-cne'10m'){throw 'Explicit ordinary Runtime10m timeout rejected'}
 Refuses {Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout 20m|Out-Null}
 Write-Output 'Actual source guard admits existing admin only Foundation/Runtime, preserves image/signing identity and exact native source refusals; ordinary timeout default30m/explicit10m validated.'
+$DisableAtomicRollback=$false
+$finite=[DateTimeOffset]::UtcNow.AddSeconds(2400).ToString('yyyy-MM-ddTHH:mm:ssZ')
+if((Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout 10m -OrdinaryRuntimeDeadlineUtc $finite)-cne'10m'){throw 'Finite ordinary window rejected'}
+foreach($seconds in @(-1,1888,3602)){$invalid=[DateTimeOffset]::UtcNow.AddSeconds($seconds).ToString('yyyy-MM-ddTHH:mm:ssZ');Refuses {Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout 10m -OrdinaryRuntimeDeadlineUtc $invalid|Out-Null}}
+Refuses {Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout 30m -OrdinaryRuntimeDeadlineUtc $finite|Out-Null}
+$DisableAtomicRollback=$true;Refuses {Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout 10m -OrdinaryRuntimeDeadlineUtc $finite|Out-Null};$DisableAtomicRollback=$false
+Write-Output 'Actual ordinary deadline helper validates finite10m call and rejects expired, insufficient reserve, overlong and rollback-disabled windows.'

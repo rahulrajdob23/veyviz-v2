@@ -18,6 +18,7 @@ param(
   # Ordinary hub upgrades may request 10m; existing callers retain 30m.
   [ValidateSet('10m', '30m')]
   [string]$RuntimeHelmTimeout = '30m',
+  [string]$RuntimeDeadlineUtc = '',
   [string]$EnvironmentName = '',
   [string]$GoogleCredentialsPath = '',
   [string]$ProjectBootstrapTfvarsPath = '',
@@ -569,7 +570,7 @@ if ($PSBoundParameters.ContainsKey('OperatorRealmBootstrapAdminEmail')) {
   $rotationHelmOverrides += @('--set', 'operatorRealmBootstrap.enabled=true')
   $rotationHelmOverrides += @('--set-string', "operatorRealmBootstrap.adminEmail=$bootstrapEmail")
 }
-if ($PSBoundParameters.ContainsKey('RuntimeHelmTimeout') -and
+if (($PSBoundParameters.ContainsKey('RuntimeHelmTimeout') -or $PSBoundParameters.ContainsKey('RuntimeDeadlineUtc')) -and
     (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -ne 'Runtime' -or $ReviewedRuntimeCustodyPath)) {
   throw 'RuntimeHelmTimeout applies only to ordinary Runtime; typed budgets remain unchanged.'
 }
@@ -2457,8 +2458,15 @@ function Assert-RuntimeControllerResourceAdmission {
 }
 
 function Assert-HeldReportsRuntimeOperationBudget {
-  param([ValidateSet('10m','30m')][string]$OrdinaryRuntimeHelmTimeout='30m')
-  if(-not $ReviewedRuntimeCustodyPath){return $OrdinaryRuntimeHelmTimeout}
+  param([ValidateSet('10m','30m')][string]$OrdinaryRuntimeHelmTimeout='30m', [string]$OrdinaryRuntimeDeadlineUtc='')
+  if(-not $ReviewedRuntimeCustodyPath){
+    if($OrdinaryRuntimeDeadlineUtc){
+      $deadline=[DateTimeOffset]::ParseExact($OrdinaryRuntimeDeadlineUtc,@('yyyy-MM-ddTHH:mm:ssZ','yyyy-MM-ddTHH:mm:ss.fffZ'),[Globalization.CultureInfo]::InvariantCulture,[Globalization.DateTimeStyles]::AssumeUniversal)
+      $remaining=($deadline-[DateTimeOffset]::UtcNow).TotalSeconds
+      if($deadline.Offset-ne[TimeSpan]::Zero-or$remaining-gt3600-or$remaining-lt1890-or$OrdinaryRuntimeHelmTimeout-cne'10m'-or$DisableAtomicRollback){throw 'Ordinary Runtime finite deadline or1890s reserve refused'}
+    }
+    return $OrdinaryRuntimeHelmTimeout
+  }
   $bytes=[IO.File]::ReadAllBytes($ReviewedRuntimeCustodyPath)
   $hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
   if($hash-cne$ReviewedRuntimeCustodySha256){throw 'Actual runtime custody changed before first effect'}
@@ -4568,6 +4576,10 @@ foreach ($currentPhase in $selectedPhases) {
         # The same guard also catches the parts of Assert-HelmReleaseHealthy that throw
         # outside its own try - the `helm status` call, its JSON parse, and the
         # release/namespace mismatch refusal - none of which -DeferFailure could reach.
+        if ($RuntimeDeadlineUtc -and -not $PreserveAdminRuntime -and -not $script:runtimeImageSelectionAuthorityPin) {
+          if ($RuntimeDeadlineUtc) { $null = Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout $RuntimeHelmTimeout -OrdinaryRuntimeDeadlineUtc $RuntimeDeadlineUtc }
+        }
+        $tailRuntimeTimeout = if ($RuntimeHelmTimeout -ceq '10m') { '10m' } else { '20m' }
         try {
           if (-not $PreserveAdminRuntime -and -not $script:runtimeImageSelectionAuthorityPin) {
           Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
@@ -4576,7 +4588,7 @@ foreach ($currentPhase in $selectedPhases) {
               '--values', $tailscaleImageOverlayPath, '--values', $tailscaleRuntimeOverlayPath
             ) + $atomicArguments + @(
               '--wait', '--wait-for-jobs',
-              '--timeout', '20m', '--history-max', '20'
+              '--timeout', $tailRuntimeTimeout, '--history-max', '20'
             ))
           }
           if ($PreserveAdminRuntime -and $RuntimeIterationPath -and $reviewedRuntimeStageAdmission) {
@@ -4687,6 +4699,7 @@ foreach ($currentPhase in $selectedPhases) {
           # must run before unrelated application readiness. The closed policy
           # keeps unauthenticated Mongo reachable only by its Helm bootstrap jobs.
           Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
+          if ($RuntimeDeadlineUtc) { $null = Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout $RuntimeHelmTimeout -OrdinaryRuntimeDeadlineUtc $RuntimeDeadlineUtc }
           Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
               'upgrade', '--install', $release, $chartPath,
               '--namespace', $namespace, '--create-namespace'
@@ -4724,6 +4737,7 @@ foreach ($currentPhase in $selectedPhases) {
                 'lint', $chartPath
               ) + $turnTcpTransitionArguments)
             Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
+            if ($RuntimeDeadlineUtc) { $null = Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout $RuntimeHelmTimeout -OrdinaryRuntimeDeadlineUtc $RuntimeDeadlineUtc }
             Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
                 'upgrade', $release, $chartPath, '--namespace', $namespace
               ) + $turnTcpTransitionArguments + $atomicArguments + @(
@@ -4772,7 +4786,7 @@ foreach ($currentPhase in $selectedPhases) {
         }
         Invoke-StrictRuntimeImageSelection -Mode before-helm -InvocationId pre-upgrade -RenderArgumentsPath $reviewedRenderArgumentsPath -RenderArgumentsSha256 $reviewedRenderArgumentsSha256
         Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
-        $hubRuntimeTimeout = Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout $RuntimeHelmTimeout
+        $hubRuntimeTimeout = Assert-HeldReportsRuntimeOperationBudget -OrdinaryRuntimeHelmTimeout $RuntimeHelmTimeout -OrdinaryRuntimeDeadlineUtc $RuntimeDeadlineUtc
         Assert-RuntimeControllerResourceAdmission
         Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
             'upgrade', $release, $chartPath, '--namespace', $namespace
