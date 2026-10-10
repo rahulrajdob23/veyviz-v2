@@ -16,6 +16,18 @@ import {
   resolvedComponentOrigin,
   gitReader,
 } from './reports-component-reuse.mjs';
+import {
+  OWNER_KEYS,
+  OWNER_FLAGS,
+  HELD_REPORTS_KEYS,
+  assertHeldReportsOperationBudget,
+  ownerControlFiles,
+  assertHeldReportsDescriptor,
+  assertHeldReportsBaseline,
+  resolveOwnerComponentBuild,
+  assertOwnerCurrentInventory,
+  assertOwnerResourceCopies,
+} from './topology-analytics-component-reuse.mjs';
 import { EXPECTED_IMAGES } from './validate-cloudbuild-images.mjs';
 import { mergeFirstPartyBuildEvidence } from './merge-first-party-build-evidence.mjs';
 import { buildImageSigningManifest } from './generate-image-signing-manifest.mjs';
@@ -209,11 +221,15 @@ function assertProtectedRuntimeFile(target) {
 
 const selectedKeys = ['alerts-service', 'watchlist-service'];
 const selectedKeysFor = (packet) =>
-  packet.selectedImages?.gatewayComponentReuse
-    ? ['api-gateway']
-    : packet.selectedImages?.unsignedIteration
-      ? [...selectedKeys, 'reports-service', 'api-gateway']
-      : selectedKeys;
+  packet.selectedImages?.topologyAnalyticsComponentReuse
+    ? OWNER_KEYS
+    : packet.selectedImages?.gatewayComponentReuse
+      ? ['api-gateway']
+      : packet.selectedImages?.reportsContainmentHold
+        ? HELD_REPORTS_KEYS
+        : packet.selectedImages?.unsignedIteration
+          ? [...selectedKeys, 'reports-service', 'api-gateway']
+          : selectedKeys;
 export const selectedWorkloadsFor = (packet) =>
   selectedKeysFor(packet).flatMap((key) =>
     key === 'api-gateway' ? ['api-gateway-alerts', 'api-gateway-core'] : [key],
@@ -1345,9 +1361,11 @@ export function assertOperationsBootstrapAddition(packet) {
   };
 }
 
-export function assertGatewayFollowupBaseline(packet) {
-  const selection = packet.selectedImages,
-    component = selection.gatewayComponentReuse;
+export function assertGatewayFollowupBaseline(
+  packet,
+  component = packet.selectedImages.gatewayComponentReuse,
+) {
+  const selection = packet.selectedImages;
   assert(
     component &&
       selection.unsignedIteration &&
@@ -1528,14 +1546,20 @@ export function assertGatewayHookRuns(packet, status) {
 export function checkSelectedCustody(packet) {
   const selection = packet.selectedImages;
   const gateway = selection?.gatewayComponentReuse;
+  const owner = selection?.topologyAnalyticsComponentReuse;
+  const reportsHold = selection?.reportsContainmentHold;
   assert(
     selection?.schema === 1 &&
       selection.kind ===
-        (gateway
-          ? selection.operationsBootstrapAddition
-            ? 'gateway-binary-operations-runtime-follow-up'
-            : 'gateway-binary-runtime-follow-up'
-          : 'alerts-watchlist-runtime-selection'),
+        (owner
+          ? 'topology-analytics-measurement-v2-runtime-follow-up'
+          : gateway
+            ? selection.operationsBootstrapAddition
+              ? 'gateway-binary-operations-runtime-follow-up'
+              : 'gateway-binary-runtime-follow-up'
+            : reportsHold
+              ? 'alerts-watchlist-gateway-held-reports-runtime-selection'
+              : 'alerts-watchlist-runtime-selection'),
     'Exact selected-image custody required',
   );
   assert(
@@ -1554,22 +1578,28 @@ export function checkSelectedCustody(packet) {
     'Selected runtime requires preserved admin and image source400',
   );
   const component = selection.reportsComponentReuse;
-  const build = gateway
-    ? resolveGatewayComponentBuild(
+  const build = owner
+    ? resolveOwnerComponentBuild(
         selection,
         readPin,
         gitReader(path.resolve(packet.chart.path, '../../..')),
-      )
-    : component
-      ? resolveReportsComponentBuild(
+      ).build
+    : gateway
+      ? resolveGatewayComponentBuild(
           selection,
           readPin,
-          EXPECTED_IMAGES,
-          mergeFirstPartyBuildEvidence,
           gitReader(path.resolve(packet.chart.path, '../../..')),
         )
-      : JSON.parse(readPin(selection.firstPartyBuild));
-  if (!component && !gateway)
+      : component
+        ? resolveReportsComponentBuild(
+            selection,
+            readPin,
+            EXPECTED_IMAGES,
+            mergeFirstPartyBuildEvidence,
+            gitReader(path.resolve(packet.chart.path, '../../..')),
+          )
+        : JSON.parse(readPin(selection.firstPartyBuild));
+  if (!component && !gateway && !owner)
     assert(
       build.status === 'SUCCESS' &&
         build.projectId === 'veyviz-staging' &&
@@ -1584,11 +1614,13 @@ export function checkSelectedCustody(packet) {
   );
   requireEqual(
     control.allowedFiles,
-    gateway
-      ? gatewayControlFilesFor(selection)
-      : component
-        ? componentControlFiles
-        : selectionControlFiles,
+    owner || reportsHold
+      ? ownerControlFiles
+      : gateway
+        ? gatewayControlFilesFor(selection)
+        : component
+          ? componentControlFiles
+          : selectionControlFiles,
     'Selected control source allowlist changed',
   );
   if (selection.unsignedIteration) {
@@ -1615,6 +1647,13 @@ export function checkSelectedCustody(packet) {
   );
   reviewedBaselineCopies(packet);
   if (gateway) assertGatewayFollowupBaseline(packet);
+  if (owner) assertGatewayFollowupBaseline(packet, owner);
+  if (reportsHold)
+    assertHeldReportsDescriptor(
+      selection,
+      readPin,
+      gitReader(path.resolve(packet.chart.path, '../../..')),
+    );
   if (selection.operationsBootstrapAddition) assertOperationsBootstrapAddition(packet);
   selectedPreservationValues(packet);
   if (selection.bootstrapRetirement) assertBootstrapRetirement(packet);
@@ -1697,14 +1736,23 @@ export function unsignedNativeOrigins(iteration) {
           'Native origin source/config mismatch',
         );
       }
+      // Current owner follow-ups preserve the validated actual native origin, including legacy blank labels.
+      const effective =
+        iteration.topologyAnalyticsComponentReuse && record.classification !== 'mirrored-support'
+          ? {
+              ...record,
+              sourceRevision: source,
+              releaseConfigDigest: native.substitutions._RELEASE_CONFIG_DIGEST,
+            }
+          : record;
       const prior = qualified.get(record.imageRef);
       if (prior)
         requireEqual(
           canonical(prior),
-          canonical(record),
+          canonical(effective),
           'Conflicting native origin for same digest',
         );
-      qualified.set(record.imageRef, record);
+      qualified.set(record.imageRef, effective);
     }
   }
   if (iteration.gatewayComponentReuse) qualifyGatewayNativeOrigin(iteration, qualified);
@@ -1807,6 +1855,16 @@ export function assertUnsignedIteration(packet, iteration) {
     packet.selectedImages.runtimeStageAdmission,
     'Unsigned stage authority changed',
   );
+  requireEqual(
+    iteration.topologyAnalyticsComponentReuse,
+    packet.selectedImages.topologyAnalyticsComponentReuse,
+    'Unsigned owner source/digest custody changed',
+  );
+  requireEqual(
+    iteration.reportsContainmentHold,
+    packet.selectedImages.reportsContainmentHold,
+    'Unsigned held Reports authority changed',
+  );
   unsignedNativeOrigins(iteration);
 }
 
@@ -1837,6 +1895,18 @@ export function unsignedSelectedImageValues(packet, manifest, iteration) {
     'Complete live image key set changed',
   );
   const values = { ...selectedPreservationValues(packet), images: structuredClone(live.images) };
+  if (packet.selectedImages.reportsContainmentHold)
+    assertHeldReportsBaseline(
+      packet,
+      qualified,
+      readPin,
+      gitReader(path.resolve(packet.chart.path, '../../..')),
+    );
+  if (packet.selectedImages.topologyAnalyticsComponentReuse) {
+    assertOwnerCurrentInventory(packet, qualified, readPin);
+    values.measurementV2 = structuredClone(OWNER_FLAGS);
+    if (live.operationsLedger) values.operationsLedger = structuredClone(live.operationsLedger);
+  }
   if (packet.selectedImages.operationsBootstrapAddition) {
     const { tenantId, entry } = assertOperationsBootstrapAddition(packet);
     values.operationsLedger = { tenantConfigOverrides: { [tenantId]: entry } };
@@ -1852,11 +1922,13 @@ export function unsignedSelectedImageValues(packet, manifest, iteration) {
     assert(
       record.classification === 'first-party' &&
         origin.sourceRevision ===
-          (packet.selectedImages.gatewayComponentReuse
-            ? packet.selectedImages.gatewayComponentReuse.gatewaySourceCommit
-            : key === 'reports-service'
-              ? packet.selectedImages.reportsComponentReuse.reportsSourceCommit
-              : selectionSource) &&
+          (packet.selectedImages.topologyAnalyticsComponentReuse && key === 'topology-service'
+            ? packet.selectedImages.topologyAnalyticsComponentReuse.topologySourceCommit
+            : packet.selectedImages.gatewayComponentReuse
+              ? packet.selectedImages.gatewayComponentReuse.gatewaySourceCommit
+              : key === 'reports-service'
+                ? packet.selectedImages.reportsComponentReuse.reportsSourceCommit
+                : selectionSource) &&
         qualified.get(record.imageRef)?.originBuildId === origin.buildId,
       'Unsigned selected native origin changed',
     );
@@ -2318,6 +2390,10 @@ function compareWholeCopies({
 }
 
 export function assertSelectedResourceCopies(options) {
+  if (options.packet.selectedImages.topologyAnalyticsComponentReuse) {
+    reviewedBaselineCopies(options.packet, options.beforeText);
+    return assertOwnerResourceCopies({ ...options, resources });
+  }
   const gatewayOnly = Boolean(options.packet.selectedImages.gatewayComponentReuse);
   assert(
     !gatewayOnly || !options.packet.selectedImages.bootstrapRetirement,
@@ -2467,11 +2543,15 @@ export function checkCustody({
         'Preserved initialized Keycloak bootstrap hook execution is not admitted; lane held',
       );
     const root = path.resolve(packet.chart.path, '../../..');
-    const controlFiles = packet.selectedImages.gatewayComponentReuse
-      ? gatewayControlFilesFor(packet.selectedImages)
-      : packet.selectedImages.reportsComponentReuse
-        ? componentControlFiles
-        : selectionControlFiles;
+    const controlFiles =
+      packet.selectedImages.topologyAnalyticsComponentReuse ||
+      packet.selectedImages.reportsContainmentHold
+        ? ownerControlFiles
+        : packet.selectedImages.gatewayComponentReuse
+          ? gatewayControlFilesFor(packet.selectedImages)
+          : packet.selectedImages.reportsComponentReuse
+            ? componentControlFiles
+            : selectionControlFiles;
     assertControlHashInventory(packet.selectedImages.sourceControl.fileHashes, controlFiles);
     for (const name of controlFiles)
       readPin({
@@ -3136,6 +3216,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           path.basename(path.dirname(output)) === 'runtime-pre-effect-' + iteration.attempt,
           'Protected receipt must belong to current attempt',
         );
+        assertHeldReportsOperationBudget(packet.selectedImages, { atFirstEffect: true });
         const receipt = {
           kind: 'native-pre-effect-runtime-admission-v1',
           completed: true,

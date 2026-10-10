@@ -2267,6 +2267,20 @@ function Assert-ReviewedRuntimeCustody {
   if ($result.ExitCode -ne 0) { throw 'Reviewed runtime custody admission refused.' }
   return ($result.Output -join [Environment]::NewLine) | ConvertFrom-Json
 }
+function Read-PinnedRuntimeStageAdmission {
+  $bytes = [IO.File]::ReadAllBytes($ReviewedRuntimeCustodyPath)
+  $algorithm = [Security.Cryptography.SHA256]::Create()
+  try { $actual = [BitConverter]::ToString($algorithm.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() }
+  finally { $algorithm.Dispose() }
+  if ($actual -cne $ReviewedRuntimeCustodySha256) { throw 'Reviewed runtime custody bytes changed after admission.' }
+  $custody = [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
+  $selected = $custody.PSObject.Properties['selectedImages']
+  if ($selected -and $selected.Value) {
+    $stage = $selected.Value.PSObject.Properties['runtimeStageAdmission']
+    if ($stage) { return $stage.Value }
+  }
+  return $null
+}
 $script:runtimeSigningProofComplete = $false
 $script:runtimeNativeOriginComplete = $false
 $script:runtimeCurrentSigningProof = $null
@@ -2274,6 +2288,19 @@ $script:reviewedSelectedImageArguments = @()
 $script:reviewedSelectedTailImageArguments = @()
 $script:reviewedSelectionCheckArguments = @()
 $script:reviewedSelectedImageReceiptPin = $null
+function Assert-HeldReportsRuntimeOperationBudget {
+  if(-not $ReviewedRuntimeCustodyPath){return '30m'}
+  $bytes=[IO.File]::ReadAllBytes($ReviewedRuntimeCustodyPath)
+  $hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+  if($hash-cne$ReviewedRuntimeCustodySha256){throw 'Actual runtime custody changed before first effect'}
+  $custody=[Text.Encoding]::UTF8.GetString($bytes)|ConvertFrom-Json
+  $hold=$custody.selectedImages.PSObject.Properties['reportsContainmentHold']
+  if(-not $hold){return '30m'}
+  $expected=[ordered]@{kind='held-reports-initial-runtime-operation-budget-v1';rootReviewed=$true;helmTimeoutSeconds=600;rollbackTimeoutSeconds=600;readbackBudgetSeconds=600;closureReserveSeconds=90;hardDeadlineUtc='2026-10-10T02:55:27.000Z'}
+  if((ConvertTo-SigningContinuationCanonicalJson $hold.Value.operationBudget)-cne(ConvertTo-SigningContinuationCanonicalJson $expected)-or$DisableAtomicRollback){throw 'Held Reports exact upgrade rollback readback budget refused'}
+  if(([DateTimeOffset]::Parse($expected.hardDeadlineUtc)-[DateTimeOffset]::UtcNow).TotalSeconds-lt1890){throw 'Held Reports actual remaining operation budget is too short'}
+  return '10m'
+}
 $script:runtimeObserverStart = $null
 function Start-ReviewedRuntimeObserver {
   if ($preview -or -not $ReviewedRuntimeCustodyPath) { return }
@@ -2865,10 +2892,39 @@ function Assert-SelectedRuntimeControlResume {
   $allowed = @('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs')
   $component = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['reportsComponentReuse'] } else { $null }
   $gateway = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['gatewayComponentReuse'] } else { $null }
+  $owners = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['topologyAnalyticsComponentReuse'] } else { $null }
+  $reportsHold = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['reportsContainmentHold'] } else { $null }
+  if ($owners) {
+    if (-not $RuntimeIterationPath -or -not $SkipImageSigning -or $gateway -or $component -or $reportsHold -or
+        $Custody.selectedImages.PSObject.Properties['operationsBootstrapAddition'] -or $Custody.selectedImages.PSObject.Properties['bootstrapRetirement'] -or
+        $Custody.selectedImages.kind -cne 'topology-analytics-measurement-v2-runtime-follow-up' -or
+        (ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.selectedKeys) -cne '["topology-service","analytics-service"]' -or
+        (ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.topologyAnalyticsComponentReuse) -cne
+        (ConvertTo-SigningContinuationCanonicalJson $owners.Value) -or
+        (ConvertTo-SigningContinuationCanonicalJson $owners.Value.sourceControl) -cne (ConvertTo-SigningContinuationCanonicalJson $control) -or
+        (ConvertTo-SigningContinuationCanonicalJson $owners.Value.measurementV2) -cne '{"ingestEnabled":true,"ruleEngineMode":"active","tenantAllowlist":["gated-community"]}') { throw 'Owner follow-up exact unsigned flags/source authority changed.' }
+    $sourceProof = Invoke-NativeProcess -FilePath 'node' -Arguments @((Join-Path $repoRoot 'tools/deploy/topology-analytics-component-reuse.mjs'),'--verify-source',$repoRoot,$owners.Value.topologySourceCommit,$owners.Value.sourceDeltaProof.path,$owners.Value.sourceDeltaProof.sha256)
+    if ($sourceProof.ExitCode -ne 0) { throw 'Owner exact four-file native image source changed.' }
+    $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/topology-analytics-component-reuse.mjs','tools/deploy/topology-analytics-component-reuse.test.mjs','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')
+  }
+  if ($reportsHold) {
+    if (-not $RuntimeIterationPath -or -not $SkipImageSigning -or $gateway -or $component -or $owners -or
+        $Custody.selectedImages.PSObject.Properties['operationsBootstrapAddition'] -or
+        $Custody.selectedImages.kind -cne 'alerts-watchlist-gateway-held-reports-runtime-selection' -or
+        $reportsHold.Value.kind -cne 'native-reports-browser-containment-hold-v1' -or $reportsHold.Value.rootReviewed -ne $true -or
+        $reportsHold.Value.sourceAnchor -cne 'e70a955d2310717ccb7dff130848b12bb2ea9299' -or
+        $Custody.selectedImages.bootstrapRetirement.kind -cne 'reviewed-keycloak-bootstrap-seven-retirement' -or
+        (ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.selectedKeys) -cne '["alerts-service","watchlist-service","api-gateway"]' -or
+        (ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.reportsContainmentHold) -cne (ConvertTo-SigningContinuationCanonicalJson $reportsHold.Value) -or
+        (ConvertTo-SigningContinuationCanonicalJson $reportsHold.Value.sourceControl) -cne (ConvertTo-SigningContinuationCanonicalJson $control)) { throw 'Held Reports exact unsigned source authority changed.' }
+    $sourceProof=Invoke-NativeProcess -FilePath 'node' -Arguments @((Join-Path $repoRoot 'tools/deploy/topology-analytics-component-reuse.mjs'),'--verify-source',$repoRoot,$reportsHold.Value.sourceAnchor,$reportsHold.Value.sourceDeltaProof.path,$reportsHold.Value.sourceDeltaProof.sha256)
+    if($sourceProof.ExitCode -ne 0){throw 'Held Reports exact control ancestry proof changed.'}
+    $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/topology-analytics-component-reuse.mjs','tools/deploy/topology-analytics-component-reuse.test.mjs','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')
+  }
   if ($gateway) {
     $addition=$Custody.selectedImages.PSObject.Properties['operationsBootstrapAddition']
     $kind=if($addition){'gateway-binary-operations-runtime-follow-up'}else{'gateway-binary-runtime-follow-up'}
-    if (-not $RuntimeIterationPath -or -not $SkipImageSigning -or $component -or
+    if (-not $RuntimeIterationPath -or -not $SkipImageSigning -or $component -or $owners -or $reportsHold -or
         $Custody.selectedImages.PSObject.Properties['bootstrapRetirement'] -or
         $Custody.selectedImages.kind -cne $kind -or
         (ConvertTo-SigningContinuationCanonicalJson $Continuation.operationsBootstrapAddition) -cne
@@ -2896,7 +2952,7 @@ function Assert-SelectedRuntimeControlResume {
       (ConvertTo-SigningContinuationCanonicalJson $control.allowedFiles) -cne (ConvertTo-SigningContinuationCanonicalJson $allowed)) {
     throw 'Selected Runtime exact image/control source admission mismatch.'
   }
-  $comparisonSource = if ($gateway) { $gateway.Value.gatewaySourceCommit } elseif ($component) { $component.Value.reportsSourceCommit } else { $Existing.source.commit }
+  $comparisonSource = if ($owners) { $owners.Value.topologySourceCommit } elseif ($reportsHold) { $reportsHold.Value.sourceAnchor } elseif ($gateway) { $gateway.Value.gatewaySourceCommit } elseif ($component) { $component.Value.reportsSourceCommit } else { $Existing.source.commit }
   & git -C $repoRoot merge-base --is-ancestor $comparisonSource $CurrentSource.commit
   if ($LASTEXITCODE -ne 0) { throw 'Selected image source must be an ancestor of the pushed control source.' }
   $changed = @(& git -C $repoRoot diff --no-renames --name-only "$comparisonSource..$($CurrentSource.commit)" --)
@@ -2913,6 +2969,7 @@ function Assert-SelectedRuntimeControlResume {
   }
   $excluded = @('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1', $runtimeInputPath,
     'runtime-values-selection','reviewed-runtime-custody','reviewed-runtime-checker','reviewed-runtime-observer-checker','preserve-admin-runtime')
+  if($owners -or $reportsHold){$excluded+=@('deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml')}
   if($gateway -and $addition){$excluded+=@('deploy/helm/veyviz-hub/templates/_helpers.tpl')}
   if (@($Existing.config.files | Where-Object { $_.path -ceq $runtimeInputPath }).Count) {
     throw 'New reviewed runtime overlay must not shadow an original release input.'
@@ -4161,6 +4218,7 @@ foreach ($currentPhase in $selectedPhases) {
         }
         if ($ReviewedRuntimeCustodyPath) {
           $reviewedRuntime = Assert-ReviewedRuntimeCustody
+          $reviewedRuntimeStageAdmission = Read-PinnedRuntimeStageAdmission
           $reviewedRuntimeOverrides = $rotationHelmOverrides
           $reviewedTurnNonce = if ($PreserveAdminRuntime) { $reviewedRuntime.turnReconcileNonce } else { $RunId }
           $reviewedMongoNonce = if ($PreserveAdminRuntime) { $reviewedRuntime.mongoRolloutNonce } else { "$RunId-enforced" }
@@ -4217,7 +4275,7 @@ foreach ($currentPhase in $selectedPhases) {
               '--timeout', '20m', '--history-max', '20'
             ))
           }
-          if ($PreserveAdminRuntime -and $RuntimeIterationPath -and $reviewedRuntime.selectedImages.runtimeStageAdmission) {
+          if ($PreserveAdminRuntime -and $RuntimeIterationPath -and $reviewedRuntimeStageAdmission) {
             Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
               (Join-Path $repoRoot 'tools\deploy\assert-reviewed-runtime-custody.mjs'),
               '--custody',$ReviewedRuntimeCustodyPath,'--sha256',$ReviewedRuntimeCustodySha256,'--run-id',$RunId,
@@ -4410,10 +4468,11 @@ foreach ($currentPhase in $selectedPhases) {
         }
         Invoke-StrictRuntimeImageSelection -Mode before-helm -InvocationId pre-upgrade -RenderArgumentsPath $temporaryPreservationArgumentsPath
         Assert-ReviewedRuntimeObserver -MinimumWaitSeconds 1800
+        $hubRuntimeTimeout = Assert-HeldReportsRuntimeOperationBudget
         Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
             'upgrade', $release, $chartPath, '--namespace', $namespace
           ) + $enforcedHelmValueArguments + $atomicArguments + @(
-            '--wait', '--wait-for-jobs', '--timeout', '30m', '--history-max', '20'
+            '--wait', '--wait-for-jobs', '--timeout', $hubRuntimeTimeout, '--history-max', '20'
           ))
         Assert-HelmReleaseHealthy -Release $release -Namespace $namespace `
           -StatusPath $helmStatusPath -WorkloadsPath $workloadsLivePath

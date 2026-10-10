@@ -13,6 +13,12 @@ runtimeBundle:
   sourceOverlay: deploy/k8s/overlays/env/prod
   generatedBy: tools/deploy/render-helm-runtime-bundle.mjs
 
+# Canonical measurements remain off until a reviewed tenant-scoped Helm override.
+measurementV2:
+  ingestEnabled: false
+  ruleEngineMode: off
+  tenantAllowlist: []
+
 # Alert-only runtime overrides keep WhatsApp routing changes from restarting every service.
 # Complete feature bindings stay enabled on fresh deployments. A reviewed
 # incremental release may defer their introduction to held service images.
