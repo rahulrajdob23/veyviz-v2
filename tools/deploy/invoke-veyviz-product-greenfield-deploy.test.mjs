@@ -7316,7 +7316,7 @@ function loopbackTransportFixture(t) {
     'E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261010/unsigned-runtime/';
   const custody = {
     reader: filePin(root + 'initialized-auth-loopback01.cjs'),
-    owningLauncher: filePin(root + 'invoke-loopback-owner.ps1'),
+    owningLauncher: filePin(root + 'invoke-loopback-owner-v2.ps1'),
   };
   const now = new Date().toISOString(),
     uid = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';

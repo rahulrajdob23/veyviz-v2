@@ -240,7 +240,7 @@ const selectionSource = '400a92a6420b3aa30bbd863b5aca9210836048e7';
 const initializedRealms = ['bhive-workspace', 'kgf-studio', 'pukalakkatt-builders', 'sparemate'];
 const initializedReaderSHA256 = 'ea101f088919e9e2a691e771f6f9cfb7827c5e5dcf380d5454651890ffcf0c00';
 const loopbackReaderSHA256 = 'ce7bed32769a7d059bc841e2130d3b93db49a9cd88f37dd4980f90fb66664089';
-const loopbackLauncherSHA256 = '24c35f51c4cd00de4b2f26f89b2ec20624569a1165ff293fc0e097c075689f83';
+const loopbackLauncherSHA256 = '2b5f1899711ba381a2dce2754703448c6be55f3accecf0f974c51be5044b2a50';
 const initializedModuleSHA256 = 'a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e';
 const freshTime = (value) =>
   Number.isFinite(Date.parse(value)) &&
