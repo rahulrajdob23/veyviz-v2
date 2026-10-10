@@ -3703,7 +3703,7 @@ if(process.argv[4]==='failure')process.exitCode=1;
   const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
   const chart = path.resolve('deploy/helm/veyviz-hub');
   const tailChart = path.resolve('deploy/helm/tailscale-operator');
-  for (const scenario of ['success', 'failure', 'duplicate', 'preview', 'changed-readback']) {
+  for (const scenario of ['success', 'annotated-string', 'date-string', 'failure', 'duplicate', 'preview', 'changed-readback']) {
     const parent = path.join(directory, scenario);
     mkdirSync(parent);
     const custody = path.join(parent, 'custody.json');
@@ -3719,6 +3719,8 @@ $ReviewedRuntimeCustodyPath=${quote(custody)};$ReviewedRuntimeCustodySha256=('a'
 $repoRoot=${quote(process.cwd())};$currentPhase='Runtime';$release='veyviz-staging';$namespace='veyviz-staging';$chartPath=${quote(chart)};$tailscaleChartPath=${quote(tailChart)}
 $baseValuesPath='base';$productValuesPath='staging';$runtimeValuesArguments=@('--values','reviewed');$runtimeOverlayPath='regenerated-TF';$imageOverlayPath='regenerated-images';$reviewedRuntimeOverrides=@('--set-string','reviewed-override=true');$reviewedMongoNonce='retained-mongo'
 $tailscaleValuesPath='tail-base';$tailscaleImageOverlayPath='tail-images';$tailscaleRuntimeOverlayPath='tail-runtime';$RuntimeValuesPath='reviewed';$PreserveAdminRuntime=$false
+if($scenario -eq 'annotated-string'){$runtimeOverlayPath=$runtimeOverlayPath|Add-Member -NotePropertyName NativePathMetadata -NotePropertyValue 'retained' -PassThru}
+if($scenario -eq 'date-string'){$runtimeOverlayPath='2026-10-10T10:00:00Z'}
 $script:reviewedSelectedImageArguments=@('--values','selected-hub');$script:reviewedSelectedTailImageArguments=@('--values','selected-tail');$script:reviewedSelectionCheckArguments=@('--selection-overlay','selected-hub')
 $reviewedRenderArgumentsPath='';$reviewedRenderArgumentsSha256='';$script:children=@();$script:childCount=0;$script:plans=0
 $temporaryRenderedManifestPath=${quote(path.join(parent, 'render.yaml'))};$temporaryDeployedManifestPath=${quote(path.join(parent, 'deployed.yaml'))}
@@ -3758,7 +3760,7 @@ ${normalized.slice(cleanupStart, cleanupEnd)}
     const receipt = JSON.parse(result.stdout);
     assert.equal(receipt.renderExists, false);
     assert.equal(receipt.deployedExists, false);
-    if (['success', 'failure'].includes(scenario)) {
+    if (['success', 'annotated-string', 'date-string', 'failure'].includes(scenario)) {
       assert.equal(receipt.childCount, 2);
       assert.deepEqual(receipt.children[0], receipt.children[1]);
       assert.deepEqual(receipt.children[0].pin, { path: receipt.path, sha256: receipt.sha256 });
@@ -3782,7 +3784,7 @@ ${normalized.slice(cleanupStart, cleanupEnd)}
           '--values',
           'reviewed',
           '--values',
-          'regenerated-TF',
+          scenario === 'date-string' ? '2026-10-10T10:00:00Z' : 'regenerated-TF',
           '--values',
           'regenerated-images',
           '--values',

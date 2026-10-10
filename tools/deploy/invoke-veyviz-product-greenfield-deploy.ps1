@@ -2500,10 +2500,11 @@ function Write-ReviewedRuntimeRenderArguments {
   if (Test-Path -LiteralPath $directory) { throw 'Reviewed Runtime render arguments attempt already consumed.' }
   New-Item -ItemType Directory -Path $directory | Out-Null
   $path = Join-Path $directory 'arguments.json'
+  $expected = ($Document | ConvertTo-Json -Depth 40) + "`n"
   Write-SigningContinuationImmutable $path $Document
   $sha256 = Get-SigningContinuationHash $path
-  $readback = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
-  if ((ConvertTo-SigningContinuationCanonicalJson $readback) -cne (ConvertTo-SigningContinuationCanonicalJson $Document) -or
+  $readback = [IO.File]::ReadAllText($path, [Text.UTF8Encoding]::new($false))
+  if ($readback -cne $expected -or
     (Get-SigningContinuationHash $path) -cne $sha256) {
     throw 'Reviewed Runtime render arguments immediate readback changed.'
   }
