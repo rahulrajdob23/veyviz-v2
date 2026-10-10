@@ -7491,6 +7491,9 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-analytics-service-config: sha256:590646f259356d121bc89a2eb3ccfb5132aa301ee83f7a7c6566fb6a69d2d1d4
+{{- if .Values.operationsLedger.tenantConfigOverrides }}
+        checksum.veyviz.com/operations-ledger-tenant-config: {{ printf "sha256:%s" (include "veyviz-hub.operationsLedgerTenantConfigJson" . | sha256sum) | quote }}
+{{- end }}
 {{- if $measurementV2Enabled }}
         checksum.veyviz.com/measurement-v2: '{{ toJson (dict "ingestEnabled" $measurementV2Enabled "ruleEngineMode" $measurementV2Mode "tenantAllowlist" $measurementV2Tenants) | sha256sum }}'
 {{- end }}
@@ -7649,9 +7652,6 @@ spec:
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
         checksum.veyviz.com/configmap-api-gateway-alerts-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "dashboardStatsStream")) "true" }}sha256:b94a612316c04ef384f46fe5809190e9fc45d04b6fc5c455a90cb07baa18d74b{{ else }}sha256:4b4e0384977d040dbceeee8e7146de91f1471946157b58273be0083fe72361bd{{ end }}'
-{{- if .Values.operationsLedger.tenantConfigOverrides }}
-        checksum.veyviz.com/operations-ledger-tenant-config: {{ printf "sha256:%s" (include "veyviz-hub.operationsLedgerTenantConfigJson" . | sha256sum) | quote }}
-{{- end }}
         checksum.veyviz.com/secretproviderclass-api-gateway-alerts-secret-manager-owner-v2: sha256:6123df2b8a36263e6f97383f8bc548fbe58b046e5afa6f38ed403da7931e119b
       labels:
         app.kubernetes.io/component: alerts
@@ -9846,6 +9846,12 @@ spec:
         veyviz.io/capability-pack: reports
         veyviz.io/service-pack: reports
     spec:
+      {{- if .Values.reportsSeccomp.enabled }}
+      nodeSelector:
+        pool: app
+        kubernetes.io/os: linux
+        kubernetes.io/arch: amd64
+      {{- end }}
       automountServiceAccountToken: false
       containers:
         - env:
@@ -9902,6 +9908,11 @@ spec:
               cpu: 25m
               memory: 128Mi
           securityContext:
+            {{- if .Values.reportsSeccomp.enabled }}
+            seccompProfile:
+              type: Localhost
+              localhostProfile: veyviz-reports/{{ required "Qualified Reports profile required" (.Files.Get "files/reports-seccomp.json") | sha256sum }}.json
+            {{- end }}
             allowPrivilegeEscalation: false
             capabilities:
               drop:

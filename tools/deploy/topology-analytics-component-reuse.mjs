@@ -1,3 +1,4 @@
+import { releaseIntegrationControlFiles, assertReviewedReleaseSource } from './release-source-inventory.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -133,6 +134,7 @@ export function assertHeldReportsDescriptor(selection, readPin, git) {
       hold?.kind === 'native-reports-browser-containment-hold-v1' &&
       hold.rootReviewed === true &&
       !selection.gatewayComponentReuse &&
+      !selection.identityComponentReuse && !selection.ordinaryComponentReuse &&
       !selection.topologyAnalyticsComponentReuse &&
       !selection.reportsComponentReuse &&
       !selection.operationsBootstrapAddition &&
@@ -149,7 +151,7 @@ export function assertHeldReportsDescriptor(selection, readPin, git) {
   );
   equal(
     selection.sourceControl.allowedFiles,
-    ownerControlFiles,
+    selection.reviewedSourceIntegration ? releaseIntegrationControlFiles : ownerControlFiles,
     'Held Reports exact control allowlist changed',
   );
   equal(hold.sourceControl, selection.sourceControl, 'Held Reports source binding changed');
@@ -163,6 +165,10 @@ export function assertHeldReportsDescriptor(selection, readPin, git) {
     proveOwnerSourceDelta(hold.sourceAnchor, git),
     'Held Reports control ancestry delta changed',
   );
+  if (selection.reviewedSourceIntegration) {
+    equal(hold.reviewedSourceIntegration, selection.reviewedSourceIntegration, 'Owner reviewed maintenance source changed');
+    assertReviewedReleaseSource(selection, git);
+  } else {
   git(['merge-base', '--is-ancestor', hold.sourceAnchor, selection.sourceControl.executorCommit]);
   const delta = git([
     'diff',
@@ -179,6 +185,7 @@ export function assertHeldReportsDescriptor(selection, readPin, git) {
     delta.every((file) => ownerControlFiles.includes(file)),
     'Held Reports executor exceeds exact control source',
   );
+  }
   const diagnostic = JSON.parse(readPin(hold.diagnosticReview));
   assert(
     diagnostic.kind === 'root-reviewed-native-reports-browser-containment-diagnostic-v1' &&
@@ -340,6 +347,7 @@ export function assertOwnerDescriptor(selection) {
       component.rootReviewed === true &&
       Date.parse(component.expiresAt) > Date.now() &&
       !selection.gatewayComponentReuse &&
+      !selection.identityComponentReuse && !selection.ordinaryComponentReuse &&
       !selection.reportsComponentReuse &&
       !selection.reportsContainmentHold &&
       !selection.operationsBootstrapAddition &&
@@ -368,7 +376,7 @@ export function assertOwnerDescriptor(selection) {
   );
   equal(
     selection.sourceControl.allowedFiles,
-    ownerControlFiles,
+    selection.reviewedSourceIntegration ? releaseIntegrationControlFiles : ownerControlFiles,
     'Owner exact control source allowlist changed',
   );
   assert(
@@ -386,6 +394,10 @@ export function resolveOwnerComponentBuild(selection, readPin, git) {
     proveOwnerSourceDelta(component.topologySourceCommit, git),
     'Topology reviewed source delta changed',
   );
+  if (selection.reviewedSourceIntegration) {
+    equal(component.reviewedSourceIntegration, selection.reviewedSourceIntegration, 'Owner reviewed maintenance source changed');
+    assertReviewedReleaseSource(selection, git);
+  } else {
   git(['merge-base', '--is-ancestor', component.topologySourceCommit, component.executorCommit]);
   const delta = git([
     'diff',
@@ -402,6 +414,7 @@ export function resolveOwnerComponentBuild(selection, readPin, git) {
     delta.every((file) => ownerControlFiles.includes(file)),
     'Owner executor source exceeds exact controls/flag patch',
   );
+  }
   const topo = nativeOwnerRecord('topology-service', component.topologyOrigin, readPin, {
     oneImage: true,
     source: component.topologySourceCommit,

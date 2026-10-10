@@ -1,3 +1,4 @@
+import {assertComponentPrepared,bindComponentNativeRender} from './component-selection.mjs';
 import {readHistoricalPin,resolveHistoricalPath} from './resolve-historical-pin.mjs';
 import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import assert from 'node:assert/strict';import {pathToFileURL} from 'node:url';
 const repo=process.env.ROOT_CLOUD_REPOSITORY;
@@ -7,7 +8,8 @@ const hash=b=>crypto.createHash('sha256').update(b).digest('hex');const pin=p=>{
 const readPin=p=>{const b=readHistoricalPin(p);return b.toString('utf8');};
 const prep=JSON.parse(fs.readFileSync(process.argv[2])),native=JSON.parse(fs.readFileSync(process.argv[3]));const packet=JSON.parse(readPin(prep.draft));const iteration=JSON.parse(readPin(prep.iteration));
 const expected=process.env.OWNER_EXECUTOR_COMMIT;assert.match(expected??'',/^[a-f0-9]{40}$/);assert.equal(packet.selectedImages.sourceControl.executorCommit,expected);
-assert.equal(prep.kind,'held-reports-source-admitted-native-render-pending');
+assert(['held-reports-source-admitted-native-render-pending','component-runtime-source-admitted-native-render-pending'].includes(prep.kind));
+await assertComponentPrepared(prep,packet,iteration);
 assert.equal(native.preparation.sha256,pin(process.argv[2]).sha256);
 assert.equal(native.preparation.path,process.argv[2]);
 assert.match(native.hubResourceSHA256,/^[a-f0-9]{64}$/);
@@ -16,6 +18,8 @@ const selected=checker.unsignedSelectedImageValues(packet,manifest,iteration);
 const candidate=readPin(native.hubCandidate),tailCandidate=readPin(native.tailscaleCandidate);
 assert.equal(checker.resourceHash(candidate),native.hubResourceSHA256);
 assert.equal(checker.resourceHash(tailCandidate),native.tailscaleResourceSHA256);
+if(bindComponentNativeRender(prep,packet,iteration,native)){const finalIteration=path.join(prep.privateOut,'unsigned-iteration.native-bound.json');fs.writeFileSync(finalIteration,JSON.stringify(iteration,null,2)+'\n',{flag:'wx',mode:0o600});packet.selectedImages.unsignedIteration=pin(finalIteration);}
+await assertComponentPrepared(prep,packet,iteration);
 const before=readPin(packet.hub.manifest)+'\n---\n'+readPin(packet.hub.hooks);
 const comparison=checker.assertSelectedResourceCopies({packet,beforeText:before,afterText:candidate,...selected});
 checker.assertAdminManifests({tailscaleCandidate:tailCandidate,tailscaleDeployed:readPin(packet.tailscale.manifest)+'\n---\n'+readPin(packet.tailscale.hooks),hubCandidate:candidate,hubDeployed:before});
@@ -26,5 +30,5 @@ packet.nativeWholeResourceReview={kind:'exact-native-selected-and-held-resource-
 assert(process.platform==='linux'&&prep.privateOut.startsWith('/run/veyviz-private/'),'Protected final custody directory required');
 const directory=path.dirname(process.argv[2]),custodyPath=path.join(prep.privateOut,'custody.actual.json');fs.writeFileSync(custodyPath,JSON.stringify(packet,null,2)+'\n',{flag:'wx',mode:0o600});
 const custodyPin=pin(custodyPath);checker.checkCustody({custodyPath,custodySha256:custodyPin.sha256,runId:packet.runId,runtimeValuesPath:packet.runtimeValues.path,preserveAdminRuntime:true});
-const receipt={kind:'focused-runtime-custody-issuance-only',atUtc:new Date().toISOString(),custody:custodyPin,iteration:packet.selectedImages.unsignedIteration,runtimeValues:packet.runtimeValues,runId:packet.runId,attempt:iteration.attempt,executorCommit:packet.selectedImages.sourceControl.executorCommit,selectedImageKeys:packet.selectedImages.selectedKeys,comparison,nativeCandidate:native.hubCandidate,runtimeWrites:0,familyClosures:0,accepted:false,dependencyScanning:'deferred-until-all-133',imageSigning:'deferred-until-all-133'};
+const receipt={...(prep.componentSelection?{componentSelection:prep.componentSelection,componentLane:prep.componentLane,...(prep.sameCaptureDerivation?{sameCaptureDerivation:prep.sameCaptureDerivation}:{})}:{}),kind:'focused-runtime-custody-issuance-only',atUtc:new Date().toISOString(),custody:custodyPin,iteration:packet.selectedImages.unsignedIteration,runtimeValues:packet.runtimeValues,runId:packet.runId,attempt:iteration.attempt,executorCommit:packet.selectedImages.sourceControl.executorCommit,selectedImageKeys:packet.selectedImages.selectedKeys,comparison,nativeCandidate:native.hubCandidate,runtimeWrites:0,familyClosures:0,accepted:false,dependencyScanning:'deferred-until-all-133',imageSigning:'deferred-until-all-133'};
 const p=directory+'/issued.actual.json';fs.writeFileSync(p,JSON.stringify(receipt,null,2)+'\n',{flag:'wx',mode:0o600});console.log(JSON.stringify({path:p,custody:custodyPin,attempt:iteration.attempt,comparison,runtimeExecuted:false}));

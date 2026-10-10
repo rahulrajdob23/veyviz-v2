@@ -2452,10 +2452,16 @@ function Assert-HeldReportsRuntimeOperationBudget {
   $hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
   if($hash-cne$ReviewedRuntimeCustodySha256){throw 'Actual runtime custody changed before first effect'}
   $custody=[Text.Encoding]::UTF8.GetString($bytes)|ConvertFrom-Json -DateKind String
+  $ordinaryBudget=$custody.selectedImages.PSObject.Properties['ordinaryComponentReuse']
   $hold=$custody.selectedImages.PSObject.Properties['reportsContainmentHold']
+  $identityBudget=$custody.selectedImages.PSObject.Properties['identityComponentReuse']
+  if(@($ordinaryBudget,$identityBudget,$hold|Where-Object {$null-ne$_}).Count-gt1){throw 'Competing typed operation budgets refused'}
+  $budgetOwner=if($identityBudget){'identityComponentReuse'}elseif($ordinaryBudget){'ordinaryComponentReuse'}else{'reportsContainmentHold'}
+  if($identityBudget){$hold=$identityBudget}elseif($ordinaryBudget){$hold=$ordinaryBudget}
   if(-not $hold){return '30m'}
   $budget=$hold.Value.operationBudget
-  $expected=[ordered]@{kind='held-reports-initial-runtime-operation-budget-v2';rootReviewed=$true;helmTimeoutSeconds=600;rollbackTimeoutSeconds=600;readbackBudgetSeconds=600;closureReserveSeconds=90;maximumLeaseSeconds=3600}
+  $budgetKind=if($identityBudget){'identity-runtime-operation-budget-v1'}else{'held-reports-initial-runtime-operation-budget-v2'}
+  $expected=[ordered]@{kind=$budgetKind;rootReviewed=$true;helmTimeoutSeconds=600;rollbackTimeoutSeconds=600;readbackBudgetSeconds=600;closureReserveSeconds=90;maximumLeaseSeconds=3600}
   $policy=[ordered]@{}
   foreach($property in $budget.PSObject.Properties){if($property.Name-notin@('attempt','executorCommit','issuedAtUtc','hardDeadlineUtc')){$policy[$property.Name]=$property.Value}}
   if((ConvertTo-SigningContinuationCanonicalJson $policy)-cne(ConvertTo-SigningContinuationCanonicalJson $expected)-or$DisableAtomicRollback){throw 'Held Reports exact upgrade rollback readback budget refused'}
@@ -2463,7 +2469,7 @@ function Assert-HeldReportsRuntimeOperationBudget {
   $iterationBytes=[IO.File]::ReadAllBytes($pin.path)
   if([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($iterationBytes)).ToLowerInvariant()-cne$pin.sha256){throw 'Held Reports operation iteration bytes changed'}
   $iteration=[Text.Encoding]::UTF8.GetString($iterationBytes)|ConvertFrom-Json -DateKind String
-  if($budget.attempt-cnotmatch'^stg133-20261010-[a-f0-9-]{36}$'-or$budget.attempt-cne$iteration.attempt-or$budget.executorCommit-cnotmatch'^[a-f0-9]{40}$'-or$budget.executorCommit-cne$iteration.executorCommit-or$budget.executorCommit-cne$custody.selectedImages.sourceControl.executorCommit-or(ConvertTo-SigningContinuationCanonicalJson $budget)-cne(ConvertTo-SigningContinuationCanonicalJson $iteration.reportsContainmentHold.operationBudget)){throw 'Held Reports operation lease attempt or executor changed'}
+  if($budget.attempt-cnotmatch'^stg133-20261010-[a-f0-9-]{36}$'-or$budget.attempt-cne$iteration.attempt-or$budget.executorCommit-cnotmatch'^[a-f0-9]{40}$'-or$budget.executorCommit-cne$iteration.executorCommit-or$budget.executorCommit-cne$custody.selectedImages.sourceControl.executorCommit-or(ConvertTo-SigningContinuationCanonicalJson $budget)-cne(ConvertTo-SigningContinuationCanonicalJson $iteration.PSObject.Properties[$budgetOwner].Value.operationBudget)){throw 'Held Reports operation lease attempt or executor changed'}
   $issued=[DateTimeOffset]::Parse($budget.issuedAtUtc);$deadline=[DateTimeOffset]::Parse($budget.hardDeadlineUtc);$now=[DateTimeOffset]::UtcNow
   if($issued.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')-cne$budget.issuedAtUtc-or$deadline.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')-cne$budget.hardDeadlineUtc-or$issued-gt$now-or$deadline-le$now-or$deadline-le$issued-or($deadline-$issued).TotalSeconds-gt3600){throw 'Held Reports finite operation lease invalid expired future or overlong'}
   if(($deadline-$now).TotalSeconds-lt1890){throw 'Held Reports actual remaining operation budget is too short'}
@@ -2560,6 +2566,15 @@ function Write-ReviewedRuntimeRenderArguments {
 }
 # Isolated functions for root integration into candidate07. Not a standalone deploy runner.
 # Existing generic guards and authenticated Admission/Proof/readbacks stay in place.
+function Get-ReviewedReleaseControlFiles {
+  param($Selection, $Component)
+  if (-not $Selection.reviewedSourceIntegration) { return $null }
+  if ($Component -and (ConvertTo-SigningContinuationCanonicalJson $Component.reviewedSourceIntegration) -cne (ConvertTo-SigningContinuationCanonicalJson $Selection.reviewedSourceIntegration)) { throw 'Component reviewed source authority changed.' }
+  $source = Invoke-NativeProcess -FilePath 'node' -Arguments @((Join-Path $repoRoot 'tools/deploy/release-source-inventory.mjs'),'--verify-custody',$repoRoot,$ReviewedRuntimeCustodyPath,$ReviewedRuntimeCustodySha256)
+  if ($source.ExitCode -ne 0) { throw 'Exact shared source inventory refused.' }
+  return @(($source.Output -join [Environment]::NewLine) | ConvertFrom-Json)
+}
+
 function Assert-ReportsComponentSourceResume {
   param($Component, $Control, $CurrentSource)
   if ($Component.kind -cne 'reports-perl-security-component-reuse-v1' -or $Component.rootReviewed -ne $true -or
@@ -2574,6 +2589,8 @@ function Assert-ReportsComponentSourceResume {
       (Get-SigningContinuationHash $Component.sourceDeltaProof.path) -cne $Component.sourceDeltaProof.sha256) {
     throw 'Reports component source/helper proof pin changed.'
   }
+  $sourceSelection = (Get-Content -LiteralPath $ReviewedRuntimeCustodyPath -Raw | ConvertFrom-Json -DateKind String).selectedImages
+  $shared = Get-ReviewedReleaseControlFiles $sourceSelection $Component
   # This recomputes the exact3-line Git delta and common input bytes; no SDK.
   & node '--max-old-space-size=128' $helper '--verify-source-proof' $repoRoot $Component.reportsSourceCommit $Component.sourceDeltaProof.path $Component.sourceDeltaProof.sha256
   if ($LASTEXITCODE -ne 0) { throw 'Reports component committed source byte proof refused.' }
@@ -2581,16 +2598,20 @@ function Assert-ReportsComponentSourceResume {
   if ($LASTEXITCODE -ne 0) { throw 'Reports source must precede executor source.' }
   $allowed=@('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/reports-component-reuse.mjs','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')
   if($Component.PSObject.Properties['runtimeStageAdmission']){$allowed+=@('tools/deploy/assert-release-workloads-live.mjs','tools/deploy/assert-release-workloads-live.test.mjs')}
+  if ($shared) { $allowed=@($shared) }
   if ((ConvertTo-SigningContinuationCanonicalJson $Control.allowedFiles) -cne (ConvertTo-SigningContinuationCanonicalJson $allowed)) { throw 'Reports component exact executor allowlist changed.' }
   if ((ConvertTo-SigningContinuationCanonicalJson @($Control.fileHashes.PSObject.Properties.Name | Sort-Object)) -cne
       (ConvertTo-SigningContinuationCanonicalJson @($allowed | Sort-Object))) { throw 'Reports component exact executor hash inventory changed.' }
-  $changed=@(& git -C $repoRoot diff --no-renames --name-only "$($Component.reportsSourceCommit)..$($CurrentSource.commit)" --)
+  $comparison = if($shared){$sourceSelection.reviewedSourceIntegration.sourceAnchor}else{$Component.reportsSourceCommit}
+  $changed=@(& git -C $repoRoot diff --no-renames --name-only "$comparison..$($CurrentSource.commit)" --)
   if ($LASTEXITCODE -ne 0 -or @($changed|Where-Object {$_ -and $_ -cnotin $allowed}).Count) { throw 'Reports executor source changed outside exact seven control files.' }
   foreach($name in $allowed){if((Get-SigningContinuationHash (Join-Path $repoRoot $name))-cne $Control.fileHashes.$name){throw 'Reports executor file pin changed.'}}
 }
 
 function Assert-GatewayComponentSourceResume {
   param($Component, $Control, $CurrentSource)
+  $sourceSelection = (Get-Content -LiteralPath $ReviewedRuntimeCustodyPath -Raw | ConvertFrom-Json -DateKind String).selectedImages
+  $shared = Get-ReviewedReleaseControlFiles $sourceSelection $Component
   $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/gateway-component-reuse.mjs')
   if($Component.PSObject.Properties['operationsBootstrapAddition']){
     $addition=$Component.operationsBootstrapAddition
@@ -2601,6 +2622,7 @@ function Assert-GatewayComponentSourceResume {
     $allowed+=@('deploy/helm/veyviz-hub/templates/_helpers.tpl','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')
   }
   if($Component.PSObject.Properties['runtimeStageAdmission']){$allowed+=@('tools/deploy/assert-release-workloads-live.mjs','tools/deploy/assert-release-workloads-live.test.mjs')}
+  if($shared){$allowed=@($shared)}
   if ($Component.kind -cne 'gateway-calibration-binary-component-reuse-v1' -or $Component.rootReviewed -ne $true -or
       [DateTimeOffset]$Component.expiresAt -le [DateTimeOffset]::UtcNow -or
       $Component.baseSourceCommit -cne 'ef87b5b428567576a12bf2cc51807150f53d01dc' -or
@@ -2628,7 +2650,8 @@ function Assert-GatewayComponentSourceResume {
   if($LASTEXITCODE -ne 0){throw 'Gateway exact committed binary-fix source proof refused.'}
   & git -C $repoRoot merge-base --is-ancestor $Component.gatewaySourceCommit $CurrentSource.commit
   if($LASTEXITCODE -ne 0){throw 'Gateway image source must precede the published executor.'}
-  $changed=@(& git -C $repoRoot diff --no-renames --name-only "$($Component.gatewaySourceCommit)..$($CurrentSource.commit)" --)
+  $comparison = if($shared){$sourceSelection.reviewedSourceIntegration.sourceAnchor}else{$Component.gatewaySourceCommit}
+  $changed=@(& git -C $repoRoot diff --no-renames --name-only "$comparison..$($CurrentSource.commit)" --)
   if($LASTEXITCODE -ne 0 -or @($changed|Where-Object {$_ -and $_ -cnotin $allowed}).Count){throw 'Gateway executor changed outside exact four control files.'}
 }
 
@@ -3111,7 +3134,35 @@ function Assert-SelectedRuntimeControlResume {
   $gateway = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['gatewayComponentReuse'] } else { $null }
   $owners = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['topologyAnalyticsComponentReuse'] } else { $null }
   $reportsHold = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['reportsContainmentHold'] } else { $null }
+  $ordinary = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['ordinaryComponentReuse'] } else { $null }
+  if ($ordinary) {
+    if (-not $RuntimeIterationPath -or -not $SkipImageSigning -or $gateway -or $component -or $owners -or $reportsHold -or
+        $Custody.selectedImages.PSObject.Properties['identityComponentReuse'] -or
+        $Custody.selectedImages.PSObject.Properties['operationsBootstrapAddition'] -or $Custody.selectedImages.PSObject.Properties['bootstrapRetirement'] -or
+        $Custody.selectedImages.kind -cne 'ordinary-application-image-only-runtime-follow-up' -or
+        $ordinary.Value.kind -cne 'closed-ordinary-application-image-reuse-v1' -or $ordinary.Value.rootReviewed -ne $true -or
+        (ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.ordinaryComponentReuse) -cne (ConvertTo-SigningContinuationCanonicalJson $ordinary.Value) -or
+        (ConvertTo-SigningContinuationCanonicalJson $ordinary.Value.sourceControl) -cne (ConvertTo-SigningContinuationCanonicalJson $control) -or
+        $Custody.selectedImages.reviewedSourceIntegration.kind -cne 'audited-release-maintenance-source-v1') {throw 'Closed ordinary unsigned image-only authority changed.'}
+    # The canonical pinned custody checker validates this exact shared source inventory and every image/effect slot.
+    $allowed=@($control.allowedFiles)
+  }
+  $identity = if ($null -ne $Continuation) { $Continuation.PSObject.Properties['identityComponentReuse'] } else { $null }
+  if ($identity) {
+    if (-not $RuntimeIterationPath -or -not $SkipImageSigning -or $gateway -or $owners -or $component -or $reportsHold -or $ordinary -or
+        $Custody.selectedImages.PSObject.Properties['reportsSeccompProvisioning'] -or
+        $Custody.selectedImages.PSObject.Properties['operationsBootstrapAddition'] -or $Custody.selectedImages.PSObject.Properties['bootstrapRetirement'] -or
+        $Custody.selectedImages.kind -cne 'iam-tenancy-durable-native-runtime-follow-up' -or
+        (-not $Custody.selectedImages.reviewedSourceIntegration -and $identity.Value.executorBase -cne '626b7acd4a4056edbf288f67870a4b363d21243b') -or
+        $identity.Value.identitySourceCommit -cne '5b3002b89d8c836b53f202cb1530139e6f794cd7' -or
+        $identity.Value.rootReviewed -ne $true -or $identity.Value.executorCommit -cne $CurrentSource.commit -or
+        (ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.selectedKeys) -cne '["iam-service","tenancy-service"]' -or
+        (ConvertTo-SigningContinuationCanonicalJson $Custody.selectedImages.identityComponentReuse) -cne (ConvertTo-SigningContinuationCanonicalJson $identity.Value) -or
+        (ConvertTo-SigningContinuationCanonicalJson $identity.Value.sourceControl) -cne (ConvertTo-SigningContinuationCanonicalJson $control)) { throw 'Identity exact unsigned two-image authority changed.' }
+    $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/identity-component-reuse.mjs','tools/deploy/identity-component-reuse.test.mjs')
+  }
   if ($owners) {
+    if ($identity -or $ordinary) {throw 'Mixed owner effect authority refused.'}
     if (-not $RuntimeIterationPath -or -not $SkipImageSigning -or $gateway -or $component -or $reportsHold -or
         $Custody.selectedImages.PSObject.Properties['operationsBootstrapAddition'] -or $Custody.selectedImages.PSObject.Properties['bootstrapRetirement'] -or
         $Custody.selectedImages.kind -cne 'topology-analytics-measurement-v2-runtime-follow-up' -or
@@ -3125,6 +3176,7 @@ function Assert-SelectedRuntimeControlResume {
     $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/topology-analytics-component-reuse.mjs','tools/deploy/topology-analytics-component-reuse.test.mjs','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs','cloudbuild.manifest-preflight.yaml')
   }
   if ($reportsHold) {
+    if ($identity -or $ordinary) {throw 'Mixed held Reports effect authority refused.'}
     if (-not $RuntimeIterationPath -or -not $SkipImageSigning -or $gateway -or $component -or $owners -or
         $Custody.selectedImages.PSObject.Properties['operationsBootstrapAddition'] -or
         $Custody.selectedImages.kind -cne 'alerts-watchlist-gateway-held-reports-runtime-selection' -or
@@ -3139,6 +3191,7 @@ function Assert-SelectedRuntimeControlResume {
     $allowed=@('tools/deploy/assert-reviewed-runtime-custody.mjs','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1','tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs','tools/deploy/topology-analytics-component-reuse.mjs','tools/deploy/topology-analytics-component-reuse.test.mjs','deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs','cloudbuild.manifest-preflight.yaml')
   }
   if ($gateway) {
+    if ($identity -or $ordinary) {throw 'Mixed Gateway effect authority refused.'}
     $addition=$Custody.selectedImages.PSObject.Properties['operationsBootstrapAddition']
     $kind=if($addition){'gateway-binary-operations-runtime-follow-up'}else{'gateway-binary-runtime-follow-up'}
     if (-not $RuntimeIterationPath -or -not $SkipImageSigning -or $component -or $owners -or $reportsHold -or
@@ -3164,12 +3217,14 @@ function Assert-SelectedRuntimeControlResume {
     Assert-ReportsComponentSourceResume $component.Value $control $CurrentSource
     $allowed += @('tools/deploy/reports-component-reuse.mjs','tools/deploy/render-helm-runtime-bundle.mjs','tools/deploy/helm-runtime-bundle-parity.test.mjs')
   }
+  $shared = Get-ReviewedReleaseControlFiles $Custody.selectedImages $null
+  if($shared){$allowed=@($shared)}
   if ($Existing.source.commit -cne '400a92a6420b3aa30bbd863b5aca9210836048e7' -or
       $control.imageSourceCommit -cne $Existing.source.commit -or $control.executorCommit -cne $CurrentSource.commit -or
       (ConvertTo-SigningContinuationCanonicalJson $control.allowedFiles) -cne (ConvertTo-SigningContinuationCanonicalJson $allowed)) {
     throw 'Selected Runtime exact image/control source admission mismatch.'
   }
-  $comparisonSource = if ($owners) { $owners.Value.topologySourceCommit } elseif ($reportsHold) { $reportsHold.Value.sourceAnchor } elseif ($gateway) { $gateway.Value.gatewaySourceCommit } elseif ($component) { $component.Value.reportsSourceCommit } else { $Existing.source.commit }
+  $comparisonSource = if ($shared) { $Custody.selectedImages.reviewedSourceIntegration.sourceAnchor } elseif ($identity) { $identity.Value.executorBase } elseif ($owners) { $owners.Value.topologySourceCommit } elseif ($reportsHold) { $reportsHold.Value.sourceAnchor } elseif ($gateway) { $gateway.Value.gatewaySourceCommit } elseif ($component) { $component.Value.reportsSourceCommit } else { $Existing.source.commit }
   & git -C $repoRoot merge-base --is-ancestor $comparisonSource $CurrentSource.commit
   if ($LASTEXITCODE -ne 0) { throw 'Selected image source must be an ancestor of the pushed control source.' }
   $changed = @(& git -C $repoRoot diff --no-renames --name-only "$comparisonSource..$($CurrentSource.commit)" --)
@@ -3187,6 +3242,7 @@ function Assert-SelectedRuntimeControlResume {
   $excluded = @('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml','tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1', $runtimeInputPath,
     'runtime-values-selection','reviewed-runtime-custody','reviewed-runtime-checker','reviewed-runtime-observer-checker','preserve-admin-runtime')
   if($owners -or $reportsHold){$excluded+=@('deploy/helm/veyviz-hub/templates/runtime-bundle.yaml','deploy/helm/veyviz-hub/values.yaml','cloudbuild.manifest-preflight.yaml')}
+  if($shared){$excluded+=@($allowed)}
   if($gateway -and $addition){$excluded+=@('deploy/helm/veyviz-hub/templates/_helpers.tpl')}
   if (@($Existing.config.files | Where-Object { $_.path -ceq $runtimeInputPath }).Count) {
     throw 'New reviewed runtime overlay must not shadow an original release input.'

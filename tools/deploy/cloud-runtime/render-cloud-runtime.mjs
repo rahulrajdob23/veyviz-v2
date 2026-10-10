@@ -1,3 +1,4 @@
+import {assertComponentPrepared} from './component-selection.mjs';
 import {readHistoricalPin,resolveHistoricalPath} from './resolve-historical-pin.mjs';
 import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {pathToFileURL} from 'node:url';
 const repo=process.env.ROOT_CLOUD_REPOSITORY;
@@ -24,7 +25,8 @@ const {resources,resourceHash}=await import(pathToFileURL(repo+'/tools/deploy/as
 const {buildImageSigningManifest}=await import(pathToFileURL(repo+'/tools/deploy/generate-image-signing-manifest.mjs'));
 const inputs=Object.fromEntries(Object.entries(iteration.runtimeInputs).map(([k,p])=>[k,JSON.parse(readHistoricalPin(p))]));
 const manifest=buildImageSigningManifest(inputs);assert(manifest.valid);
-assert.equal(preparation.kind,'held-reports-source-admitted-native-render-pending');
+assert(['held-reports-source-admitted-native-render-pending','component-runtime-source-admitted-native-render-pending'].includes(preparation.kind));
+await assertComponentPrepared(preparation,packet,iteration);
 const live=JSON.parse(readHistoricalPin(packet.hub.values));
 const readSelected=p=>{const bytes=readHistoricalPin(p);return JSON.parse(bytes);};
 const selectedPath=write('selected-image-values.json',readSelected(preparation.selectedOverlay));

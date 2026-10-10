@@ -166,9 +166,9 @@ test('Operations tenant override reloads only the three cost-cell consumers and 
   try {
     const chart = path.join(directory, 'chart');
     fs.cpSync('deploy/helm/veyviz-hub', chart, { recursive: true });
-    const owners = ['api-gateway-alerts', 'api-gateway-core', 'operations-ledger-service'];
+    const owners = ['analytics-service', 'api-gateway-core', 'operations-ledger-service'];
     const configs = [
-      'api-gateway-alerts-config',
+      'analytics-service-config',
       'api-gateway-core-config',
       'operations-ledger-config',
     ];
@@ -178,33 +178,62 @@ test('Operations tenant override reloads only the three cost-cell consumers and 
       maxBuffer: 8 * 1024 * 1024,
     });
     assert.equal(canonical.status, 0, canonical.stderr);
-    const documents = yaml
-      .loadAll(canonical.stdout)
-      .filter(
-        (body) =>
-          body &&
-          ((body.kind === 'Deployment' && owners.includes(body.metadata.name)) ||
-            (body.kind === 'ConfigMap' && configs.includes(body.metadata.name))),
-      );
-    assert.equal(documents.length, 6);
-    for (const body of documents)
-      if (body.kind === 'ConfigMap')
-        Object.assign(body.data, {
-          HELD: 'unchanged',
-          OPERATIONS_LEDGER_TENANT_CONFIG_JSON: '<operations-ledger-tenant-config-json>',
-        });
+    const documents = yaml.loadAll(canonical.stdout).filter(Boolean);
+    const bindings = documents.filter(
+      (body) =>
+        body.kind === 'ConfigMap' &&
+        Object.hasOwn(body.data ?? {}, 'OPERATIONS_LEDGER_TENANT_CONFIG_JSON'),
+    );
+    assert.deepEqual(bindings.map((body) => body.metadata.name).sort(), [...configs].sort());
+    assert.deepEqual(
+      documents
+        .filter(
+          (body) =>
+            body.kind === 'Deployment' &&
+            body.spec.template.spec.containers.some((container) =>
+              container.envFrom?.some((binding) => configs.includes(binding.configMapRef?.name)),
+            ),
+        )
+        .map((body) => body.metadata.name)
+        .sort(),
+      [...owners].sort(),
+    );
+    const alertsConfig = documents.find(
+      (body) => body.kind === 'ConfigMap' && body.metadata.name === 'api-gateway-alerts-config',
+    );
+    assert.equal(Object.hasOwn(alertsConfig.data, 'OPERATIONS_LEDGER_TENANT_CONFIG_JSON'), false);
     const transformed = filterRuntimeDocuments(documents);
     const cost = renderBundle(transformed, { profile: 'cost-cell' });
     assert.equal(cost.split('checksum.veyviz.com/operations-ledger-tenant-config:').length - 1, 3);
-    for (const text of [cost, fs.readFileSync('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml', 'utf8')]) {
+    for (const text of [
+      cost,
+      fs.readFileSync('deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml', 'utf8'),
+    ]) {
       for (const [index, owner] of owners.entries()) {
-        const body = text.split(/^---\s*$/m).find((document) => /^kind: Deployment$/m.test(document) && new RegExp(`^  name: ${owner}$`, 'm').test(document));
+        const body = text
+          .split(/^---\s*$/m)
+          .find(
+            (document) =>
+              /^kind: Deployment$/m.test(document) &&
+              new RegExp(`^  name: ${owner}$`, 'm').test(document),
+          );
         assert(body, owner);
         const runtime = body.indexOf('checksum.veyviz.com/runtime-placeholders:');
         const config = body.indexOf(`checksum.veyviz.com/configmap-${configs[index]}:`);
         const operations = body.indexOf('checksum.veyviz.com/operations-ledger-tenant-config:');
-        assert(runtime >= 0 && runtime < config && config < operations, `${owner}: checksum annotation order drifted`);
+        assert(
+          runtime >= 0 && runtime < config && config < operations,
+          `${owner}: checksum annotation order drifted`,
+        );
       }
+      const alerts = text
+        .split(/^---\s*$/m)
+        .find(
+          (document) =>
+            /^kind: Deployment$/m.test(document) && /^  name: api-gateway-alerts$/m.test(document),
+        );
+      assert(alerts);
+      assert.equal(alerts.includes('checksum.veyviz.com/operations-ledger-tenant-config:'), false);
     }
     assert.equal(
       renderBundle(transformed).includes('checksum.veyviz.com/operations-ledger-tenant-config:'),
@@ -250,6 +279,27 @@ test('Operations tenant override reloads only the three cost-cell consumers and 
     };
     const held = render(false),
       changed = render(true);
+    const inactive = cost.replace(
+      /\{\{- if \.Values\.operationsLedger\.tenantConfigOverrides \}\}\n[^\n]*checksum\.veyviz\.com\/operations-ledger-tenant-config:[^\n]*\n\{\{- end \}\}\n/g,
+      '',
+    );
+    assert.notEqual(inactive, cost);
+    fs.writeFileSync(path.join(chart, 'templates/runtime-bundle-cost-cell.yaml'), inactive);
+    assert.deepEqual(render(false), held, 'absent override preserves complete rendered resources');
+    fs.writeFileSync(path.join(chart, 'templates/runtime-bundle-cost-cell.yaml'), cost);
+    const identity = (body) => `${body.kind}/${body.metadata.name}`;
+    assert.deepEqual(changed.map(identity), held.map(identity));
+    const effects = changed
+      .filter((body, index) => !isDeepStrictEqual(body, held[index]))
+      .map(identity)
+      .sort();
+    assert.deepEqual(
+      effects,
+      [
+        ...configs.map((name) => 'ConfigMap/' + name),
+        ...owners.map((name) => 'Deployment/' + name),
+      ].sort(),
+    );
     for (const name of configs) {
       const before = held.find((body) => body.kind === 'ConfigMap' && body.metadata.name === name);
       const after = changed.find(
@@ -260,7 +310,10 @@ test('Operations tenant override reloads only the three cost-cell consumers and 
       assert.deepEqual(nextConfig['gated-community'], entry);
       delete nextConfig['gated-community'];
       assert.deepEqual(nextConfig, priorConfig);
-      assert.equal(after.data.HELD, 'unchanged');
+      const restored = structuredClone(after);
+      restored.data.OPERATIONS_LEDGER_TENANT_CONFIG_JSON =
+        before.data.OPERATIONS_LEDGER_TENANT_CONFIG_JSON;
+      assert.deepEqual(restored, before);
     }
     const json = changed.find((body) => body.metadata.name === configs[0]).data
       .OPERATIONS_LEDGER_TENANT_CONFIG_JSON;

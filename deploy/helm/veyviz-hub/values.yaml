@@ -1409,3 +1409,7 @@ workloadIdentity:
     - watchlist-service
     - web
   googleServiceAccounts: {}
+
+# Enable only after the immutable node profile is qualified.
+reportsSeccomp:
+  enabled: false

@@ -127,9 +127,14 @@ Remove-Item Env:KEYCLOAK_ADMIN,Env:KEYCLOAK_ADMIN_PASSWORD -ErrorAction Silently
 & node ($repo+'/tools/deploy/cloud-runtime/issue-cloud-runtime.mjs') --input $InputManifestPath --capture ($captureDirectory+'/capture-bundle.actual.json') --output $issuerDirectory
 if($LASTEXITCODE){throw 'Cloud native issuance failed; no Runtime launched.'}
 $issued=Read-Pin @{path=($issuerDirectory+'/issued.actual.json');sha256=(Hash ($issuerDirectory+'/issued.actual.json'))}
-if ($issued.kind -cne 'focused-runtime-custody-issuance-only' -or $issued.executorCommit -cne $source -or $issued.attempt -cne $budget.attempt -or (@($issued.selectedImageKeys)-join'|') -cne 'alerts-service|watchlist-service|api-gateway') { throw 'Exact initial three-image Cloud issuance required.' }
+if ($issued.kind -cne 'focused-runtime-custody-issuance-only' -or $issued.executorCommit -cne $source -or $issued.attempt -cne $budget.attempt) { throw 'Exact Cloud issuance identity required.' }
+$componentProperty=$manifest.issuanceInputs.PSObject.Properties['componentSelection']
+if($componentProperty){
+ & node ($repo+'/tools/deploy/cloud-runtime/component-selection.mjs') --verify-issued $InputManifestPath ($issuerDirectory+'/issued.actual.json')
+ if($LASTEXITCODE){throw 'Root-pinned typed Cloud component issuance refused.'}
+} elseif((@($issued.selectedImageKeys)-join'|') -cne 'alerts-service|watchlist-service|api-gateway'){throw 'Exact initial three-image Cloud issuance required.'}
 $custody=Read-Pin $issued.custody;$iteration=Read-Pin $issued.iteration;$null=Read-Pin $issued.runtimeValues
-if ($custody.selectedImages.reportsContainmentHold.operationBudget.hardDeadlineUtc -cne $manifest.hardDeadlineUtc -or $iteration.reportsContainmentHold.operationBudget.hardDeadlineUtc -cne $manifest.hardDeadlineUtc) { throw 'Cloud issued deadline changed.' }
+if (!$componentProperty -and ($custody.selectedImages.reportsContainmentHold.operationBudget.hardDeadlineUtc -cne $manifest.hardDeadlineUtc -or $iteration.reportsContainmentHold.operationBudget.hardDeadlineUtc -cne $manifest.hardDeadlineUtc)) { throw 'Cloud issued deadline changed.' }
 Copy-CloudOriginalRun $manifest.issuanceInputs.originalRun $issued.runId ($repo+'/artifacts/deploy/veyviz-staging-greenfield/'+$issued.runId)
 $arguments=@('-NoProfile','-File',($repo+'/tools/deploy/invoke-veyviz-staging-deploy.ps1'),'-Phase','Runtime','-RunId',$issued.runId,'-PrivateConfigPath',$privateConfig,'-ConfirmBackupMode','snapshot','-RuntimeValuesPath',$issued.runtimeValues.path,'-ReviewedRuntimeCustodyPath',$issued.custody.path,'-ReviewedRuntimeCustodySha256',$issued.custody.sha256,'-RuntimeIterationPath',$issued.iteration.path,'-RuntimeIterationSha256',$issued.iteration.sha256,'-PreserveAdminRuntime','-SkipImageSigning','-Execute')
 $info=[Diagnostics.ProcessStartInfo]::new();$info.FileName=(Get-Command pwsh).Source;$info.WorkingDirectory=$repo;$info.UseShellExecute=$false;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true

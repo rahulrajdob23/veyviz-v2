@@ -1,3 +1,4 @@
+import { releaseIntegrationControlFiles, assertReviewedReleaseSource } from './release-source-inventory.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
@@ -22,7 +23,7 @@ export const runtimeStageProofFiles = [
   'tools/deploy/assert-release-workloads-live.mjs',
   'tools/deploy/assert-release-workloads-live.test.mjs',
 ];
-export const gatewayControlFilesFor = (selection) => [
+export const gatewayControlFilesFor = (selection) => selection.reviewedSourceIntegration ? releaseIntegrationControlFiles : [
   ...(selection.operationsBootstrapAddition
     ? [
         ...gatewayControlFiles,
@@ -104,6 +105,8 @@ export function resolveGatewayComponentBuild(selection, readPin, git) {
   );
   assert(
     !selection.reportsComponentReuse &&
+      !selection.reportsContainmentHold && !selection.identityComponentReuse &&
+      !selection.topologyAnalyticsComponentReuse && !selection.ordinaryComponentReuse &&
       !selection.bootstrapRetirement &&
       selection.unsignedIteration,
     'Gateway follow-up cannot carry Reports replacement, retirement or signed authority',
@@ -134,6 +137,10 @@ export function resolveGatewayComponentBuild(selection, readPin, git) {
     proveGatewaySourceDelta(component.gatewaySourceCommit, git),
     'Gateway source proof changed',
   );
+  if (selection.reviewedSourceIntegration) {
+    equal(component.reviewedSourceIntegration, selection.reviewedSourceIntegration, 'Gateway reviewed maintenance source changed');
+    assertReviewedReleaseSource(selection, git);
+  } else {
   git(['merge-base', '--is-ancestor', component.gatewaySourceCommit, component.executorCommit]);
   const changed = git([
     'diff',
@@ -150,6 +157,7 @@ export function resolveGatewayComponentBuild(selection, readPin, git) {
     changed.every((name) => controlFiles.includes(name)),
     'Gateway executor changed outside exact control/chart source',
   );
+  }
   const nativeBytes = Buffer.from(readPin(component.nativeBuild));
   const native = JSON.parse(nativeBytes);
   assert(

@@ -1,3 +1,4 @@
+import {prepareComponentCloudRuntime} from './component-selection.mjs';
 import {readHistoricalPin,resolveHistoricalPath} from './resolve-historical-pin.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,6 +11,7 @@ const inputManifest=JSON.parse(fs.readFileSync(process.argv[2],'utf8')); const s
 const repo=inputManifest.repositoryRoot;
 const yaml=createRequire(repo+'/package.json')('js-yaml');
 const dir=process.argv[4];
+if(sourceInputs.componentSelection){await prepareComponentCloudRuntime(inputManifest,JSON.parse(fs.readFileSync(process.argv[3],'utf8')),dir);process.exit(0);}
 const {resources,resourceHash,chartFiles,preservedPublicFields,retiredBootstrapKeys,unsignedNativeOrigins}=await import(pathToFileURL(repo+'/tools/deploy/assert-reviewed-runtime-custody.mjs'));
 const {ownerControlFiles,proveOwnerSourceDelta,OWNER_PRODUCT_SOURCE,HELD_REPORTS_KEYS,HELD_REPORTS_REF,HELD_OPERATION_BUDGET,assertHeldReportsOperationBudget}=await import(pathToFileURL(repo+'/tools/deploy/topology-analytics-component-reuse.mjs'));
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');

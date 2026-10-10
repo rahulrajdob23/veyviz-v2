@@ -11,6 +11,9 @@ const hash = value => crypto.createHash('sha256').update(value).digest('hex');
 const readPin = pin => { assert(pin && /^[a-f0-9]{64}$/.test(pin.sha256)); const bytes=readHistoricalPin(pin); return bytes; };
 const newJSON = (file,value) => fs.writeFileSync(file,JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600});
 const resolve = createRequire(primary + '/package.json');
+// Load the actual owner parser during Cloud module qualification, before native reads.
+const yaml = resolve('yaml');
+assert.equal(typeof yaml.parseAllDocuments,'function');assert.equal(typeof yaml.parse,'function');
 const saved = Object.fromEntries(['KEYCLOAK_BASE_URL','KEYCLOAK_ADMIN_REALM','IAM_KEYCLOAK_TIMEOUT_MS','IAM_KEYCLOAK_RETRIES'].map(k=>[k,process.env[k]]));
 let result, output, privateRoot, phase='admission', fetchBefore=global.fetch, deadline;
 function validateOwnerURL(url,method,base,allowedUsers){
@@ -60,7 +63,7 @@ async function run(){ ({readHistoricalPin,resolveHistoricalPath}=await import(pa
   privateRoot=path.resolve(admission.privateDirectory);assert(process.platform==='linux' && /^\/run\/veyviz-private\/capture-[a-f0-9]{32}$/.test(privateRoot)); const privateStat=fs.lstatSync(privateRoot); assert(privateStat.isDirectory()&&!privateStat.isSymbolicLink()&&(privateStat.mode&0o077)===0);
   output=path.join(privateRoot,'initialized-auth-cloud01-'+path.basename(privateRoot).slice(-32)+'.actual.json'); assert(!fs.existsSync(output));
   assert.equal(hash(fs.readFileSync(nativeAdmin)),nativeHash,'retained_native_admin_bytes_changed');
-  const yaml=resolve('yaml'), hub=capture.captures.find(x=>x.release==='veyviz-staging' && x.namespace==='veyviz-staging');assert(hub);
+  const hub=capture.captures.find(x=>x.release==='veyviz-staging' && x.namespace==='veyviz-staging');assert(hub);
   const manifestDocs=yaml.parseAllDocuments(readPin(hub.pins.manifest).toString()).map(d=>d.toJSON());
   const hooks=yaml.parseAllDocuments(readPin(hub.pins.hooks).toString()).map(d=>d.toJSON()).filter(Boolean);
   const ingress=manifestDocs.filter(d=>d?.kind==='Ingress' && d.metadata.name==='keycloak-admin-tailscale');assert.equal(ingress.length,1);

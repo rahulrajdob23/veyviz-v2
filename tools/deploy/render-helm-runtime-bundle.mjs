@@ -1508,6 +1508,30 @@ function materializeCriticalScheduling(dumped, document) {
   return lines.join('\n');
 }
 
+function materializeReportsSeccomp(dumped, document) {
+  if (document?.kind !== 'Deployment' || document?.metadata?.name !== 'reports-service') return dumped;
+  const lines = dumped.split('\n');
+  const container = lines.indexOf('          name: reports-service');
+  const security = lines.indexOf('          securityContext:', container + 1);
+  if (container < 0 || security < 0) throw new Error('Reports container security context missing');
+  lines.splice(security + 1, 0,
+    '            {{- if .Values.reportsSeccomp.enabled }}',
+    '            seccompProfile:',
+    '              type: Localhost',
+    '              localhostProfile: veyviz-reports/{{ required "Qualified Reports profile required" (.Files.Get "files/reports-seccomp.json") | sha256sum }}.json',
+    '            {{- end }}');
+  const pod = lines.indexOf('    spec:', lines.indexOf('  template:') + 1);
+  if (pod < 0) throw new Error('Reports pod spec missing');
+  lines.splice(pod + 1, 0,
+    '      {{- if .Values.reportsSeccomp.enabled }}',
+    '      nodeSelector:',
+    '        pool: app',
+    '        kubernetes.io/os: linux',
+    '        kubernetes.io/arch: amd64',
+    '      {{- end }}');
+  return lines.join('\n');
+}
+
 function materializeWorkloadResources(dumped, document) {
   const name = document?.metadata?.name;
   const mapping = WORKLOAD_RESOURCE_VALUE_KEYS.get(name);
@@ -1960,6 +1984,7 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
       dumped = wrapKeycloakCloudSqlProxy(dumped, document);
       dumped = materializeCriticalScheduling(dumped, document);
       dumped = materializeWorkloadResources(dumped, document);
+      dumped = materializeReportsSeccomp(dumped, document);
       dumped = wrapMobileNotificationSubscriberToken(dumped, document);
       dumped = materializeProfileOwnedWorkloadPolicy(dumped, document);
       dumped = wrapOptionalProviderBindings(dumped, document);
@@ -1970,11 +1995,11 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
       if (
         profile === 'cost-cell' &&
         document.kind === 'Deployment' &&
-        ['api-gateway-alerts', 'api-gateway-core', 'operations-ledger-service'].includes(
+        ['analytics-service', 'api-gateway-core', 'operations-ledger-service'].includes(
           document.metadata.name,
         )
       ) {
-        const marker = /^(\s*)checksum\.veyviz\.com\/configmap-(?:api-gateway-alerts|api-gateway-core|operations-ledger)-config:.*$/gm;
+        const marker = /^(\s*)checksum\.veyviz\.com\/configmap-(?:analytics-service|api-gateway-core|operations-ledger)-config:.*$/gm;
         if ([...dumped.matchAll(marker)].length !== 1)
           throw new Error('Operations config consumer runtime checksum missing');
         dumped = dumped.replace(

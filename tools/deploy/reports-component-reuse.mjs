@@ -1,3 +1,6 @@
+import { mergeSelectedFirstPartyBuildEvidence } from './merge-first-party-build-evidence.mjs';
+import { assertReviewedReleaseSource } from './release-source-inventory.mjs';
+import { withReportsProfileControls, assertReportsProfileSelection } from './reports-seccomp-custody.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -276,18 +279,44 @@ export function resolveReportsComponentBuild(
     proveReportsSourceDelta(REPORTS_SOURCE, git),
     'component-source-proof-changed',
   );
+  assertReportsProfileSelection(selection);
   equal(
     selection.sourceControl.allowedFiles,
-    componentControlFiles,
+    selection.reviewedSourceIntegration
+      ? assertReviewedReleaseSource(selection, git)
+      : withReportsProfileControls(selection, componentControlFiles),
     'component-executor-allowlist-changed',
   );
-  const expected = bindReportsReplacement({
+  let expected = bindReportsReplacement({
     originalNative: JSON.parse(readPin(component.originalNative)),
     reportsNative: JSON.parse(readPin(component.reportsNative)),
     reportsCommit: REPORTS_SOURCE,
     expectedKeys,
     mergeFirstPartyBuildEvidence,
   });
+  if (component.mergeSelection) {
+    assert(selection.reviewedSourceIntegration?.rootReviewed === true,
+      'component-same-capture-source-review-required');
+    const mergeSelection = JSON.parse(readPin(component.mergeSelection));
+    equal(mergeSelection.nativeBuild, component.reportsNative,
+      'component-same-capture-native-pin-changed');
+    equal(mergeSelection.selectedKeys, ['reports-service'],
+      'component-same-capture-selected-keys-changed');
+    const result = mergeSelectedFirstPartyBuildEvidence({
+      selection: mergeSelection,
+      nativeBytes: readPin(mergeSelection.nativeBuild),
+      inventoryBytes: readPin(mergeSelection.liveInventory),
+      snapshotBytes: readPin(mergeSelection.liveSnapshot),
+    });
+    assert(result.valid, 'component-same-capture-maintained-merge-refused');
+    expected = result.evidence;
+  }
+  if (selection.reportsSeccompProvisioning) {
+    const images = expected.results.images.filter(entry => entry.name.split(':')[0].endsWith('/reports-service'));
+    assert(images.length === 1 &&
+      images[0].name.split(':')[0] + '@' + images[0].digest === selection.reportsSeccompProvisioning.reportsImage,
+      'component-qualified-profile-image-origin-changed');
+  }
   const merged = JSON.parse(readPin(selection.firstPartyBuild));
   equal(merged, expected, 'component-maintained-merged-evidence-changed');
   return merged;

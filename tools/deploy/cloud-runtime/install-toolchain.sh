@@ -22,6 +22,6 @@ install -m 700 linux-amd64/helm /tools/bin/helm
 /tools/bin/node --version
 /tools/bin/terraform version
 /tools/bin/helm version --short
-/tools/bin/npm install --prefix /tools/deps --no-save --ignore-scripts js-yaml@4.1.1 @nestjs/common@11.1.6 reflect-metadata@0.2.2
+/tools/bin/npm install --prefix /tools/deps --no-save --ignore-scripts js-yaml@4.1.1 yaml@2.9.1 @nestjs/common@11.1.6 reflect-metadata@0.2.2
 test ! -e /workspace/node_modules
 ln -s /tools/deps/node_modules /workspace/node_modules

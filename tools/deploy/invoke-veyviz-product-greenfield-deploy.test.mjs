@@ -2539,12 +2539,13 @@ test('held Reports controller resource withdrawal refuses the next transaction a
   assert.doesNotMatch(source.slice(transaction, readback), /Assert-RuntimeControllerResourceAdmission/u);
 });
 
-test('held Reports operation budget preserves pinned per-attempt lease strings and refuses changed custody', (t) => {
+for(const budgetOwner of ['reportsContainmentHold','identityComponentReuse'])test((budgetOwner==='identityComponentReuse'?'identity':'held Reports')+' operation budget preserves pinned per-attempt lease strings and refuses changed custody', (t) => {
   const directory = mkdtempSync(path.join(tmpdir(), 'held-reports-budget-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
   const budget = {
     ...HELD_OPERATION_BUDGET,
+    kind:budgetOwner==='identityComponentReuse'?'identity-runtime-operation-budget-v1':HELD_OPERATION_BUDGET.kind,
     attempt: 'stg133-20261010-' + crypto.randomUUID(), executorCommit: 'a'.repeat(40),
     issuedAtUtc: new Date(Date.now() - 60000).toISOString(),
     hardDeadlineUtc: new Date(Date.now() + 3540000).toISOString(),
@@ -2553,8 +2554,8 @@ test('held Reports operation budget preserves pinned per-attempt lease strings a
   budget.hardDeadlineUtc = new Date(Date.parse(budget.issuedAtUtc) + 3600000).toISOString();
   const custodyPath = path.join(directory, 'custody.json');
   const iterationPath = path.join(directory, 'iteration.json');
-  writeFileSync(iterationPath, JSON.stringify({ attempt: budget.attempt, executorCommit: budget.executorCommit, reportsContainmentHold: { operationBudget: budget } }));
-  writeFileSync(custodyPath, JSON.stringify({ selectedImages: { sourceControl: { executorCommit: budget.executorCommit }, unsignedIteration: { path: iterationPath, sha256: crypto.createHash('sha256').update(readFileSync(iterationPath)).digest('hex') }, reportsContainmentHold: { operationBudget: budget } } }));
+  writeFileSync(iterationPath, JSON.stringify({ attempt: budget.attempt, executorCommit: budget.executorCommit, [budgetOwner]: { operationBudget: budget } }));
+  writeFileSync(custodyPath, JSON.stringify({ selectedImages: { sourceControl: { executorCommit: budget.executorCommit }, unsignedIteration: { path: iterationPath, sha256: crypto.createHash('sha256').update(readFileSync(iterationPath)).digest('hex') }, [budgetOwner]: { operationBudget: budget } } }));
   const script = path.join(directory, 'check.ps1');
   writeFileSync(script, [
     "$ErrorActionPreference='Stop';Set-StrictMode -Version Latest",
@@ -2571,7 +2572,7 @@ test('held Reports operation budget preserves pinned per-attempt lease strings a
     `[IO.File]::WriteAllText(${quote(iterationPath)},$iterationOriginal);[IO.File]::WriteAllText($ReviewedRuntimeCustodyPath,$original);Bind-CustodyHash`,
     "[IO.File]::AppendAllText($ReviewedRuntimeCustodyPath,' ');try{Assert-HeldReportsRuntimeOperationBudget;throw 'changed bytes accepted'}catch{if($_.Exception.Message-cne'Actual runtime custody changed before first effect'){throw}}",
     "'exact-json-budget-and-rollback-PASS'",
-  ].join('\n'));
+  ].join('\n').replaceAll('reportsContainmentHold',budgetOwner));
   const result = spawnSync('pwsh', ['-NoProfile', '-File', script], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
   assert.equal(result.status, 0, result.stderr + result.stdout);
   assert.match(result.stdout, /exact-json-budget-and-rollback-PASS/u);
@@ -6775,7 +6776,7 @@ test('Gateway follow-up chart path binds actual directory identity and diagnosti
   );
 });
 
-test('Gateway Operations addition admits only three JSON additions, three reload annotations and two Gateway image changes', (t) => {
+test('Gateway Operations addition reloads only actual consumers and preserves held Analytics image', (t) => {
   const f = selectedControlFixture(t),
     selected = f.selected();
   f.after.splice(0, f.after.length, ...structuredClone(f.before));
@@ -6783,13 +6784,18 @@ test('Gateway Operations addition admits only three JSON additions, three reload
   f.packet.namespace = 'veyviz-staging';
   selected.values.images['api-gateway'] = selected.values.images['alerts-service'];
   const image = selected.values.images['api-gateway'];
-  for (const name of ['api-gateway-alerts', 'api-gateway-core', 'operations-ledger-service']) {
+  for (const name of [
+    'api-gateway-alerts',
+    'api-gateway-core',
+    'analytics-service',
+    'operations-ledger-service',
+  ]) {
     const old = structuredClone(f.before.find((row) => row.metadata.name === 'alerts-service'));
     old.metadata.name = name;
     old.spec.template.metadata = { annotations: { held: 'true' } };
     old.spec.template.spec.containers[0].name = name;
     const next = structuredClone(old);
-    if (name !== 'operations-ledger-service')
+    if (['api-gateway-alerts', 'api-gateway-core'].includes(name))
       next.spec.template.spec.containers[0].image = `${image.repository}@${image.digest}`;
     f.before.push(old);
     f.after.push(next);
@@ -6805,7 +6811,7 @@ test('Gateway Operations addition admits only three JSON additions, three reload
   const tenants = ['bhive-workspace', 'kgf-studio', 'pukalakkatt-builders', 'sparemate'];
   const config = Object.fromEntries(tenants.map((tenantId) => [tenantId, { enabled: false }]));
   for (const name of [
-    'api-gateway-alerts-config',
+    'analytics-service-config',
     'api-gateway-core-config',
     'operations-ledger-config',
   ]) {
@@ -6822,6 +6828,14 @@ test('Gateway Operations addition admits only three JSON additions, three reload
     f.before.push(body);
     f.after.push(structuredClone(body));
   }
+  const alertsConfig = {
+    apiVersion: 'v1',
+    kind: 'ConfigMap',
+    metadata: { name: 'api-gateway-alerts-config' },
+    data: { held: 'unchanged' },
+  };
+  f.before.push(alertsConfig);
+  f.after.push(structuredClone(alertsConfig));
   f.syncBaseline();
   const contractName = 'libs/shared/src/domain/operations-ledger.ts';
   // This fixture uses the real repository contract through a standalone chart path.
@@ -6832,6 +6846,7 @@ test('Gateway Operations addition admits only three JSON additions, three reload
       .match(/export const OperationsRulePackIdSchema = z\.enum\(\[([^\]]+)\]\)/)[1]
       .matchAll(/'([^']+)'/g),
   ].map((row) => row[1]);
+  assert.equal(packs.length, 13);
   const preimages = tenants.map((tenantId) => ({
     tenantId,
     enabled: false,
@@ -6852,9 +6867,10 @@ test('Gateway Operations addition admits only three JSON additions, three reload
     heldSourceCommit: GATEWAY_BASE_SOURCE,
     reader: f.pin(
       readFileSync(
-        process.env.OPERATIONS_COLD_PREIMAGES_TEST_SOURCE ?? path.resolve(
-          'artifacts/workflow-recovery-20261001/execution/resume-20261010/permissions/operations-cold-preimages.mjs',
-        ),
+        process.env.OPERATIONS_COLD_PREIMAGES_TEST_SOURCE ??
+          path.resolve(
+            'artifacts/workflow-recovery-20261001/execution/resume-20261010/permissions/operations-cold-preimages.mjs',
+          ),
         'utf8',
       ),
     ),
@@ -6922,7 +6938,7 @@ test('Gateway Operations addition admits only three JSON additions, three reload
   const admitted = assertOperationsBootstrapAddition(f.packet);
   for (const body of f.after) {
     if (
-      ['api-gateway-alerts', 'api-gateway-core', 'operations-ledger-service'].includes(
+      ['analytics-service', 'api-gateway-core', 'operations-ledger-service'].includes(
         body.metadata.name,
       )
     )
@@ -6930,7 +6946,7 @@ test('Gateway Operations addition admits only three JSON additions, three reload
         'checksum.veyviz.com/operations-ledger-tenant-config'
       ] = admitted.checksum;
     if (
-      ['api-gateway-alerts-config', 'api-gateway-core-config', 'operations-ledger-config'].includes(
+      ['analytics-service-config', 'api-gateway-core-config', 'operations-ledger-config'].includes(
         body.metadata.name,
       )
     )
@@ -6943,7 +6959,34 @@ test('Gateway Operations addition admits only three JSON additions, three reload
       afterText: f.text(f.after),
       ...selected,
     });
-  assert.equal(compare().changed.length, 6);
+  assert.deepEqual(compare().changed, [
+    'ConfigMap/analytics-service-config',
+    'ConfigMap/api-gateway-core-config',
+    'ConfigMap/operations-ledger-config',
+    'Deployment/analytics-service',
+    'Deployment/api-gateway-alerts',
+    'Deployment/api-gateway-core',
+    'Deployment/operations-ledger-service',
+  ]);
+  const annotation = 'checksum.veyviz.com/operations-ledger-tenant-config';
+  const alerts = f.after.find((row) => row.metadata.name === 'api-gateway-alerts');
+  assert.equal(alerts.spec.template.metadata.annotations[annotation], undefined);
+  alerts.spec.template.metadata.annotations[annotation] = admitted.checksum;
+  assert.throws(compare, /outside exact selected/);
+  delete alerts.spec.template.metadata.annotations[annotation];
+  const analytics = f.after.find((row) => row.metadata.name === 'analytics-service');
+  assert.equal(
+    analytics.spec.template.spec.containers[0].image,
+    f.before.find((row) => row.metadata.name === 'analytics-service').spec.template.spec
+      .containers[0].image,
+  );
+  delete analytics.spec.template.metadata.annotations[annotation];
+  assert.throws(compare, /Exact selected\/additive effects/);
+  analytics.spec.template.metadata.annotations[annotation] = admitted.checksum;
+  const heldAlertsConfig = f.after.find((row) => row.metadata.name === 'api-gateway-alerts-config');
+  heldAlertsConfig.data.held = 'changed';
+  assert.throws(compare, /Unapproved whole-resource effect/);
+  heldAlertsConfig.data.held = 'unchanged';
   const ops = f.after.find((row) => row.metadata.name === 'operations-ledger-service');
   const heldImage = ops.spec.template.spec.containers[0].image;
   ops.spec.template.spec.containers[0].image = `${image.repository}@${image.digest}`;
@@ -6953,6 +6996,11 @@ test('Gateway Operations addition admits only three JSON additions, three reload
   map.data.held = 'changed';
   assert.throws(compare, /outside exact selected/);
   map.data.held = 'unchanged';
+  const changedConfig = JSON.parse(map.data.OPERATIONS_LEDGER_TENANT_CONFIG_JSON);
+  changedConfig['bhive-workspace'].enabled = true;
+  map.data.OPERATIONS_LEDGER_TENANT_CONFIG_JSON = JSON.stringify(changedConfig);
+  assert.throws(compare, /outside exact selected/);
+  map.data.OPERATIONS_LEDGER_TENANT_CONFIG_JSON = admitted.configJSON;
   addition.entry.enabledSiteIds.push('foreign-site');
   assert.throws(compare, /sites or feature/);
   addition.entry.enabledSiteIds.pop();

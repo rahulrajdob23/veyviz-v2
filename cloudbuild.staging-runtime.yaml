@@ -50,11 +50,23 @@ steps:
         bash tools/deploy/cloud-runtime/install-toolchain.sh
         git clone --quiet /cloud-private/source.bundle /cloud-private/authentic-source
         test "$$(git -C /cloud-private/authentic-source rev-parse HEAD)" = '${_EXECUTOR_COMMIT}'
-        test ! -e .git
+        test "$$(git -C /cloud-private/authentic-source rev-parse --is-shallow-repository)" = false
+        test -d .git && test ! -L .git
+        test "$$(git rev-parse --show-toplevel)" = /workspace
+        test "$$(git rev-parse HEAD)" = '${_EXECUTOR_COMMIT}'
+        test "$$(git rev-parse HEAD^{tree})" = "$$(git -C /cloud-private/authentic-source rev-parse HEAD^{tree})"
+        test -z "$$(git status --porcelain --untracked-files=all)"
+        printf '{"kind":"verified-native-connected-source-before-full-history","head":"%s","tree":"%s","shallow":"%s","clean":true}\n' "$$(git rev-parse HEAD)" "$$(git rev-parse HEAD^{tree})" "$$(git rev-parse --is-shallow-repository)" > /cloud-private/connected-source.before.actual.json
+        test ! -e /cloud-private/connected-source.git
+        mv .git /cloud-private/connected-source.git
+        chmod -R go-rwx /cloud-private/connected-source.git
         cp -a /cloud-private/authentic-source/.git .git
         git remote set-url origin https://github.com/accumenbridge/veyviz-mobile-app-v2.git
         test "$$(git rev-parse HEAD)" = '${_EXECUTOR_COMMIT}'
+        test "$$(git rev-parse HEAD^{tree})" = "$$(git -C /cloud-private/authentic-source rev-parse HEAD^{tree})"
+        test "$$(git rev-parse --is-shallow-repository)" = false
         test -z "$$(git status --porcelain --untracked-files=all)"
+        printf 'Verified exact clean connected source and installed authentic full Git history; original connected metadata retained privately\n'
         pwsh -NoProfile -File tools/deploy/cloud-runtime/cloud-runtime-portability.test.ps1 -SourcePath tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
         pwsh -NoProfile -File tools/deploy/cloud-runtime.ps1 -InputManifestPath /cloud-private/input.actual.json -InputManifestSha256 '${_INPUT_MANIFEST_SHA256}'
     volumes:

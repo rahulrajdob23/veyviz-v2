@@ -9723,6 +9723,12 @@ spec:
         veyviz.io/capability-pack: reports
         veyviz.io/service-pack: reports
     spec:
+      {{- if .Values.reportsSeccomp.enabled }}
+      nodeSelector:
+        pool: app
+        kubernetes.io/os: linux
+        kubernetes.io/arch: amd64
+      {{- end }}
       automountServiceAccountToken: false
       containers:
         - env:
@@ -9779,6 +9785,11 @@ spec:
               cpu: 100m
               memory: 256Mi
           securityContext:
+            {{- if .Values.reportsSeccomp.enabled }}
+            seccompProfile:
+              type: Localhost
+              localhostProfile: veyviz-reports/{{ required "Qualified Reports profile required" (.Files.Get "files/reports-seccomp.json") | sha256sum }}.json
+            {{- end }}
             allowPrivilegeEscalation: false
             capabilities:
               drop:

@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import {identity,sameBirth,clockTicks,listeners,listenerEvidence,privateDirectory,exclusiveLease,probeLease,runOwned,writeJSON,readPin} from './linux-custody.mjs';
 import {assertLinuxIdentity,assertCloudAuthTransport} from './cloud-native-validation.mjs';
 import {createRequire} from 'node:module';
+import {spawnSync} from 'node:child_process';
 
 assert.equal(process.platform,'linux','Tests execute in Cloud Build only');
 const root='/run/veyviz-private';fs.mkdirSync(root,{recursive:true,mode:0o700});fs.chmodSync(root,0o700);
@@ -61,4 +62,14 @@ test('retained owner reader exact GET graph denies foreign subject, write and ro
   assert.throws(()=>ownerReader.validateOwnerURL(url('roles/administrator'),'GET',base,allowed),/surface/);
   const actual=ownerReader.transportURL(url('clients?clientId=hub-api'),base,{actualOrigin:'http://127.0.0.1:18080'});
   assert.equal(actual,'http://127.0.0.1:18080/keycloak/admin/realms/sparemate/clients?clientId=hub-api');
+});
+
+test('actual owner CLI loads its parser and refuses missing admission before native effects',()=>{
+  const reader=path.join(process.cwd(),'tools/deploy/cloud-runtime/initialized-auth-cloud01.cjs');
+  const result=spawnSync(process.execPath,[reader],{env:{...process.env,ROOT_CLOUD_REPOSITORY:process.cwd()},encoding:'utf8',timeout:10000});
+  assert.equal(result.error,undefined);
+  assert.equal(result.status,1);
+  assert.equal(result.stdout,'');
+  assert.equal(result.stderr.trim(),'AUTH_OWNER_READ_ADMISSION_REFUSED');
+  assert(!result.stderr.includes('MODULE_NOT_FOUND'));
 });

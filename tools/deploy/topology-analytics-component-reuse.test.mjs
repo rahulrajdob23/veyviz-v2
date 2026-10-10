@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { releaseIntegrationControlFiles, RELEASE_APPLICATION_SOURCE } from './release-source-inventory.mjs';
 import test from 'node:test';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -845,7 +846,7 @@ test('Whole body controls reject probe, third owner, Job, NetworkPolicy, duplica
 
 test('PowerShell mirrors exact owner authority, source ancestry and default Gateway fences', () => {
   const ps = fs.readFileSync('tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1', 'utf8');
-  assert(ps.includes('$comparisonSource = if ($owners) { $owners.Value.topologySourceCommit }'));
+  assert(ps.includes('$comparisonSource = if ($shared) { $Custody.selectedImages.reviewedSourceIntegration.sourceAnchor } elseif ($identity) { $identity.Value.executorBase } elseif ($owners) { $owners.Value.topologySourceCommit }'));
   assert(ps.includes("'--verify-source',$repoRoot,$owners.Value.topologySourceCommit"));
   assert(ps.includes('$gateway -or $component'));
   assert(ps.includes('\'["topology-service","analytics-service"]\''));
@@ -933,4 +934,29 @@ test('Held Reports first-effect budget admits exact10m upgrade rollback and read
   const ps = fs.readFileSync('tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1', 'utf8');
   assert(ps.includes('$hubRuntimeTimeout = Assert-HeldReportsRuntimeOperationBudget'));
   assert(ps.includes("'--wait', '--wait-for-jobs', '--timeout', $hubRuntimeTimeout"));
+});
+
+
+test('owner source integration never combines identity ordinary or Reports effect authority', () => {
+  for (const key of ['identityComponentReuse', 'ordinaryComponentReuse', 'reportsComponentReuse', 'reportsContainmentHold']) {
+    assert.throws(() => assertOwnerDescriptor({ ...selection(), [key]: {} }), /Separate exact unsigned/);
+  }
+});
+
+test('owner actual shared source branch retains native build refusal', () => {
+  const value = selection(), bytes = Buffer.from('reviewed');
+  value.sourceControl.allowedFiles = releaseIntegrationControlFiles;
+  value.sourceControl.fileHashes = Object.fromEntries(releaseIntegrationControlFiles.map(file => [file, createHash('sha256').update(bytes).digest('hex')]));
+  value.reviewedSourceIntegration = { kind: 'audited-release-maintenance-source-v1', rootReviewed: true,
+    expiresAt: new Date(Date.now() + 60000).toISOString(), sourceAnchor: RELEASE_APPLICATION_SOURCE,
+    executorCommit: value.sourceControl.executorCommit, sourceControl: value.sourceControl };
+  Object.assign(value.topologyAnalyticsComponentReuse, { reviewedSourceIntegration: value.reviewedSourceIntegration,
+    topologySourceCommit: OWNER_PRODUCT_SOURCE, sourceDeltaProof: { path: 'proof' }, topologyOrigin: { nativeBuild: { path: 'native' } } });
+  const git = args => args[0] === 'rev-parse' ? Buffer.from(value.sourceControl.executorCommit) : args[0] === 'show' ?
+    (args[1].startsWith(OWNER_BASE + ':') ? Buffer.from('before') : bytes) : args[0] === 'diff' ?
+    Buffer.from((args[3].startsWith(OWNER_BASE) ? OWNER_PRODUCT_FILES : releaseIntegrationControlFiles).join('\n')) : Buffer.from('');
+  const proof = proveOwnerSourceDelta(OWNER_PRODUCT_SOURCE, git);
+  const read = pin => JSON.stringify(pin.path === 'proof' ? proof : {});
+  assert.throws(() => resolveOwnerComponentBuild(value, read, git), /Owner actual native source/);
+  assert.throws(() => resolveOwnerComponentBuild(value, read, args => args[0] === 'status' ? Buffer.from(' M dirty') : git(args)), /must be clean/);
 });
