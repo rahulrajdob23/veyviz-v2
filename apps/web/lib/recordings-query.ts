@@ -24,9 +24,42 @@ export function readRecordingDeepLink(params: Pick<URLSearchParams, 'get'>) {
     siteId: params.get('siteId')?.trim() || params.get('site')?.trim() || undefined,
     floorId: params.get('floorId')?.trim() || undefined,
     zoneId: params.get('zoneId')?.trim() || undefined,
+    label: params.get('label') || undefined,
     from: from !== undefined && to !== undefined && from > to ? undefined : from,
     to: from !== undefined && to !== undefined && from > to ? undefined : to,
   };
+}
+
+export type RecordingPageQueryInput = Omit<RecordingsQueryInput, 'page' | 'limit'> & {
+  recordingId?: string;
+  floorId?: string;
+  zoneId?: string;
+  label?: string;
+};
+
+export function buildRecordingPageQueryString(filters: RecordingPageQueryInput, search = '') {
+  const q = new URLSearchParams(search);
+  q.delete('site');
+  q.set('siteId', filters.siteId === 'All Sites' ? 'all' : filters.siteId?.trim() || 'all');
+  for (const key of ['recordingId', 'cameraId', 'floorId', 'zoneId'] as const) {
+    const value = filters[key]?.trim();
+    if (value && (key === 'recordingId' || value.toLowerCase() !== 'all')) q.set(key, value);
+    else q.delete(key);
+  }
+  if (filters.label) q.set('label', filters.label);
+  else q.delete('label');
+  for (const key of ['from', 'to'] as const) {
+    if (filters[key] !== undefined) q.set(key, String(filters[key]));
+    else q.delete(key);
+  }
+  return `?${q.toString()}`;
+}
+
+export function buildRecordingDetailQueryString(search: string, recordingId?: string) {
+  const q = new URLSearchParams(search);
+  if (recordingId) q.set('recordingId', recordingId);
+  else q.delete('recordingId');
+  return q.size ? `?${q.toString()}` : '';
 }
 
 function shouldSendCameraFilter(cameraId?: string) {

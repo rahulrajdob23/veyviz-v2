@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Film, Lock, Loader2, RefreshCw, Trash2, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   useCameras,
   useInventoryCameras,
@@ -53,7 +53,7 @@ import {
 } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
-import { readRecordingDeepLink } from '@/lib/recordings-query';
+import { buildRecordingDetailQueryString, buildRecordingPageQueryString, readRecordingDeepLink } from '@/lib/recordings-query';
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 
 type FilterCameraMeta = {
@@ -93,77 +93,85 @@ const RECORDING_FILTER_DEFAULT: RecordingFilterState = {
 function useRecordingFilters(cameras: FilterCameraMeta[]) {
   const { siteId } = useGlobalSiteScope();
   const site = siteId === 'all' ? 'All Sites' : siteId;
-  const previousSite = useRef(site);
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const query = searchParams?.toString() ?? '';
-  const initialFilters = useCallback(() => {
+  const filters = useMemo<RecordingFilterState>(() => {
     const link = readRecordingDeepLink(new URLSearchParams(query));
+    const camera = cameras.find((entry) => entry.segmentCameraId === link.cameraId);
     return {
       ...RECORDING_FILTER_DEFAULT,
       site,
       cameraId: link.cameraId ?? 'all',
-      cameraKey: link.cameraId ?? 'all',
+      cameraKey: camera?.id ?? link.cameraId ?? 'all',
       floorId: link.floorId ? normalizeId(link.floorId) : 'all',
       zoneId: link.zoneId ? normalizeId(link.zoneId) : 'all',
+      label: link.label ?? '',
       range: {
         from: link.from === undefined ? null : new Date(link.from),
         to: link.to === undefined ? null : new Date(link.to),
       },
     };
-  }, [query, site]);
-  const [filters, setFilters] = useState<RecordingFilterState>(initialFilters);
-  useEffect(() => setFilters(initialFilters()), [initialFilters]);
-  useEffect(() => {
-    if (previousSite.current === site) return;
-    previousSite.current = site;
-    if (readRecordingDeepLink(new URLSearchParams(query)).cameraId) return;
-    setFilters((prev) => ({ ...prev, site, cameraId: 'all', cameraKey: 'all', floorId: 'all', zoneId: 'all' }));
-  }, [query, site]);
+  }, [cameras, query, site]);
+
+  const replaceFilters = useCallback((next: RecordingFilterState) => {
+    const search = buildRecordingPageQueryString({
+      ...readRecordingDeepLink(new URLSearchParams(query)),
+      siteId,
+      cameraId: next.cameraId,
+      floorId: next.floorId,
+      zoneId: next.zoneId,
+      label: next.label,
+      from: next.range.from?.getTime(),
+      to: next.range.to?.getTime(),
+    }, query);
+    router.replace(`${pathname}${search}${window.location.hash}`, { scroll: false });
+  }, [pathname, query, router, siteId]);
 
   const updateFilters = useCallback(
     (patch: Partial<RecordingFilterState>) => {
-      setFilters((prev) => {
-        const next: RecordingFilterState = { ...prev, ...patch };
-        if (patch.cameraKey !== undefined) {
-          if (patch.cameraKey === 'all') {
-            next.cameraKey = 'all';
-            next.cameraId = 'all';
-          } else {
-            const cameraMeta = cameras.find((camera) => camera.id === patch.cameraKey);
-            if (cameraMeta) {
-              next.cameraKey = patch.cameraKey;
-              next.cameraId = cameraMeta.segmentCameraId;
-              next.floorId = cameraMeta.floorId ?? 'all';
-              next.zoneId = cameraMeta.zoneId ?? 'all';
-            }
+      const prev = filters;
+      const next: RecordingFilterState = { ...prev, ...patch };
+      if (patch.cameraKey !== undefined) {
+        if (patch.cameraKey === 'all') {
+          next.cameraKey = 'all';
+          next.cameraId = 'all';
+        } else {
+          const cameraMeta = cameras.find((camera) => camera.id === patch.cameraKey);
+          if (cameraMeta) {
+            next.cameraKey = patch.cameraKey;
+            next.cameraId = cameraMeta.segmentCameraId;
+            next.floorId = cameraMeta.floorId ?? 'all';
+            next.zoneId = cameraMeta.zoneId ?? 'all';
           }
         }
-        if (patch.cameraId !== undefined) {
-          next.cameraId = patch.cameraId === 'all' ? 'all' : normalizeId(patch.cameraId);
-          if (patch.cameraId === 'all') {
-            next.cameraKey = 'all';
-          }
+      }
+      if (patch.cameraId !== undefined) {
+        next.cameraId = patch.cameraId === 'all' ? 'all' : normalizeId(patch.cameraId);
+        if (patch.cameraId === 'all') {
+          next.cameraKey = 'all';
         }
-        if (patch.floorId !== undefined) {
-          const floorValue = patch.floorId;
-          const floorChanged = floorValue !== prev.floorId;
-          next.floorId = floorValue;
-          if (patch.zoneId === undefined && floorChanged) {
-            next.zoneId = 'all';
-          }
+      }
+      if (patch.floorId !== undefined) {
+        const floorValue = patch.floorId;
+        const floorChanged = floorValue !== prev.floorId;
+        next.floorId = floorValue;
+        if (patch.zoneId === undefined && floorChanged) {
+          next.zoneId = 'all';
         }
-        if (patch.zoneId !== undefined) {
-          next.zoneId = patch.zoneId === 'all' ? 'all' : normalizeId(patch.zoneId);
-        }
-        return next;
-      });
+      }
+      if (patch.zoneId !== undefined) {
+        next.zoneId = patch.zoneId === 'all' ? 'all' : normalizeId(patch.zoneId);
+      }
+      replaceFilters(next);
     },
-    [cameras],
+    [cameras, filters, replaceFilters],
   );
 
   const reset = useCallback(() => {
-    setFilters({ ...RECORDING_FILTER_DEFAULT, site });
-  }, [site]);
+    replaceFilters({ ...RECORDING_FILTER_DEFAULT, site });
+  }, [replaceFilters, site]);
 
   const filteredCameras = useMemo(() => {
     return cameras.filter((camera) => {
@@ -179,40 +187,6 @@ function useRecordingFilters(cameras: FilterCameraMeta[]) {
       return true;
     });
   }, [cameras, filters.floorId, site, filters.zoneId]);
-
-  useEffect(() => {
-    if (filters.cameraId === 'all') {
-      return;
-    }
-    // Preserve explicit camera scope while registry data loads or the camera is unavailable.
-    const camera = filteredCameras.find((entry) => entry.segmentCameraId === filters.cameraId);
-    if (camera && camera.id !== filters.cameraKey) {
-      setFilters((prev) => ({ ...prev, cameraKey: camera.id }));
-    }
-  }, [filteredCameras, filters.cameraId, filters.cameraKey]);
-
-  useEffect(() => {
-    if (!cameras.length || filters.floorId === 'all') {
-      return;
-    }
-    if (!cameras.some((camera) => camera.floorId === filters.floorId)) {
-      setFilters((prev) => ({ ...prev, floorId: 'all' }));
-    }
-  }, [cameras, filters.floorId]);
-
-  useEffect(() => {
-    if (!cameras.length || filters.zoneId === 'all') {
-      return;
-    }
-    const hasZone = cameras.some(
-      (camera) =>
-        camera.zoneId === filters.zoneId &&
-        (filters.floorId === 'all' || camera.floorId === filters.floorId),
-    );
-    if (!hasZone) {
-      setFilters((prev) => ({ ...prev, zoneId: 'all' }));
-    }
-  }, [cameras, filters.floorId, filters.zoneId]);
 
   return {
     filters: { ...filters, site },
@@ -398,6 +372,9 @@ function useTimelineData(
 
 export default function RecordingsPage() {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const query = searchParams?.toString() ?? '';
   const { siteId, requestSiteId, hasExplicitSite, setSiteId } = useGlobalSiteScope();
   const linkedRecordingId = searchParams?.get('recordingId')?.trim();
   const t = useTranslations('recordings.page');
@@ -611,6 +588,16 @@ export default function RecordingsPage() {
   }, [recordingFilters.filters.floorId, zoneOptions]);
 
   const [activeSegment, setActiveSegment] = useState<RecordingSegment | null>(null);
+  const openRecording = useCallback((segment: RecordingSegment) => {
+    const listQuery = buildRecordingPageQueryString({
+      ...readRecordingDeepLink(new URLSearchParams(query)), siteId,
+    }, query);
+    router.push(`${pathname}${buildRecordingDetailQueryString(listQuery, segment.id)}${window.location.hash}`, { scroll: false });
+  }, [pathname, query, router, siteId]);
+  const closeRecording = useCallback(() => {
+    router.replace(`${pathname}${buildRecordingDetailQueryString(query)}${window.location.hash}`, { scroll: false });
+    setActiveSegment(null);
+  }, [pathname, query, router]);
   useEffect(() => setActiveSegment(null), [siteId]);
   const [linkedRecordingError, setLinkedRecordingError] = useState<string | null>(null);
   const [linkedRecordingLoading, setLinkedRecordingLoading] = useState(false);
@@ -964,7 +951,7 @@ export default function RecordingsPage() {
                         <TimelineRow
                           camera={item.camera}
                           segments={item.segments}
-                          onSelectSegment={setActiveSegment}
+                          onSelectSegment={openRecording}
                           range={recordingFilters.filters.range}
                         />
                       )}
@@ -990,9 +977,9 @@ export default function RecordingsPage() {
               : false
           }
           forensicsHref={activeForensicsHref}
-          onClose={() => setActiveSegment(null)}
+          onClose={closeRecording}
           onDeleted={() => {
-            setActiveSegment(null);
+            closeRecording();
             refetch();
           }}
         />
