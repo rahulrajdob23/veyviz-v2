@@ -341,10 +341,12 @@ describe('WatchlistStore sync views', () => {
     );
     const xaddArgs = pipeline.eval.mock.calls[0];
     expect(xaddArgs[0]).toContain("redis.call('EXISTS', KEYS[1])");
-    expect(xaddArgs.slice(1, 7)).toEqual([5, 'tenant:tenant-a:watchlist:person:person-1:withdrawn',
+    expect(xaddArgs.slice(1, 8)).toEqual([6, 'tenant:tenant-a:watchlist:person:person-1:withdrawn',
       'tenant:tenant-a:watchlist:person:person-1', 'tenant:tenant-a:watchlist:person:person-1:faces',
-      'tenant:tenant-a:watchlist:persons', 'tenant:tenant-a:watchlist:change:stream']);
-    expect(xaddArgs[7]).toEqual(expect.stringContaining('"storage"'));
+      'tenant:tenant-a:watchlist:persons', 'tenant:tenant-a:watchlist:change:stream', 'watchlist:sync:notice:pending']);
+    expect(xaddArgs[8]).toEqual(expect.stringContaining('"storage"'));
+    expect(xaddArgs.at(-1)).toBe('tenant-a');
+    expect(xaddArgs[0].indexOf("redis.call('XADD'")).toBeLessThan(xaddArgs[0].indexOf("redis.call('HSET'"));
     expect(xaddArgs).toContainEqual(expect.stringContaining('"storage"'));
   });
 
@@ -884,7 +886,7 @@ describe('WatchlistStore sync views', () => {
     } as any);
 
     expect(result.change.person?.attachments?.[0]?.storage).toBeUndefined();
-    expect(pipeline.eval.mock.calls[0][7]).toEqual(expect.not.stringContaining('"storage"'));
+    expect(pipeline.eval.mock.calls[0][8]).toEqual(expect.not.stringContaining('"storage"'));
     expect(pipeline.eval.mock.calls[0].slice(12)).not.toContainEqual(expect.stringContaining('"storage"'));
   });
 
@@ -1239,6 +1241,7 @@ describe('WatchlistStore sync views', () => {
       findOneAndUpdate,
     };
     const pipeline = {
+      eval: jest.fn().mockReturnThis(),
       set: jest.fn().mockReturnThis(),
       xadd: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue([
@@ -1282,18 +1285,15 @@ describe('WatchlistStore sync views', () => {
       }),
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
-    expect(pipeline.set).toHaveBeenCalledWith(
+    const xaddArgs = pipeline.eval.mock.calls[0];
+    expect(xaddArgs.slice(1, 5)).toEqual([
+      3,
       'tenant:tenant-a:watchlist:policy',
-      expect.stringContaining('watchlist_face'),
-    );
-    const xaddArgs = pipeline.xadd.mock.calls[0];
-    expect(xaddArgs.slice(0, 5)).toEqual([
       'tenant:tenant-a:watchlist:change:stream',
-      'MAXLEN',
-      '~',
-      expect.any(String),
-      '*',
+      'watchlist:sync:notice:pending',
     ]);
+    expect(exec.mock.invocationCallOrder[0]).toBeLessThan(pipeline.eval.mock.invocationCallOrder[0]);
+    expect(xaddArgs[0]).toContain("redis.call('HSET', KEYS[3], ARGV[3], cursor)");
     expect(xaddArgs).toContain('policy');
     expect(xaddArgs).toContainEqual(expect.stringContaining('watchlist_face'));
   });

@@ -33,6 +33,9 @@ describe('Watchlist durable withdrawal', () => {
     expect(pipeline.eval.mock.calls[1]).toContain(first?.eventId);
     expect(pipeline.eval.mock.calls[0][0]).toContain("redis.call('SET', KEYS[1]");
     expect(pipeline.eval.mock.calls[0][0].indexOf("redis.call('TYPE'")).toBeLessThan(pipeline.eval.mock.calls[0][0].indexOf("redis.call('XADD'"));
+    expect(pipeline.eval.mock.calls[0][0]).toContain("redis.call('HSET', KEYS[6], ARGV[#ARGV], cursor)");
+    expect(pipeline.eval.mock.calls[0]).toContain('watchlist:sync:notice:pending');
+    expect(pipeline.eval.mock.calls[0].at(-1)).toBe('tenant-a');
   });
 
   it('checks every EXEC error and leaves durable failed projection pending for recovery', async () => {

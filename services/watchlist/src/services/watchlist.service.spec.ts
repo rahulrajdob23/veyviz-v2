@@ -570,4 +570,29 @@ describe('WatchlistService', () => {
 
     delete process.env.WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS;
   });
+
+  it('allows on-premise sync without an inbound AI URL and requires one only in cloud mode', async () => {
+    const originalMode = process.env.AI_SERVICE_DEPLOYMENT_MODE;
+    const store = {
+      getSyncConfig: jest.fn().mockResolvedValue(null),
+      upsertSyncConfig: jest.fn(async (_tenant, _client, config) => config),
+    };
+    const service = new WatchlistService(store as never, {} as never);
+    try {
+      delete process.env.AI_SERVICE_DEPLOYMENT_MODE;
+      await expect(service.upsertSyncConfig('tenant-a', 'client-a', { enabled: true })).resolves.toMatchObject({ data: { enabled: true } });
+      process.env.AI_SERVICE_DEPLOYMENT_MODE = 'cloud';
+      await expect(service.upsertSyncConfig('tenant-a', 'client-a', { enabled: true })).rejects.toThrow('webhookUrl is required');
+    } finally {
+      if (originalMode === undefined) delete process.env.AI_SERVICE_DEPLOYMENT_MODE;
+      else process.env.AI_SERVICE_DEPLOYMENT_MODE = originalMode;
+    }
+  });
+
+  it('keeps policy and cursor available to HTTPS polling after a missed MQTT wake', async () => {
+    const snapshot = { people: [], nextCursor: '10-0', policy: { enabled: false } };
+    const store = { getSnapshot: jest.fn().mockResolvedValue(snapshot) };
+    const service = new WatchlistService(store as never, {} as never);
+    expect(await service.getSnapshot('tenant-a')).toEqual({ data: snapshot });
+  });
 });

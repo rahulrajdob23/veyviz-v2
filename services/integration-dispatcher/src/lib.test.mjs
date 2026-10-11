@@ -15,6 +15,7 @@ import {
   parseWatchlistChange,
   probeState,
   processSubscription,
+  resolveAiServiceDeploymentMode,
   reportDeliveryState,
   resolveSigningSecret,
   retryScheduleMs,
@@ -25,8 +26,23 @@ import {
 const ORIGINAL_ENV = { ...process.env };
 
 function restoreEnv() {
-  process.env = { ...ORIGINAL_ENV };
+  process.env = { ...ORIGINAL_ENV, AI_SERVICE_DEPLOYMENT_MODE: 'cloud' };
 }
+
+test('AI deployment mode defaults to on-premise and fails on invalid configuration', () => {
+  for (const raw of [undefined, '', ' ', 'on_premise']) assert.equal(resolveAiServiceDeploymentMode(raw), 'on_premise');
+  assert.equal(resolveAiServiceDeploymentMode('cloud'), 'cloud');
+  for (const raw of ['onprem', 'CLOUD', 'false']) assert.throws(() => resolveAiServiceDeploymentMode(raw), /AI_SERVICE_DEPLOYMENT_MODE/);
+});
+
+test('on-premise configuration sync never reads full events or sends HTTP webhooks', async () => {
+  for (const domain of ['watchlist', 'topology']) {
+    const forbidden = () => { throw new Error('configuration transport must not be called'); };
+    await processSubscription({ collection: forbidden }, { xrange: forbidden }, { domain }, {
+      aiDeploymentMode: '', fetchImpl: forbidden, topologySyncChanges: forbidden,
+    });
+  }
+});
 
 function stateKey({ tenantId, clientId, domain }) {
   return `${tenantId}|${clientId}|${domain}`;

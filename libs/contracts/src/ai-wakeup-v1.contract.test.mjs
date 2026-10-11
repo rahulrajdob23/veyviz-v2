@@ -3,6 +3,15 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const c = require('../dist/ai-wakeup-v1.js');
+const { resolveAiServiceDeploymentMode } = require('../dist/ai-service-deployment-mode.js');
+
+test('AI deployment defaults to on-premise and requires an explicit cloud opt-in', () => {
+  for (const raw of [undefined, '', '  ', 'on_premise'])
+    assert.equal(resolveAiServiceDeploymentMode(raw), 'on_premise');
+  assert.equal(resolveAiServiceDeploymentMode('cloud'), 'cloud');
+  for (const raw of ['onprem', 'CLOUD', 'false'])
+    assert.throws(() => resolveAiServiceDeploymentMode(raw), /AI_SERVICE_DEPLOYMENT_MODE/);
+});
 
 test('generic inbox grant is bounded, strict and excludes free-form capabilities', () => {
   const grant = {

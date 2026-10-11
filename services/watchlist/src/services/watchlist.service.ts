@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { resolveAiServiceDeploymentMode } from '@veyviz/contracts';
 import type {
   WatchlistAlertPolicy,
   WatchlistAttachment,
@@ -160,6 +161,7 @@ export class WatchlistService {
     const snapshot = await this.store.getSnapshot(tenantId);
     return {
       data: {
+        ...snapshot,
         people: await this.withSignedAttachments(snapshot.people, tenantId),
         nextCursor: snapshot.nextCursor,
       },
@@ -236,7 +238,7 @@ export class WatchlistService {
       : undefined;
 
     const resolvedWebhookUrl = webhookUrl ?? existing?.webhookUrl;
-    if (enabled && !resolvedWebhookUrl) {
+    if (enabled && !resolvedWebhookUrl && resolveAiServiceDeploymentMode(process.env.AI_SERVICE_DEPLOYMENT_MODE) === 'cloud') {
       throw new BadRequestException('webhookUrl is required when enabling watchlist sync');
     }
     if (resolvedWebhookUrl) {

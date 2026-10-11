@@ -14,6 +14,10 @@ import Redis from 'ioredis';
 import { z } from 'zod';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import type { ClientProxy } from '@nestjs/microservices';
+import { resolveAiServiceDeploymentMode } from '@veyviz/contracts';
+import { createInternalTcpClient } from '../common/internal-tcp-client';
+import { loadWatchlistSyncAssociations, publishWatchlistSyncNotice } from './watchlist-sync-notice';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -113,10 +117,17 @@ return 0
 `;
 const SUBSCRIBER_KEY = 'watchlist:subscribers';
 const SYNC_CLIENT_INDEX_KEY = 'watchlist:sync:clients';
+const SYNC_NOTICE_PENDING_KEY = 'watchlist:sync:notice:pending';
+const ACK_SYNC_NOTICE_LUA = `
+if redis.call('HGET', KEYS[1], ARGV[1]) == ARGV[2] then
+  return redis.call('HDEL', KEYS[1], ARGV[1])
+end
+return 0
+`;
 
 // Validate types before any writes: Redis scripts do not roll back earlier writes on an error.
 const PERSON_PROJECTION_TYPES_LUA = `
-local expected = {'string', 'string', 'list', 'zset', 'stream'}
+local expected = {'string', 'string', 'list', 'zset', 'stream', 'hash'}
 for i = 1, #KEYS do
   local t = redis.call('TYPE', KEYS[i]).ok
   if t ~= 'none' and t ~= expected[i] then return redis.error_reply('watchlist projection key type invalid') end
@@ -129,7 +140,9 @@ redis.call('SET', KEYS[2], ARGV[1])
 redis.call('DEL', KEYS[3])
 for _, face in ipairs(faces) do redis.call('RPUSH', KEYS[3], face) end
 redis.call('ZADD', KEYS[4], ARGV[3], ARGV[4])
-return redis.call('XADD', KEYS[5], 'MAXLEN', '~', ARGV[5], '*', unpack(ARGV, 6))
+local cursor = redis.call('XADD', KEYS[5], 'MAXLEN', '~', ARGV[5], '*', unpack(ARGV, 6, #ARGV - 1))
+redis.call('HSET', KEYS[6], ARGV[#ARGV], cursor)
+return cursor
 `;
 const WITHDRAW_PERSON_LUA = PERSON_PROJECTION_TYPES_LUA + `
 local prior = redis.call('GET', KEYS[1])
@@ -140,7 +153,10 @@ if prior then
   local rows = redis.call('XRANGE', KEYS[5], fence.cursor, fence.cursor, 'COUNT', 1)
   if #rows > 0 then cursor = fence.cursor end
 end
-if not cursor then cursor = redis.call('XADD', KEYS[5], 'MAXLEN', '~', ARGV[3], '*', unpack(ARGV, 4)) end
+if not cursor then
+  cursor = redis.call('XADD', KEYS[5], 'MAXLEN', '~', ARGV[3], '*', unpack(ARGV, 4, #ARGV - 1))
+  redis.call('HSET', KEYS[6], ARGV[#ARGV], cursor)
+end
 redis.call('SET', KEYS[1], cjson.encode({eventId = ARGV[1], cursor = cursor}))
 redis.call('DEL', KEYS[2], KEYS[3])
 redis.call('ZREM', KEYS[4], ARGV[2])
@@ -155,6 +171,17 @@ person.lastSeenAt = ARGV[1]
 redis.call('SET', KEYS[2], cjson.encode(person))
 return 1
 `;
+const UPSERT_POLICY_LUA = `
+local expected = {'string', 'stream', 'hash'}
+for i = 1, #KEYS do
+  local t = redis.call('TYPE', KEYS[i]).ok
+  if t ~= 'none' and t ~= expected[i] then return redis.error_reply('watchlist policy key type invalid') end
+end
+redis.call('SET', KEYS[1], ARGV[1])
+local cursor = redis.call('XADD', KEYS[2], 'MAXLEN', '~', ARGV[2], '*', unpack(ARGV, 4))
+redis.call('HSET', KEYS[3], ARGV[3], cursor)
+return cursor
+`;
 
 @Injectable()
 export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
@@ -162,6 +189,11 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
   private redis: Redis | null = null;
   private ready = false;
   private withdrawalPoller?: AdaptivePoller;
+  private syncNoticePoller?: AdaptivePoller;
+  private syncNoticeClient?: ClientProxy;
+  private syncNoticeScanCursor = '0';
+  private drainingSyncNotices = false;
+  private readonly aiDeploymentMode = resolveAiServiceDeploymentMode(process.env.AI_SERVICE_DEPLOYMENT_MODE);
   private projectingWithdrawals = false;
   private readonly defaultThreshold = this.readDefaultThreshold();
   private readonly durableAuthority = (process.env.WATCHLIST_DURABLE_AUTHORITY ?? '')
@@ -205,6 +237,12 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       this.redis = new Redis(this.redisUrl, { lazyConnect: true });
       await this.redis.connect();
       this.ready = true;
+      if (this.aiDeploymentMode === 'on_premise') {
+        this.syncNoticePoller = startAdaptivePoller(
+          { activeIntervalMs: 1_000, maxIdleIntervalMs: 5_000 },
+          () => this.drainSyncNotices(),
+        );
+      }
       if (this.personModel) {
         this.withdrawalPoller = startAdaptivePoller(
           { activeIntervalMs: 1_000, maxIdleIntervalMs: 5_000 },
@@ -222,6 +260,8 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy() {
+    this.syncNoticePoller?.stop();
+    await this.syncNoticeClient?.close();
     this.withdrawalPoller?.stop();
     this.withdrawalPoller = undefined;
     await this.redis?.quit();
@@ -1026,19 +1066,10 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     });
     const revision = await this.persistPolicyAuthority(tenantId, policy);
     const redis = this.requireRedis('upsertPolicy');
-    const execResult = await redis
-      .multi()
-      .set(this.policyKey(tenantId), JSON.stringify(safePolicy))
-      .xadd(
-        this.changeStreamKeyFor(tenantId),
-        'MAXLEN',
-        '~',
-        String(this.changeStreamMaxLen),
-        '*',
-        ...streamEntry.fields,
-      )
-      .exec();
-    const cursor = this.extractStreamCursor(execResult?.[execResult.length - 1]?.[1]);
+    const execResult = await redis.multi().eval(UPSERT_POLICY_LUA, 3,
+      this.policyKey(tenantId), this.changeStreamKeyFor(tenantId), SYNC_NOTICE_PENDING_KEY,
+      JSON.stringify(safePolicy), String(this.changeStreamMaxLen), tenantId, ...streamEntry.fields).exec();
+    const cursor = this.requireProjectionCursor(this.checkedProjectionResult(execResult));
     return {
       cursor,
       eventId: streamEntry.eventId,
@@ -1560,7 +1591,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
 
   private projectionKeys(tenantId: string, personId: string) {
     return [this.withdrawalFenceKey(tenantId, personId), this.personKey(tenantId, personId),
-      this.facesKey(tenantId, personId), this.personsIndexKey(tenantId), this.changeStreamKeyFor(tenantId)];
+      this.facesKey(tenantId, personId), this.personsIndexKey(tenantId), this.changeStreamKeyFor(tenantId), SYNC_NOTICE_PENDING_KEY];
   }
 
   private checkedProjectionResult(result: Array<[Error | null, unknown]> | null) {
@@ -1572,9 +1603,9 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
   private async projectPerson(tenantId: string, person: WatchlistPerson, faces: StoredFace[], fields: string[]) {
     await this.restorePersonWithdrawalFence(tenantId, person.id);
     const redis = this.requireRedis('projectPerson');
-    const result = await redis.multi().eval(UPSERT_PERSON_LUA, 5, ...this.projectionKeys(tenantId, person.id),
+    const result = await redis.multi().eval(UPSERT_PERSON_LUA, 6, ...this.projectionKeys(tenantId, person.id),
       JSON.stringify(person), JSON.stringify(faces.map(face => JSON.stringify(face))), String(Date.now()),
-      person.id, String(this.changeStreamMaxLen), ...fields).exec();
+      person.id, String(this.changeStreamMaxLen), ...fields, tenantId).exec();
     return this.requireProjectionCursor(this.checkedProjectionResult(result));
   }
 
@@ -1592,8 +1623,8 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
         'occurredAt', withdrawal.occurredAt, 'name', '', 'photos', '0', 'personId', withdrawal.personId,
         'tombstone', JSON.stringify({ personId: withdrawal.personId })];
       const redis = this.requireRedis('projectWithdrawal');
-      const result = await redis.multi().eval(WITHDRAW_PERSON_LUA, 5, ...this.projectionKeys(tenantId, withdrawal.personId),
-        withdrawal.eventId, withdrawal.personId, String(this.changeStreamMaxLen), ...fields).exec();
+      const result = await redis.multi().eval(WITHDRAW_PERSON_LUA, 6, ...this.projectionKeys(tenantId, withdrawal.personId),
+        withdrawal.eventId, withdrawal.personId, String(this.changeStreamMaxLen), ...fields, tenantId).exec();
       const cursor = this.requireProjectionCursor(this.checkedProjectionResult(result));
       await this.pruneRedisMatches(tenantId, withdrawal.personId);
       if (withdrawal.status !== 'projected' || withdrawal.cursor !== cursor) {
@@ -1648,6 +1679,35 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       }
       return worked;
     } finally { this.projectingWithdrawals = false; }
+  }
+
+  async drainSyncNotices() {
+    if (this.aiDeploymentMode !== 'on_premise' || this.drainingSyncNotices || !this.ready) return false;
+    this.drainingSyncNotices = true;
+    try {
+      const redis = this.requireRedis('drainSyncNotices');
+      const [cursor, rows] = await redis.hscan(SYNC_NOTICE_PENDING_KEY, this.syncNoticeScanCursor, 'COUNT', 20);
+      this.syncNoticeScanCursor = cursor;
+      // HSCAN COUNT is advisory; untouched markers are retried on the next scan cycle.
+      for (let i = 0; i < Math.min(rows.length, 40); i += 2) {
+        const tenantId = rows[i], committedCursor = rows[i + 1];
+        try {
+          this.syncNoticeClient ??= createInternalTcpClient({
+            hostEnvKeys: ['DEVICE_IDENTITY_SERVICE_HOST'], portEnvKeys: ['DEVICE_IDENTITY_SERVICE_PORT'],
+            defaultHost: 'device-identity-service', defaultPort: 7012,
+            tlsEnabledEnvKeys: ['DEVICE_IDENTITY_SERVICE_TLS_ENABLED'],
+          });
+          const associations = await loadWatchlistSyncAssociations(tenantId, this.syncNoticeClient);
+          if (!associations.length) continue;
+          for (const association of associations) await publishWatchlistSyncNotice(tenantId, association);
+          // A later journal commit must survive an acknowledgement of this earlier wake.
+          await redis.eval(ACK_SYNC_NOTICE_LUA, 1, SYNC_NOTICE_PENDING_KEY, tenantId, committedCursor);
+        } catch {
+          this.logger.warn('Watchlist AI wake remains pending for retry.');
+        }
+      }
+      return rows.length > 0;
+    } finally { this.drainingSyncNotices = false; }
   }
 
   private async persistMatchAuthority(tenantId: string, match: WatchlistMatch) {

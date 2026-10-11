@@ -513,6 +513,8 @@ export async function nextWatchlistEvent(redis, subscription, state, watchlistCh
 }
 
 export async function processSubscription(db, redis, subscription, options = {}) {
+  if (['watchlist', 'topology'].includes(subscription.domain) &&
+      resolveAiServiceDeploymentMode(options.aiDeploymentMode ?? process.env.AI_SERVICE_DEPLOYMENT_MODE) !== 'cloud') return;
   const states = deliveryStates(db);
   const watchlistChangeStream = options.watchlistChangeStream || 'watchlist:change:stream';
   const now = options.now ? new Date(options.now) : new Date();
@@ -585,6 +587,14 @@ export async function processSubscription(db, redis, subscription, options = {})
         options,
       );
   await reportDeliveryState(states, subscription, state, { ...state, ...applied }, options);
+}
+
+// Keep parity with the shared contracts resolver without expanding this service's dependency graph.
+export function resolveAiServiceDeploymentMode(raw) {
+  const mode = raw?.trim() || 'on_premise';
+  if (mode !== 'on_premise' && mode !== 'cloud')
+    throw new Error('AI_SERVICE_DEPLOYMENT_MODE must be on_premise or cloud');
+  return mode;
 }
 
 export function buildWebhookRequest(subscription, event, { now = new Date() } = {}) {

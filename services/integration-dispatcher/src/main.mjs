@@ -8,10 +8,12 @@ import {
   parseNumber,
   probeState,
   processSubscription,
+  resolveAiServiceDeploymentMode,
 } from './lib.mjs';
 import { createInternalRpcClient } from './rpc-client.mjs';
 
 const pollMs = parseNumber(process.env.INTEGRATION_DISPATCHER_POLL_MS, 1000);
+const aiDeploymentMode = resolveAiServiceDeploymentMode(process.env.AI_SERVICE_DEPLOYMENT_MODE);
 const httpPort = parseNumber(process.env.INTEGRATION_DISPATCHER_HTTP_PORT, 4012);
 const maxRetryWindowMs = parseNumber(process.env.INTEGRATION_DISPATCHER_MAX_RETRY_AGE_MS, 86400000);
 const maxAttempts = parseNumber(process.env.INTEGRATION_DISPATCHER_MAX_ATTEMPTS, 20);
@@ -107,6 +109,11 @@ let cachedSubscriptionsAt = 0;
  * admin UI can keep delivering for up to one TTL (default 30 s).
  */
 async function loadSubscriptions(nowMs) {
+  if (aiDeploymentMode === 'on_premise') {
+    status.configLoadedAt = new Date(nowMs).toISOString();
+    status.configSubscriptions = 0;
+    return [];
+  }
   if (cachedSubscriptionsAt && nowMs - cachedSubscriptionsAt < configTtlMs) {
     return cachedSubscriptions;
   }
@@ -189,6 +196,7 @@ async function runOnce(db, redis) {
 
   for (const subscription of subscriptions) {
     await processSubscription(db, redis, subscription, {
+      aiDeploymentMode,
       maxAttempts,
       maxRetryWindowMs,
       requestTimeoutMs,
