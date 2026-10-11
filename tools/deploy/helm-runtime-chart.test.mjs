@@ -217,6 +217,56 @@ test('reports owner facts have matching staging transports, scoped ingress, and 
   }
 });
 
+test('Reports contained printer preserves the combined cost-cell budget and sibling boundary', () => {
+  const settings = ['runtimeBundle.profile=cost-cell', 'reportsSeccomp.enabled=true'];
+  const baseline = renderHelmChart({ staging: true, set: settings });
+  assert.deepEqual(renderHelmChart({ staging: true, set: [...settings, 'reportsPrinter.enabled=false'] }), baseline);
+  const enabled = renderHelmChart({ staging: true, set: [...settings, 'reportsPrinter.enabled=true'] });
+  const report = documents => documents.find(document => document.kind === 'Deployment' && document.metadata?.name === 'reports-service');
+  const original = report(baseline).spec.template.spec;
+  const pod = report(enabled).spec.template.spec;
+  const owner = pod.containers.find(container => container.name === 'reports-service');
+  const printer = pod.containers.find(container => container.name === 'reports-printer');
+  assert.equal(pod.containers.length, original.containers.length + 1);
+  assert.equal(pod.automountServiceAccountToken, false);
+  assert.equal(printer.image, owner.image);
+  assert.deepEqual(printer.command, ['/app/printer/launcher']);
+  assert.deepEqual(printer.env, []);
+  assert.deepEqual(printer.envFrom, []);
+  assert.equal(printer.stdin, false);
+  assert.equal(printer.tty, false);
+  assert.equal(printer.ports, undefined);
+  assert.deepEqual(printer.securityContext, {
+    runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001,
+    allowPrivilegeEscalation: false, readOnlyRootFilesystem: true,
+    capabilities: { drop: ['ALL'] },
+    seccompProfile: { type: 'Localhost', localhostProfile: 'veyviz-reports/1ad39dde4ba70201a0db4ce36434adfc9d12ca47bb6c0c743150a62d6baf3044.json' },
+  });
+  assert.deepEqual(printer.securityContext.seccompProfile, owner.securityContext.seccompProfile);
+  assert.deepEqual(owner.resources, { requests: { cpu: '10m', memory: '64Mi' }, limits: { cpu: '250m', memory: '256Mi' } });
+  assert.deepEqual(printer.resources, { requests: { cpu: '15m', memory: '64Mi' }, limits: { cpu: '500m', memory: '512Mi' } });
+  for (const [group, unit, key] of [['requests', 'm', 'cpu'], ['requests', 'Mi', 'memory'], ['limits', 'm', 'cpu'], ['limits', 'Mi', 'memory']]) {
+    const quantity = container => Number(container.resources[group][key].replace(unit, ''));
+    assert.equal(quantity(owner) + quantity(printer), quantity(original.containers.find(container => container.name === 'reports-service')));
+  }
+  assert.deepEqual(printer.volumeMounts, [
+    { name: 'reports-printer-tmp', mountPath: '/tmp' },
+    { name: 'reports-printer-no-token', mountPath: '/var/run/secrets/kubernetes.io/serviceaccount', readOnly: true },
+  ]);
+  assert.deepEqual(pod.volumes.filter(volume => volume.name.startsWith('reports-printer-')), [
+    { name: 'reports-printer-tmp', emptyDir: { medium: 'Memory', sizeLimit: '128Mi' } },
+    { name: 'reports-printer-no-token', emptyDir: { medium: 'Memory', sizeLimit: '1Mi' } },
+  ]);
+  const restored = structuredClone(enabled);
+  const restoredPod = report(restored).spec.template.spec;
+  restoredPod.containers = restoredPod.containers.filter(container => container.name !== 'reports-printer');
+  restoredPod.containers.find(container => container.name === 'reports-service').resources = original.containers.find(container => container.name === 'reports-service').resources;
+  restoredPod.volumes = restoredPod.volumes.filter(volume => !volume.name.startsWith('reports-printer-'));
+  assert.deepEqual(restored, baseline, 'only the resource partition and private printer sibling may change');
+  assert.throws(() => renderHelmChart({ staging: true, set: ['reportsPrinter.enabled=true', 'reportsSeccomp.enabled=false'] }), /Reports printer requires qualified Reports seccomp/);
+  assert.throws(() => renderHelmChart({ staging: true, set: ['runtimeBundle.profile=default', 'reportsPrinter.enabled=true'] }), /Reports printer requires the cost-cell resource budget/);
+});
+
 test('staging Meta WhatsApp settings render and roll only the alerts service', () => {
   const stagingDocuments = renderHelmChart({ staging: true });
   const alertsConfig = stagingDocuments.find(

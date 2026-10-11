@@ -1645,6 +1645,49 @@ function materializeWorkloadResources(dumped, document) {
   return lines.join('\n');
 }
 
+function materializeReportsPrinter(dumped, document, profile) {
+  if (document?.kind !== 'Deployment' || document?.metadata?.name !== 'reports-service') return dumped;
+  const preamble = '{{- $reportsPrinter := .Values.reportsPrinter | default dict }}\n';
+  if (profile !== 'cost-cell') return preamble + '{{- if $reportsPrinter.enabled }}{{ fail "Reports printer requires the cost-cell resource budget" }}{{- end }}\n' + dumped;
+  const pod = document.spec.template.spec;
+  const owner = pod.containers.find(container => container.name === 'reports-service');
+  if (pod.automountServiceAccountToken !== false ||
+      owner.resources.requests.cpu !== '25m' || owner.resources.requests.memory !== '128Mi' ||
+      owner.resources.limits.cpu !== '750m' || owner.resources.limits.memory !== '768Mi')
+    throw new Error('Reports printer cost-cell budget or token boundary changed');
+  const profilePath = 'veyviz-reports/{{ required "Qualified Reports profile required" (.Files.Get "files/reports-seccomp.json") | sha256sum }}.json';
+  const printer = {
+    name: 'reports-printer', image: owner.image, command: ['/app/printer/launcher'],
+    stdin: false, tty: false, env: [], envFrom: [],
+    securityContext: {
+      runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001,
+      allowPrivilegeEscalation: false, readOnlyRootFilesystem: true,
+      capabilities: { drop: ['ALL'] },
+      seccompProfile: { type: 'Localhost', localhostProfile: profilePath },
+    },
+    // Experimental partition; enable only after independent Cloud resource qualification.
+    resources: { requests: { cpu: '15m', memory: '64Mi' }, limits: { cpu: '500m', memory: '512Mi' } },
+    volumeMounts: [
+      { name: 'reports-printer-tmp', mountPath: '/tmp' },
+      { name: 'reports-printer-no-token', mountPath: '/var/run/secrets/kubernetes.io/serviceaccount', readOnly: true },
+    ],
+  };
+  const indentYaml = (value, spaces) => yaml.dump(value, { lineWidth: -1, noRefs: true }).trimEnd().split('\n').map(line => ' '.repeat(spaces) + line).join('\n');
+  const resources = /          resources:\n(?:            .*\n)+/;
+  if (!resources.test(dumped)) throw new Error('Reports owner resources missing');
+  dumped = dumped.replace(resources, original =>
+    '          {{- if $reportsPrinter.enabled }}\n' +
+    indentYaml({ resources: { requests: { cpu: '10m', memory: '64Mi' }, limits: { cpu: '250m', memory: '256Mi' } } }, 10) + '\n' +
+    '          {{- else }}\n' + original + '          {{- end }}\n');
+  dumped = dumped.replace('      securityContext:\n',
+    '        {{- if $reportsPrinter.enabled }}\n' + indentYaml([printer], 8) + '\n        {{- end }}\n      securityContext:\n');
+  dumped = dumped.replace('      volumes:\n', '      volumes:\n        {{- if $reportsPrinter.enabled }}\n' + indentYaml([
+    { name: 'reports-printer-tmp', emptyDir: { medium: 'Memory', sizeLimit: '128Mi' } },
+    { name: 'reports-printer-no-token', emptyDir: { medium: 'Memory', sizeLimit: '1Mi' } },
+  ], 8) + '\n        {{- end }}\n');
+  return preamble + '{{- if and $reportsPrinter.enabled (not .Values.reportsSeccomp.enabled) }}{{ fail "Reports printer requires qualified Reports seccomp" }}{{- end }}\n' + dumped;
+}
+
 function wrapMobileNotificationSubscriberToken(dumped, document) {
   const name = document?.metadata?.name;
   const lines = dumped.split('\n');
@@ -2058,6 +2101,7 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
       dumped = materializeCriticalScheduling(dumped, document);
       dumped = materializeWorkloadResources(dumped, document);
       dumped = materializeReportsSeccomp(dumped, document);
+      dumped = materializeReportsPrinter(dumped, document, profile);
       dumped = wrapMobileNotificationSubscriberToken(dumped, document);
       dumped = materializeProfileOwnedWorkloadPolicy(dumped, document);
       dumped = wrapOptionalProviderBindings(dumped, document);
