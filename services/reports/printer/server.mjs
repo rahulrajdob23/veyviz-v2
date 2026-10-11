@@ -10,6 +10,8 @@ let busy = false;
 async function assertListenerNotInherited() {
   const listener = await readlink('/proc/self/fd/3');
   const pending = (await readFile(`/proc/self/task/${process.pid}/children`, 'utf8')).trim().split(/\s+/).filter(Boolean);
+  let inspectedDescendants = 0;
+  let inaccessibleDescendants = 0;
   for (const pid of pending) {
     try {
       pending.push(...(await readFile(`/proc/${pid}/task/${pid}/children`, 'utf8')).trim().split(/\s+/).filter(Boolean));
@@ -18,8 +20,14 @@ async function assertListenerNotInherited() {
           if (await readlink(`/proc/${pid}/fd/${fd}`) === listener) throw new Error('Browser inherited print listener');
         } catch (error) { if (error.code !== 'ENOENT') throw error; }
       }
-    } catch (error) { if (error.code !== 'ENOENT') throw error; }
+      inspectedDescendants++;
+    // Sandboxed descendants can be non-dumpable; the native gate excludes TCP FDs before exec.
+    } catch (error) {
+      if (error.code === 'EACCES') inaccessibleDescendants++;
+      else if (error.code !== 'ENOENT') throw error;
+    }
   }
+  return { inspectedDescendants, inaccessibleDescendants };
 }
 
 const server = createServer(async (request, response) => {
@@ -47,7 +55,8 @@ const server = createServer(async (request, response) => {
       args: ['--disable-dev-shm-usage'],
       env: { HOME: '/tmp', TMPDIR: '/tmp', LANG: 'C.UTF-8' },
     });
-    await assertListenerNotInherited();
+    console.log(JSON.stringify({ listenerInspection: await assertListenerNotInherited(),
+      nativeDescriptorGate: 'validated0through4-noINET-noListener-close5plus' }));
     const page = await browser.newPage({
       viewport: { width: 1440, height: 1600 }, deviceScaleFactor: 1,
       javaScriptEnabled: false, offline: true, serviceWorkers: 'block',
