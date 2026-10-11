@@ -73,7 +73,7 @@ const mongoUri = process.env.REPORTS_INTEGRATION_MONGO_URI;
     };
     // An independent reader pins the old published cursor BEFORE new publication and cleanup.
     const oldReader = await connection.startSession();
-    oldReader.startTransaction({ readConcern: { level: 'snapshot' } });
+    oldReader.startTransaction({ readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
     try {
       expect((await cursor.findOne({ tenantId }).session(oldReader).lean().exec())?.generationId).toBe(generationId);
       expect(await recovery.recoverFromSnapshot(tenantId, owner)).toBe(true);
@@ -108,7 +108,7 @@ const mongoUri = process.env.REPORTS_INTEGRATION_MONGO_URI;
       expect(await readRows()).toEqual(beforeBuckets);
     } finally { bucketInsert.mockRestore(); }
     const bucketReader = await connection.startSession();
-    bucketReader.startTransaction({ readConcern: { level: 'snapshot' } });
+    bucketReader.startTransaction({ readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
     try {
       expect((await bucketCursor.findOne({ tenantId }).session(bucketReader).lean().exec())?.bucketGenerationId).toBe('old-buckets');
       await recovery.ensureTimezoneBuckets(tenantId, 'UTC');

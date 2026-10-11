@@ -364,7 +364,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       for (let offset = 0; offset < snapshot.detections.length; offset += OWNER_PAGE_SIZE) {
         await this.detectionModel.insertMany(
           snapshot.detections.slice(offset, offset + OWNER_PAGE_SIZE).map((detection) => ({ tenantId, generationId, ...detection })),
-          { ordered: true },
+          { ordered: true, writeConcern: { w: 'majority' } },
         );
       }
       const applied = await this.withTransaction(async (session) => {
@@ -609,7 +609,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       try {
         for (let offset = 0; offset < rows.length; offset += OWNER_PAGE_SIZE) {
           await this.bucketModel.insertMany(rows.slice(offset, offset + OWNER_PAGE_SIZE)
-            .map(row => ({ ...row, generationId, bucketGenerationId })), { ordered: true });
+            .map(row => ({ ...row, generationId, bucketGenerationId })), { ordered: true, writeConcern: { w: 'majority' } });
         }
         const published = await this.withTransaction(async (session) => {
           // Write the projection cursor too: publication must conflict with a concurrent delta
@@ -678,7 +678,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       let result!: T;
       await session.withTransaction(async () => {
         result = await operation(session);
-      }, { readConcern: { level: 'snapshot' } });
+      }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
       return result;
     } finally {
       await session.endSession();

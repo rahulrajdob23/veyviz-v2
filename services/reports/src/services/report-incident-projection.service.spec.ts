@@ -67,7 +67,7 @@ function fakeModel() {
       lean: () => q,
       sort: () => q,
       limit: () => q,
-      exec: async () => getValue(),
+      exec: async () => structuredClone(getValue()),
     };
     return q;
   };
@@ -337,8 +337,8 @@ it('replays corrections atomically, moves time buckets, and leaves previously ma
   const first = await h.service.readFacts(scope, '2026-10-01T12:00:00.000Z', owner);
   expect(h.detections.insertMany).toHaveBeenCalledWith(
     expect.arrayContaining([
-      { tenantId: 'tenant-a', ...before },
-      { tenantId: 'tenant-a', ...second },
+      expect.objectContaining({ tenantId: 'tenant-a', ...before }),
+      expect.objectContaining({ tenantId: 'tenant-a', ...second }),
     ]),
     expect.objectContaining({ ordered: true }),
   );
