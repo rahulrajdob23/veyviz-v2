@@ -63,9 +63,10 @@ describe('HubDashboardExperience', () => {
     const hooks = readFileSync(path.join(__dirname, '../../hooks/use-mock-data.ts'), 'utf8');
     const statsHook = hooks.slice(hooks.indexOf('export function useAlertsStats('));
     expect(statsHook).toContain("params.set('view', filters.view)");
-    expect(statsHook).toContain("params.set('siteId', filters.siteId)");
+    expect(statsHook).toContain('const { requestSiteId } = useGlobalSiteScope()');
+    expect(statsHook).toContain("if (requestSiteId) params.set('siteId', requestSiteId)");
     expect(statsHook).toContain(
-      'filters?.siteId,\n    filters?.view,\n    filters?.includeBuckets,',
+      'requestSiteId,\n    filters?.view,\n    filters?.includeBuckets,',
     );
   });
 
