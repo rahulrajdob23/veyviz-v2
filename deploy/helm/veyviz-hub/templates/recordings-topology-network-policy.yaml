@@ -1,0 +1,35 @@
+{{- if and .Values.runtimeBundle.enabled (eq .Values.runtimeBundle.profile "cost-cell") }}
+{{- if and (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "recordings")) "true") (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "platform-core")) "true") }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: platform-core-topology-ingress-from-recordings
+  annotations:
+    veyviz.io/gitops-entrypoint: env-cost-cell
+  labels:
+    app.kubernetes.io/component: network-policy
+    app.kubernetes.io/name: topology-service
+    app.kubernetes.io/part-of: veyviz-hub
+    veyviz.io/capability-pack: platform-core
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: platform-core
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: topology-service
+      app.kubernetes.io/part-of: veyviz-hub
+      veyviz.io/service-pack: platform-core
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: recordings-service
+              app.kubernetes.io/part-of: veyviz-hub
+              veyviz.io/service-pack: recordings
+      ports:
+        - port: 7001
+          protocol: TCP
+{{- end }}
+{{- end }}
