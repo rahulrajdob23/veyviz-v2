@@ -105,6 +105,9 @@ type IncidentChangePageMessage = InternalMessage & {
 };
 
 type IncidentChangeSnapshotMessage = InternalMessage;
+type IncidentChangeSnapshotPageMessage = InternalMessage & {
+  afterId?: string; throughRevision?: number; capturedAt?: string; limit?: number;
+};
 
 type AlertObjectScopeMessage = InternalMessage & {
   id: string;
@@ -414,6 +417,13 @@ export class AlertsDomainService {
       );
     }
     return this.incidentChanges.readSnapshot(tenantId);
+  }
+
+  async incidentChangeSnapshotPage(payload: IncidentChangeSnapshotPageMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!this.incidentChanges) throw new ServiceUnavailableException('Alerts incident change journal is unavailable');
+    return this.incidentChanges.readSnapshotPage(tenantId, payload);
   }
 
   async notify(payload: NotifyMessage) {

@@ -1,4 +1,5 @@
 import { AlertsIncidentChangesService } from './alerts-incident-changes.service';
+import { Types } from 'mongoose';
 
 function chain<T>(value: T) {
   const query: any = {
@@ -30,6 +31,51 @@ function historyOwner() {
   const service = new AlertsIncidentChangesService(eventModel, cursorModel, alertModel);
   return { service, session, cursorModel, changes, alerts, setCursor: (value: any) => { cursor = value; } };
 }
+
+it('pages an oversized owner with bounded queries, pinned identity and no truncated complete snapshot', async () => {
+  const rows = Array.from({ length: 501 }, (_, index) => ({
+    _id: new Types.ObjectId((index + 1).toString(16).padStart(24, '0')),
+    id: `event-${index}`, incidentId: 'incident', ts: index, cameraId: 'camera', type: 'queue', severity: 'high',
+  }));
+  let revision = 16989;
+  const session = { withTransaction: async (fn: () => Promise<unknown>) => fn(), endSession: jest.fn() };
+  const limits: number[] = [];
+  const find = jest.fn((filter: any) => {
+    let selected = rows.filter(row => !filter._id || row._id.toString() > filter._id.$gt.toString());
+    const query: any = chain(selected);
+    query.select = () => query;
+    query.limit = (limit: number) => { limits.push(limit); selected = selected.slice(0, limit); return query; };
+    query.exec = async () => selected;
+    return query;
+  });
+  const service = new AlertsIncidentChangesService({} as any,
+    { findOne: () => chain({ revision }) } as any,
+    { db: { startSession: async () => session }, countDocuments: () => chain(16989), find } as any);
+  const first = (await service.readSnapshotPage('tenant-a', { limit: 10000 }))!;
+  expect(first).toMatchObject({ totalAlerts: 16989, linkedAlerts: 16989, baselineComplete: true,
+    throughRevision: 16989, hasMore: true, nextCursor: rows[249]._id.toString() });
+  expect(first.detections).toHaveLength(250);
+  const second = (await service.readSnapshotPage('tenant-a', { afterId: first.nextCursor!,
+    throughRevision: first.throughRevision, capturedAt: first.capturedAt }))!;
+  const last = (await service.readSnapshotPage('tenant-a', { afterId: second.nextCursor!,
+    throughRevision: first.throughRevision, capturedAt: first.capturedAt }))!;
+  expect(last).toMatchObject({ hasMore: false, nextCursor: null, capturedAt: first.capturedAt });
+  expect([...first.detections, ...second.detections, ...last.detections].map(row => row.sourceEventId))
+    .toEqual(rows.map(row => row.id));
+  expect(limits).toEqual([251, 251, 251]);
+  revision++;
+  await expect(service.readSnapshotPage('tenant-a', { afterId: first.nextCursor!,
+    throughRevision: first.throughRevision, capturedAt: first.capturedAt })).rejects.toThrow('changed during recovery');
+  expect(find).toHaveBeenCalledTimes(3);
+  expect(session.endSession).toHaveBeenCalledTimes(4);
+});
+
+it('rejects snapshot cursors without their owner revision and capture time before opening a session', async () => {
+  const service = new AlertsIncidentChangesService({} as any, {} as any, {} as any);
+  await expect(service.readSnapshotPage('tenant-a', { afterId: 'not-an-object-id' })).rejects.toThrow('Snapshot cursor');
+  await expect(service.readSnapshotPage('tenant-a', { afterId: '000000000000000000000001' })).rejects.toThrow('Snapshot cursor');
+  await expect(service.readSnapshotPage('tenant-a', { capturedAt: 'not-a-date' })).rejects.toThrow('ISO instant');
+});
 
 it('certifies only an empty owner lifecycle at owner NOW and retains immutable epoch after late corrections', async () => {
   jest.useFakeTimers().setSystemTime(new Date('2026-07-01T00:00:00Z'));

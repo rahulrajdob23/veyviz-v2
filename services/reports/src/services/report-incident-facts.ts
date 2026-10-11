@@ -120,6 +120,12 @@ export const AlertsIncidentSnapshotSchema = z.object({
     sourceContractVersion: z.literal('alerts.incidents.changes.page.v2'),
   }).strict().optional(),
 });
+export const AlertsIncidentSnapshotPageSchema = AlertsIncidentSnapshotSchema.extend({
+  detections: z.array(detectionFacts).max(250),
+  linkedAlerts: z.number().int().nonnegative(),
+  nextCursor: z.string().regex(/^[a-f0-9]{24}$/).nullable(),
+  hasMore: z.boolean(),
+});
 const journalCursor = z.object({
   fromRevision: z.number().int().nonnegative(),
   throughRevision: z.number().int().nonnegative(),

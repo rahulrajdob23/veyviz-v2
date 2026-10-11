@@ -241,6 +241,46 @@ it('preserves existing derived rows and refuses a bounded native snapshot overfl
   expect(h.cursor.rows[0]).toMatchObject({ ownerRevision: 1, resetRequired: true });
 });
 
+it('recovers an overflowing owner snapshot through bounded pages at one revision', async () => {
+  const h = harness();
+  const detections = Array.from({ length: 251 }, (_, index) => ({ ...before, sourceEventId: `paged-${index}` }));
+  const envelope = { ...snapshot(251, []), totalAlerts: 251, linkedAlerts: 251 };
+  const cursor = '000000000000000000000250';
+  const readSnapshotPage = jest.fn(async (input: { afterId?: string }) => input.afterId
+    ? { ...envelope, detections: detections.slice(250), nextCursor: null, hasMore: false }
+    : { ...envelope, detections: detections.slice(0, 250), nextCursor: cursor, hasMore: true });
+  const facts = await h.service.readFacts(recoveryScope, envelope.capturedAt, {
+    readSnapshot: async () => ({ ...envelope, overflow: true, resetRequired: true, baselineComplete: false }),
+    readSnapshotPage, readPage: async () => currentPage(251),
+  });
+  expect(readSnapshotPage).toHaveBeenNthCalledWith(2, { tenantId: 'tenant-a', limit: 250,
+    afterId: cursor, throughRevision: 251, capturedAt: envelope.capturedAt });
+  expect(facts.detectionTotal).toBe(251);
+  expect(facts.completeness).toBe('complete');
+  expect(h.detections.rows).toHaveLength(251);
+});
+
+it.each(['revision', 'identity', 'count', 'cursor', 'tenant'])('refuses a %s snapshot page mismatch before replacing derived rows', async fault => {
+  const h = harness();
+  h.cursor.rows.push({ tenantId: 'tenant-a', ownerRevision: 1, baselineComplete: true,
+    resetRequired: true, sourceContractVersion: 'alerts.incidents.changes.page.v2' });
+  h.detections.rows.push({ tenantId: 'tenant-a', ...before });
+  const retained = JSON.stringify([h.detections.rows, h.mutations.rows, h.buckets.rows, h.bucketCursors.rows]);
+  const envelope = { ...snapshot(2, []), totalAlerts: 2, linkedAlerts: 2 };
+  const cursor = '000000000000000000000001';
+  const readSnapshotPage = async (input: { afterId?: string }) => !input.afterId
+    ? { ...envelope, detections: [before], nextCursor: cursor, hasMore: true }
+    : { ...envelope, detections: fault === 'count' ? [] : [fault === 'identity' ? before : second],
+      nextCursor: fault === 'cursor' ? cursor : null, hasMore: fault === 'cursor',
+      ...(fault === 'revision' ? { throughRevision: 3 } : {}),
+      ...(fault === 'tenant' ? { tenantId: 'foreign' } : {}) };
+  await expect(h.service.readFacts(recoveryScope, envelope.capturedAt, {
+    readSnapshot: async () => ({ ...envelope, overflow: true, resetRequired: true, baselineComplete: false }),
+    readSnapshotPage, readPage: jest.fn(),
+  })).rejects.toThrow('snapshot page');
+  expect(JSON.stringify([h.detections.rows, h.mutations.rows, h.buckets.rows, h.bucketCursors.rows])).toBe(retained);
+});
+
 it('replays corrections atomically, moves time buckets, and leaves previously materialized facts unchanged', async () => {
   const h = harness();
   let revision = 1;

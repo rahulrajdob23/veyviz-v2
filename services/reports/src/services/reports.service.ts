@@ -517,7 +517,8 @@ export class ReportsService implements OnModuleDestroy {
         internalToken: this.resolveSecretEnv(['INTERNAL_SERVICE_TOKEN'], ['INTERNAL_SERVICE_TOKEN_FILE']),
       }).pipe(timeout(OPERATOR_FACT_READ_TIMEOUT_MS)));
     return { readPage: input => read('alerts.incidents.changes.page.v2', input),
-      readSnapshot: tenantId => read('alerts.incidents.changes.snapshot.v2', { tenantId }) };
+      readSnapshot: tenantId => read('alerts.incidents.changes.snapshot.v2', { tenantId }),
+      readSnapshotPage: input => read('alerts.incidents.changes.snapshot.page.v2', input) };
   }
 
   private async readDetectionForecast(input:{tenantId:string;siteId:string;cameraIds:string[];timezone:string;capturedAt:string;incidentFacts:ReportIncidentFactsWithSnapshot}):Promise<DailyDetectionForecast>{

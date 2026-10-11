@@ -87,6 +87,13 @@ export class AlertsDomainController {
     return this.alertsService.incidentChangeSnapshot(payload);
   }
 
+  @MessagePattern({ cmd: 'alerts.incidents.changes.snapshot.page.v2' })
+  incidentChangeSnapshotPage(
+    @Payload() payload: AlertsControllerPayload<'incidentChangeSnapshotPage'>,
+  ) {
+    return this.alertsService.incidentChangeSnapshotPage(payload);
+  }
+
   @MessagePattern({ cmd: 'alerts.notify' })
   notify(@Payload() payload: AlertsControllerPayload<'notify'>) {
     return this.alertsService.notify(payload);

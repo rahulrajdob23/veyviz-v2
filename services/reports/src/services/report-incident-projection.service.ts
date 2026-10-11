@@ -15,6 +15,7 @@ import {
   materializeReportIncidentFacts,
   reportIncidentIdentityEvidence,
   AlertsIncidentSnapshotSchema,
+  AlertsIncidentSnapshotPageSchema,
   ReportIncidentChangePageSchema,
   type ReportIncidentChange,
   type ReportIncidentFactsWithSnapshot,
@@ -39,10 +40,13 @@ export type ReportIncidentOwnerReader = {
     throughRevision?: number;
   }) => Promise<unknown>;
   readSnapshot: (tenantId: string) => Promise<unknown>;
+  readSnapshotPage?: (input: { tenantId: string; limit: number; afterId?: string;
+    throughRevision?: number; capturedAt?: string }) => Promise<unknown>;
 };
 
 const OWNER_PAGE_SIZE = 250;
 const MAX_SYNC_PAGES = 10_000;
+const MAX_SNAPSHOT_RECOVERY_PAGES = 2000;
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const METRIC = 'grouped_incidents';
@@ -77,7 +81,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
     if (!scope.siteId || scope.siteId === 'all' || !scope.cameraIds.length || new Set(scope.cameraIds).size !== scope.cameraIds.length || scope.to <= scope.from)
       throw new Error('Forecast history requires an exact site/camera scope');
     const timezone = normalizeTimezone(scope.timezone);
-    const snapshot = AlertsIncidentSnapshotSchema.parse(await owner.readSnapshot(scope.tenantId));
+    const snapshot = await this.readOwnerSnapshot(scope.tenantId, owner);
     this.requireOwnerContract(snapshot.sourceContractVersion);
     if (snapshot.tenantId !== scope.tenantId || snapshot.resetRequired || snapshot.overflow || !snapshot.baselineComplete)
       throw new Error('Forecast source snapshot is incomplete or belongs to another tenant');
@@ -339,7 +343,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
 
   /** Replaces the projection from an Alerts-owned snapshot pinned to its cursor revision. */
   private async recoverFromSnapshot(tenantId: string, owner: ReportIncidentOwnerReader) {
-    const snapshot = AlertsIncidentSnapshotSchema.parse(await owner.readSnapshot(tenantId));
+    const snapshot = await this.readOwnerSnapshot(tenantId, owner);
     this.requireOwnerContract(snapshot.sourceContractVersion);
     if (snapshot.tenantId !== tenantId) {
       throw new Error('Alerts returned an incident snapshot for another tenant');
@@ -357,9 +361,9 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       await this.bucketCursorModel
         .updateMany({ tenantId }, { $set: { sourceRevision: -1 } }, { session })
         .exec();
-      if (snapshot.detections.length) {
+      for (let offset = 0; offset < snapshot.detections.length; offset += OWNER_PAGE_SIZE) {
         await this.detectionModel.create(
-          snapshot.detections.map((detection) => ({ tenantId, ...detection })),
+          snapshot.detections.slice(offset, offset + OWNER_PAGE_SIZE).map((detection) => ({ tenantId, ...detection })),
           { session, ordered: true },
         );
       }
@@ -382,6 +386,50 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       return true;
     });
     return applied;
+  }
+
+  private async readOwnerSnapshot(tenantId: string, owner: ReportIncidentOwnerReader) {
+    const original = AlertsIncidentSnapshotSchema.parse(await owner.readSnapshot(tenantId));
+    this.requireOwnerContract(original.sourceContractVersion);
+    if (original.tenantId !== tenantId) throw new Error('Alerts returned an incident snapshot for another tenant');
+    if (!original.overflow || !owner.readSnapshotPage) return original;
+    let pinned: ReturnType<typeof AlertsIncidentSnapshotPageSchema.parse> | undefined;
+    let afterId: string | undefined;
+    const detections: typeof original.detections = [];
+    const identities = new Set<string>();
+    for (let pageNumber = 0; pageNumber < MAX_SNAPSHOT_RECOVERY_PAGES; pageNumber += 1) {
+      const page = AlertsIncidentSnapshotPageSchema.parse(await owner.readSnapshotPage({
+        tenantId, limit: OWNER_PAGE_SIZE, ...(afterId ? { afterId } : {}),
+        ...(pinned ? { throughRevision: pinned.throughRevision, capturedAt: pinned.capturedAt } : {}),
+      }));
+      this.requireOwnerContract(page.sourceContractVersion);
+      if (page.tenantId !== tenantId || page.overflow || page.resetRequired ||
+        page.linkedAlerts > page.totalAlerts || page.linkedAlerts > MAX_SNAPSHOT_RECOVERY_PAGES * OWNER_PAGE_SIZE ||
+        page.baselineComplete !== (page.linkedAlerts === page.totalAlerts) ||
+        (pinned && (page.throughRevision !== pinned.throughRevision || page.capturedAt !== pinned.capturedAt ||
+          page.totalAlerts !== pinned.totalAlerts || page.linkedAlerts !== pinned.linkedAlerts ||
+          page.baselineComplete !== pinned.baselineComplete))) {
+        throw new Error('Alerts snapshot page changed or is incomplete during Reports recovery');
+      }
+      pinned ??= page;
+      for (const detection of page.detections) {
+        if (identities.has(detection.sourceEventId)) throw new Error('Alerts snapshot page repeated an owner identity');
+        identities.add(detection.sourceEventId);
+        detections.push(detection);
+      }
+      if (detections.length > pinned.linkedAlerts) throw new Error('Alerts snapshot page exceeded its declared count');
+      if (!page.hasMore) {
+        if (page.nextCursor !== null || detections.length !== pinned.linkedAlerts) {
+          throw new Error('Alerts snapshot page ended before its declared count');
+        }
+        return AlertsIncidentSnapshotSchema.parse({ ...pinned, detections });
+      }
+      if (!page.detections.length || !page.nextCursor || (afterId && page.nextCursor <= afterId)) {
+        throw new Error('Alerts snapshot page cursor did not advance');
+      }
+      afterId = page.nextCursor;
+    }
+    throw new Error('Alerts incident snapshot exceeded the Reports paginated recovery bound');
   }
 
   private async markResetRequired(tenantId: string) {

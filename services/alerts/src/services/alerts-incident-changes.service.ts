@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { ClientSession, Model } from 'mongoose';
+import { Types } from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { AlertEntity } from '../models/alert.model';
@@ -389,6 +390,53 @@ export class AlertsIncidentChangesService implements OnModuleInit {
         { readConcern: { level: 'snapshot' }, readPreference: 'primary' },
       );
       return result;
+    } finally {
+      await session.endSession();
+    }
+  }
+
+  async readSnapshotPage(tenantIdValue: unknown, input: {
+    afterId?: string; throughRevision?: number; capturedAt?: string; limit?: number;
+  } = {}) {
+    const tenantId = this.requireText(tenantIdValue, 'tenantId');
+    if (input.afterId !== undefined && (!/^[a-f0-9]{24}$/i.test(input.afterId) ||
+      input.throughRevision === undefined || input.capturedAt === undefined)) {
+      throw new BadRequestException('Snapshot cursor requires an ObjectId, revision and capture time');
+    }
+    if (input.capturedAt !== undefined && (!Number.isFinite(Date.parse(input.capturedAt)) ||
+      new Date(input.capturedAt).toISOString() !== input.capturedAt)) {
+      throw new BadRequestException('Snapshot capture time must be an ISO instant');
+    }
+    const limit = Math.max(1, Math.min(ALERTS_INCIDENT_SNAPSHOT_BATCH_SIZE, Math.trunc(Number(input.limit) || 250)));
+    const session = await this.alertModel.db.startSession();
+    try {
+      return await session.withTransaction(async () => {
+        const cursor = await this.cursorModel.findOne({ tenantId }).session(session).lean().exec();
+        const throughRevision = cursor?.revision ?? 0;
+        if (input.throughRevision !== undefined &&
+          this.requireRevision(input.throughRevision, 'throughRevision') !== throughRevision) {
+          throw new BadRequestException('Incident snapshot changed during recovery; restart pagination');
+        }
+        const totalAlerts = await this.alertModel.countDocuments({ tenantId }).session(session).exec();
+        const linkedFilter = { tenantId, incidentId: { $type: 'string', $regex: /\S/ } };
+        const linkedAlerts = await this.alertModel.countDocuments(linkedFilter).session(session).exec();
+        const rows = await this.alertModel.find({ ...linkedFilter,
+          ...(input.afterId ? { _id: { $gt: new Types.ObjectId(input.afterId) } } : {}) })
+          .select({ _id: 1, id: 1, incidentId: 1, ts: 1, cameraId: 1, siteId: 1,
+            floorId: 1, floorName: 1, zoneId: 1, zoneName: 1, type: 1, category: 1, severity: 1 })
+          .sort({ _id: 1 }).limit(limit + 1).session(session).lean().exec();
+        const page = rows.slice(0, limit);
+        const detections = page.map(row => {
+          const sourceEventId = (typeof row.id === 'string' && row.id.trim()) || row._id?.toString();
+          if (!sourceEventId) throw new Error('Incident snapshot row is missing its owner identity');
+          return alertIncidentDetectionFacts(row, sourceEventId);
+        });
+        // shortcut: pinned journal revision detects owner mutations; out-of-band edits require journal repair.
+        return { sourceContractVersion: SOURCE_CONTRACT_VERSION, tenantId, throughRevision,
+          capturedAt: input.capturedAt ?? new Date().toISOString(), detections, totalAlerts, linkedAlerts,
+          baselineComplete: linkedAlerts === totalAlerts, overflow: false, resetRequired: false,
+          hasMore: rows.length > limit, nextCursor: rows.length > limit ? page.at(-1)!._id.toString() : null };
+      }, { readConcern: { level: 'snapshot' }, readPreference: 'primary' });
     } finally {
       await session.endSession();
     }
