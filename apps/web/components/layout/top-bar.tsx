@@ -72,6 +72,7 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
   const searchParams = useSearchParams();
   const tBrand = useTranslations('shell.brand');
   const tTopBar = useTranslations('shell.topBar');
+  const tSite = useTranslations('inventory.site');
   const tDashboard = useTranslations('dashboard.header');
   const { data: session } = useSession();
   const sessionTenant = session?.tenant;
@@ -308,8 +309,11 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
                 aria-label={
                   siteId === 'all'
                     ? tTopBar('allSites')
-                    : siteOptions.find((site) => site.id === siteId)?.name ||
-                      tTopBar('loadingSites')
+                    : (() => {
+                      const selected = siteOptions.find((site) => site.id === siteId);
+                      return selected ? `${selected.name}${selected.status === 'archived' ? ` (${tSite('archived')})` : ''}`
+                        : tTopBar('loadingSites');
+                    })()
                 }
                 className="w-full md:w-[220px] [&>span]:truncate"
               >
@@ -323,6 +327,7 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
                 {siteOptions.map((site) => (
                   <SelectItem value={site.id} key={site.id}>
                     {site.name}
+                    {site.status === 'archived' ? ` (${tSite('archived')})` : ''}
                     {!site.registered ? ` (${tTopBar('registerMe')})` : ''}
                   </SelectItem>
                 ))}

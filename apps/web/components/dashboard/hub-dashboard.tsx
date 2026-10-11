@@ -85,7 +85,7 @@ import { resolveAuthenticatedDashboardWorkspaceTitle } from '@/lib/dashboard-wor
 import { isRtlLocale } from '@/lib/i18n';
 import { buildDashboardReportRunPayload } from '@/lib/report-run';
 import { pollDashboardReportDelivery, requestDashboardReport } from '@/lib/report-delivery-status';
-import { useFiltersStore } from '@/store/filters';
+import { useFiltersStore, type SiteOption } from '@/store/filters';
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import {
   INVENTORY_NAV_ACCESS,
@@ -1467,10 +1467,10 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   }, [alertStatsError, refetchAlertStats, refetchIncidentStats, refetchAttentionIncidentStats]);
 
   const siteOptions = useMemo(() => {
-    const map = new Map<string, { id: string; name: string; registered: boolean }>();
+    const map = new Map<string, SiteOption>();
     sites.forEach((site) => {
       if (site.id) {
-        map.set(site.id, { id: site.id, name: site.name, registered: true });
+        map.set(site.id, { id: site.id, name: site.name, registered: true, status: site.status });
       }
     });
     inventoryCameras.forEach((camera) => {

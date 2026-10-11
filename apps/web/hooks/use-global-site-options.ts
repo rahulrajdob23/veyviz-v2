@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useInventoryCameras, useSites } from '@/hooks/use-mock-data';
-import { useFiltersStore } from '@/store/filters';
+import { useFiltersStore, type SiteOption } from '@/store/filters';
 
 export function useGlobalSiteOptionsSync(options?: { enabled?: boolean; resetKey?: string }) {
   const enabled = options?.enabled ?? true;
@@ -22,12 +22,12 @@ export function useGlobalSiteOptionsSync(options?: { enabled?: boolean; resetKey
   }, [options?.resetKey, resetSiteFilter]);
 
   const siteOptions = React.useMemo(() => {
-    const map = new Map<string, { id: string; name: string; registered: boolean }>();
+    const map = new Map<string, SiteOption>();
     sites.forEach((site) => {
       if (!site.id) {
         return;
       }
-      map.set(site.id, { id: site.id, name: site.name, registered: true });
+      map.set(site.id, { id: site.id, name: site.name, registered: true, status: site.status });
     });
     cameras.forEach((camera) => {
       const siteId = camera.site?.trim();

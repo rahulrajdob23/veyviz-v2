@@ -6,6 +6,7 @@ export type SiteOption = {
   id: string;
   name: string;
   registered: boolean;
+  status?: 'active' | 'archived';
 };
 
 type FiltersState = {
