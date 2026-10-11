@@ -68,6 +68,8 @@ const CameraAnalyticsPanel = dynamic(
   { ssr: false, loading: CameraPanelLoading },
 );
 import { AccessDeniedState } from '@/components/access-denied-state';
+import { resolveWebSocketUrl } from '@/lib/ws-url';
+import { fetchWsTicket } from '@/lib/ws-ticket';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
@@ -101,6 +103,11 @@ import {
   type AnalyticsRefreshCursor,
 } from '@/lib/analytics-refresh-scope';
 import { resolveCrossingMeasurement } from '@/lib/legacy-analytics-measurements';
+
+const ANALYTICS_WS_URL = resolveWebSocketUrl(
+  process.env.NEXT_PUBLIC_OCCUPANCY_WS ?? process.env.NEXT_PUBLIC_ALERTS_WS,
+  '/ws/alerts',
+);
 
 function cn(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
@@ -581,6 +588,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canReadAgents = hasAccess(access, { any: ['topology.agents.read'] });
   const canReadCameras = hasAccess(access, { any: ['camera.registry.read'] });
+  const canReadAnalyticsMeasurements = hasAccess(access, { any: ['analytics.perimeters.read'] });
   const canOpenAlerts = menuConfig.topLevel.alerts && hasAccess(access, ALERTS_NAV_ACCESS);
   const canShowLprSummary = menuConfig.topLevel.analytics && menuConfig.topLevel.lnpr;
   const { agents } = useAgents({ enabled: !accessLoading && canReadAgents });
@@ -1166,6 +1174,47 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     }, 60_000);
     return () => clearInterval(interval);
   }, [fetchDashboard, fetchQueueBreaches]);
+
+  useEffect(() => {
+    if (accessLoading || !canReadAnalyticsMeasurements) return;
+    let socket: WebSocket | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let disposed = false;
+    const refresh = () => {
+      if (disposed) return;
+      void fetchDashboard();
+      void fetchQueueBreaches();
+    };
+    const connect = async () => {
+      if (disposed) return;
+      const ticket = await fetchWsTicket('analytics');
+      if (disposed) return;
+      if (!ticket) {
+        retryTimer = setTimeout(() => { void connect(); }, 5000);
+        return;
+      }
+      socket = new WebSocket(ANALYTICS_WS_URL, [`ticket.${ticket}`]);
+      socket.onopen = refresh;
+      socket.onmessage = (event) => {
+        try {
+          const notice = JSON.parse(String(event.data));
+          if (notice.kind === 'analytics_update' && typeof notice.cameraId === 'string' && notice.cameraId.trim()) {
+            refresh();
+          }
+        } catch { /* ignore invalid notices */ }
+      };
+      socket.onerror = () => socket?.close();
+      socket.onclose = () => {
+        if (!disposed) retryTimer = setTimeout(() => { void connect(); }, 5000);
+      };
+    };
+    void connect();
+    return () => {
+      disposed = true;
+      socket?.close();
+      if (retryTimer) clearTimeout(retryTimer);
+    };
+  }, [accessLoading, canReadAnalyticsMeasurements, fetchDashboard, fetchQueueBreaches]);
 
   // ─── Fetch conversion data ─────────────────────────────────────────────
   useEffect(() => {

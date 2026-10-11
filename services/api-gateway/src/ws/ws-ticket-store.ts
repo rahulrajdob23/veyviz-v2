@@ -11,6 +11,7 @@ import type { RequestUser } from '../auth/types';
 export const WS_TICKET_SCOPES = [
   'alerts',
   'dashboard',
+  'analytics',
   'dashboard-stats',
   'forensics',
   'lnpr',

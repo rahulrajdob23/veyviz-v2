@@ -281,6 +281,8 @@ async function bootstrap() {
               >)[] =
                 consumed.scope === 'dashboard'
                   ? ['alerts.alerts.read', 'dashboard.events.read']
+                  : consumed.scope === 'analytics'
+                    ? ['analytics.perimeters.read']
                   : consumed.scope === 'alerts'
                     ? ['alerts.alerts.read']
                     : consumed.scope === 'lnpr'

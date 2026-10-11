@@ -1,4 +1,4 @@
-export type WsTicketTarget = 'alerts' | 'sd' | 'dashboard' | 'forensics' | 'lnpr';
+export type WsTicketTarget = 'alerts' | 'sd' | 'dashboard' | 'analytics' | 'forensics' | 'lnpr';
 export type WsTicketOptions = {
   agentId?: string;
   cameraId?: string;

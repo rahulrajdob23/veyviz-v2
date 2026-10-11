@@ -281,6 +281,45 @@ describe('RealtimeWsService', () => {
     ]);
   });
 
+  it('delivers only Analytics refresh notices for authorized tenant and site cameras, never measurements or unrelated events', async () => {
+    const service = new RealtimeWsService();
+    const client = (tenantId: string, scope: TenantWebSocket['ticketScope'], cameras: string[]) =>
+      Object.assign(createClient({ tenantId, ticketScope: scope, principalSub: 'reader', isAuthenticated: true }), {
+        permissionCameraIds: { 'analytics.perimeters.read': new Set(cameras) },
+      });
+    const reader = client('tenant-a', 'analytics', ['site-a-camera']);
+    const otherSite = client('tenant-a', 'analytics', ['site-b-camera']);
+    const foreign = client('tenant-b', 'analytics', ['site-a-camera']);
+    const denied = client('tenant-a', 'analytics', []);
+    const dashboard = client('tenant-a', 'dashboard', ['site-a-camera']);
+    const unauthenticated = Object.assign(client('tenant-a', 'analytics', ['site-a-camera']), { isAuthenticated: false });
+    const missingPrincipal = Object.assign(client('tenant-a', 'analytics', ['site-a-camera']), { principalSub: undefined });
+    const missingPermissions = Object.assign(client('tenant-a', 'analytics', ['site-a-camera']), { permissionCameraIds: undefined });
+    service.setServer({ clients: new Set([reader, otherSite, foreign, denied, dashboard, unauthenticated, missingPrincipal, missingPermissions]) } as never);
+    await (service as any).handleAlertEvent(JSON.stringify({
+      kind: 'analytics_update', tenantId: 'tenant-a', payload: {
+        items: [
+          { cameraId: 'site-a-camera', count: 3, siteId: 'site-a' },
+          { cameraId: 'site-a-camera', count: 4 },
+          { cameraId: 'hidden-camera', count: 99 },
+          { cameraId: '', count: 200 }, { cameraId: 7 }, { nested: { cameraId: 'site-a-camera' } }, null,
+        ],
+      },
+    }));
+    expect(reader.send.mock.calls.map(([frame]) => JSON.parse(frame))).toEqual([
+      { kind: 'analytics_update', cameraId: 'site-a-camera' },
+    ]);
+    for (const excluded of [otherSite, foreign, denied, dashboard, unauthenticated, missingPrincipal, missingPermissions]) {
+      expect(excluded.send).not.toHaveBeenCalled();
+    }
+    for (const kind of ['alert', 'occupancy', 'lnpr_update']) {
+      await (service as any).handleAlertEvent(JSON.stringify({
+        kind, tenantId: 'tenant-a', payload: { cameraId: 'site-a-camera', count: 100 },
+      }));
+    }
+    expect(reader.send).toHaveBeenCalledTimes(1);
+  });
+
   it.each(['alert', 'occupancy', 'lnpr_update'])(
     'drops %s with missing or invalid camera identity, including nested aggregates',
     async (kind) => {

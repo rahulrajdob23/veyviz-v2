@@ -123,6 +123,19 @@ describe('WsTicketService scoped tickets', () => {
     );
   });
 
+  it.each([false, true])('requires scoped Analytics measurement read for analytics tickets (allowed=%s)', async (allowed) => {
+    const { service, permissionsResolver } = await createService(allowed);
+    const issued = service.issue(makeUser() as never, 'analytics', 10_000, '10.0.0.8');
+    if (allowed) {
+      await expect(issued).resolves.toMatchObject({ ticket: expect.any(String), expiresInMs: 10_000 });
+    } else {
+      await expect(issued).rejects.toMatchObject({ message: 'analytics websocket access denied' });
+    }
+    expect(permissionsResolver.hasAnyScopedPermission).toHaveBeenCalledWith(
+      'tenant-a', 'user', 'user-1', ['analytics.perimeters.read'], '10.0.0.8',
+    );
+  });
+
   it('issues dashboard tickets only for principals with dashboard event permission', async () => {
     const { service, permissionsResolver } = await createService(true);
 

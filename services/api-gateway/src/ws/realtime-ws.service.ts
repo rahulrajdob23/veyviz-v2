@@ -22,7 +22,7 @@ export interface TenantWebSocket extends WebSocket {
   principalIds?: ReadonlySet<string>;
   permissionCameraIds?: Partial<
     Record<
-      'alerts.alerts.read' | 'dashboard.events.read' | 'analytics.lnpr.read',
+      'alerts.alerts.read' | 'dashboard.events.read' | 'analytics.lnpr.read' | 'analytics.perimeters.read',
       ReadonlySet<string>
     >
   >;
@@ -273,6 +273,25 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
     }
     const kind = this.readString(envelope, 'kind');
     const tenantId = this.readString(envelope, 'tenantId');
+    if (kind === 'analytics_update') {
+      if (!Array.isArray(payload.items)) return;
+      const cameraIds = new Set<string>();
+      for (const item of payload.items) {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+        const cameraId = this.readString(item as Record<string, unknown>, 'cameraId');
+        if (cameraId) cameraIds.add(cameraId);
+      }
+      for (const cameraId of cameraIds) {
+        // Measurements remain behind authorized REST; a notice never relays another camera's values.
+        this.broadcast({ kind, cameraId }, {
+          tenantId,
+          scopes: ['analytics'],
+          cameraPermission: 'analytics.perimeters.read',
+          cameraId,
+        });
+      }
+      return;
+    }
     if (kind === 'alert') {
       this.broadcast(
         { ...payload, kind },

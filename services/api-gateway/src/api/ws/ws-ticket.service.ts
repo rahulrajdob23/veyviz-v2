@@ -34,6 +34,7 @@ export class WsTicketService {
     scope:
       | 'alerts'
       | 'dashboard'
+      | 'analytics'
       | 'dashboard-stats'
       | 'forensics'
       | 'lnpr'
@@ -80,6 +81,15 @@ export class WsTicketService {
 
     if (scope === 'sd') {
       return this.issueSdTicket(user, ttlMs, sourceIp, target);
+    }
+
+    if (scope === 'analytics') {
+      await this.assertPermissionScopeAllowed(
+        user,
+        ['analytics.perimeters.read'],
+        'analytics websocket access denied',
+        sourceIp,
+      );
     }
 
     if (scope === 'lnpr') {

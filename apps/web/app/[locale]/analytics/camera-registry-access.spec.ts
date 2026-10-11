@@ -33,7 +33,7 @@ jest.mock('next-auth/react', () => ({
   useSession: () => ({ data: { tenant: 'registry-test', user: { email: 'reader@example.test' } } }),
 }));
 jest.mock('@/lib/pwa/indexed-db', () => ({ getKv: async () => null, setKv: async () => {} }));
-const mockFetchWsTicket = jest.fn(async (..._args: unknown[]) => null);
+const mockFetchWsTicket = jest.fn<Promise<string | null>, unknown[]>(async () => null);
 jest.mock('@/lib/ws-ticket', () => ({ fetchWsTicket: (...args: unknown[]) => mockFetchWsTicket(...args) }));
 jest.mock('@/lib/logout', () => ({ performLogout: jest.fn() }));
 jest.mock('@/hooks/use-effective-access', () => ({
@@ -114,6 +114,7 @@ it('shows registry-only Analytics cameras and opens their history without stream
     return { ok: true, status: 200, json: async () => payload } as Response;
   });
   const originalFetch = globalThis.fetch;
+  const originalWebSocket = globalThis.WebSocket;
   globalThis.fetch = fetchMock;
   const container = document.createElement('div');
   document.body.append(container);
@@ -133,6 +134,47 @@ it('shows registry-only Analytics cameras and opens their history without stream
     const directoryReads = () => fetchMock.mock.calls.filter(([url]) =>
       String(url).startsWith('/web-api/analytics/directory'),
     ).length;
+    const sockets: Array<{
+      onopen?: () => void;
+      onmessage?: (event: { data: string }) => void;
+      onclose?: () => void;
+      close: jest.Mock;
+    }> = [];
+    const socketConstructor = jest.fn(() => {
+      const socket = { close: jest.fn() };
+      sockets.push(socket);
+      return socket;
+    });
+    globalThis.WebSocket = socketConstructor as unknown as typeof WebSocket;
+    mockFetchWsTicket.mockResolvedValue('analytics-ticket');
+    mockAccess = { ...mockAccess, permissions: [...mockAccess.permissions, 'analytics.perimeters.read'] };
+    await act(async () => { root.render(React.createElement(AnalyticsPage)); });
+    expect(mockFetchWsTicket).toHaveBeenLastCalledWith('analytics');
+    expect(socketConstructor).toHaveBeenLastCalledWith(expect.any(String), ['ticket.analytics-ticket']);
+    let reads = directoryReads();
+    await act(async () => { sockets.at(-1)!.onopen?.(); });
+    expect(directoryReads()).toBeGreaterThan(reads);
+    reads = directoryReads();
+    await act(async () => {
+      for (const notice of [{ kind: 'occupancy', cameraId: 'registry-a' }, { kind: 'analytics_update' }, { kind: 'analytics_update', cameraId: 7 }]) {
+        sockets.at(-1)!.onmessage?.({ data: JSON.stringify(notice) });
+      }
+    });
+    expect(directoryReads()).toBe(reads);
+    await act(async () => {
+      sockets.at(-1)!.onmessage?.({ data: JSON.stringify({ kind: 'analytics_update', cameraId: 'registry-a' }) });
+    });
+    expect(directoryReads()).toBeGreaterThan(reads);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/web-api/analytics/directory')).every(
+      ([url]) => new URL(String(url), 'https://test.invalid').searchParams.get('siteId') === 'site-a',
+    )).toBe(true);
+    await act(async () => {
+      sockets.at(-1)!.onclose?.();
+      jest.advanceTimersByTime(5000);
+    });
+    reads = directoryReads();
+    await act(async () => { sockets.at(-1)!.onopen?.(); });
+    expect(directoryReads()).toBeGreaterThan(reads);
     const initialReads = directoryReads();
     expect(initialReads).toBeGreaterThan(0);
     await act(async () => { jest.advanceTimersByTime(60_000); });
@@ -143,7 +185,7 @@ it('shows registry-only Analytics cameras and opens their history without stream
     )!;
     await act(async () => { refresh.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
     expect(directoryReads()).toBeGreaterThan(periodicReads);
-    expect(mockFetchWsTicket).not.toHaveBeenCalled();
+    expect(mockFetchWsTicket.mock.calls.every(([scope]) => scope === 'analytics')).toBe(true);
     mockSiteId = 'site-b';
     await act(async () => { root.render(React.createElement(AnalyticsPage)); });
     expect(container.textContent).toContain('South Entrance Lens');
@@ -160,6 +202,12 @@ it('shows registry-only Analytics cameras and opens their history without stream
     });
     expect(container.textContent).toContain('North Entrance Lens');
     expect(container.textContent).not.toContain('Loading Dock Lens');
+    await act(async () => {
+      sockets.at(-1)!.onmessage?.({ data: JSON.stringify({ kind: 'analytics_update', cameraId: 'registry-a' }) });
+    });
+    const scopedRead = fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/web-api/analytics/directory')).at(-1)!;
+    expect(new URL(String(scopedRead[0]), 'https://test.invalid').searchParams.get('siteId')).toBe('site-a');
+    expect(new URL(String(scopedRead[0]), 'https://test.invalid').searchParams.get('agentId')).toBe('agent-a');
     const cameraRow = Array.from(container.querySelectorAll('tbody tr')).find((row) =>
       row.textContent?.includes('North Entrance Lens'),
     )!;
@@ -231,6 +279,7 @@ it('shows registry-only Analytics cameras and opens their history without stream
     });
     container.remove();
     globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
     jest.useRealTimers();
   }
 });

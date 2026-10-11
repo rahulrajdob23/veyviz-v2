@@ -6,7 +6,7 @@ import { proxyJsonResponse, requireAccessToken } from '@/app/web-api/_shared';
 
 const API_BASE = resolveCoreApiBase();
 
-type Target = 'alerts' | 'sd' | 'dashboard' | 'dashboard-stats' | 'forensics' | 'lnpr';
+type Target = 'alerts' | 'sd' | 'dashboard' | 'analytics' | 'dashboard-stats' | 'forensics' | 'lnpr';
 
 export async function POST(req: NextRequest) {
   const blocked = await guardMutationRequest(req);
@@ -34,6 +34,7 @@ export async function POST(req: NextRequest) {
       t === 'alerts' ||
       t === 'sd' ||
       t === 'dashboard' ||
+      t === 'analytics' ||
       t === 'dashboard-stats' ||
       t === 'forensics' ||
       t === 'lnpr'

@@ -15,6 +15,7 @@ const WsTicketRequestSchema = z
       .enum([
         'alerts',
         'dashboard',
+        'analytics',
         'dashboard-stats',
         'forensics',
         'lnpr',
