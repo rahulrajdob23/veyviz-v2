@@ -144,6 +144,7 @@ describe('ForensicsDomainService', () => {
         'https://issuer.example/realms/demo/protocol/openid-connect/certs',
       FORENSICS_ALLOW_LEGACY_PREHYDRATED_START: 'true',
       FORENSICS_CALLBACK_CLIENT_ID: 'forensics-callback',
+      AI_SERVICE_DEPLOYMENT_MODE: 'cloud',
       NODE_ENV: 'test',
     };
     currentSearch = undefined;

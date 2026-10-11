@@ -66,6 +66,7 @@ import {
   ForensicsAiExecutionConfigService,
 } from '../../services/forensics-ai-execution-config.service';
 import { AiInboxRuntimeAuthority } from '../../services/ai-inbox.runtime';
+import { configuredForensicsDispatchTarget } from '../../common/ai-service-deployment-mode';
 import {
   ForensicsOwnerFacade,
   type ForensicsPrincipalContext,
@@ -1380,22 +1381,6 @@ function collectSearchErrors(tasks: SearchRecord['tasks']): SearchRecord['errors
     errors.push(entry);
   }
   return errors;
-}
-
-function configuredForensicsDispatchTarget(): 'processor' | 'ai_inbox' {
-  const configured = process.env.FORENSICS_DISPATCH_TARGET?.trim();
-  const target = configured || 'processor';
-  if (target !== 'processor' && target !== 'ai_inbox') {
-    throw new ServiceUnavailableException('FORENSICS_DISPATCH_TARGET is invalid');
-  }
-
-  if (
-    target === 'ai_inbox' &&
-    !['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? '')
-  ) {
-    throw new ServiceUnavailableException('Forensics AI Inbox target is disabled');
-  }
-  return target;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

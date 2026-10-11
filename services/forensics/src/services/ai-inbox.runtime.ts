@@ -17,6 +17,7 @@ import {
   AiWakeNotice,
   AiWorkerIdentity,
 } from '@veyviz/contracts';
+import { forensicsAiInboxEnabled } from '../common/ai-service-deployment-mode';
 import type { PoolClient } from 'pg';
 import { ForensicsDependencyClient } from '../dependencies/forensics-dependency.client';
 import { AiInboxAuthority } from './ai-inbox.types';
@@ -157,7 +158,7 @@ export class AiInboxNoticeWorker implements OnModuleInit, OnModuleDestroy {
   private running = false;
   constructor(private readonly inbox: AiInboxService) {}
   onModuleInit() {
-    if (!['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? '')) return;
+    if (!forensicsAiInboxEnabled()) return;
     const tick = async () => {
       if (this.running) return;
       this.running = true;

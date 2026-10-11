@@ -107,6 +107,8 @@ describe('ForensicsController', () => {
   );
 
   it('keeps canonical and legacy callback routes mapped through the same callback flow', async () => {
+    const originalMode = process.env.AI_SERVICE_DEPLOYMENT_MODE;
+    process.env.AI_SERVICE_DEPLOYMENT_MODE = 'cloud';
     const ownerResponse = { id: 'search-1' };
     const forensicsService = {
       startSearch: jest.fn(),
@@ -176,6 +178,20 @@ describe('ForensicsController', () => {
       undefined,
       '10.0.0.10',
     );
+    if (originalMode === undefined) delete process.env.AI_SERVICE_DEPLOYMENT_MODE;
+    else process.env.AI_SERVICE_DEPLOYMENT_MODE = originalMode;
+  });
+
+  it.each([undefined, 'invalid'])('fails closed on processor callbacks for mode %s', async mode => {
+    const originalMode = process.env.AI_SERVICE_DEPLOYMENT_MODE;
+    if (mode === undefined) delete process.env.AI_SERVICE_DEPLOYMENT_MODE;
+    else process.env.AI_SERVICE_DEPLOYMENT_MODE = mode;
+    const service = { handleCallback: jest.fn() };
+    const controller = new ForensicsController(service as never);
+    await expect(controller.handleWebhook({} as never, 'tenant-a', {} as never)).rejects.toMatchObject({ status: 503 });
+    expect(service.handleCallback).not.toHaveBeenCalled();
+    if (originalMode === undefined) delete process.env.AI_SERVICE_DEPLOYMENT_MODE;
+    else process.env.AI_SERVICE_DEPLOYMENT_MODE = originalMode;
   });
 
   it('keeps realtime event publication exclusively in the Forensics owner', () => {

@@ -153,9 +153,13 @@ function makeService(options: { fencedTenants?: string[] } = {}) {
 describe('Forensics AI execution config owner', () => {
   describe('assignment profile validation', () => {
     const originalEnabled = process.env.FORENSICS_AI_INBOX_ENABLED;
+    const originalMode = process.env.AI_SERVICE_DEPLOYMENT_MODE;
+    beforeEach(() => { process.env.AI_SERVICE_DEPLOYMENT_MODE = 'cloud'; });
     afterEach(() => {
       if (originalEnabled === undefined) delete process.env.FORENSICS_AI_INBOX_ENABLED;
       else process.env.FORENSICS_AI_INBOX_ENABLED = originalEnabled;
+      if (originalMode === undefined) delete process.env.AI_SERVICE_DEPLOYMENT_MODE;
+      else process.env.AI_SERVICE_DEPLOYMENT_MODE = originalMode;
     });
     const request = { tenantId: 'tenant-a', serviceClientId: 'worker-a',
       requestedCapabilityVersions: { 'forensics.face_search.v1': '1' }, kinds: ['read_investigation'] };

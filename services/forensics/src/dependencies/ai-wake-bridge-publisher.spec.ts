@@ -19,10 +19,21 @@ describe('AI wake fixed bridge publisher', () => {
     notice: notice(),
   });
   beforeEach(() => {
+    process.env.AI_SERVICE_DEPLOYMENT_MODE = 'cloud';
     process.env.FORENSICS_AI_INBOX_ENABLED = '1';
     process.env.MQTT_BRIDGE_INTERNAL_BASE = 'http://mqtt-bridge:4000';
     process.env.MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN = 'v41_publisher_private';
     delete process.env.MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE;
+  });
+  it('publishes MQTT wakes by default in on-premise mode without the optional inbox flag', async () => {
+    process.env.AI_SERVICE_DEPLOYMENT_MODE = 'on_premise';
+    process.env.FORENSICS_AI_INBOX_ENABLED = '0';
+    const fetcher = jest.fn().mockResolvedValue(
+      new Response(JSON.stringify({ accepted: true, noticeId: 'v41_publisher_notice' })),
+    );
+    await expect(publishAiWakeToBridge('tenant-a', envelope(), fetcher)).resolves.toMatchObject({
+      data: { accepted: true, noticeId: 'v41_publisher_notice' },
+    });
   });
   afterEach(() => {
     process.env = { ...original };

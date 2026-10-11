@@ -29,6 +29,7 @@ import {
 } from '../orchestrator/forensics-outbox.store';
 import { ForensicsStore } from '../services/forensics.store';
 import { type ForensicsSearchRecord } from '../services/forensics.types';
+import { configuredForensicsDispatchTarget } from '../common/ai-service-deployment-mode';
 
 @Injectable()
 export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
@@ -72,8 +73,9 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
 
   async drainOnce(): Promise<number> {
     const eligibleTargets: Array<'processor' | 'ai_inbox'> = [];
-    if (this.processor.isEnabled()) eligibleTargets.push('processor');
-    if (this.aiInbox && isAiInboxTargetEnabled()) eligibleTargets.push('ai_inbox');
+    const target = configuredForensicsDispatchTarget();
+    if (target === 'processor' && this.processor.isEnabled()) eligibleTargets.push('processor');
+    if (target === 'ai_inbox' && this.aiInbox) eligibleTargets.push('ai_inbox');
     if (!eligibleTargets.length) {
       return 0;
     }
@@ -116,11 +118,13 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
     let externalJobId: string | undefined;
     try {
       if (!await this.outbox.isDispatchCurrent(record)) return;
+      if (record.request.target !== configuredForensicsDispatchTarget())
+        throw new Error('Forensics dispatch target does not match deployment mode');
       if (record.attemptCount > record.maxAttempts) {
         throw new Error('Forensics dispatch attempts exhausted after an expired claim');
       }
       if (record.request.target === 'ai_inbox') {
-        if (!this.aiInbox || !isAiInboxTargetEnabled()) {
+        if (!this.aiInbox) {
           throw new Error('Forensics AI Inbox target is unavailable');
         }
         await this.aiInbox.submit(record.request.aiRequest);
@@ -299,6 +303,3 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
   }
 }
 
-function isAiInboxTargetEnabled(): boolean {
-  return ['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? '');
-}

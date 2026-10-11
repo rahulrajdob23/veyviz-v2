@@ -71,6 +71,7 @@ describe('Forensics processor journey', () => {
       FORENSICS_DISPATCH_BATCH_SIZE: '10',
       FORENSICS_TASK_TIMEOUT_MS: '60000',
       FORENSICS_ALLOW_LEGACY_PREHYDRATED_START: 'false',
+      AI_SERVICE_DEPLOYMENT_MODE: 'cloud',
       NODE_ENV: 'test',
     };
 
@@ -370,6 +371,7 @@ describe('Forensics processor journey', () => {
       FORENSICS_PROCESSOR_ENABLED: 'false',
       FORENSICS_DISPATCH_TARGET: 'ai_inbox',
       FORENSICS_AI_INBOX_ENABLED: 'true',
+      AI_SERVICE_DEPLOYMENT_MODE: 'cloud',
       FORENSICS_DISPATCH_BATCH_SIZE: '10',
       NODE_ENV: 'test',
     };

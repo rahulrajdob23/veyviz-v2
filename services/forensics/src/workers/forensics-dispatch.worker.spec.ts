@@ -83,6 +83,7 @@ describe('ForensicsDispatchWorker', () => {
   beforeEach(() => {
     process.env = {
       ...originalEnv,
+      AI_SERVICE_DEPLOYMENT_MODE: 'cloud',
       FORENSICS_DISPATCH_POLL_MS: '1000',
       FORENSICS_DISPATCH_BATCH_SIZE: '10',
       FORENSICS_DISPATCH_MAX_ATTEMPTS: '3',

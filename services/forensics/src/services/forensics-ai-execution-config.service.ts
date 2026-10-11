@@ -16,6 +16,7 @@ import { ForensicsDependencyClient } from '../dependencies/forensics-dependency.
 import { ForensicsDbService } from '../persistence/forensics-db.service';
 import { lockAiInboxTenant } from './ai-inbox.store';
 import { forensicsFaceSearchSourceEpoch } from './forensics-ai-source';
+import { forensicsAiInboxEnabled } from '../common/ai-service-deployment-mode';
 import type {
   ForensicsAiFaceSearchConfiguration,
   ForensicsAiFaceSearchConfigurationQuery,
@@ -85,7 +86,7 @@ export class ForensicsAiExecutionConfigService implements ForensicsAiFaceSearchC
       request.requestedCapabilityVersions['forensics.face_search.v1'] !== '1' ||
       request.kinds.length !== 1 || request.kinds[0] !== 'read_investigation')
       throw new BadRequestException('Unsupported Forensics assignment profile');
-    if (!['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? ''))
+    if (!forensicsAiInboxEnabled())
       throw new ServiceUnavailableException('Forensics AI job intake is unavailable');
     const config = await this.currentActive(request.tenantId, request.serviceClientId);
     return ForensicsAssignmentValidationReplySchema.parse({

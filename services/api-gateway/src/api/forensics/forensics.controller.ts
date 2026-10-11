@@ -5,6 +5,7 @@ import {
   Param,
   Post,
   Req,
+  ServiceUnavailableException,
   UseGuards,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -29,6 +30,7 @@ import { ForensicsClientPrincipalGuard } from './client-principal.guard';
 import { ForensicsService } from './forensics.service';
 import type { Request } from 'express';
 import type { RequestUser } from '../../auth/types';
+import { resolveAiServiceDeploymentMode } from '@veyviz/contracts';
 
 @ApiTags('forensics')
 @Controller('api/forensics')
@@ -131,6 +133,7 @@ export class ForensicsController {
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
   ) {
+    this.assertCloudCallbackMode();
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.forensicsService.handleCallback(
       body,
@@ -153,6 +156,7 @@ export class ForensicsController {
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
   ) {
+    this.assertCloudCallbackMode();
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.forensicsService.handleCallback(
       body,
@@ -160,5 +164,15 @@ export class ForensicsController {
       req.user,
       sourceIp,
     );
+  }
+
+  private assertCloudCallbackMode() {
+    try {
+      if (resolveAiServiceDeploymentMode(process.env.AI_SERVICE_DEPLOYMENT_MODE) !== 'cloud')
+        throw new ServiceUnavailableException('Processor callbacks are disabled in on-premise mode');
+    } catch (error) {
+      if (error instanceof ServiceUnavailableException) throw error;
+      throw new ServiceUnavailableException('AI service deployment mode is invalid');
+    }
   }
 }

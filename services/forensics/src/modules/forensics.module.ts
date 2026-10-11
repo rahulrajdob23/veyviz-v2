@@ -28,6 +28,7 @@ import { ForensicsTenantPurgeService } from '../domains/forensics/forensics-tena
 import { ForensicsDependencyClient } from '../dependencies/forensics-dependency.client';
 import { ForensicsAiExecutionConfigService } from '../services/forensics-ai-execution-config.service';
 import { ForensicsAssignmentValidationController } from '../services/forensics-assignment-validation.controller';
+import { forensicsAiInboxEnabled } from '../common/ai-service-deployment-mode';
 
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
@@ -51,7 +52,7 @@ import { ForensicsAssignmentValidationController } from '../services/forensics-a
         publisher: AiInboxRuntimePublisher,
       ) =>
         new AiInboxService(store, authority, publisher, {
-          enabled: ['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? ''),
+          enabled: forensicsAiInboxEnabled(),
           leaseMs: 30000,
           noticeTtlMs: 60000,
           maxNoticeAttempts: 8,
