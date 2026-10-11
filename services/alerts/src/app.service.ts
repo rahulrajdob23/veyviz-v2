@@ -108,6 +108,11 @@ type AlertCreateInput = {
   watchlistPersonId?: string;
 };
 
+type AlertListMedia = Pick<AlertEntity,
+  'id' | 'tenantId' | 'payload' | 'snapshotUrl' | 'snapshotBucket' | 'snapshotObjectKey' |
+  'alertRecordingUrl' | 'alertRecordingBucket' | 'alertRecordingObjectKey'
+> & { _id?: Types.ObjectId };
+
 type TrustedRuleEpisode = {
   ruleId: string;
   episodeId: string;
@@ -2760,11 +2765,11 @@ export class AppService {
     const response = {
       data: data.map((incident) => {
         const status = this.incidentStatusAt(incident, now);
-        const latestAlert = summaryProjection && incident.listProjection?.latestEvent
-          ? incident.listProjection.latestEvent as AlertEntity
+        const latestAlert: (AlertListMedia & Pick<AlertEntity, 'watchlistPersonId' | 'alertTags'>) | undefined = summaryProjection && incident.listProjection?.latestEvent
+          ? incident.listProjection.latestEvent
           : latestByIncident.get(incident.id);
         const latestImage = summaryProjection && incident.listProjection?.latestEvent
-          ? incident.listProjection.latestImage as AlertEntity | undefined
+          ? incident.listProjection.latestImage
           : incident.latestImageEventId
           ? imageById.get(incident.latestImageEventId)
           : undefined;
@@ -4127,7 +4132,7 @@ export class AppService {
   }
 
   private resolveListMediaPath(
-    alert: AlertEntity & { _id?: Types.ObjectId },
+    alert: AlertListMedia,
     kind: 'snapshot' | 'alertRecording',
   ) {
     const alertId = alert.id ?? alert._id?.toString?.();
@@ -4387,7 +4392,7 @@ export class AppService {
   }
 
   private resolveAlertSnapshotObject(
-    alert: AlertEntity,
+    alert: AlertListMedia,
     payloadObj?: Record<string, unknown>,
   ) {
     const payloadUrl =
@@ -4408,7 +4413,7 @@ export class AppService {
   }
 
   private resolveAlertRecordingObject(
-    alert: AlertEntity,
+    alert: AlertListMedia,
     payloadObj?: Record<string, unknown>,
   ) {
     const payloadUrl = payloadObj?.alertRecordingUrl as string | undefined;
