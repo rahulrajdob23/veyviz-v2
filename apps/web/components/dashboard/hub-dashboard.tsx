@@ -77,7 +77,6 @@ import {
   useAlertTaxonomy,
   useAlerts,
   useAlertsStats,
-  useDashboardSnapshot,
   useSites,
   useInventoryCameras,
   useZonesRegistry,
@@ -153,12 +152,6 @@ type FloorModel = {
   cameras: FloorCamera[];
   missingZones: string[];
   siteId?: string;
-};
-
-type MallStats = {
-  capacity: number;
-  camerasLive: number;
-  camerasTotal: number;
 };
 
 type DashboardAlert = {
@@ -1391,7 +1384,6 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
     view: 'incidents',
     siteId: selectedSiteId,
   });
-  const { snapshot, error: snapshotError, refetch: refetchSnapshot } = useDashboardSnapshot();
   const { sites } = useSites();
   const { zones: zoneRegistry } = useZonesRegistry();
   const setSiteOptions = useFiltersStore((state) => state.setSiteOptions);
@@ -1411,7 +1403,6 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
       ? estimateStream.data?.siteEstimateHistory
       : undefined;
 
-  const [mall, setMall] = useState<MallStats>({ capacity: 0, camerasLive: 0, camerasTotal: 0 });
   const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null);
   const [activeZoneId, setActiveZoneId] = useState<string | null>(null);
   const [floorDetailsOpen, setFloorDetailsOpen] = useState(true);
@@ -1440,7 +1431,6 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
       Promise.resolve(refetchAlertStats()),
       Promise.resolve(refetchIncidentStats()),
       Promise.resolve(refetchAttentionIncidentStats()),
-      Promise.resolve(refetchSnapshot()),
     ]).finally(() => {
       setRefreshingDashboard(false);
     });
@@ -1451,7 +1441,6 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
     refetchAttentionIncidentStats,
     refetchAlerts,
     refetchInventory,
-    refetchSnapshot,
     refreshingDashboard,
   ]);
 
@@ -1476,16 +1465,6 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
       window.clearInterval(timer);
     };
   }, [alertStatsError, refetchAlertStats, refetchIncidentStats, refetchAttentionIncidentStats]);
-
-  useEffect(() => {
-    if (!snapshot) return;
-    setMall((prev) => ({
-      ...prev,
-      capacity: snapshot.mallCapacity,
-      camerasLive: snapshot.camerasOnline,
-      camerasTotal: snapshot.camerasTotal,
-    }));
-  }, [snapshot]);
 
   const siteOptions = useMemo(() => {
     const map = new Map<string, { id: string; name: string; registered: boolean }>();
@@ -1727,8 +1706,8 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   // request is deliberately not one of them: it is a single widget, and a 403 on it alone used to
   // blank the whole page for someone who could otherwise work.
   const coreDashboardErrors = useMemo(
-    () => [agentsError, inventoryError, alertsError, snapshotError],
-    [agentsError, inventoryError, alertsError, snapshotError],
+    () => [agentsError, inventoryError, alertsError],
+    [agentsError, inventoryError, alertsError],
   );
   const dashboardAccessDenied = useMemo(
     () => coreDashboardErrors.some((error) => isForbiddenErrorMessage(error)),
