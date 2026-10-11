@@ -5,6 +5,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { Film, Lock, Loader2, RefreshCw, Trash2, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import type { Route } from 'next';
 import {
   useCameras,
   useInventoryCameras,
@@ -126,7 +127,7 @@ function useRecordingFilters(cameras: FilterCameraMeta[]) {
       from: next.range.from?.getTime(),
       to: next.range.to?.getTime(),
     }, query);
-    router.replace(`${pathname}${search}${window.location.hash}`, { scroll: false });
+    router.replace(`${pathname}${search}${window.location.hash}` as Route, { scroll: false });
   }, [pathname, query, router, siteId]);
 
   const updateFilters = useCallback(
@@ -592,10 +593,10 @@ export default function RecordingsPage() {
     const listQuery = buildRecordingPageQueryString({
       ...readRecordingDeepLink(new URLSearchParams(query)), siteId,
     }, query);
-    router.push(`${pathname}${buildRecordingDetailQueryString(listQuery, segment.id)}${window.location.hash}`, { scroll: false });
+    router.push(`${pathname}${buildRecordingDetailQueryString(listQuery, segment.id)}${window.location.hash}` as Route, { scroll: false });
   }, [pathname, query, router, siteId]);
   const closeRecording = useCallback(() => {
-    router.replace(`${pathname}${buildRecordingDetailQueryString(query)}${window.location.hash}`, { scroll: false });
+    router.replace(`${pathname}${buildRecordingDetailQueryString(query)}${window.location.hash}` as Route, { scroll: false });
     setActiveSegment(null);
   }, [pathname, query, router]);
   useEffect(() => setActiveSegment(null), [siteId]);
