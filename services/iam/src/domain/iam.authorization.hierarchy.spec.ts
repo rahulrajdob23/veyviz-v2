@@ -4,7 +4,7 @@ import { TopologyCameraReferencesClient } from '../clients/topology-camera-refer
 import { TopologyReferenceValidationService } from '../../../topology/src/services/topology-reference-validation.service';
 
 // Pure model fixtures; no identities or grants are created in a retained store.
-function fixture(scope = 'site', scopeId = 'site-a', constraints?: Record<string, unknown>, permissionId = 'camera.streams.read') {
+function fixture(scope = 'site', scopeId = 'site-a', constraints?: Record<string, unknown>, permissionId: string | string[] = 'camera.streams.read') {
   const rows: Record<string, Array<Record<string, unknown>>> = {
     agents: [{ tenantId: 'tenant-a', id: 'floor-a', siteId: 'site-a' }],
     cameras: [{ tenantId: 'tenant-a', id: 'camera-a', cameraId: 'alias-a', agentId: 'floor-a', siteId: 'site-a', zoneId: 'zone-a' }],
@@ -24,19 +24,61 @@ function fixture(scope = 'site', scopeId = 'site-a', constraints?: Record<string
   // firstValueFrom unwraps an Observable<Promise> through await in the real client.
   (references as any).getClient = () => ({ send });
   const find = (result: unknown) => ({ find: jest.fn(() => ({ lean: () => ({ exec: async () => result }) })) });
+  const bindings = [{ tenantId: 'tenant-a', principalId: 'viewer-a', principalType: 'user', roleId: 'role-a', scope, scopeId, constraints }];
+  const bindingModel = { find: jest.fn((filter: Record<string, unknown>) => ({ lean: () => ({
+    exec: async () => bindings.filter((binding) => matches(binding, filter)),
+  }) })) };
   const iam = new IamService({} as never, {} as never,
-    find([{ roleId: 'role-a', permissionId }]) as never,
-    find([{ tenantId: 'tenant-a', principalId: 'viewer-a', principalType: 'user', roleId: 'role-a', scope, scopeId, constraints }]) as never,
+    find((Array.isArray(permissionId) ? permissionId : [permissionId]).map((id) => ({ roleId: 'role-a', permissionId: id }))) as never,
+    bindingModel as never,
     {} as never, {} as never, undefined, references);
   const resolve = (context?: PermissionResolveContext, principalType = 'user') =>
     iam.resolvePrincipalPermissions('tenant-a', 'viewer-a', principalType, context);
-  return { rows, topology, references, send, resolve };
+  return { rows, bindings, bindingModel, topology, references, send, resolve };
 }
 
 describe('IAM authoritative hierarchy evaluation', () => {
   const token = process.env.INTERNAL_SERVICE_TOKEN;
   beforeAll(() => { process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token'; });
   afterAll(() => { process.env.INTERNAL_SERVICE_TOKEN = token; });
+
+  it('authorizes owner-confirmed absent site creation with only the constrained global site write', async () => {
+    const f = fixture('global', undefined, { network: { sourceCidrs: ['203.0.113.0/24'] } },
+      ['topology.sites.write', 'report.jobs.execute', 'camera.streams.read']);
+    const context = { siteId: 'new-site', siteUpsert: true as const, sourceIp: '203.0.113.10' };
+    await expect(f.resolve(context)).resolves.toEqual({ data: ['topology.sites.write'] });
+    expect(f.send).toHaveBeenCalledWith(expect.any(Object), expect.objectContaining({ tenantId: 'tenant-a', principalType: 'user', context: { siteId: 'new-site', zoneId: undefined, cameraId: undefined, siteUpsert: true } }));
+    expect(f.bindingModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', principalType: 'user', principalId: 'viewer-a' });
+    await expect(f.resolve({ ...context, sourceIp: '198.51.100.1' })).resolves.toEqual({ data: [] });
+    await expect(fixture('global', undefined, { time: { notAfter: '2000-01-01T00:00:00Z' } }, 'topology.sites.write').resolve(context)).resolves.toEqual({ data: [] });
+    await expect(fixture('global', undefined, { scope: { siteIds: ['site-a'] } }, 'topology.sites.write').resolve(context)).resolves.toEqual({ data: [] });
+  });
+
+  it('preserves existing site-scoped upserts and denies fabricated scoped creations', async () => {
+    const f = fixture('site', 'site-a', undefined, 'topology.sites.write');
+    await expect(f.resolve({ siteId: 'site-a', siteUpsert: true })).resolves.toEqual({ data: ['topology.sites.write'] });
+    await expect(f.resolve({ siteId: 'site-b', siteUpsert: true })).resolves.toEqual({ data: [] });
+    await expect(f.resolve({ siteId: 'new-site', siteUpsert: true })).resolves.toEqual({ data: [] });
+    await expect(fixture('site', 'new-site', undefined, 'topology.sites.write').resolve({ siteId: 'new-site', siteUpsert: true })).resolves.toEqual({ data: [] });
+  });
+
+  it('keeps ambiguous, unmarked, mixed-scope, foreign-binding and machine site creation denied', async () => {
+    const f = fixture('global', undefined, undefined, 'topology.sites.write');
+    for (const context of [
+      { siteId: 'new-site' },
+      { siteId: 'new-site', siteUpsert: true as const, cameraId: 'camera-a' },
+      { siteId: 'new-site', siteUpsert: true as const, zoneId: 'zone-a' },
+      { siteId: 'new-site', siteUpsert: true as const, cameraRegistration: { agentId: 'floor-a' } },
+    ]) await expect(f.resolve(context)).resolves.toEqual({ data: [] });
+    for (const type of ['client', 'device'])
+      await expect(f.resolve({ siteId: 'new-site', siteUpsert: true }, type)).resolves.toEqual({ data: [] });
+    f.rows.sites.push({ tenantId: 'tenant-a', id: 'new-site' }, { tenantId: 'tenant-a', id: 'new-site' });
+    await expect(f.resolve({ siteId: 'new-site', siteUpsert: true })).resolves.toEqual({ data: [] });
+    const foreign = fixture('global', undefined, undefined, 'topology.sites.write');
+    foreign.bindings[0].tenantId = 'tenant-b';
+    await expect(foreign.resolve({ siteId: 'new-site', siteUpsert: true })).resolves.toEqual({ data: [] });
+    await expect(fixture('global').resolve({ siteId: 'new-site', siteUpsert: true })).resolves.toEqual({ data: [] });
+  });
 
   it('preserves legitimate site-scoped creation through the real IAM-to-owner registration context', async () => {
     const f = fixture('site', 'site-a', undefined, 'camera.registry.write');
@@ -115,6 +157,7 @@ describe('IAM authoritative hierarchy evaluation', () => {
 
   it('keeps machine clients on canonical camera identifiers', async () => {
     const f = fixture();
+    f.bindings[0].principalType = 'client';
     await expect(f.resolve({ cameraId: 'alias-a' }, 'client')).resolves.toEqual({ data: [] });
     await expect(f.resolve({ cameraId: 'camera-a' }, 'client')).resolves.toEqual({ data: ['camera.streams.read'] });
   });

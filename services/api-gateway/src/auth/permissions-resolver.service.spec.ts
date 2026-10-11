@@ -167,6 +167,17 @@ describe('PermissionsResolverService topology-sensitive cache bypass', () => {
     expect(client.send).toHaveBeenCalledTimes(2); expect(lookup).not.toHaveBeenCalled(); expect(store).not.toHaveBeenCalled();
   });
 
+  it('binds the trusted site-upsert intent separately from an ordinary site authorization', async () => {
+    const context = { siteId: 'new-site', siteUpsert: true as const };
+    const { service, client, lookup } = warm({ siteId: 'new-site' });
+    const binding = jest.spyOn(service as any, 'authorizationBinding');
+    client.send.mockReturnValue(of({ data: ['topology.sites.write'] }));
+    await expect(service.resolvePermissions('demo', 'user', 'user-1', context, 'request-1', identity)).resolves.toEqual(['topology.sites.write']);
+    expect(binding).toHaveBeenCalledWith('iam.permissions.resolve', 'demo', 'user', 'user-1', ['site:new-site', 'site-upsert'], identity);
+    expect(client.send).toHaveBeenCalledWith({ cmd: 'iam.permissions.resolve' }, expect.objectContaining({ body: expect.objectContaining({ context }) }));
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
   it.each([{ siteId: 'site-a' }, { zoneId: 'zone-a' }, { cameraId: 'camera-a' }])('never substitutes a stale topology grant when fresh lookup fails: %j', async (context) => {
     const { service, client, lookup } = warm(context);
     jest.mocked(Date.now).mockReturnValue(1_800_000_015_001);

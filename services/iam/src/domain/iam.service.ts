@@ -423,6 +423,7 @@ export type PermissionResolveContext = {
   cameraId?: string;
   sourceIp?: string;
   cameraRegistration?: { agentId: string };
+  siteUpsert?: true;
 };
 
 type BindingScopeConstraints = {
@@ -2322,6 +2323,9 @@ export class IamService implements OnModuleInit {
         ? await this.topologyReferences?.resolveContext(tenantId, principalType as 'user' | 'client' | 'device', context) ?? []
         : [context];
       if (!evaluationContexts.length) return finish([]);
+      const creatingSite = principalType === 'user' && context?.siteUpsert === true &&
+        context.siteId !== undefined && context.zoneId === undefined && context.cameraId === undefined &&
+        evaluationContexts.some((evaluationContext) => evaluationContext?.siteUpsert === true);
       const bindingsQueryStartedAt = process.hrtime.bigint();
       const allBindings = (await this.bindingModel
         .find({
@@ -2336,6 +2340,7 @@ export class IamService implements OnModuleInit {
       const bindingFilterStartedAt = process.hrtime.bigint();
       const bindings = allBindings.filter(
         (binding) =>
+          (!creatingSite || binding.scope === 'global') &&
           evaluationContexts.some((evaluationContext) => bindingScopeAllows(binding, evaluationContext) &&
           constraintsAllowContext(binding.constraints, evaluationContext)),
       );
@@ -2363,7 +2368,8 @@ export class IamService implements OnModuleInit {
       const permissionKeys = [
         ...new Set([...permissionByRole.values()].flatMap((set) => [...set])),
       ];
-      return finish(permissionKeys);
+      // Only the owner-confirmed creation intent can authorize a site that does not exist yet.
+      return finish(creatingSite ? permissionKeys.filter((key) => key === 'topology.sites.write') : permissionKeys);
     } catch (error) {
       this.traceAuthorizationResolution(
         'iam_permissions_resolve',

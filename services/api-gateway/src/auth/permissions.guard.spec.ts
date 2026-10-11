@@ -204,7 +204,7 @@ describe('PermissionsGuard', () => {
       user: baseUser(),
       method: 'POST',
       url: '/api/sites',
-      body: { id: 'site-b' },
+      body: { id: 'site-b', siteUpsert: false },
     };
     await expect(guard.canActivate(createHttpContext(request))).resolves.toBe(
       true,
@@ -213,7 +213,7 @@ describe('PermissionsGuard', () => {
       'demo',
       'user',
       'user-sub',
-      expect.objectContaining({ siteId: 'site-b' }),
+      expect.objectContaining({ siteId: 'site-b', siteUpsert: true }),
       expect.any(String),
     );
     await expect(
@@ -221,6 +221,14 @@ describe('PermissionsGuard', () => {
         createHttpContext({ ...request, query: { siteId: 'site-a' } }),
       ),
     ).rejects.toThrow('site scope mismatch');
+  });
+
+  it('does not copy a caller-supplied site upsert intent into non-creation routes', async () => {
+    const { guard, resolver } = createGuard(['topology.sites.write'], ['topology.sites.write']);
+    for (const method of ['GET', 'PUT', 'DELETE']) {
+      await expect(guard.canActivate(createHttpContext({ user: baseUser(), method, url: '/api/sites/site-a', params: { id: 'site-a' }, body: { id: 'site-a', siteUpsert: true } }))).resolves.toBe(true);
+      expect(jest.mocked(resolver.resolvePermissions).mock.calls.at(-1)?.[3]).toEqual(expect.not.objectContaining({ siteUpsert: true }));
+    }
   });
 
   it.each([

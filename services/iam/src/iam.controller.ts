@@ -754,6 +754,7 @@ export class IamController {
       ...(context.zoneId ? [`zone:${context.zoneId}`] : []),
       ...(context.cameraId ? [`camera:${context.cameraId}`] : []),
       ...(context.cameraRegistration ? [`camera-registration-agent:${context.cameraRegistration.agentId}`] : []),
+      ...(context.siteUpsert === true ? ['site-upsert'] : []),
       ...(context.sourceIp ? [`source-ip:${context.sourceIp}`] : []),
     ];
   }

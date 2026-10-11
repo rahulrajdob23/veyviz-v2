@@ -28,12 +28,14 @@ export class TopologyReferenceValidationService {
 
   async resolvePermissionContext(
     tenantId: string,
-    context: { siteId?: string; zoneId?: string; cameraId?: string; cameraRegistration?: { agentId: string } },
+    context: { siteId?: string; zoneId?: string; cameraId?: string; cameraRegistration?: { agentId: string }; siteUpsert?: true },
     principalType: 'user' | 'client' | 'device',
   ) {
     const siteId = context.siteId === undefined ? undefined : this.requiredString(context.siteId, 'siteId');
     const zoneId = context.zoneId === undefined ? undefined : this.requiredString(context.zoneId, 'zoneId');
     const cameraId = context.cameraId === undefined ? undefined : this.requiredString(context.cameraId, 'cameraId');
+    if (context.siteUpsert !== undefined &&
+        (context.siteUpsert !== true || principalType !== 'user' || !siteId || zoneId || cameraId || context.cameraRegistration)) return { data: null };
     let resolvedSite = siteId;
     let resolvedZone = zoneId;
     let cameraIds: string[] = [];
@@ -76,6 +78,8 @@ export class TopologyReferenceValidationService {
     }
     if (!resolvedSite) return { data: null };
     const sites = await this.siteModel.find({ tenantId, id: resolvedSite }).limit(2).lean<SiteEntity[]>().exec();
+    if (sites.length === 0 && context.siteUpsert === true)
+      return { data: { siteId: resolvedSite, zoneId: resolvedZone, cameraIds, siteUpsert: true as const } };
     if (sites.length !== 1) return { data: null };
     return { data: { siteId: resolvedSite, zoneId: resolvedZone, cameraIds } };
   }

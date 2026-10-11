@@ -469,7 +469,10 @@ export class PermissionsGuard implements CanActivate {
       if (isSiteTarget && !siteId)
         throw new ForbiddenException('site target is required');
       const sourceIp = this.resolveSourceIp(req);
-      return siteId || sourceIp ? { siteId, sourceIp } : undefined;
+      return siteId || sourceIp ? {
+        siteId, sourceIp,
+        ...(!isSiteTarget && req.method === 'POST' ? { siteUpsert: true as const } : {}),
+      } : undefined;
     }
     const topologyPathCameraId = path.startsWith('/api/topology/cameras/')
       ? (this.firstNonEmptyString(req.params?.registryId) ??

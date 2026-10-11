@@ -29,6 +29,24 @@ function fixture(cameraRows = [{ id: 'camera-a', siteId: 'site-a', zoneId: 'zone
 }
 
 describe('TopologyReferenceValidationService AI camera scope proof', () => {
+  it('distinguishes absent site-only user upserts from ambiguous and ordinary missing references', async () => {
+    const f = fixture();
+    f.sites.query.exec.mockResolvedValue([]);
+    await expect(f.service.resolvePermissionContext('tenant-a', { siteId: 'new-site', siteUpsert: true }, 'user')).resolves.toEqual({ data: { siteId: 'new-site', zoneId: undefined, cameraIds: [], siteUpsert: true } });
+    expect(f.sites.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: 'new-site' });
+    await expect(f.service.resolvePermissionContext('tenant-a', { siteId: 'new-site' }, 'user')).resolves.toEqual({ data: null });
+    for (const type of ['client', 'device'] as const)
+      await expect(f.service.resolvePermissionContext('tenant-a', { siteId: 'new-site', siteUpsert: true }, type)).resolves.toEqual({ data: null });
+    for (const context of [
+      { siteId: 'new-site', siteUpsert: true as const, cameraId: 'camera-a' },
+      { siteId: 'new-site', siteUpsert: true as const, zoneId: 'zone-a' },
+      { siteId: 'new-site', siteUpsert: true as const, cameraRegistration: { agentId: 'agent-a' } },
+    ]) await expect(f.service.resolvePermissionContext('tenant-a', context, 'user')).resolves.toEqual({ data: null });
+    f.sites.query.exec.mockResolvedValue([{ id: 'new-site' }, { id: 'new-site' }]);
+    await expect(f.service.resolvePermissionContext('tenant-a', { siteId: 'new-site', siteUpsert: true }, 'user')).resolves.toEqual({ data: null });
+    f.sites.query.exec.mockResolvedValue([{ id: 'new-site' }]);
+    await expect(f.service.resolvePermissionContext('tenant-a', { siteId: 'new-site', siteUpsert: true }, 'user')).resolves.toEqual({ data: { siteId: 'new-site', zoneId: undefined, cameraIds: [] } });
+  });
   it('resolves a new registration only through a unique tenant-owned parent graph', async () => {
     const f = fixture([]);
     f.agents.query.exec.mockResolvedValue([{ id: 'agent-a', siteId: 'site-a' }]);

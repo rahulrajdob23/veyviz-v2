@@ -21,13 +21,15 @@ export class TopologyCameraReferencesClient implements OnModuleDestroy {
     const response = await firstValueFrom(this.getClient().send(
       { cmd: TOPOLOGY_IAM_REFERENCE_COMMAND },
       { tenantId, principalType, context: { siteId: context.siteId, zoneId: context.zoneId, cameraId: context.cameraId,
-          ...(context.cameraRegistration ? { cameraRegistration: context.cameraRegistration } : {}) },
+          ...(context.cameraRegistration ? { cameraRegistration: context.cameraRegistration } : {}),
+          ...(context.siteUpsert === true ? { siteUpsert: true } : {}) },
         internalToken: requireSharedInternalToken('topology reference calls') },
-    )) as { data: { siteId: string; zoneId?: string; cameraIds: string[] } | null };
+    )) as { data: { siteId: string; zoneId?: string; cameraIds: string[]; siteUpsert?: true } | null };
     if (!response?.data) return [];
-    const { siteId, zoneId, cameraIds } = response.data;
+    const { siteId, zoneId, cameraIds, siteUpsert } = response.data;
     return (cameraIds.length ? cameraIds : [undefined]).map((cameraId) => ({
       siteId, zoneId, cameraId, sourceIp: context.sourceIp,
+      ...(siteUpsert === true ? { siteUpsert: true as const } : {}),
     }));
   }
 
