@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { useAgents, useZonesRegistry, useAlerts, useWatchlist, type AlertsFilter } from './use-mock-data';
+import { useAgents, useZonesRegistry, useAlerts, useWatchlist, useSites, type AlertsFilter } from './use-mock-data';
 import { extractAiRuleAlertExportFields, formatAiRuleAlertSummary } from '@/lib/ai-rule-alert-summary';
 import { useFiltersStore } from '@/store/filters';
 
@@ -21,6 +21,28 @@ jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams
 beforeEach(() => {
   mockSearch = '';
   useFiltersStore.getState().setSiteId('all');
+});
+
+it('retains archived sites and their pending runtime state in the historical selector catalog', async () => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ data: [
+    { id: 'legacy-active', name: 'Legacy' },
+    { id: 'archived-site', name: 'History', status: 'archived', archivedAt: '2026-10-11T06:00:00Z',
+      archivedBy: 'site-manager', archiveRuntime: { state: 'pending', generation: 2 } },
+  ] }) } as Response));
+  const root = createRoot(document.createElement('div'));
+  let result: ReturnType<typeof useSites> | undefined;
+  const Probe = () => { result = useSites(); return null; };
+  try {
+    mockSearch = 'siteId=archived-site';
+    await act(async () => { root.render(React.createElement(Probe)); });
+    expect((global.fetch as jest.Mock).mock.calls[0][0]).toBe('/web-api/sites');
+    expect(result!.sites).toHaveLength(2);
+    expect(result!.sites[0].status).toBeUndefined();
+    expect(result!.sites[1]).toMatchObject({ status: 'archived', archivedBy: 'site-manager',
+      archivedAt: '2026-10-11T06:00:00Z', archiveRuntime: { state: 'pending', generation: 2 } });
+  } finally { await act(async () => { root.unmount(); }); global.fetch = originalFetch; }
 });
 
 it('clears previous-site rows and ignores a late response after a global site switch', async () => {

@@ -1119,6 +1119,10 @@ export function useWatchlist(options?: { personId?: string | null }) {
 }
 
 export type SiteNodeWithReportingTime = SiteNode & {
+  status?: 'active' | 'archived';
+  archivedAt?: string;
+  archivedBy?: string;
+  archiveRuntime?: { state: 'pending' | 'applied'; generation?: number };
   timezone?: string;
   reportingTimePolicy?: {
     version?: number;
@@ -1136,6 +1140,10 @@ export function useSites(options?: { enabled?: boolean }) {
     id?: string;
     name?: string;
     groupId?: string;
+    status?: 'active' | 'archived';
+    archivedAt?: string;
+    archivedBy?: string;
+    archiveRuntime?: { state: 'pending' | 'applied'; generation?: number };
     timezone?: string;
     reportingTimePolicy?: {
       version?: number;
@@ -1159,6 +1167,10 @@ export function useSites(options?: { enabled?: boolean }) {
           (site): SiteNodeWithReportingTime => ({
             id: site.id ?? '',
             name: site.name ?? site.id ?? 'Site',
+            status: site.status,
+            archivedAt: site.archivedAt,
+            archivedBy: site.archivedBy,
+            archiveRuntime: site.archiveRuntime,
             timezone: site.timezone,
             reportingTimePolicy: site.reportingTimePolicy,
             children: [],
