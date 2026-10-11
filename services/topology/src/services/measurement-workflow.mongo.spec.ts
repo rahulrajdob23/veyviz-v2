@@ -29,6 +29,8 @@ import { CameraCalibrationFramesService } from './camera-calibration-frames.serv
 import { AiRuleCriteriaService } from './ai-rule-criteria.service';
 import { AiRuleCriteriaEntity, AiRuleCriteriaSchema } from '../models/ai-rule-criteria.model';
 import { CameraCalibrationsService } from './camera-calibrations.service';
+import { TaxonomyFenceService } from './taxonomy-fence.service';
+import { TaxonomyFenceEntity, TaxonomyFenceSchema } from '../models/taxonomy-fence.model';
 import { CameraCalibrationReadinessService } from './camera-calibration-readiness.service';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
 import { DerivedMeasurementConfigurationService } from './derived-measurement-configuration.service';
@@ -500,6 +502,18 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       });
       const frameService = new CameraCalibrationFramesService(frames, cameras, { assertActive: jest.fn().mockResolvedValue(undefined) } as never, { withTransaction: jest.fn((_label, operation) => operation(null)) } as never);
       const outbox = new TopologySyncOutboxService(events, counters, agents);
+      const taxonomyModel = connection.model(TaxonomyFenceEntity.name, TaxonomyFenceSchema);
+      const taxonomyRules = connection.model(DrawingRuleRevisionEntity.name, DrawingRuleRevisionSchema);
+      const taxonomyCriteria = connection.model(AiRuleCriteriaEntity.name, AiRuleCriteriaSchema);
+      await Promise.all([taxonomyModel, taxonomyRules, taxonomyCriteria].map(model => model.init()));
+      const taxonomyOwner = new TaxonomyFenceService(
+        taxonomyModel, calibrations, taxonomyRules, taxonomyCriteria, outbox,
+      );
+      // The authority fence is real Mongo; only the external Alerts catalog transport is isolated.
+      const taxonomyRead = jest.spyOn(taxonomyOwner as any, 'sendAlerts').mockResolvedValue([
+        { key: 'type-queue-rule', enabled: true, scope: { siteIds: [siteId] } },
+        { key: 'type-crowd-rule', enabled: true, scope: { siteIds: [siteId] } },
+      ]);
       const calibrationService = new CameraCalibrationsService(
         calibrations,
         cameras,
@@ -513,7 +527,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
          undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never),
         agents,
         zones,
-       undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
+       undefined, taxonomyOwner, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
       const readinessService = new CameraCalibrationReadinessService(
         receipts,
         cameras,
@@ -888,12 +902,23 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
           rule('crowd-rule', 'crowd-binding', 'occupancy_count', 27),
         ],
       };
+      taxonomyRead.mockResolvedValueOnce([]);
+      await expect(calibrationService.saveDraft(tenantId, registryId, {
+        ...draft,
+        drawingRuleSet,
+        expectedDraftUpdatedAt: replacementDraft.data.audit.updatedAt,
+      })).rejects.toThrow('does not exist for this tenant');
+      expect(await taxonomyModel.countDocuments({ tenantId })).toBe(0);
       const envelopeDraft = await calibrationService.saveDraft(tenantId, registryId, {
         ...draft,
         drawingRuleSet,
         expectedDraftUpdatedAt: replacementDraft.data.audit.updatedAt,
       });
       expect(envelopeDraft.data.drawingRuleSet).toEqual(drawingRuleSet);
+      expect(taxonomyRead).toHaveBeenLastCalledWith('alert-types.list', { tenantId });
+      const persistedFences = await taxonomyModel.find({ tenantId }).lean();
+      expect(persistedFences).toHaveLength(2);
+      expect(persistedFences.every(row => row.revision === 1 && !row.pendingOperationId)).toBe(true);
       const coldConnection = await createConnection(uri!, { dbName }).asPromise();
       try {
         const coldService = new CameraCalibrationsService(
