@@ -13,6 +13,7 @@ import {
 } from '../../dto/delivery-query.dto';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { AlertsService } from './alerts.service';
+import { getRequestAuditMetadata } from '../../common/request-audit';
 import { Tenant } from '../../auth/tenant.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { RequirePermission } from '../../auth/permissions.decorator';
@@ -58,7 +59,9 @@ export class AlertsController {
     @Req() req: Request & { user?: RequestUser },
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
-    return this.alertsService.list(query, tenantId, req.user, sourceIp);
+    const auditRequestId = getRequestAuditMetadata(req).requestId;
+    const requestId = /^[a-zA-Z0-9._:-]{1,128}$/.test(auditRequestId) ? auditRequestId : undefined;
+    return this.alertsService.list(query, tenantId, req.user, sourceIp, requestId);
   }
 
   @Get('taxonomy')

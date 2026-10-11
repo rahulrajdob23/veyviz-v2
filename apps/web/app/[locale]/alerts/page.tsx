@@ -109,7 +109,8 @@ import {
 import { useRegisterContextPanel } from '@/components/layout/context-panel';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
-import { useFiltersStore, type SiteOption } from '@/store/filters';
+import { useFiltersStore } from '@/store/filters';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 
 type DisplayAlert = AlertListItem & {
   incidentId?: string;
@@ -607,7 +608,6 @@ function MobileAlertCard({
 
 interface AlertFiltersContentProps {
   filtersState: ReturnType<typeof useAlertFilters>;
-  siteOptions: SiteOption[];
   alertTypeOptions: AlertTypeOption[];
   categoryOptions: string[];
   tagOptions: string[];
@@ -621,7 +621,6 @@ interface AlertFiltersContentProps {
 // every render, remounting the filter inputs and losing focus mid-typing (React error #185).
 function AlertFiltersContent({
   filtersState,
-  siteOptions,
   alertTypeOptions,
   categoryOptions,
   tagOptions,
@@ -634,33 +633,6 @@ function AlertFiltersContent({
   const severityLabel = useSeverityLabel();
   return (
     <div className="space-y-4 pb-2">
-      <div className="space-y-2">
-        <Label className="text-muted-foreground text-xs uppercase tracking-wide">
-          {t('filters.site')}
-        </Label>
-        <Select
-          value={filtersState.filters.siteId}
-          onValueChange={(siteId) => filtersState.update({ siteId })}
-        >
-          <SelectTrigger aria-label={t('filters.site')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('filters.allSites')}</SelectItem>
-            {filtersState.filters.siteId !== 'all' &&
-            !siteOptions.some((site) => site.id === filtersState.filters.siteId) ? (
-              <SelectItem value={filtersState.filters.siteId}>
-                {filtersState.filters.siteId} ({t('filters.siteUnavailable')})
-              </SelectItem>
-            ) : null}
-            {siteOptions.map((site) => (
-              <SelectItem key={site.id} value={site.id}>
-                {site.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label className="text-muted-foreground text-xs uppercase tracking-wide">
@@ -907,6 +879,7 @@ const ALERT_SORT_KEYS: AlertsTableSortKey[] = [
 ];
 
 export default function AlertsPage() {
+  const { siteId: globalSiteId } = useGlobalSiteScope();
   const searchParams = useSearchParams();
   const initialCameraId = searchParams?.get('cameraId') ?? undefined;
   const currentSearch = searchParams?.toString() ?? '';
@@ -967,12 +940,16 @@ export default function AlertsPage() {
     setSortState({ key: 'time', direction: 'desc' });
     if (tenantId) rememberAlertsUrl(tenantId, '');
   }, [tenantId]);
-  const filtersState = useAlertFilters(
+  const localFiltersState = useAlertFilters(
     initialCameraId ?? undefined,
     searchParams ?? undefined,
     handleFilterUpdate,
     handleFilterReset,
   );
+  const filtersState = {
+    ...localFiltersState,
+    filters: { ...localFiltersState.filters, siteId: globalSiteId },
+  };
   const syncFiltersFromSearchParams = filtersState.syncFromSearchParams;
 
   const applyLocationSearch = useCallback(
@@ -1002,7 +979,9 @@ export default function AlertsPage() {
     if (previousTenant !== tenantId) {
       const sourceSearch = tenantChanged ? '' : currentSearch;
       const rememberedSearch = readRememberedAlertsUrl(tenantId);
-      const resolvedSearch = resolveAlertsSearch(sourceSearch, rememberedSearch);
+      const resolvedParams = new URLSearchParams(resolveAlertsSearch(sourceSearch, rememberedSearch));
+      resolvedParams.set('siteId', globalSiteId);
+      const resolvedSearch = resolvedParams.toString();
       if (resolvedSearch !== currentSearch) {
         pendingLocationSearchRef.current = resolvedSearch;
         setUrlReady(false);
@@ -1042,7 +1021,7 @@ export default function AlertsPage() {
       rememberAlertsUrl(tenantId, currentSearch);
       setUrlReady(true);
     }
-  }, [applyLocationSearch, currentSearch, pathname, router, tenantId]);
+  }, [applyLocationSearch, currentSearch, pathname, router, tenantId, globalSiteId]);
 
   useEffect(() => {
     if (!urlReady || !tenantId) return;
@@ -1054,11 +1033,9 @@ export default function AlertsPage() {
 
     if (resetUrlRef.current) {
       resetUrlRef.current = false;
-      if (currentSearch) {
-        pendingLocationSearchRef.current = '';
-        locationSearchRef.current = '';
-        router.replace(pathname as Route, { scroll: false });
-      }
+      const resetSearch = new URLSearchParams({ siteId: globalSiteId }).toString();
+      pendingLocationSearchRef.current = resetSearch;
+      router.replace(`${pathname}?${resetSearch}` as Route, { scroll: false });
       return;
     }
 
@@ -1072,7 +1049,7 @@ export default function AlertsPage() {
     setFilterParam('type', filters.type, ALERT_FILTER_DEFAULT.type);
     setFilterParam('category', filters.category, ALERT_FILTER_DEFAULT.category);
     setFilterParam('cameraId', filters.cameraId, ALERT_FILTER_DEFAULT.cameraId);
-    setFilterParam('siteId', filters.siteId, ALERT_FILTER_DEFAULT.siteId);
+    params.set('siteId', globalSiteId);
     setFilterParam('floorId', filters.floorId, ALERT_FILTER_DEFAULT.floorId);
     setFilterParam('zoneId', filters.zoneId, ALERT_FILTER_DEFAULT.zoneId);
     setFilterParam('tag', filters.tag, ALERT_FILTER_DEFAULT.tag);
@@ -1108,6 +1085,7 @@ export default function AlertsPage() {
     sortState,
     tenantId,
     urlReady,
+    globalSiteId,
   ]);
 
   const [bannerIndex, setBannerIndex] = useState(0);
@@ -1183,7 +1161,8 @@ export default function AlertsPage() {
    * Registry Data & Meta Mappings
    * ───────────────────────────────────────────────────────────────────────────── */
   // Reuse the single inventoryCameras fetch above — deduplication of useInventoryCameras()
-  const registryCameras = inventoryCameras.filter((camera) => camera.permitted !== false);
+  const registryCameras = inventoryCameras.filter((camera) => camera.permitted !== false &&
+    (globalSiteId === 'all' || camera.site === globalSiteId));
   const { agents } = useAgents();
   const { zones } = useZonesRegistry();
 
@@ -1763,7 +1742,6 @@ export default function AlertsPage() {
     () => (
       <AlertFiltersContent
         filtersState={filtersState}
-        siteOptions={siteOptions}
         alertTypeOptions={alertTypeOptions}
         categoryOptions={categoryOptions}
         tagOptions={tagOptions}

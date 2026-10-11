@@ -49,6 +49,7 @@ const queryEnvelopeSchema = internalRpcEnvelopeSchema.extend({
 
 const lprReadQuerySchema = z
   .object({
+    siteId: optionalStringSchema,
     cameraId: optionalStringSchema,
     agentId: optionalStringSchema,
     plateText: optionalStringSchema,

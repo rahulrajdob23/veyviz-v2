@@ -90,7 +90,7 @@ import type { AnalyticsCalibrationCorrelation } from '@veyviz/shared';
 import { OperatorFactsPanel } from '@/components/analytics/operator-facts-panel';
 import { OccupancyCorrection } from '@/components/analytics/occupancy-correction';
 import { useOperatorFacts } from '@/hooks/use-operator-facts';
-import { useFiltersStore } from '@/store/filters';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import {
   formatAnalyticsCoverage,
   formatAnalyticsValue,
@@ -598,7 +598,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     enabled: !accessLoading && canReadCameras,
     includeLiveStatus: false,
   });
-  const selectedSiteId = useFiltersStore((state) => state.siteId);
+  const { siteId: selectedSiteId } = useGlobalSiteScope();
   const cameras = useMemo(
     () =>
       !accessLoading && canReadCameras
@@ -722,6 +722,12 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const [queueFilterApplied, setQueueFilterApplied] = useState<QueueBreachFilterState>(
     EMPTY_QUEUE_BREACH_FILTERS,
   );
+  useEffect(() => {
+    setSelectedFloor('All Floors');
+    setQueueFilterDraft(EMPTY_QUEUE_BREACH_FILTERS);
+    setQueueFilterApplied(EMPTY_QUEUE_BREACH_FILTERS);
+    setSelectedEntity(null);
+  }, [selectedSiteId]);
   const visibleAlertsByFloor = useMemo(
     () => summarizeInfrastructureAlerts(infrastructure.alertsByFloor, alertCategoryFilter),
     [alertCategoryFilter, infrastructure.alertsByFloor],
@@ -758,9 +764,11 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     requestId: 0,
     selectionKey: null,
   });
+  const queueRefreshCursorRef = useRef<AnalyticsRefreshCursor>({ requestId: 0, selectionKey: null });
 
   // ─── Floor filter options (MUST be declared before any ref sync or callback) ──
-  const floorOptions = buildAnalyticsFloorOptions(agents);
+  const floorOptions = buildAnalyticsFloorOptions(agents.filter((agent) =>
+    selectedSiteId === 'all' || agent.siteId === selectedSiteId));
   const agentIdForFilter = selectedFloor === 'All Floors' ? undefined : selectedFloor;
   const lprRangeFilter = useMemo(() => resolveAnalyticsLprRange(timeRange), [timeRange]);
   const incidentRange = fixedPeriod ?? lprRangeFilter;
@@ -799,7 +807,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       params.set('agentId', agentIdForFilter);
       params.set('floorId', agentIdForFilter);
     }
-    addTrimmedQueryParam(params, 'siteId', queueFilterApplied.siteId || operatorFactsSiteId || '');
+    addTrimmedQueryParam(params, 'siteId', operatorFactsSiteId || '');
     addTrimmedQueryParam(params, 'zoneId', queueFilterApplied.zoneId);
     addTrimmedQueryParam(params, 'cameraId', queueFilterApplied.cameraId);
     addTrimmedQueryParam(params, 'ruleIntent', queueFilterApplied.ruleIntent);
@@ -817,19 +825,19 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     queueFilterApplied.geometryId,
     queueFilterApplied.ruleId,
     queueFilterApplied.ruleIntent,
-    queueFilterApplied.siteId,
     queueFilterApplied.zoneId,
   ]);
   const lprAnalyticsFilters = useMemo(
     () => ({
       enabled: canShowLprSummary,
+      siteId: operatorFactsSiteId ?? undefined,
       page: 1,
       limit: 1,
       agentId: agentIdForFilter,
       from: lprRangeFilter.from,
       to: lprRangeFilter.to,
     }),
-    [agentIdForFilter, canShowLprSummary, lprRangeFilter.from, lprRangeFilter.to],
+    [agentIdForFilter, canShowLprSummary, operatorFactsSiteId, lprRangeFilter.from, lprRangeFilter.to],
   );
   const lprStats = useLnprStats(lprAnalyticsFilters);
   const lprVisitSummary = useLprVisitSummary(lprAnalyticsFilters);
@@ -896,7 +904,10 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
         setSectionWarnings([]);
         return;
       }
-      const qs = agentIdForFilter ? `?agentId=${encodeURIComponent(agentIdForFilter)}` : '';
+      const scopeParams = new URLSearchParams();
+      if (agentIdForFilter) scopeParams.set('agentId', agentIdForFilter);
+      if (operatorFactsSiteId) scopeParams.set('siteId', operatorFactsSiteId);
+      const qs = scopeParams.size ? `?${scopeParams}` : '';
       const incidentParams = new URLSearchParams();
       if (agentIdForFilter) incidentParams.set('agentId', agentIdForFilter);
       if (operatorFactsSiteId) incidentParams.set('siteId', operatorFactsSiteId);
@@ -918,7 +929,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
             : Promise.resolve(null),
           allowedSections.trends
             ? fetchWithAuth<{ range: string; data: EntryFlowApiRow[] }>(
-                `/api/analytics/trends?${rangeQs}${agentIdForFilter ? `&agentId=${agentIdForFilter}` : ''}`,
+                `/api/analytics/trends?${rangeQs}${scopeParams.size ? `&${scopeParams}` : ''}`,
               )
             : Promise.resolve(null),
           allowedSections.leaderboards
@@ -1095,6 +1106,8 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     if (accessLoading || !access || !allowedSections.infrastructure) {
       return;
     }
+    const token = beginAnalyticsRefresh(queueRefreshCursorRef.current, { range: queueBreachesQuery });
+    if (token.selectionChanged) setQueueBreaches(EMPTY_QUEUE_BREACHES);
     setQueueBreachLoading(true);
     setQueueBreachError(null);
     try {
@@ -1102,15 +1115,18 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       const response = await fetchWithAuth<QueueBreachesData>(
         `/api/analytics/queue-breaches${suffix}`,
       );
-      setQueueBreaches(normalizeQueueBreachesData(response));
+      if (isCurrentAnalyticsRefresh(queueRefreshCursorRef.current, token)) {
+        setQueueBreaches(normalizeQueueBreachesData(response));
+      }
     } catch (queueError) {
+      if (!isCurrentAnalyticsRefresh(queueRefreshCursorRef.current, token)) return;
       if (isForbiddenError(queueError)) {
         setQueueBreaches(EMPTY_QUEUE_BREACHES);
         return;
       }
       setQueueBreachError(t('errors.queue'));
     } finally {
-      setQueueBreachLoading(false);
+      if (isCurrentAnalyticsRefresh(queueRefreshCursorRef.current, token)) setQueueBreachLoading(false);
     }
   }, [access, accessLoading, allowedSections.infrastructure, queueBreachesQuery, t]);
 
@@ -1121,7 +1137,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     setCompareSource(undefined);
     setCompareTarget(undefined);
     setConversionData([]);
-  }, [agentIdForFilter]);
+  }, [agentIdForFilter, operatorFactsSiteId]);
 
   // Auto-select first passage/store for conversion when directoryData updates.
   // This is separate from fetchDashboard to avoid stale-closure over compareSource/compareTarget.
@@ -1776,18 +1792,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                 </div>
 
                 <div className="border-border/60 mt-4 grid gap-3 border-t pt-4 md:grid-cols-2 xl:grid-cols-7">
-                  <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    {t('queue.siteLabel')}
-                    <input
-                      aria-label={t('queue.siteLabel')}
-                      value={queueFilterDraft.siteId}
-                      onChange={(event) =>
-                        setQueueFilterDraft((prev) => ({ ...prev, siteId: event.target.value }))
-                      }
-                      placeholder={t('queue.sitePlaceholder')}
-                      className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
-                    />
-                  </label>
                   <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
                     {t('queue.zoneLabel')}
                     <input

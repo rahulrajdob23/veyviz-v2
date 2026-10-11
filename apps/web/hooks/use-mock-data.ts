@@ -36,7 +36,7 @@ import { resolveWebSocketUrl } from '@/lib/ws-url';
 import { fetchWsTicket } from '@/lib/ws-ticket';
 import { hasAccess, hasDirectAccess } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
-import { useFiltersStore } from '@/store/filters';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { useAlertsStream } from '@/store/alertsStream';
 
 type FetchState<T> = {
@@ -245,6 +245,10 @@ function useDataLoader<T>(
     [options?.cacheKey, scope],
   );
   const initialCachedData = React.useMemo(() => readMemoryCache<T>(cacheKey), [cacheKey]);
+  const scopedFallbackRef = React.useRef({ key: cacheKey, data: fallback });
+  if (scopedFallbackRef.current.key !== cacheKey) {
+    scopedFallbackRef.current = { key: cacheKey, data: fallback };
+  }
   const refreshKey = options?.refreshKey;
   const [lastRead, setLastRead] = React.useState<{
     key: string | null;
@@ -252,7 +256,8 @@ function useDataLoader<T>(
     updatedAt: number;
   } | null>(null);
   const [refreshing, setRefreshing] = React.useState(true);
-  const [state, setState] = React.useState<FetchState<T>>({
+  const [state, setState] = React.useState<FetchState<T> & { dataKey: string | null }>({
+    dataKey: cacheKey,
     data: initialCachedData ?? fallback,
     loading: initialCachedData === null,
     error: null,
@@ -287,6 +292,7 @@ function useDataLoader<T>(
         setState((prev) => ({
           ...prev,
           data: cachedPayload as T,
+          dataKey: cacheKey,
           error: null,
           loading: false,
         }));
@@ -298,6 +304,7 @@ function useDataLoader<T>(
         setState((prev) => ({
           ...prev,
           data: cachedPayload as T,
+          dataKey: cacheKey,
           error: offlineErrorRef.current ?? 'Offline. Showing the last synchronized data.',
           loading: false,
         }));
@@ -341,7 +348,7 @@ function useDataLoader<T>(
         if (controller.signal.aborted || requestId !== requestIdRef.current) return;
         MEMORY_READ_CACHE.set(cacheKey, cacheValue);
       }
-      setState((prev) => ({ ...prev, data: payload, error: null, loading: false }));
+      setState((prev) => ({ ...prev, data: payload, dataKey: cacheKey, error: null, loading: false }));
       setLastRead({ key: cacheKey, revision: refreshKey, updatedAt: Date.now() });
     } catch (error) {
       if (controller.signal.aborted || requestId !== requestIdRef.current) {
@@ -358,6 +365,7 @@ function useDataLoader<T>(
         setState((prev) => ({
           ...prev,
           data: cachedPayload as T,
+          dataKey: cacheKey,
           error:
             staleErrorRef.current ??
             'Showing the last synchronized data while the live API is unavailable.',
@@ -384,7 +392,7 @@ function useDataLoader<T>(
 
   return React.useMemo(
     () => ({
-      data: state.data,
+      data: state.dataKey === cacheKey ? state.data : initialCachedData ?? scopedFallbackRef.current.data,
       loading: state.loading,
       error: state.error,
       refetch: fetchData,
@@ -396,7 +404,8 @@ function useDataLoader<T>(
         lastRead.key !== cacheKey ||
         lastRead.revision !== refreshKey,
     }),
-    [state.data, state.loading, state.error, fetchData, lastRead, cacheKey, refreshKey, refreshing],
+    [state.data, state.dataKey, state.loading, state.error, fetchData, lastRead, cacheKey, refreshKey, refreshing,
+      initialCachedData],
   );
 }
 
@@ -406,9 +415,9 @@ export function useCameras(options?: {
   useGlobalSiteFilter?: boolean;
 }) {
   const enabled = options?.enabled ?? true;
-  const globalSiteId = useFiltersStore((state) => state.siteId);
+  const { siteId: globalSiteId } = useGlobalSiteScope();
   const selectedSiteId =
-    options?.siteId ?? (options?.useGlobalSiteFilter === false ? 'all' : globalSiteId);
+    options?.useGlobalSiteFilter === false ? options.siteId ?? 'all' : globalSiteId;
   const queryString = React.useMemo(() => {
     if (!selectedSiteId || selectedSiteId === 'all') {
       return '';
@@ -485,6 +494,7 @@ export type AlertsStatsFilter = {
 };
 
 export function useAlerts(filters?: AlertsFilter) {
+  const { requestSiteId } = useGlobalSiteScope();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canUseRealtimeAlerts = !accessLoading && hasDirectAccess(access, {
     any: ['ws.tickets.execute'],
@@ -562,7 +572,7 @@ export function useAlerts(filters?: AlertsFilter) {
     }
     if (filters?.timeBasis) params.set('timeBasis', filters.timeBasis);
     if (shouldIncludeAlertFilter(filters?.cameraId)) params.set('cameraId', filters!.cameraId!);
-    if (shouldIncludeAlertFilter(filters?.siteId)) params.set('siteId', filters!.siteId!);
+    if (requestSiteId) params.set('siteId', requestSiteId);
     if (shouldIncludeAlertFilter(filters?.type)) params.set('type', filters!.type!);
     if (shouldIncludeAlertFilter(filters?.severity)) params.set('severity', filters!.severity!);
     if (shouldIncludeAlertFilter(filters?.category)) params.set('category', filters!.category!);
@@ -573,7 +583,7 @@ export function useAlerts(filters?: AlertsFilter) {
     if (filters?.from) params.set('from', String(filters.from));
     if (filters?.to) params.set('to', String(filters.to));
     return params.toString();
-  }, [filterPage, limit, filters]);
+  }, [filterPage, limit, filters, requestSiteId]);
 
   type AlertsResult = {
     source: 'api';
@@ -724,6 +734,7 @@ export function useAlertTaxonomy() {
 }
 
 export function useAlertsStats(filters?: AlertsStatsFilter) {
+  const { requestSiteId } = useGlobalSiteScope();
   // total and byFloor are null only while no answer has arrived yet — before the first response,
   // or after a failure with no cached copy to fall back on. A real quiet site answers with the
   // number zero, so the dashboard can tell "nothing happened" from "nothing came back" and never
@@ -741,7 +752,7 @@ export function useAlertsStats(filters?: AlertsStatsFilter) {
     if (filters?.view) params.set('view', filters.view);
     if (filters?.from !== undefined) params.set('from', String(filters.from));
     if (filters?.to !== undefined) params.set('to', String(filters.to));
-    if (filters?.siteId && filters.siteId !== 'all') params.set('siteId', filters.siteId);
+    if (requestSiteId) params.set('siteId', requestSiteId);
     if (filters?.includeBuckets) params.set('includeBuckets', 'true');
     if (filters?.severity?.length) params.set('severity', filters.severity.join(','));
     return params.toString();
@@ -749,7 +760,7 @@ export function useAlertsStats(filters?: AlertsStatsFilter) {
     filters?.from,
     filters?.to,
     filters?.severity,
-    filters?.siteId,
+    requestSiteId,
     filters?.view,
     filters?.includeBuckets,
   ]);
@@ -778,6 +789,7 @@ export function useAlertsStats(filters?: AlertsStatsFilter) {
 }
 
 export type RecordingsFilter = {
+  siteId?: string;
   cameraId?: string;
   page?: number;
   limit?: number;
@@ -786,11 +798,12 @@ export type RecordingsFilter = {
 };
 
 export function useRecordings(filters?: RecordingsFilter | string) {
+  const { requestSiteId } = useGlobalSiteScope();
   // Backwards-compatible: accept a plain cameraId string or a filter object
   const normalizedFilters: RecordingsFilter =
     typeof filters === 'string' ? { cameraId: filters } : (filters ?? {});
 
-  const params = buildRecordingsQueryString(normalizedFilters);
+  const params = buildRecordingsQueryString({ ...normalizedFilters, siteId: requestSiteId });
 
   type RawRecording = {
     id?: string;
@@ -850,6 +863,7 @@ export function useAgents(options?: { enabled?: boolean }) {
     siteId?: string;
     lastSeen?: number | string;
     version?: string;
+    capacity?: number;
   };
   const thresholdMs = Number(process.env.NEXT_PUBLIC_AGENT_ONLINE_THRESHOLD_MS || 60000);
   const request = React.useCallback(async () => {
@@ -879,6 +893,8 @@ export function useAgents(options?: { enabled?: boolean }) {
           siteId,
           lastSeen: new Date(lastSeen || 0).toISOString(),
           version: agent.version ?? 'unknown',
+          capacity: typeof agent.capacity === 'number' && Number.isFinite(agent.capacity) && agent.capacity >= 0
+            ? agent.capacity : undefined,
           status,
         } satisfies InventoryAgent;
       });
@@ -1054,6 +1070,7 @@ export function useInventoryCameras(options?: { enabled?: boolean; includeLiveSt
 }
 
 export function useWatchlist(options?: { personId?: string | null }) {
+  const { requestSiteId } = useGlobalSiteScope();
   type ApiWatchlistResponse = {
     data?: WatchlistPerson[];
     items?: WatchlistPerson[];
@@ -1070,9 +1087,10 @@ export function useWatchlist(options?: { personId?: string | null }) {
   };
 
   const request = React.useCallback(async (): Promise<WatchlistPayload> => {
-    const url = options?.personId
-      ? `/api/watchlist?personId=${encodeURIComponent(options.personId)}`
-      : '/api/watchlist';
+    const params = new URLSearchParams();
+    if (options?.personId) params.set('personId', options.personId);
+    if (requestSiteId) params.set('siteId', requestSiteId);
+    const url = `/api/watchlist${params.size ? `?${params.toString()}` : ''}`;
     const payload = await fetchJson<ApiWatchlistResponse>(resolveApiUrl(url), {
       cache: 'no-store',
     });
@@ -1083,11 +1101,13 @@ export function useWatchlist(options?: { personId?: string | null }) {
       whatsapp: normalizeArray<WhatsappSubscriber>(payload.whatsapp),
       summary: payload.summary,
     };
-  }, [options?.personId]);
+  }, [options?.personId, requestSiteId]);
 
   const fallback: WatchlistPayload = { items: [], matches: [], whatsapp: [], summary: undefined };
 
-  const { data, ...rest } = useDataLoader<WatchlistPayload>(request, fallback);
+  const { data, ...rest } = useDataLoader<WatchlistPayload>(request, fallback, {
+    cacheKey: `watchlist:${JSON.stringify({ personId: options?.personId, siteId: requestSiteId })}`,
+  });
 
   return {
     people: data.items,

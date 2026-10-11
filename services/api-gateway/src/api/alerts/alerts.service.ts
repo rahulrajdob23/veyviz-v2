@@ -82,6 +82,7 @@ export class AlertsService {
     tenantId: string,
     user?: RequestUser,
     sourceIp?: string,
+    requestId?: string,
   ) {
     const allowedCameraIds = await this.resolveAllowedCameraIds(
       tenantId,
@@ -107,6 +108,7 @@ export class AlertsService {
         { cmd: 'alerts.list' },
         withInternalToken({
           tenantId: requireTenant(tenantId),
+          ...(requestId ? { requestId } : {}),
           query: {
             ...query,
             cameraIds: allowedCameraIds,

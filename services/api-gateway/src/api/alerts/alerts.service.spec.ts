@@ -37,13 +37,14 @@ describe('AlertsService taxonomy catalog', () => {
       const query = AlertsListQuerySchema.parse({
         view: 'incidents', ...(projection ? { projection } : {}),
       });
-      await expect(service.list(query, 'tenant-a', user as never, '10.0.0.8'))
+      await expect(service.list(query, 'tenant-a', user as never, '10.0.0.8', 'audit-id-1'))
         .resolves.toEqual(response);
       expect(resolveAllowedCameraIds).toHaveBeenCalledWith(
         'tenant-a', 'user', ['reader'], 'alerts.alerts.read', '10.0.0.8',
       );
       expect(send).toHaveBeenCalledWith({ cmd: 'alerts.list' }, {
         tenantId: 'tenant-a',
+        requestId: 'audit-id-1',
         query: { ...query, cameraIds: ['cam-allowed'] },
         locale: 'en', internalToken: 'test-internal-token',
       });

@@ -5,6 +5,7 @@ jest.mock('../../common/internal-tcp-client', () => ({
 import { of, throwError } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { RecordingsService } from './recordings.service';
+import { RecordingListQuerySchema } from '../../dto/common';
 
 const mockedCreateInternalTcpClient =
   createInternalTcpClient as jest.MockedFunction<
@@ -12,6 +13,11 @@ const mockedCreateInternalTcpClient =
   >;
 
 describe('RecordingsService', () => {
+  it('accepts a site refinement without accepting caller-provided authorized cameras', () => {
+    expect(RecordingListQuerySchema.parse({ siteId: 'site-b', cameraIds: ['forged'] }))
+      .toEqual({ page: 1, limit: 50, siteId: 'site-b' });
+    expect(RecordingListQuerySchema.safeParse({ siteId: '' }).success).toBe(false);
+  });
   beforeEach(() => {
     jest.clearAllMocks();
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
@@ -37,7 +43,7 @@ describe('RecordingsService', () => {
 
     await expect(
       service.list(
-        { page: 1, limit: 50 },
+        { page: 1, limit: 50, siteId: 'site-a' },
         'tenant-a',
         {
           sub: 'user-1',
@@ -62,6 +68,7 @@ describe('RecordingsService', () => {
         query: expect.objectContaining({
           page: 1,
           limit: 50,
+          siteId: 'site-a',
           cameraIds: ['cam-1'],
         }),
       }),

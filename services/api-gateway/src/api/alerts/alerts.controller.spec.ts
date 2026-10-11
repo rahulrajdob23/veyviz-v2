@@ -28,8 +28,18 @@ describe('AlertsController incident list projection', () => {
     const controller = new AlertsController({ list } as never);
     const query = AlertsListQuerySchema.parse({ view: 'incidents', projection: 'summary' });
     const user = { sub: 'scoped-reader', tenantId: 'tenant-a' };
-    controller.list(query, 'tenant-a', { user, ip: '127.0.0.8', socket: {} } as never);
-    expect(list).toHaveBeenCalledWith(query, 'tenant-a', user, '127.0.0.8');
+    controller.list(query, 'tenant-a', { id: 'audit-id-1', user, ip: '127.0.0.8', socket: {} } as never);
+    expect(list).toHaveBeenCalledWith(query, 'tenant-a', user, '127.0.0.8', 'audit-id-1');
+  });
+
+  it.each(['bad\nrequest', 'x'.repeat(129)])('omits an unsafe audit correlation ID %p', (id) => {
+    const list = jest.fn();
+    const controller = new AlertsController({ list } as never);
+    const query = AlertsListQuerySchema.parse({ requestId: 'client-query-id' });
+    const user = { sub: 'reader', tenantId: 'tenant-a' };
+    controller.list(query, 'tenant-a', { id, user, ip: '127.0.0.8', socket: {} } as never);
+    expect(query).not.toHaveProperty('requestId');
+    expect(list).toHaveBeenCalledWith(query, 'tenant-a', user, '127.0.0.8', undefined);
   });
 });
 

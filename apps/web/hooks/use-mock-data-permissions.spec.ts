@@ -1,8 +1,9 @@
 /** @jest-environment jsdom */
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { useAgents, useZonesRegistry, useAlerts, type AlertsFilter } from './use-mock-data';
+import { useAgents, useZonesRegistry, useAlerts, useWatchlist, type AlertsFilter } from './use-mock-data';
 import { extractAiRuleAlertExportFields, formatAiRuleAlertSummary } from '@/lib/ai-rule-alert-summary';
+import { useFiltersStore } from '@/store/filters';
 
 jest.mock('react', () =>
   jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })),
@@ -15,6 +16,58 @@ let mockPermissions: string[] = [];
 let mockScopedPermissions: string[] = [];
 const mockConnect = jest.fn();
 const mockDisconnect = jest.fn();
+let mockSearch = '';
+jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(mockSearch) }));
+beforeEach(() => {
+  mockSearch = '';
+  useFiltersStore.getState().setSiteId('all');
+});
+
+it('clears previous-site rows and ignores a late response after a global site switch', async () => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const originalFetch = global.fetch;
+  const pending = new Map<string, (value: Response) => void>();
+  const fetchMock = jest.fn((input: RequestInfo | URL) => new Promise<Response>((resolve) => {
+    pending.set(new URL(String(input), 'https://staging.veyviz.com').searchParams.get('siteId')!, resolve);
+  }));
+  global.fetch = fetchMock;
+  const root = createRoot(document.createElement('div'));
+  let result: ReturnType<typeof useAlerts> | undefined;
+  const Probe = () => { result = useAlerts({ tag: 'site-race-original' }); return null; };
+  const response = (id: string) => ({ ok: true, json: async () => ({ data: [{ id, cameraId: id, ts: 1, type: 'queue', severity: 'high' }] }) } as Response);
+  try {
+    mockSearch = 'siteId=race-a';
+    await act(async () => { root.render(React.createElement(Probe)); });
+    mockSearch = 'siteId=race-b';
+    await act(async () => { root.render(React.createElement(Probe)); });
+    expect(result!.alerts).toEqual([]);
+    await act(async () => { pending.get('race-b')!(response('current-b')); });
+    expect(result!.alerts[0].id).toBe('current-b');
+    await act(async () => { pending.get('race-a')!(response('late-a')); });
+    expect(result!.alerts.map(row => row.id)).toEqual(['current-b']);
+    mockSearch = 'siteId=race-c';
+    await act(async () => { root.render(React.createElement(Probe)); });
+    expect(result!.alerts).toEqual([]);
+  } finally { await act(async () => { root.unmount(); }); global.fetch = originalFetch; }
+});
+
+it('requests site-scoped Watchlist matches without locally filtering the tenant-wide catalog', async () => {
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({
+    data: [{ id: 'tenant-person' }], matches: [{ id: 'site-match' }], summary: { total: 3 },
+  }) } as Response));
+  const root = createRoot(document.createElement('div'));
+  let result: ReturnType<typeof useWatchlist> | undefined;
+  const Probe = () => { result = useWatchlist({ personId: 'tenant-person' }); return null; };
+  try {
+    mockSearch = 'siteId=watchlist-site';
+    await act(async () => { root.render(React.createElement(Probe)); });
+    const params = new URL(String((global.fetch as jest.Mock).mock.calls[0][0]), 'https://staging.veyviz.com').searchParams;
+    expect(Object.fromEntries(params)).toEqual({ siteId: 'watchlist-site', personId: 'tenant-person' });
+    expect(result!.people[0].id).toBe('tenant-person');
+    expect(result!.matches[0].id).toBe('site-match');
+  } finally { await act(async () => { root.unmount(); }); global.fetch = originalFetch; }
+});
 jest.mock('@/hooks/use-effective-access', () => ({
   useEffectiveAccess: () => ({ loading: mockLoading, access: {
     permissions: mockPermissions, scopedPermissions: mockScopedPermissions,
@@ -68,6 +121,7 @@ it.each([
   [{ view: 'events', projection: 'summary' }, null],
   [{}, null],
 ] as const)('requests the explicitly opted-in incident projection for %p', async (filters, projection) => {
+  mockSearch = 'siteId=site-1';
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const originalFetch = global.fetch;
   const payload = {
@@ -99,7 +153,7 @@ it.each([
   global.fetch = fetchMock;
   const root = createRoot(document.createElement('div'));
   let result: ReturnType<typeof useAlerts> | undefined;
-  const query: AlertsFilter = { ...filters, page: 2, limit: 17, siteId: 'site-1', tag: 'entry' };
+  const query: AlertsFilter = { ...filters, page: 2, limit: 17, siteId: 'ignored-module-site', tag: 'entry' };
   const Probe = () => { result = useAlerts(query); return null; };
   try {
     await act(async () => { root.render(React.createElement(Probe)); });

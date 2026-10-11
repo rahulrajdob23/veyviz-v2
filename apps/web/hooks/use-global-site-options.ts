@@ -8,8 +8,6 @@ export function useGlobalSiteOptionsSync(options?: { enabled?: boolean; resetKey
   const enabled = options?.enabled ?? true;
   const { sites } = useSites({ enabled });
   const { cameras } = useInventoryCameras({ enabled });
-  const selectedSiteId = useFiltersStore((state) => state.siteId);
-  const setSiteId = useFiltersStore((state) => state.setSiteId);
   const setSiteOptions = useFiltersStore((state) => state.setSiteOptions);
   const resetSiteFilter = useFiltersStore((state) => state.resetSiteFilter);
 
@@ -48,12 +46,4 @@ export function useGlobalSiteOptionsSync(options?: { enabled?: boolean; resetKey
     setSiteOptions(siteOptions);
   }, [enabled, setSiteOptions, siteOptions]);
 
-  React.useEffect(() => {
-    if (!enabled || selectedSiteId === 'all' || siteOptions.length === 0) {
-      return;
-    }
-    if (!siteOptions.some((site) => site.id === selectedSiteId)) {
-      setSiteId('all');
-    }
-  }, [enabled, selectedSiteId, setSiteId, siteOptions]);
 }

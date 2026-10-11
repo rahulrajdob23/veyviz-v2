@@ -6,6 +6,7 @@ import { IdSchema } from '@veyviz/shared/dist/domain/ids';
 import { PaginationQuerySchema } from './common';
 
 export const LprVisitSessionsQuerySchema = PaginationQuerySchema.extend({
+  siteId: IdSchema.optional(),
   cameraId: IdSchema.optional(),
   agentId: IdSchema.optional(),
   from: z.coerce.number().int().optional(),
@@ -28,6 +29,7 @@ export const LprVisitSessionsQuerySchema = PaginationQuerySchema.extend({
 export type LprVisitSessionsQuery = z.infer<typeof LprVisitSessionsQuerySchema>;
 
 export const LprVisitSummaryQuerySchema = z.object({
+  siteId: IdSchema.optional(),
   cameraId: IdSchema.optional(),
   agentId: IdSchema.optional(),
   from: z.coerce.number().int().optional(),

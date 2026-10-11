@@ -70,6 +70,7 @@ export const RecordingListQuerySchema = withTimeRangeRefinement(
   PaginationQuerySchema.extend({
     camera: IdSchema.optional(),
     cameraId: IdSchema.optional(),
+    siteId: IdSchema.optional(),
   }).merge(TimeRangeObjectSchema),
 );
 

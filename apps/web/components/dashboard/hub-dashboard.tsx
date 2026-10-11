@@ -87,6 +87,7 @@ import { isRtlLocale } from '@/lib/i18n';
 import { buildDashboardReportRunPayload } from '@/lib/report-run';
 import { pollDashboardReportDelivery, requestDashboardReport } from '@/lib/report-delivery-status';
 import { useFiltersStore } from '@/store/filters';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import {
   INVENTORY_NAV_ACCESS,
   REPORT_EXECUTE_ACCESS,
@@ -1333,7 +1334,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
     refetch: refetchInventory,
   } = useInventoryCameras();
   const nowMinute = Math.floor(Date.now() / 60000) * 60000;
-  const siteFilterId = useFiltersStore((state) => state.siteId);
+  const { siteId: siteFilterId } = useGlobalSiteScope();
   const selectedSiteId = siteFilterId === 'all' ? undefined : siteFilterId;
   const startOfDay = useMemo(() => {
     const d = new Date(nowMinute);
@@ -1394,7 +1395,6 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   const { sites } = useSites();
   const { zones: zoneRegistry } = useZonesRegistry();
   const setSiteOptions = useFiltersStore((state) => state.setSiteOptions);
-  const setSiteId = useFiltersStore((state) => state.setSiteId);
   const operatorFactsSiteId = useMemo(() => {
     if (siteFilterId !== 'all') return siteFilterId;
     return sites.length === 1 ? (sites[0]?.id ?? null) : null;
@@ -1509,11 +1509,11 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   }, [siteOptions, setSiteOptions]);
 
   useEffect(() => {
-    if (siteFilterId === 'all') return;
-    if (!siteOptions.some((option) => option.id === siteFilterId)) {
-      setSiteId('all');
-    }
-  }, [siteFilterId, siteOptions, setSiteId]);
+    setSelectedFloorId(null);
+    setActiveZoneId(null);
+    setPlayerCamId(null);
+    setSelectedDashAlert(null);
+  }, [siteFilterId]);
 
   const filteredAgents = useMemo(
     () =>
@@ -1655,7 +1655,11 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
     mallEstimateFact?.status === 'available'
       ? mallEstimateFact.value
       : null;
-  const estimateCapacityPct = mallEstimate === null ? null : pct(mallEstimate, mall.capacity);
+  const registeredSiteCapacity = filteredAgents.length > 0 &&
+    filteredAgents.every((agent) => typeof agent.capacity === 'number' && Number.isFinite(agent.capacity))
+      ? filteredAgents.reduce((total, agent) => total + agent.capacity!, 0) : null;
+  const estimateCapacityPct = mallEstimate === null || !registeredSiteCapacity
+    ? null : pct(mallEstimate, registeredSiteCapacity);
   const offlineCameras = filteredCameras.filter((camera) => camera.streamStatus === 'down').length;
   const criticalAlertsToday = alertStats.total ?? 0;
   const attentionIncidentsToday = attentionIncidentStats.total;

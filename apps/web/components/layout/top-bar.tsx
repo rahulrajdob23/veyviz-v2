@@ -41,7 +41,8 @@ import { performLogout } from '@/lib/logout';
 import { LOCALES, isRtlLocale, normalizeLocale } from '@/lib/i18n';
 import type { ContextPanelType } from '@/lib/shell-context';
 import { cn } from '@/lib/utils';
-import { useFiltersStore, type SiteFilterValue } from '@/store/filters';
+import { buildGlobalSiteSearch, useFiltersStore } from '@/store/filters';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { useShellStore } from '@/store/shell';
 
 const decodeJwtPayload = (token?: string): Record<string, unknown> => {
@@ -99,8 +100,8 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
   }, [email, sessionTenant]);
   const { label, iso } = useClock(locale === 'ar' ? 'ar-EG' : 'en-GB');
   const { sidebarOpen, setSidebarOpen, contextPanelOpen, setContextPanelOpen } = useShellStore();
-  const siteId = useFiltersStore((state) => state.siteId);
-  const setSiteId = useFiltersStore((state) => state.setSiteId);
+  const { siteId } = useGlobalSiteScope();
+  const requestSiteChange = useFiltersStore((state) => state.requestSiteChange);
   const siteOptions = useFiltersStore((state) => state.sites);
   const missingSites = siteOptions.filter((option) => !option.registered);
   const isSiteSelectDisabled = siteOptions.length === 0;
@@ -294,7 +295,13 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <Select
               value={siteId}
-              onValueChange={(value) => setSiteId(value as SiteFilterValue)}
+              onValueChange={(value) => {
+                if (value === siteId || !requestSiteChange(value)) return;
+                const query = buildGlobalSiteSearch(searchParams?.toString() ?? '', value);
+                router.replace(`${pathname}?${query}` as Parameters<typeof router.replace>[0], {
+                  scroll: false,
+                });
+              }}
               disabled={isSiteSelectDisabled}
             >
               <SelectTrigger
@@ -310,6 +317,9 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{tTopBar('allSites')}</SelectItem>
+                {siteId !== 'all' && !siteOptions.some((site) => site.id === siteId) ? (
+                  <SelectItem value={siteId}>{siteId}</SelectItem>
+                ) : null}
                 {siteOptions.map((site) => (
                   <SelectItem value={site.id} key={site.id}>
                     {site.name}

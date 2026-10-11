@@ -2,9 +2,18 @@ import {
   LprRecognitionIngestSchema,
   LprVehiclePolicyBodySchema,
   LprVisitDecisionCreateSchema,
+  LprVisitSessionsQuerySchema,
+  LprVisitSummaryQuerySchema,
 } from './lpr.dto';
 
 describe('LPR DTO contracts', () => {
+  it('preserves site scope for visits and summary without changing legacy defaults', () => {
+    expect(LprVisitSessionsQuerySchema.parse({ siteId: 'site-b', cameraId: 'camera-b' }))
+      .toMatchObject({ siteId: 'site-b', cameraId: 'camera-b', page: 1, limit: 50 });
+    expect(LprVisitSummaryQuerySchema.parse({ siteId: 'site-b' })).toEqual({ siteId: 'site-b' });
+    expect(LprVisitSummaryQuerySchema.parse({})).toEqual({});
+    expect(LprVisitSummaryQuerySchema.safeParse({ siteId: '' }).success).toBe(false);
+  });
   it('preserves an optional opaque recording owner id without accepting a URL as identity', () => {
     const input = { timestamp: 1_781_222_400_000, camera: { id: 'camera-1' }, agent: { id: 'client-1' }, plate: { text: 'MH12AB1234' }, snapshot: { bucket: 'private-evidence', objectKey: 'tenant-a/frame.jpg' }, recording: { id: 'rec-owner-1', publicUrl: 'https://private.invalid/clip.mp4' } };
     expect(LprRecognitionIngestSchema.parse(input).recording?.id).toBe('rec-owner-1');

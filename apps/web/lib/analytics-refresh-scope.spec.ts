@@ -45,4 +45,13 @@ describe('analytics refresh scope', () => {
     expect(isCurrentAnalyticsRefresh(cursor, floorA)).toBe(false);
     expect(isCurrentAnalyticsRefresh(cursor, floorB)).toBe(true);
   });
+
+  it('refuses a previous site answer even when the floor and period are unchanged', () => {
+    const cursor: AnalyticsRefreshCursor = { requestId: 0, selectionKey: null };
+    const previous = beginAnalyticsRefresh(cursor, { range: 'siteId=site-a&from=10&to=20' });
+    const current = beginAnalyticsRefresh(cursor, { range: 'siteId=site-b&from=10&to=20' });
+    expect(current.selectionChanged).toBe(true);
+    expect(isCurrentAnalyticsRefresh(cursor, previous)).toBe(false);
+    expect(isCurrentAnalyticsRefresh(cursor, current)).toBe(true);
+  });
 });
