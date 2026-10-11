@@ -127,9 +127,11 @@ describe('HubDashboardExperience', () => {
     for (const key of ['severity', 'category', 'cameraId', 'siteId', 'from', 'to']) {
       expect(filterHook).toContain(`params?.get('${key}')`);
     }
-    for (const key of ['severity', 'category', 'cameraId', 'siteId']) {
+    for (const key of ['severity', 'category', 'cameraId']) {
       expect(alertsPage).toContain(`setFilterParam('${key}'`);
     }
+    expect(alertsPage).toContain('const { siteId: globalSiteId } = useGlobalSiteScope()');
+    expect(alertsPage).toContain("params.set('siteId', globalSiteId)");
     expect(alertsPage).toContain("params.set('from'");
     expect(alertsPage).toContain("params.set('to'");
     expect(alertsPage).toContain('new URLSearchParams(currentSearch)');
@@ -174,8 +176,14 @@ describe('HubDashboardExperience', () => {
   it('keeps alert image and recording clip media inside app dialogs', () => {
     expect(source).not.toContain('alertMediaDownloadUrl');
     expect(source).not.toContain('/web-api/media/alerts/${encodeURIComponent(alert.id)}/download');
-    expect(source).toContain("setMediaDialog('snapshot')");
-    expect(source).toContain("setMediaDialog('clip')");
+    expect(source).toContain("const openMediaDialog = (kind: 'snapshot' | 'clip', trigger: HTMLButtonElement) => {");
+    expect(source).toContain('mediaTriggerRef.current = trigger');
+    expect(source).toContain('setMediaFailed(false);');
+    expect(source).toContain('setMediaLoading(true);');
+    expect(source).toContain('setMediaRetryToken(0);');
+    expect(source).toContain('setMediaDialog(kind)');
+    expect(source).toContain("openMediaDialog(evidenceMedia.imageUrl ? 'snapshot' : 'clip', event.currentTarget)");
+    expect(source).toContain("openMediaDialog('clip', event.currentTarget)");
     expect(source).toContain('<Dialog open={mediaDialog !== null}');
     expect(source).toContain('src={evidenceMedia.videoUrl}');
   });
