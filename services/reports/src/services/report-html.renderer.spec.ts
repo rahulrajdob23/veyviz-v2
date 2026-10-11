@@ -175,6 +175,25 @@ it('renders frozen site facts with their scope and partial-evidence caveats', ()
   expect(html).not.toContain('<site-a>');
 });
 
+it('groups unavailable sources and states a shared limitation once without inventing totals', () => {
+  const data = Object.assign(createReportFixture(), {
+    siteFacts: {
+      scope: { tenantId: 'tenant-a', siteId: 'site-a', cameraIds: [], from: 0, to: 3600000 },
+      capturedAt: '1970-01-01T01:00:00.000Z',
+      sources: {
+        lpr: { status: 'unavailable', source: 'lpr.report_summary', reason: 'Owner data could not be read.' },
+        watchlist: { status: 'unavailable', source: 'watchlist.report_summary', reason: 'Owner data could not be read.' },
+      },
+    },
+  });
+  const html = renderEnterpriseReportHtml({ data });
+  expect(html.split('Owner data could not be read.')).toHaveLength(2);
+  expect(html).toContain('Source scope and limitations');
+  expect(html).toContain('Unavailable:');
+  expect(html).not.toMatch(/<h3>[^<]+ — Unavailable<\/h3>/);
+  expect(html).toContain('camera inventory: Unavailable');
+});
+
 function createReportFixture(): ReportPdfData {
   return {
     meta: {

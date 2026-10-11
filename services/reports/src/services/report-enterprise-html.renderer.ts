@@ -102,16 +102,10 @@ function siteFactsSection(report: Report, i18n: I18n) {
       notes.set(text, owners);
     }
   }
-  const printed = new Set<string>();
-  const note = (text: string) => {
-    if (!text || printed.has(text)) return '';
-    printed.add(text);
-    const owners = notes.get(text)!;
+  const note = (text: string, owners: string[]) => {
     return (
       '<p dir="auto">' +
-      (owners.length > 1
-        ? escapeHtml(i18n.strings.enterprise.appliesTo + ' ' + owners.map(label).join(', ')) + ': '
-        : '') +
+      escapeHtml(i18n.strings.enterprise.appliesTo + ' ' + owners.map(label).join(', ')) + ': ' +
       escapeHtml(text) +
       '</p>'
     );
@@ -121,10 +115,17 @@ function siteFactsSection(report: Report, i18n: I18n) {
     health?.status !== 'unavailable' ? health?.metrics?.configuredCameras : undefined;
   const cameras =
     inventory === undefined ? i18n.strings.enterprise.status.unavailable : count(i18n, inventory);
+  const unavailable = Object.entries(facts.sources).filter(
+    ([, source]) => source.status === 'unavailable',
+  );
   return panel(
     ar ? 'حقائق المصادر ونطاقها' : 'Site-wide source facts',
     `<p>${ar ? `الموقع ${ltr(facts.scope.siteId)}؛ مخزون الكاميرات: ${escapeHtml(cameras)}. الفترة ${ltr(`[${new Date(facts.scope.from).toISOString()}, ${new Date(facts.scope.to).toISOString()})`)}. وقت الالتقاط ${ltr(facts.capturedAt)}.` : escapeHtml(`Site ${facts.scope.siteId}; camera inventory: ${cameras}. Window ${new Date(facts.scope.from).toISOString()} to ${new Date(facts.scope.to).toISOString()}. Captured ${facts.capturedAt}.`)}</p>` +
+      (unavailable.length
+        ? `<p>${escapeHtml(status('unavailable') + ': ' + unavailable.map(([name]) => label(name)).join(', '))}.</p>`
+        : '') +
       Object.entries(facts.sources)
+        .filter(([, source]) => source.status !== 'unavailable')
         .map(
           ([name, source]) =>
             '<h3>' +
@@ -132,10 +133,9 @@ function siteFactsSection(report: Report, i18n: I18n) {
             ' — ' +
             escapeHtml(status(source.status)) +
             '</h3>' +
-            note(source.reason) +
             (name === 'lprPolicyHits' && ar
               ? `<p dir="auto">سجلات القراءة حسب وقت الحدوث في الفترة المحددة؛ رُصدت السياسة عند المعالجة الأولى ${source.evaluatedFrom != null ? ltr(source.evaluatedFrom) : 'غير معروف'} حتى ${source.evaluatedThrough != null ? ltr(source.evaluatedThrough) : 'غير معروف'}، وليس بالضرورة عند وقت حدوث القراءة. التغطية جزئية والسجلات القديمة أو غير الصالحة تبقى غير معروفة؛ مخزون السياسات وقرارات المشغل حقائق منفصلة.</p>`
-              : note(source.timeBasis)) +
+              : '') +
             (source.capturedAt
               ? `<p>${ar ? `وقت الالتقاط ${ltr(source.capturedAt)}؛ البيانات حتى ${source.dataThrough != null ? ltr(source.dataThrough) : 'غير مثبت'}؛ أساس الحساب ${ltr(human(source.basis))}.` : escapeHtml(`Captured ${source.capturedAt}; data through ${source.dataThrough ?? 'not established'}; basis ${human(source.basis)}.`)}</p>`
               : '') +
@@ -153,7 +153,10 @@ function siteFactsSection(report: Report, i18n: I18n) {
                 )
               : ''),
         )
-        .join(''),
+        .join('') +
+      (notes.size
+        ? `<div class="source-notes"><h3>${ar ? 'نطاق المصادر وحدودها' : 'Source scope and limitations'}</h3>${Array.from(notes, ([text, owners]) => note(text, owners)).join('')}</div>`
+        : ''),
   );
 }
 
@@ -327,7 +330,11 @@ const CSS = `
 :root{--bg:#f4f7fb;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--muted:#475569;--subtle:#64748b;--line:#dbe5ef;--good:#0f9f6e;--warn:#d97706;--bad:#dc2626;--shadow:0 8px 24px rgba(15,23,42,.08)}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}.report{width:min(1120px,calc(100vw - 32px));margin:24px auto 48px}.page{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:24px;page-break-after:auto}.page:last-child{page-break-after:auto}.page-inner{padding:28px 32px}.hero{background:radial-gradient(circle at top right,rgba(0,201,167,.16),transparent 36%),linear-gradient(135deg,#041426 0%,#071e3b 58%,#0a2447 100%);color:#fff;padding:28px 32px 24px}.hero-top{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;margin-bottom:22px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7fe8d5;margin-bottom:10px}.hero h1{margin:0 0 8px;font-size:34px;line-height:1.08;letter-spacing:-.02em}.hero .subtitle{margin:0;font-size:15px;line-height:1.55;max-width:760px;color:#cbd5e1}.meta-stack{min-width:280px;display:grid;gap:12px}.meta-chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px}.meta-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9fb6d1;margin-bottom:5px}.meta-value{font-size:14px;font-weight:700;color:#fff}.hero-bottom{display:grid;grid-template-columns:1.3fr .7fr;gap:18px}.summary-card,.quality-card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px}.summary-card h2,.quality-card h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#7fe8d5}.summary-card p{margin:0;font-size:15px;line-height:1.7;color:#e2e8f0}.quality-grid,.kpi-grid,.grid-2,.grid-3,.footnotes,.insight-strip,.mini-metrics{display:grid;gap:16px}.quality-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}.quality-stat{background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px}.q-label{font-size:11px;color:#aac3da;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em}.q-value{font-size:19px;font-weight:800;color:#fff}.banner{display:flex;justify-content:space-between;gap:12px;background:#eefbf7;border:1px solid #c7f1e6;border-radius:16px;padding:14px 16px;margin:22px 0 18px}.badge{display:inline-flex;align-items:center;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:800}.badge.good{background:#e8f8f2;color:var(--good);border:1px solid #b9ecd8}.badge.warn{background:#fff6e8;color:var(--warn);border:1px solid #f5d7a6}.badge.bad{background:#fff0f0;color:var(--bad);border:1px solid #f2b9b9}.badge.dark{background:#0b2343;color:#7fe8d5;border:1px solid #13345f}.section{margin-top:24px}.section-header{display:flex;justify-content:space-between;gap:12px;align-items:end;margin-bottom:14px}.section-title{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.02em}.section-subtitle{margin:4px 0 0;font-size:13px;color:var(--muted)}.kpi-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}.footnotes{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi,.panel,.chart-card,.footnote-box{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 14px rgba(15,23,42,.04)}.kpi{padding:16px;min-height:116px}.kpi .label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--subtle);margin-bottom:8px}.kpi .value{font-size:24px;font-weight:800;margin-bottom:8px}.kpi .hint{font-size:12px;line-height:1.5;color:var(--muted)}.panel{padding:18px}.panel h3{margin:0 0 10px;font-size:16px}.panel p{margin:0;font-size:13px;line-height:1.65;color:var(--muted)}.pill-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}.pill{display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:700}.chart-card{padding:16px}.chart-card h3{margin:0 0 12px;font-size:16px}.chart-frame{background:linear-gradient(180deg,#f8fafc 0%,#eef4f9 100%);border:1px solid #e2e8f0;border-radius:14px;padding:10px;min-height:260px;display:flex;align-items:center;justify-content:center}.chart-frame img{width:100%;height:auto;display:block;border-radius:12px}.insight-strip{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}.insight-chip{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.i-title{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--subtle);margin-bottom:5px}.i-body{font-size:12px;line-height:1.55;color:var(--ink)}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}table{width:100%;border-collapse:collapse;min-width:680px}thead th{background:var(--surface-2);color:var(--muted);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:12px 14px;border-bottom:1px solid var(--line)}tbody td{padding:12px 14px;border-bottom:1px solid #e8eef5;font-size:13px;vertical-align:top}tbody tr:last-child td{border-bottom:none}.list{margin:0;padding-left:18px}.list li{margin:0 0 10px;line-height:1.55}.list strong{display:block;margin-bottom:2px;color:var(--ink)}.list small{display:block;color:var(--muted);font-size:12px}.mini-metric{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.mm-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--subtle);margin-bottom:4px}.mm-value{font-size:18px;font-weight:800;color:var(--ink)}.divider{margin:14px 0;border-top:1px solid var(--line)}.callout{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--muted);font-size:13px;line-height:1.6}.callout.positive{background:#eefbf7;border-color:#c7f1e6;color:#14532d}.footnote-box{padding:16px}.footnote-box h4{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.07em;color:#06203f}.footer{margin-top:18px;display:flex;justify-content:space-between;gap:12px;align-items:center;color:var(--muted);font-size:12px}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:var(--ink)}@media print{body{background:#fff}.report{width:100%;margin:0}.page{break-after:auto;box-shadow:none;border-radius:0;border:none}.page:last-child{break-after:auto}}@media screen and (max-width:1080px){.hero-top,.hero-bottom,.kpi-grid,.grid-2,.grid-3,.footnotes,.insight-strip,.mini-metrics{grid-template-columns:1fr}.hero-top,.hero-bottom{display:grid}.meta-stack{min-width:0}}
 .hero .meta-value.mono{color:#fff}.meta-value,.mono{overflow-wrap:anywhere}
+.kpi,.panel,.mini-metric{min-width:0}.kpi .value,.mm-value{overflow-wrap:anywhere}
+.camera-metrics.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.camera-metrics .kpi{padding:12px}.camera-metrics .value{font-size:20px}
+.source-notes{margin-top:16px}.source-notes p{margin-bottom:8px}
 @media print{
+  .page{overflow:visible}.page-inner{padding:20px 24px}
   .hero-top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
   .hero h1{font-size:28px}.meta-stack{min-width:0}
   .hero-bottom{grid-template-columns:1.3fr .7fr}
@@ -335,7 +342,8 @@ const CSS = `
   .grid-2,.footnotes,.quality-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kpi,.mini-metric,.meta-chip,.quality-stat,.summary-card,.quality-card,.footnote-box,.list li,tr{break-inside:avoid;page-break-inside:avoid}
   .panel{break-inside:avoid}.panel:has(table){break-inside:auto}
-  .panel.report-coverage{break-inside:avoid;page-break-inside:avoid}
+  .panel.report-coverage{break-inside:auto;page-break-inside:auto}
+  .footnotes{display:block}.footnote-box{margin-bottom:12px}
   .section-heading,.section-header,h2,h3,h4{break-after:avoid;page-break-after:avoid}
   .footer{break-before:avoid;page-break-before:avoid;break-inside:avoid}
   .table-wrap{overflow:visible}table{min-width:0}thead{display:table-header-group}
@@ -777,7 +785,6 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
       (report as Report & { forecast?: DailyDetectionForecast }).forecast,
       i18n.locale,
     ),
-    siteFactsSection(report, i18n),
     (report as Report & ReportCoverage).sourceAvailability
       ? `<div class="panel report-coverage"><h3>${escapeHtml(copy.coverage)}</h3>${renderTable(
           [copy.source, copy.evidenceStatus],
@@ -823,7 +830,7 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
       `<div class="grid-2">${[
         panel(
           copy.cameraAvailability,
-          `<div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">${[
+          `<div class="camera-metrics kpi-grid">${[
             (() => {
               const online = cameraOnlineMetric(report, i18n);
               return compactMetric(copy.online, online.value, online.hint, 'ltr');
@@ -855,6 +862,7 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
       '</div>',
       methodology(i18n),
       evidenceAppendix(report, i18n),
+      siteFactsSection(report, i18n),
       footer(copy.footer, report.meta.reportId),
       '</div></section>',
       '</div></body></html>',
