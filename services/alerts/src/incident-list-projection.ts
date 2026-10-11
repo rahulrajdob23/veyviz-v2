@@ -38,12 +38,15 @@ export function incidentListEvent(alert: AlertEntity & { _id?: { toString(): str
   payload: Record<string, unknown>): IncidentListEvent | undefined {
   const mongoId = alert._id?.toString();
   if (!mongoId || !/^[0-9a-f]{24}$/i.test(mongoId)) return undefined;
+  const mediaKeys = ['snapshotUrl', 'snapshotBucket', 'snapshotObjectKey',
+    'alertRecordingUrl', 'alertRecordingBucket', 'alertRecordingObjectKey'];
+  const source = alert as unknown as Record<string, unknown>;
+  const media = Object.fromEntries(mediaKeys.map((key) => [key, source[key] ?? payload[key]]));
   return {
     id, tenantId: alert.tenantId, ts: alert.ts, mongoId: mongoId.toLowerCase(),
     payload: incidentListPayload(payload, alert.type),
-    ...pick(alert as unknown as Record<string, unknown>, ['snapshotUrl', 'snapshotBucket',
-      'snapshotObjectKey', 'alertRecordingUrl', 'alertRecordingBucket', 'alertRecordingObjectKey',
-      'watchlistPersonId']),
+    ...pick(media, mediaKeys),
+    ...pick(source, ['watchlistPersonId']),
     ...(alert.alertTags ? { alertTags: alert.alertTags } : {}),
   };
 }

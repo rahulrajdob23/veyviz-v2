@@ -34,4 +34,9 @@ it('retains the Mongo identity needed for timestamp ties and existing media auth
     watchlistPersonId: 'person-a', alertTags: ['tag-a'],
   });
   expect(incidentListEvent({ ...alert, _id: undefined }, 'vendor-a', {})).toBeUndefined();
+  expect(incidentListEvent(alert, 'vendor-a', {
+    snapshotBucket: 'ignored-fallback',
+    alertRecordingBucket: 'evidence', alertRecordingObjectKey: 'tenants/tenant-a/a.mp4',
+  })).toMatchObject({ snapshotBucket: 'evidence', alertRecordingBucket: 'evidence',
+    alertRecordingObjectKey: 'tenants/tenant-a/a.mp4' });
 });
