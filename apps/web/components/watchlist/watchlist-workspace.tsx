@@ -10,6 +10,7 @@ import { AccessDeniedState } from '@/components/access-denied-state';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { useToast } from '@/hooks/use-toast';
 import { useAgents, useInventoryCameras, useSites, useWatchlist } from '@/hooks/use-mock-data';
 import {
@@ -440,6 +441,7 @@ function MatchContextContent({
 }
 
 export default function WatchlistWorkspace() {
+  const { requestSiteId } = useGlobalSiteScope();
   const router = useRouter();
   const searchParams = useSearchParams();
   const t = useTranslations('watchlist.workspace');
@@ -448,7 +450,7 @@ export default function WatchlistWorkspace() {
   const compactContextSurface = useCompactContextSurface();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const [selectedPersonId, setSelectedPersonId] = React.useState<string | null>(null);
-  const { people, matches, summary, loading, error, refetch } = useWatchlist({
+  const { people, matches: tenantMatches, summary, loading, error, refetch } = useWatchlist({
     personId: selectedPersonId,
   });
   const watchlistReadable = hasAccess(access, WATCHLIST_READ_ACCESS);
@@ -463,7 +465,13 @@ export default function WatchlistWorkspace() {
   const canConfigureAlerting = hasAccess(access, WATCHLIST_ALERTING_ACCESS);
   const { sites } = useSites({ enabled: canConfigureAlerting });
   const { agents } = useAgents({ enabled: canConfigureAlerting });
-  const { cameras: inventoryCameras } = useInventoryCameras({ enabled: canConfigureAlerting });
+  const { cameras: inventoryCameras } = useInventoryCameras({ enabled: canConfigureAlerting || watchlistReadable });
+  const matches = React.useMemo(
+    () => tenantMatches.filter((match) => !requestSiteId || match.site === requestSiteId || inventoryCameras.some((camera) =>
+      camera.permitted !== false && camera.site === requestSiteId &&
+      (camera.id === match.cameraResourceId || camera.cameraId === match.cameraId || camera.id === match.cameraId))),
+    [tenantMatches, inventoryCameras, requestSiteId],
+  );
   const redirectRoute = React.useMemo(
     () =>
       getFirstAllowedTopLevelRoute(menuConfig, access) ?? getFirstEnabledTopLevelRoute(menuConfig),
@@ -472,6 +480,7 @@ export default function WatchlistWorkspace() {
 
   const [personContextId, setPersonContextId] = React.useState<string | null>(null);
   const [matchContextId, setMatchContextId] = React.useState<string | null>(null);
+  React.useEffect(() => setMatchContextId(null), [requestSiteId]);
   const [policyOpen, setPolicyOpen] = React.useState(false);
   const [policyLoading, setPolicyLoading] = React.useState(false);
   const [policySaving, setPolicySaving] = React.useState(false);
@@ -639,7 +648,7 @@ export default function WatchlistWorkspace() {
   const contextMatchPerson = contextMatch ? (personById.get(contextMatch.personId) ?? null) : null;
   const totalPeople = summary?.total ?? people.length;
   const activePeople = summary?.active ?? people.filter((person) => person.enabled).length;
-  const flaggedToday = summary?.flaggedToday ?? matches.length;
+  const flaggedToday = requestSiteId ? matches.filter((match) => Date.parse(match.ts) >= new Date().setHours(0, 0, 0, 0)).length : summary?.flaggedToday ?? matches.length;
   const highConfidenceMatches = React.useMemo(
     () =>
       matches.filter((match) => typeof match.similarity === 'number' && match.similarity >= 0.9)

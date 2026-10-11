@@ -62,4 +62,16 @@ describe('recordings query builder', () => {
       readRecordingDeepLink(new URLSearchParams('siteId=site-a&floorId=floor-2&zoneId=lobby')),
     ).toMatchObject({ siteId: 'site-a', floorId: 'floor-2', zoneId: 'lobby' });
   });
+
+  it('scopes list requests to the selected site while retaining exact camera and time bounds', () => {
+    const query = new URLSearchParams(buildRecordingsQueryString({ siteId: 'site-a', cameraId: 'camera-2', from: 0, to: 2000 }).slice(1));
+    expect(Object.fromEntries(query)).toEqual({ siteId: 'site-a', cameraId: 'camera-2', page: '1', limit: '50', from: '0', to: '2000' });
+    expect(buildRecordingsQueryString({ siteId: 'all' })).toBe('?page=1&limit=50');
+    expect(buildRecordingsQueryString({ siteId: 'All Sites' })).toBe('?page=1&limit=50');
+  });
+
+  it('accepts the existing site alias but gives canonical siteId precedence', () => {
+    expect(readRecordingDeepLink(new URLSearchParams('site=site-a')).siteId).toBe('site-a');
+    expect(readRecordingDeepLink(new URLSearchParams('siteId=site-b&site=site-a')).siteId).toBe('site-b');
+  });
 });

@@ -51,6 +51,7 @@ import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { INVENTORY_NAV_ACCESS, canAccessAdminDrawingTools, hasAccess } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import type { InventoryMessages } from '@/i18n/messages/inventory';
 import {
   getEnabledInventoryTabs,
@@ -206,6 +207,7 @@ function AuthorizedInventoryPage({
 }) {
   const copy = useInventoryCopy();
   const locale = useLocale();
+  const { siteId, requestSiteId } = useGlobalSiteScope();
   const menuConfig = useMenuConfig();
   const { data: session } = useSession();
   const canDrawOnSite = canAccessAdminDrawingTools(access, session?.roles);
@@ -226,10 +228,13 @@ function AuthorizedInventoryPage({
     refetch: refetchCameras,
   } = useInventoryCameras();
   const { sites, loading: sitesLoading, refetch: refetchSites } = useSites();
-  const { zones: registeredZones, refetch: refetchZones } = useZonesRegistry();
+  const { zones: allRegisteredZones, refetch: refetchZones } = useZonesRegistry();
 
-  const [agents, setAgents] = useState<InventoryAgent[]>([]);
-  const [cameras, setCameras] = useState<InventoryCamera[]>([]);
+  const [allAgents, setAgents] = useState<InventoryAgent[]>([]);
+  const [allCameras, setCameras] = useState<InventoryCamera[]>([]);
+  const agents = useMemo(() => allAgents.filter((agent) => !requestSiteId || agent.siteId === requestSiteId), [allAgents, requestSiteId]);
+  const cameras = useMemo(() => allCameras.filter((camera) => !requestSiteId || camera.site === requestSiteId), [allCameras, requestSiteId]);
+  const registeredZones = useMemo(() => allRegisteredZones.filter((zone) => !requestSiteId || agents.some((agent) => agent.id === zone.floorId)), [allRegisteredZones, agents, requestSiteId]);
   const cameraPresentationState = resolveCameraInventoryPresentationState({
     loading: camerasLoading,
     error: camerasError,
@@ -285,7 +290,13 @@ function AuthorizedInventoryPage({
     latestCount?: number;
     lastUpdated?: number;
   };
-  const [analyticsItems, setAnalyticsItems] = useState<AnalyticsItem[]>([]);
+  const [allAnalyticsItems, setAnalyticsItems] = useState<AnalyticsItem[]>([]);
+  const analyticsItems = useMemo(() => allAnalyticsItems.filter((item) => !requestSiteId || cameras.some((camera) => camera.id === item.cameraId || camera.cameraId === item.cameraId)), [allAnalyticsItems, cameras, requestSiteId]);
+  useEffect(() => {
+    setEditingAgent(null);
+    setEditingCamera(null);
+    setEditingSiteId(null);
+  }, [siteId]);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   // Without this, a failed read renders as "No perimeters or lines found in the database.",
   // which tells the operator their configuration is gone when the request simply did not answer.
@@ -701,7 +712,7 @@ function AuthorizedInventoryPage({
                     return {
                       id: '',
                       name: '',
-                      siteId: sites[0]?.id ?? '',
+                      siteId: requestSiteId ?? sites[0]?.id ?? '',
                       lastSeen: new Date().toISOString(),
                       version: '',
                       status: 'offline',
@@ -1159,6 +1170,7 @@ function AuthorizedInventoryPage({
                 <p className="text-muted-foreground text-sm">{copy.site.readOnlyHelp}</p>
               )}
               {siteError && <p className="text-destructive text-sm">{siteError}</p>}
+              <p className="text-muted-foreground text-sm">Tenant-wide site administration</p>
               <SiteTree
                 sites={sites}
                 loading={sitesLoading}
@@ -1184,6 +1196,7 @@ function AuthorizedInventoryPage({
           </TabsContent>
           <TabsContent value="zones" className="mt-4 flex-1">
             <ZoneLayoutEditor
+              key={siteId}
               zones={registeredZones}
               agents={agents}
               onRefresh={() => Promise.all([refetchZones(), refetchCameras()])}

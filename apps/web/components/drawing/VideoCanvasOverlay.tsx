@@ -38,8 +38,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { useCameras, useAgents, useZonesRegistry } from '@/hooks/use-mock-data';
+import { useCameras, useAgents, useZonesRegistry, useInventoryCameras } from '@/hooks/use-mock-data';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { useToast } from '@/hooks/use-toast';
 import {
   activateAiRuleCriteria,
@@ -1137,13 +1138,18 @@ function isEditableKeyboardTarget(target: EventTarget | null) {
 }
 
 export default function VideoCanvasOverlay() {
+  const { siteId: globalSiteId, requestSiteId, hasExplicitSite, setSiteId, registerSiteChangeGuard } = useGlobalSiteScope();
+  const { cameras: cameraCatalog } = useInventoryCameras({ enabled: !hasExplicitSite, includeLiveStatus: false });
   const locale = useLocale();
   const tDashboard = useTranslations('dashboard');
   const { data: session } = useSession();
   const { access } = useEffectiveAccess();
-  const { cameras } = useCameras();
-  const { agents } = useAgents();
-  const { zones } = useZonesRegistry();
+  const { cameras: allCameras } = useCameras();
+  const cameras = useMemo(() => allCameras.filter((camera) => !requestSiteId || camera.site === requestSiteId), [allCameras, requestSiteId]);
+  const { agents: allAgents } = useAgents();
+  const { zones: allZones } = useZonesRegistry();
+  const agents = useMemo(() => allAgents.filter((agent) => !requestSiteId || agent.siteId === requestSiteId), [allAgents, requestSiteId]);
+  const zones = useMemo(() => allZones.filter((zone) => !requestSiteId || agents.some((agent) => agent.id === zone.floorId)), [allZones, agents, requestSiteId]);
   const [sourceType, setSourceType] = useState<'camera' | 'rtsp'>('camera');
   const [selectedCameraId, setSelectedCameraId] = useState<string>('');
   const [rtspUrl, setRtspUrl] = useState<string>('');
@@ -1183,11 +1189,27 @@ export default function VideoCanvasOverlay() {
   const [savingCalibrationDraft, setSavingCalibrationDraft] = useState(false);
   const [publishingCalibration, setPublishingCalibration] = useState(false);
   const [calibrationDirty, setCalibrationDirtyState] = useState(false);
+  const previousSiteId = useRef(globalSiteId);
   const editGenerationRef = useRef(0);
   const setCalibrationDirty = useCallback((dirty: boolean) => {
     if (dirty) editGenerationRef.current += 1;
     setCalibrationDirtyState(dirty);
   }, []);
+  useEffect(() => {
+    if (previousSiteId.current === globalSiteId) return;
+    previousSiteId.current = globalSiteId;
+    editGenerationRef.current += 1;
+    setSelectedCameraId('');
+    setRois([]);
+    setCurrentPoints([]);
+    setSelectedRoiId(null);
+    setCalibrationDraft(null);
+    setCalibrationPublished(null);
+    setDrawingRuleSet(null);
+    setCanonicalRuntime(null);
+    setRoisReadForCamera(ZONES_NOT_READ);
+    setCalibrationDirty(false);
+  }, [globalSiteId, setCalibrationDirty]);
   const [, setCalibrationError] = useState<string | null>(null);
   const [capturedFrame, setCapturedFrame] = useState<CameraCalibrationModel['frame'] | null>(null);
   const [capturingFrame, setCapturingFrame] = useState(false);
@@ -1257,6 +1279,16 @@ export default function VideoCanvasOverlay() {
       ...(isDrawingCanvasMessages(canvasMessages) ? canvasMessages : {}),
     };
   }, [messages]);
+  useEffect(() => registerSiteChangeGuard(() => {
+    if (savingCalibrationDraft || publishingCalibration || savingCriteria) return false;
+    return !(calibrationDirty || currentPoints.length) || window.confirm(UI_TEXT.unsavedChangesConfirm);
+  }), [registerSiteChangeGuard, savingCalibrationDraft, publishingCalibration, savingCriteria, calibrationDirty, currentPoints.length, UI_TEXT.unsavedChangesConfirm]);
+  useEffect(() => {
+    if (hasExplicitSite || deepLinkCameraApplied.current) return;
+    const cameraId = new URLSearchParams(window.location.search).get('cameraId');
+    const camera = cameraCatalog.find((entry) => entry.id === cameraId || entry.cameraId === cameraId);
+    if (camera?.site && camera.site !== globalSiteId) setSiteId(camera.site);
+  }, [cameraCatalog, globalSiteId, hasExplicitSite, setSiteId]);
   const measurementAreaTypeLabels: Record<string, string> = {
     perimeter: UI_TEXT.measurementAreaTypePerimeter,
     crowd: UI_TEXT.measurementAreaTypeCrowd,

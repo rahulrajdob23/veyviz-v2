@@ -56,6 +56,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import WebRTCPlayer from '@/components/webrtc/WebRTCPlayer';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import {
   useAlertTaxonomy,
   useAlerts,
@@ -793,6 +794,7 @@ function LprSnapshotImage({
 }
 
 export default function LnprPage() {
+  const { siteId, requestSiteId } = useGlobalSiteScope();
   const locale = useLocale();
   const isRtl = isRtlLocale(locale);
   const t = useTranslations('lnpr') as TranslationFn;
@@ -821,8 +823,10 @@ export default function LnprPage() {
     any: ['watchlist.matches.read', 'watchlist.people.read'],
   });
   const canAuthorities = hasAccess(access, { any: ['lpr.authorities.notify'] });
-  const { cameras, loading: camerasLoading } = useInventoryCameras();
-  const { agents } = useAgents();
+  const { cameras: allCameras, loading: camerasLoading } = useInventoryCameras();
+  const { agents: allAgents } = useAgents();
+  const agents = React.useMemo(() => allAgents.filter((agent) => !requestSiteId || agent.siteId === requestSiteId), [allAgents, requestSiteId]);
+  const cameras = React.useMemo(() => allCameras.filter((camera) => !requestSiteId || camera.site === requestSiteId), [allCameras, requestSiteId]);
   const { zones } = useZonesRegistry();
   const { taxonomyByKey, isTaxonomyTrusted } = useAlertTaxonomy();
   const liveAlertRows = useAlertsStream((state) => state.rows);
@@ -901,6 +905,19 @@ export default function LnprPage() {
   }, [authenticatedPrincipalId, decisionStorageKey, t]);
   const [policyDraft, setPolicyDraft] = React.useState<PolicyDraft>(emptyPolicy);
   const [visitDraft, setVisitDraft] = React.useState<VisitLogDraft>(emptyVisit());
+  const previousSiteId = React.useRef(siteId);
+  React.useEffect(() => {
+    if (previousSiteId.current === siteId) return;
+    previousSiteId.current = siteId;
+    setSelectedCameraId('all');
+    setPage(1);
+    setSelectedVisitId(null);
+    setInspectorOpen(false);
+    setLiveCameraId(null);
+    setLiveViewOpen(false);
+    setVisitOpen(false);
+    setDecisionReadbackVisit(null);
+  }, [siteId]);
   const [range, setRange] = React.useState<TimeRangeValue>(createDefaultLprRange);
   const rangeFromMs = range.from?.getTime();
   const rangeToMs = range.to?.getTime();
@@ -968,6 +985,7 @@ export default function LnprPage() {
   const filters = React.useMemo(
     () => ({
       enabled: canRead,
+      siteId: requestSiteId,
       cameraId: selectedCameraId && selectedCameraId !== 'all' ? selectedCameraId : undefined,
       page,
       limit,
@@ -975,7 +993,7 @@ export default function LnprPage() {
       from: range.from,
       to: range.to,
     }),
-    [canRead, selectedCameraId, page, limit, searchQuery, range.from, range.to],
+    [canRead, requestSiteId, selectedCameraId, page, limit, searchQuery, range.from, range.to],
   );
 
   const realtime = useLnprRealtime({ enabled: filters.enabled });
@@ -1304,8 +1322,8 @@ export default function LnprPage() {
     });
   }, [isTaxonomyTrusted, liveAlertRows, registryCameraMap, t, taxonomyByKey]);
   const combinedAlerts = React.useMemo(
-    () => [...liveAlerts, ...historyAlerts].filter((alert) => isLprMonitoringAlertType(alert.type)),
-    [historyAlerts, liveAlerts],
+    () => [...liveAlerts, ...historyAlerts].filter((alert) => isLprMonitoringAlertType(alert.type) && (!requestSiteId || registryCameraMap.has(alert.cameraId))),
+    [historyAlerts, liveAlerts, registryCameraMap, requestSiteId],
   );
   const bannerAlert = React.useMemo(() => {
     const sorted = combinedAlerts

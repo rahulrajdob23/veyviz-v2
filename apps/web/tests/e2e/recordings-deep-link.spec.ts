@@ -74,3 +74,34 @@ test('shows a linked recording failure and retries without opening a different r
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
   await expect.poll(() => attempts).toBe(2);
 });
+
+test('uses one global site and drops incompatible camera scope when the header changes', async ({ page }) => {
+  await seedLocalSession(page.context(), 'admin');
+  await installForensicsBrowserStubs(page);
+  await mockForensicsApis(page, { accessSummary: createAccessSummary(['recording.files.read']) });
+  const queries: URLSearchParams[] = [];
+  let releaseOld: (() => void) | undefined;
+  const oldResponse = new Promise<void>((resolve) => { releaseOld = resolve; });
+  await page.route(/\/web-api\/recordings\?.*$/, async (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    queries.push(query);
+    if (query.get('siteId') === 'site-1') await oldResponse;
+    await route.fulfill({ json: { data: [] } }).catch(() => undefined);
+  });
+  await page.goto('/en/recordings?siteId=site-1&cameraId=cam-entrance&floorId=floor-1&zoneId=zone-1&from=0&to=2000');
+  await expect(page.getByRole('combobox', { name: 'HQ', exact: true })).toBeVisible();
+  await expect(page.locator('#recordings-site')).toHaveCount(0);
+  await expect.poll(() => queries.some((query) => query.get('siteId') === 'site-1' && query.get('cameraId') === 'cam-entrance')).toBe(true);
+  await page.getByRole('combobox', { name: 'HQ', exact: true }).click();
+  await page.getByRole('option', { name: 'Annex', exact: true }).click();
+  await expect.poll(() => queries.some((query) => query.get('siteId') === 'site-2' && !query.has('cameraId'))).toBe(true);
+  releaseOld?.();
+  await expect(page.getByRole('combobox', { name: 'Annex', exact: true })).toBeVisible();
+  const url = new URL(page.url());
+  expect(url.searchParams.get('siteId')).toBe('site-2');
+  for (const key of ['cameraId', 'floorId', 'zoneId']) expect(url.searchParams.has(key)).toBe(false);
+  expect(url.searchParams.get('from')).toBe('0');
+  expect(url.searchParams.get('to')).toBe('2000');
+  await expect(page.getByText('Annex Camera', { exact: true })).toBeVisible();
+  await expect(page.getByText('Entrance Camera', { exact: true })).toHaveCount(0);
+});

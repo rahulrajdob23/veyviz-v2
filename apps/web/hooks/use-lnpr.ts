@@ -143,7 +143,13 @@ function useLnprRequest<T>(
   );
 }
 
-export type LnprHistoryFilters = LnprQueryFilters & { enabled?: boolean };
+export type LnprHistoryFilters = LnprQueryFilters & { enabled?: boolean; siteId?: string };
+
+function scopedLnprQuery(filters: LnprHistoryFilters, includePagination = true) {
+  const query = new URLSearchParams(buildLnprQueryString({ ...filters, includePagination }));
+  if (filters.siteId) query.set('siteId', filters.siteId);
+  return query.toString();
+}
 export type LnprInspectorFilters = { enabled?: boolean; visitId?: string };
 export type LnprPolicyFilters = { enabled?: boolean };
 
@@ -151,7 +157,8 @@ export function useLnprVisitLedger(filters: LnprHistoryFilters) {
   const enabled = filters.enabled ?? true;
   const queryString = React.useMemo(
     () =>
-      buildLnprQueryString({
+      scopedLnprQuery({
+        siteId: filters.siteId,
         cameraId: filters.cameraId,
         agentId: filters.agentId,
         page: filters.page,
@@ -162,6 +169,7 @@ export function useLnprVisitLedger(filters: LnprHistoryFilters) {
       }),
     [
       filters.agentId,
+      filters.siteId,
       filters.cameraId,
       filters.from,
       filters.limit,
@@ -226,14 +234,14 @@ export function useLnprStats(filters: LnprHistoryFilters) {
   const enabled = filters.enabled ?? true;
   const queryString = React.useMemo(
     () =>
-      buildLnprQueryString({
+      scopedLnprQuery({
+        siteId: filters.siteId,
         cameraId: filters.cameraId,
         agentId: filters.agentId,
-        includePagination: false,
         from: filters.from,
         to: filters.to,
-      }),
-    [filters.agentId, filters.cameraId, filters.from, filters.to],
+      }, false),
+    [filters.siteId, filters.agentId, filters.cameraId, filters.from, filters.to],
   );
 
   const fallback = React.useMemo<LnprStats>(
@@ -270,14 +278,14 @@ export function useLprVisitSummary(filters: LnprHistoryFilters) {
   const enabled = filters.enabled ?? true;
   const queryString = React.useMemo(
     () =>
-      buildLnprQueryString({
+      scopedLnprQuery({
+        siteId: filters.siteId,
         cameraId: filters.cameraId,
         agentId: filters.agentId,
-        includePagination: false,
         from: filters.from,
         to: filters.to,
-      }),
-    [filters.agentId, filters.cameraId, filters.from, filters.to],
+      }, false),
+    [filters.siteId, filters.agentId, filters.cameraId, filters.from, filters.to],
   );
 
   const fallback = React.useMemo<LprVisitSummary>(

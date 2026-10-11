@@ -553,6 +553,34 @@ test('D08 undo restores the renamed rule and selection; redo restores the edit (
   await expect(page.getByRole('button', { name: 'Redo', exact: true })).toBeDisabled();
 });
 
+test('retains a dirty drawing when a global site switch is declined and clears it only after confirmation', async ({ page }) => {
+  await seedLocalSession(page.context(), 'admin');
+  let writes = 0;
+  await mockDrawingToolApis(page, {
+    calibrationState: { data: { draft: calibrationModel({}), published: null } },
+    onCalibrationWrite: () => { writes += 1; },
+  });
+  await page.route('**/web-api/sites*', (route) => route.fulfill({ json: { data: [{ id: 'site-1', name: 'HQ' }, { id: 'site-2', name: 'Annex' }] } }));
+  await page.goto('/en/admin/tools/drawing?siteId=site-1&cameraId=camera-registry-1&ruleId=rule_queue_1');
+  await expect(page.getByLabel('Rule name')).toHaveValue('Queue zone', { timeout: 30_000 });
+  await page.getByLabel('Rule name').fill('Unsaved HQ rule');
+  await page.getByRole('combobox', { name: 'HQ', exact: true }).click();
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('option', { name: 'Annex', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'HQ', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Rule name')).toHaveValue('Unsaved HQ rule');
+  expect(new URL(page.url()).searchParams.get('siteId')).toBe('site-1');
+  expect(writes).toBe(0);
+  await page.getByRole('combobox', { name: 'HQ', exact: true }).click();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('option', { name: 'Annex', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Annex', exact: true })).toBeVisible();
+  expect(new URL(page.url()).searchParams.has('cameraId')).toBe(false);
+  expect(new URL(page.url()).searchParams.has('ruleId')).toBe(false);
+  await expect(page.getByText('Unsaved HQ rule', { exact: true })).toHaveCount(0);
+  expect(writes).toBe(0);
+});
+
 test('D08 undo to saved canonical content ignores the tool render color (routed API)', async ({ page }) => {
   await seedLocalSession(page.context(), 'admin');
   const initial = calibrationModel({});

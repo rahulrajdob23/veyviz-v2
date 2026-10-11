@@ -54,6 +54,7 @@ import {
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { readRecordingDeepLink } from '@/lib/recordings-query';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 
 type FilterCameraMeta = {
   id: string;
@@ -90,13 +91,16 @@ const RECORDING_FILTER_DEFAULT: RecordingFilterState = {
 };
 
 function useRecordingFilters(cameras: FilterCameraMeta[]) {
+  const { siteId } = useGlobalSiteScope();
+  const site = siteId === 'all' ? 'All Sites' : siteId;
+  const previousSite = useRef(site);
   const searchParams = useSearchParams();
   const query = searchParams?.toString() ?? '';
   const initialFilters = useCallback(() => {
     const link = readRecordingDeepLink(new URLSearchParams(query));
     return {
       ...RECORDING_FILTER_DEFAULT,
-      site: link.siteId ? normalizeId(link.siteId) : RECORDING_FILTER_DEFAULT.site,
+      site,
       cameraId: link.cameraId ?? 'all',
       cameraKey: link.cameraId ?? 'all',
       floorId: link.floorId ? normalizeId(link.floorId) : 'all',
@@ -106,9 +110,15 @@ function useRecordingFilters(cameras: FilterCameraMeta[]) {
         to: link.to === undefined ? null : new Date(link.to),
       },
     };
-  }, [query]);
+  }, [query, site]);
   const [filters, setFilters] = useState<RecordingFilterState>(initialFilters);
   useEffect(() => setFilters(initialFilters()), [initialFilters]);
+  useEffect(() => {
+    if (previousSite.current === site) return;
+    previousSite.current = site;
+    if (readRecordingDeepLink(new URLSearchParams(query)).cameraId) return;
+    setFilters((prev) => ({ ...prev, site, cameraId: 'all', cameraKey: 'all', floorId: 'all', zoneId: 'all' }));
+  }, [query, site]);
 
   const updateFilters = useCallback(
     (patch: Partial<RecordingFilterState>) => {
@@ -123,7 +133,6 @@ function useRecordingFilters(cameras: FilterCameraMeta[]) {
             if (cameraMeta) {
               next.cameraKey = patch.cameraKey;
               next.cameraId = cameraMeta.segmentCameraId;
-              next.site = cameraMeta.siteId;
               next.floorId = cameraMeta.floorId ?? 'all';
               next.zoneId = cameraMeta.zoneId ?? 'all';
             }
@@ -153,12 +162,12 @@ function useRecordingFilters(cameras: FilterCameraMeta[]) {
   );
 
   const reset = useCallback(() => {
-    setFilters({ ...RECORDING_FILTER_DEFAULT });
-  }, []);
+    setFilters({ ...RECORDING_FILTER_DEFAULT, site });
+  }, [site]);
 
   const filteredCameras = useMemo(() => {
     return cameras.filter((camera) => {
-      if (filters.site !== 'All Sites' && camera.siteId !== filters.site) {
+      if (site !== 'All Sites' && camera.siteId !== site) {
         return false;
       }
       if (filters.floorId !== 'all' && camera.floorId !== filters.floorId) {
@@ -169,23 +178,7 @@ function useRecordingFilters(cameras: FilterCameraMeta[]) {
       }
       return true;
     });
-  }, [cameras, filters.floorId, filters.site, filters.zoneId]);
-
-  useEffect(() => {
-    if (!cameras.length || filters.site === 'All Sites') {
-      return;
-    }
-    if (!cameras.some((camera) => camera.siteId === filters.site)) {
-      setFilters((prev) => ({
-        ...prev,
-        site: 'All Sites',
-        cameraKey: 'all',
-        cameraId: 'all',
-        floorId: 'all',
-        zoneId: 'all',
-      }));
-    }
-  }, [cameras, filters.site]);
+  }, [cameras, filters.floorId, site, filters.zoneId]);
 
   useEffect(() => {
     if (filters.cameraId === 'all') {
@@ -222,7 +215,7 @@ function useRecordingFilters(cameras: FilterCameraMeta[]) {
   }, [cameras, filters.floorId, filters.zoneId]);
 
   return {
-    filters,
+    filters: { ...filters, site },
     updateFilters,
     reset,
     filteredCameras,
@@ -405,6 +398,7 @@ function useTimelineData(
 
 export default function RecordingsPage() {
   const searchParams = useSearchParams();
+  const { siteId, requestSiteId, hasExplicitSite, setSiteId } = useGlobalSiteScope();
   const linkedRecordingId = searchParams?.get('recordingId')?.trim();
   const t = useTranslations('recordings.page');
   const { access } = useEffectiveAccess();
@@ -417,6 +411,12 @@ export default function RecordingsPage() {
   const { cameras: inventoryCameras } = useInventoryCameras();
   const { zones } = useZonesRegistry();
   const { agents } = useAgents();
+  useEffect(() => {
+    if (hasExplicitSite) return;
+    const cameraId = searchParams?.get('cameraId');
+    const camera = inventoryCameras.find((entry) => entry.id === cameraId || entry.cameraId === cameraId);
+    if (camera?.site && camera.site !== siteId) setSiteId(camera.site);
+  }, [hasExplicitSite, inventoryCameras, searchParams, setSiteId, siteId]);
 
   const agentMap = useMemo(() => {
     return new Map(agents.map((a) => [a.id, humanizeLocationLabel(a.name, 'Floor')]));
@@ -565,6 +565,7 @@ export default function RecordingsPage() {
     [filterCameras],
   );
   const { segments, loading, error, refetch } = useRecordings({
+    siteId: recordingFilters.filters.site === 'All Sites' ? undefined : recordingFilters.filters.site,
     cameraId: recordingFilters.filters.cameraId,
     from: recordingFilters.filters.range.from
       ? new Date(recordingFilters.filters.range.from).getTime()
@@ -575,32 +576,19 @@ export default function RecordingsPage() {
   });
   const timelineItems = useTimelineData(filterCameras, segments, recordingFilters.filters);
 
-  const siteOptions = useMemo(() => {
-    const entries = new Map<string, string>();
-    filterCameras.forEach((camera) => {
-      if (camera.siteId && !entries.has(camera.siteId)) {
-        entries.set(
-          camera.siteId,
-          camera.siteName || humanizeLocationLabel(camera.siteId, 'Unassigned'),
-        );
-      }
-    });
-    return Array.from(entries.entries()).sort((a, b) => a[1].localeCompare(b[1]));
-  }, [filterCameras]);
-
   const floorOptions = useMemo(() => {
     const entries = new Map<string, string>();
-    filterCameras.forEach((camera) => {
+    filterCameras.filter((camera) => recordingFilters.filters.site === 'All Sites' || camera.siteId === recordingFilters.filters.site).forEach((camera) => {
       if (camera.floorId) {
         entries.set(camera.floorId, camera.floorName ?? camera.floorId);
       }
     });
     return Array.from(entries.entries()).sort((a, b) => a[1].localeCompare(b[1]));
-  }, [filterCameras]);
+  }, [filterCameras, recordingFilters.filters.site]);
 
   const zoneOptions = useMemo(
     () =>
-      filterCameras
+      filterCameras.filter((camera) => recordingFilters.filters.site === 'All Sites' || camera.siteId === recordingFilters.filters.site)
         .reduce<Array<{ id: string; name: string; floorId?: string }>>((acc, camera) => {
           if (camera.zoneId && !acc.some((entry) => entry.id === camera.zoneId)) {
             acc.push({
@@ -612,7 +600,7 @@ export default function RecordingsPage() {
           return acc;
         }, [])
         .sort((a, b) => a.name.localeCompare(b.name)),
-    [filterCameras],
+    [filterCameras, recordingFilters.filters.site],
   );
 
   const zoneOptionsForFloor = useMemo(() => {
@@ -623,6 +611,7 @@ export default function RecordingsPage() {
   }, [recordingFilters.filters.floorId, zoneOptions]);
 
   const [activeSegment, setActiveSegment] = useState<RecordingSegment | null>(null);
+  useEffect(() => setActiveSegment(null), [siteId]);
   const [linkedRecordingError, setLinkedRecordingError] = useState<string | null>(null);
   const [linkedRecordingLoading, setLinkedRecordingLoading] = useState(false);
   const [linkedRecordingAttempt, setLinkedRecordingAttempt] = useState(0);
@@ -655,6 +644,11 @@ export default function RecordingsPage() {
           throw new Error('The linked recording has incomplete metadata.');
         }
         if (!controller.signal.aborted) {
+          const ownedSiteId = data.siteId ?? inventoryCameras.find((camera) => camera.id === data.cameraResourceId || camera.cameraId === data.cameraId)?.site;
+          if (hasExplicitSite && requestSiteId && ownedSiteId !== requestSiteId) {
+            throw new Error('The linked recording belongs to a different site.');
+          }
+          if (!hasExplicitSite && ownedSiteId && ownedSiteId !== siteId) setSiteId(ownedSiteId);
           setActiveSegment({
             ...data,
             start: new Date(data.tStart).toISOString(),
@@ -671,7 +665,7 @@ export default function RecordingsPage() {
         if (!controller.signal.aborted) setLinkedRecordingLoading(false);
       });
     return () => controller.abort();
-  }, [linkedRecordingId, linkedRecordingAttempt]);
+  }, [linkedRecordingId, linkedRecordingAttempt, hasExplicitSite, requestSiteId, inventoryCameras, setSiteId, siteId]);
   const activeForensicsHref = useMemo(
     () => resolveForensicsHref(activeSegment, filterCameras),
     [activeSegment, filterCameras],
@@ -762,35 +756,6 @@ export default function RecordingsPage() {
             <div className="border-border/60 bg-card/40 rounded-xl border px-4 py-3 shadow-sm">
               <div className="flex w-full flex-col gap-4 text-sm xl:flex-row xl:items-end xl:gap-6">
                 <div className="flex w-full flex-col gap-3 lg:flex-row lg:flex-wrap">
-                  <div className="flex w-full flex-col gap-1 sm:min-w-[200px] lg:min-w-[160px] lg:flex-1">
-                    <Label className="text-muted-foreground text-xs uppercase tracking-wide">
-                      {t('filters.site')}
-                    </Label>
-                    <Select
-                      value={recordingFilters.filters.site}
-                      onValueChange={(value) =>
-                        recordingFilters.updateFilters({
-                          site: value,
-                          cameraKey: 'all',
-                          cameraId: 'all',
-                          floorId: 'all',
-                          zoneId: 'all',
-                        })
-                      }
-                    >
-                      <SelectTrigger id="recordings-site" className="h-9">
-                        <SelectValue placeholder={t('filters.site')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="All Sites">{t('filters.allSites')}</SelectItem>
-                        {siteOptions.map(([siteId, siteName]) => (
-                          <SelectItem key={siteId} value={siteId}>
-                            {siteName}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
                   <div className="flex w-full flex-col gap-1 sm:min-w-[200px] lg:min-w-[160px] lg:flex-1">
                     <Label className="text-muted-foreground text-xs uppercase tracking-wide">
                       {t('filters.floor')}

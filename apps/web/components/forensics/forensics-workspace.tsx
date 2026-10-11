@@ -37,7 +37,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useRecordings } from '@/hooks/use-mock-data';
+import { useRecordings, useInventoryCameras } from '@/hooks/use-mock-data';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { PersonFacePhoto } from '@/components/watchlist/person-face-photo';
 import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
 import { fetchWsTicket } from '@/lib/ws-ticket';
@@ -603,7 +604,6 @@ function SearchSetupCard({
   zoneId,
   setZoneId,
   siteId,
-  setSiteId,
   timeFrom,
   timeTo,
   selectedSearchPeople,
@@ -632,7 +632,6 @@ function SearchSetupCard({
   zoneId: string;
   setZoneId: (value: string) => void;
   siteId: string;
-  setSiteId: (value: string) => void;
   timeFrom: string;
   timeTo: string;
   selectedSearchPeople: WatchlistPerson[];
@@ -812,12 +811,7 @@ function SearchSetupCard({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="forensics-site-id">{t('fields.siteId')}</Label>
-                <Input
-                  id="forensics-site-id"
-                  value={siteId}
-                  onChange={(event) => setSiteId(event.target.value)}
-                  placeholder={t('defaults.optional')}
-                />
+                <p id="forensics-site-id" className="text-sm">{siteId || t('defaults.optional')}</p>
               </div>
             </div>
 
@@ -1453,6 +1447,11 @@ export function ForensicsWorkspace({
   searchFeatureEnabled,
 }: ForensicsWorkspaceProps) {
   const searchParams = useSearchParams();
+  const { siteId: globalSiteId, requestSiteId, hasExplicitSite, setSiteId } = useGlobalSiteScope();
+  const { cameras: cameraCatalog } = useInventoryCameras({ enabled: !hasExplicitSite, includeLiveStatus: false });
+  const siteId = requestSiteId ?? '';
+  const previousSiteId = useRef(globalSiteId);
+  const siteGeneration = useRef(0);
   const t = useTranslations('forensics.workspace');
 
   const [personFilter, setPersonFilter] = useState('');
@@ -1469,9 +1468,8 @@ export function ForensicsWorkspace({
   );
   const [cameraId, setCameraId] = useState(searchParams?.get('cameraId') ?? '');
   const [zoneId, setZoneId] = useState(searchParams?.get('zoneId') ?? '');
-  const [siteId, setSiteId] = useState(searchParams?.get('siteId') ?? '');
-  const [timeFrom] = useState(searchParams?.get('timeFrom') ?? '');
-  const [timeTo] = useState(searchParams?.get('timeTo') ?? '');
+  const timeFrom = searchParams?.get('timeFrom') ?? '';
+  const timeTo = searchParams?.get('timeTo') ?? '';
   const [searchStatus, setSearchStatus] = useState<ForensicsSearchStatus | null>(null);
   const [searchOperationId, setSearchOperationId] = useState<string | null>(
     searchParams?.get('searchId') || null,
@@ -1488,6 +1486,32 @@ export function ForensicsWorkspace({
   const searchOperationIdRef = useRef<string | null>(null);
   const latestSearchRef = useRef<ForensicsSearchStatus | null>(null);
   const retryKeyRef = useRef<{ id: string; key: string } | null>(null);
+  useEffect(() => {
+    if (hasExplicitSite) return;
+    const cameraId = searchParams?.get('cameraId');
+    const camera = cameraCatalog.find((entry) => entry.id === cameraId || entry.cameraId === cameraId);
+    if (camera?.site && camera.site !== globalSiteId) setSiteId(camera.site);
+  }, [cameraCatalog, globalSiteId, hasExplicitSite, searchParams, setSiteId]);
+  useEffect(() => {
+    if (previousSiteId.current === globalSiteId) return;
+    previousSiteId.current = globalSiteId;
+    siteGeneration.current += 1;
+    setCameraId(searchParams?.get('cameraId') ?? '');
+    setZoneId(searchParams?.get('zoneId') ?? '');
+    setRecordingId(searchParams?.get('recordingId') ?? '');
+    setApprovedUrl(searchParams?.get('approvedUrl') ?? '');
+    searchOperationIdRef.current = null;
+    latestSearchRef.current = null;
+    retryKeyRef.current = null;
+    setSearchOperationId(null);
+    setSearchStatus(null);
+    setSelectedResultId(null);
+    setSearching(false);
+    setSearchError(null);
+    setActionError(null);
+    setSearchAction(null);
+    setProcessorIssue(null);
+  }, [globalSiteId, searchParams]);
 
   const handleSearchReadFailure = useCallback(
     (id: string, error: unknown, fallback: string) => {
@@ -1510,6 +1534,16 @@ export function ForensicsWorkspace({
   const acceptSearchStatus = useCallback(
     (status: ForensicsSearchStatus) => {
       if (status.id !== searchOperationIdRef.current) return;
+      if (requestSiteId && status.source.siteId !== requestSiteId) {
+        searchOperationIdRef.current = null;
+        latestSearchRef.current = null;
+        setSearchOperationId(null);
+        setSearchStatus(null);
+        setSelectedResultId(null);
+        setSearching(false);
+        setSearchError(t('errors.searchUnavailable'));
+        return;
+      }
       const previous = latestSearchRef.current;
       if (
         previous?.id === status.id &&
@@ -1527,7 +1561,7 @@ export function ForensicsWorkspace({
         status.status === 'error' && !status.cancellation ? t('errors.searchFailed') : null,
       );
     },
-    [t],
+    [requestSiteId, t],
   );
 
   // A saved job link reloads owner state even when its previous attempt is terminal.
@@ -1557,6 +1591,7 @@ export function ForensicsWorkspace({
     loading: recordingsLoading,
     error: recordingsError,
   } = useRecordings({
+    siteId: requestSiteId,
     cameraId: cameraId.trim() || undefined,
     limit: 100,
   });
@@ -1793,6 +1828,7 @@ export function ForensicsWorkspace({
       return;
     }
 
+    const generation = siteGeneration.current;
     const personIds = selectedPersonIds.filter((personId) =>
       people.some((person) => person.id === personId),
     );
@@ -1839,6 +1875,7 @@ export function ForensicsWorkspace({
         },
       );
       const status = unwrapData(payload);
+      if (generation !== siteGeneration.current) return;
       if (!status?.id) {
         throw new Error(t('errors.noSearchId'));
       }
@@ -1849,6 +1886,7 @@ export function ForensicsWorkspace({
       url.searchParams.set('searchId', status.id);
       window.history.replaceState(null, '', url);
     } catch (startError) {
+      if (generation !== siteGeneration.current) return;
       setSearching(false);
       setProcessorIssue(
         startError instanceof ForensicsApiError && isProcessorDisabledIssue(startError.processor)
@@ -1875,6 +1913,7 @@ export function ForensicsWorkspace({
 
   const mutateSearch = async (action: 'cancel' | 'retry') => {
     if (!canExecuteSearch || !searchOperationId || searchAction) return;
+    const generation = siteGeneration.current;
     const id = searchOperationId;
     setSearchAction(action);
     setActionError(null);
@@ -1895,7 +1934,7 @@ export function ForensicsWorkspace({
       );
       const status = unwrapData(payload);
       if (!status?.id) throw new Error(t('errors.noSearchId'));
-      if (searchOperationIdRef.current !== id) return;
+      if (generation !== siteGeneration.current || searchOperationIdRef.current !== id) return;
       searchOperationIdRef.current = status.id;
       setSearchOperationId(status.id);
       acceptSearchStatus(status);
@@ -1904,6 +1943,7 @@ export function ForensicsWorkspace({
       window.history.replaceState(null, '', url);
       if (action === 'retry') setMobileStep('results');
     } catch {
+      if (generation !== siteGeneration.current) return;
       setActionError(t('errors.actionUnconfirmed'));
       // Cancel is idempotent; a read can resolve a response lost after commit.
       if (action === 'cancel') {
@@ -1921,7 +1961,7 @@ export function ForensicsWorkspace({
         }
       }
     } finally {
-      setSearchAction(null);
+      if (generation === siteGeneration.current) setSearchAction(null);
     }
   };
 
@@ -2195,7 +2235,6 @@ export function ForensicsWorkspace({
             zoneId={zoneId}
             setZoneId={setZoneId}
             siteId={siteId}
-            setSiteId={setSiteId}
             timeFrom={timeFrom}
             timeTo={timeTo}
             selectedSearchPeople={selectedSearchPeople}
