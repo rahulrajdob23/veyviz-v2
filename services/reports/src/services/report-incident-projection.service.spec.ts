@@ -247,7 +247,8 @@ it('preserves existing derived rows and refuses a bounded native snapshot overfl
 
 it('recovers an overflowing owner snapshot through bounded pages at one revision', async () => {
   const h = harness();
-  const detections = Array.from({ length: 251 }, (_, index) => ({ ...before, sourceEventId: `paged-${index}` }));
+  const detections = Array.from({ length: 251 }, (_, index) => ({ ...before,
+    sourceEventId: `paged-${index}`, incidentId: `incident-${index}` }));
   const envelope = { ...snapshot(251, []), totalAlerts: 251, linkedAlerts: 251 };
   const cursor = '000000000000000000000250';
   const readSnapshotPage = jest.fn(async (input: { afterId?: string }) => input.afterId
@@ -267,6 +268,10 @@ it('recovers an overflowing owner snapshot through bounded pages at one revision
   expect(batches[0][1].ordered).toBe(true);
   expect(batches[0][1].session).toBe(batches[1][1].session);
   expect(batches[0][1].session).toBeDefined();
+  const bucketBatches = (h.buckets.insertMany as jest.Mock).mock.calls;
+  expect(bucketBatches.map(([values]) => values.length)).toEqual([250, 250, 2]);
+  expect(bucketBatches.every(([, options]) => options.ordered === true && options.session === bucketBatches[0][1].session)).toBe(true);
+  expect(bucketBatches[0][1].session).toBeDefined();
 });
 
 it.each(['revision', 'identity', 'count', 'cursor', 'tenant'])('refuses a %s snapshot page mismatch before replacing derived rows', async fault => {

@@ -587,7 +587,9 @@ export class ReportIncidentProjectionService implements OnModuleInit {
             severity: detection.severity,
           })),
         );
-        if (rows.length) await this.bucketModel.create(rows, { session, ordered: true });
+        for (let offset = 0; offset < rows.length; offset += OWNER_PAGE_SIZE) {
+          await this.bucketModel.insertMany(rows.slice(offset, offset + OWNER_PAGE_SIZE), { session, ordered: true });
+        }
         await this.bucketCursorModel
           .updateOne(
             { tenantId, timezone },
