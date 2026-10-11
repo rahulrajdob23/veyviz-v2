@@ -1,11 +1,13 @@
-import { Controller } from '@nestjs/common';
+import { Controller, UseFilters } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { RecordingsDomainService } from './recordings.service';
+import { HttpRpcExceptionFilter } from '../../http-rpc-exception.filter';
 
 type RecordingsControllerPayload<TMethod extends keyof RecordingsDomainService> =
   RecordingsDomainService[TMethod] extends (payload: infer TPayload) => unknown ? TPayload : never;
 
 @Controller()
+@UseFilters(HttpRpcExceptionFilter)
 export class RecordingsDomainController {
   constructor(private readonly recordingsService: RecordingsDomainService) {}
 
