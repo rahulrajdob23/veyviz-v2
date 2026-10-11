@@ -52,6 +52,10 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const METRIC = 'grouped_incidents';
 const SOURCE_CONTRACT_VERSION = 'alerts.incidents.changes.page.v2';
+// Mongoose 8.19 forwards insertMany options to the native driver, but its public
+// InsertManyOptions omits the driver's writeConcern field. Keep the typed native
+// option object separate; validation/casting still runs through Model.insertMany.
+const STAGED_INSERT_OPTIONS = { ordered: true, writeConcern: { w: 'majority' as const } };
 
 @Injectable()
 export class ReportIncidentProjectionService implements OnModuleInit {
@@ -364,7 +368,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       for (let offset = 0; offset < snapshot.detections.length; offset += OWNER_PAGE_SIZE) {
         await this.detectionModel.insertMany(
           snapshot.detections.slice(offset, offset + OWNER_PAGE_SIZE).map((detection) => ({ tenantId, generationId, ...detection })),
-          { ordered: true, writeConcern: { w: 'majority' } },
+          STAGED_INSERT_OPTIONS,
         );
       }
       const applied = await this.withTransaction(async (session) => {
@@ -609,7 +613,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       try {
         for (let offset = 0; offset < rows.length; offset += OWNER_PAGE_SIZE) {
           await this.bucketModel.insertMany(rows.slice(offset, offset + OWNER_PAGE_SIZE)
-            .map(row => ({ ...row, generationId, bucketGenerationId })), { ordered: true, writeConcern: { w: 'majority' } });
+            .map(row => ({ ...row, generationId, bucketGenerationId })), STAGED_INSERT_OPTIONS);
         }
         const published = await this.withTransaction(async (session) => {
           // Write the projection cursor too: publication must conflict with a concurrent delta
