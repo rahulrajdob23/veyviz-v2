@@ -33,7 +33,8 @@ jest.mock('next-auth/react', () => ({
   useSession: () => ({ data: { tenant: 'registry-test', user: { email: 'reader@example.test' } } }),
 }));
 jest.mock('@/lib/pwa/indexed-db', () => ({ getKv: async () => null, setKv: async () => {} }));
-jest.mock('@/lib/ws-ticket', () => ({ fetchWsTicket: async () => null }));
+const mockFetchWsTicket = jest.fn(async (..._args: unknown[]) => null);
+jest.mock('@/lib/ws-ticket', () => ({ fetchWsTicket: (...args: unknown[]) => mockFetchWsTicket(...args) }));
 jest.mock('@/lib/logout', () => ({ performLogout: jest.fn() }));
 jest.mock('@/hooks/use-effective-access', () => ({
   useEffectiveAccess: () => ({ access: mockAccess, loading: false }),
@@ -58,6 +59,7 @@ jest.mock('@/hooks/use-lnpr', () => ({
 jest.mock('@/i18n/navigation', () => ({ Link: 'a' }));
 
 it('shows registry-only Analytics cameras and opens their history without stream access, respecting scope and denial', async () => {
+  jest.useFakeTimers();
   (
     globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }
   ).IS_REACT_ACT_ENVIRONMENT = true;
@@ -127,6 +129,21 @@ it('shows registry-only Analytics cameras and opens their history without stream
     expect(container.textContent).toContain('directory.cameras.statusUnknown');
     expect(container.textContent).not.toContain('directory.cameras.statusOffline');
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/live/cameras'))).toBe(false);
+    expect(mockFetchWsTicket).not.toHaveBeenCalled();
+    const directoryReads = () => fetchMock.mock.calls.filter(([url]) =>
+      String(url).startsWith('/web-api/analytics/directory'),
+    ).length;
+    const initialReads = directoryReads();
+    expect(initialReads).toBeGreaterThan(0);
+    await act(async () => { jest.advanceTimersByTime(60_000); });
+    expect(directoryReads()).toBeGreaterThan(initialReads);
+    const periodicReads = directoryReads();
+    const refresh = Array.from(container.querySelectorAll('button')).find((button) =>
+      button.textContent === 'Refresh',
+    )!;
+    await act(async () => { refresh.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+    expect(directoryReads()).toBeGreaterThan(periodicReads);
+    expect(mockFetchWsTicket).not.toHaveBeenCalled();
     mockSiteId = 'site-b';
     await act(async () => { root.render(React.createElement(AnalyticsPage)); });
     expect(container.textContent).toContain('South Entrance Lens');
@@ -214,5 +231,6 @@ it('shows registry-only Analytics cameras and opens their history without stream
     });
     container.remove();
     globalThis.fetch = originalFetch;
+    jest.useRealTimers();
   }
 });

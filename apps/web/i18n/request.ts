@@ -11,6 +11,7 @@ import { LIVE_MESSAGES } from '@/i18n/messages/live';
 import { PLATFORM_MESSAGES } from '@/i18n/messages/platform';
 import { PWA_MESSAGES } from '@/i18n/messages/pwa';
 import { REPORTS_MESSAGES } from '@/i18n/messages/reports';
+import { ANALYTICS_MESSAGES } from '@/i18n/messages/analytics';
 import { SETTINGS_MESSAGES } from '@/i18n/messages/settings';
 
 const LOCALE_HEADER_NAMES = ['x-app-locale', 'x-locale', 'x-next-intl-locale'] as const;
@@ -63,6 +64,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     PLATFORM_MESSAGES[locale],
     PWA_MESSAGES[locale],
     REPORTS_MESSAGES[locale],
+    { analytics: { page: { incidentPeriod: ANALYTICS_MESSAGES[locale].page.incidentPeriod } } },
     LEGAL_MESSAGES[locale],
   ].reduce<Record<string, unknown>>(
     (accumulator, segment) => deepMergeMessages(accumulator, segment as Record<string, unknown>),

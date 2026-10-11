@@ -67,8 +67,6 @@ const CameraAnalyticsPanel = dynamic(
   () => import('@/components/analytics/camera-analytics-panel').then((m) => m.CameraAnalyticsPanel),
   { ssr: false, loading: CameraPanelLoading },
 );
-import { resolveWebSocketUrl } from '@/lib/ws-url';
-import { fetchWsTicket } from '@/lib/ws-ticket';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
@@ -76,7 +74,6 @@ import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useLnprStats, useLprVisitSummary } from '@/hooks/use-lnpr';
 import {
   ALERTS_NAV_ACCESS,
-  ANALYTICS_NAV_ACCESS,
   canAccessAdminDrawingTools,
   hasAccess,
 } from '@/lib/access-control';
@@ -104,11 +101,6 @@ import {
   type AnalyticsRefreshCursor,
 } from '@/lib/analytics-refresh-scope';
 import { resolveCrossingMeasurement } from '@/lib/legacy-analytics-measurements';
-
-const WS_URL = resolveWebSocketUrl(
-  process.env.NEXT_PUBLIC_OCCUPANCY_WS ?? process.env.NEXT_PUBLIC_ALERTS_WS,
-  '/ws/alerts',
-);
 
 function cn(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
@@ -589,7 +581,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canReadAgents = hasAccess(access, { any: ['topology.agents.read'] });
   const canReadCameras = hasAccess(access, { any: ['camera.registry.read'] });
-  const canUseAnalyticsRealtime = hasAccess(access, ANALYTICS_NAV_ACCESS);
   const canOpenAlerts = menuConfig.topLevel.alerts && hasAccess(access, ALERTS_NAV_ACCESS);
   const canShowLprSummary = menuConfig.topLevel.analytics && menuConfig.topLevel.lnpr;
   const { agents } = useAgents({ enabled: !accessLoading && canReadAgents });
@@ -692,7 +683,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const [error, setError] = useState<string | null>(null);
   const [accessDenied, setAccessDenied] = useState(false);
   const [panelAccessDenied, setPanelAccessDenied] = useState(false);
-  const [wsConnected, setWsConnected] = useState(false);
   const [sectionVisibility, setSectionVisibility] = useState<AnalyticsSectionVisibility>(
     DEFAULT_SECTION_VISIBILITY,
   );
@@ -755,7 +745,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const [panelTrendData, setPanelTrendData] = useState<PanelPoint[]>([]);
   const [panelPatternData, setPanelPatternData] = useState<PatternPoint[]>([]);
 
-  const wsRef = useRef<WebSocket | null>(null);
   const dashboardRefreshCursorRef = useRef<AnalyticsRefreshCursor>({
     requestId: 0,
     selectionKey: null,
@@ -1269,57 +1258,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     void fetchPanel();
   }, [allowedSections.history, selectedEntity, drillDownRange]);
 
-  // ─── WebSocket ─────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (accessLoading || !canUseAnalyticsRealtime) {
-      setWsConnected(false);
-      return;
-    }
-    let ws: WebSocket | null = null;
-    let retryTimer: ReturnType<typeof setTimeout> | null = null;
-    let disposed = false;
-
-    const connect = async () => {
-      if (disposed) return;
-      const url = WS_URL;
-      const ticket = await fetchWsTicket('dashboard');
-      if (!ticket) return;
-      ws = new WebSocket(url, [`ticket.${ticket}`]);
-      wsRef.current = ws;
-      ws.onopen = () => setWsConnected(true);
-      ws.onmessage = (event) => {
-        try {
-          const msg = JSON.parse(event.data as string);
-          if (msg.kind !== 'analytics_update') return;
-          // Push messages contain individual measurements, not a complete current snapshot.
-          // Coverage remains sourced from the bounded endpoint refresh above.
-        } catch {
-          /* ignore parse errors */
-        }
-      };
-      ws.onerror = () => ws?.close();
-      ws.onclose = () => {
-        setWsConnected(false);
-        ws = null;
-        wsRef.current = null;
-        if (!disposed && !retryTimer) {
-          retryTimer = setTimeout(() => {
-            retryTimer = null;
-            void connect();
-          }, 5000);
-        }
-      };
-    };
-
-    void connect();
-    return () => {
-      disposed = true;
-      ws?.close();
-      if (retryTimer) clearTimeout(retryTimer);
-    };
-  }, [accessLoading, canUseAnalyticsRealtime]);
-
   // ─── Selectors for Conversion Engine ──────────────────────────────────
   const passageOptions = useMemo(
     () => directoryData.passages.map((p) => ({ id: p.id, name: p.name })),
@@ -1408,24 +1346,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
               {isLoading && (
                 <RefreshCw size={16} className="animate-spin text-cyan-500 dark:text-cyan-400" />
               )}
-
-              {/* WS Status */}
-              <div
-                className={cn(
-                  'flex items-center gap-2 rounded-full border px-3 py-1 text-[10px] font-bold',
-                  wsConnected
-                    ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                    : 'border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400',
-                )}
-              >
-                <span
-                  className={cn(
-                    'h-2 w-2 rounded-full',
-                    wsConnected ? 'animate-pulse bg-emerald-500' : 'bg-amber-500',
-                  )}
-                />
-                {wsConnected ? analyticsCopy.page.live : analyticsCopy.page.reconnecting}
-              </div>
 
               {/* Range Toggle */}
               <div className="border-border bg-muted flex w-full items-center rounded-lg border p-1 sm:w-auto">
