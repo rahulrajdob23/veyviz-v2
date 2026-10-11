@@ -907,7 +907,8 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       const scopeParams = new URLSearchParams();
       if (agentIdForFilter) scopeParams.set('agentId', agentIdForFilter);
       if (operatorFactsSiteId) scopeParams.set('siteId', operatorFactsSiteId);
-      const qs = scopeParams.size ? `?${scopeParams}` : '';
+      const scopeQuery = scopeParams.toString();
+      const qs = scopeQuery ? `?${scopeQuery}` : '';
       const incidentParams = new URLSearchParams();
       if (agentIdForFilter) incidentParams.set('agentId', agentIdForFilter);
       if (operatorFactsSiteId) incidentParams.set('siteId', operatorFactsSiteId);
@@ -929,7 +930,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
             : Promise.resolve(null),
           allowedSections.trends
             ? fetchWithAuth<{ range: string; data: EntryFlowApiRow[] }>(
-                `/api/analytics/trends?${rangeQs}${scopeParams.size ? `&${scopeParams}` : ''}`,
+                `/api/analytics/trends?${rangeQs}${scopeQuery ? `&${scopeQuery}` : ''}`,
               )
             : Promise.resolve(null),
           allowedSections.leaderboards

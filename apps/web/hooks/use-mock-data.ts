@@ -1090,7 +1090,8 @@ export function useWatchlist(options?: { personId?: string | null }) {
     const params = new URLSearchParams();
     if (options?.personId) params.set('personId', options.personId);
     if (requestSiteId) params.set('siteId', requestSiteId);
-    const url = `/api/watchlist${params.size ? `?${params.toString()}` : ''}`;
+    const query = params.toString();
+    const url = `/api/watchlist${query ? `?${query}` : ''}`;
     const payload = await fetchJson<ApiWatchlistResponse>(resolveApiUrl(url), {
       cache: 'no-store',
     });

@@ -56,7 +56,7 @@ it('clears previous-site rows and ignores a late response after a global site sw
   const root = createRoot(document.createElement('div'));
   let result: ReturnType<typeof useAlerts> | undefined;
   const Probe = () => { result = useAlerts({ tag: 'site-race-original' }); return null; };
-  const response = (id: string) => ({ ok: true, json: async () => ({ data: [{ id, cameraId: id, ts: 1, type: 'queue', severity: 'high' }] }) } as Response);
+  const response = (id: string) => ({ ok: true, json: async () => ({ data: [{ id, cameraId: id, ts: 1, type: 'queue', severity: 'high' }], meta: { page: 1, limit: 200, total: 1 } }) } as Response);
   try {
     mockSearch = 'siteId=race-a';
     await act(async () => { root.render(React.createElement(Probe)); });
