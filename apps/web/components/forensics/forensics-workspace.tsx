@@ -505,13 +505,11 @@ function describeRecording(recording: RecordingSegment, t: ReturnType<typeof use
 }
 
 function describeRecordingContext(recording: RecordingSegment, t: ReturnType<typeof useTranslations>) {
+  const zone = recording.zoneName ?? recording.zoneId;
+  const floor = recording.floorName ?? recording.floorId;
   const bits = [
-    (recording.zoneName ?? recording.zoneId)
-      ? t('fields.zoneContext', { value: recording.zoneName ?? recording.zoneId })
-      : null,
-    (recording.floorName ?? recording.floorId)
-      ? t('fields.floorContext', { value: recording.floorName ?? recording.floorId })
-      : null,
+    zone ? t('fields.zoneContext', { value: zone }) : null,
+    floor ? t('fields.floorContext', { value: floor }) : null,
     recording.hasMedia === false ? t('setup.metadataOnly') : t('setup.mediaAvailable'),
   ].filter(Boolean);
   return bits.join(' | ');
