@@ -166,6 +166,7 @@ export class AnalyticsController {
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
     @Query('agentId') agentId?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.analyticsService.getGlobalKpis(
@@ -173,6 +174,7 @@ export class AnalyticsController {
       agentId,
       req.user,
       sourceIp,
+      infrastructurePeriod({ siteId }).siteId,
     );
   }
 
@@ -223,6 +225,7 @@ export class AnalyticsController {
     @Query('range') range?: string,
     @Query('perimeterId') perimeterId?: string,
     @Query('agentId') agentId?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.analyticsService.getTrends(
@@ -232,6 +235,7 @@ export class AnalyticsController {
       agentId,
       req.user,
       sourceIp,
+      infrastructurePeriod({ siteId }).siteId,
     );
   }
 
@@ -312,6 +316,7 @@ export class AnalyticsController {
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
     @Query('agentId') agentId?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.analyticsService.getLeaderboards(
@@ -319,6 +324,7 @@ export class AnalyticsController {
       agentId,
       req.user,
       sourceIp,
+      infrastructurePeriod({ siteId }).siteId,
     );
   }
 
@@ -329,6 +335,7 @@ export class AnalyticsController {
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
     @Query('agentId') agentId?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.analyticsService.getHotColdZones(
@@ -336,6 +343,7 @@ export class AnalyticsController {
       agentId,
       req.user,
       sourceIp,
+      infrastructurePeriod({ siteId }).siteId,
     );
   }
 
@@ -367,6 +375,7 @@ export class AnalyticsController {
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
     @Query('agentId') agentId?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.analyticsService.getDirectory(
@@ -374,6 +383,7 @@ export class AnalyticsController {
       agentId,
       req.user,
       sourceIp,
+      infrastructurePeriod({ siteId }).siteId,
     );
   }
 

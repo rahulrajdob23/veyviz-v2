@@ -289,7 +289,8 @@ export class AnalyticsQueriesService {
    * reports how many configured areas have a current observation and leaves site population
    * estimates to the operator-facts contract, where boundary topology is explicit.
    */
-  async getGlobalKpis(tenantId: string, agentId?: string, allowedCameraIds?: string[]) {
+  async getGlobalKpis(tenantId: string, agentId?: string, allowedCameraIds?: string[], siteId?: string) {
+    allowedCameraIds = await this.siteCameraIds(tenantId, siteId, allowedCameraIds);
     const baseFilter: Record<string, unknown> = { tenantId };
     if (agentId) baseFilter.agentId = agentId;
     Object.assign(baseFilter, this.buildAllowedCameraFilter(allowedCameraIds));
@@ -683,7 +684,9 @@ export class AnalyticsQueriesService {
     perimeterId?: string,
     agentId?: string,
     allowedCameraIds?: string[],
+    siteId?: string,
   ) {
+    allowedCameraIds = await this.siteCameraIds(tenantId, siteId, allowedCameraIds);
     const now = new Date();
     let startDate: Date;
     let groupExpr: Record<string, unknown>;
@@ -1176,7 +1179,8 @@ export class AnalyticsQueriesService {
   }
 
   /** Leaderboards for boundary activity, named direct readings, conversion, and dwell estimates. */
-  async getLeaderboards(tenantId: string, agentId?: string, allowedCameraIds?: string[]) {
+  async getLeaderboards(tenantId: string, agentId?: string, allowedCameraIds?: string[], siteId?: string) {
+    allowedCameraIds = await this.siteCameraIds(tenantId, siteId, allowedCameraIds);
     const baseFilter: Record<string, unknown> = { tenantId };
     if (agentId) baseFilter.agentId = agentId;
     Object.assign(baseFilter, this.buildAllowedCameraFilter(allowedCameraIds));
@@ -1234,10 +1238,11 @@ export class AnalyticsQueriesService {
   /**
    * Hot/Cold zone detection — find zones significantly above/below floor average.
    */
-  async getHotColdZones(tenantId: string, agentId?: string, allowedCameraIds?: string[]) {
+  async getHotColdZones(tenantId: string, agentId?: string, allowedCameraIds?: string[], siteId?: string) {
     // Hot/cold zone detection uses passage + floor-entry footfall lines only.
     // Mall-entry and store-entry lines are not "zones" — they are functional
     // traffic counters. Promoting them as hot/cold zones is misleading.
+    allowedCameraIds = await this.siteCameraIds(tenantId, siteId, allowedCameraIds);
     const baseFilter: Record<string, unknown> = {
       tenantId,
       type: 'footfall',
@@ -1463,7 +1468,8 @@ export class AnalyticsQueriesService {
   /**
    * Directory — stores, passages, perimeters table data.
    */
-  async getDirectory(tenantId: string, agentId?: string, allowedCameraIds?: string[]) {
+  async getDirectory(tenantId: string, agentId?: string, allowedCameraIds?: string[], siteId?: string) {
+    allowedCameraIds = await this.siteCameraIds(tenantId, siteId, allowedCameraIds);
     const baseFilter: Record<string, unknown> = { tenantId };
     if (agentId) baseFilter.agentId = agentId;
     Object.assign(baseFilter, this.buildAllowedCameraFilter(allowedCameraIds));
@@ -2397,6 +2403,22 @@ export class AnalyticsQueriesService {
   private startOfLocalDay() {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  }
+
+  private async siteCameraIds(tenantId: string, siteId: string | undefined, allowedCameraIds?: string[]) {
+    if (!siteId?.trim()) return allowedCameraIds;
+    if (!Array.isArray(allowedCameraIds) || allowedCameraIds.length === 0) return [];
+    const cameras = await this.cameraModel.find({ tenantId }).select('id cameraId siteId').lean();
+    const aliases = new Map<string, string>();
+    for (const camera of cameras) {
+      for (const key of [camera.id, camera.cameraId]) {
+        if (aliases.has(key) && aliases.get(key) !== camera.id) throw new BadRequestException('Ambiguous camera alias');
+        aliases.set(key, camera.id);
+      }
+    }
+    const allowed = new Set(allowedCameraIds.map((key) => aliases.get(key)).filter(Boolean));
+    return cameras.filter((camera) => camera.siteId === siteId.trim() && allowed.has(camera.id))
+      .flatMap((camera) => [...new Set([camera.id, camera.cameraId])]);
   }
 
   private buildAllowedCameraFilter(allowedCameraIds?: string[]) {

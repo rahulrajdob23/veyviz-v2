@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 // Type-only, so this one is erased at emit and loads nothing at runtime. Keep it `import type`
 // rather than an inline `type` binding: that stays erased even if `verbatimModuleSyntax` is enabled.
@@ -12,6 +12,9 @@ import type {
 } from '../../dto/watchlist.dto';
 import { AppI18nService } from '../../i18n/app-i18n.service';
 import { withInternalToken } from '../../common/internal-payload';
+import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
+import { resolvePrincipalCameraScope } from '../../common/request-principal';
+import type { RequestUser } from '../../auth/types';
 
 /**
  * Watchlist reports what it stored plus whether the alerts sender has actually picked it up.
@@ -36,7 +39,8 @@ export type WatchlistAlertPolicyResponse = {
 
 @Injectable()
 export class WatchlistService {
-  constructor(private readonly appI18n: AppI18nService) {}
+  constructor(private readonly appI18n: AppI18nService,
+    @Optional() private readonly permissionsResolver?: PermissionsResolverService) {}
 
   private createWatchlistClient(): ClientProxy {
     return createInternalTcpClient({
@@ -70,11 +74,16 @@ export class WatchlistService {
     }
   }
 
-  list(tenantId: string) {
+  async list(tenantId: string, siteId?: string, user?: RequestUser, sourceIp?: string) {
+    const allowedCameraIds = this.permissionsResolver
+      ? (await resolvePrincipalCameraScope(this.permissionsResolver, tenantId, 'watchlist.people.read', user, sourceIp)) ?? []
+      : [];
     return this.sendWatchlist(
       'watchlist.list',
       withInternalToken({
         tenantId,
+        siteId,
+        allowedCameraIds,
         locale: this.appI18n.currentLocale(),
       }),
     );

@@ -26,7 +26,7 @@ import type {
 } from './lpr-read.types';
 import { LprWorkflowStore } from '../workflow/lpr-workflow.store';
 import { reportOwnerSummaryRequestSchema, lprReportSummarySchema } from '@veyviz/contracts';
-import { resolveReportOwnerScope } from '@veyviz/shared/dist/domain/report-owner-scope';
+import { listReportSiteCameras, resolveReportOwnerScope } from '@veyviz/shared/dist/domain/report-owner-scope';
 
 type LprDoc = Record<string, unknown>;
 type NumberRangeFilter = { $gte?: number; $lte?: number };
@@ -70,6 +70,25 @@ export class LprReadService {
   private readonly alertsClient: Pick<ClientProxy, 'send'>;
   private readonly recordingsClient: Pick<ClientProxy, 'send'>;
   private readonly topologyClient: Pick<ClientProxy, 'send'>;
+
+  private async scopedCameraFilter(payload: LprScopedReadMessage): Promise<LprDoc | null> {
+    if (!payload.siteId?.trim()) {
+      return this.buildLnprCameraFilter(payload.cameraId, payload.allowedCameraIds, payload.agentId);
+    }
+    if (!Array.isArray(payload.allowedCameraIds) || payload.allowedCameraIds.length === 0) return null;
+    const siteId = payload.siteId.trim();
+    const { keys } = await listReportSiteCameras({ tenantId: this.requireTenant(payload), siteId }, (cmd, body) =>
+      firstValueFrom(this.topologyClient.send({ cmd }, { ...body, internalToken: payload.internalToken })
+        .pipe(timeout(2_000), defaultIfEmpty(undefined))));
+    const allowed = new Set(payload.allowedCameraIds);
+    const requested = payload.cameraId?.trim();
+    const cameraIds = [...keys].filter(([id, aliases]) =>
+      (allowed.has(id) || aliases.some((key) => allowed.has(key))) &&
+      (!requested || aliases.includes(requested))).flatMap(([, aliases]) => aliases);
+    if (cameraIds.length === 0) return null;
+    return { cameraId: { $in: cameraIds }, ...(payload.agentId ? { agentId: payload.agentId } : {}),
+      $or: [{ siteId }, { siteId: { $exists: false } }, { siteId: null }] };
+  }
 
   async getReportSummary(payload: unknown) {
     const request = reportOwnerSummaryRequestSchema.parse(payload);
@@ -202,11 +221,7 @@ export class LprReadService {
     const tenantId = this.requireTenant(payload);
     const pageNumber = Math.max(Number(payload.page) || 1, 1);
     const pageSize = Math.min(Math.max(Number(payload.limit) || 50, 1), 200);
-    const cameraFilter = this.buildLnprCameraFilter(
-      payload.cameraId,
-      payload.allowedCameraIds,
-      payload.agentId,
-    );
+    const cameraFilter = await this.scopedCameraFilter(payload);
     if (cameraFilter === null) {
       return { data: [], meta: { page: pageNumber, limit: pageSize, total: 0 } };
     }
@@ -231,11 +246,7 @@ export class LprReadService {
 
   async getLnprStats(payload: LprScopedReadMessage) {
     const tenantId = this.requireTenant(payload);
-    const cameraFilter = this.buildLnprCameraFilter(
-      payload.cameraId,
-      payload.allowedCameraIds,
-      payload.agentId,
-    );
+    const cameraFilter = await this.scopedCameraFilter(payload);
     if (cameraFilter === null) {
       return this.emptyLnprStats(tenantId);
     }
@@ -297,11 +308,7 @@ export class LprReadService {
     const tenantId = this.requireTenant(payload);
     const pageNumber = Math.max(Number(payload.page) || 1, 1);
     const pageSize = Math.min(Math.max(Number(payload.limit) || 20, 1), 100);
-    const cameraFilter = this.buildLnprCameraFilter(
-      payload.cameraId,
-      payload.allowedCameraIds,
-      payload.agentId,
-    );
+    const cameraFilter = await this.scopedCameraFilter(payload);
     if (cameraFilter === null) {
       return { data: [], meta: { page: pageNumber, limit: pageSize, total: 0 } };
     }
@@ -309,7 +316,7 @@ export class LprReadService {
     const filter: LprDoc = { tenantId };
     Object.assign(filter, cameraFilter);
     this.addRangeFilter(filter, 'entryAt', payload.from, payload.to);
-    if (payload.siteId?.trim()) filter.siteId = payload.siteId.trim();
+
     if (payload.zoneId?.trim()) filter.zoneId = payload.zoneId.trim();
     if (payload.floorId?.trim()) {
       this.appendAnd(filter, {
@@ -447,11 +454,7 @@ export class LprReadService {
 
   async getLprVisitSummary(payload: LprScopedReadMessage) {
     const tenantId = this.requireTenant(payload);
-    const cameraFilter = this.buildLnprCameraFilter(
-      payload.cameraId,
-      payload.allowedCameraIds,
-      payload.agentId,
-    );
+    const cameraFilter = await this.scopedCameraFilter(payload);
     if (cameraFilter === null) {
       return this.emptyVisitSummary(tenantId);
     }
@@ -1145,6 +1148,7 @@ export class LprReadService {
   private buildVisitSummaryProjectionCursor(payload: LprScopedReadMessage, tenantId: string) {
     return [
       tenantId,
+      ...(payload.siteId?.trim() ? [`site=${payload.siteId.trim()}`] : []),
       `agent=${payload.agentId ?? '*'}`,
       `camera=${payload.cameraId ?? '*'}`,
       `allowed=${

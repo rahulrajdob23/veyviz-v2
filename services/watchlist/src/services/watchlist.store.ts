@@ -310,7 +310,8 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     return people;
   }
 
-  async listMatches(tenantId: string, limit = 100): Promise<WatchlistMatch[]> {
+  async listMatches(tenantId: string, limit = 100, cameraKeys?: string[]): Promise<WatchlistMatch[]> {
+    if (Array.isArray(cameraKeys) && cameraKeys.length === 0) return [];
     if (this.matchModel || this.requiresMongoAuthority()) {
       const matchModel = this.requireMongoModel(
         this.matchModel,
@@ -321,7 +322,14 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       const rows = await matchModel
         .find({
           tenantId,
-          $or: [{ 'match.decision': 'matched' }, { 'match.decision': { $exists: false } }],
+          $and: [
+            { $or: [{ 'match.decision': 'matched' }, { 'match.decision': { $exists: false } }] },
+            ...(Array.isArray(cameraKeys) ? [{ $or: [
+              { 'match.cameraResourceId': { $in: cameraKeys } },
+              { $and: [{ $or: [{ 'match.cameraResourceId': { $exists: false } }, { 'match.cameraResourceId': null }, { 'match.cameraResourceId': '' }] },
+                { 'match.cameraId': { $in: cameraKeys } }] },
+            ] }] : []),
+          ],
         })
         .sort({ occurredAt: -1, createdAt: -1 })
         .limit(safeLimit)
@@ -333,10 +341,12 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     }
 
     const redis = this.requireRedis('listMatches');
-    const entries = await redis.lrange(this.matchListKey(tenantId), 0, limit - 1);
+    const entries = await redis.lrange(this.matchListKey(tenantId), 0, Array.isArray(cameraKeys) ? -1 : limit - 1);
     return entries
       .map((entry) => this.safeParse<WatchlistMatch>(entry))
-      .filter((item): item is WatchlistMatch => Boolean(item));
+      .filter((item): item is WatchlistMatch => Boolean(item))
+      .filter((item) => !Array.isArray(cameraKeys) || cameraKeys.includes(item.cameraResourceId || item.cameraId || ''))
+      .slice(0, limit);
   }
   async listProjectedAlertIds(tenantId: string, limit = 500): Promise<string[]> {
     const safeLimit = Math.max(1, Math.min(500, Math.trunc(limit) || 500));

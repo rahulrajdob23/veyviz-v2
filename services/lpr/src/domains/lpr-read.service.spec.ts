@@ -110,6 +110,7 @@ describe('LprReadService', () => {
     visits?: ReturnType<typeof createFindModel> & { findOne?: jest.Mock };
     alertsClient?: { send: jest.Mock };
     recordingsClient?: { send: jest.Mock };
+    topologyClient?: { send: jest.Mock };
   }) {
     return new LprReadService(
       (input?.events ?? createFindModel()) as never,
@@ -119,6 +120,7 @@ describe('LprReadService', () => {
       { upsertProjection: jest.fn().mockResolvedValue({ acknowledged: true }) } as never,
       input?.alertsClient as never,
       input?.recordingsClient as never,
+      input?.topologyClient as never,
     );
   }
 
@@ -893,7 +895,10 @@ describe('LprReadService', () => {
       },
     ]);
     visits.aggregate = jest.fn().mockResolvedValue([{ _id: 'escalated', count: 1 }]);
-    const service = createService({ visits: visits as never });
+    const topologyClient = { send: jest.fn(({ cmd }) => of(cmd === 'sites.list'
+      ? { data: [{ tenantId: 'tenant-a', id: 'site-1' }] }
+      : { data: [{ tenantId: 'tenant-a', id: 'cam-1', cameraId: 'cam-1', siteId: 'site-1' }], meta: { page: 1, limit: 200 } })) };
+    const service = createService({ visits: visits as never, topologyClient });
 
     const result = await service.getLprVisitSessions({
       tenantId: 'tenant-a',
@@ -915,12 +920,12 @@ describe('LprReadService', () => {
     const filter = visits.countDocuments.mock.calls[0][0];
     expect(filter).toMatchObject({
       tenantId: 'tenant-a',
-      siteId: 'site-1',
       zoneId: 'zone-1',
       cameraId: { $in: ['cam-1'] },
       normalizedPlateText: 'KA01AB1234',
       entryAt: { $gte: 1_799_999_999_000, $lte: 1_800_000_001_000 },
     });
+    expect(filter.$or).toEqual([{ siteId: 'site-1' }, { siteId: { $exists: false } }, { siteId: null }]);
     expect(filter.$and).toEqual(
       expect.arrayContaining([
         { $or: [{ floorId: 'floor-1' }, { agentId: 'floor-1' }] },

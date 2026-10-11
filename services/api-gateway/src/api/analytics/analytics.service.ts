@@ -47,6 +47,7 @@ type AnalyticsSimpleMessage = InternalMessage & {
   tenantId: string;
   agentId?: string;
   allowedCameraIds?: string[];
+  siteId?: string;
 };
 
 type AnalyticsOperatorFactsMessage = InternalMessage & {
@@ -115,6 +116,7 @@ type AnalyticsTrendsMessage = InternalMessage & {
   perimeterId?: string;
   agentId?: string;
   allowedCameraIds?: string[];
+  siteId?: string;
 };
 
 type AnalyticsIdMessage = InternalMessage & {
@@ -391,6 +393,7 @@ export class AnalyticsService {
     agentId?: string,
     user?: RequestUser,
     sourceIp?: string,
+    siteId?: string,
   ) {
     return this.sendSimple(
       'analytics.global_kpis',
@@ -399,6 +402,7 @@ export class AnalyticsService {
       agentId,
       user,
       sourceIp,
+      siteId,
     );
   }
 
@@ -459,6 +463,7 @@ export class AnalyticsService {
     agentId?: string,
     user?: RequestUser,
     sourceIp?: string,
+    siteId?: string,
   ) {
     const effectiveRange = range?.trim() || 'day';
     return this.sendScoped(
@@ -474,6 +479,7 @@ export class AnalyticsService {
             range: effectiveRange,
             perimeterId,
             agentId,
+            siteId,
             allowedCameraIds,
           }) satisfies AnalyticsTrendsMessage,
         ),
@@ -580,6 +586,7 @@ export class AnalyticsService {
     agentId?: string,
     user?: RequestUser,
     sourceIp?: string,
+    siteId?: string,
   ) {
     return this.sendSimple(
       'analytics.leaderboards',
@@ -588,6 +595,7 @@ export class AnalyticsService {
       agentId,
       user,
       sourceIp,
+      siteId,
     );
   }
 
@@ -596,6 +604,7 @@ export class AnalyticsService {
     agentId?: string,
     user?: RequestUser,
     sourceIp?: string,
+    siteId?: string,
   ) {
     return this.sendSimple(
       'analytics.hot_cold_zones',
@@ -604,6 +613,7 @@ export class AnalyticsService {
       agentId,
       user,
       sourceIp,
+      siteId,
     );
   }
 
@@ -639,6 +649,7 @@ export class AnalyticsService {
     agentId?: string,
     user?: RequestUser,
     sourceIp?: string,
+    siteId?: string,
   ) {
     return this.sendSimple(
       'analytics.directory',
@@ -647,6 +658,7 @@ export class AnalyticsService {
       agentId,
       user,
       sourceIp,
+      siteId,
     );
   }
 
@@ -1094,6 +1106,7 @@ export class AnalyticsService {
     agentId?: string,
     user?: RequestUser,
     sourceIp?: string,
+    siteId?: string,
   ) {
     return this.sendScoped(
       tenantId,
@@ -1106,6 +1119,7 @@ export class AnalyticsService {
           withInternalToken({
             tenantId,
             agentId,
+            siteId,
             allowedCameraIds,
           }) satisfies AnalyticsSimpleMessage,
         ),

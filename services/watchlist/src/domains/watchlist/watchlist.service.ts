@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
 import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
 import { reportOwnerSummaryRequestSchema, watchlistReportSummarySchema } from '@veyviz/contracts';
-import { resolveReportOwnerScope } from '@veyviz/shared/dist/domain/report-owner-scope';
+import { listReportSiteCameras, resolveReportOwnerScope } from '@veyviz/shared/dist/domain/report-owner-scope';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { WatchlistAlertMatchProjectionSchema } from '../../dto/watchlist-match-projection.dto';
 import {
@@ -18,6 +18,8 @@ import { WatchlistTenantPurgeService } from './tenant-purge.service';
 import type { TenantPurgeRequest, TenantPurgeResult } from '@veyviz/contracts';
 
 type WatchlistMessage = InternalMessage & {
+  siteId?: string;
+  allowedCameraIds?: string[];
   id?: string;
   clientId?: string;
   after?: string;
@@ -50,7 +52,19 @@ export class WatchlistDomainService {
   async list(payload: WatchlistMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
-    return this.watchlist.list(tenantId);
+    let cameraKeys = payload.allowedCameraIds;
+    if (payload.siteId?.trim()) {
+      cameraKeys = [];
+      if (Array.isArray(payload.allowedCameraIds) && payload.allowedCameraIds.length > 0) {
+        const { keys } = await listReportSiteCameras({ tenantId, siteId: payload.siteId.trim() }, (cmd, body) =>
+          firstValueFrom(this.topologyClient.send({ cmd }, { ...body, internalToken: payload.internalToken })
+            .pipe(timeout(2_000), defaultIfEmpty(undefined))));
+        const allowed = new Set(payload.allowedCameraIds);
+        cameraKeys = [...keys].filter(([id, aliases]) => allowed.has(id) || aliases.some((key) => allowed.has(key)))
+          .flatMap(([, aliases]) => aliases);
+      }
+    }
+    return this.watchlist.list(tenantId, cameraKeys);
   }
 
   async get(payload: WatchlistMessage) {

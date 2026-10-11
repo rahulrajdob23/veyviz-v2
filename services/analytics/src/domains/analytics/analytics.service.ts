@@ -53,6 +53,7 @@ type AnalyticsSimpleMessage = InternalMessage & {
   tenantId: string;
   agentId?: string;
   allowedCameraIds?: string[];
+  siteId?: string;
 };
 
 type AnalyticsQueueBreachesMessage = InternalMessage & {
@@ -93,6 +94,7 @@ type AnalyticsTrendsMessage = InternalMessage & {
   perimeterId?: string;
   agentId?: string;
   allowedCameraIds?: string[];
+  siteId?: string;
 };
 
 type AnalyticsTenantPurgeMessage = InternalMessage & TenantPurgeRequest;
@@ -387,6 +389,7 @@ export class AnalyticsDomainService {
       tenantId,
       payload.agentId,
       Array.isArray(payload.allowedCameraIds) ? payload.allowedCameraIds : undefined,
+      payload.siteId,
     );
   }
 
@@ -430,6 +433,7 @@ export class AnalyticsDomainService {
       payload.perimeterId,
       payload.agentId,
       Array.isArray(payload.allowedCameraIds) ? payload.allowedCameraIds : undefined,
+      payload.siteId,
     );
   }
 
@@ -470,6 +474,7 @@ export class AnalyticsDomainService {
       tenantId,
       payload.agentId,
       Array.isArray(payload.allowedCameraIds) ? payload.allowedCameraIds : undefined,
+      payload.siteId,
     );
   }
 
@@ -480,6 +485,7 @@ export class AnalyticsDomainService {
       tenantId,
       payload.agentId,
       Array.isArray(payload.allowedCameraIds) ? payload.allowedCameraIds : undefined,
+      payload.siteId,
     );
   }
 
@@ -505,6 +511,7 @@ export class AnalyticsDomainService {
       tenantId,
       payload.agentId,
       Array.isArray(payload.allowedCameraIds) ? payload.allowedCameraIds : undefined,
+      payload.siteId,
     );
   }
 
