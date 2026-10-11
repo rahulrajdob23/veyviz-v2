@@ -58,7 +58,7 @@ function renderHelmChart({
     'runtime-config-lifecycle',
     'deploy/helm/veyviz-hub',
     '--namespace',
-    'veyviz-product',
+    staging ? 'veyviz-staging' : 'veyviz-product',
     '-f',
     'deploy/helm/veyviz-hub/values.yaml',
   ];

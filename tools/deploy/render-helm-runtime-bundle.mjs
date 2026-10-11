@@ -1679,9 +1679,9 @@ function materializeReportsPrinter(dumped, document, profile) {
     '          {{- if $reportsPrinter.enabled }}\n' +
     indentYaml({ resources: { requests: { cpu: '10m', memory: '64Mi' }, limits: { cpu: '250m', memory: '256Mi' } } }, 10) + '\n' +
     '          {{- else }}\n' + original + '          {{- end }}\n');
-  dumped = dumped.replace('      securityContext:\n',
+  dumped = dumped.replace(/^      securityContext:\n/m,
     '        {{- if $reportsPrinter.enabled }}\n' + indentYaml([printer], 8) + '\n        {{- end }}\n      securityContext:\n');
-  dumped = dumped.replace('      volumes:\n', '      volumes:\n        {{- if $reportsPrinter.enabled }}\n' + indentYaml([
+  dumped = dumped.replace(/^      volumes:\n/m, '      volumes:\n        {{- if $reportsPrinter.enabled }}\n' + indentYaml([
     { name: 'reports-printer-tmp', emptyDir: { medium: 'Memory', sizeLimit: '128Mi' } },
     { name: 'reports-printer-no-token', emptyDir: { medium: 'Memory', sizeLimit: '1Mi' } },
   ], 8) + '\n        {{- end }}\n');
