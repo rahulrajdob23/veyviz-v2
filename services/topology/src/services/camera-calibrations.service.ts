@@ -97,11 +97,12 @@ export class CameraCalibrationsService {
   }
 
   async saveDraft(tenantId: string, registryId: string, input: unknown, actor: Actor = {}) {
+    let attempt = 0;
     return this.topologySyncOutbox.withTransaction('calibration draft save',
-      (session) => this.saveDraftInTransaction(tenantId, registryId, input, actor, session));
+      (session) => this.saveDraftInTransaction(tenantId, registryId, input, actor, session, ++attempt === 1));
   }
 
-  private async saveDraftInTransaction(tenantId: string, registryId: string, input: unknown, actor: Actor, session: ClientSession | null) {
+  private async saveDraftInTransaction(tenantId: string, registryId: string, input: unknown, actor: Actor, session: ClientSession | null, allowStaleReplay: boolean) {
     const camera = await this.resolveCamera(tenantId, registryId, session);
     await this.sites.assertActive(camera.siteId, tenantId, session);
     const draft = this.parseDraft(input);
@@ -132,7 +133,9 @@ export class CameraCalibrationsService {
       draft.expectedDraftUpdatedAt !==
         (existing ? new Date(existing.updatedAt).toISOString() : null)
     ) {
-      if (existing && isDeepStrictEqual(
+      // A new stale retry may read the identical winner. A transaction retry that
+      // already raced its CAS must still report the optimistic-write conflict.
+      if (allowStaleReplay && existing && isDeepStrictEqual(
         this.parseDraft(this.copyCalibrationPayload(existing)),
         this.parseDraft(this.copyCalibrationPayload(draft)),
       )) return { data: toTopologySyncCameraCalibration(existing) };

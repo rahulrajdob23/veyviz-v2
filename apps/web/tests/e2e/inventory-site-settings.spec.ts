@@ -19,7 +19,7 @@ test('archive keeps the site catalog and distinguishes pending from acknowledged
   await page.route('**/web-api/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     let body: unknown = { data: [], items: [] };
-    if (path.endsWith('/iam/me')) body = { principalType: 'user', principalIds: ['inventory-admin'], roles: ['admin'], permissions: ['topology.sites.delete'], scopedPermissions: [] };
+    if (path.endsWith('/iam/me')) body = { principalType: 'user', principalIds: ['inventory-admin'], roles: ['admin'], permissions: ['topology.sites.read', 'topology.sites.delete'], scopedPermissions: [] };
     if (path.endsWith('/legal/me')) body = { productAccessAllowed: true, acceptedDocuments: [], missingDocuments: [], currentRequiredDocuments: [] };
     if (path.endsWith('/sites')) body = { data: [site] };
     if (path.endsWith('/sites/site-a') && route.request().method() === 'DELETE') {

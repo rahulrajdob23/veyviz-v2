@@ -568,7 +568,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
         .lean<DrawingGeometryRevisionEntity>()
         .exec();
       if (!raced) {
-        throw error;
+        throw new ConflictException('Geometry changed; reload before saving');
       }
       return { data: this.toGeometryDto(raced), created: false };
     }

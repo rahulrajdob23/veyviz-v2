@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
+import { useSites } from '@/hooks/use-mock-data';
 import { Link } from '@/i18n/navigation';
 import {
   REPORT_TEMPLATE_ACCESS,
@@ -32,7 +34,6 @@ type TemplateDataResponse =
 
 type Filters = {
   windowMinutes: string;
-  site: string;
   timezone: string;
 };
 
@@ -124,6 +125,7 @@ function buildSummary(data: ReportData | null) {
 function TemplateInner() {
   const t = useTranslations('reports.template');
   const tFacts = useTranslations('reports.page');
+  const tScope = useTranslations('analytics.page.incidentPeriod');
   const { status } = useSession();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canPreviewTemplate = hasAccess(access, REPORT_TEMPLATE_ACCESS);
@@ -134,6 +136,13 @@ function TemplateInner() {
     matcher: REPORT_TEMPLATE_ACCESS,
   });
   const params = useSearchParams();
+  const { siteId, requestSiteId } = useGlobalSiteScope();
+  const { sites } = useSites({ enabled: canFetchTemplatePreview });
+  const selectedSite = sites.find(row => row.id === requestSiteId);
+  const scopeRef = useRef(siteId);
+  scopeRef.current = siteId;
+  const previousSite = useRef(siteId);
+  const previewAbort = useRef<AbortController>();
   const headless = useMemo(
     () => params?.get('headless') === '1' || params?.get('embed') === '1',
     [params],
@@ -144,7 +153,6 @@ function TemplateInner() {
 
   const [filters, setFilters] = useState<Filters>(() => ({
     windowMinutes: Number(params?.get('windowMs')) > 0 ? String(Number(params?.get('windowMs')) / 60_000) : '60',
-    site: buildDashboardReportTemplateRequest({ site: params?.get('site') ?? '' }).site ?? '',
     timezone: params?.get('timezone') ?? '',
   }));
   const [data, setData] = useState<ReportData | null>(null);
@@ -160,10 +168,15 @@ function TemplateInner() {
     }
     setLoading(true);
     setError(null);
+    previewAbort.current?.abort();
+    const controller = new AbortController();
+    previewAbort.current = controller;
+    const requestedSite = siteId;
+    const isCurrent = () => !controller.signal.aborted && scopeRef.current === requestedSite;
     try {
       const request = buildDashboardReportTemplateRequest({
         windowMinutes: nextFilters.windowMinutes,
-        site: nextFilters.site,
+        site: requestSiteId,
         timezone: nextFilters.timezone,
       });
       const dataUrl = new URL('/web-api/reports/template-data', window.location.origin);
@@ -185,6 +198,7 @@ function TemplateInner() {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' },
           cache: 'no-store',
+          signal: controller.signal,
         });
 
       const dataText = await dataRes.text();
@@ -196,6 +210,7 @@ function TemplateInner() {
             ? ((dataJson.data as ReportData) ?? null)
             : null;
       const nextHtml = dataJson && 'html' in dataJson && typeof dataJson.html === 'string' ? dataJson.html : '';
+      if (!isCurrent()) return;
 
       if (!dataRes.ok || !payload) {
         throw new Error('reportUnavailable');
@@ -210,6 +225,7 @@ function TemplateInner() {
       pendingPreview.current = undefined;
       setLastRefreshedAt(new Date().toLocaleString());
     } catch (err) {
+      if (!isCurrent()) return;
       const reason = err instanceof RangeError ? 'invalidTimezone' : err instanceof Error ? err.message : '';
       setError(
         reason === 'reportUnavailable' || reason === 'previewUnavailable' || reason === 'invalidTimezone'
@@ -217,17 +233,27 @@ function TemplateInner() {
           : 'loadFailedGeneric',
       );
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   };
 
   useEffect(() => {
+    if (previousSite.current !== siteId) {
+      previousSite.current = siteId;
+      initialKey.current = undefined;
+      pendingPreview.current = undefined;
+      setPreviewKey(undefined);
+      setData(null);
+      setHtml('');
+      setLastRefreshedAt(null);
+    }
     if (!canFetchTemplatePreview) {
       return;
     }
     void loadPreview();
+    return () => previewAbort.current?.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canFetchTemplatePreview]);
+  }, [canFetchTemplatePreview, siteId]);
 
   const summary = buildSummary(data);
   const operatorFacts = data?.operatorFacts;
@@ -311,7 +337,7 @@ function TemplateInner() {
               <Link href={buildReportScopeLink('/reports', {
                 windowMs: data?.meta.runContext?.from && data.meta.runContext.to
                   ? Date.parse(data.meta.runContext.to) - Date.parse(data.meta.runContext.from) : undefined,
-                site: data?.meta.runContext?.site,
+                site: requestSiteId,
                 idempotencyKey: previewKey,
                 timezone: data?.meta.runContext?.timezone,
               })}>{t('backToReports')}</Link>
@@ -337,14 +363,9 @@ function TemplateInner() {
                   placeholder={t('windowPlaceholder')}
                   className="bg-white"
                 />
-                <Input
-                  value={filters.site}
-                  onChange={(event) =>
-                    setFilters((current) => ({ ...current, site: event.target.value }))
-                  }
-                  placeholder={t('sitePlaceholder')}
-                  className="bg-white"
-                />
+                <div className="rounded-md border px-3 py-2 text-sm" data-testid="report-global-site">
+                  {tFacts('siteLabel')}: {requestSiteId ? selectedSite?.name ?? requestSiteId : tScope('allSites')}
+                </div>
                 <Input
                   aria-label={t('timezoneLabel')}
                   value={filters.timezone}

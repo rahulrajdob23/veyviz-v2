@@ -2,11 +2,13 @@ export const REPORTS_MESSAGES = {
   en: {
     reports: {
       template: {
+        unavailable: 'Unavailable',
         timezoneLabel: 'Report timezone (IANA)',
         timezonePlaceholder: 'Service default, or America/New_York',
         invalidTimezone: 'Choose a valid IANA timezone, such as America/New_York.',
       },
       page: {
+        unavailable: 'Unavailable',
         timezoneLabel: 'Report timezone (IANA)',
         timezonePlaceholder: 'Service default, or America/New_York',
         invalidTimezone: 'Choose a valid IANA timezone, such as America/New_York.',
@@ -34,11 +36,13 @@ export const REPORTS_MESSAGES = {
   ar: {
     reports: {
       template: {
+        unavailable: 'غير متاح',
         timezoneLabel: 'المنطقة الزمنية للتقرير (IANA)',
         timezonePlaceholder: 'الافتراضية للخدمة، أو Asia/Riyadh',
         invalidTimezone: 'اختر منطقة زمنية صالحة مثل Asia/Riyadh.',
       },
       page: {
+        unavailable: 'غير متاح',
         timezoneLabel: 'المنطقة الزمنية للتقرير (IANA)',
         timezonePlaceholder: 'الافتراضية للخدمة، أو Asia/Riyadh',
         invalidTimezone: 'اختر منطقة زمنية صالحة مثل Asia/Riyadh.',

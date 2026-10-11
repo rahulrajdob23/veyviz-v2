@@ -132,7 +132,7 @@ describe('SitesService reporting-time policy', () => {
     expect(siteModel.findOne).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: 'site-a' });
     expect(read.session).toHaveBeenCalledWith(session);
     expect(siteModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { tenantId: 'tenant-a', id: 'site-a', 'reportingTimePolicy.version': { $exists: false } },
+      { tenantId: 'tenant-a', id: 'site-a', status: { $ne: 'archived' }, 'reportingTimePolicy.version': { $exists: false } },
       { $set: expect.objectContaining({ reportingTimePolicy: result.reportingTimePolicy }) },
       expect.objectContaining({ session, upsert: true, runValidators: true }),
     );

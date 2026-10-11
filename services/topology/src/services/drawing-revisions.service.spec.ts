@@ -296,6 +296,7 @@ function build({ nonTransactional = false }: { nonTransactional?: boolean } = {}
   const failingUpdate = new Set<keyof Store>();
   const failingFind = new Set<keyof Store>();
   const duplicates = new Map<keyof Store, Row>();
+  const independentlyCommitted: Array<{ key: keyof Store; row: Row }> = [];
   const lastFindFilters = new Map<keyof Store, Row>();
   let sequence = 0;
   const nextId = () => {
@@ -334,7 +335,9 @@ function build({ nonTransactional = false }: { nonTransactional?: boolean } = {}
           duplicates.delete(key);
           // The winner wrote the SAME content — that is what makes the unique index refuse ours —
           // under its own revision id and author.
-          store[key].push({ _id: nextId(), ...clone(docs[0]), ...clone(winner) });
+          const committed = { _id: nextId(), ...clone(docs[0]), ...clone(winner) };
+          store[key].push(committed);
+          independentlyCommitted.push({ key, row: clone(committed) });
           throw Object.assign(new Error('E11000 duplicate key error'), { code: 11000 });
         }
         return base.create(docs);
@@ -373,6 +376,9 @@ function build({ nonTransactional = false }: { nonTransactional?: boolean } = {}
       const restore = () => {
         for (const key of Object.keys(snapshot) as Array<keyof Store>) {
           store[key] = snapshot[key];
+        }
+        for (const { key, row } of independentlyCommitted) {
+          if (!store[key].some((stored) => stored._id === row._id)) store[key].push(clone(row));
         }
       };
       try {

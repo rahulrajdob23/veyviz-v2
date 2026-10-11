@@ -4,6 +4,7 @@ import {
   enterpriseReportFixture,
 } from '@/tests/e2e/helpers/enterprise-report-fixture';
 import { seedLocalSession } from '@/tests/e2e/helpers/local-auth';
+import { createAccessSummary, mockForensicsApis } from '@/tests/e2e/helpers/forensics-fixtures';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -12,10 +13,34 @@ const sparseHtml =
   '<!doctype html><html><body><main><h1>Veyviz Intelligence Report</h1><section>Methodology & Caveats</section></main></body></html>';
 
 test.describe('isolated report UI preview and output flows', () => {
+  test('ignores a preview from the previous global site after the header changes', async ({ page }) => {
+    await seedLocalSession(page.context(), 'admin');
+    await mockForensicsApis(page, { accessSummary: createAccessSummary(['report.template_data.read']) });
+    let releaseOld: (() => void) | undefined;
+    const oldResponse = new Promise<void>(resolve => { releaseOld = resolve; });
+    const scopes: string[] = [];
+    await page.route('**/web-api/reports/template-data**', async route => {
+      const site = new URL(route.request().url()).searchParams.get('site')!;
+      scopes.push(site);
+      if (site === 'site-1') await oldResponse;
+      const data = { ...enterpriseReportFixture, meta: { ...enterpriseReportFixture.meta, reportId: `${site}-report` } };
+      await route.fulfill({ json: { data, html: fullHtml } }).catch(() => undefined);
+    });
+    await page.goto('/en/reports/template?site=site-1');
+    await expect.poll(() => scopes.includes('site-1')).toBe(true);
+    await page.getByRole('combobox', { name: 'HQ', exact: true }).click();
+    await page.getByRole('option', { name: 'Annex', exact: true }).click();
+    await expect(page.getByText('site-2-report', { exact: true })).toBeVisible();
+    releaseOld?.();
+    await expect(page.getByText('site-1-report', { exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('report-global-site')).toContainText('Annex');
+  });
+
   test('uses the linked site for the first preview request and keeps manual refresh controls', async ({
     page,
   }) => {
     await seedLocalSession(page.context(), 'admin');
+    await mockForensicsApis(page, { accessSummary: createAccessSummary(['report.template_data.read', 'report.jobs.execute', 'report.summary.read']) });
 
     const requestUrls: string[] = [];
     await page.route('**/web-api/reports/template-data**', async (route) => {
@@ -35,7 +60,7 @@ test.describe('isolated report UI preview and output flows', () => {
       throw new Error('Preview must use the HTML paired with its frozen data');
     });
 
-    await page.goto('/en/reports/template?site=r1a-test-mall', {
+    await page.goto('/en/reports/template?site=site-1', {
       waitUntil: 'domcontentloaded',
     });
     await expect(page.getByRole('heading', { name: 'Report preview', level: 1 })).toBeVisible({
@@ -45,27 +70,31 @@ test.describe('isolated report UI preview and output flows', () => {
 
     const initialRequests = requestUrls.slice(0, 1);
     expect(initialRequests.map((url) => new URL(url).searchParams.get('site'))).toEqual([
-      'r1a-test-mall',
+      'site-1',
     ]);
 
-    const siteInput = page.getByPlaceholder('Site name (leave empty for every site)');
-    await expect(siteInput).toHaveValue('r1a-test-mall');
-    await siteInput.fill('manually-selected-site');
-    await page.getByRole('button', { name: 'Refresh preview' }).click();
+    await expect(page.getByPlaceholder('Site name (leave empty for every site)')).toHaveCount(0);
+    await expect(page.getByTestId('report-global-site')).toContainText('HQ');
+    await page.getByRole('combobox', { name: 'HQ', exact: true }).click();
+    await page.getByRole('option', { name: 'Annex', exact: true }).click();
     await expect.poll(() => requestUrls.length).toBe(2);
+    expect(new URL(requestUrls[1]).searchParams.get('site')).toBe('site-2');
+    await expect(page.getByTestId('report-global-site')).toContainText('Annex');
+    await page.getByRole('button', { name: 'Refresh preview' }).click();
+    await expect.poll(() => requestUrls.length).toBe(3);
 
-    const refreshedRequests = requestUrls.slice(1, 2);
+    const refreshedRequests = requestUrls.slice(2, 3);
     expect(refreshedRequests.map((url) => new URL(url).searchParams.get('site'))).toEqual([
-      'manually-selected-site',
+      'site-2',
     ]);
     const firstKey = new URL(requestUrls[0]).searchParams.get('idempotencyKey');
-    const refreshedKey = new URL(requestUrls[1]).searchParams.get('idempotencyKey');
+    const refreshedKey = new URL(requestUrls[2]).searchParams.get('idempotencyKey');
     expect(firstKey).toBeTruthy();
     expect(refreshedKey).not.toBe(firstKey);
     const back = page.getByRole('link', { name: 'Back to reports' });
     const backUrl = new URL(await back.getAttribute('href') ?? '', 'http://example.test');
     expect(backUrl.searchParams.get('idempotencyKey')).toBe(refreshedKey);
-    expect(backUrl.searchParams.get('site')).toBe('manually-selected-site');
+    expect(backUrl.searchParams.get('site')).toBe('site-2');
     expect(backUrl.searchParams.get('windowMs')).toBe('3600000');
     let runBody: Record<string, unknown> | undefined;
     await page.route('**/web-api/reports/recipients', route => route.fulfill({
@@ -79,7 +108,7 @@ test.describe('isolated report UI preview and output flows', () => {
     await expect(page.locator('form input:not([type="checkbox"])').nth(0)).toHaveValue('60');
     await page.getByRole('button', { name: /run/i }).click();
     await expect.poll(() => runBody?.idempotencyKey).toBe(refreshedKey);
-    expect(runBody).toMatchObject({ site: 'manually-selected-site', windowMs: 3_600_000, email: false });
+    expect(runBody).toMatchObject({ site: 'site-2', windowMs: 3_600_000, email: false });
   });
 
   test('keeps the pending preview key after a lost response and allows retry controls', async ({ page }) => {
