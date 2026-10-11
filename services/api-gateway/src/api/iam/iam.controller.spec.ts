@@ -291,6 +291,46 @@ describe('IamController current access', () => {
   });
 });
 
+describe('IamController scoped UI permission summary', () => {
+  it.each([
+    ['topology.sites.read', 'topology.sites.write'],
+    ['topology.ai_rule_criteria.read', 'topology.ai_rule_criteria.write'],
+    ['lpr.policies.read', 'lpr.policies.write', 'lpr.purposes.read', 'lpr.purposes.write',
+      'lpr.settings.configure', 'lpr.authorities.notify'],
+    ['report.jobs.execute', 'report.summary.read', 'report.template_data.read', 'report.uploads.write'],
+  ])('exposes only real scoped grants for %p without promoting them to global access', async (...grants: string[]) => {
+    const resolveScopedPermissionsInAnyScope = jest.fn(async (
+      _tenant: string, _type: string, _principal: string, keys: string[],
+    ) => keys.filter(key => grants.includes(key)));
+    const resolver = {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      resolveScopedPermissionsInAnyScope,
+    };
+    const controller = new IamController({} as never, resolver as never);
+    const result = await controller.currentAccess('tenant-a', {
+      id: 'scoped-ui-audit', user: requestUser({ sub: 'site-reader' }), headers: {},
+    } as never);
+    expect(resolveScopedPermissionsInAnyScope).toHaveBeenCalledWith(
+      'tenant-a', 'user', 'site-reader', expect.arrayContaining(grants), undefined, 'scoped-ui-audit',
+    );
+    expect(result.scopedPermissions).toEqual([...grants].sort((a, b) => a.localeCompare(b)));
+    expect(result.permissions).toEqual([]);
+    expect(result.roles).toEqual([]);
+  });
+
+  it('does not advertise lookup candidates to a principal with no native grants', async () => {
+    const controller = new IamController({} as never, {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      resolveScopedPermissionsInAnyScope: jest.fn().mockResolvedValue([]),
+    } as never);
+    const result = await controller.currentAccess('tenant-a', {
+      user: requestUser({ sub: 'ungranted' }), headers: {},
+    } as never);
+    expect(result.permissions).toEqual([]);
+    expect(result.scopedPermissions).toEqual([]);
+  });
+});
+
 describe('IamController account session logout', () => {
   it('creates a sid/jti revocation when the current user logs out all sessions', async () => {
     const iamService = {
