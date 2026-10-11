@@ -187,6 +187,7 @@ describe('ForensicsDispatchWorker', () => {
         updatedAt: '2026-04-09T00:00:00.000Z',
         nextAttemptAt: Date.now(),
         request: {
+          target: 'processor',
           searchId: 'search-1',
           taskId: 'task-1',
           tenantId: 'tenant-a',
@@ -242,6 +243,7 @@ describe('ForensicsDispatchWorker', () => {
         updatedAt: '2026-04-09T00:00:00.000Z',
         nextAttemptAt: Date.now(),
         request: {
+          target: 'processor',
           searchId: 'search-1',
           taskId: 'task-1',
           tenantId: 'tenant-a',
