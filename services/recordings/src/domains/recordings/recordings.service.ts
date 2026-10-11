@@ -2,12 +2,13 @@ import { BadRequestException, Injectable, Logger, NotFoundException, Optional } 
 import type { ClientProxy } from '@nestjs/microservices';
 import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
 import { reportOwnerSummaryRequestSchema, type ReportOwnerSummaryRequest } from '@veyviz/contracts';
-import { resolveReportOwnerScope, listReportSiteCameras } from '@veyviz/shared/dist/domain/report-owner-scope';
+import { resolveReportOwnerScope } from '@veyviz/shared/dist/domain/report-owner-scope';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { RpcException } from '@nestjs/microservices';
 import type { TenantPurgeResult } from '@veyviz/contracts';
 import { RecordingIngestInput } from '../../dto/media.dto';
 import { RecordingsService } from '../../services/recordings.service';
+import { resolveRecordingWriteCamera } from '../../services/recording-write-scope';
 import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
 
 type RecordingsListMessage = InternalMessage & {
@@ -178,15 +179,11 @@ export class RecordingsDomainService {
     if (!payload.body) {
       throw new BadRequestException('body is required');
     }
-    if (payload.body.site) {
-      const resolved = await listReportSiteCameras({ tenantId, siteId: payload.body.site.id }, (cmd, body) => firstValueFrom(
+    const cameraId = await resolveRecordingWriteCamera(tenantId, payload.body.camera?.id, payload.body.site?.id, (cmd, body) => firstValueFrom(
         this.topologyClient.send({ cmd }, { ...body, internalToken: payload.internalToken })
           .pipe(timeout(2_000), defaultIfEmpty(undefined)),
-      ));
-      const cameraId = resolved.aliases.get(payload.body.camera?.id);
-      if (!cameraId) throw new BadRequestException('Recording camera does not belong to supplied site');
-      payload = { ...payload, body: { ...payload.body, camera: { ...payload.body.camera, id: cameraId } } };
-    }
+    ));
+    payload = { ...payload, body: { ...payload.body, camera: { ...payload.body.camera, id: cameraId } } };
     return this.recordings.ingest(payload.body, tenantId);
   }
 

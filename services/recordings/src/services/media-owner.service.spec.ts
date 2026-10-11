@@ -1,9 +1,11 @@
 import { BadRequestException } from '@nestjs/common';
 import { RecordingsMediaOwnerService } from './media-owner.service';
+import { of } from 'rxjs';
 
 describe('RecordingsMediaOwnerService', () => {
   beforeEach(() => {
     process.env.GCS_RECORDINGS_BUCKET = 'recordings-bucket';
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
   });
 
   afterEach(() => {
@@ -11,6 +13,7 @@ describe('RecordingsMediaOwnerService', () => {
     delete process.env.GCS_ALERTS_BUCKET;
     delete process.env.RECORDING_MEDIA_UPLOAD_URL_TTL_SECONDS;
     delete process.env.RECORDING_MEDIA_INGEST_ALLOWED_BUCKETS;
+    delete process.env.INTERNAL_SERVICE_TOKEN;
   });
 
   it('owns canonical recording keys, TTL, and signed PUT decisions', async () => {
@@ -20,7 +23,9 @@ describe('RecordingsMediaOwnerService', () => {
     });
     const service = new RecordingsMediaOwnerService({
       createSignedUploadUrl,
-    } as never);
+    } as never, { send: jest.fn(({ cmd }) => of(cmd === 'cameras.list'
+      ? { data: [{ tenantId: 'kgf-studio', id: 'kgf-studio-ground-cam-02', cameraId: 'local-02', siteId: 'site-a' }], meta: { page: 1, limit: 2 } }
+      : { data: [{ tenantId: 'kgf-studio', id: 'site-a' }] })) } as never);
 
     await expect(
       service.createUploadUrl(

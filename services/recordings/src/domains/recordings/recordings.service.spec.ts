@@ -7,7 +7,7 @@ describe('RecordingsDomainService', () => {
     const recordings = { ingest: jest.fn().mockResolvedValue({ id: 'recording-a' }) };
     const topology = { send: jest.fn((pattern) => of(pattern.cmd === 'sites.list' ?
       { data: [{ id: 'site-a', tenantId: 'tenant-a' }, { id: 'site-b', tenantId: 'tenant-a' }] } :
-      { data: [{ id: 'resource-a', cameraId: 'local-a', siteId: 'site-a', tenantId: 'tenant-a' }], meta: { page: 1, limit: 200 } })) };
+      { data: [{ id: 'resource-a', cameraId: 'local-a', siteId: 'site-a', tenantId: 'tenant-a' }], meta: { page: 1, limit: 2 } })) };
     const service = new RecordingsDomainService(recordings as never, topology as never);
     const body = { recordingId: 'recording-a', camera: { id: 'local-a' }, site: { id: 'site-a' },
       floor: { id: 'floor-a' }, zone: { id: 'zone-a' }, time: { start: 100, end: 200 },
