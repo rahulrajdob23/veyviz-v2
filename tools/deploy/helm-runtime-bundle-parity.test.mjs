@@ -7,6 +7,60 @@ import { isDeepStrictEqual } from 'node:util';
 import test from 'node:test';
 import yaml from 'js-yaml';
 import { filterRuntimeDocuments, renderBundle } from './render-helm-runtime-bundle.mjs';
+import { createHash } from 'node:crypto';
+
+test('Measurement V2 scoped current render changes only the two owner maps and checksums without Git', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'veyviz-measurement-scope-'));
+  try {
+    const chart = path.join(directory, 'chart');
+    fs.cpSync('deploy/helm/veyviz-hub', chart, { recursive: true });
+    // Reuse the existing source-diff certificate fixture; this is not TLS qualification.
+    const pkiPath = path.join(chart, 'templates/internal-http-pki.yaml');
+    let fixture = fs.readFileSync(pkiPath, 'utf8');
+    for (const [original, deterministic] of [
+      ['genCA (printf "%s-internal-http-ca" .Release.Name) $days', '(dict "Cert" "SOURCE-DIFF-CA-CERT" "Key" "SOURCE-DIFF-CA-KEY")'],
+      ['genSignedCert $service nil $dns $days $ca', '(dict "Cert" "SOURCE-DIFF-SERVICE-CERT" "Key" "SOURCE-DIFF-SERVICE-KEY")'],
+    ]) {
+      assert.equal(fixture.split(original).length - 1, 1);
+      fixture = fixture.replace(original, deterministic);
+    }
+    fs.writeFileSync(pkiPath, fixture);
+    const enabledFlags = { ingestEnabled: true, ruleEngineMode: 'active', tenantAllowlist: ['gated-community'] };
+    const checksum = value => createHash('sha256').update(JSON.stringify(Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b))))).digest('hex');
+    function render(profile, enabled) {
+      const override = path.join(directory, 'flags.json');
+      fs.writeFileSync(override, JSON.stringify({ runtimeBundle: { enabled: true, profile }, measurementV2: enabled ? enabledFlags : { ingestEnabled: false, ruleEngineMode: 'off', tenantAllowlist: [] } }));
+      const result = spawnSync('helm', ['template', 'measurement-scope', chart, '--namespace', 'veyviz-staging', '-f', 'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml', '-f', override], { encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024 });
+      assert.equal(result.status, 0, result.stderr);
+      return yaml.loadAll(result.stdout).filter(Boolean);
+    }
+    for (const profile of ['default', 'cost-cell']) {
+      const held = render(profile, false), actual = render(profile, true);
+      const expected = structuredClone(held);
+      const touched = [];
+      for (const body of expected) {
+        const name = body.metadata.name;
+        if (body.kind === 'ConfigMap' && ['analytics-service-config', 'topology-service-config'].includes(name)) {
+          Object.assign(body.data, { MEASUREMENT_V2_INGEST_ENABLED: 'true', MEASUREMENT_V2_RULE_ENGINE_MODE: 'active', MEASUREMENT_V2_TENANT_ALLOWLIST: 'gated-community' });
+          if (name === 'topology-service-config') {
+            assert.equal(Object.hasOwn(body.data, 'ANALYTICS_SERVICE_TLS_ENABLED'), false);
+            body.data.ANALYTICS_SERVICE_TLS_ENABLED = 'false';
+          }
+          touched.push(body.kind + '/' + name);
+        }
+        if (body.kind === 'Deployment' && ['analytics-service', 'topology-service'].includes(name)) {
+          body.spec.template.metadata.annotations['checksum.veyviz.com/measurement-v2'] = checksum(name === 'topology-service' ? { ...enabledFlags, analyticsServiceTlsEnabled: 'false' } : enabledFlags);
+          touched.push(body.kind + '/' + name);
+        }
+      }
+      assert.deepEqual(touched.sort(), ['ConfigMap/analytics-service-config', 'ConfigMap/topology-service-config', 'Deployment/analytics-service', 'Deployment/topology-service']);
+      assert.deepEqual(actual, expected, profile + ': complete resource copies changed outside the owner flags/checksums');
+    }
+  } finally {
+    assert(path.dirname(directory) === fs.realpathSync(os.tmpdir()) && path.basename(directory).startsWith('veyviz-measurement-scope-') && !fs.lstatSync(directory).isSymbolicLink());
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 test('Measurement V2 generator and both maintained profile preambles stay byte equal', () => {
   for (const profile of ['default', 'cost-cell']) {
@@ -79,7 +133,7 @@ test('Measurement V2 default bytes are held in both profiles and enabled output 
         JSON.stringify({
           runtimeBundle: { enabled: true, profile },
           images: enabled ? selectedImagesValues : heldImages,
-          ...(enabled ? { measurementV2: OWNER_FLAGS } : {}),
+          measurementV2: enabled ? OWNER_FLAGS : { ingestEnabled: false, ruleEngineMode: 'off', tenantAllowlist: [] },
         }),
       );
       const result = spawnSync(
@@ -111,6 +165,11 @@ test('Measurement V2 default bytes are held in both profiles and enabled output 
           '; originalContext=' + JSON.stringify(old.slice(Math.max(0, offset - 100), offset + 180));
       })());
       const enabled = render(currentChart, profile, true);
+      const enabledResources = resources(enabled);
+      const topologyConfig = enabledResources.find(([, body]) => body.kind === 'ConfigMap' && body.metadata.name === 'topology-service-config')[1];
+      assert.equal(topologyConfig.data.ANALYTICS_SERVICE_TLS_ENABLED, 'false');
+      const heldTopologyConfig = resources(held).find(([, body]) => body.kind === 'ConfigMap' && body.metadata.name === 'topology-service-config')[1];
+      assert.equal(Object.hasOwn(heldTopologyConfig.data, 'ANALYTICS_SERVICE_TLS_ENABLED'), false);
       const control = {
         executorCommit: 'a'.repeat(40),
         imageSourceCommit: ANALYTICS_SOURCE,

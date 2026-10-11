@@ -571,6 +571,10 @@ export function assertOwnerResourceCopies({
           MEASUREMENT_V2_RULE_ENGINE_MODE: 'active',
           MEASUREMENT_V2_TENANT_ALLOWLIST: 'gated-community',
         });
+        if (body.metadata.name === 'topology-service-config') {
+          assert(!Object.hasOwn(body.data, 'ANALYTICS_SERVICE_TLS_ENABLED'), 'Owner baseline Analytics transport override must be absent');
+          candidate.data.ANALYTICS_SERVICE_TLS_ENABLED = 'false';
+        }
       }
       if (body.kind === 'Deployment' && OWNER_KEYS.includes(body.metadata.name)) {
         const containers = candidate.spec.template.spec.containers.filter(
@@ -587,7 +591,9 @@ export function assertOwnerResourceCopies({
         );
         containers[0].image = imageRef(values.images[body.metadata.name]);
         candidate.spec.template.metadata.annotations['checksum.veyviz.com/measurement-v2'] =
-          checksum;
+          body.metadata.name === 'topology-service'
+            ? sha(JSON.stringify(canonical({ ...OWNER_FLAGS, analyticsServiceTlsEnabled: 'false' })))
+            : checksum;
       }
       return [key, canonical(candidate)];
     });

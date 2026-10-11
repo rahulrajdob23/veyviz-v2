@@ -780,16 +780,21 @@ function copies() {
   });
   const next = structuredClone(old);
   for (const body of next) {
-    if (body.kind === 'ConfigMap')
+    if (body.kind === 'ConfigMap') {
       Object.assign(body.data, {
         MEASUREMENT_V2_INGEST_ENABLED: 'true',
         MEASUREMENT_V2_RULE_ENGINE_MODE: 'active',
         MEASUREMENT_V2_TENANT_ALLOWLIST: 'gated-community',
       });
+      if (body.metadata.name === 'topology-service-config') body.data.ANALYTICS_SERVICE_TLS_ENABLED = 'false';
+    }
     if (body.kind === 'Deployment') {
       if (body.metadata.name === 'topology-service')
         body.spec.template.spec.containers[0].image = newer;
-      body.spec.template.metadata.annotations['checksum.veyviz.com/measurement-v2'] = checksum;
+      body.spec.template.metadata.annotations['checksum.veyviz.com/measurement-v2'] =
+        body.metadata.name === 'topology-service'
+          ? createHash('sha256').update(JSON.stringify({ analyticsServiceTlsEnabled: 'false', ...OWNER_FLAGS })).digest('hex')
+          : checksum;
     }
   }
   const text = (rows) => rows.map((row) => JSON.stringify(row)).join('\n---\n');
@@ -832,6 +837,8 @@ test('Whole body controls reject probe, third owner, Job, NetworkPolicy, duplica
     (rows) => (rows[4].spec.template.spec.containers[0].image = 'registry/foreign'),
     (rows) => rows[5].spec.ingress.push({}),
     (rows) => (rows[0].data.HELD = 'drift'),
+    (rows) => (rows[0].data.ANALYTICS_SERVICE_TLS_ENABLED = 'true'),
+    (rows) => (rows[2].data.ANALYTICS_SERVICE_TLS_ENABLED = 'false'),
     (rows) => rows.push(rows[0]),
     (rows) => rows.pop(),
     (rows) => rows.push({ apiVersion: 'apps/v1', kind: 'Deployment', metadata: { name: 'third' } }),

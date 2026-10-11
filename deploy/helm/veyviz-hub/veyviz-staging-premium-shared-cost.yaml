@@ -28,6 +28,12 @@ runtimeBundle:
   profile: cost-cell
   sourceOverlay: deploy/k8s/overlays/env/cost-cell
 
+measurementV2:
+  ingestEnabled: true
+  ruleEngineMode: active
+  tenantAllowlist:
+    - gated-community
+
 cleanInstall:
   enabled: true
 

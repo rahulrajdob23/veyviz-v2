@@ -8,6 +8,18 @@ import { MeasurementConfigProjectionOutboxEntity } from '../models/drawing-revis
 import { resolvePolicyAuditTlsOptions } from './policy-audit.service';
 import { DrawingRuntimeCapabilitiesV2Schema } from '@veyviz/shared/dist/domain/measurement-v2';
 
+export function resolveMeasurementAnalyticsTlsOptions(
+  env: NodeJS.ProcessEnv = process.env,
+  host = 'analytics-service',
+) {
+  const setting = env.ANALYTICS_SERVICE_TLS_ENABLED;
+  if (setting === undefined) return resolvePolicyAuditTlsOptions(env, host);
+  const enabled = setting.trim().toLowerCase();
+  if (!['true', 'false'].includes(enabled))
+    throw new Error('ANALYTICS_SERVICE_TLS_ENABLED must be true or false');
+  return resolvePolicyAuditTlsOptions({ ...env, INTERNAL_SERVICE_TLS_ENABLED: enabled }, host);
+}
+
 /** The persisted outbox is the retry authority. A transport response never means
  * that an external worker applied this configuration. */
 @Injectable()
@@ -138,7 +150,7 @@ export class MeasurementConfigDeliveryService implements OnApplicationBootstrap,
       options: {
         host,
         port: Number(process.env.ANALYTICS_SERVICE_PORT || process.env.ANALYTICS_PORT || 7001),
-        tlsOptions: resolvePolicyAuditTlsOptions(process.env, host),
+        tlsOptions: resolveMeasurementAnalyticsTlsOptions(process.env, host),
       },
     });
     return this.client;

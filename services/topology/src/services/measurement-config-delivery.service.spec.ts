@@ -1,6 +1,35 @@
 import { of, throwError } from 'rxjs';
 import { ClientProxyFactory } from '@nestjs/microservices';
-import { MeasurementConfigDeliveryService } from './measurement-config-delivery.service';
+import { MeasurementConfigDeliveryService, resolveMeasurementAnalyticsTlsOptions } from './measurement-config-delivery.service';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { resolvePolicyAuditTlsOptions } from './policy-audit.service';
+
+describe('Analytics owner transport', () => {
+  it('inherits global transport only when the owner setting is absent', () => {
+    expect(resolveMeasurementAnalyticsTlsOptions({ INTERNAL_SERVICE_TLS_ENABLED: 'false' })).toBeUndefined();
+    expect(() => resolveMeasurementAnalyticsTlsOptions({ INTERNAL_SERVICE_TLS_ENABLED: 'true', INTERNAL_SERVICE_CA_CERT_FILE: 'missing-ca.crt' })).toThrow('missing or unreadable');
+  });
+  it('explicit false affects only Analytics and retains policy-audit TLS', () => {
+    const env = { ANALYTICS_SERVICE_TLS_ENABLED: ' false ', INTERNAL_SERVICE_TLS_ENABLED: 'true', INTERNAL_SERVICE_CA_CERT_FILE: 'missing-ca.crt' };
+    expect(resolveMeasurementAnalyticsTlsOptions(env)).toBeUndefined();
+    expect(() => resolvePolicyAuditTlsOptions(env)).toThrow('missing or unreadable');
+    expect(env.INTERNAL_SERVICE_TLS_ENABLED).toBe('true');
+  });
+  it('explicit true validates the mounted CA and hostname despite global false', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'measurement-analytics-tls-'));
+    const ca = join(directory, 'ca.crt');
+    writeFileSync(ca, 'test-ca');
+    try {
+      expect(resolveMeasurementAnalyticsTlsOptions({ ANALYTICS_SERVICE_TLS_ENABLED: 'true', INTERNAL_SERVICE_TLS_ENABLED: 'false', INTERNAL_SERVICE_CA_CERT_FILE: ca }, 'analytics-service')).toEqual({ ca: [Buffer.from('test-ca')], minVersion: 'TLSv1.2', rejectUnauthorized: true, servername: 'analytics-service' });
+    } finally { rmSync(directory, { recursive: true, force: true }); }
+    expect(() => resolveMeasurementAnalyticsTlsOptions({ ANALYTICS_SERVICE_TLS_ENABLED: 'true', INTERNAL_SERVICE_CA_CERT_FILE: ca })).toThrow('missing or unreadable');
+  });
+  it.each(['', 'off', '0', 'yes'])('rejects invalid owner setting %j', (setting) => {
+    expect(() => resolveMeasurementAnalyticsTlsOptions({ ANALYTICS_SERVICE_TLS_ENABLED: setting })).toThrow('must be true or false');
+  });
+});
 
 describe('durable measurement configuration delivery', () => {
   const row = {
@@ -15,7 +44,7 @@ describe('durable measurement configuration delivery', () => {
   };
   let send: jest.Mock, update: jest.Mock, service: MeasurementConfigDeliveryService;
   const oldEnv = new Map(
-    ['INTERNAL_SERVICE_TOKEN', 'INTERNAL_SERVICE_TOKEN_FILE', 'INTERNAL_SERVICE_TLS_ENABLED'].map(
+    ['INTERNAL_SERVICE_TOKEN', 'INTERNAL_SERVICE_TOKEN_FILE', 'INTERNAL_SERVICE_TLS_ENABLED', 'ANALYTICS_SERVICE_TLS_ENABLED', 'ANALYTICS_SERVICE_HOST', 'ANALYTICS_HOST', 'ANALYTICS_SERVICE_PORT', 'ANALYTICS_PORT'].map(
       (key) => [key, process.env[key]],
     ),
   );
@@ -23,6 +52,8 @@ describe('durable measurement configuration delivery', () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'isolated-test-token';
     delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
     process.env.INTERNAL_SERVICE_TLS_ENABLED = 'false';
+    delete process.env.ANALYTICS_SERVICE_TLS_ENABLED;
+    for (const key of ['ANALYTICS_SERVICE_HOST', 'ANALYTICS_HOST', 'ANALYTICS_SERVICE_PORT', 'ANALYTICS_PORT']) delete process.env[key];
     send = jest.fn().mockReturnValue(of(ack));
     jest.spyOn(ClientProxyFactory, 'create').mockReturnValue({ send, close: jest.fn() } as any);
     update = jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ modifiedCount: 1 }) });
@@ -43,6 +74,18 @@ describe('durable measurement configuration delivery', () => {
       { cmd: 'analytics.measurement-config.project' },
       { tenantId: 'tenant', projection: {}, internalToken: 'isolated-test-token' },
     );
+    expect(update.mock.calls[0][1].$set.deliveredAt).toBeInstanceOf(Date);
+  });
+  it('shares the explicit plaintext Analytics transport across capabilities and durable delivery', async () => {
+    process.env.INTERNAL_SERVICE_TLS_ENABLED = 'true';
+    process.env.ANALYTICS_SERVICE_TLS_ENABLED = 'false';
+    const data = { schemaVersion: 2, tenantId: 'tenant', evaluatorVersion: 'scalar-v2-1', available: true, supportedPredicates: ['occupancy_count'], supportedMeasurementKinds: ['occupancy'] };
+    send.mockReturnValueOnce(of({ data })).mockReturnValueOnce(of(ack));
+    expect(await service.readCapabilities('tenant')).toEqual(data);
+    await service.drain();
+    expect(ClientProxyFactory.create).toHaveBeenCalledTimes(1);
+    expect(ClientProxyFactory.create).toHaveBeenCalledWith(expect.objectContaining({ options: expect.objectContaining({ host: 'analytics-service', port: 7001, tlsOptions: undefined }) }));
+    expect(send.mock.calls.map(([pattern]) => pattern.cmd)).toEqual(['analytics.measurement-capabilities.read', 'analytics.measurement-config.project']);
     expect(update.mock.calls[0][1].$set.deliveredAt).toBeInstanceOf(Date);
   });
   it.each(['stale', 'conflict', 'mismatch', 'timeout'])(
