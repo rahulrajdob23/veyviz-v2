@@ -40,6 +40,7 @@ jest.mock('@/hooks/use-effective-access', () => ({
   useEffectiveAccess: () => ({ access: mockAccess, loading: false }),
 }));
 jest.mock('@/store/filters', () => ({
+  ...jest.requireActual('@/store/filters'),
   useFiltersStore: (select: (state: { siteId: string }) => unknown) =>
     select({ siteId: mockSiteId }),
 }));
