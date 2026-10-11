@@ -185,7 +185,17 @@ describe('HubDashboardExperience', () => {
     expect(source).toContain("openMediaDialog(evidenceMedia.imageUrl ? 'snapshot' : 'clip', event.currentTarget)");
     expect(source).toContain("openMediaDialog('clip', event.currentTarget)");
     expect(source).toContain('<Dialog open={mediaDialog !== null}');
-    expect(source).toContain('src={evidenceMedia.videoUrl}');
+    expect(source).toContain("const mediaUrl = mediaDialog === 'clip' ? evidenceMedia.videoUrl : evidenceMedia.imageUrl;");
+    expect(source).toContain('const mediaSrc = mediaUrl && mediaRetryToken > 0');
+    expect(source).toContain("mediaUrl.includes('?') ? '&' : '?'");
+    expect(source).toContain('retry=${mediaRetryToken}');
+    const clipBranch = source.slice(
+      source.indexOf("mediaDialog === 'clip' && mediaSrc ?"),
+      source.indexOf(") : mediaDialog === 'snapshot' && mediaSrc ?"),
+    );
+    expect(clipBranch).toContain('<video');
+    expect(clipBranch).toContain('key={mediaSrc}');
+    expect(clipBranch).toContain('src={mediaSrc}');
   });
 
   it('scopes alert evidence and counts to the selected site cameras', () => {
