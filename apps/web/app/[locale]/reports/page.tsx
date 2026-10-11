@@ -163,7 +163,8 @@ function ReportsInner() {
   const [history, setHistory] = useState<ReportArtifactMetadata[] | null>(null);
   const [historyUnavailable, setHistoryUnavailable] = useState(false);
   const [refreshingArtifact, setRefreshingArtifact] = useState<string | null>(null);
-  const [artifactErrors, setArtifactErrors] = useState<Record<string, boolean>>({});
+  const artifactAction = useRef<{ trigger: HTMLButtonElement; focusMoved: boolean } | null>(null);
+  const [artifactStatuses, setArtifactStatuses] = useState<Record<string, 'checking' | 'available' | 'unavailable'>>({});
   const canReadHistory = canFetchProtectedFrontendData({status, accessLoading, access, matcher: REPORT_SUMMARY_ACCESS});
 
   useEffect(() => {
@@ -181,6 +182,8 @@ function ReportsInner() {
     setLastRunMode(null);
     setTrackDelivery(false);
     setHasDeliveryJobs(false);
+    artifactAction.current = null;
+    setRefreshingArtifact(null);
   }, [siteId]);
   useEffect(() => () => actionAbort.current?.abort(), []);
 
@@ -192,9 +195,29 @@ function ReportsInner() {
   }, [loading]);
 
   useEffect(() => {
+    const action = artifactAction.current;
+    if (!action) return;
+    if (refreshingArtifact) {
+      const rememberFocusMove = (event: Event) => {
+        if (event.target instanceof Node && !action.trigger.contains(event.target) &&
+          (event.type === 'pointerdown' || event.target !== document.body)) action.focusMoved = true;
+      };
+      document.addEventListener('focusin', rememberFocusMove);
+      document.addEventListener('pointerdown', rememberFocusMove);
+      return () => {
+        document.removeEventListener('focusin', rememberFocusMove);
+        document.removeEventListener('pointerdown', rememberFocusMove);
+      };
+    }
+    artifactAction.current = null;
+    if (!action.focusMoved && document.activeElement === document.body &&
+      action.trigger.isConnected && !action.trigger.disabled) action.trigger.focus();
+  }, [refreshingArtifact]);
+
+  useEffect(() => {
     setHistory(null);
     setHistoryUnavailable(false);
-    setArtifactErrors({});
+    setArtifactStatuses({});
     if (!canReadHistory) return;
     const controller = new AbortController();
     void (async () => {
@@ -209,9 +232,12 @@ function ReportsInner() {
     return () => controller.abort();
   }, [canReadHistory, reportId, siteId, requestSiteId]);
 
-  async function refreshArtifact(artifact: ReportArtifactMetadata) {
-    if (!canReadHistory || refreshingArtifact) return;
+  async function refreshArtifact(artifact: ReportArtifactMetadata, trigger: HTMLButtonElement) {
+    if (!canReadHistory || refreshingArtifact || artifactAction.current) return;
+    const action = { trigger, focusMoved: false };
+    artifactAction.current = action;
     setRefreshingArtifact(artifact.reportId);
+    setArtifactStatuses(previous => ({...previous, [artifact.reportId]: 'checking'}));
     const requestedScope = scopeRef.current;
     try {
       const response = await fetch(`/web-api/reports/${encodeURIComponent(artifact.reportId)}/artifact/refresh`, {
@@ -221,12 +247,12 @@ function ReportsInner() {
       const raw = await response.json();
       const {href, ...metadata} = raw;
       const checked = reportArtifactMetadataSchema.parse(metadata);
-      if (scopeRef.current !== requestedScope) return;
+      if (scopeRef.current !== requestedScope || artifactAction.current !== action) return;
       if (checked.reportId !== artifact.reportId || checked.version !== artifact.version ||
         href !== `/web-api/reports/${encodeURIComponent(artifact.reportId)}/artifact`) throw new Error();
-      setArtifactErrors(previous => ({...previous, [artifact.reportId]: false}));
-    } catch { if (scopeRef.current === requestedScope) setArtifactErrors(previous => ({...previous, [artifact.reportId]: true})); }
-    finally { if (scopeRef.current === requestedScope) setRefreshingArtifact(null); }
+      setArtifactStatuses(previous => ({...previous, [artifact.reportId]: 'available'}));
+    } catch { if (scopeRef.current === requestedScope && artifactAction.current === action) setArtifactStatuses(previous => ({...previous, [artifact.reportId]: 'unavailable'})); }
+    finally { if (scopeRef.current === requestedScope && artifactAction.current === action) setRefreshingArtifact(null); }
   }
 
   useEffect(() => {
@@ -661,8 +687,16 @@ function ReportsInner() {
               <a className="underline" target="_blank" rel="noopener noreferrer"
                 href={`/web-api/reports/${encodeURIComponent(artifact.reportId)}/artifact`}>{t('openArtifact')}</a>
               <Button type="button" variant="outline" disabled={refreshingArtifact !== null}
-                onClick={() => void refreshArtifact(artifact)}>{t('refreshArtifact')}</Button>
-              {artifactErrors[artifact.reportId] ? <p role="status">{t('artifactUnavailable')}</p> : null}
+                aria-busy={refreshingArtifact === artifact.reportId}
+                aria-describedby={`report-artifact-status-${artifact.reportId}`}
+                onClick={event => void refreshArtifact(artifact, event.currentTarget)}>
+                {t(refreshingArtifact === artifact.reportId ? 'artifactChecking' : 'refreshArtifact')}
+              </Button>
+              <p id={`report-artifact-status-${artifact.reportId}`} role="status" aria-live="polite" aria-atomic="true">
+                {artifactStatuses[artifact.reportId] ? t(artifactStatuses[artifact.reportId] === 'checking'
+                  ? 'artifactChecking' : artifactStatuses[artifact.reportId] === 'available'
+                    ? 'artifactAvailable' : 'artifactUnavailable') : ''}
+              </p>
             </div>
           ))}
         </section>
