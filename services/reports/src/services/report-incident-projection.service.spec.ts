@@ -124,6 +124,10 @@ function fakeModel() {
     rows.push(...values.map((value) => ({ ...value })));
     return values;
   });
+  model.insertMany = jest.fn(async (values: Row[], _options?: Row) => {
+    rows.push(...values.map((value) => ({ ...value })));
+    return values;
+  });
   return model;
 }
 
@@ -258,6 +262,11 @@ it('recovers an overflowing owner snapshot through bounded pages at one revision
   expect(facts.detectionTotal).toBe(251);
   expect(facts.completeness).toBe('complete');
   expect(h.detections.rows).toHaveLength(251);
+  const batches = (h.detections.insertMany as jest.Mock).mock.calls;
+  expect(batches.map(([values]) => values.length)).toEqual([250, 1]);
+  expect(batches[0][1].ordered).toBe(true);
+  expect(batches[0][1].session).toBe(batches[1][1].session);
+  expect(batches[0][1].session).toBeDefined();
 });
 
 it.each(['revision', 'identity', 'count', 'cursor', 'tenant'])('refuses a %s snapshot page mismatch before replacing derived rows', async fault => {
@@ -321,7 +330,7 @@ it('replays corrections atomically, moves time buckets, and leaves previously ma
     timezone: 'UTC',
   };
   const first = await h.service.readFacts(scope, '2026-10-01T12:00:00.000Z', owner);
-  expect(h.detections.create).toHaveBeenCalledWith(
+  expect(h.detections.insertMany).toHaveBeenCalledWith(
     expect.arrayContaining([
       { tenantId: 'tenant-a', ...before },
       { tenantId: 'tenant-a', ...second },

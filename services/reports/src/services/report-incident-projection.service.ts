@@ -362,7 +362,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
         .updateMany({ tenantId }, { $set: { sourceRevision: -1 } }, { session })
         .exec();
       for (let offset = 0; offset < snapshot.detections.length; offset += OWNER_PAGE_SIZE) {
-        await this.detectionModel.create(
+        await this.detectionModel.insertMany(
           snapshot.detections.slice(offset, offset + OWNER_PAGE_SIZE).map((detection) => ({ tenantId, ...detection })),
           { session, ordered: true },
         );
