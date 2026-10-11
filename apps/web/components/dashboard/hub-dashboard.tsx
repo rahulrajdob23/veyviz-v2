@@ -5,6 +5,7 @@ import type { CSSProperties } from 'react';
 import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { Link as SiteScopedLink } from '@/i18n/navigation';
 import dynamic from 'next/dynamic';
 import type { Route } from 'next';
 import { useSearchParams } from 'next/navigation';
@@ -85,7 +86,7 @@ import { resolveAuthenticatedDashboardWorkspaceTitle } from '@/lib/dashboard-wor
 import { isRtlLocale } from '@/lib/i18n';
 import { buildDashboardReportRunPayload } from '@/lib/report-run';
 import { pollDashboardReportDelivery, requestDashboardReport } from '@/lib/report-delivery-status';
-import { useFiltersStore, type SiteOption } from '@/store/filters';
+import { buildGlobalSiteHref, useFiltersStore, type SiteOption } from '@/store/filters';
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import {
   INVENTORY_NAV_ACCESS,
@@ -327,6 +328,7 @@ function Header({
   error,
   contentInsetClass = '',
   showManageInventory,
+  inventoryHref,
   showSendReport,
   offlineCount = 0,
 }: {
@@ -340,6 +342,7 @@ function Header({
   error?: string;
   contentInsetClass?: string;
   showManageInventory: boolean;
+  inventoryHref: Route;
   showSendReport: boolean;
   offlineCount?: number;
 }) {
@@ -425,12 +428,12 @@ function Header({
             {loading ? t('header.refreshing') : t('header.refreshData')}
           </Button>
           {showManageInventory ? (
-            <Link
-              href="/inventory"
+            <SiteScopedLink
+              href={inventoryHref}
               className="border-border text-muted-foreground hover:bg-muted w-full rounded-md border px-3 py-2 text-center text-xs uppercase sm:w-auto"
             >
               {t('header.manageInventory')}
-            </Link>
+            </SiteScopedLink>
           ) : null}
         </div>
       </div>
@@ -439,12 +442,14 @@ function Header({
 }
 
 function CameraStatusCard({
+  href,
   live,
   total,
   offline,
   unavailable,
   siteSelected,
 }: {
+  href: Route;
   live: number;
   total: number;
   offline: number;
@@ -478,8 +483,8 @@ function CameraStatusCard({
             : t('cameraStatus.camerasOffline', { count: offline });
 
   return (
-    <Link
-      href="/live"
+    <SiteScopedLink
+      href={href}
       className="focus:ring-ring block rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2"
     >
       <Card className="border-border/70 bg-card dark:bg-card/60 hover:border-border group cursor-pointer transition-all hover:shadow-md">
@@ -531,7 +536,7 @@ function CameraStatusCard({
           </div>
         </CardContent>
       </Card>
-    </Link>
+    </SiteScopedLink>
   );
 }
 
@@ -847,11 +852,13 @@ function ZoneTabs({
   activeZoneId,
   setActiveZoneId,
   canManageInventory,
+  registerZoneHref,
 }: {
   floor: FloorModel;
   activeZoneId: string | null;
   setActiveZoneId: (zone: string) => void;
   canManageInventory: boolean;
+  registerZoneHref: Route;
 }) {
   const t = useTranslations('dashboard');
   const locale = useLocale();
@@ -901,12 +908,12 @@ function ZoneTabs({
             {t('floorDetails.zonesNeedRegistration', { count: floor.missingZones.length })}
           </span>
           {canManageInventory ? (
-            <Link
-              href={REGISTER_ZONE_URL}
+            <SiteScopedLink
+              href={registerZoneHref}
               className="font-semibold text-amber-200 underline-offset-2 hover:underline"
             >
               {t('floorDetails.registerZones')}
-            </Link>
+            </SiteScopedLink>
           ) : null}
         </div>
       )}
@@ -919,11 +926,13 @@ function CameraInventoryList({
   onSelectCamera,
   selectedCameraId,
   canManageInventory,
+  registerZoneHref,
 }: {
   zone: FloorZone | null;
   onSelectCamera: (cameraId: string) => void;
   selectedCameraId: string | null;
   canManageInventory: boolean;
+  registerZoneHref: Route;
 }) {
   const t = useTranslations('dashboard');
   const locale = useLocale();
@@ -952,12 +961,12 @@ function CameraInventoryList({
       <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 text-center text-sm text-amber-100">
         <span>{t('floorDetails.zoneNotRegistered', { name: zone.name })}</span>
         {canManageInventory ? (
-          <Link
-            href={REGISTER_ZONE_URL}
+          <SiteScopedLink
+            href={registerZoneHref}
             className="text-amber-200 underline-offset-2 hover:underline"
           >
             {t('floorDetails.registerZone')}
-          </Link>
+          </SiteScopedLink>
         ) : null}
       </div>
     );
@@ -1039,12 +1048,14 @@ function FloorMap({
   activeZoneId,
   onCameraClick,
   canManageInventory,
+  registerZoneHref,
 }: {
   floor: FloorModel;
   activeCameraId: string | null;
   activeZoneId: string | null;
   onCameraClick: (cameraId: string) => void;
   canManageInventory: boolean;
+  registerZoneHref: Route;
 }) {
   const t = useTranslations('dashboard');
   const layout = floor.layout ?? DEFAULT_FLOOR_LAYOUT;
@@ -1088,12 +1099,12 @@ function FloorMap({
             <div>
               <p>{t('floorDetails.noRegisteredZones')}</p>
               {canManageInventory ? (
-                <Link
-                  href={REGISTER_ZONE_URL}
+                <SiteScopedLink
+                  href={registerZoneHref}
                   className="text-emerald-600 underline-offset-2 hover:underline dark:text-emerald-300"
                 >
                   {t('floorDetails.registerZonesInInventory')}
-                </Link>
+                </SiteScopedLink>
               ) : null}
             </div>
           </div>
@@ -1328,6 +1339,9 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   } = useInventoryCameras();
   const nowMinute = Math.floor(Date.now() / 60000) * 60000;
   const { siteId: siteFilterId } = useGlobalSiteScope();
+  const inventoryHref = buildGlobalSiteHref('/inventory', siteFilterId) as Route;
+  const liveHref = buildGlobalSiteHref('/live', siteFilterId) as Route;
+  const registerZoneHref = buildGlobalSiteHref(REGISTER_ZONE_URL, siteFilterId) as Route;
   const selectedSiteId = siteFilterId === 'all' ? undefined : siteFilterId;
   const startOfDay = useMemo(() => {
     const d = new Date(nowMinute);
@@ -1859,6 +1873,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   return (
     <div className="text-foreground relative">
       <Header
+        inventoryHref={inventoryHref}
         workspaceName={workspaceName}
         globalStatus={globalStatus}
         statusReason={statusReason}
@@ -1892,6 +1907,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
             </div>
             <div className="flex flex-col gap-4">
               <CameraStatusCard
+                href={liveHref}
                 live={filteredCameras.filter((camera) => camera.streamStatus === 'up').length}
                 total={filteredCameras.length}
                 offline={offlineCameras}
@@ -1978,6 +1994,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
                 <div className={cn('relative z-10 lg:col-span-2', isRtl ? 'lg:pl-3' : 'lg:pr-3')}>
                   <div className="mb-3">
                     <ZoneTabs
+                      registerZoneHref={registerZoneHref}
                       floor={selectedFloor}
                       activeZoneId={activeZoneId}
                       canManageInventory={canManageInventory}
@@ -1991,6 +2008,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
                     {activeZone?.name ?? t('floorDetails.zones')}
                   </div>
                   <CameraInventoryList
+                    registerZoneHref={registerZoneHref}
                     zone={activeZone}
                     onSelectCamera={(cameraId) => openCamera(cameraId, { selectFloor: false })}
                     selectedCameraId={playerCamId}
@@ -2020,6 +2038,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
                     </Button>
                   </div>
                   <FloorMap
+                    registerZoneHref={registerZoneHref}
                     floor={selectedFloor}
                     activeCameraId={playerCamId}
                     activeZoneId={activeZoneId}

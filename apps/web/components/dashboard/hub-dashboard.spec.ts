@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { buildGlobalSiteHref, resolveGlobalSiteId } from '@/store/filters';
 
 describe('HubDashboardExperience', () => {
   const source = readFileSync(path.join(__dirname, 'hub-dashboard.tsx'), 'utf8').replace(
@@ -7,6 +8,32 @@ describe('HubDashboardExperience', () => {
     '\n',
   );
   const chartSource = readFileSync(path.join(__dirname, 'hub-dashboard-charts.tsx'), 'utf8');
+
+  it('wires all five primary destinations to URL-first site scope and localized navigation', () => {
+    expect(source).toContain("import { Link as SiteScopedLink } from '@/i18n/navigation'");
+    expect(source).toContain('const { siteId: siteFilterId } = useGlobalSiteScope()');
+    expect(source).toContain("buildGlobalSiteHref('/inventory', siteFilterId)");
+    expect(source).toContain("buildGlobalSiteHref('/live', siteFilterId)");
+    expect(source).toContain('buildGlobalSiteHref(REGISTER_ZONE_URL, siteFilterId)');
+    expect(source.match(/<SiteScopedLink\b/g)).toHaveLength(5);
+    expect(source).toContain('inventoryHref={inventoryHref}');
+    expect(source).toContain('href={liveHref}');
+    expect(source.match(/registerZoneHref=\{registerZoneHref\}/g)).toHaveLength(3);
+    expect(source).not.toContain('href="/live"');
+    expect(source).not.toContain('href="/inventory"');
+    expect(source).not.toContain('href={REGISTER_ZONE_URL}');
+  });
+
+  it.each(['site-a2', 'all'])('keeps cold primary destinations scoped to explicit %s, including zone anchors', (explicitSite) => {
+    const siteId = resolveGlobalSiteId(explicitSite, 'stale-site-a1');
+    expect(buildGlobalSiteHref('/live', siteId)).toBe(`/live?siteId=${explicitSite}`);
+    expect(buildGlobalSiteHref('/inventory', siteId)).toBe(`/inventory?siteId=${explicitSite}`);
+    expect(buildGlobalSiteHref('/inventory#zones', siteId)).toBe(`/inventory?siteId=${explicitSite}#zones`);
+    expect(buildGlobalSiteHref('/inventory?siteId=all&view=zones#zones', siteId))
+      .toBe('/inventory?siteId=all&view=zones#zones');
+    expect(buildGlobalSiteHref('/ar/inventory?view=zones#zones', siteId))
+      .toBe(`/ar/inventory?view=zones&siteId=${explicitSite}#zones`);
+  });
 
   it('rejects invalid URL periods before the metric-hook content mounts and preserves current defaults', () => {
     const gate = source.slice(source.indexOf('export function HubDashboardExperience'), source.indexOf('function HubDashboardContent'));
