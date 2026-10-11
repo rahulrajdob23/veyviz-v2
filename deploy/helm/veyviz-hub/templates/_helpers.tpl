@@ -69,6 +69,23 @@ veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
 {{- end -}}
 {{- end -}}
 
+{{- define "veyviz-hub.aiServiceDeploymentMode" -}}
+{{- $aiService := .Values.aiService -}}
+{{- if and (not (empty $aiService)) (not (kindIs "map" $aiService)) -}}{{ fail "aiService must be a map" }}{{- end -}}
+{{- $aiService = $aiService | default dict -}}
+{{- $mode := "on_premise" -}}
+{{- if hasKey $aiService "deploymentMode" -}}
+{{- $configured := index $aiService "deploymentMode" -}}
+{{- if not (kindIs "string" $configured) -}}{{ fail "aiService.deploymentMode must be on_premise or cloud" }}{{- end -}}
+{{- $configured = trim $configured -}}
+{{- if ne $configured "" -}}{{- $mode = $configured -}}{{- end -}}
+{{- end -}}
+{{- if not (has $mode (list "on_premise" "cloud")) -}}
+{{- fail "aiService.deploymentMode must be on_premise or cloud" -}}
+{{- end -}}
+{{- $mode -}}
+{{- end -}}
+
 {{- define "veyviz-hub.keycloakAdminUrl" -}}
 {{- $keycloak := .Values.keycloak | default dict -}}
 {{- $privateAdmin := .Values.keycloakAdminPrivateAccess | default dict -}}

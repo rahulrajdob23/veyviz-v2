@@ -103,6 +103,7 @@ const HELM_HELPER_PLACEHOLDERS = new Map([
 ]);
 
 const HELM_VALUE_PLACEHOLDERS = new Map([
+  ['ai-service-deployment-mode', 'include "veyviz-hub.aiServiceDeploymentMode" .'],
   ['tenant-ingest-api-base', 'printf "https://%s/ingest-api" .Values.tenant.domains.ingest'],
   ['tenant-connector-api-base', 'printf "https://%s/connector-api" .Values.tenant.domains.ingest'],
   [
@@ -179,6 +180,22 @@ const TENANT_INGEST_DOMAIN_CONFIG_MAPS = new Set([
 
 const TENANT_INGEST_DOMAIN_CHECKSUM_EXPRESSION =
   '.Values.tenant.domains.ingest | default "" | sha256sum';
+
+const AI_SERVICE_CONFIG_MAPS = new Set([
+  'api-gateway-alerts-config',
+  'api-gateway-core-config',
+  'forensics-service-config',
+  'integration-dispatcher-config',
+  'watchlist-service-config',
+]);
+
+const AI_SERVICE_MODE_DEPLOYMENTS = new Set([
+  'api-gateway-alerts',
+  'api-gateway-core',
+  'forensics-service',
+  'integration-dispatcher',
+  'watchlist-service',
+]);
 
 const PRODUCTION_SECRET_PROVIDER_CLASS_ADOPTION_NAMES = new Map([
   ['api-gateway-alerts-secret-manager-placeholder', 'api-gateway-alerts-secret-manager-owner-v2'],
@@ -346,6 +363,7 @@ export function filterRuntimeDocuments(documents) {
 
   for (const document of runtimeDocuments) {
     rewriteProductionSecretProviderClassAdoptionNames(document);
+    materializeAiServiceDeploymentMode(document);
   }
 
   annotateConfigMapDependencyChecksums(runtimeDocuments);
@@ -365,6 +383,57 @@ export function filterRuntimeDocuments(documents) {
 
 function isDeferredExternalIngestResource(document) {
   return DEFERRED_EXTERNAL_INGEST_RESOURCE_NAMES.has(document?.metadata?.name);
+}
+
+function materializeAiServiceDeploymentMode(document) {
+  if (
+    document?.kind === 'ConfigMap' &&
+    AI_SERVICE_CONFIG_MAPS.has(document.metadata?.name)
+  ) {
+    document.data ??= {};
+    document.data.AI_SERVICE_DEPLOYMENT_MODE = '<ai-service-deployment-mode>';
+    if (document.metadata.name === 'watchlist-service-config') {
+      Object.assign(document.data, {
+        DEVICE_IDENTITY_SERVICE_HOST: 'device-identity-service',
+        DEVICE_IDENTITY_SERVICE_PORT: '7012',
+        DEVICE_IDENTITY_SERVICE_TLS_ENABLED: 'true',
+        MQTT_BRIDGE_INTERNAL_BASE: 'http://mqtt-bridge:4000',
+      });
+    }
+  }
+  if (document?.kind === 'Deployment' && document.metadata?.name === 'watchlist-service') {
+    const container = document.spec?.template?.spec?.containers?.find(
+      (entry) => entry.name === 'watchlist-service',
+    );
+    if (!container) throw new Error('Watchlist service container is required');
+    container.env ??= [];
+    for (const [name, value] of [
+      [
+        'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE',
+        '/run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN',
+      ],
+      [
+        'MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE',
+        '/run/secrets/veyviz/INTERNAL_SERVICE_TOKEN',
+      ],
+    ]) {
+      if (container.env.some((entry) => entry.name === name)) {
+        throw new Error(`Watchlist service token binding already exists: ${name}`);
+      }
+      container.env.push({ name, value });
+    }
+  }
+  if (
+    document?.kind === 'SecretProviderClass' &&
+    document.metadata?.name === 'watchlist-service-secret-manager-placeholder'
+  ) {
+    const secret = '-device-identity-internal-service-token/versions/';
+    const secrets = document.spec?.parameters?.secrets;
+    if (typeof secrets !== 'string' || secrets.includes(secret)) {
+      throw new Error('Watchlist service-client token source must be added exactly once');
+    }
+    document.spec.parameters.secrets = `${secrets.trimEnd()}\n- resourceName: "projects/<project-id>/secrets/<secret-prefix>${secret}<version>"\n  path: "DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN"\n`;
+  }
 }
 
 function isControllerOwnedRuntimeConfigMap(document) {
@@ -584,6 +653,10 @@ function annotateConfigMapDependencyChecksums(documents) {
     }
     podTemplate.metadata.annotations['checksum.veyviz.com/tenant-catalog'] =
       '{{ toJson .Values.tenantCatalog | sha256sum }}';
+    if (AI_SERVICE_MODE_DEPLOYMENTS.has(document.metadata?.name)) {
+      podTemplate.metadata.annotations['checksum.veyviz.com/ai-service-deployment-mode'] =
+        '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}';
+    }
     if (dependencies.some((name) => TENANT_INGEST_DOMAIN_CONFIG_MAPS.has(name))) {
       podTemplate.metadata.annotations['checksum.veyviz.com/tenant-ingest-domain'] =
         `{{ ${TENANT_INGEST_DOMAIN_CHECKSUM_EXPRESSION} }}`;

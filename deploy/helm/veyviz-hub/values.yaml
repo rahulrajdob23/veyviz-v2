@@ -13,6 +13,9 @@ runtimeBundle:
   sourceOverlay: deploy/k8s/overlays/env/prod
   generatedBy: tools/deploy/render-helm-runtime-bundle.mjs
 
+aiService:
+  deploymentMode: on_premise
+
 # Canonical measurements remain off until a reviewed tenant-scoped Helm override.
 measurementV2:
   ingestEnabled: false

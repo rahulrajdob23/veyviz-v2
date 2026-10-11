@@ -919,6 +919,7 @@ data:
   WATCHLIST_SERVICE_PORT: '7001'
   WATCHLIST_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-service-tls-enabled") | quote }}
   WORKLOAD_IDENTITY_REQUIRED: 'true'
+  AI_SERVICE_DEPLOYMENT_MODE: {{ include "veyviz-hub.aiServiceDeploymentMode" . | quote }}
 kind: ConfigMap
 metadata:
   annotations:
@@ -1077,6 +1078,7 @@ data:
   WATCHLIST_SERVICE_PORT: '7001'
   WATCHLIST_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-service-tls-enabled") | quote }}
   WORKLOAD_IDENTITY_REQUIRED: 'true'
+  AI_SERVICE_DEPLOYMENT_MODE: {{ include "veyviz-hub.aiServiceDeploymentMode" . | quote }}
 kind: ConfigMap
 metadata:
   annotations:
@@ -1295,6 +1297,7 @@ data:
   WATCHLIST_SERVICE_HOST: watchlist-service
   WATCHLIST_SERVICE_PORT: '7001'
   WORKLOAD_IDENTITY_REQUIRED: 'true'
+  AI_SERVICE_DEPLOYMENT_MODE: {{ include "veyviz-hub.aiServiceDeploymentMode" . | quote }}
 kind: ConfigMap
 metadata:
   annotations:
@@ -1353,6 +1356,7 @@ data:
   WATCHLIST_CHANGE_STREAM: watchlist:change:stream
   WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-sync-allowed-webhook-base-urls") | quote }}
   WORKLOAD_IDENTITY_REQUIRED: 'true'
+  AI_SERVICE_DEPLOYMENT_MODE: {{ include "veyviz-hub.aiServiceDeploymentMode" . | quote }}
 kind: ConfigMap
 metadata:
   annotations:
@@ -2223,6 +2227,11 @@ data:
   WATCHLIST_THRESHOLD: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-threshold") | quote }}
   WATCHLIST_UPLOAD_STREAM: watchlist:upload:stream
   WORKLOAD_IDENTITY_REQUIRED: 'true'
+  AI_SERVICE_DEPLOYMENT_MODE: {{ include "veyviz-hub.aiServiceDeploymentMode" . | quote }}
+  DEVICE_IDENTITY_SERVICE_HOST: device-identity-service
+  DEVICE_IDENTITY_SERVICE_PORT: '7012'
+  DEVICE_IDENTITY_SERVICE_TLS_ENABLED: 'true'
+  MQTT_BRIDGE_INTERNAL_BASE: http://mqtt-bridge:4000
 kind: ConfigMap
 metadata:
   annotations:
@@ -7650,6 +7659,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+        checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
         checksum.veyviz.com/configmap-api-gateway-alerts-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "dashboardStatsStream")) "true" }}sha256:b94a612316c04ef384f46fe5809190e9fc45d04b6fc5c455a90cb07baa18d74b{{ else }}sha256:4b4e0384977d040dbceeee8e7146de91f1471946157b58273be0083fe72361bd{{ end }}'
         checksum.veyviz.com/secretproviderclass-api-gateway-alerts-secret-manager-owner-v2: sha256:6123df2b8a36263e6f97383f8bc548fbe58b046e5afa6f38ed403da7931e119b
@@ -7804,6 +7814,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+        checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
         checksum.veyviz.com/configmap-api-gateway-core-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "dashboardStatsStream")) "true" }}sha256:a6ea0442e2a977b608f67e3396c2f4e84fbda27d9bbcbd739295ebf4a4266b95{{ else }}sha256:6451116f25795734a006cefe43d4f8f27cb57b51716cfb4c9a421ccde5e00e59{{ end }}'
 {{- if .Values.operationsLedger.tenantConfigOverrides }}
@@ -8410,6 +8421,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+        checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
         checksum.veyviz.com/configmap-forensics-service-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "forensicsAiInbox")) "true" }}sha256:d06c043f82f3d0b9b3000b7630e9bc18a1a3db51feb06bfb7b1f23a776bec067{{ else }}sha256:41674a66a1e27e90f46210d9db265ba46980a96253a39432e07638c8139fae84{{ end }}{{ else }}{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "forensicsAiInbox")) "true" }}sha256:3ce69d85ddd512fef00a53014e9d51122daee1fc312f57093b38a230322b187b{{ else }}sha256:3f63eef41ac18b994e7027383c2822fff025b1e1ad8ca6d137eda32c57abc054{{ end }}{{ end }}'
         checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}sha256:84963920608cea47ec0ce5e799f16d1f09c456902403096a82e8c2cc8204a913{{ else }}sha256:305d23397b3b907b241b6cdb57c84e1a4078ff7f1bead0ecef857b2ef82082a9{{ end }}'
       labels:
@@ -8555,6 +8567,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+        checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
         checksum.veyviz.com/configmap-integration-dispatcher-config: sha256:58b51ecee2e6a5ee872f09f4ec33013324bf903cc616da6a2c9f5e6449a11f65
       labels:
         app.kubernetes.io/component: integrations
@@ -10756,6 +10769,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+        checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
         checksum.veyviz.com/configmap-watchlist-service-config: sha256:680e772e482a1fcec2babe0452beecd9b93ef1c3ed93f9627053154c62668b26
         checksum.veyviz.com/secretproviderclass-watchlist-service-secret-manag-c9f844a53cab: sha256:8ef7482fa1db4f09fe64bbab7ccbb73abe22cc1aafe7105f8643ff1c34359e9e
       labels:
@@ -10777,6 +10791,10 @@ spec:
               value: /run/secrets/veyviz/MONGO_URI
             - name: WATCHLIST_REDIS_URL_FILE
               value: /run/secrets/veyviz/WATCHLIST_REDIS_URL
+            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
+            - name: MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
           envFrom:
             - configMapRef:
                 name: watchlist-service-config
@@ -13948,6 +13966,8 @@ spec:
         path: "MONGO_URI"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-watchlist-redis-url/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "WATCHLIST_REDIS_URL"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN"
   provider: gke
 {{- end }}
 ---
