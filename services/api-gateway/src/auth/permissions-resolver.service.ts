@@ -62,6 +62,7 @@ export type PermissionResolveContext = {
   zoneId?: string;
   cameraId?: string;
   sourceIp?: string;
+  cameraRegistration?: { agentId: string };
 };
 
 export type AuthorizationCacheIdentity = {
@@ -151,6 +152,7 @@ function permissionContextScopes(context?: PermissionResolveContext) {
     ...(context.siteId ? [`site:${context.siteId}`] : []),
     ...(context.zoneId ? [`zone:${context.zoneId}`] : []),
     ...(context.cameraId ? [`camera:${context.cameraId}`] : []),
+    ...(context.cameraRegistration ? [`camera-registration-agent:${context.cameraRegistration.agentId}`] : []),
     ...(context.sourceIp ? [`source-ip:${context.sourceIp}`] : []),
   ];
 }

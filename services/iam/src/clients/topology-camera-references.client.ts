@@ -20,7 +20,8 @@ export class TopologyCameraReferencesClient implements OnModuleDestroy {
   async resolveContext(tenantId: string, principalType: IamPrincipalType, context: PermissionResolveContext) {
     const response = await firstValueFrom(this.getClient().send(
       { cmd: TOPOLOGY_IAM_REFERENCE_COMMAND },
-      { tenantId, principalType, context: { siteId: context.siteId, zoneId: context.zoneId, cameraId: context.cameraId },
+      { tenantId, principalType, context: { siteId: context.siteId, zoneId: context.zoneId, cameraId: context.cameraId,
+          ...(context.cameraRegistration ? { cameraRegistration: context.cameraRegistration } : {}) },
         internalToken: requireSharedInternalToken('topology reference calls') },
     )) as { data: { siteId: string; zoneId?: string; cameraIds: string[] } | null };
     if (!response?.data) return [];

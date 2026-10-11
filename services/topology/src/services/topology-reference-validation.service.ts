@@ -28,7 +28,7 @@ export class TopologyReferenceValidationService {
 
   async resolvePermissionContext(
     tenantId: string,
-    context: { siteId?: string; zoneId?: string; cameraId?: string },
+    context: { siteId?: string; zoneId?: string; cameraId?: string; cameraRegistration?: { agentId: string } },
     principalType: 'user' | 'client' | 'device',
   ) {
     const siteId = context.siteId === undefined ? undefined : this.requiredString(context.siteId, 'siteId');
@@ -38,11 +38,20 @@ export class TopologyReferenceValidationService {
     let resolvedZone = zoneId;
     let cameraIds: string[] = [];
     let resolvedAgent: AgentEntity | undefined;
+    const registration = context.cameraRegistration;
+    if (registration !== undefined) {
+      if (principalType !== 'user' || !cameraId || !siteId || !registration || typeof registration !== 'object') return { data: null };
+      const agentId = this.requiredString(registration.agentId, 'agentId');
+      const agents = await this.agentModel.find({ tenantId, id: agentId }).limit(2).lean<AgentEntity[]>().exec();
+      if (agents.length !== 1 || agents[0].siteId !== siteId) return { data: null };
+      resolvedAgent = agents[0];
+    }
     if (cameraId) {
       const cameras = await this.cameraModel.find({ tenantId,
-        ...(principalType === 'client' ? { id: cameraId } : { $or: [{ id: cameraId }, { cameraId }] }),
+        ...(registration || principalType === 'client' ? { id: cameraId } : { $or: [{ id: cameraId }, { cameraId }] }),
       }, { id: 1, cameraId: 1, siteId: 1, zoneId: 1, agentId: 1 }).limit(2).lean<CameraEntity[]>().exec();
-      if (cameras.length !== 1) return { data: null };
+      if (cameras.length !== 1 && !(registration && cameras.length === 0)) return { data: null };
+      if (cameras.length === 1) {
       const camera = cameras[0];
       if (!camera.id || !camera.siteId || !camera.agentId || (siteId && siteId !== camera.siteId) || (zoneId && zoneId !== camera.zoneId)) return { data: null };
       const agents = await this.agentModel.find({ tenantId, id: camera.agentId }).limit(2).lean<AgentEntity[]>().exec();
@@ -51,6 +60,7 @@ export class TopologyReferenceValidationService {
       resolvedSite = camera.siteId;
       resolvedZone = camera.zoneId;
       cameraIds = this.unique([camera.id, principalType === 'client' ? undefined : camera.cameraId]);
+      }
     }
     if (resolvedZone) {
       const zones = await this.zoneModel.find({ tenantId, id: resolvedZone }).limit(2).lean<ZoneEntity[]>().exec();

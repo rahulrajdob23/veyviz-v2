@@ -370,6 +370,24 @@ export class PermissionsGuard implements CanActivate {
     // made `/api/topology/cameras/` miss, which skipped the camera-scope mismatch check below —
     // a body `cameraId` disagreeing with the one in the path stopped being a 403.
     const path = readRequestPath(req) ?? '';
+    if (
+      path.replace(/\/$/, '').toLowerCase() === '/api/cameras/register' &&
+      req.method === 'POST'
+    ) {
+      // Resolve exactly the ID and parent graph consumed by the owner upsert.
+      // A new target can be authorized through its existing parent site; an
+      // existing target must still pass the owner's current-camera validation.
+      const agentId = this.firstNonEmptyString(req.body?.agentId);
+      const cameraRef = this.firstNonEmptyString(req.body?.cameraId);
+      const siteId = this.firstNonEmptyString(req.body?.siteId);
+      if (!agentId || !cameraRef || !siteId)
+        throw new ForbiddenException('camera registration parent scope is required');
+      const cameraId = this.firstNonEmptyString(req.body?.id) ??
+        `${agentId}-${cameraRef}`.replace(/\s+/g, '');
+      const zoneId = this.firstNonEmptyString(req.body?.zoneId);
+      const sourceIp = this.resolveSourceIp(req);
+      return { siteId, zoneId, cameraId, sourceIp, cameraRegistration: { agentId } };
+    }
     if (this.isTenantWideWatchlistRoute(path)) {
       // Watchlist owner routes are tenant-wide. Ignore site selectors here so a
       // site-scoped binding cannot turn a tenant-wide response into an allow.

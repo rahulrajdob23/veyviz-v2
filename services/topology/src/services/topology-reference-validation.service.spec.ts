@@ -29,6 +29,27 @@ function fixture(cameraRows = [{ id: 'camera-a', siteId: 'site-a', zoneId: 'zone
 }
 
 describe('TopologyReferenceValidationService AI camera scope proof', () => {
+  it('resolves a new registration only through a unique tenant-owned parent graph', async () => {
+    const f = fixture([]);
+    f.agents.query.exec.mockResolvedValue([{ id: 'agent-a', siteId: 'site-a' }]);
+    await expect(f.service.resolvePermissionContext('tenant-a', { siteId: 'site-a', cameraId: 'new-id', cameraRegistration: { agentId: 'agent-a' } }, 'user')).resolves.toEqual({ data: { siteId: 'site-a', zoneId: undefined, cameraIds: [] } });
+    expect(f.cameras.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: 'new-id' }, expect.any(Object));
+    f.agents.query.exec.mockResolvedValue([{ id: 'agent-a', siteId: 'site-b' }]);
+    await expect(f.service.resolvePermissionContext('tenant-a', { siteId: 'site-a', cameraId: 'new-id', cameraRegistration: { agentId: 'agent-a' } }, 'user')).resolves.toEqual({ data: null });
+  });
+
+  it('refuses registration upserts whose current target belongs to another site', async () => {
+    const f = fixture([{ id: 'existing-id', siteId: 'site-b', zoneId: 'zone-a' }]);
+    f.agents.query.exec.mockResolvedValue([{ id: 'agent-a', siteId: 'site-a' }]);
+    await expect(f.service.resolvePermissionContext('tenant-a', { siteId: 'site-a', cameraId: 'existing-id', cameraRegistration: { agentId: 'agent-a' } }, 'user')).resolves.toEqual({ data: null });
+  });
+
+  it('keeps ordinary missing-camera reads and machine registration intents denied', async () => {
+    const f = fixture([]);
+    f.agents.query.exec.mockResolvedValue([{ id: 'agent-a', siteId: 'site-a' }]);
+    await expect(f.service.resolvePermissionContext('tenant-a', { siteId: 'site-a', cameraId: 'new-id' }, 'user')).resolves.toEqual({ data: null });
+    await expect(f.service.resolvePermissionContext('tenant-a', { siteId: 'site-a', cameraId: 'new-id', cameraRegistration: { agentId: 'agent-a' } }, 'device')).resolves.toEqual({ data: null });
+  });
   it('refuses malformed permission selectors before looking up native records', async () => {
     const f = fixture();
     for (const context of [{ cameraId: '' }, { zoneId: 42 }, { siteId: [] }]) {

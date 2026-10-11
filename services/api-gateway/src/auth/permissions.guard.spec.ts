@@ -92,6 +92,25 @@ describe('PermissionsGuard', () => {
     };
   }
 
+  it.each([true, false])('resolves the owner target and parent graph for camera registration (grant=%s)', async (parentGrant) => {
+    process.env.IAM_ADMIN_PERMISSION_BYPASS = 'false';
+    const { guard, resolver } = createGuard(['camera.registry.write']);
+    jest.mocked(resolver.resolvePermissions).mockImplementation(async (_tenant, _type, _id, scope) =>
+      parentGrant && scope?.siteId === 'site-b' && scope?.cameraId === 'agent-b-new-camera' && scope?.cameraRegistration?.agentId === 'agent-b' ? ['camera.registry.write'] : [],
+    );
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    const request = {
+      user: baseUser({ roles: ['admin'] }), method: 'POST',
+      url: '/api/cameras/register?siteId=site-a&cameraId=existing-camera',
+      query: { siteId: 'site-a', cameraId: 'existing-camera' },
+      body: { siteId: 'site-b', agentId: 'agent-b', cameraId: 'new-camera', source: { siteId: 'site-a' } },
+    };
+    if (parentGrant) await expect(guard.canActivate(createHttpContext(request))).resolves.toBe(true);
+    else await expect(guard.canActivate(createHttpContext(request))).rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.resolvePermissions).toHaveBeenCalledWith('demo', 'user', 'user-sub', expect.objectContaining({ siteId: 'site-b', cameraId: 'agent-b-new-camera', cameraRegistration: { agentId: 'agent-b' } }), expect.any(String));
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
   it('rejects PUT site-b?siteId=site-a for a principal whose site-write binding is limited to site-a', async () => {
     process.env.IAM_ADMIN_PERMISSION_BYPASS = 'false';
     const { guard, resolver } = createGuard(['topology.sites.write']);

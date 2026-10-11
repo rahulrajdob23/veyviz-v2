@@ -4,7 +4,7 @@ import { TopologyCameraReferencesClient } from '../clients/topology-camera-refer
 import { TopologyReferenceValidationService } from '../../../topology/src/services/topology-reference-validation.service';
 
 // Pure model fixtures; no identities or grants are created in a retained store.
-function fixture(scope = 'site', scopeId = 'site-a', constraints?: Record<string, unknown>) {
+function fixture(scope = 'site', scopeId = 'site-a', constraints?: Record<string, unknown>, permissionId = 'camera.streams.read') {
   const rows: Record<string, Array<Record<string, unknown>>> = {
     agents: [{ tenantId: 'tenant-a', id: 'floor-a', siteId: 'site-a' }],
     cameras: [{ tenantId: 'tenant-a', id: 'camera-a', cameraId: 'alias-a', agentId: 'floor-a', siteId: 'site-a', zoneId: 'zone-a' }],
@@ -25,7 +25,7 @@ function fixture(scope = 'site', scopeId = 'site-a', constraints?: Record<string
   (references as any).getClient = () => ({ send });
   const find = (result: unknown) => ({ find: jest.fn(() => ({ lean: () => ({ exec: async () => result }) })) });
   const iam = new IamService({} as never, {} as never,
-    find([{ roleId: 'role-a', permissionId: 'camera.streams.read' }]) as never,
+    find([{ roleId: 'role-a', permissionId }]) as never,
     find([{ tenantId: 'tenant-a', principalId: 'viewer-a', principalType: 'user', roleId: 'role-a', scope, scopeId, constraints }]) as never,
     {} as never, {} as never, undefined, references);
   const resolve = (context?: PermissionResolveContext, principalType = 'user') =>
@@ -37,6 +37,19 @@ describe('IAM authoritative hierarchy evaluation', () => {
   const token = process.env.INTERNAL_SERVICE_TOKEN;
   beforeAll(() => { process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token'; });
   afterAll(() => { process.env.INTERNAL_SERVICE_TOKEN = token; });
+
+  it('preserves legitimate site-scoped creation through the real IAM-to-owner registration context', async () => {
+    const f = fixture('site', 'site-a', undefined, 'camera.registry.write');
+    const context = { cameraId: 'new-id', siteId: 'site-a', cameraRegistration: { agentId: 'floor-a' } };
+    await expect(f.resolve(context)).resolves.toEqual({ data: ['camera.registry.write'] });
+    expect(f.send).toHaveBeenCalledWith(expect.any(Object), expect.objectContaining({ context: expect.objectContaining({ cameraRegistration: { agentId: 'floor-a' } }) }));
+    await expect(f.resolve({ ...context, cameraId: 'camera-a', siteId: 'site-b' })).resolves.toEqual({ data: [] });
+    await expect(f.resolve({ ...context, cameraRegistration: undefined })).resolves.toEqual({ data: [] });
+    const foreign = fixture('site', 'site-b', undefined, 'camera.registry.write');
+    await expect(foreign.resolve(context)).resolves.toEqual({ data: [] });
+    const cameraOnly = fixture('camera', 'new-id', undefined, 'camera.registry.write');
+    await expect(cameraOnly.resolve(context)).resolves.toEqual({ data: [] });
+  });
 
   it.each([
     ['site', 'site-a', { cameraId: 'camera-a' }],

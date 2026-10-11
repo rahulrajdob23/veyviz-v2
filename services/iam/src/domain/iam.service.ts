@@ -422,6 +422,7 @@ export type PermissionResolveContext = {
   zoneId?: string;
   cameraId?: string;
   sourceIp?: string;
+  cameraRegistration?: { agentId: string };
 };
 
 type BindingScopeConstraints = {
