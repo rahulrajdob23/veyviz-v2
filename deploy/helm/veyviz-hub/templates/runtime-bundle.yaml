@@ -8321,7 +8321,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
-        checksum.veyviz.com/configmap-forensics-service-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "forensicsAiInbox")) "true" }}sha256:36e3e6a51cba8c9cade53a4a4b46cdaf8ba5d8c0bd0330cbd69adb8a1f224f4b{{ else }}sha256:8e77aada4464b948b50e852c3b4736541010e33c5f23120e5695883d9eb36478{{ end }}{{ else }}{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "forensicsAiInbox")) "true" }}sha256:e5cf0ff3af44cf7380d1ec02eb28772184a9b73edea7e2e55b801b3fbcf825ca{{ else }}sha256:43182c73b51eab02bc585c9760ee22df879b3f87edef69e4c5984dfd2e618834{{ end }}{{ end }}'
+        checksum.veyviz.com/configmap-forensics-service-config: sha256:d06c043f82f3d0b9b3000b7630e9bc18a1a3db51feb06bfb7b1f23a776bec067
         checksum.veyviz.com/forensics-owner-transport: {{ include "veyviz-hub.forensicsOwnerTransportChecksum" . | quote }}
         checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}sha256:84963920608cea47ec0ce5e799f16d1f09c456902403096a82e8c2cc8204a913{{ else }}sha256:305d23397b3b907b241b6cdb57c84e1a4078ff7f1bead0ecef857b2ef82082a9{{ end }}'
       labels:
