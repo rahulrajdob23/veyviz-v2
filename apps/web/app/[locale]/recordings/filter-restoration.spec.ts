@@ -5,6 +5,22 @@ import RecordingsPage from './page';
 import { useFiltersStore } from '@/store/filters';
 import { readRecordingDeepLink } from '@/lib/recordings-query';
 
+const nativeSizeDescriptor = Object.getOwnPropertyDescriptor(URLSearchParams.prototype, 'size');
+// The pinned jsdom 20 environment predates the target browser's size accessor.
+if (!('size' in URLSearchParams.prototype)) {
+  Object.defineProperty(URLSearchParams.prototype, 'size', {
+    configurable: true,
+    enumerable: true,
+    get: function (this: URLSearchParams) { return Array.from(this.entries()).length; },
+  });
+}
+
+it('matches the target browser size accessor without replacing a native implementation', () => {
+  expect(new URLSearchParams().size).toBe(0);
+  expect(new URLSearchParams('a=1&a=2&b=3').size).toBe(3);
+  if (nativeSizeDescriptor) expect(Object.getOwnPropertyDescriptor(URLSearchParams.prototype, 'size')).toEqual(nativeSizeDescriptor);
+});
+
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
 const mockTranslate = (key: string) => key;
