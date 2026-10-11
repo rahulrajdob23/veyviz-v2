@@ -121,6 +121,110 @@ const OWNER_DAY_CONTEXT = {
   locale: 'en',
 } as const;
 
+describe('archived Site report admission', () => {
+  function currentSite(fixture: ReturnType<typeof createReportsServiceFixture>, status: 'active' | 'archived') {
+    const access = fixture.service as any;
+    access.resolveAuthoritativeCameras = Object.getPrototypeOf(fixture.service).resolveAuthoritativeCameras.bind(fixture.service);
+    access.readSiteOwner = jest.fn(async (_owner: string, command: string) => command === 'sites.list'
+      ? {data:[{id:'site-a', tenantId:'tenant-1', name:'Community A1', status}]}
+      : command === 'cameras.list'
+        ? {data:[{id:'registry-a',cameraId:'cam-a-1',siteId:'site-a',tenantId:'tenant-1'}],meta:{page:1,limit:200}}
+        : undefined);
+    return access;
+  }
+
+  async function frozenArtifact() {
+    const fixture = createReportsServiceFixture();
+    const context = {...OWNER_DAY_CONTEXT, reportRunId:'report-run-1'};
+    const before = await fixture.service.buildTemplateData(OWNER_DAY_WINDOW_MS,'site-a','tenant-1',undefined,context);
+    const frozen = await fixture.reportSnapshots.readRun('tenant-1',context.reportRunId);
+    const {access,row} = committedDeliveryFixture(fixture.service);
+    Object.assign(row,structuredClone(frozen));
+    row.artifact!.reportBinding = reportArtifactBinding(row,'test-renderer-v1');
+    currentSite(fixture,'archived');
+    access.logger = testLogger();
+    return {fixture,context,before,access,row};
+  }
+
+  it('generates for an active Site using a single validated inventory receipt', async () => {
+    const fixture = createReportsServiceFixture();
+    const owner = currentSite(fixture,'active');
+    const access = reportsTestAccess(fixture.service);
+    jest.spyOn(access,'renderBrandedPdf').mockResolvedValue({pdfBuffer:Buffer.from('%PDF'),filename:'active.pdf'});
+    jest.spyOn(access,'storePdf').mockResolvedValue('https://test.invalid/active.pdf');
+    const result = await fixture.service.run(OWNER_DAY_WINDOW_MS,'site-a',false,'tenant-1',undefined,undefined,
+      {...OWNER_DAY_CONTEXT,reportRunId:'active-run'});
+    expect(result).toMatchObject({reportId:'active-run',filename:'active.pdf',delivery:{email:{requested:false}}});
+    expect(owner.readSiteOwner.mock.calls.filter((call: unknown[])=>call[1]==='sites.list')).toHaveLength(1);
+    expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['preview','run'])('denies a fresh %s for an authoritative archived Site before freeze or render', async mode => {
+    const fixture = createReportsServiceFixture();
+    currentSite(fixture,'archived');
+    const access = reportsTestAccess(fixture.service);
+    const render = jest.spyOn(access,'renderBrandedPdf');
+    const send = jest.spyOn(access,'sendEmail');
+    const context = {...OWNER_DAY_CONTEXT,reportRunId:'fresh-archived'};
+    await expect(mode === 'run'
+      ? fixture.service.run(OWNER_DAY_WINDOW_MS,'site-a',true,'tenant-1',undefined,undefined,context)
+      : fixture.service.buildTemplateData(OWNER_DAY_WINDOW_MS,'site-a','tenant-1',undefined,context)
+    ).rejects.toMatchObject({status:403});
+    expect(fixture.reportSnapshots.freeze).not.toHaveBeenCalled();
+    expect(fixture.incidentFactsSend).not.toHaveBeenCalled();
+    expect(render).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('keeps frozen reads independent of current Site status and returns immutable retry bytes without new effects', async () => {
+    const {fixture,context,before,access,row} = await frozenArtifact();
+    const owner = fixture.service as any;
+    owner.readSiteOwner.mockClear();
+    expect(await fixture.service.buildTemplateData(OWNER_DAY_WINDOW_MS,'site-a','tenant-1',undefined,context)).toEqual(before);
+    expect(owner.readSiteOwner).not.toHaveBeenCalled();
+    const storedBefore = structuredClone(row);
+    const render = jest.spyOn(access,'renderBrandedPdf');
+    const send = jest.spyOn(access,'sendEmail');
+    const generated = jest.spyOn(access,'publishReportGeneratedEvent');
+    const job = {id:'existing-job',status:'queued',providerAcceptanceState:'not_started',recipientMasked:'o***s@example.com'};
+    access.deliveryOutbox = {enqueueAndSend:jest.fn(),listForTenant:jest.fn(async()=>[job])};
+    const result = await fixture.service.run(OWNER_DAY_WINDOW_MS,'site-a',true,'tenant-1',['ops@example.com'],undefined,context);
+    expect(result).toMatchObject({reportId:context.reportRunId,filename:row.artifact!.filename,
+      link:'https://test.invalid/original.pdf',delivery:{email:{status:'queued',jobs:[{deliveryJobId:'existing-job'}]}}});
+    expect(row).toEqual(storedBefore);
+    expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(1);
+    expect(access.reportSnapshots.saveArtifact).not.toHaveBeenCalled();
+    expect(render).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+    expect(access.deliveryOutbox.enqueueAndSend).not.toHaveBeenCalled();
+    expect(generated).not.toHaveBeenCalled();
+  });
+
+  it.each(['uncommitted','missing-object','unfinished-summary'])('refuses archived %s recovery without rendering or delivery',async state=>{
+    const {fixture,context,access,row} = await frozenArtifact();
+    if (state==='uncommitted') row.artifact=undefined;
+    if (state==='missing-object') access.storage.inspectReportArtifact.mockResolvedValue(null);
+    if (state==='unfinished-summary') {
+      const frozen = await fixture.reportSnapshots.read('tenant-1',context.reportRunId,row.scope);
+      frozen!.summary=undefined;
+    }
+    const render = jest.spyOn(access,'renderBrandedPdf');
+    const send = jest.spyOn(access,'sendEmail');
+    await expect(fixture.service.run(OWNER_DAY_WINDOW_MS,'site-a',true,'tenant-1',undefined,undefined,context))
+      .rejects.toMatchObject({status:403});
+    expect(render).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+    expect(access.reportSnapshots.saveArtifact).not.toHaveBeenCalled();
+  });
+
+  it('rejects an archived retry with changed scope before artifact access',async()=>{
+    const {fixture,context,access} = await frozenArtifact();
+    await expect(fixture.service.run(OWNER_DAY_WINDOW_MS,'site-a',false,'tenant-1',undefined,undefined,
+      {...context,to:'2026-03-27T01:30:00.000Z'})).rejects.toThrow('Report retry key belongs to a different report scope');
+    expect(access.storage.inspectReportArtifact).not.toHaveBeenCalled();
+  });
+});
+
 it('rejects a report retry key reused with a different absolute time range', async () => {
   const fixture = createReportsServiceFixture();
   const context = { ...OWNER_DAY_CONTEXT, reportRunId: 'RPT-frozen-retry' };

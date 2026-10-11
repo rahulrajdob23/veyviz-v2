@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectModel } from '@nestjs/mongoose';
@@ -1020,19 +1020,25 @@ export class ReportsService implements OnModuleDestroy {
   private async resolveAuthoritativeCameras(site: string, tenantId: string) {
     if (site === 'all') throw new Error('Site inventory requires one selected site');
     let siteName: string | undefined;
+    let siteStatus: unknown;
     const inventory = await listReportSiteCameras({tenantId,siteId:site},
       async (command,payload) => {
         const reply = await this.readSiteOwner('topology',command,payload);
         if (command === 'sites.list') {
-          const rows = (reply as {data?: {id?: string; tenantId?: string; name?: unknown}[]})?.data;
-          if (Array.isArray(rows)) siteName = normalizeReportIdentityField(
-            rows.find(row => row.id === site && row.tenantId === tenantId)?.name,
-          );
+          const rows = (reply as {data?: {id?: string; tenantId?: string; name?: unknown; status?: unknown}[]})?.data;
+          if (Array.isArray(rows)) {
+            const selected = rows.find(row => row.id === site && row.tenantId === tenantId);
+            siteName = normalizeReportIdentityField(selected?.name);
+            siteStatus = selected?.status;
+          }
         }
         return reply;
       });
     if (inventory.keys.size > 500) throw new Error('Whole-site reports support at most 500 cameras');
-    return {...inventory, siteName};
+    if (siteStatus !== undefined && siteStatus !== 'active' && siteStatus !== 'archived') {
+      throw new ServiceUnavailableException('Report site activity status is unavailable');
+    }
+    return {...inventory, siteName, siteStatus};
   }
 
   async validateReportRecipientSites(tenantId: string, assignments: ReportRecipientSites[]) {
@@ -1474,18 +1480,26 @@ export class ReportsService implements OnModuleDestroy {
           localeInput,
           now,
         });
+      // Run admission uses the current owner receipt even for an already frozen key.
+      // Reuse it during fresh assembly rather than fetching the same inventory twice.
+      const runInventory = site === 'all' ? undefined : await this.resolveAuthoritativeCameras(site, tenantId);
+      const archivedSite = runInventory?.siteStatus === 'archived';
       const templateData = await this.buildTemplateData(
         windowMs,
         site,
         tenantId,
         localeInput,
         runContext,
+        runInventory,
       );
       runContext = templateData.meta.runContext ?? runContext;
       let pdfBuffer: Buffer | Uint8Array;
       let filename: string;
       let link: string | null;
       const row = await this.reportSnapshots.readRun(tenantId,runContext.reportRunId!);
+      if (archivedSite && !row.artifact) {
+        throw new ForbiddenException('Archived sites cannot create report artifacts');
+      }
       const bucket = row.artifact?.bucket ?? process.env.GCS_REPORTS_BUCKET;
       if (row.artifact && !this.storage.isEnabled()) throw new Error('Committed report artifact storage is unavailable');
       if (bucket && this.storage.isEnabled()) {
@@ -1494,11 +1508,12 @@ export class ReportsService implements OnModuleDestroy {
         if (row.artifact?.objectKey && row.artifact.objectKey !== objectKey) throw new Error('Report artifact key mismatch');
         let stored = await this.storage.inspectReportArtifact(bucket,objectKey,binding,row.artifact);
         if (!stored) {
+          if (archivedSite) throw new ForbiddenException('Archived sites cannot regenerate report artifacts');
           const rendered = await this.renderBrandedPdf(templateData,runContext,runContext);
           stored = await this.storage.createReportArtifact({bucket,objectKey,buffer:this.toBuffer(rendered.pdfBuffer),
             filename:rendered.filename,rendererVersion:`${REPORT_ARTIFACT_RENDERER_VERSION}:${resolveReportRendererMode()}`,binding});
         }
-        const winner = await this.reportSnapshots.saveArtifact(tenantId,row.reportRunId,stored.artifact);
+        const winner = archivedSite ? row.artifact! : await this.reportSnapshots.saveArtifact(tenantId,row.reportRunId,stored.artifact);
         // Mongo winner and object generation are both immutable; never return losing renderer bytes.
         const verified = await this.storage.inspectReportArtifact(bucket,objectKey,binding,winner);
         if (!verified) throw new Error('Committed report artifact could not be read');
@@ -1517,7 +1532,10 @@ export class ReportsService implements OnModuleDestroy {
       let deliveryFailure: { status: 'failed' | 'unknown'; providerAcceptanceState?: string; retryable: boolean } | undefined;
       if (sendEmail) {
         try {
-          emailDelivery = (await this.sendEmail(
+          emailDelivery = archivedSite
+            ? await this.deliveryOutbox?.listForTenant({tenantId, sourceDomain:'reports',
+                sourceId:runContext.reportRunId, channel:'email'}) ?? []
+            : (await this.sendEmail(
             templateData,
             link,
             filename,
@@ -1556,7 +1574,7 @@ export class ReportsService implements OnModuleDestroy {
         : emailDelivery.every(job => job.dryRun === true) ? 'test_mode'
         : providerAccepted ? 'provider_accepted'
         : emailDelivery.every(job => job.status === 'queued' || job.status === 'sending') ? 'queued' : 'unknown';
-      await this.publishReportGeneratedEvent({
+      if (!archivedSite) await this.publishReportGeneratedEvent({
         natsTenantContext,
         runContext,
         site,
@@ -1565,7 +1583,7 @@ export class ReportsService implements OnModuleDestroy {
         linkStored: Boolean(link),
       });
       this.logger.log(
-        `Report generated (${filename}) site=${site} windowMs=${windowMs} link=${this.summarizeReportLink(link)}`,
+        `Report ${archivedSite ? 'retained' : 'generated'} (${filename}) site=${site} windowMs=${windowMs} link=${this.summarizeReportLink(link)}`,
       );
       return {
         reportId: runContext.reportRunId,
@@ -1586,7 +1604,7 @@ export class ReportsService implements OnModuleDestroy {
               ? undefined
               : providerAccepted
                 ? 'accepted'
-                : emailDelivery.length === 0 ? (deliveryFailure ? deliveryFailure.providerAcceptanceState : 'not_started')
+                : emailDelivery.length === 0 ? (archivedSite ? undefined : deliveryFailure ? deliveryFailure.providerAcceptanceState : 'not_started')
                   : acceptanceStates.size === 1 ? emailDelivery[0].providerAcceptanceState : undefined,
             recipientCount: emailDelivery.length,
             jobs: emailDelivery.map((job) => ({
@@ -1600,6 +1618,8 @@ export class ReportsService implements OnModuleDestroy {
             })),
             semantics: !sendEmail
               ? 'Email delivery was not requested'
+              : archivedSite && emailDelivery.length === 0
+                ? 'Frozen report retained; archived sites cannot start new delivery'
               : emailStatus === 'failed'
                 ? 'Report generated; email delivery was refused or failed'
                 : emailStatus === 'unknown'
@@ -1701,6 +1721,7 @@ export class ReportsService implements OnModuleDestroy {
     tenantId: string,
     localeInput?: ReportLocaleInput,
     executionContext?: ReportRunContext,
+    suppliedInventory?: Awaited<ReturnType<ReportsService['resolveAuthoritativeCameras']>>,
   ): Promise<TemplateDataWithOperatorFacts> {
     // Same reason as the scheduler's: an on-demand report for a tenant created minutes ago must
     // carry that tenant's identity rather than the deploy-time one. Cache-windowed, so this is one
@@ -1733,13 +1754,18 @@ export class ReportsService implements OnModuleDestroy {
     const saved = context.reportRunId
       ? await this.reportSnapshots.read(tenantId, context.reportRunId, snapshotScope)
       : null;
-    if (saved) return this.renderFrozenSnapshot(saved);
+    if (saved) {
+      if (suppliedInventory?.siteStatus === 'archived' && saved.summary === undefined) {
+        throw new ForbiddenException('Archived sites cannot complete report generation');
+      }
+      return this.renderFrozenSnapshot(saved);
+    }
     const i18n = createReportI18n(localeInput ?? context);
     const tenantFilter = { tenantId };
     const scope = await this.resolveSiteScope(site, tenantId);
     let authoritative: Awaited<ReturnType<ReportsService['resolveAuthoritativeCameras']>> | undefined;
     try {
-      authoritative = await this.resolveAuthoritativeCameras(site,tenantId);
+      authoritative = suppliedInventory ?? await this.resolveAuthoritativeCameras(site,tenantId);
       const originalCameras = scope.cameras;
       scope.cameraIds = [...authoritative.aliases.keys()].sort();
       scope.cameras = [...authoritative.keys].map(([id,aliases])=>{
@@ -1749,6 +1775,11 @@ export class ReportsService implements OnModuleDestroy {
     } catch {
       // Legacy copies cannot establish full current site scope; keep their facts explicitly partial.
       authoritative = undefined;
+    }
+    // Frozen reads return above. This check must stay outside the partial-facts
+    // fallback so an archived owner receipt cannot be converted to unavailable facts.
+    if (authoritative?.siteStatus === 'archived') {
+      throw new ForbiddenException('Archived sites cannot create new reports');
     }
     const { agents, agentIds, cameraIds } = scope;
     const incidentFacts = await this.readIncidentFacts(
