@@ -615,6 +615,8 @@ export default function RecordingsPage() {
   const [linkedRecordingError, setLinkedRecordingError] = useState<string | null>(null);
   const [linkedRecordingLoading, setLinkedRecordingLoading] = useState(false);
   const [linkedRecordingAttempt, setLinkedRecordingAttempt] = useState(0);
+  const linkedInventoryRef = useRef(inventoryCameras);
+  linkedInventoryRef.current = inventoryCameras;
   useEffect(() => {
     setActiveSegment(null);
     setLinkedRecordingError(null);
@@ -644,7 +646,7 @@ export default function RecordingsPage() {
           throw new Error('The linked recording has incomplete metadata.');
         }
         if (!controller.signal.aborted) {
-          const ownedSiteId = data.siteId ?? inventoryCameras.find((camera) => camera.id === data.cameraResourceId || camera.cameraId === data.cameraId)?.site;
+          const ownedSiteId = data.siteId ?? linkedInventoryRef.current.find((camera) => camera.id === data.cameraResourceId || camera.cameraId === data.cameraId)?.site;
           if (hasExplicitSite && requestSiteId && ownedSiteId !== requestSiteId) {
             throw new Error('The linked recording belongs to a different site.');
           }
@@ -665,7 +667,7 @@ export default function RecordingsPage() {
         if (!controller.signal.aborted) setLinkedRecordingLoading(false);
       });
     return () => controller.abort();
-  }, [linkedRecordingId, linkedRecordingAttempt, hasExplicitSite, requestSiteId, inventoryCameras, setSiteId, siteId]);
+  }, [linkedRecordingId, linkedRecordingAttempt, hasExplicitSite, requestSiteId, setSiteId, siteId]);
   const activeForensicsHref = useMemo(
     () => resolveForensicsHref(activeSegment, filterCameras),
     [activeSegment, filterCameras],

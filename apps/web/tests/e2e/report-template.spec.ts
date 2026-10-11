@@ -15,7 +15,7 @@ const sparseHtml =
 test.describe('isolated report UI preview and output flows', () => {
   test('ignores a preview from the previous global site after the header changes', async ({ page }) => {
     await seedLocalSession(page.context(), 'admin');
-    await mockForensicsApis(page, { accessSummary: createAccessSummary(['report.template_data.read']) });
+    await mockForensicsApis(page, { accessSummary: createAccessSummary(['report.template_data.read', 'topology.sites.read']) });
     let releaseOld: (() => void) | undefined;
     const oldResponse = new Promise<void>(resolve => { releaseOld = resolve; });
     const scopes: string[] = [];
@@ -40,7 +40,7 @@ test.describe('isolated report UI preview and output flows', () => {
     page,
   }) => {
     await seedLocalSession(page.context(), 'admin');
-    await mockForensicsApis(page, { accessSummary: createAccessSummary(['report.template_data.read', 'report.jobs.execute', 'report.summary.read']) });
+    await mockForensicsApis(page, { accessSummary: createAccessSummary(['report.template_data.read', 'report.jobs.execute', 'report.summary.read', 'topology.sites.read']) });
 
     const requestUrls: string[] = [];
     await page.route('**/web-api/reports/template-data**', async (route) => {
@@ -276,7 +276,7 @@ test.describe('isolated report UI preview and output flows', () => {
   }) => {
     await seedLocalSession(page.context(), 'admin');
     await mockForensicsApis(page, { accessSummary: createAccessSummary([
-      'report.jobs.execute', 'report.summary.read', 'report.recipients.read', 'report.template_data.read',
+      'report.jobs.execute', 'report.summary.read', 'report.recipients.read', 'report.template_data.read', 'topology.sites.read',
     ]) });
 
     const payloads: Array<{ path: string; body: Record<string, unknown> }> = [];
@@ -404,7 +404,7 @@ test.describe('isolated report UI preview and output flows', () => {
   }) => {
     await seedLocalSession(page.context(), 'admin');
     await mockForensicsApis(page, { accessSummary: createAccessSummary([
-      'report.jobs.execute', 'report.summary.read', 'report.recipients.read', 'report.template_data.read',
+      'report.jobs.execute', 'report.summary.read', 'report.recipients.read', 'report.template_data.read', 'topology.sites.read',
     ]) });
 
     let recipientChecks = 0;
