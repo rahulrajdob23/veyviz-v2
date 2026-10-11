@@ -275,6 +275,9 @@ test.describe('isolated report UI preview and output flows', () => {
     page,
   }) => {
     await seedLocalSession(page.context(), 'admin');
+    await mockForensicsApis(page, { accessSummary: createAccessSummary([
+      'report.jobs.execute', 'report.summary.read', 'report.recipients.read', 'report.template_data.read',
+    ]) });
 
     const payloads: Array<{ path: string; body: Record<string, unknown> }> = [];
 
@@ -282,7 +285,9 @@ test.describe('isolated report UI preview and output flows', () => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ emails: ['report-qa@example.test'] }),
+        body: JSON.stringify({ emails: ['report-qa@example.test'], delivery: { email: {
+          enabled: true, recipientSites: [{ email: 'report-qa@example.test', siteIds: ['site-1'] }],
+        } } }),
       });
     });
 
@@ -345,11 +350,12 @@ test.describe('isolated report UI preview and output flows', () => {
       });
     });
 
-    await page.goto('/en/reports', { waitUntil: 'domcontentloaded' });
+    await page.goto('/en/reports?site=site-1', { waitUntil: 'domcontentloaded' });
 
     const reportInputs = page.locator('form input:not([type="checkbox"])');
     await reportInputs.nth(0).fill('90');
-    await reportInputs.nth(1).fill('Veyviz HQ');
+    await expect(reportInputs).toHaveCount(2);
+    await expect(page.getByTestId('report-global-site')).toContainText('HQ');
     await page.locator('form input[type="checkbox"]').check();
 
     await page.getByRole('button', { name: /run/i }).click();
@@ -378,7 +384,7 @@ test.describe('isolated report UI preview and output flows', () => {
         path: '/web-api/reports/run',
         body: {
           windowMs: 5_400_000,
-          site: 'Veyviz HQ',
+          site: 'site-1',
           email: true,
           idempotencyKey,
         },
@@ -387,7 +393,7 @@ test.describe('isolated report UI preview and output flows', () => {
         path: '/web-api/reports/summary',
         body: {
           windowMs: 5_400_000,
-          site: 'Veyviz HQ',
+          site: 'site-1',
         },
       },
     ]);
@@ -397,6 +403,9 @@ test.describe('isolated report UI preview and output flows', () => {
     page,
   }) => {
     await seedLocalSession(page.context(), 'admin');
+    await mockForensicsApis(page, { accessSummary: createAccessSummary([
+      'report.jobs.execute', 'report.summary.read', 'report.recipients.read', 'report.template_data.read',
+    ]) });
 
     let recipientChecks = 0;
     let recipientsDisappearOnRefresh = false;
@@ -409,6 +418,9 @@ test.describe('isolated report UI preview and output flows', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           emails: recipientsDisappearOnRefresh ? [] : ['report-qa@example.test'],
+          delivery: { email: { enabled: true,
+            recipientSites: recipientsDisappearOnRefresh ? [] : [{ email: 'report-qa@example.test', siteIds: ['site-1'] }],
+          } },
         }),
       });
     });
@@ -439,7 +451,7 @@ test.describe('isolated report UI preview and output flows', () => {
       });
     });
 
-    await page.goto('/en/reports', { waitUntil: 'domcontentloaded' });
+    await page.goto('/en/reports?site=site-1', { waitUntil: 'domcontentloaded' });
 
     const emailCheckbox = page.locator('form input[type="checkbox"]');
     await expect(emailCheckbox).toBeEnabled();
@@ -451,7 +463,7 @@ test.describe('isolated report UI preview and output flows', () => {
     await expect.poll(() => recipientChecks).toBeGreaterThan(initialRecipientChecks);
     await expect(
       page.getByText(
-        'Email delivery is unavailable until at least one report recipient is configured.',
+        'Email delivery requires a report recipient assigned to this site.',
       ),
     ).toBeVisible();
     await expect(emailCheckbox).toBeDisabled();
