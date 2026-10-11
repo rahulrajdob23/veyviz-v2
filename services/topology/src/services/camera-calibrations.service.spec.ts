@@ -67,7 +67,7 @@ describe('CameraCalibrationsService', () => {
     };
     const revisions = { assertRuntimeCapabilities:jest.fn().mockResolvedValue(undefined), publishCalibrationRuleSet:jest.fn() };
     const outbox = { withTransaction:jest.fn(async (_label, operation) => operation('session')), appendCameraCalibrationUpsert:jest.fn() };
-    const service = new CameraCalibrationsService(model as any,{findOne:()=>query(camera)} as any,{} as any,outbox as any,{} as any,undefined,undefined,revisions as any);
+    const service = new CameraCalibrationsService(model as any,{findOne:()=>query(camera)} as any,{} as any,outbox as any,{} as any,undefined,undefined,revisions as any, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
     const rejection = await service.publishDraft('tenant-a',camera.id,{},undefined,reviewed).catch(error => error);
     // Keep the attempted write first: a baseline failure prints the captured CAS operation.
     expect(model.findOneAndUpdate).not.toHaveBeenCalled();
@@ -98,7 +98,7 @@ describe('CameraCalibrationsService', () => {
       {} as any,
       outbox as any,
       {} as any,
-    );
+     undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
     await expect(
       service.publishDraft('tenant-a', camera.id, {}, undefined, reviewed),
     ).rejects.toThrow('Drawing draft changed');
@@ -128,7 +128,7 @@ describe('CameraCalibrationsService', () => {
           operation('session'),
       } as any,
       {} as any,
-    );
+     undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
     const result = await service.publishDraft('tenant-a', camera.id, {}, undefined, reviewed);
     expect(result.data.calibrationVersion).toBe(4);
     expect(model.findOne).toHaveBeenCalledTimes(1);
@@ -161,7 +161,7 @@ describe('CameraCalibrationsService', () => {
           operation(null),
       } as any,
       {} as any,
-    );
+     undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
     await expect(
       service.publishDraft('tenant-a', camera.id, {}, undefined, reviewed),
     ).rejects.toThrow('requires MongoDB transaction support');
@@ -176,7 +176,7 @@ describe('CameraCalibrationsService', () => {
       {} as any,
       outbox as any,
       {} as any,
-    );
+     undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
     await expect(service.publishDraft('tenant-a', camera.id)).rejects.toThrow(
       'Reviewed draft timestamp',
     );
@@ -244,7 +244,7 @@ describe('CameraCalibrationsService', () => {
         rebindForPublishedCalibration: jest.fn().mockResolvedValue(undefined),
         deactivateForCalibration: jest.fn().mockResolvedValue(undefined),
       } as any,
-    );
+     undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     const result = await service.saveDraft('tenant-a', 'agent-1-cam-01', draftInput, {
       actorId: 'admin-user',
@@ -269,7 +269,7 @@ describe('CameraCalibrationsService', () => {
       { rebindForPublishedCalibration: jest.fn() } as any,
       undefined, undefined, undefined,
       { resolve: jest.fn().mockResolvedValue({ after_hours_entry: { key: 'after_hours_entry', enabled: true } }) } as any,
-    );
+     { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     const input = {
       ...draftInput,
@@ -309,7 +309,7 @@ describe('CameraCalibrationsService', () => {
       { assertFrameReference: jest.fn().mockResolvedValue(undefined) } as any,
       { appendCameraCalibrationUpsert: jest.fn() } as any,
       { rebindForPublishedCalibration: jest.fn() } as any,
-    );
+     undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     await service.saveDraft('tenant-a', 'agent-1-cam-01', {
       ...draftInput,
@@ -338,7 +338,7 @@ describe('CameraCalibrationsService', () => {
     const draft = { ...draftInput, schemaVersion: '1', entranceLines: [line], updatedAt: new Date(reviewed.expectedDraftUpdatedAt), legacyAlertRuleIds: ['legacy-alert'] };
     const model = { findOne: jest.fn().mockReturnValueOnce(query(null)).mockReturnValueOnce(query(draft)).mockReturnValueOnce(query(null)), findOneAndUpdate: jest.fn(), updateOne: jest.fn() };
     const outbox = { withTransaction: jest.fn(async (_label, operation) => operation('session')), appendCameraCalibrationUpsert: jest.fn() };
-    const service = new CameraCalibrationsService(model as any, { findOne: () => query(camera) } as any, {} as any, outbox as any, {} as any);
+    const service = new CameraCalibrationsService(model as any, { findOne: () => query(camera) } as any, {} as any, outbox as any, {} as any, undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
     await expect(service.publishDraft('tenant-a', camera.id, {}, undefined, reviewed)).rejects.toThrow('Alert Type is required for edited alert rule legacy-alert');
     expect(model.findOneAndUpdate).not.toHaveBeenCalled();
     expect(model.updateOne).not.toHaveBeenCalled();
@@ -348,14 +348,14 @@ describe('CameraCalibrationsService', () => {
   it('retains a previously mapped legacy rule requirement across saves that omit the key', async () => {
     const existing = { ...draftInput, entranceLines: [{ ...draftInput.entranceLines[0], rule: { ruleId: 'legacy-alert', intent: 'entry_line', alertTypeKey: 'mapped-type' } }], createdAt: new Date(0), updatedAt: new Date(0) };
     const model = { findOne: jest.fn().mockReturnValue(query(existing)), findOneAndUpdate: jest.fn().mockImplementation((_filter, record) => query(record)) };
-    const service = new CameraCalibrationsService(model as any, { findOne: () => query(camera) } as any, { assertFrameReference: jest.fn() } as any, {} as any, {} as any);
+    const service = new CameraCalibrationsService(model as any, { findOne: () => query(camera) } as any, { assertFrameReference: jest.fn() } as any, {} as any, {} as any, undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
     await service.saveDraft('tenant-a', camera.id, { ...draftInput, entranceLines: [{ ...draftInput.entranceLines[0], rule: { ruleId: 'legacy-alert', intent: 'entry_line' } }] });
     expect(model.findOneAndUpdate.mock.calls[0][1].legacyAlertRuleIds).toEqual(['legacy-alert']);
   });
 
   it('keeps unmapped counting-only legacy drafts outside the alert-mapping requirement', async () => {
     const model = { findOne: jest.fn().mockReturnValue(query(null)), findOneAndUpdate: jest.fn().mockImplementation((_filter, record) => query(record)) };
-    const service = new CameraCalibrationsService(model as any, { findOne: () => query(camera) } as any, { assertFrameReference: jest.fn() } as any, {} as any, {} as any);
+    const service = new CameraCalibrationsService(model as any, { findOne: () => query(camera) } as any, { assertFrameReference: jest.fn() } as any, {} as any, {} as any, undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
     await service.saveDraft('tenant-a', camera.id, { ...draftInput, entranceLines: [{ ...draftInput.entranceLines[0], rule: { ruleId: 'count-only', intent: 'entry_line' } }] });
     expect(model.findOneAndUpdate.mock.calls[0][1].legacyAlertRuleIds).toEqual([]);
   });
@@ -449,7 +449,7 @@ describe('CameraCalibrationsService', () => {
       } as any,
       undefined, undefined, undefined,
       { resolve: jest.fn(async () => resolvedAlertTypes) } as any,
-    );
+     { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     const resolvedAlertTypes = {
       queue_alert: {
@@ -542,7 +542,7 @@ describe('CameraCalibrationsService', () => {
       { rebindForPublishedCalibration: jest.fn() } as any,
       undefined, undefined, undefined,
       { resolve: jest.fn().mockResolvedValue({ other_site_entry: { key: 'other_site_entry', enabled: true, scope: { siteIds: ['another-site'] } } }) } as any,
-    );
+     { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     await expect(
       service.publishDraft(
@@ -636,7 +636,7 @@ describe('CameraCalibrationsService', () => {
         rebindForPublishedCalibration: jest.fn().mockResolvedValue(undefined),
         deactivateForCalibration: jest.fn().mockResolvedValue(undefined),
       } as any,
-    );
+     undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     await expect(
       service.publishDraft(
@@ -713,7 +713,7 @@ describe('CameraCalibrationsService', () => {
         rebindForPublishedCalibration: jest.fn().mockResolvedValue(undefined),
         deactivateForCalibration: jest.fn().mockResolvedValue(undefined),
       } as any,
-    );
+     undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     await expect(
       service.publishDraft(
@@ -756,7 +756,7 @@ describe('CameraCalibrationsService', () => {
         rebindForPublishedCalibration: jest.fn().mockResolvedValue(undefined),
         deactivateForCalibration: jest.fn().mockResolvedValue(undefined),
       } as any,
-    );
+     undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     await expect(
       service.saveDraft(
@@ -828,7 +828,7 @@ describe('CameraCalibrationsService', () => {
         rebindForPublishedCalibration: jest.fn().mockResolvedValue(undefined),
         deactivateForCalibration: jest.fn().mockResolvedValue(undefined),
       } as any,
-    );
+     undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     const result = await service.deletePublished('tenant-a', 'agent-1-cam-01', {
       actorId: 'admin-user',
@@ -861,7 +861,7 @@ describe('CameraCalibrationsService', () => {
     const model = { findOne:jest.fn(()=>query(current)), findOneAndUpdate:jest.fn(), updateOne:jest.fn() };
     const cameras = { findOne:jest.fn(()=>query(camera)) };
     const frames = { assertFrameReference:jest.fn().mockResolvedValue(undefined) };
-    const service = new CameraCalibrationsService(model as any,cameras as any,frames as any,{} as any,{} as any);
+    const service = new CameraCalibrationsService(model as any,cameras as any,frames as any,{} as any,{} as any, undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
     return {input:{...input,expectedDraftUpdatedAt:reviewed.expectedDraftUpdatedAt},current,model,cameras,frames,service};
   }
 
@@ -913,7 +913,7 @@ it.each([false,true])('compiled publication persists exact native projection in 
   const outbox={withTransaction:jest.fn(async(_label,op)=>op(session)),appendCameraCalibrationUpsert:jest.fn(async()=>{order.push('sync');})};
   const revisions={assertRuntimeCapabilities:jest.fn().mockResolvedValue(undefined),publishCalibrationRuleSet:jest.fn(async()=>{order.push('compile');return f.projection;})};
   const service=new CameraCalibrationsService(model as any,{} as any,{} as any,outbox as any,{deactivateForCalibration:jest.fn()} as any,
-    undefined,undefined,revisions as any,{resolve:async()=>Object.fromEntries(f.calibration.drawingRuleSet.rules.filter((r: {alertTypeKey?: string})=>r.alertTypeKey).map((r: {alertTypeKey?: string})=>[r.alertTypeKey,{key:r.alertTypeKey,enabled:true,scope:{siteIds:[f.calibration.siteId]}}]))} as any);
+    undefined,undefined,revisions as any,{resolve:async()=>Object.fromEntries(f.calibration.drawingRuleSet.rules.filter((r: {alertTypeKey?: string})=>r.alertTypeKey).map((r: {alertTypeKey?: string})=>[r.alertTypeKey,{key:r.alertTypeKey,enabled:true,scope:{siteIds:[f.calibration.siteId]}}]))} as any, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
   jest.spyOn(service as any,'findPublication').mockResolvedValue(null);
   jest.spyOn(service as any,'resolveCamera').mockResolvedValue({id:f.calibration.registryId,cameraId:f.calibration.cameraId,agentId:f.calibration.agentId,siteId:f.calibration.siteId,tenantId:f.calibration.tenantId});
   jest.spyOn(service as any,'findDraft').mockResolvedValue(draft);

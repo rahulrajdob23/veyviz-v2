@@ -67,7 +67,7 @@ describe('CamerasService AI rule intent assignment', () => {
       runtimeConfigRefresh as unknown as ConstructorParameters<typeof CamerasService>[2],
       policyAudit as unknown as ConstructorParameters<typeof CamerasService>[3],
       topologySyncOutbox as unknown as ConstructorParameters<typeof CamerasService>[4],
-    );
+     { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     await service.upsert(
       {

@@ -114,7 +114,7 @@ export class SitesController {
   @Delete(':id')
   @Roles('admin')
   @RequirePermission('topology.sites.delete')
-  async remove(@Param('id') id: string, @Tenant() tenantId: string) {
-    return this.sitesService.remove(id, tenantId);
+  async remove(@Param('id') id: string, @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    return this.sitesService.remove(id, tenantId, req.user, resolveRequestSourceIp(req, 'auth'));
   }
 }

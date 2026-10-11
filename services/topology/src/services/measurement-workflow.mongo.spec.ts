@@ -121,8 +121,8 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
         enabledAiRuleIntents: ['queue_zone'],
       });
       const outbox = new TopologySyncOutboxService(events, counters, agents);
-      const framesOwner = new CameraCalibrationFramesService(frames, cameras);
-      const criteriaOwner = new AiRuleCriteriaService(criteria, cameras, calibrations, outbox);
+      const framesOwner = new CameraCalibrationFramesService(frames, cameras, { assertActive: jest.fn().mockResolvedValue(undefined) } as never, { withTransaction: jest.fn((_label, operation) => operation(null)) } as never);
+      const criteriaOwner = new AiRuleCriteriaService(criteria, cameras, calibrations, outbox, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
       // Actual Analytics controller/owner, real Mongo, and actual TCP client/drainer.
       // The unused legacy Analytics domain is stubbed; the command under test is real.
       const {
@@ -187,7 +187,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
         counters,
         outbox,
         delivery,
-      );
+       undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
       const owner = new CameraCalibrationsService(
         calibrations,
         cameras,
@@ -197,7 +197,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
         agents,
         zones,
         drawing,
-      );
+       undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
       const captured = await framesOwner.create('tenant-v2', 'camera-v2', {
         streamVariant: 'hd_ai',
         width: 640,
@@ -498,7 +498,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
         permitted: true,
         rtspUrl: 'rtsp://example.invalid/test',
       });
-      const frameService = new CameraCalibrationFramesService(frames, cameras);
+      const frameService = new CameraCalibrationFramesService(frames, cameras, { assertActive: jest.fn().mockResolvedValue(undefined) } as never, { withTransaction: jest.fn((_label, operation) => operation(null)) } as never);
       const outbox = new TopologySyncOutboxService(events, counters, agents);
       const calibrationService = new CameraCalibrationsService(
         calibrations,
@@ -510,10 +510,10 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
           cameras,
           calibrations,
           outbox,
-        ),
+         undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never),
         agents,
         zones,
-      );
+       undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
       const readinessService = new CameraCalibrationReadinessService(
         receipts,
         cameras,
@@ -902,7 +902,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
           {} as any,
           {} as any,
           {} as any,
-        );
+         undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
         const cold = await coldService.getForCamera(tenantId, registryId);
         expect(cold.data.draft?.drawingRuleSet).toEqual(drawingRuleSet);
         expect(cold.data.published?.calibrationVersion).toBe(2);

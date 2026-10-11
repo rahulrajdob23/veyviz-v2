@@ -227,6 +227,7 @@ export class TopologyDomainService {
     if (!payload?.id) {
       throw new BadRequestException('id is required');
     }
+    await this.sites.assertActiveAgent(payload.id, tenantId);
     return this.agents.delete(payload.id, tenantId);
   }
 
@@ -319,6 +320,7 @@ export class TopologyDomainService {
     if (!payload?.id) {
       throw new BadRequestException('id is required');
     }
+    await this.sites.assertActiveCamera(payload.id, tenantId);
     return this.cameras.delete(payload.id, tenantId);
   }
 
@@ -392,6 +394,7 @@ export class TopologyDomainService {
       throw new BadRequestException('body is required');
     }
     const actor = await this.requireOperatorFactAdmin(payload, tenantId, siteId);
+    await this.sites.assertActive(siteId, tenantId);
     return this.siteOperatorFacts.save(
       tenantId,
       siteId,
@@ -467,7 +470,18 @@ export class TopologyDomainService {
     if (!payload?.id) {
       throw new BadRequestException('id is required');
     }
-    return this.sites.delete(payload.id, tenantId);
+    const actor = payload.actor;
+    const auth = payload.authContext;
+    if (!actor || actor.principalType !== 'user' || actor.tenantId !== tenantId || !actor.id?.trim() ||
+        auth?.principalType !== 'user' || auth.permissionId !== 'topology.sites.delete' ||
+        !Array.isArray(auth.principalIds) || !auth.principalIds.includes(actor.id))
+      throw new ForbiddenException('Site archive requires authenticated administrator authorization');
+    let allowed: boolean;
+    try {
+      allowed = await this.iam.hasSiteArchivePermission({ tenantId, siteId: payload.id, principalIds: auth.principalIds, sourceIp: auth.sourceIp, requestId: payload.requestId });
+    } catch { throw new ServiceUnavailableException('Site authorization is unavailable'); }
+    if (!allowed) throw new ForbiddenException('Site archive is not permitted for this site');
+    return this.sites.delete(payload.id, tenantId, actor);
   }
 
   async zonesList(payload: ZoneCommandMessage) {
@@ -499,6 +513,8 @@ export class TopologyDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
+    await this.sites.assertActiveAgent(String(payload.body.floorId ?? ''), tenantId);
+    if (typeof payload.body.id === 'string') await this.sites.assertActiveZone(payload.body.id, tenantId, true);
     return this.zones.upsert(payload.body, tenantId);
   }
 
@@ -508,6 +524,7 @@ export class TopologyDomainService {
     if (!payload?.id) {
       throw new BadRequestException('id is required');
     }
+    await this.sites.assertActiveZone(payload.id, tenantId);
     return this.zones.delete(payload.id, tenantId);
   }
 
@@ -546,6 +563,7 @@ export class TopologyDomainService {
       throw new BadRequestException('cameraId is required');
     }
     const rois = Array.isArray(payload?.rois) ? payload.rois : [];
+    await this.sites.assertActiveCamera(payload.cameraId, tenantId);
     return this.polygons.replace(tenantId, payload.cameraId, rois);
   }
 
@@ -558,6 +576,7 @@ export class TopologyDomainService {
     if (!payload?.payload || typeof payload.payload !== 'object') {
       throw new BadRequestException('payload is required');
     }
+    await this.sites.assertActiveCamera(payload.cameraId, tenantId);
     return this.polygons.saveOne(tenantId, payload.cameraId, payload.payload);
   }
 
@@ -567,6 +586,7 @@ export class TopologyDomainService {
     if (!payload?.cameraId) {
       throw new BadRequestException('cameraId is required');
     }
+    await this.sites.assertActiveCamera(payload.cameraId, tenantId);
     return this.polygons.remove(tenantId, payload.cameraId, payload.id);
   }
 
@@ -620,6 +640,7 @@ export class TopologyDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
+    await this.sites.assertActiveCamera(registryId, tenantId);
     return this.cameraCalibrationFrames.create(tenantId, registryId, payload.body, {
       actorId: payload.actorId,
     });
@@ -645,6 +666,7 @@ export class TopologyDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
+    await this.sites.assertActiveCamera(String(payload.body.registryId ?? ''), tenantId);
     return this.cameraCalibrationReadiness.ingest(tenantId, payload.body);
   }
 
@@ -710,6 +732,7 @@ export class TopologyDomainService {
 
   async drawingGeometryActivate(payload: DrawingRevisionMessage) {
     const { tenantId, registryId, body } = this.drawingScope(payload, { requireBody: true });
+    await this.sites.assertActiveCamera(registryId, tenantId);
     return this.drawingRevisions.activateGeometryRevision(tenantId, registryId, body, {
       actorId: payload.actorId,
     });
@@ -726,6 +749,7 @@ export class TopologyDomainService {
 
   async measurementBindingActivate(payload: DrawingRevisionMessage) {
     const { tenantId, registryId, body } = this.drawingScope(payload, { requireBody: true });
+    await this.sites.assertActiveCamera(registryId, tenantId);
     return this.drawingRevisions.activateBinding(tenantId, registryId, body, {
       actorId: payload.actorId,
     });
@@ -733,6 +757,7 @@ export class TopologyDomainService {
 
   async measurementBindingDeactivate(payload: DrawingRevisionMessage) {
     const { tenantId, registryId } = this.drawingScope(payload);
+    await this.sites.assertActiveCamera(registryId, tenantId);
     return this.drawingRevisions.deactivateBinding(
       tenantId,
       registryId,
@@ -761,6 +786,7 @@ export class TopologyDomainService {
 
   async drawingRuleActivate(payload: DrawingRevisionMessage) {
     const { tenantId, registryId, body } = this.drawingScope(payload, { requireBody: true });
+    await this.sites.assertActiveCamera(registryId, tenantId);
     return this.drawingRevisions.activateRule(
       tenantId,
       registryId,
@@ -804,6 +830,7 @@ export class TopologyDomainService {
 
   async drawingRuleDeactivate(payload: DrawingRevisionMessage) {
     const { tenantId, registryId } = this.drawingScope(payload);
+    await this.sites.assertActiveCamera(registryId, tenantId);
     return this.drawingRevisions.deactivateRule(
       tenantId,
       registryId,
@@ -814,6 +841,7 @@ export class TopologyDomainService {
 
   async drawingRuleDelete(payload: DrawingRevisionMessage) {
     const { tenantId, registryId } = this.drawingScope(payload);
+    await this.sites.assertActiveCamera(registryId, tenantId);
     return this.drawingRevisions.deleteRule(
       tenantId,
       registryId,

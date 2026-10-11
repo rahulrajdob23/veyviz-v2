@@ -188,7 +188,7 @@ describe('AiRuleCriteriaService', () => {
       calibrationModel as unknown as ConstructorParameters<typeof AiRuleCriteriaService>[2],
       outbox as never,
       taxonomy as never,
-    );
+     { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
     return { service, criteriaModel, cameraModel, calibrationModel, outbox, taxonomy };
   }
 

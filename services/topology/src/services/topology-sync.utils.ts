@@ -13,10 +13,11 @@ import type { CameraEntity } from '../models/camera.model';
 import type { SiteEntity } from '../models/site.model';
 import type { ZoneEntity } from '../models/zone.model';
 
-export function toTopologySyncSite(site: Pick<SiteEntity, 'id' | 'name'>): TopologySyncSite {
+export function toTopologySyncSite(site: Pick<SiteEntity, 'id' | 'name' | 'status' | 'archivedAt' | 'archivedBy'>): TopologySyncSite {
   return {
     id: site.id,
     name: site.name,
+    ...(site.status ? { status: site.status, archivedAt: site.archivedAt, archivedBy: site.archivedBy } : {}),
   };
 }
 

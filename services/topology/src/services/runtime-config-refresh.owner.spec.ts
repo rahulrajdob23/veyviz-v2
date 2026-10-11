@@ -12,6 +12,21 @@ describe('RuntimeConfigRefreshOwnerBackend', () => {
     process.env.INTERNAL_SERVICE_TOKEN = originalGenericToken;
   });
 
+  it.each([
+    ['pending', [{ cameraRecordId: 'camera-a', sdEnabled: false, aiHdEnabled: false, publication: { status: 'pending' } }], false],
+    ['still enabled', [{ cameraRecordId: 'camera-a', sdEnabled: false, aiHdEnabled: true, publication: { status: 'published' } }], false],
+    ['absent', [], false],
+    ['duplicate', Array(2).fill({ cameraRecordId: 'camera-a', sdEnabled: false, aiHdEnabled: false, publication: { status: 'published' } }), false],
+    ['acknowledged', [{ cameraRecordId: 'camera-a', sdEnabled: false, aiHdEnabled: false, publication: { status: 'published' } }], true],
+  ])('classifies %s camera withdrawal from the owner receipt', async (_label, result, expected) => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, text: async () => JSON.stringify({ ok: true, result }) }) as never;
+    const backend = new RuntimeConfigRefreshOwnerBackend({ baseUrl: 'http://runtime-config-owner:4012', internalToken: 'test-internal-token' });
+    await expect(backend.confirmCameraWithdrawal('tenant-a', ['camera-a'])).resolves.toBe(expected);
+    const [url, init] = (global.fetch as jest.Mock).mock.calls[0];
+    expect(url).toBe('http://runtime-config-owner:4012/runtime-config/camera-stream-policies/query');
+    expect(JSON.parse(init.body)).toEqual({ tenantId: 'tenant-a' });
+  });
+
   it('fails closed before network access when internal auth is missing', async () => {
     global.fetch = jest.fn() as never;
     const backend = new RuntimeConfigRefreshOwnerBackend({ internalToken: '' });

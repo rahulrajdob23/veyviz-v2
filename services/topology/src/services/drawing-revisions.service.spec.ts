@@ -406,7 +406,7 @@ function build({ nonTransactional = false }: { nonTransactional?: boolean } = {}
     outbox as never,
     undefined,
     taxonomy,
-  );
+   { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
   seedCamera(store, TENANT);
   return {

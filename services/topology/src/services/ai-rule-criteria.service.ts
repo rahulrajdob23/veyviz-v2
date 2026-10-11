@@ -30,6 +30,7 @@ import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraEntity } from '../models/camera.model';
 import { resolveCameraByRegistryId } from './camera-registry-lookup';
+import { SitesService } from './sites.service';
 import { rejectForbiddenContent } from './forbidden-content';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
 import { assertDrawingAlertTypeUsable, type ResolvedAlertType } from './drawing-revisions.service';
@@ -86,6 +87,7 @@ export class AiRuleCriteriaService {
     private readonly calibrationModel: Model<CameraCalibrationEntity>,
     private readonly outbox: TopologySyncOutboxService,
     private readonly taxonomyFences: TaxonomyFenceService = undefined!,
+    private readonly sites: SitesService = undefined!,
   ) {}
 
   async list(tenantId: string, registryId: string, calibrationVersion?: number) {
@@ -173,6 +175,7 @@ export class AiRuleCriteriaService {
     };
 
     return this.outbox.withTransaction('AI rule criteria activation', async (session) => {
+      await this.sites.assertActive(camera.siteId, tenantId, session);
       if (parsed.alertTypeKey) {
         if (!this.taxonomyFences) throw new ServiceUnavailableException('Drawing taxonomy authority unavailable');
         const types = await this.taxonomyFences.resolve(session, tenantId, [parsed.alertTypeKey]);
@@ -368,6 +371,7 @@ export class AiRuleCriteriaService {
     this.rejectForbiddenContent(body);
     const parsed = this.parseMeasurement(tenantId, body);
     const camera = await this.resolveCamera(tenantId, parsed.registryId);
+    await this.sites.assertActive(camera.siteId, tenantId);
     this.assertMeasurementCamera(camera, parsed);
     const published = await this.findPublishedCalibration(
       tenantId,

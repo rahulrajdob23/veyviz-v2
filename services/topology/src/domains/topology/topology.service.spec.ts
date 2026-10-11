@@ -21,7 +21,7 @@ describe('TopologyDomainService retained responsibilities', () => {
     return new TopologyDomainService(
       dependency('agents') as any,
       dependency('cameras') as any,
-      dependency('sites') as any,
+      { assertActive: jest.fn().mockResolvedValue(undefined), assertActiveCamera: jest.fn().mockResolvedValue(undefined), assertActiveAgent: jest.fn().mockResolvedValue(undefined), assertActiveZone: jest.fn().mockResolvedValue(undefined), ...(dependency('sites') as object) } as any,
       dependency('zones') as any,
       dependency('polygons') as any,
       dependency('cameraCalibrations') as any,

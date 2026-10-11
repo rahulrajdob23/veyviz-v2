@@ -8,6 +8,7 @@ import { CameraEntity } from '../models/camera.model';
 import type { ZoneBounds } from '../models/zone.model';
 import { ZoneEntity } from '../models/zone.model';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
+import { SitesService } from './sites.service';
 
 type ZoneRegistryPayload = {
   id: string;
@@ -24,6 +25,7 @@ export class ZonesService {
     @InjectModel(CameraEntity.name)
     private readonly cameraModel: Model<CameraEntity>,
     private readonly topologySyncOutbox: TopologySyncOutboxService,
+    private readonly sites: SitesService = undefined!,
   ) {}
 
   async list(tenantId: string): Promise<ZoneRegistryPayload[]> {
@@ -52,6 +54,8 @@ export class ZonesService {
     };
     await this.assertNoOverlap(tenantId, payload.floorId, payload.bounds, id);
     const doc = await this.topologySyncOutbox.withTransaction('zone upsert', async (session) => {
+      await this.sites.assertActiveAgent(payload.floorId, tenantId, session);
+      await this.sites.assertActiveZone(id, tenantId, true, session);
       const updated = await this.zoneModel
         .findOneAndUpdate({ tenantId, id }, payload, {
           new: true,
@@ -73,6 +77,7 @@ export class ZonesService {
     const normalized = this.normalizeId(id);
     const zoneIds = normalized === id ? [normalized] : [normalized, id];
     const result = await this.topologySyncOutbox.withTransaction('zone delete', async (session) => {
+      await this.sites.assertActiveZone(normalized, tenantId, false, session);
       const cameras = await this.cameraModel
         .find({ tenantId, zoneId: { $in: zoneIds } })
         .session(session)

@@ -30,6 +30,10 @@ export class IamAuthorizationClient implements OnModuleDestroy {
     return this.hasSitePermission(input, 'topology.sites.read');
   }
 
+  async hasSiteArchivePermission(input: { tenantId: string; siteId: string; principalIds: string[]; sourceIp?: string; requestId?: string }): Promise<boolean> {
+    return this.hasSitePermission({ ...input, principalType: 'user' }, 'topology.sites.delete');
+  }
+
   private async hasSitePermission(
     input: {
       tenantId: string;
@@ -39,7 +43,7 @@ export class IamAuthorizationClient implements OnModuleDestroy {
       sourceIp?: string;
       requestId?: string;
     },
-    permissionId: 'topology.sites.read' | 'topology.sites.write',
+    permissionId: 'topology.sites.read' | 'topology.sites.write' | 'topology.sites.delete',
   ): Promise<boolean> {
     const responses = await Promise.all(
       [...new Set(input.principalIds)].map(async (principalId) => {

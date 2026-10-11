@@ -227,7 +227,7 @@ describe('Drawing publication to AI applied-revision receipt', () => {
       calibrationModel as never,
       outbox as never,
       taxonomy as never,
-    );
+     { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
     const calibrationService = new CameraCalibrationsService(
       calibrationModel as never,
       cameraModel as never,
@@ -238,7 +238,7 @@ describe('Drawing publication to AI applied-revision receipt', () => {
       undefined,
       undefined,
       taxonomy as never,
-    );
+     { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
     const readinessService = new CameraCalibrationReadinessService(
       readinessModel as never,
       cameraModel as never,

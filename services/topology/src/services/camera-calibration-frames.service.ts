@@ -18,6 +18,8 @@ import type { Model } from 'mongoose';
 import { CameraCalibrationFrameEntity } from '../models/camera-calibration-frame.model';
 import { CameraEntity } from '../models/camera.model';
 import { resolveCameraByRegistryId } from './camera-registry-lookup';
+import { SitesService } from './sites.service';
+import { TopologySyncOutboxService } from './topology-sync-outbox.service';
 
 export const MAX_CALIBRATION_FRAME_IMAGE_BYTES = 2 * 1024 * 1024;
 
@@ -39,6 +41,8 @@ export class CameraCalibrationFramesService {
     private readonly frameModel: Model<CameraCalibrationFrameEntity>,
     @InjectModel(CameraEntity.name)
     private readonly cameraModel: Model<CameraEntity>,
+    private readonly sites: SitesService = undefined!,
+    private readonly outbox: TopologySyncOutboxService = undefined!,
   ) {}
 
   async create(
@@ -54,11 +58,14 @@ export class CameraCalibrationFramesService {
     const frameId = `${camera.id}:calibration-frame:${randomUUID()}`;
     const frameHash = `sha256:${createHash('sha256').update(image).digest('hex')}`;
 
+    return this.outbox.withTransaction('calibration frame create', async (session) => {
+    await this.sites.assertActive(camera.siteId, tenantId, session);
     await this.frameModel
       .updateMany({ tenantId, registryId: camera.id, status: 'active' }, { status: 'superseded' })
+      .session(session)
       .exec();
 
-    const saved = await this.frameModel.create({
+    const [saved] = await this.frameModel.create([{
       frameId,
       tenantId,
       siteId: camera.siteId,
@@ -81,9 +88,10 @@ export class CameraCalibrationFramesService {
       createdBy: actor.actorId,
       source: 'hub-ui',
       status: 'active',
-    });
+    }], session ? { session } : undefined);
 
     return { data: this.toRecord(saved) };
+    });
   }
 
   async get(

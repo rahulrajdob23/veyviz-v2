@@ -11,6 +11,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { TaxonomyFenceService } from './taxonomy-fence.service';
 import { createHash, randomUUID } from 'crypto';
+import { SitesService } from './sites.service';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules. Same reason as `ai-rule-criteria.service.ts`.
 import {
@@ -176,6 +177,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     private readonly outbox: TopologySyncOutboxService,
     @Optional() private readonly delivery?: MeasurementConfigDeliveryService,
     private readonly taxonomyFences: TaxonomyFenceService = undefined!,
+    private readonly sites: SitesService = undefined!,
   ) {}
 
   readRuntimeCapabilities(tenantId: string) {
@@ -549,7 +551,10 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     );
 
     try {
-      await this.geometryModel.create([{ ...revision, createdAt: now }]);
+      await this.inTransaction('drawing geometry creation', async (session) => {
+        await this.sites.assertActive(camera.siteId, tenantId, session);
+        await this.geometryModel.create([{ ...revision, createdAt: now }], session ? { session } : undefined);
+      });
     } catch (error) {
       // Check-then-create races itself: two operators opening the same camera both miss the
       // `existing` read and both insert, and the unique index on the content identity refuses the
@@ -1199,6 +1204,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
    * to pay for it twice.
    */
   private async seedProjectionIfMissing(camera: CameraEntity, calibrationVersion: number) {
+    if (camera.siteArchived === true) return null;
     if (!isMeasurementV2EnabledForTenant(readMeasurementV2Flags(process.env), camera.tenantId)) {
       return null;
     }
@@ -1211,9 +1217,10 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     }
     // Through the same writer as every other row, so the sequence, the transaction and the shape
     // cannot drift from the ones activation writes.
-    return this.inTransaction('measurement configuration seed', (session) =>
-      this.projectConfiguration(session, camera, calibrationVersion, new Date()),
-    );
+    return this.inTransaction('measurement configuration seed', async (session) => {
+      await this.sites.assertActive(camera.siteId, camera.tenantId, session);
+      return this.projectConfiguration(session, camera, calibrationVersion, new Date());
+    });
   }
 
   /**
@@ -1586,6 +1593,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     camera: CameraEntity,
     session: ClientSession | null,
   ) {
+    await this.sites.assertActive(camera.siteId, camera.tenantId, session);
     const published = await this.calibrationModel
       .findOne({ tenantId: camera.tenantId, registryId: camera.id, status: 'published' })
       .sort({ calibrationVersion: -1 })

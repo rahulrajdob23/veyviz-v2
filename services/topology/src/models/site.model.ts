@@ -6,6 +6,21 @@ import {
 
 @Schema({ collection: 'sites', versionKey: false })
 export class SiteEntity {
+  @Prop({ type: String, enum: ['active', 'archived'] })
+  status?: 'active' | 'archived';
+
+  @Prop()
+  archivedAt?: string;
+
+  @Prop()
+  archivedBy?: string;
+
+  @Prop({ default: 0 })
+  activityVersion?: number;
+
+  @Prop({ type: Object })
+  archiveRuntime?: { state: 'pending' | 'applied'; generation?: number };
+
   @Prop({ required: true, index: true })
   id!: string;
 

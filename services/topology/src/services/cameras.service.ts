@@ -6,6 +6,7 @@ import { AiCameraRegistryService } from './ai-camera-registry.service';
 import { PolicyAuditService } from './policy-audit.service';
 import { RuntimeConfigRefreshService } from './runtime-config-refresh.service';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
+import { SitesService } from './sites.service';
 import type { CameraRegistryItem } from '@veyviz/shared';
 
 type CameraCapabilityChange = {
@@ -66,6 +67,7 @@ export class CamerasService {
     private readonly runtimeConfigRefresh: RuntimeConfigRefreshService,
     private readonly policyAudit: PolicyAuditService,
     private readonly topologySyncOutbox: TopologySyncOutboxService,
+    private readonly sites: SitesService = undefined!,
   ) {}
 
   async list(query: Record<string, unknown>, tenantId: string) {
@@ -228,6 +230,8 @@ export class CamerasService {
     }
 
     const doc = await this.topologySyncOutbox.withTransaction('camera upsert', async (session) => {
+      if (existing?.siteId) await this.sites.assertActive(existing.siteId, tenantId, session);
+      await this.sites.assertActive(String(payload.siteId ?? ''), tenantId, session);
       const updated = await this.cameraModel
         .findOneAndUpdate({ tenantId, id }, payload, {
           upsert: true,
@@ -322,6 +326,7 @@ export class CamerasService {
     const result = await this.topologySyncOutbox.withTransaction(
       'camera delete',
       async (session) => {
+        await this.sites.assertActive(camera.siteId, tenantId, session);
         const deleted = await this.cameraModel
           .deleteOne({
             tenantId,

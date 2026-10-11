@@ -35,6 +35,7 @@ export interface RuntimeConfigCamera {
   cameraId?: string | null;
   agentId?: string | null;
   permitted?: boolean | null;
+  siteArchived?: boolean;
   sdPath?: string | null;
   streamPolicy?: {
     sdEnabled?: boolean | null;

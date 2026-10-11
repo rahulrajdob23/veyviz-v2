@@ -188,7 +188,7 @@ type SnapshotDocument = Document &
 
 type SnapshotCamera = NonNullable<RuntimeConfigTopologySnapshot['cameras']>[number];
 
-type StreamPolicyDocument = Document & CameraStreamPolicyRecord & { _id: string };
+type StreamPolicyDocument = Document & CameraStreamPolicyRecord & { _id: string; activityDisabled?: boolean };
 
 type StreamPolicyOutboxDocument = Document &
   CameraStreamPolicyRecord & {
@@ -323,6 +323,21 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       });
     }
     const id = `${tenantId}:${cameraRecordId}`;
+    if (camera.permitted === false || camera.siteArchived === true) {
+      await this.writeStreamPolicyWithVersionGuard({
+        tenantId, cameraRecordId, cameraId, agentId,
+        actorId: 'topology-activity-withdrawal', disableActivity: camera.siteArchived === true,
+        mutate: (existing) => {
+          if (existing && !existing.sdEnabled && !existing.aiHdEnabled &&
+              existing.sdCloudEnabled === false && (!camera.siteArchived || existing.activityDisabled === true)) return null;
+          return { sdEnabled: false, sdCloudEnabled: false, aiHdEnabled: false,
+            sdMode: existing?.sdMode ?? normalizeSdMode(camera.streamPolicy?.sdMode) ?? 'on_demand',
+            ...(existing?.aiHdDelivery ? { aiHdDelivery: existing.aiHdDelivery } : {}),
+            ...(existing?.aiHdAllowedClients ? { aiHdAllowedClients: existing.aiHdAllowedClients } : {}) };
+        },
+      });
+      // Continue into the existing requeue path so a restart/retry repairs a missing stop publication.
+    }
     const seeded: CameraStreamPolicyRecord = {
       tenantId,
       cameraRecordId,
@@ -357,9 +372,9 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       { upsert: true },
     );
     const inserted = 'upsertedCount' in upsert && upsert.upsertedCount === 1;
-    if (!inserted && !requeueExisting) return;
+    if (!inserted && !requeueExisting && camera.permitted !== false && camera.siteArchived !== true) return;
     const current = (await policies.findOne({ _id: id }))!;
-    const { _id: _policyDocumentId, ...authoritativePolicy } = current;
+    const { _id: _policyDocumentId, activityDisabled: _activityDisabled, ...authoritativePolicy } = current;
     await outbox.updateOne(
       { _id: `${id}:${current.version}` },
       {
@@ -600,6 +615,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       (item) => item.id === requestedCameraId || item.cameraId === requestedCameraId,
     );
     if (!camera) throw new Error('runtime_config_camera_not_found');
+    if (camera.permitted === false || camera.siteArchived === true) throw new Error('runtime_config_camera_activity_disabled');
     const cameraRecordId = required(camera.id ?? camera.cameraId, 'cameraId');
     const cameraId = required(camera.cameraId ?? camera.id, 'cameraId');
     const agentId = required(camera.agentId, 'agentId');
@@ -613,6 +629,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       actorId,
       baseVersion: Number(camera.streamPolicy?.version) || 0,
       mutate: (existing) => {
+        if (existing?.activityDisabled === true) throw new Error('runtime_config_camera_activity_disabled');
         if (input.expectedVersion !== undefined && (!Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 1 || existing?.version !== input.expectedVersion)) {
           throw new Error('runtime_config_stream_policy_version_conflict');
         }
@@ -671,6 +688,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       agentId: current.agentId,
       actorId,
       mutate: (existing) => {
+        if (existing?.activityDisabled === true && input.sdEnabled) throw new Error('runtime_config_camera_activity_disabled');
         // The churn guard: a per-tick demand poll at steady state must bump no
         // version and queue no outbox row. `always` cameras are fenced here as
         // well as by the demand controller's own list filter.
@@ -714,6 +732,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     agentId: string;
     actorId: string;
     baseVersion?: number;
+    disableActivity?: boolean;
     mutate: (existing: StreamPolicyDocument | null) => CameraStreamPolicyFields | null;
   }): Promise<CameraStreamPolicyRecord | null> {
     const { tenantId, cameraRecordId, cameraId, agentId, actorId } = input;
@@ -737,11 +756,11 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       const result = existing
         ? await collection.replaceOne(
             { _id: id, version: existing.version },
-            { _id: id, ...record },
+            { _id: id, ...record, ...(input.disableActivity || existing.activityDisabled ? { activityDisabled: true } : {}) },
           )
         : await collection.updateOne(
             { _id: id },
-            { $setOnInsert: { _id: id, ...record } },
+            { $setOnInsert: { _id: id, ...record, ...(input.disableActivity ? { activityDisabled: true } : {}) } },
             { upsert: true },
           );
       const written =
@@ -784,7 +803,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     const publicationByPolicyVersion = new Map(
       publicationRows.map((row) => [`${row.cameraRecordId}:${row.version}`, row]),
     );
-    return records.map(({ _id: _documentId, ...record }) => ({
+    return records.map(({ _id: _documentId, activityDisabled: _activityDisabled, ...record }) => ({
       ...record,
       sdMode: record.sdMode ?? 'always',
       publication: safePublicationState(

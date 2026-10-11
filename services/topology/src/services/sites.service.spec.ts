@@ -159,7 +159,7 @@ describe('SitesService reporting-time policy', () => {
     expect(result.reportingTimePolicy?.version).toBe(5);
     expect(result.reportingTimePolicy?.confirmedBy).toBe('admin-a');
     expect(siteModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { tenantId: 'tenant-a', id: 'site-a', 'reportingTimePolicy.version': 4 },
+      { tenantId: 'tenant-a', id: 'site-a', status: { $ne: 'archived' }, 'reportingTimePolicy.version': 4 },
       expect.any(Object),
       expect.objectContaining({ upsert: false }),
     );

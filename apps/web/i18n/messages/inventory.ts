@@ -126,7 +126,12 @@ const INVENTORY_COPY = {
         'Enter a valid IANA timezone such as Asia/Kolkata and a valid reporting-day start time.',
       errorSave: 'Failed to save site. Check console for details.',
       saved: 'Site saved',
-      deleteConfirm: 'Remove site {siteId}? This will also delete its floors, zones, and cameras.',
+      deleteConfirm: 'Archive site {siteId}? New activity will be disabled. Historical alerts, video, investigations and reports will be retained.',
+      archive: 'Archive site',
+      archived: 'Archived',
+      archivePending: 'Activity withdrawal is pending. Historical records are retained.',
+      archiveApplied: 'Activity withdrawal acknowledged. Historical records are retained.',
+      archiveFailed: 'Could not archive the site. Refresh its status before retrying.',
       peopleCounting: {
         title: 'People counting setup',
         savedSeparately: 'Saved separately from site details',
@@ -707,7 +712,12 @@ const INVENTORY_AR_EXTRAS = {
     deleteAction: 'حذف {label}',
   },
   site: {
-    deleteConfirm: 'إزالة الموقع {siteId}؟ سيؤدي ذلك أيضًا إلى حذف طوابقه ومناطقه وكاميراته.',
+    deleteConfirm: 'أرشفة الموقع {siteId}؟ سيتم تعطيل النشاط الجديد مع الاحتفاظ بالتنبيهات والفيديو والتحقيقات والتقارير التاريخية.',
+    archive: 'أرشفة الموقع',
+    archived: 'مؤرشف',
+    archivePending: 'سحب النشاط قيد الانتظار. السجلات التاريخية محفوظة.',
+    archiveApplied: 'تم تأكيد سحب النشاط. السجلات التاريخية محفوظة.',
+    archiveFailed: 'تعذرت أرشفة الموقع. حدّث حالته قبل إعادة المحاولة.',
   },
   agents: {
     deleteConfirm: 'إزالة الطابق {agentId}؟ سيؤدي ذلك أيضًا إلى حذف مناطقه وكاميراته.',

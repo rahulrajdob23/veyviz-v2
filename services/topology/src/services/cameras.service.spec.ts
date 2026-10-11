@@ -14,7 +14,7 @@ describe('CamerasService capability settings', () => {
       limit: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnValue({ exec }) };
     const find = jest.fn().mockReturnValue(query);
     const service = new CamerasService({ find } as never, undefined as never, undefined as never,
-      undefined as never, undefined as never);
+      undefined as never, undefined as never, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
     await service.list({ siteId: 'site-a', page: 2, limit: 200 }, 'tenant-a');
     expect(find).toHaveBeenCalledWith({ tenantId: 'tenant-a', siteId: 'site-a' });
     expect(query.sort).toHaveBeenCalledWith({ name: 1, id: 1, _id: 1 });
@@ -27,7 +27,7 @@ describe('CamerasService capability settings', () => {
       limit: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnValue({ exec }) };
     const find = jest.fn().mockReturnValue(chain);
     const service = new CamerasService({ find } as never, undefined as never, undefined as never,
-      undefined as never, undefined as never);
+      undefined as never, undefined as never, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
     for (const agentId of ['agent-a', undefined]) {
       await expect(service.list({ cameraRef: 'exact-ref', agentId, page: 1, limit: 2 }, 'tenant-a'))
         .resolves.toEqual({ data: [], meta: { page: 1, limit: 2 } });
@@ -102,7 +102,7 @@ describe('CamerasService capability settings', () => {
       runtimeConfigRefresh as any,
       policyAudit as any,
       topologySyncOutbox as any,
-    );
+     { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     const result = await service.upsert(
       {
@@ -206,7 +206,7 @@ describe('CamerasService capability settings', () => {
       } as any,
       policyAudit as any,
       topologySyncOutbox as any,
-    );
+     { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     await service.upsert(
       {

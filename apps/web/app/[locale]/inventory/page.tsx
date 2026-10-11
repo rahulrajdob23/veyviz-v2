@@ -212,6 +212,7 @@ function AuthorizedInventoryPage({
   const { data: session } = useSession();
   const canDrawOnSite = canAccessAdminDrawingTools(access, session?.roles);
   const canWriteSites = hasAccess(access, { any: ['topology.sites.write'] });
+  const canArchiveSites = hasAccess(access, { any: ['topology.sites.delete'] });
   const canWriteCameraPolicy =
     session?.roles?.includes('admin') === true &&
     hasAccess(access, { any: ['camera.registry.write'] });
@@ -503,12 +504,12 @@ function AuthorizedInventoryPage({
         headers: authHeaders,
       });
       if (!response.ok) {
-        throw new Error(`Failed to remove site (${response.status})`);
+        throw new Error(`Failed to archive site (${response.status})`);
       }
       await Promise.all([refetchSites(), refetchAgents(), refetchCameras(), refetchZones()]);
     } catch (error) {
-      console.error('Failed to delete site', error);
-      window.alert(copy.analytics.deleteFailed);
+      console.error('Failed to archive site', error);
+      window.alert(copy.site.archiveFailed);
     }
   };
 
@@ -1174,7 +1175,7 @@ function AuthorizedInventoryPage({
               <SiteTree
                 sites={sites}
                 loading={sitesLoading}
-                onDelete={canWriteSites ? handleDeleteSite : undefined}
+                onDelete={canArchiveSites ? handleDeleteSite : undefined}
                 onEdit={
                   canWriteSites
                     ? (site) => {
@@ -1538,9 +1539,10 @@ function SiteTree({
           <div className="text-foreground flex flex-wrap items-center gap-2 font-semibold">
             <Badge variant="secondary">{copy.site.badge}</Badge>
             <span>{site.name}</span>
+            {site.status === 'archived' && <Badge variant="outline">{copy.site.archived}</Badge>}
             <span className="text-muted-foreground text-xs">({site.id})</span>
             <div className="ml-auto flex items-center gap-2">
-              {onEdit && (
+              {onEdit && site.status !== 'archived' && (
                 <button
                   type="button"
                   className="text-muted-foreground hover:text-foreground inline-flex items-center text-xs"
@@ -1550,17 +1552,22 @@ function SiteTree({
                   {copy.common.edit}
                 </button>
               )}
-              {onDelete && (
+              {onDelete && (site.status !== 'archived' || site.archiveRuntime?.state !== 'applied') && (
                 <button
                   type="button"
                   className="text-destructive text-xs font-normal underline-offset-2 hover:underline"
                   onClick={() => onDelete(site.id)}
                 >
-                  {copy.common.remove}
+                  {copy.site.archive}
                 </button>
               )}
             </div>
           </div>
+          {site.status === 'archived' && (
+            <p className="text-muted-foreground mt-1 text-xs" role="status">
+              {site.archiveRuntime?.state === 'applied' ? copy.site.archiveApplied : copy.site.archivePending}
+            </p>
+          )}
           <div
             className="text-muted-foreground mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs"
             data-testid={`site-reporting-time-${site.id}`}

@@ -95,6 +95,8 @@ export class TopologyReferenceValidationService {
       .exec();
     if (cameras.length !== 1) return { valid: false };
     const camera = cameras[0];
+    const activeSites = await this.siteModel.find({ tenantId, id: camera.siteId, status: { $ne: 'archived' } }, { id: 1 }).limit(2).lean().exec();
+    if (activeSites.length !== 1) return { valid: false };
     if (scope.scopeKind === 'site') {
       if (camera.siteId !== scope.scopeRef) return { valid: false };
       const sites = await this.siteModel
@@ -164,6 +166,7 @@ export class TopologyReferenceValidationService {
       .exec();
     const camera = matches[0];
     if (!camera) throw new BadRequestException('camera not found');
+    if (camera.siteArchived || camera.permitted === false) throw new BadRequestException('Camera is unavailable for new activity');
     return { ok: true, camera, effectiveTenantId: tenantId, targetCameraId: camera.id };
   }
 

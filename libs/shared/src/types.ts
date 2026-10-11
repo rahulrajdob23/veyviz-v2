@@ -405,6 +405,9 @@ export type WatchlistSyncWebhookConfig = {
 export type TopologySyncSite = {
   id: string;
   name: string;
+  status?: 'active' | 'archived';
+  archivedAt?: string;
+  archivedBy?: string;
 };
 
 export type TopologySyncZone = {

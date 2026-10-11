@@ -165,16 +165,16 @@ describe('camera calibration end-to-end acceptance harness', () => {
       updateMany: jest.fn(() => query({ modifiedCount: 0 })),
       create: jest.fn(async (record) => {
         const saved = {
-          ...record,
+          ...record[0],
           createdAt: new Date('2026-04-27T10:36:00.000Z'),
         };
         frames.push(saved);
-        return saved;
+        return [saved];
       }),
       findOne: jest.fn((criteria) => query(findOneByCriteria(frames, criteria))),
     };
 
-    const frameService = new CameraCalibrationFramesService(frameModel as any, cameraModel as any);
+    const frameService = new CameraCalibrationFramesService(frameModel as any, cameraModel as any, { assertActive: jest.fn().mockResolvedValue(undefined) } as never, { withTransaction: jest.fn((_label, operation) => operation(null)) } as never);
     const createdFrame = await frameService.create(
       tenantId,
       registryId,
@@ -248,7 +248,7 @@ describe('camera calibration end-to-end acceptance harness', () => {
         rebindForPublishedCalibration: jest.fn().mockResolvedValue(undefined),
         deactivateForCalibration: jest.fn().mockResolvedValue(undefined),
       } as any,
-    );
+     undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     const draft = await calibrationService.saveDraft(
       tenantId,

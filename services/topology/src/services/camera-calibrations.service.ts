@@ -24,6 +24,7 @@ import { CameraEntity } from '../models/camera.model';
 import { AgentEntity } from '../models/agent.model';
 import { ZoneEntity } from '../models/zone.model';
 import { resolveCameraByRegistryId } from './camera-registry-lookup';
+import { SitesService } from './sites.service';
 import { CameraCalibrationFramesService } from './camera-calibration-frames.service';
 import { toTopologySyncCameraCalibration } from './topology-sync.utils';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
@@ -52,6 +53,7 @@ export class CameraCalibrationsService {
     @Optional() @InjectModel(ZoneEntity.name) private readonly zones?: Model<ZoneEntity>,
     @Optional() private readonly drawingRevisions?: DrawingRevisionsService,
     private readonly taxonomyFences: TaxonomyFenceService = undefined!,
+    private readonly sites: SitesService = undefined!,
   ) {}
 
   async getForCamera(tenantId: string, registryId: string, publishRequestId?: string) {
@@ -95,14 +97,13 @@ export class CameraCalibrationsService {
   }
 
   async saveDraft(tenantId: string, registryId: string, input: unknown, actor: Actor = {}) {
-    const keys = calibrationAlertTypeKeys(this.parseDraft(input));
-    if (keys.length) return this.topologySyncOutbox.withTransaction('mapped calibration draft save',
+    return this.topologySyncOutbox.withTransaction('calibration draft save',
       (session) => this.saveDraftInTransaction(tenantId, registryId, input, actor, session));
-    return this.saveDraftInTransaction(tenantId, registryId, input, actor, null);
   }
 
   private async saveDraftInTransaction(tenantId: string, registryId: string, input: unknown, actor: Actor, session: ClientSession | null) {
     const camera = await this.resolveCamera(tenantId, registryId, session);
+    await this.sites.assertActive(camera.siteId, tenantId, session);
     const draft = this.parseDraft(input);
     const keys = calibrationAlertTypeKeys(draft);
     if (keys.length) {
@@ -228,6 +229,7 @@ export class CameraCalibrationsService {
           return { data: committed.publicationResult! };
         }
         const camera = await this.resolveCamera(tenantId, registryId, session);
+        await this.sites.assertActive(camera.siteId, tenantId, session);
         const draft = await this.findDraft(tenantId, camera.id, session);
         if (!draft) {
           throw new NotFoundException('camera calibration draft not found');
@@ -370,6 +372,7 @@ export class CameraCalibrationsService {
   async deletePublished(tenantId: string, registryId: string, actor: Actor = {}) {
     return this.topologySyncOutbox.withTransaction('camera calibration delete', async (session) => {
       const camera = await this.resolveCamera(tenantId, registryId, session);
+      await this.sites.assertActive(camera.siteId, tenantId, session);
       const published = await this.findLatestPublished(tenantId, camera.id, session);
       if (!published) {
         throw new NotFoundException('published camera calibration not found');
