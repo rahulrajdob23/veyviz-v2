@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { createConnection } from 'mongoose';
+import { createConnection, type InsertManyOptions } from 'mongoose';
 import {
   ReportIncidentProjectionCursorEntity, ReportIncidentProjectionCursorSchema,
   ReportIncidentDetectionEntity, ReportIncidentDetectionSchema,
@@ -41,8 +41,12 @@ const mongoUri = process.env.REPORTS_INTEGRATION_MONGO_URI;
       sourceContractVersion: 'alerts.incidents.changes.page.v2' });
     const retained = await readRows();
     const originalInsert = detection.insertMany.bind(detection);
-    const insert = jest.spyOn(detection, 'insertMany')
-      .mockImplementationOnce(originalInsert)
+    // Jest selects Mongoose's final generic overload; narrow the spy facade only.
+    const detectionTarget = detection as unknown as {
+      insertMany: (documents: unknown, options?: InsertManyOptions) => Promise<unknown>;
+    };
+    const insert = jest.spyOn(detectionTarget, 'insertMany')
+      .mockImplementationOnce((documents, options) => originalInsert(documents as ReportIncidentDetectionEntity[], options ?? {}))
       .mockRejectedValueOnce(new Error('controlled second batch failure'));
     const detections = Array.from({ length: 251 }, (_, index) => ({ ...facts,
       sourceEventId: `replacement-${index}`, incidentId: `replacement-incident-${index}` }));
@@ -68,8 +72,11 @@ const mongoUri = process.env.REPORTS_INTEGRATION_MONGO_URI;
       sourceContractVersion: 'alerts.incidents.changes.page.v2', detectionCount: 1 });
     const beforeBuckets = await readRows();
     const originalBuckets = bucket.insertMany.bind(bucket);
-    const bucketInsert = jest.spyOn(bucket, 'insertMany')
-      .mockImplementationOnce(originalBuckets)
+    const bucketTarget = bucket as unknown as {
+      insertMany: (documents: unknown, options?: InsertManyOptions) => Promise<unknown>;
+    };
+    const bucketInsert = jest.spyOn(bucketTarget, 'insertMany')
+      .mockImplementationOnce((documents, options) => originalBuckets(documents as ReportIncidentTimeBucketEntity[], options ?? {}))
       .mockRejectedValueOnce(new Error('controlled second bucket batch failure'));
     try {
       await expect(recovery.ensureTimezoneBuckets(tenantId, 'UTC')).rejects.toThrow('controlled second bucket batch failure');
