@@ -102,8 +102,8 @@ it('shows registry-only Analytics cameras and opens their history without stream
         : url.startsWith('/web-api/agents?')
           ? {
               data: [
-                { id: 'agent-a', name: 'North Floor' },
-                { id: 'agent-c', name: 'Dock Floor' },
+                { id: 'agent-a', name: 'North Floor', siteId: 'site-a' },
+                { id: 'agent-c', name: 'Dock Floor', siteId: 'site-a' },
               ],
             }
           : url.startsWith('/web-api/analytics/directory')
@@ -198,8 +198,10 @@ it('shows registry-only Analytics cameras and opens their history without stream
     const floorSelect = container.querySelector<HTMLSelectElement>(
       'select[aria-label="filters.view"]',
     )!;
+    expect(Array.from(floorSelect.options).find((option) => option.textContent === 'North Floor')?.value)
+      .toBe('agent-a');
     await act(async () => {
-      floorSelect.value = 'North Floor';
+      floorSelect.value = 'agent-a';
       floorSelect.dispatchEvent(new Event('change', { bubbles: true }));
     });
     expect(container.textContent).toContain('North Entrance Lens');
