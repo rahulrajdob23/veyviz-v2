@@ -45,6 +45,11 @@ function infrastructurePeriod(query: Record<string, unknown>) {
   return { ...period, ...(typeof siteId === 'string' ? { siteId: siteId.trim() } : {}) };
 }
 
+function lprSiteScope(siteId: unknown) {
+  const validatedSiteId = infrastructurePeriod({ siteId }).siteId;
+  return validatedSiteId === undefined ? {} : { siteId: validatedSiteId };
+}
+
 @ApiTags('analytics')
 @Controller('api/analytics')
 export class AnalyticsController {
@@ -404,7 +409,7 @@ export class AnalyticsController {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.lprAuthorityRouting.getLnprEvents(
       tenantId,
-      { cameraId, agentId, from, to, page, limit, ...infrastructurePeriod({ siteId }) },
+      { cameraId, agentId, from, to, page, limit, ...lprSiteScope(siteId) },
       req.user,
       sourceIp,
     );
@@ -425,7 +430,7 @@ export class AnalyticsController {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.lprAuthorityRouting.getLnprStats(
       tenantId,
-      { cameraId, agentId, from, to, ...infrastructurePeriod({ siteId }) },
+      { cameraId, agentId, from, to, ...lprSiteScope(siteId) },
       req.user,
       sourceIp,
     );
@@ -449,7 +454,7 @@ export class AnalyticsController {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.lprAuthorityRouting.getLprVisitSessions(
       tenantId,
-      { cameraId, agentId, plateText, from, to, page, limit, ...infrastructurePeriod({ siteId }) },
+      { cameraId, agentId, plateText, from, to, page, limit, ...lprSiteScope(siteId) },
       req.user,
       sourceIp,
     );
@@ -487,7 +492,7 @@ export class AnalyticsController {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.lprAuthorityRouting.getLprVisitSummary(
       tenantId,
-      { cameraId, agentId, from, to, ...infrastructurePeriod({ siteId }) },
+      { cameraId, agentId, from, to, ...lprSiteScope(siteId) },
       req.user,
       sourceIp,
     );
