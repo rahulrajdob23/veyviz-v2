@@ -485,6 +485,7 @@ export function buildOptions(
         return token;
       },
       async session({ session, token }) {
+        session.subject = typeof token.sub === 'string' && token.sub.trim() ? token.sub : undefined;
         session.roles = token.roles ?? [];
         session.tenant = token.tenant ?? null;
         // Derived HERE because `PLATFORM_OPERATOR_REALM` is a runtime value on the server and the

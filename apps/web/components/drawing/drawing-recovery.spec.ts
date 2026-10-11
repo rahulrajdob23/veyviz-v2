@@ -29,5 +29,7 @@ describe('Drawing recovery integration source wiring', () => {
     expect(snapshot).not.toMatch(/capturedFrame|rtspUrl|accessToken|idToken|sessionHandle|publishRequestId/);
     expect(source).toContain('retryUncertainDrawingPublication(pending,');
     expect(source).toContain('attemptedPublishRequestId = pending.publishRequestId');
+    expect(source).toContain("user: session?.subject?.trim() ?? ''");
+    expect(source).toMatch(/if \(writeDrawingCheckpoint\([\s\S]*?\)\) \{\s*checkpointFingerprintRef\.current = fingerprint;/);
   });
 });

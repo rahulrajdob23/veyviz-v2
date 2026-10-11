@@ -59,4 +59,18 @@ describe('tab-local Drawing checkpoint', () => {
     writeDrawingCheckpoint(storage, scope, { ...state, rois: [{ id: 'bad', type: 'line', points: 'bad' }] }, [], 100);
     expect(readDrawingCheckpoint(storage, scope, valid, 101)).toBeNull();
   });
+  it('rejects a reassigned email holder with a different subject and a missing subject', () => {
+    writeDrawingCheckpoint(storage, scope, state, [], 100);
+    expect(readDrawingCheckpoint(storage, { user: 'new-subject', tenant: scope.tenant }, valid, 101)).toBeNull();
+    writeDrawingCheckpoint(storage, scope, state, [], 100);
+    expect(readDrawingCheckpoint(storage, { user: '', tenant: scope.tenant }, valid, 101)).toBeNull();
+  });
+  it('permits retry of the same snapshot after a transient storage write failure', () => {
+    const setItem = jest.fn().mockImplementationOnce(() => { throw new Error('temporary failure'); }).mockImplementation((key, value) => data.set(key, value));
+    const retryable = { ...storage, setItem };
+    expect(writeDrawingCheckpoint(retryable, scope, state, [], 100)).toBe(false);
+    expect(writeDrawingCheckpoint(retryable, scope, state, [], 101)).toBe(true);
+    expect(readDrawingCheckpoint(retryable, scope, valid, 102)?.state).toEqual(state);
+    expect(setItem).toHaveBeenCalledTimes(2);
+  });
 });

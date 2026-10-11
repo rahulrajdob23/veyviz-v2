@@ -1269,7 +1269,7 @@ export default function VideoCanvasOverlay() {
     () => buildPwaScope(session?.tenant, session?.user?.email),
     [session?.tenant, session?.user?.email],
   );
-  const recoveryOwner = { user: session?.user?.email?.trim().toLowerCase() ?? '', tenant: session?.tenant?.trim() ?? '' };
+  const recoveryOwner = { user: session?.subject?.trim() ?? '', tenant: session?.tenant?.trim() ?? '' };
   const [recoveryAvailable, setRecoveryAvailable] = useState(false);
   const [recoveryCameraId, setRecoveryCameraId] = useState('');
   const [publicationPending, setPublicationPending] = useState(false);
@@ -2450,7 +2450,8 @@ export default function VideoCanvasOverlay() {
     setLoadingCalibration(true);
     setCalibrationError(null);
 
-    setPublicationPending(Boolean(readPendingCameraPublication(scope, calibrationRegistryId)));
+    try { setPublicationPending(Boolean(readPendingCameraPublication(scope, calibrationRegistryId))); }
+    catch { setPublicationPending(true); }
     getCameraCalibration(calibrationRegistryId)
       .then((payload) => {
         if (cancelled) return;
@@ -3905,6 +3906,11 @@ export default function VideoCanvasOverlay() {
   type EditorSnapshot = typeof editorSnapshot;
   const validRecoveryState = (value: unknown): value is EditorSnapshot => drawingCheckpointStateSchema.safeParse(value).success;
   useEffect(() => {
+    if (sessionStatus === 'authenticated' && (!recoveryOwner.user || !recoveryOwner.tenant)) {
+      clearDrawingCheckpoint(drawingCheckpointStorage());
+      setRecoveryAvailable(false);
+      return;
+    }
     if (sessionStatus !== 'authenticated' || session?.error || !recoveryOwner.user || !recoveryOwner.tenant || accessLoading || accessError || !canAccessAdminDrawingTools(access, session?.roles) || camerasLoading || camerasError || camerasStale) return;
     const storage = drawingCheckpointStorage();
     const ownerKey = JSON.stringify(recoveryOwner);
@@ -3929,8 +3935,9 @@ export default function VideoCanvasOverlay() {
     if (!recoveryAvailable && (calibrationDirty || currentPoints.length)) {
       const fingerprint = JSON.stringify({ camera: selectedCamera.id, state: editorSnapshot, points: currentPoints });
       if (checkpointFingerprintRef.current === fingerprint) return;
-      writeDrawingCheckpoint(storage, { ...recoveryOwner, camera: selectedCamera.id, site: selectedCamera.site }, editorSnapshot, currentPoints);
-      checkpointFingerprintRef.current = fingerprint;
+      if (writeDrawingCheckpoint(storage, { ...recoveryOwner, camera: selectedCamera.id, site: selectedCamera.site }, editorSnapshot, currentPoints)) {
+        checkpointFingerprintRef.current = fingerprint;
+      }
     }
   });
   const editorFingerprint = (snapshot: EditorSnapshot) =>
