@@ -5,33 +5,61 @@ import { performance } from 'node:perf_hooks';
 it('logs only slow incident-list stage costs without identifiers or a fast-path JSON pass', async () => {
   let clock = 0;
   let increment = 1;
-  const monotonic = jest.spyOn(performance, 'now').mockImplementation(() => (clock += increment));
+  const monotonic = jest
+    .spyOn(performance, 'now')
+    .mockImplementation(() => (clock += increment));
   const serialize = jest.spyOn(JSON, 'stringify');
   const warn = jest.fn();
   const service = Object.assign(Object.create(AppService.prototype), {
     logger: { warn },
     incidentModel: {
       countDocuments: () => ({ exec: async () => 0 }),
-      find: () => ({ sort: () => ({ skip: () => ({ limit: () => ({ lean: () => ({ exec: async () => [] }) }) }) }) }),
+      find: () => ({
+        sort: () => ({
+          skip: () => ({
+            limit: () => ({ lean: () => ({ exec: async () => [] }) }),
+          }),
+        }),
+      }),
     },
   }) as AppService;
   try {
-    const query = { page: 1, limit: 50, cameraIds: ['private-camera'], siteId: 'private-site' };
+    const query = {
+      page: 1,
+      limit: 50,
+      cameraIds: ['private-camera'],
+      siteId: 'private-site',
+    };
     await service.listIncidents(query, 'private-tenant', 'trusted-request-1');
     expect(warn).not.toHaveBeenCalled();
     expect(serialize).not.toHaveBeenCalled();
     increment = 100;
-    const response = await service.listIncidents(query, 'private-tenant', 'trusted-request-1');
+    const response = await service.listIncidents(
+      query,
+      'private-tenant',
+      'trusted-request-1',
+    );
     expect(warn).toHaveBeenCalledTimes(1);
     expect(serialize).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith(expect.objectContaining({
-      event: 'alerts.incidents.list.slow', requestId: 'trusted-request-1', projection: 'full',
-      returnedRows: 0, enrichmentRows: 0, countMs: expect.any(Number), pageMs: expect.any(Number), mapMs: expect.any(Number),
-      responseJsonBytes: Buffer.byteLength(serialize.mock.results[0].value),
-    }));
+    expect(warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'alerts.incidents.list.slow',
+        requestId: 'trusted-request-1',
+        projection: 'full',
+        returnedRows: 0,
+        enrichmentRows: 0,
+        countMs: expect.any(Number),
+        pageMs: expect.any(Number),
+        mapMs: expect.any(Number),
+        responseJsonBytes: Buffer.byteLength(serialize.mock.results[0].value),
+      }),
+    );
     const diagnostic = serialize.mock.results[0].value as string;
     expect(diagnostic).not.toContain('private-');
-    expect(response).toEqual({ data: [], meta: { page: 1, limit: 50, total: 0 } });
+    expect(response).toEqual({
+      data: [],
+      meta: { page: 1, limit: 50, total: 0 },
+    });
     expect(warn.mock.calls[0][0]).not.toHaveProperty('tenantId');
     expect(warn.mock.calls[0][0]).not.toHaveProperty('cameraId');
   } finally {
@@ -177,60 +205,161 @@ describe('incident reads preserve stored rows', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('serves maintained summary rows without event enrichment and preserves scope and full default reads', async () => {
-    const row = { id: 'incident-a', tenantId: 'tenant-a', siteId: 'site-a', cameraId: 'cam-a',
-      status: 'closed', type: 'queue', lastSeenAt: 100, detectionCount: 1270,
+    const row = {
+      id: 'incident-a',
+      tenantId: 'tenant-a',
+      siteId: 'site-a',
+      cameraId: 'cam-a',
+      status: 'closed',
+      type: 'queue',
+      lastSeenAt: 100,
+      detectionCount: 1270,
       sourceEventIds: Array.from({ length: 1270 }, (_, i) => `event-${i}`),
-      listProjection: { latestEvent: { id: 'event-last', tenantId: 'tenant-a', ts: 100,
-        mongoId: '000000000000000000000002', payload: { summary: 'Queue summary',
-          aiRule: { ruleId: 'rule-a', metrics: { queueDepth: 5 }, thresholds: { queueDepthThreshold: 4 } } } } },
+      listProjection: {
+        latestEvent: {
+          id: 'event-last',
+          tenantId: 'tenant-a',
+          ts: 100,
+          mongoId: '000000000000000000000002',
+          payload: {
+            summary: 'Queue summary',
+            aiRule: {
+              ruleId: 'rule-a',
+              metrics: { queueDepth: 5 },
+              thresholds: { queueDepthThreshold: 4 },
+            },
+          },
+        },
+      },
     };
     const before = JSON.stringify(row);
     const select = jest.fn();
-    const find = jest.fn(() => ({ select, sort: () => ({ skip: () => ({ limit: () => ({
-      lean: () => ({ exec: async () => [row] }),
-    }) }) }) }));
-    const aggregate = jest.fn(() => ({ exec: async () => [{ _id: row.id,
-      alert: { id: 'event-last', payload: { summary: 'Queue summary', opaque: 'full event payload' } } }] }));
+    const find = jest.fn(() => ({
+      select,
+      sort: () => ({
+        skip: () => ({
+          limit: () => ({
+            lean: () => ({ exec: async () => [row] }),
+          }),
+        }),
+      }),
+    }));
+    const aggregate = jest.fn(() => ({
+      exec: async () => [
+        {
+          _id: row.id,
+          alert: {
+            id: 'event-last',
+            payload: { summary: 'Queue summary', opaque: 'full event payload' },
+          },
+        },
+      ],
+    }));
     const service = Object.assign(Object.create(AppService.prototype), {
       incidentModel: { countDocuments: () => ({ exec: async () => 1 }), find },
       alertModel: { aggregate },
     }) as AppService;
-    const query = { page: 1, limit: 50, siteId: 'site-a', cameraIds: ['cam-a'] };
-    const compact = await service.listIncidents({ ...query, projection: 'summary' }, 'tenant-a');
-    expect(find).toHaveBeenCalledWith({ tenantId: 'tenant-a', siteId: 'site-a', cameraId: { $in: ['cam-a'] } });
+    const query = {
+      page: 1,
+      limit: 50,
+      siteId: 'site-a',
+      cameraIds: ['cam-a'],
+    };
+    const compact = await service.listIncidents(
+      { ...query, projection: 'summary' },
+      'tenant-a',
+    );
+    expect(find).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      siteId: 'site-a',
+      cameraId: { $in: ['cam-a'] },
+    });
     expect(select).toHaveBeenCalledWith('-sourceEventIds');
     expect(aggregate).not.toHaveBeenCalled();
-    expect(compact).toMatchObject({ meta: { page: 1, limit: 50, total: 1 },
-      data: [{ id: 'event-last', incidentId: 'incident-a', detectionCount: 1270,
-        payload: { summary: 'Queue summary', aiRule: { ruleId: 'rule-a', metrics: { queueDepth: 5 } } } }] });
+    expect(compact).toMatchObject({
+      meta: { page: 1, limit: 50, total: 1 },
+      data: [
+        {
+          id: 'event-last',
+          incidentId: 'incident-a',
+          detectionCount: 1270,
+          payload: {
+            summary: 'Queue summary',
+            aiRule: { ruleId: 'rule-a', metrics: { queueDepth: 5 } },
+          },
+        },
+      ],
+    });
     expect(compact.data[0]).not.toHaveProperty('sourceEventIds');
     expect(Buffer.byteLength(JSON.stringify(compact))).toBeLessThan(1000);
     const full = await service.listIncidents(query, 'tenant-a');
+    expect(find).toHaveBeenLastCalledWith(
+      { tenantId: 'tenant-a', siteId: 'site-a', cameraId: { $in: ['cam-a'] } },
+      { listProjection: 0 },
+    );
     expect(aggregate).toHaveBeenCalledTimes(1);
     expect(full.data[0].sourceEventIds).toHaveLength(1270);
-    expect(full.data[0].payload).toEqual({ summary: 'Queue summary', opaque: 'full event payload' });
+    expect(full.data[0].payload).toEqual({
+      summary: 'Queue summary',
+      opaque: 'full event payload',
+    });
     expect(JSON.stringify(row)).toBe(before);
   });
 
   it('keeps the indexed legacy event winner for summary reads without rewriting old rows', async () => {
-    const row = { id: 'legacy-a', tenantId: 'tenant-a', cameraId: 'cam-a', type: 'queue',
-      status: 'closed', lastSeenAt: 100, latestEventId: 'arrival-last', sourceEventIds: ['a', 'b'] };
+    const row = {
+      id: 'legacy-a',
+      tenantId: 'tenant-a',
+      cameraId: 'cam-a',
+      type: 'queue',
+      status: 'closed',
+      lastSeenAt: 100,
+      latestEventId: 'arrival-last',
+      sourceEventIds: ['a', 'b'],
+    };
     const select = jest.fn();
-    const aggregate = jest.fn(() => ({ exec: async () => [{ _id: row.id,
-      alert: { id: 'timestamp-id-winner', payload: { message: 'Readable summary', opaque: Array(1000).fill('raw') } } }] }));
+    const aggregate = jest.fn(() => ({
+      exec: async () => [
+        {
+          _id: row.id,
+          alert: {
+            id: 'timestamp-id-winner',
+            payload: {
+              message: 'Readable summary',
+              opaque: Array(1000).fill('raw'),
+            },
+          },
+        },
+      ],
+    }));
     const service = Object.assign(Object.create(AppService.prototype), {
-      incidentModel: { countDocuments: () => ({ exec: async () => 1 }), find: () => ({ select,
-        sort: () => ({ skip: () => ({ limit: () => ({ lean: () => ({ exec: async () => [row] }) }) }) }) }) },
+      incidentModel: {
+        countDocuments: () => ({ exec: async () => 1 }),
+        find: () => ({
+          select,
+          sort: () => ({
+            skip: () => ({
+              limit: () => ({ lean: () => ({ exec: async () => [row] }) }),
+            }),
+          }),
+        }),
+      },
       alertModel: { aggregate },
     }) as AppService;
     const before = JSON.stringify(row);
-    const result = await service.listIncidents({ page: 1, limit: 50, projection: 'summary', cameraIds: ['cam-a'] }, 'tenant-a');
+    const result = await service.listIncidents(
+      { page: 1, limit: 50, projection: 'summary', cameraIds: ['cam-a'] },
+      'tenant-a',
+    );
     expect(aggregate).toHaveBeenCalledWith([
       { $match: { tenantId: 'tenant-a', incidentId: { $in: ['legacy-a'] } } },
       { $sort: { incidentId: 1, ts: -1, _id: -1 } },
       { $group: { _id: '$incidentId', alert: { $first: '$$ROOT' } } },
     ]);
-    expect(result.data[0]).toMatchObject({ id: 'timestamp-id-winner', payload: { summary: 'Readable summary' } });
+    expect(result.data[0]).toMatchObject({
+      id: 'timestamp-id-winner',
+      payload: { summary: 'Readable summary' },
+    });
     expect(result.data[0].payload).not.toHaveProperty('opaque');
     expect(result.data[0]).not.toHaveProperty('sourceEventIds');
     expect(JSON.stringify(row)).toBe(before);
@@ -295,7 +424,7 @@ describe('incident reads preserve stored rows', () => {
       cameraId: { $in: ['cam-a'] },
     };
     expect(countDocuments).toHaveBeenCalledWith(filter);
-    expect(find).toHaveBeenCalledWith(filter);
+    expect(find).toHaveBeenCalledWith(filter, { listProjection: 0 });
     expect(sort).toHaveBeenCalledWith({ lastSeenAt: -1, _id: -1 });
     expect(skip).toHaveBeenCalledWith(50);
     expect(limit).toHaveBeenCalledWith(50);

@@ -91,7 +91,10 @@ export class AlertIncidentEntity {
   latestImageAt?: number;
 
   @Prop({ type: Object })
-  listProjection?: { latestEvent: IncidentListEvent; latestImage?: IncidentListEvent };
+  listProjection?: {
+    latestEvent: IncidentListEvent;
+    latestImage?: IncidentListEvent;
+  };
 
   @Prop({ type: [String], default: [] })
   sourceEventIds!: string[];
@@ -117,8 +120,13 @@ export class AlertIncidentEntity {
   @Prop()
   ruleEpisodeCloseSourceEventId?: string;
 
-  @Prop({ enum: ['condition_cleared', 'schedule_ended', 'configuration_changed'] })
-  closeReason?: 'condition_cleared' | 'schedule_ended' | 'configuration_changed';
+  @Prop({
+    enum: ['condition_cleared', 'schedule_ended', 'configuration_changed'],
+  })
+  closeReason?:
+    | 'condition_cleared'
+    | 'schedule_ended'
+    | 'configuration_changed';
 }
 
 export type AlertIncidentDocument = HydratedDocument<AlertIncidentEntity>;
@@ -141,7 +149,11 @@ AlertIncidentSchema.index({
   lastSeenAt: -1,
 });
 AlertIncidentSchema.index({ tenantId: 1, sourceEventIds: 1 });
-AlertIncidentSchema.index({ tenantId: 1, ruleId: 1, episodeId: 1 }, {
-  unique: true, name: 'tenant_rule_episode_unique',
-  partialFilterExpression: { lifecycle: 'rule_episode' },
-});
+AlertIncidentSchema.index(
+  { tenantId: 1, ruleId: 1, episodeId: 1 },
+  {
+    unique: true,
+    name: 'tenant_rule_episode_unique',
+    partialFilterExpression: { lifecycle: 'rule_episode' },
+  },
+);

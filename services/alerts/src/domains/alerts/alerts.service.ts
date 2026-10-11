@@ -8,7 +8,11 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { z } from 'zod';
-import { RuleEpisodeOpenSchema, RuleEpisodeObserveSchema, RuleEpisodeCloseSchema } from '../../dto/rule-episode.dto';
+import {
+  RuleEpisodeOpenSchema,
+  RuleEpisodeObserveSchema,
+  RuleEpisodeCloseSchema,
+} from '../../dto/rule-episode.dto';
 import type { TenantPurgeRequest, TenantPurgeResult } from '@veyviz/contracts';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
@@ -108,7 +112,10 @@ type IncidentChangePageMessage = InternalMessage & {
 
 type IncidentChangeSnapshotMessage = InternalMessage;
 type IncidentChangeSnapshotPageMessage = InternalMessage & {
-  afterId?: string; throughRevision?: number; capturedAt?: string; limit?: number;
+  afterId?: string;
+  throughRevision?: number;
+  capturedAt?: string;
+  limit?: number;
 };
 
 type AlertObjectScopeMessage = InternalMessage & {
@@ -209,33 +216,48 @@ export class AlertsDomainService {
     return this.appService.create(payload.body, tenantId);
   }
 
-  private parseRuleEpisode<TSchema extends z.ZodTypeAny>(schema: TSchema, payload: RuleEpisodeMessage): z.infer<TSchema> {
+  private parseRuleEpisode<TSchema extends z.ZodTypeAny>(
+    schema: TSchema,
+    payload: RuleEpisodeMessage,
+  ): z.infer<TSchema> {
     requireInternalServiceToken(payload);
-    const { internalToken: _transportCredential, ...facts } = payload;
+    const facts = { ...payload };
+    delete facts.internalToken;
     const parsed = schema.safeParse(facts);
-    if (!parsed.success) throw new BadRequestException('Invalid canonical rule episode request');
+    if (!parsed.success)
+      throw new BadRequestException('Invalid canonical rule episode request');
     return parsed.data;
   }
 
   openRuleEpisode(payload: RuleEpisodeMessage) {
-    return this.appService.openRuleEpisode(this.parseRuleEpisode(RuleEpisodeOpenSchema, payload));
+    return this.appService.openRuleEpisode(
+      this.parseRuleEpisode(RuleEpisodeOpenSchema, payload),
+    );
   }
 
   observeRuleEpisode(payload: RuleEpisodeMessage) {
-    return this.appService.observeRuleEpisode(this.parseRuleEpisode(RuleEpisodeObserveSchema, payload));
+    return this.appService.observeRuleEpisode(
+      this.parseRuleEpisode(RuleEpisodeObserveSchema, payload),
+    );
   }
 
   closeRuleEpisode(payload: RuleEpisodeMessage) {
-    return this.appService.closeRuleEpisode(this.parseRuleEpisode(RuleEpisodeCloseSchema, payload));
+    return this.appService.closeRuleEpisode(
+      this.parseRuleEpisode(RuleEpisodeCloseSchema, payload),
+    );
   }
 
   async list(payload: ListAlertsMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const query = payload.query;
-    if (query?.projection !== undefined &&
-        (query.projection !== 'summary' || query.view !== 'incidents')) {
-      throw new BadRequestException('summary projection requires the incidents view');
+    if (
+      query?.projection !== undefined &&
+      (query.projection !== 'summary' || query.view !== 'incidents')
+    ) {
+      throw new BadRequestException(
+        'summary projection requires the incidents view',
+      );
     }
     return this.appService.list(
       {
@@ -394,7 +416,10 @@ export class AlertsDomainService {
       limit,
       throughRevision,
     );
-    return { ...page, sourceContractVersion: 'alerts.incidents.journal.page.v1' };
+    return {
+      ...page,
+      sourceContractVersion: 'alerts.incidents.journal.page.v1',
+    };
   }
 
   async incidentChangePage(payload: IncidentChangePageMessage) {
@@ -430,7 +455,10 @@ export class AlertsDomainService {
   async incidentChangeSnapshotPage(payload: IncidentChangeSnapshotPageMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
-    if (!this.incidentChanges) throw new ServiceUnavailableException('Alerts incident change journal is unavailable');
+    if (!this.incidentChanges)
+      throw new ServiceUnavailableException(
+        'Alerts incident change journal is unavailable',
+      );
     return this.incidentChanges.readSnapshotPage(tenantId, payload);
   }
 
@@ -572,10 +600,16 @@ export class AlertsDomainService {
     return this.alertTypes.update(payload.id, payload.body as never, tenantId);
   }
 
-  async taxonomyMutationStatus(payload: InternalMessage & { operationId?: string }) {
+  async taxonomyMutationStatus(
+    payload: InternalMessage & { operationId?: string },
+  ) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
-    const operationId = this.requireString(payload.operationId, 'operationId', 200);
+    const operationId = this.requireString(
+      payload.operationId,
+      'operationId',
+      200,
+    );
     return this.alertTypes.taxonomyOperationStatus(tenantId, operationId);
   }
 
