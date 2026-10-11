@@ -215,6 +215,12 @@ function normalizeReportTimezone(value?: string) {
     .timeZone;
 }
 
+function reportOwnerPort(value: string | undefined) {
+  const port = Number(value?.trim());
+  // Kubernetes service links also populate *_SERVICE_PORT with tcp:// host URIs.
+  return Number.isInteger(port) && port > 0 && port <= 65_535 ? port : 7001;
+}
+
 @Injectable()
 export class ReportsService implements OnModuleDestroy {
   private readonly logger = new Logger(ReportsService.name);
@@ -335,7 +341,7 @@ export class ReportsService implements OnModuleDestroy {
         transport: Transport.TCP,
         options: {
           host,
-          port: Number(process.env[`${prefix}_SERVICE_PORT`] || 7001),
+          port: reportOwnerPort(process.env[`${prefix}_SERVICE_PORT`]),
           tlsOptions: this.internalTlsOptions(host, [`${prefix}_SERVICE_TLS_ENABLED`]),
         },
       });
@@ -387,7 +393,7 @@ export class ReportsService implements OnModuleDestroy {
       transport: Transport.TCP,
       options: {
         host,
-        port: Number(process.env.ALERTS_SERVICE_PORT?.trim() || 7001),
+        port: reportOwnerPort(process.env.ALERTS_SERVICE_PORT),
         tlsOptions: this.internalTlsOptions(host, ['ALERTS_SERVICE_TLS_ENABLED']),
       },
     });
@@ -537,7 +543,7 @@ export class ReportsService implements OnModuleDestroy {
       transport: Transport.TCP,
       options: {
         host,
-        port: Number(process.env.ANALYTICS_SERVICE_PORT?.trim() || 7001),
+        port: reportOwnerPort(process.env.ANALYTICS_SERVICE_PORT),
         tlsOptions: this.internalTlsOptions(host, ['ANALYTICS_SERVICE_TLS_ENABLED']),
       },
     });
@@ -1013,10 +1019,20 @@ export class ReportsService implements OnModuleDestroy {
 
   private async resolveAuthoritativeCameras(site: string, tenantId: string) {
     if (site === 'all') throw new Error('Site inventory requires one selected site');
+    let siteName: string | undefined;
     const inventory = await listReportSiteCameras({tenantId,siteId:site},
-      (command,payload)=>this.readSiteOwner('topology',command,payload));
+      async (command,payload) => {
+        const reply = await this.readSiteOwner('topology',command,payload);
+        if (command === 'sites.list') {
+          const rows = (reply as {data?: {id?: string; tenantId?: string; name?: unknown}[]})?.data;
+          if (Array.isArray(rows)) siteName = normalizeReportIdentityField(
+            rows.find(row => row.id === site && row.tenantId === tenantId)?.name,
+          );
+        }
+        return reply;
+      });
     if (inventory.keys.size > 500) throw new Error('Whole-site reports support at most 500 cameras');
-    return inventory;
+    return {...inventory, siteName};
   }
 
   async validateReportRecipientSites(tenantId: string, assignments: ReportRecipientSites[]) {
@@ -1757,8 +1773,10 @@ export class ReportsService implements OnModuleDestroy {
       agents,
       preparedForFallback: i18n.strings.preparedForFallback,
     });
-    const reportSiteName = context.site && context.site !== 'all'
-      ? context.site
+    const selectedSite = context.site && context.site !== 'all';
+    const identityBoundToSite = reportIdentity.siteScope === context.site;
+    const reportSiteName = selectedSite
+      ? authoritative?.siteName ?? (identityBoundToSite ? reportIdentity.siteName : context.site!)
       : reportIdentity.siteName;
     const operatorFacts = operatorFactsForReportWindow(
       await this.readOperatorFacts(tenantId, site),
@@ -1960,8 +1978,8 @@ export class ReportsService implements OnModuleDestroy {
       meta: {
         reportId,
         siteName: reportSiteName,
-        siteLocation: reportIdentity.siteLocation,
-        preparedFor: reportIdentity.preparedFor,
+        siteLocation: !selectedSite || identityBoundToSite ? reportIdentity.siteLocation : undefined,
+        preparedFor: !selectedSite || identityBoundToSite ? reportIdentity.preparedFor : i18n.strings.preparedForFallback,
         generatedAt: context.generatedAt ?? new Date(now).toISOString(),
         dateFrom: context.from ?? new Date(from).toISOString(),
         dateTo: context.to,
@@ -1980,9 +1998,9 @@ export class ReportsService implements OnModuleDestroy {
         peakOccupancy: undefined,
         peakTime: undefined,
         avgDwellTime: undefined,
-        cameraHealth: currentCameraHealth,
-        cameraTotal,
-        cameraOffline: cameraTotal ? cameraOffline : undefined,
+        cameraHealth: authoritative ? currentCameraHealth : undefined,
+        cameraTotal: authoritative ? cameraTotal : undefined,
+        cameraOffline: authoritative && cameraTotal ? cameraOffline : undefined,
         totalEntries: ownerDayEntries,
         floorsMonitored: agents.length || undefined,
         activeZones:

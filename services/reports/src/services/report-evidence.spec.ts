@@ -33,3 +33,15 @@ it('R14 names camera capture time and preserves partial unknown camera coverage'
   expect(claim?.text).toContain('2026-03-25T12:00:00.000Z');
   expect(claim?.text).not.toContain('at report end');
 });
+
+it.each([0, 4])('R14 does not assert offline counts when camera health is unavailable (%i legacy cameras)', async (count) => {
+  const { service } = createReportsServiceFixture();
+  const data = await service.buildTemplateData(3_600_000, 'site-a', 'tenant-1');
+  data.siteFacts!.sources.systemHealth.status = 'unavailable';
+  data.kpis.cameraTotal = count;
+  data.kpis.cameraOffline = count;
+  const claim = buildReportEvidence(data, context).claims.find(item => item.id === 'C-001');
+  expect(claim).toMatchObject({ status: 'unavailable' });
+  expect(claim?.text).toContain('no offline camera count is established');
+  expect(claim?.text).not.toContain('configured cameras were confirmed offline');
+});

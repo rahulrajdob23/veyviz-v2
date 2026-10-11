@@ -129,7 +129,7 @@ export function buildReportEvidence(
     claim(
       {
         id: 'C-001',
-        text: cameraHealthClaim(report),
+        text: cameraHealthClaim(report, statusBySource['E-001']),
         type: 'metric',
         evidenceIds: ['E-001'],
       },
@@ -237,7 +237,10 @@ function claim(seed: ClaimSeed, sources: ReportEvidenceSource[]): ReportEvidence
   };
 }
 
-function cameraHealthClaim(report: ReportTemplateData) {
+function cameraHealthClaim(report: ReportTemplateData, status: ReportEvidenceClaim['status']) {
+  if (status === 'unavailable' || report.kpis.cameraTotal === undefined || report.kpis.cameraOffline === undefined) {
+    return 'Checked camera status is unavailable; no offline camera count is established. Historical uptime is unavailable.';
+  }
   const total = report.kpis.cameraTotal ?? 0;
   const offline = report.kpis.cameraOffline ?? 0;
   const health = (report as ReportWithOperatorFacts).siteFacts?.sources.systemHealth;

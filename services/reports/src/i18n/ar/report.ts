@@ -3,7 +3,7 @@ export const reportAr = {
   subtitle: 'ملخص تحليلات الفيديو والأمن المؤتمت',
   reportingDate: 'فترة التقرير',
   siteLocation: 'موقع المنشأة',
-  preparedForFallback: 'أصحاب المصلحة في المركز التجاري',
+  preparedForFallback: 'أصحاب المصلحة في الموقع',
   classification: 'سري / داخلي',
   enterprise: {
     operationsTitle: '{site} — تقرير التشغيل والأمن والبنية التحتية',

@@ -3,7 +3,7 @@ export const reportEn = {
   subtitle: 'Automated Video Analytics & Security Summary',
   reportingDate: 'Reporting date',
   siteLocation: 'Site Location',
-  preparedForFallback: 'Mall Stakeholders',
+  preparedForFallback: 'Site stakeholders',
   classification: 'CONFIDENTIAL / INTERNAL',
   enterprise: {
     operationsTitle: '{site} Operations, Security & Infrastructure Report',

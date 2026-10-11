@@ -1256,7 +1256,7 @@ describe('ReportsService regression coverage', () => {
         const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
 
         expect(data.meta.siteName).toBe('site-a');
-        expect(data.meta.preparedFor).toBe('Mall Stakeholders');
+        expect(data.meta.preparedFor).toBe('Site stakeholders');
         expect(serviceAccess.logger.warn).toHaveBeenCalledWith(
           expect.stringContaining('REPORT_TENANT_CATALOG_JSON is invalid JSON'),
         );
@@ -2815,8 +2815,68 @@ describe('frozen report presentation scope', () => {
       const {service} = createReportsServiceFixture();
       const context: ReportRunContext = {tenantId: 'tenant-1', site, reportRunId: 'presentation-' + site, locale: 'en', timezone: 'America/New_York', from: '2026-10-03T07:23:00.000Z', to: '2026-10-03T08:23:00.000Z', generatedAt: '2026-10-03T08:23:00.000Z'};
       const data = await service.buildTemplateData(3600000, site, 'tenant-1', {locale: 'en', timezone: 'UTC'}, context);
-      expect(data.meta).toMatchObject({siteName: expectedSiteName, siteLocation: 'Brand Location', preparedFor: 'Tenant Operations', window: '03:23 - 04:23 (America/New_York)', dateFrom: context.from, dateTo: context.to, generatedAt: context.generatedAt});
+      expect(data.meta).toMatchObject({siteName: expectedSiteName, siteLocation: site === 'all' ? 'Brand Location' : undefined, preparedFor: site === 'all' ? 'Tenant Operations' : 'Site stakeholders', window: '03:23 - 04:23 (America/New_York)', dateFrom: context.from, dateTo: context.to, generatedAt: context.generatedAt});
       expect(data.meta.runContext).toEqual(context);
+    });
+  });
+});
+
+describe('owner transport and presentation regressions', () => {
+  it.each([
+    ['topology', 'tcp://10.53.8.6:7001', 7001], ['topology', ' 7100 ', 7100],
+    ['analytics', 'tcp://10.53.8.7:7001', 7001], ['analytics', '7100', 7100],
+    ['alerts', 'tcp://10.53.8.8:7001', 7001], ['alerts', '7100', 7100],
+  ] as const)('uses a valid %s owner port for %s', async (owner, input, expectedPort) => {
+    await withEnv({ [`${owner.toUpperCase()}_SERVICE_PORT`]: input }, async () => {
+      const fixture = createReportsServiceFixture({ enableOwnerReads: true });
+      const service = fixture.service as any;
+      service.analyticsFactsClient = undefined;
+      service.alertsFactsClient = undefined;
+      const tls = { minVersion: 'TLSv1.2', rejectUnauthorized: true, servername: `${owner}-service` };
+      const tlsSpy = jest.spyOn(service, 'internalTlsOptions').mockReturnValue(tls);
+      const client = { send: owner === 'alerts' ? fixture.incidentFactsSend : jest.fn(() => of({ ok: true })), close: jest.fn() };
+      const create = jest.spyOn(ClientProxyFactory, 'create').mockReturnValue(client as any);
+      try {
+        if (owner === 'topology') await service.readSiteOwner('topology', 'sites.list', { tenantId: 'tenant-1' });
+        else if (owner === 'analytics') service.analyticsOwnerClient();
+        else await service.readIncidentFactsSource('tenant-1', 'site-a', ['cam-1'], FIXED_FROM, FIXED_NOW, 'UTC', 'legacy');
+        expect(create).toHaveBeenCalledWith(expect.objectContaining({ options: {
+          host: `${owner}-service`, port: expectedPort, tlsOptions: tls,
+        } }));
+        expect(tlsSpy).toHaveBeenCalledWith(`${owner}-service`, [`${owner.toUpperCase()}_SERVICE_TLS_ENABLED`]);
+      } finally { create.mockRestore(); tlsSpy.mockRestore(); }
+    });
+  });
+
+  it('uses the validated site name without importing unbound location or recipient branding', async () => {
+    await withEnv({ REPORT_TENANT_CATALOG_JSON: JSON.stringify({ 'tenant-1': {
+      siteName: 'Tenant Brand', siteLocation: 'Unbound City', preparedFor: 'Unbound Operations',
+    } }) }, async () => {
+      const { service } = createReportsServiceFixture();
+      const access = service as any;
+      access.resolveAuthoritativeCameras = Object.getPrototypeOf(service).resolveAuthoritativeCameras.bind(service);
+      access.readSiteOwner = jest.fn(async (_owner: string, command: string) => command === 'sites.list'
+        ? { data: [{ id: 'site-a', tenantId: 'tenant-1', name: '  Community A1  ' }] }
+        : command === 'cameras.list'
+          ? { data: [{ id: 'canonical-1', cameraId: 'cam-1', siteId: 'site-a', tenantId: 'tenant-1' }], meta: { page: 1, limit: 200 } }
+          : undefined);
+      const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+      expect(data.meta).toMatchObject({ siteName: 'Community A1', siteLocation: undefined, preparedFor: 'Site stakeholders' });
+      expect(data.meta.runContext?.site).toBe('site-a');
+      expect(data.siteFacts?.scope.cameraIds).toEqual(['canonical-1']);
+      expect(access.readSiteOwner.mock.calls.filter((call: unknown[]) => call[1] === 'sites.list')).toHaveLength(1);
+    });
+  });
+
+  it('does not turn unavailable authoritative camera scope into a zero configured camera count', async () => {
+    const { service } = createReportsServiceFixture();
+    (service as any).resolveAuthoritativeCameras = jest.fn(async () => { throw new Error('owner unreachable'); });
+    const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+    expect(data.kpis.cameraTotal).toBeUndefined();
+    expect(data.kpis.cameraOffline).toBeUndefined();
+    expect(data.kpis.cameraHealth).toBeUndefined();
+    expect(data.evidence?.claims.find(claim => claim.id === 'C-001')).toMatchObject({
+      status: 'unavailable', text: expect.stringContaining('no offline camera count is established'),
     });
   });
 });
