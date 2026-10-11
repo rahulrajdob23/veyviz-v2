@@ -44,7 +44,7 @@ describe('Recording writes respect Site archive without blocking history', () =>
     await expect(domain.ingest({ tenantId: 't', internalToken: 'archive-test', body: { ...body, site: { id: 'other' } } })).rejects.toMatchObject({ status: 400 });
     expect(ingest).not.toHaveBeenCalled();
   });
-  it.each([[], [camera, camera], [{ ...camera, tenantId: 'foreign' }]])('fails closed for missing, ambiguous or foreign camera owner', async (data) => {
+  it.each([{ data: [] }, { data: [camera, camera] }, { data: [{ ...camera, tenantId: 'foreign' }] }])('fails closed for missing, ambiguous or foreign camera owner', async ({ data }) => {
     await expect(resolveRecordingWriteCamera('t', 'registered-camera', undefined, async () => ({ data, meta: { page: 1, limit: 2 } }))).rejects.toMatchObject({ status: 400 });
   });
   it('fails closed when Topology owner lookup is unavailable', async () => {
@@ -53,8 +53,8 @@ describe('Recording writes respect Site archive without blocking history', () =>
     await expect(domain.ingest({ tenantId: 't', internalToken: 'archive-test', body })).rejects.toThrow('owner unavailable');
     expect(ingest).not.toHaveBeenCalled();
   });
-  it.each([[], [{ tenantId: 'foreign', id: 's' }], [{ tenantId: 't', id: 's' }, { tenantId: 't', id: 's' }],
-    [{ tenantId: 't', id: 's', status: 'unknown' }]])('rejects missing, foreign, duplicate or invalid Site owners', async (data) => {
+  it.each([{ data: [] }, { data: [{ tenantId: 'foreign', id: 's' }] }, { data: [{ tenantId: 't', id: 's' }, { tenantId: 't', id: 's' }] },
+    { data: [{ tenantId: 't', id: 's', status: 'unknown' }] }])('rejects missing, foreign, duplicate or invalid Site owners', async ({ data }) => {
     await expect(resolveRecordingWriteCamera('t', 'registered-camera', undefined, async (cmd) => cmd === 'cameras.list'
       ? { data: [camera], meta: { page: 1, limit: 2 } } : { data })).rejects.toMatchObject({ status: 400 });
   });
