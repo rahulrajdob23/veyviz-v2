@@ -80,6 +80,7 @@ import { IncidentEventHistory } from '@/components/alerts/incident-event-history
 import { IncidentSummaryDetails } from '@/components/alerts/incident-summary-details';
 import { useAlertsStream } from '@/store/alertsStream';
 import { normalizeId } from '@/lib/normalize-id';
+import { resolveAlertsCameraScope } from '@/lib/alerts-camera-scope';
 import { isForbiddenErrorMessage } from '@/lib/access-control';
 import {
   clearPreviousTenantAlertsUrl,
@@ -171,6 +172,7 @@ type CameraOptionMeta = {
   key: string;
   cameraId: string;
   label: string;
+  alias?: string;
   siteId?: string;
   floorId?: string;
   floorName?: string;
@@ -766,6 +768,7 @@ function AlertFiltersContent({
             cameraOptionsMeta.find(
               (meta) =>
                 meta.cameraId === filtersState.filters.cameraId ||
+                meta.alias === filtersState.filters.cameraId ||
                 meta.key === filtersState.filters.cameraKey,
             )?.key ?? filtersState.filters.cameraKey
           }
@@ -783,6 +786,7 @@ function AlertFiltersContent({
             !cameraOptionsMeta.some(
               (meta) =>
                 meta.cameraId === filtersState.filters.cameraId ||
+                meta.alias === filtersState.filters.cameraId ||
                 meta.key === filtersState.filters.cameraKey,
             ) ? (
               <SelectItem value={filtersState.filters.cameraKey}>
@@ -1098,9 +1102,27 @@ export default function AlertsPage() {
     }));
   }, []);
 
+  // Resolve against the complete registry, before applying the selected site to UI options.
+  const {
+    cameras: inventoryCameras,
+    loading: inventoryCamerasLoading,
+    error: inventoryCamerasError,
+    stale: inventoryCamerasStale,
+    registryComplete,
+  } = useInventoryCameras();
+  const cameraScope = resolveAlertsCameraScope(filtersState.filters.cameraId, inventoryCameras, {
+    tenantId: session?.tenant?.trim() || null,
+    siteId: globalSiteId,
+    ready: urlReady && registryComplete && !inventoryCamerasLoading && !inventoryCamerasError && inventoryCamerasStale !== true,
+  });
+  const cameraMembershipFilters = {
+    ...filtersState.filters,
+    cameraId: normalizeId(cameraScope.cameraId) ?? filtersState.filters.cameraId,
+  };
   const queryFilters: AlertsFilter = useMemo(
     () => ({
       ...filtersState.filters,
+      cameraId: cameraScope.cameraId,
       alertId: searchParams?.get('alertId') ?? undefined,
       view: searchParams?.get('alertId') ? 'events' : 'incidents',
       projection: searchParams?.get('alertId') ? undefined : 'summary',
@@ -1117,17 +1139,13 @@ export default function AlertsPage() {
         ? new Date(filtersState.filters.range.to).getTime()
         : undefined,
     }),
-    [filtersState.filters, page, limit, searchParams],
+    [filtersState.filters, cameraScope.cameraId, page, limit, searchParams],
   );
 
-  const { alerts, loading, error, total, updatedAt, stale } = useAlerts(queryFilters);
+  const { alerts, loading, error, total, updatedAt, stale } = useAlerts(queryFilters, {
+    enabled: cameraScope.available,
+  });
   const { taxonomy, taxonomyByKey, isTaxonomyTrusted } = useAlertTaxonomy();
-  // Single source for inventory cameras — do NOT add a second useInventoryCameras() call
-  const {
-    cameras: inventoryCameras,
-    loading: inventoryCamerasLoading,
-    error: inventoryCamerasError,
-  } = useInventoryCameras();
   const liveRows = useAlertsStream((state) => state.rows);
   const connected = useAlertsStream((state) => state.connected);
 
@@ -1189,7 +1207,8 @@ export default function AlertsPage() {
 
       const meta = {
         key: primaryKey,
-        cameraId: camera.cameraId,
+        cameraId: canonicalKey,
+        alias: shortKey,
         label: camera.name || cameraFallbackLabel,
         siteId: normalizeId(camera.site) || camera.site,
         floorId: camera.agentId,
@@ -1239,7 +1258,7 @@ export default function AlertsPage() {
   const cameraFilterIsUnavailable =
     filtersState.filters.cameraId !== 'all' &&
     !inventoryCamerasLoading &&
-    !registryCameraMap.has(filtersState.filters.cameraId);
+    !cameraScope.available;
 
   const cameraNameMap = useMemo(() => {
     const entries = new Map<string, string>();
@@ -1525,24 +1544,26 @@ export default function AlertsPage() {
 
   /** Number of new live alerts not yet in history (shown as a count badge, not in the table) */
   const liveOnlyCount = useMemo(() => {
+    if (!cameraScope.available) return 0;
     if (page > 1) return 0;
     const apiIds = new Set(historyAlerts.map((a) => a.id));
     const apiIncidentIds = new Set(
       historyAlerts.map((a) => a.incidentId).filter((id): id is string => Boolean(id)),
     );
-    return filterAlerts(liveAlerts, filtersState.filters).filter(
+    return filterAlerts(liveAlerts, cameraMembershipFilters).filter(
       (alert) =>
         !apiIds.has(alert.id) && (!alert.incidentId || !apiIncidentIds.has(alert.incidentId)),
     ).length;
-  }, [liveAlerts, historyAlerts, page, filtersState.filters]);
+  }, [liveAlerts, historyAlerts, page, cameraScope.available, cameraMembershipFilters]);
 
   const combinedAlerts = useMemo<DisplayAlert[]>(() => {
+    if (!cameraScope.available) return [];
     // Page > 1 → history only (stable pagination)
     const apiAlerts = historyAlerts;
     if (page > 1) return apiAlerts;
 
     // Refresh known incidents from realtime, then prepend genuinely new incidents.
-    const liveFiltered = filterAlerts(liveAlerts, filtersState.filters);
+    const liveFiltered = filterAlerts(liveAlerts, cameraMembershipFilters);
     const liveByIncident = new Map(
       liveAlerts.filter((alert) => alert.incidentId).map((alert) => [alert.incidentId!, alert]),
     );
@@ -1607,8 +1628,8 @@ export default function AlertsPage() {
     });
     const apiMembershipFilters =
       queryFilters.timeBasis === 'detection_event_time'
-        ? { ...filtersState.filters, range: { from: null, to: null } }
-        : filtersState.filters;
+        ? { ...cameraMembershipFilters, range: { from: null, to: null } }
+        : cameraMembershipFilters;
     const visibleApiAlerts = refreshedApiAlerts.filter((alert) => {
       const hasRealtimeUpdate = Boolean(alert.incidentId) && liveByIncident.has(alert.incidentId!);
       return !hasRealtimeUpdate || filterAlerts([alert], apiMembershipFilters).length > 0;
@@ -1624,7 +1645,7 @@ export default function AlertsPage() {
       .slice(0, Math.max(0, limit - visibleApiAlerts.length));
 
     return [...uniqueLive, ...visibleApiAlerts];
-  }, [liveAlerts, historyAlerts, page, limit, filtersState.filters, queryFilters.timeBasis]);
+  }, [liveAlerts, historyAlerts, page, limit, cameraScope.available, cameraMembershipFilters, queryFilters.timeBasis]);
 
   // API handles filters; the table applies the selected visible-column sort locally.
   const filteredAlerts = useMemo(

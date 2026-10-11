@@ -493,7 +493,8 @@ export type AlertsStatsFilter = {
   includeBuckets?: boolean;
 };
 
-export function useAlerts(filters?: AlertsFilter) {
+export function useAlerts(filters?: AlertsFilter, options?: { enabled?: boolean }) {
+  const enabled = options?.enabled ?? true;
   const { requestSiteId } = useGlobalSiteScope();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canUseRealtimeAlerts = !accessLoading && hasDirectAccess(access, {
@@ -596,15 +597,16 @@ export function useAlerts(filters?: AlertsFilter) {
   };
 
   const request = React.useCallback(async (): Promise<AlertsResult> => {
+    if (!enabled) return { source: 'api', payload: { data: [], meta: { page: filterPage, limit, total: 0 } } };
     const payload = await fetchJson<ApiAlertResponse>(resolveApiUrl(`/api/alerts?${queryString}`), {
       cache: 'no-store',
     });
 
     return { source: 'api', payload };
-  }, [queryString]);
+  }, [queryString, enabled, filterPage, limit]);
 
   const { data, ...rest } = useDataLoader<AlertsResult>(request, fallback, {
-    cacheKey: `alerts:${queryString || 'default'}`,
+    cacheKey: enabled ? `alerts:${queryString || 'default'}` : undefined,
     refreshKey: connectionRevision,
     offlineError: 'Offline. Showing the last synchronized alert list.',
     staleError: 'Showing the last synchronized alert list while the API is unavailable.',
@@ -621,7 +623,7 @@ export function useAlerts(filters?: AlertsFilter) {
     }),
   });
 
-  const apiPayload = data.payload;
+  const apiPayload = enabled ? data.payload : fallback.payload;
   const alerts: IncidentAwareAlertListItem[] = apiPayload.data.map((alert) => {
     const tsDate = typeof alert.ts === 'number' ? new Date(alert.ts) : new Date(alert.ts);
     const severity = (alert.severity?.toLowerCase() ?? 'low') as AlertListItem['severity'];
@@ -1000,7 +1002,7 @@ export function useInventoryCameras(options?: { enabled?: boolean; includeLiveSt
         }),
       };
     });
-    return { items };
+    return { items, registryComplete: true };
   }, []);
 
   const applyLiveStatus = React.useCallback(async (items: InventoryCamera[]) => {
@@ -1032,7 +1034,7 @@ export function useInventoryCameras(options?: { enabled?: boolean; includeLiveSt
           const registry = await fetchRegistry();
           if (!includeLiveStatus) return registry;
           try {
-            return { items: await applyLiveStatus(registry.items) };
+            return { ...registry, items: await applyLiveStatus(registry.items) };
           } catch {
             // The registry remains useful if the caller cannot read live status.
             return registry;
@@ -1059,13 +1061,14 @@ export function useInventoryCameras(options?: { enabled?: boolean; includeLiveSt
 
   const fallback = { items: [] as InventoryCamera[] };
 
-  const { data, ...rest } = useDataLoader<{ items: InventoryCamera[] }>(request, fallback, {
+  const { data, ...rest } = useDataLoader<{ items: InventoryCamera[]; registryComplete?: boolean }>(request, fallback, {
     cacheKey: enabled
       ? `inventory-cameras:${CAMERA_REGISTRY_ENABLED ? 'registry' : 'legacy'}${includeLiveStatus ? '' : ':metadata'}`
       : undefined,
     offlineError: 'Offline. Showing the last synchronized camera inventory.',
     staleError: 'Showing the last synchronized camera inventory while the API is unavailable.',
     transformForCache: (payload) => ({
+      registryComplete: payload.registryComplete,
       items: payload.items.map((camera) => ({
         ...camera,
         rtspUrl: '',
@@ -1073,7 +1076,7 @@ export function useInventoryCameras(options?: { enabled?: boolean; includeLiveSt
     }),
   });
 
-  return { cameras: enabled ? data.items : [], ...rest };
+  return { cameras: enabled ? data.items : [], registryComplete: enabled && data.registryComplete === true, ...rest };
 }
 
 export function useWatchlist(options?: { personId?: string | null }) {

@@ -1,9 +1,10 @@
 /** @jest-environment jsdom */
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { useAgents, useZonesRegistry, useAlerts, useWatchlist, useSites, useRecordings, type AlertsFilter } from './use-mock-data';
+import { useAgents, useZonesRegistry, useAlerts, useWatchlist, useSites, useRecordings, useInventoryCameras, type AlertsFilter } from './use-mock-data';
 import { extractAiRuleAlertExportFields, formatAiRuleAlertSummary } from '@/lib/ai-rule-alert-summary';
 import { useFiltersStore } from '@/store/filters';
+import { resolveAlertsCameraScope } from '@/lib/alerts-camera-scope';
 
 jest.mock('react', () =>
   jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })),
@@ -21,6 +22,56 @@ jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams
 beforeEach(() => {
   mockSearch = '';
   useFiltersStore.getState().setSiteId('all');
+});
+
+it('sends exact registered camera scope and never issues an all-camera request for an unavailable selection', async () => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const originalFetch = global.fetch;
+  const fetchMock = jest.fn(async (_input: RequestInfo | URL) => ({ ok: true, json: async () => ({ data: [], meta: { total: 0 } }) } as Response));
+  global.fetch = fetchMock;
+  const camera = { id: 'agent-camera-R0929', cameraId: 'cam-R0929', site: 'site-a', tenantId: 'hook-permissions' };
+  let selected = 'cam-r0929';
+  let ready = false;
+  const root = createRoot(document.createElement('div'));
+  const Probe = () => {
+    const scope = resolveAlertsCameraScope(selected, [camera], { tenantId: 'hook-permissions', siteId: 'site-a', ready });
+    useAlerts({ cameraId: scope.cameraId, tag: 'da02-wire-identity' }, { enabled: scope.available });
+    return null;
+  };
+  try {
+    mockSearch = 'siteId=site-a';
+    await act(async () => { root.render(React.createElement(Probe)); });
+    expect(fetchMock).not.toHaveBeenCalled();
+    ready = true;
+    await act(async () => { root.render(React.createElement(Probe)); });
+    expect(new URL(String(fetchMock.mock.calls[0][0]), 'https://staging.veyviz.com').searchParams.get('cameraId')).toBe(camera.id);
+    selected = 'unknown-camera';
+    await act(async () => { root.render(React.createElement(Probe)); });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    selected = 'all';
+    await act(async () => { root.render(React.createElement(Probe)); });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(new URL(String(fetchMock.mock.calls[1][0]), 'https://staging.veyviz.com').searchParams.has('cameraId')).toBe(false);
+  } finally { await act(async () => { root.unmount(); }); global.fetch = originalFetch; }
+});
+
+it.each([true, false])('trusts complete registry metadata but not legacy inventory (registry available: %s)', async (registryAvailable) => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async (input: RequestInfo | URL) => {
+    if (String(input).endsWith('/cameras/registry') && !registryAvailable) {
+      return { ok: false, status: 404, text: async () => 'Not found' } as Response;
+    }
+    return { ok: true, json: async () => ({ data: [{ id: 'registered-R0929', cameraId: 'cam-R0929', site: 'site-a' }] }) } as Response;
+  });
+  const root = createRoot(document.createElement('div'));
+  let result: ReturnType<typeof useInventoryCameras> | undefined;
+  const Probe = () => { result = useInventoryCameras({ includeLiveStatus: false }); return null; };
+  try {
+    await act(async () => { root.render(React.createElement(Probe)); });
+    expect(result!.registryComplete).toBe(registryAvailable);
+    expect(result!.cameras[0].id).toBe('registered-R0929');
+  } finally { await act(async () => { root.unmount(); }); global.fetch = originalFetch; }
 });
 
 it('maps owner recording milliseconds to displayed times and leaves missing or invalid timestamps empty', async () => {
