@@ -86,7 +86,7 @@ test('Forensics dependency clients inherit each owner transport profile', () => 
           const annotations = named('Deployment', name).spec.template.metadata.annotations;
           assert.equal(annotations[checksumKey], expectedChecksum);
           if (name === 'forensics-dependency-facade') assert.ok(Object.hasOwn(annotations, 'rollout.veyviz.com/internal-http-pki'));
-          if (name === 'forensics-service') assert.equal(annotations['checksum.veyviz.com/configmap-forensics-service-config'], 'sha256:d06c043f82f3d0b9b3000b7630e9bc18a1a3db51feb06bfb7b1f23a776bec067');
+          if (name === 'forensics-service') assert.equal(annotations['checksum.veyviz.com/configmap-forensics-service-config'], 'sha256:36e3e6a51cba8c9cade53a4a4b46cdaf8ba5d8c0bd0330cbd69adb8a1f224f4b');
         }
         assert.equal(named('Job', 'forensics-migrate').spec.template.metadata.annotations[checksumKey], undefined);
         assert.deepEqual(documents.filter(document => document.spec?.template?.metadata?.annotations?.[checksumKey]).map(document => document.metadata.name).sort(), ['forensics-dependency-facade', 'forensics-service']);
