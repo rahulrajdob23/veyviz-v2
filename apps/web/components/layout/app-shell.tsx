@@ -27,7 +27,6 @@ import { useShellStore } from '@/store/shell';
 const AUTH_ROUTES = [
   '/login',
   '/register',
-  '/reports/template',
   '/legal/accept',
   '/legal/docs',
   '/billing',
