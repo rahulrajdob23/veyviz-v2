@@ -900,6 +900,7 @@ function NotificationSettings({
 function ReportEmailSettings({ scope }: { scope: string }) {
   const t = useTranslations('settings.reports');
   const [newEmail, setNewEmail] = useState('');
+  const [emailInvalid, setEmailInvalid] = useState(false);
   const {
     apiError,
     emails,
@@ -939,12 +940,10 @@ function ReportEmailSettings({ scope }: { scope: string }) {
     const trimmed = newEmail.trim();
     if (!trimmed) return;
     if (!EMAIL_PATTERN.test(trimmed)) {
-      toast({
-        title: t('validationInvalidEmailTitle'),
-        description: t('validationInvalidEmailDescription'),
-      });
+      setEmailInvalid(true);
       return;
     }
+    setEmailInvalid(false);
     const next = Array.from(new Set([...emails, trimmed]));
     setNewEmail('');
     try {
@@ -1019,11 +1018,18 @@ function ReportEmailSettings({ scope }: { scope: string }) {
             </div>
           ) : null}
           <div className="flex flex-col gap-2 sm:flex-row">
+            <Label htmlFor="report-email-input" className="sr-only">{t('emailPlaceholder')}</Label>
             <Input
+              id="report-email-input"
               data-testid="report-email-input"
+              aria-invalid={emailInvalid || undefined}
+              aria-describedby={emailInvalid ? 'report-email-error' : undefined}
               placeholder={t('emailPlaceholder')}
               value={newEmail}
-              onChange={(e) => setNewEmail(e.target.value)}
+              onChange={(e) => {
+                setNewEmail(e.target.value);
+                if (!e.target.value.trim() || EMAIL_PATTERN.test(e.target.value.trim())) setEmailInvalid(false);
+              }}
             />
             <Button
               data-testid="report-email-add-button"
@@ -1034,6 +1040,11 @@ function ReportEmailSettings({ scope }: { scope: string }) {
               {t('add')}
             </Button>
           </div>
+          {emailInvalid ? (
+            <p id="report-email-error" role="alert" className="text-destructive text-sm">
+              {t('validationInvalidEmailDescription')}
+            </p>
+          ) : null}
           <div className="space-y-2">
             {emails.length === 0 ? (
               <p className="text-muted-foreground text-xs">{t('empty')}</p>

@@ -479,6 +479,22 @@ export default function WatchlistWorkspace() {
   );
 
   const [personContextId, setPersonContextId] = React.useState<string | null>(null);
+  const personReturnFocusRef = React.useRef<HTMLElement | null>(null);
+  const personFocusTransferRef = React.useRef(false);
+  const workspaceHeadingRef = React.useRef<HTMLHeadingElement | null>(null);
+  const restorePersonFocus = (event: Event) => {
+    event.preventDefault();
+    const target = personReturnFocusRef.current;
+    (target?.isConnected ? target : workspaceHeadingRef.current)?.focus();
+  };
+  const closePersonFocus = (event: Event) => {
+    if (personFocusTransferRef.current) {
+      event.preventDefault();
+      personFocusTransferRef.current = false;
+      return;
+    }
+    restorePersonFocus(event);
+  };
   const [matchContextId, setMatchContextId] = React.useState<string | null>(null);
   React.useEffect(() => setMatchContextId(null), [requestSiteId]);
   const [policyOpen, setPolicyOpen] = React.useState(false);
@@ -697,11 +713,14 @@ export default function WatchlistWorkspace() {
   }
 
   const openCreate = () => {
+    personReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setEditorMode('create');
     setEditorOpen(true);
   };
 
   const openEdit = (person: WatchlistPerson) => {
+    personFocusTransferRef.current = true;
+    setPersonContextId(null);
     setSelectedPersonId(person.id);
     setEditorMode('edit');
     setEditorOpen(true);
@@ -869,7 +888,7 @@ export default function WatchlistWorkspace() {
       <div className="space-y-4 p-3 md:p-5">
         <div className="flex flex-col gap-3 border-b pb-3 xl:flex-row xl:items-center xl:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+            <h1 ref={workspaceHeadingRef} tabIndex={-1} className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
             <p className="text-muted-foreground text-sm">{t('description')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -1022,12 +1041,14 @@ export default function WatchlistWorkspace() {
                       className="text-muted-foreground hover:text-foreground rounded px-2 py-1 md:justify-self-end"
                       onClick={(event) => {
                         event.stopPropagation();
+                        personReturnFocusRef.current = event.currentTarget;
                         setPersonContextId(person.id);
                       }}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter' || event.key === ' ') {
                           event.preventDefault();
                           event.stopPropagation();
+                          personReturnFocusRef.current = event.currentTarget;
                           setPersonContextId(person.id);
                         }
                       }}
@@ -1122,6 +1143,7 @@ export default function WatchlistWorkspace() {
             <DialogContent
               data-testid="watchlist-person-context"
               data-layout="desktop-dialog"
+              onCloseAutoFocus={closePersonFocus}
               className="gap-0 p-0 sm:max-w-[380px]"
             >
               <DialogHeader className="border-b p-4">
@@ -1155,6 +1177,7 @@ export default function WatchlistWorkspace() {
               side="bottom"
               data-testid="watchlist-person-context"
               data-layout="bottom-sheet"
+              onCloseAutoFocus={closePersonFocus}
               className="max-h-[85vh] overflow-y-auto"
             >
               <DrawerHeader>
@@ -1479,6 +1502,7 @@ export default function WatchlistWorkspace() {
             }
           }}
           onSubmit={handleCreateOrUpdate}
+          onCloseAutoFocus={restorePersonFocus}
           scopeOptions={{ sites, agents, cameras: inventoryCameras }}
           recipientOptions={recipientOptions}
           recipientsUnavailable={recipientsUnavailable}
