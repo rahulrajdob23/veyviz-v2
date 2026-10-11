@@ -1125,6 +1125,7 @@ export default function AlertsPage() {
       ...filtersState.filters,
       alertId: searchParams?.get('alertId') ?? undefined,
       view: searchParams?.get('alertId') ? 'events' : 'incidents',
+      projection: searchParams?.get('alertId') ? undefined : 'summary',
       timeBasis:
         searchParams?.get('timeBasis') === 'detection_event_time'
           ? 'detection_event_time'

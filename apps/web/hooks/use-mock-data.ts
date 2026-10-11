@@ -453,6 +453,7 @@ export type AlertsFilter = {
   from?: number;
   to?: number;
   view?: 'events' | 'incidents';
+  projection?: 'summary';
   timeBasis?: 'last_seen' | 'detection_event_time';
 };
 
@@ -556,6 +557,9 @@ export function useAlerts(filters?: AlertsFilter) {
     params.set('limit', String(limit));
     if (filters?.alertId?.trim()) params.set('alertId', filters.alertId.trim());
     if (filters?.view) params.set('view', filters.view);
+    if (filters?.view === 'incidents' && filters.projection === 'summary') {
+      params.set('projection', filters.projection);
+    }
     if (filters?.timeBasis) params.set('timeBasis', filters.timeBasis);
     if (shouldIncludeAlertFilter(filters?.cameraId)) params.set('cameraId', filters!.cameraId!);
     if (shouldIncludeAlertFilter(filters?.siteId)) params.set('siteId', filters!.siteId!);

@@ -3,6 +3,35 @@ import { AlertsController } from './alerts.controller';
 import { DeliveryQuerySchema } from '../../dto/delivery-query.dto';
 import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import { ROLES_KEY } from '../../auth/roles.decorator';
+import { AlertsListQuerySchema } from '../../dto/common';
+
+describe('AlertsController incident list projection', () => {
+  it('accepts summary only for the incident view and preserves legacy defaults', () => {
+    expect(AlertsListQuerySchema.parse({})).toEqual({ page: 1, limit: 50 });
+    expect(AlertsListQuerySchema.parse({ view: 'incidents' })).toEqual({
+      page: 1, limit: 50, view: 'incidents',
+    });
+    expect(AlertsListQuerySchema.parse({ view: 'incidents', projection: 'summary' }))
+      .toEqual({ page: 1, limit: 50, view: 'incidents', projection: 'summary' });
+    for (const query of [
+      { projection: 'summary' },
+      { view: 'events', projection: 'summary' },
+      { view: 'incidents', projection: 'unknown' },
+      { view: 'incidents', projection: 'summary', from: 2000, to: 1000 },
+    ]) {
+      expect(AlertsListQuerySchema.safeParse(query).success).toBe(false);
+    }
+  });
+
+  it('forwards the validated summary request with the authenticated tenant and principal', () => {
+    const list = jest.fn();
+    const controller = new AlertsController({ list } as never);
+    const query = AlertsListQuerySchema.parse({ view: 'incidents', projection: 'summary' });
+    const user = { sub: 'scoped-reader', tenantId: 'tenant-a' };
+    controller.list(query, 'tenant-a', { user, ip: '127.0.0.8', socket: {} } as never);
+    expect(list).toHaveBeenCalledWith(query, 'tenant-a', user, '127.0.0.8');
+  });
+});
 
 describe('AlertsController taxonomy route', () => {
   it('accepts Meta as a provider filter for delivery history', () => {

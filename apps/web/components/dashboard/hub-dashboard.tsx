@@ -1349,6 +1349,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
         siteId: selectedSiteId,
       }),
       view: 'incidents' as const,
+      projection: 'summary' as const,
     }),
     [nowMinute, selectedSiteId, startOfDay],
   );

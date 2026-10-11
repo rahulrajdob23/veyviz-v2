@@ -5,6 +5,7 @@ jest.mock('../../common/internal-tcp-client', () => ({
 import { of, throwError } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { AlertsService } from './alerts.service';
+import { AlertsListQuerySchema } from '../../dto/common';
 
 const mockedCreateInternalTcpClient =
   createInternalTcpClient as jest.MockedFunction<
@@ -19,6 +20,38 @@ describe('AlertsService taxonomy catalog', () => {
       send: jest.fn().mockReturnValue(of({ ok: true })),
     } as never);
   });
+
+  it.each(['summary', undefined] as const)(
+    'forwards list projection %p with the resolved camera scope',
+    async (projection) => {
+      const response = { data: [], meta: { page: 1, limit: 50, total: 0 } };
+      const send = jest.fn().mockReturnValue(of(response));
+      mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+      const resolveAllowedCameraIds = jest.fn().mockResolvedValue(['cam-allowed']);
+      const service = new AlertsService(
+        { resolveAllowedCameraIds } as never,
+        { currentLocale: () => 'en' } as never,
+        {} as never,
+      );
+      const user = { sub: 'reader', principalIds: ['reader'], principalType: 'user' };
+      const query = AlertsListQuerySchema.parse({
+        view: 'incidents', ...(projection ? { projection } : {}),
+      });
+      await expect(service.list(query, 'tenant-a', user as never, '10.0.0.8'))
+        .resolves.toEqual(response);
+      expect(resolveAllowedCameraIds).toHaveBeenCalledWith(
+        'tenant-a', 'user', ['reader'], 'alerts.alerts.read', '10.0.0.8',
+      );
+      expect(send).toHaveBeenCalledWith({ cmd: 'alerts.list' }, {
+        tenantId: 'tenant-a',
+        query: { ...query, cameraIds: ['cam-allowed'] },
+        locale: 'en', internalToken: 'test-internal-token',
+      });
+      if (projection === undefined) {
+        expect(send.mock.calls[0][1].query).not.toHaveProperty('projection');
+      }
+    },
+  );
 
   it.each(['incidents', undefined] as const)(
     'forwards stats view %p without changing legacy defaults',

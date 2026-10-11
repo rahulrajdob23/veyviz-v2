@@ -88,9 +88,13 @@ export const AlertsListQuerySchema = withTimeRangeRefinement(
     tag: z.string().trim().min(1).max(48).optional(),
     query: z.string().optional(),
     view: z.enum(['events', 'incidents']).optional(),
+    projection: z.literal('summary').optional(),
     timeBasis: z.enum(['last_seen', 'detection_event_time']).optional(),
   }).merge(TimeRangeObjectSchema),
-);
+).refine((query) => query.projection === undefined || query.view === 'incidents', {
+  message: '`projection=summary` requires `view=incidents`',
+  path: ['projection'],
+});
 
 export type AlertsListQuery = z.infer<typeof AlertsListQuerySchema>;
 
