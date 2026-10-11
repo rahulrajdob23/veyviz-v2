@@ -9,6 +9,13 @@ export type AnalyticsRefreshToken = {
   selectionChanged: boolean;
 };
 
+export function buildAnalyticsFloorOptions(agents: Array<{ id: string; name?: string }>) {
+  return [
+    { value: 'All Floors', label: 'All Floors' },
+    ...agents.map((agent) => ({ value: agent.id, label: agent.name ?? agent.id })),
+  ];
+}
+
 export function beginAnalyticsRefresh(
   cursor: AnalyticsRefreshCursor,
   selection: { agentId?: string; range: string },

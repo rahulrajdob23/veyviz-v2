@@ -99,6 +99,7 @@ import {
 } from '@/i18n/messages/analytics';
 import {
   beginAnalyticsRefresh,
+  buildAnalyticsFloorOptions,
   isCurrentAnalyticsRefresh,
   type AnalyticsRefreshCursor,
 } from '@/lib/analytics-refresh-scope';
@@ -759,11 +760,8 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   });
 
   // ─── Floor filter options (MUST be declared before any ref sync or callback) ──
-  const floorOptions = ['All Floors', ...agents.map((a) => a.name ?? a.id).filter(Boolean)];
-  const agentIdForFilter =
-    selectedFloor === 'All Floors'
-      ? undefined
-      : agents.find((a) => (a.name ?? a.id) === selectedFloor)?.id;
+  const floorOptions = buildAnalyticsFloorOptions(agents);
+  const agentIdForFilter = selectedFloor === 'All Floors' ? undefined : selectedFloor;
   const lprRangeFilter = useMemo(() => resolveAnalyticsLprRange(timeRange), [timeRange]);
   const incidentRange = fixedPeriod ?? lprRangeFilter;
   const alertsSearch = new URLSearchParams({
@@ -1516,7 +1514,9 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                       {lprSummaryLoading ? tLpr('loading') : tLpr('ready')}
                     </Badge>
                     <Badge variant="outline">
-                      {agentIdForFilter ? selectedFloor : tLpr('scopeAll')}
+                      {agentIdForFilter
+                        ? (agents.find((agent) => agent.id === agentIdForFilter)?.name ?? agentIdForFilter)
+                        : tLpr('scopeAll')}
                     </Badge>
                   </div>
                 </div>
@@ -1580,8 +1580,8 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                     className="border-border bg-background text-foreground min-w-0 flex-1 rounded-md border px-3 py-2 text-sm font-medium"
                   >
                     {floorOptions.map((floor) => (
-                      <option key={floor} value={floor}>
-                        {floorLabel(floor)}
+                      <option key={floor.value} value={floor.value}>
+                        {floorLabel(floor.label)}
                       </option>
                     ))}
                   </select>
@@ -1592,16 +1592,16 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                   </span>
                   {floorOptions.map((f) => (
                     <button
-                      key={f}
-                      onClick={() => setSelectedFloor(f)}
+                      key={f.value}
+                      onClick={() => setSelectedFloor(f.value)}
                       className={cn(
                         'rounded-md px-3 py-1.5 text-xs font-bold transition-all',
-                        selectedFloor === f
+                        selectedFloor === f.value
                           ? 'bg-cyan-600 text-white shadow-sm'
                           : 'text-muted-foreground hover:text-foreground hover:bg-muted',
                       )}
                     >
-                      {floorLabel(f)}
+                      {floorLabel(f.label)}
                     </button>
                   ))}
                 </div>
