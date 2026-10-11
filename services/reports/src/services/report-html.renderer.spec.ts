@@ -173,6 +173,26 @@ it('renders frozen site facts with their scope and partial-evidence caveats', ()
   expect(html).toContain('2026-03-25T12:00:00.000Z');
   expect(html).toContain('historical uptime is unavailable');
   expect(html).not.toContain('<site-a>');
+  expect(html).toMatch(/<thead><tr class="source-context"><th colspan="2" dir="auto">Watchlist — Partial<\/th><\/tr>/);
+  expect(html).toContain('Confirmed Match Alerts');
+  const arabic = renderEnterpriseReportHtml({ data, localeInput: { locale: 'ar' } });
+  expect(arabic).toMatch(/<thead><tr class="source-context"><th colspan="2" dir="auto">مطابقات قائمة المراقبة المحتفظ بها — جزئي<\/th><\/tr>/);
+});
+
+it('separates the report heading from the complete escaped site identity for English and Arabic', () => {
+  const data = createReportFixture();
+  data.meta.siteName = 'Controlled <site> & company ' + 'long-name-'.repeat(16);
+  const identity = 'Controlled &lt;site&gt; &amp; company ' + 'long-name-'.repeat(16);
+  for (const locale of ['en', 'ar'] as const) {
+    const html = renderEnterpriseReportHtml({ data, localeInput: { locale } });
+    expect(html).toContain(`<p class="site-identity" dir="auto">${identity}</p>`);
+    expect(html).not.toMatch(/<h1[^>]*>Controlled/);
+    expect(html).toContain('RPT-demo-20260417T120000-000');
+    expect(html).toContain('Operations Team');
+    expect(html).toContain('counter(page) " / " counter(pages)');
+    expect(html).toContain('.source-notes p{break-inside:avoid;page-break-inside:avoid;widows:3;orphans:3}');
+    expect(html).not.toContain('<site>');
+  }
 });
 
 it('groups unavailable sources and states a shared limitation once without inventing totals', () => {

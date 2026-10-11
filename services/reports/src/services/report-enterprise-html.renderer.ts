@@ -150,6 +150,7 @@ function siteFactsSection(report: Report, i18n: I18n) {
                         }).format(value / 1000)
                       : count(i18n, value),
                   ]),
+                  `${label(name)} — ${status(source.status)}${source.capturedAt ? ` · ${ar ? 'وقت الالتقاط' : 'Captured'} ${source.capturedAt}` : ''}`,
                 )
               : ''),
         )
@@ -334,6 +335,7 @@ const CSS = `
 .camera-metrics.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.camera-metrics .kpi{padding:12px}.camera-metrics .value{font-size:20px}
 .source-notes{margin-top:16px}.source-notes p{margin-bottom:8px}
 @media print{
+  @page{size:A4;margin:12mm 8mm 16mm;@bottom-left{content:"Veyviz";font-size:9pt;color:#526174}@bottom-right{content:counter(page) " / " counter(pages);font-size:9pt;color:#526174}}
   .page{overflow:visible}.page-inner{padding:20px 24px}
   .hero-top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
   .hero h1{font-size:28px}.meta-stack{min-width:0}
@@ -346,12 +348,14 @@ const CSS = `
   .footnotes{display:block}.footnote-box{margin-bottom:12px}
   .section-heading,.section-header,h2,h3,h4{break-after:avoid;page-break-after:avoid}
   .footer{break-before:avoid;page-break-before:avoid;break-inside:avoid}
+  .source-notes p{break-inside:avoid;page-break-inside:avoid;widows:3;orphans:3}
+  .site-identity{font-size:16px;line-height:1.4;overflow-wrap:anywhere;margin:0 0 10px;color:#fff}
+  .source-context th{font-size:12px;text-transform:none;letter-spacing:normal;overflow-wrap:anywhere}
   .table-wrap{overflow:visible}table{min-width:0}thead{display:table-header-group}
   th{overflow-wrap:normal;word-break:normal}td{overflow-wrap:break-word}
   .report-coverage th,.report-coverage td{padding:8px 12px}
   .evidence-sources table{table-layout:fixed}.evidence-sources th,.evidence-sources td{padding:8px}
   .evidence-sources th:nth-child(1){width:14%}.evidence-sources th:nth-child(2){width:30%}.evidence-sources th:nth-child(3){width:18%}.evidence-sources th:nth-child(4){width:12%}.evidence-sources th:nth-child(5){width:26%}
-  .hero h1.long-title{font-size:22px}
 }
 `;
 
@@ -421,9 +425,9 @@ function panel(title: string, body: string) {
   return `<div class="panel"><h3>${escapeHtml(title)}</h3>${body}</div>`;
 }
 
-function renderTable(headers: string[], rows: string[][]) {
+function renderTable(headers: string[], rows: string[][], context?: string) {
   return rows.length
-    ? `<div class="table-wrap"><table><thead><tr>${headers.map((header) => `<th>${escapeHtml(header)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td dir="auto">${escapeMultiline(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+    ? `<div class="table-wrap"><table><thead>${context ? `<tr class="source-context"><th colspan="${headers.length}" dir="auto">${escapeHtml(context)}</th></tr>` : ''}<tr>${headers.map((header) => `<th>${escapeHtml(header)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td dir="auto">${escapeMultiline(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
     : '';
 }
 
@@ -768,7 +772,7 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
     CSS,
     '</style></head><body><div class="report">',
     '<section class="page">',
-    `<div class="hero"><div class="hero-top"><div><div class="eyebrow">${escapeHtml(i18n.strings.title)}</div><h1${(normalize(report.meta.siteName)?.length ?? 0) > 100 ? ' class="long-title"' : ''}>${escapeHtml(i18n.formatMessage(copy.operationsTitle, { site: normalize(report.meta.siteName) ?? copy.site }))}</h1><p class="subtitle">${escapeHtml(i18n.strings.subtitle)}</p></div><div class="meta-stack">${metaChip(copy.reportingWindow, formatTimeRange(i18n, report.meta.dateFrom, report.meta.dateTo ?? report.meta.generatedAt, timezone))}${metaChip(copy.reportId, normalize(report.meta.reportId), true)}${metaChip(copy.preparedFor, normalize(report.meta.preparedFor) ?? i18n.strings.preparedForFallback)}</div></div><div class="hero-bottom"><div class="summary-card"><h2>${escapeHtml(i18n.strings.section.executiveSummary)}</h2><p dir="auto">${escapeMultiline(normalize(report.summary.text) ?? copy.noSummary)}</p></div><div class="quality-card"><h2>${escapeHtml(copy.dataQuality)}</h2><div class="quality-grid">${[metricStat(copy.cameraHealth, pct(i18n, report.kpis.cameraHealth ?? report.analytics.systemUptimePct)), metricStat(copy.offlineCameras, count(i18n, report.kpis.cameraOffline)), metricStat(i18n.strings.kpi.floorsMonitored, count(i18n, report.kpis.floorsMonitored)), metricStat(i18n.strings.kpi.activeZones, count(i18n, report.kpis.activeZones))].join('')}</div></div></div></div>`,
+    `<div class="hero"><div class="hero-top"><div><div class="eyebrow">${escapeHtml(i18n.strings.title)}</div><h1>${escapeHtml(i18n.formatMessage(copy.operationsTitle, { site: '' }).replace(/^[\s—]+/, ''))}</h1><p class="site-identity" dir="auto">${escapeHtml(normalize(report.meta.siteName) ?? copy.site)}</p><p class="subtitle">${escapeHtml(i18n.strings.subtitle)}</p></div><div class="meta-stack">${metaChip(copy.reportingWindow, formatTimeRange(i18n, report.meta.dateFrom, report.meta.dateTo ?? report.meta.generatedAt, timezone))}${metaChip(copy.reportId, normalize(report.meta.reportId), true)}${metaChip(copy.preparedFor, normalize(report.meta.preparedFor) ?? i18n.strings.preparedForFallback)}</div></div><div class="hero-bottom"><div class="summary-card"><h2>${escapeHtml(i18n.strings.section.executiveSummary)}</h2><p dir="auto">${escapeMultiline(normalize(report.summary.text) ?? copy.noSummary)}</p></div><div class="quality-card"><h2>${escapeHtml(copy.dataQuality)}</h2><div class="quality-grid">${[metricStat(copy.cameraHealth, pct(i18n, report.kpis.cameraHealth ?? report.analytics.systemUptimePct)), metricStat(copy.offlineCameras, count(i18n, report.kpis.cameraOffline)), metricStat(i18n.strings.kpi.floorsMonitored, count(i18n, report.kpis.floorsMonitored)), metricStat(i18n.strings.kpi.activeZones, count(i18n, report.kpis.activeZones))].join('')}</div></div></div></div>`,
     '<div class="page-inner">',
     banner(quality, i18n),
     sectionHeader(
