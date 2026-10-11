@@ -57,7 +57,7 @@ export const reportEn = {
     movementDefinition: 'Latest movement = most recent entry and exit change at one boundary.',
     totalsDefinition: 'Reporting-day totals = saved entries and exits for the site business day.',
     estimateDefinition:
-      'Mall people estimate = opening balance + reporting-day entries - reporting-day exits.',
+      'Estimated people on site = opening balance + reporting-day entries - reporting-day exits.',
     renderingRules: 'Rendering Rules',
     zeroRule: 'A real zero is shown as 0.',
     unavailableRule: 'Missing, invalid, or inaccessible owner data is shown as unavailable.',
@@ -67,7 +67,12 @@ export const reportEn = {
       'Pre-cutover crossing history is sampled, can undercount, and is not auditable. Legacy crossing fields are excluded from verified people-count cards.',
     evidenceAppendix: 'Evidence Appendix',
     evidenceHelp: 'Source registry and claim ledger for high-value report statements.',
-    supportedClaims: '{count} supported claims',
+    supportedClaims: {
+      zero: 'No supported claims', one: '{count} supported claim',
+      two: '{count} supported claims', few: '{count} supported claims',
+      many: '{count} supported claims', other: '{count} supported claims',
+    },
+    noRetainedSearchRows: 'No retained search rows were found in the report window.',
     evidenceId: 'Evidence ID',
     kind: 'Kind',
     records: 'Records',

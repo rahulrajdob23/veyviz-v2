@@ -22,6 +22,21 @@ function siteFactsSection(report: Report, i18n: I18n) {
   const facts = (report as Report & { siteFacts?: SiteReportFacts }).siteFacts;
   if (!facts) return '';
   const ar = i18n.locale === 'ar';
+  const timezone = report.meta.runContext?.timezone ?? 'UTC';
+  const dateTime = new Intl.DateTimeFormat(i18n.localeTag, {
+    timeZone: timezone, year: 'numeric', month: 'short', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3,
+    hourCycle: 'h23', timeZoneName: 'longOffset',
+  });
+  const timestamp = (value: string | number) => `${dateTime.format(new Date(value))} (${timezone})`;
+  const window = ar
+    ? `من ${timestamp(facts.scope.from)} (شامل) إلى ${timestamp(facts.scope.to)} (غير شامل)`
+    : `From ${timestamp(facts.scope.from)} (inclusive) to ${timestamp(facts.scope.to)} (exclusive)`;
+  const sourceText = (text: string, capturedAt?: string) => text
+    .replace('No retained search rows were found in the report window.', i18n.strings.enterprise.noRetainedSearchRows)
+    .replace(/\[from,\s*to\)/g, window)
+    .replace(/\bcapturedAt\b/g, capturedAt ? timestamp(capturedAt) : (ar ? 'وقت الالتقاط غير متاح' : 'capture time unavailable'))
+    .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z/g, value => timestamp(value));
   const labels: Record<string, string> = {
     lpr: 'زيارات المركبات حسب وقت الدخول',
     lprPolicies: 'مخزون سياسات المركبات على مستوى المستأجر',
@@ -96,7 +111,8 @@ function siteFactsSection(report: Report, i18n: I18n) {
   const status = (value: string) => (ar ? (statuses[value] ?? value) : human(value));
   const notes = new Map<string, string[]>();
   for (const [name, item] of Object.entries(facts.sources)) {
-    for (const text of [item.reason, item.timeBasis].filter(Boolean)) {
+    for (const raw of [item.reason, item.timeBasis].filter(Boolean)) {
+      const text = sourceText(raw, item.capturedAt);
       const owners = notes.get(text) ?? [];
       if (!owners.includes(name)) owners.push(name);
       notes.set(text, owners);
@@ -120,7 +136,7 @@ function siteFactsSection(report: Report, i18n: I18n) {
   );
   return panel(
     ar ? 'حقائق المصادر ونطاقها' : 'Site-wide source facts',
-    `<p>${ar ? `الموقع ${ltr(facts.scope.siteId)}؛ مخزون الكاميرات: ${escapeHtml(cameras)}. الفترة ${ltr(`[${new Date(facts.scope.from).toISOString()}, ${new Date(facts.scope.to).toISOString()})`)}. وقت الالتقاط ${ltr(facts.capturedAt)}.` : escapeHtml(`Site ${facts.scope.siteId}; camera inventory: ${cameras}. Window ${new Date(facts.scope.from).toISOString()} to ${new Date(facts.scope.to).toISOString()}. Captured ${facts.capturedAt}.`)}</p>` +
+    `<p>${ar ? `الموقع ${ltr(facts.scope.siteId)}؛ مخزون الكاميرات: ${escapeHtml(cameras)}. الفترة ${ltr(window)}. وقت الالتقاط ${ltr(timestamp(facts.capturedAt))}.` : escapeHtml(`Site ${facts.scope.siteId}; camera inventory: ${cameras}. Window ${window}. Captured ${timestamp(facts.capturedAt)}.`)}</p>` +
       (unavailable.length
         ? `<p>${escapeHtml(status('unavailable') + ': ' + unavailable.map(([name]) => label(name)).join(', '))}.</p>`
         : '') +
@@ -137,7 +153,7 @@ function siteFactsSection(report: Report, i18n: I18n) {
               ? `<p dir="auto">سجلات القراءة حسب وقت الحدوث في الفترة المحددة؛ رُصدت السياسة عند المعالجة الأولى ${source.evaluatedFrom != null ? ltr(source.evaluatedFrom) : 'غير معروف'} حتى ${source.evaluatedThrough != null ? ltr(source.evaluatedThrough) : 'غير معروف'}، وليس بالضرورة عند وقت حدوث القراءة. التغطية جزئية والسجلات القديمة أو غير الصالحة تبقى غير معروفة؛ مخزون السياسات وقرارات المشغل حقائق منفصلة.</p>`
               : '') +
             (source.capturedAt
-              ? `<p>${ar ? `وقت الالتقاط ${ltr(source.capturedAt)}؛ البيانات حتى ${source.dataThrough != null ? ltr(source.dataThrough) : 'غير مثبت'}؛ أساس الحساب ${ltr(human(source.basis))}.` : escapeHtml(`Captured ${source.capturedAt}; data through ${source.dataThrough ?? 'not established'}; basis ${human(source.basis)}.`)}</p>`
+              ? `<p>${ar ? `وقت الالتقاط ${ltr(timestamp(source.capturedAt))}؛ البيانات حتى ${source.dataThrough != null ? ltr(timestamp(source.dataThrough)) : 'غير مثبت'}؛ أساس الحساب ${ltr(human(source.basis))}.` : escapeHtml(`Captured ${timestamp(source.capturedAt)}; data through ${source.dataThrough != null ? timestamp(source.dataThrough) : 'not established'}; basis ${human(source.basis)}.`)}</p>`
               : '') +
             (source.metrics
               ? renderTable(
@@ -150,7 +166,7 @@ function siteFactsSection(report: Report, i18n: I18n) {
                         }).format(value / 1000)
                       : count(i18n, value),
                   ]),
-                  `${label(name)} — ${status(source.status)}${source.capturedAt ? ` · ${ar ? 'وقت الالتقاط' : 'Captured'} ${source.capturedAt}` : ''}`,
+                  `${label(name)} — ${status(source.status)}${source.capturedAt ? ` · ${ar ? 'وقت الالتقاط' : 'Captured'} ${timestamp(source.capturedAt)}` : ''}`,
                 )
               : ''),
         )
@@ -499,7 +515,7 @@ function buildMetrics(report: Report, i18n: I18n): Metric[] {
           : 'Saved entry total for the reporting day shown',
     },
     {
-      label: i18n.locale === 'ar' ? 'تقدير الأشخاص في المركز' : 'Mall people estimate',
+      label: i18n.locale === 'ar' ? 'تقدير الأشخاص في الموقع' : 'Estimated people on site',
       value: operatorFactValue(boundary?.mallEstimate, i18n),
       hint:
         i18n.locale === 'ar'
@@ -544,7 +560,7 @@ function operatorFactsSection(report: Report, i18n: I18n) {
           starts: 'يبدأ في',
           current: 'الأشخاص الموجودون الآن',
           direct: 'قراءة مباشرة للمنطقة',
-          estimate: 'تقدير الأشخاص في المركز',
+          estimate: 'تقدير الأشخاص في الموقع',
           method: 'الرصيد الافتتاحي + الدخول − الخروج',
           latest: 'أحدث حركة عبر الخط',
           totals: 'إجماليات يوم التقارير',
@@ -561,7 +577,7 @@ function operatorFactsSection(report: Report, i18n: I18n) {
           starts: 'starts at',
           current: 'People here now',
           direct: 'Direct area reading',
-          estimate: 'Mall people estimate',
+          estimate: 'Estimated people on site',
           method: 'Opening balance + entries - exits',
           latest: 'Latest movement across the line',
           totals: 'Reporting-day totals',
@@ -608,8 +624,8 @@ function operatorFactsSummary(report: Report, i18n: I18n) {
       : 'No entry/exit boundary is configured for this site.';
   }
   return i18n.locale === 'ar'
-    ? `تقدير الأشخاص في المركز ${operatorFactValue(boundary.mallEstimate, i18n)}. أحدث حركة: دخول ${operatorFactValue(boundary.latestEntries, i18n)} وخروج ${operatorFactValue(boundary.latestExits, i18n)}. إجمالي يوم التقارير: دخول ${operatorFactValue(boundary.dayEntries, i18n)} وخروج ${operatorFactValue(boundary.dayExits, i18n)}.`
-    : `Mall people estimate: ${operatorFactValue(boundary.mallEstimate, i18n)}. Latest movement: ${operatorFactValue(boundary.latestEntries, i18n)} entries and ${operatorFactValue(boundary.latestExits, i18n)} exits. Reporting-day totals: ${operatorFactValue(boundary.dayEntries, i18n)} entries and ${operatorFactValue(boundary.dayExits, i18n)} exits.`;
+    ? `تقدير الأشخاص في الموقع ${operatorFactValue(boundary.mallEstimate, i18n)}. أحدث حركة: دخول ${operatorFactValue(boundary.latestEntries, i18n)} وخروج ${operatorFactValue(boundary.latestExits, i18n)}. إجمالي يوم التقارير: دخول ${operatorFactValue(boundary.dayEntries, i18n)} وخروج ${operatorFactValue(boundary.dayExits, i18n)}.`
+    : `Estimated people on site: ${operatorFactValue(boundary.mallEstimate, i18n)}. Latest movement: ${operatorFactValue(boundary.latestEntries, i18n)} entries and ${operatorFactValue(boundary.latestExits, i18n)} exits. Reporting-day totals: ${operatorFactValue(boundary.dayEntries, i18n)} entries and ${operatorFactValue(boundary.dayExits, i18n)} exits.`;
 }
 
 function buildRisks(report: Report, i18n: I18n) {
@@ -733,7 +749,7 @@ function evidenceAppendix(report: Report, i18n: I18n) {
     : '';
 
   const copy = i18n.strings.enterprise;
-  return `<div class="section"><div class="section-header"><div><h2 class="section-title">${escapeHtml(copy.evidenceAppendix)}</h2><p class="section-subtitle">${escapeHtml(copy.evidenceHelp)}</p></div><span class="badge ${evidence.coverage.unavailable ? 'warn' : 'good'}">${escapeHtml(i18n.formatMessage(copy.supportedClaims, { count: count(i18n, evidence.coverage.supported) }))}</span></div><div class="evidence-sources">${renderTable([copy.evidenceId, copy.source, copy.kind, copy.records, copy.supports], sourceRows)}</div>${renderTable([copy.claim, copy.statement, copy.evidenceReferences], claimRows)}${warningRows}</div>`;
+  return `<div class="section"><div class="section-header"><div><h2 class="section-title">${escapeHtml(copy.evidenceAppendix)}</h2><p class="section-subtitle">${escapeHtml(copy.evidenceHelp)}</p></div><span class="badge ${evidence.coverage.unavailable ? 'warn' : 'good'}">${escapeHtml(i18n.formatMessage(copy.supportedClaims[evidence.coverage.supported === 0 ? 'zero' : new Intl.PluralRules(i18n.localeTag).select(evidence.coverage.supported)], { count: count(i18n, evidence.coverage.supported) }))}</span></div><div class="evidence-sources">${renderTable([copy.evidenceId, copy.source, copy.kind, copy.records, copy.supports], sourceRows)}</div>${renderTable([copy.claim, copy.statement, copy.evidenceReferences], claimRows)}${warningRows}</div>`;
 }
 
 export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string {

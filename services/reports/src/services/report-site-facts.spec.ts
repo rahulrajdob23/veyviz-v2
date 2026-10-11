@@ -129,6 +129,26 @@ it('requests scoped owner aggregates and retains only aggregate match and delive
   expect(JSON.stringify(result)).not.toContain('recipient');
 });
 
+it('states empty retained Forensics coverage once and keeps the actual owner capture time', async () => {
+  const result = await readSiteReportFacts({ ...scope, cameraIds: [] }, owner());
+  const facts = result.sources.forensics;
+  expect(facts.capturedAt).toBe('2026-03-25T12:10:00.000Z');
+  expect(facts.basis).toBe('retained_search_rows');
+  expect(facts.reason.split('No retained search rows were found in the report window.')).toHaveLength(2);
+  expect(facts.reason).not.toContain('no retained rows to no retained rows');
+  expect(facts.reason).toContain('pending and failed tasks are separate');
+  expect(facts.reason).toContain('Result totals include completed tasks only');
+  expect(facts.metrics?.searches_total).toBe(0);
+});
+
+it('keeps distinct retained endpoints and partial Forensics caveats for nonempty coverage', async () => {
+  const result = await readSiteReportFacts(scope, owner());
+  expect(result.sources.forensics.status).toBe('partial');
+  expect(result.sources.forensics.reason).toContain('1970-01-01T00:00:00.100Z to 1970-01-01T00:00:00.199Z');
+  expect(result.sources.forensics.reason).not.toContain('No retained search rows');
+  expect(result.sources.forensics.reason).toContain('pending and failed tasks are separate');
+});
+
 it('marks mismatched tenant, camera, window, and malformed owner facts unavailable', async () => {
   const read: ReportOwnerRead = async (_owner, command, payload) => {
     if (command === 'lpr.report_summary') return {...reportOwnerSummaryFixture(command,payload),scope:{...ownerScope(payload),tenantId:'other-tenant'}};

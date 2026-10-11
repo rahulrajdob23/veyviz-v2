@@ -1,6 +1,7 @@
 import type { ReportPdfData } from './report-pdf';
 import { renderEnterpriseReportHtml } from './report-html.renderer';
 import type { ReportOperatorFacts } from './report-metrics';
+import { buildReportEvidence } from './report-evidence';
 
 it('labels grouped incident buckets separately from detections and exposes unavailable coverage', () => {
   const data = Object.assign(createReportFixture(), {
@@ -170,7 +171,8 @@ it('renders frozen site facts with their scope and partial-evidence caveats', ()
   expect(html).toContain('Unreported Cameras');
   expect(html).toMatch(/<bdi dir="ltr"[^>]*>1 \/ 4<\/bdi>/);
   expect(html).toContain('Partial snapshot: 1 degraded, 1 confirmed offline, 1 unreported.');
-  expect(html).toContain('2026-03-25T12:00:00.000Z');
+  expect(html).toContain('12:00:00.000 GMT (UTC)');
+  expect(html).not.toContain('[from, to)');
   expect(html).toContain('historical uptime is unavailable');
   expect(html).not.toContain('<site-a>');
   expect(html).toMatch(/<thead><tr class="source-context"><th colspan="2" dir="auto">Watchlist — Partial<\/th><\/tr>/);
@@ -342,6 +344,66 @@ function withOperatorFacts(report: ReportPdfData): ReportPdfData {
   return report;
 }
 
+it('uses neutral site people labels and preserves the estimate arithmetic in both locales', () => {
+  const data = withOperatorFacts(createReportFixture());
+  data.meta.siteName = 'Gated Community';
+  const en = renderEnterpriseReportHtml({ data });
+  const ar = renderEnterpriseReportHtml({ data, localeInput: { locale: 'ar' } });
+  expect(en).toContain('Estimated people on site');
+  expect(en).toContain('opening balance + reporting-day entries - reporting-day exits');
+  expect(en).not.toContain('Mall people estimate');
+  expect(ar).toContain('تقدير الأشخاص في الموقع');
+  expect(ar).toContain('الرصيد الافتتاحي + دخول يوم التقارير − خروج يوم التقارير');
+  expect(ar).not.toContain('تقدير الأشخاص في المركز');
+});
+
+it.each([0, 1, 3])('localizes supported claim count %i without treating one as plural', supported => {
+  const data = createReportFixture();
+  data.evidence = buildReportEvidence(data, { tenantId: 'tenant-a', site: 'site-a', generatedAt: data.meta.generatedAt });
+  data.evidence.coverage.supported = supported;
+  const en = renderEnterpriseReportHtml({ data });
+  const ar = renderEnterpriseReportHtml({ data, localeInput: { locale: 'ar' } });
+  expect(en).toContain(supported === 0 ? 'No supported claims' : `${supported} supported claim${supported === 1 ? '' : 's'}`);
+  expect(ar).toContain(supported === 0 ? 'لا توجد ادعاءات مدعومة' : supported === 1 ? 'ادعاء واحد مدعوم' : '٣ ادعاءات مدعومة');
+  if (supported === 1) expect(en).not.toContain('1 supported claims');
+});
+
+it('renders exact frozen boundaries and one empty-retention limitation while preserving distinct caveats', () => {
+  const data = Object.assign(createReportFixture(), {
+    siteFacts: {
+      scope: { tenantId: 'tenant-a', siteId: 'site-a', cameraIds: ['camera-a'], from: 123, to: 3600456 },
+      capturedAt: '1970-01-01T01:00:00.789Z',
+      sources: { forensics: {
+        status: 'partial', source: 'forensics.report.site-summary', capturedAt: '1970-01-01T01:00:00.789Z',
+        basis: 'retained_search_rows', metrics: { searches_total: 0 },
+        reason: 'No retained search rows were found in the report window. Pending and failed tasks are separate.',
+        timeBasis: 'Searches created in [from,to); owner snapshot capturedAt.',
+      }, watchlist: {
+        status: 'partial', source: 'watchlist.report_summary',
+        reason: 'Counts cover retained owner records only.', timeBasis: 'Distinct records in [from, to).',
+      } },
+    },
+  });
+  Object.assign(data.meta, { runContext: { timezone: 'Asia/Kolkata' } });
+  const en = renderEnterpriseReportHtml({ data });
+  expect(en).toContain('05:30:00.123 GMT+05:30 (Asia/Kolkata) (inclusive)');
+  expect(en).toContain('06:30:00.456 GMT+05:30 (Asia/Kolkata) (exclusive)');
+  expect(en).toContain('06:30:00.789 GMT+05:30 (Asia/Kolkata)');
+  expect(en.split('No retained search rows were found in the report window.')).toHaveLength(2);
+  expect(en).toContain('Pending and failed tasks are separate.');
+  expect(en).toContain('Counts cover retained owner records only.');
+  const ar = renderEnterpriseReportHtml({ data, localeInput: { locale: 'ar' } });
+  expect(ar.split('لم يُعثر على سجلات بحث محتفظ بها خلال فترة التقرير.')).toHaveLength(2);
+  expect(ar).toContain('(Asia/Kolkata)');
+  expect(ar).toContain('(شامل)');
+  expect(ar).toContain('(غير شامل)');
+  expect(en).toContain('Partial');
+  expect(ar).toContain('جزئي');
+  for (const html of [en, ar]) {
+    expect(html).not.toMatch(/\[from,\s*to\)|capturedAt|no retained rows to no retained rows/);
+  }
+});
+
 describe('report-html.renderer', () => {
   it('renders the enterprise template from canonical report data deterministically', () => {
     const report = withOperatorFacts(createReportFixture());
@@ -383,7 +445,7 @@ describe('report-html.renderer', () => {
     expect(rendered).toContain('Main Door');
     expect(rendered).toContain('Entries 3 · Exits 1');
     expect(rendered).toContain('Entries 1,245 · Exits 1,015');
-    expect(rendered).toContain('Mall people estimate');
+    expect(rendered).toContain('Estimated people on site');
     expect(rendered).toContain('>230<');
     expect(rendered).toContain('Asia/Kolkata');
     expect(rendered).toContain('07:00');

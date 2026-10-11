@@ -290,7 +290,7 @@ export async function readSiteReportFacts(
     capture(
       'forensics',
       'forensics.report.site-summary',
-      'Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.',
+      'Forensics searches created in the half-open report window [from, to).',
       async () => {
         if (scope.cameraIds.length > 100)
           throw new Error('Forensics summaries support at most 100 cameras');
@@ -333,6 +333,8 @@ export async function readSiteReportFacts(
         }
         return {
           status: scope.cameraIds.length === 0 ? 'available' : 'partial',
+          capturedAt: result.capturedAt,
+          basis: retainedCoverage.basis,
           metrics: {
             searches_total: searches.total,
             searches_queued: searches.queued,
@@ -347,7 +349,7 @@ export async function readSiteReportFacts(
             person_tasks_completed_without_results: personTasks.completedWithoutResults,
             result_count: result.resultCount,
           },
-          reason: `Forensics owner aggregates retained search rows only (${retainedCoverage.earliestEventAt ?? 'no retained rows'} to ${retainedCoverage.latestEventAt ?? 'no retained rows'}; captured ${result.capturedAt}). Completed-without-results counts only done tasks; pending and failed tasks are separate. Result totals include completed tasks only. Person identities, search/task IDs, evidence and URLs are excluded.`,
+          reason: `Forensics owner aggregates retained search rows only. ${retainedCoverage.earliestEventAt === null ? 'No retained search rows were found in the report window.' : `Retained search rows were observed from ${retainedCoverage.earliestEventAt} to ${retainedCoverage.latestEventAt}.`} Completed-without-results counts only done tasks; pending and failed tasks are separate. Result totals include completed tasks only. Person identities, search/task IDs, evidence and URLs are excluded.`,
         };
       },
     ),
