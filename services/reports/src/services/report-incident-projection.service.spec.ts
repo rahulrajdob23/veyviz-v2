@@ -86,7 +86,7 @@ function fakeModel() {
         const current = row[key];
         row[key] = (typeof current === 'number' ? current : Number(current ?? 0)) + Number(value);
       }
-      return { modifiedCount: 1 };
+      return { modifiedCount: 1, matchedCount: 1 };
     },
   });
   model.updateMany = (filter: Row, update: Row) => ({
@@ -201,9 +201,9 @@ function currentPage(afterRevision: number) {
 
 it.each([undefined, 'alerts.incidents.journal.page.v1'])('replaces a controlled legacy checkpoint with unknown or %s identity only from a verified v2 owner snapshot', async sourceContractVersion => {
   const h = harness();
-  h.cursor.rows.push({ tenantId: 'tenant-a', ownerRevision: 99, baselineComplete: true, resetRequired: false, sourceContractVersion });
-  h.detections.rows.push({ tenantId: 'tenant-a', ...after });
-  h.mutations.rows.push({ tenantId: 'tenant-a', eventId: 'old', revision: 99 });
+  h.cursor.rows.push({ generationId: 'retained', tenantId: 'tenant-a', ownerRevision: 99, baselineComplete: true, resetRequired: false, sourceContractVersion });
+  h.detections.rows.push({ generationId: 'retained', tenantId: 'tenant-a', ...after });
+  h.mutations.rows.push({ generationId: 'retained', tenantId: 'tenant-a', eventId: 'old', revision: 99 });
   const owner = { readSnapshot: jest.fn(async () => snapshot(2, [before, second])),
     readPage: jest.fn(async ({ afterRevision }: { afterRevision: number }) => currentPage(afterRevision)) };
   const facts = await h.service.readFacts(recoveryScope, '2026-10-01T12:00:00.000Z', owner);
@@ -226,7 +226,7 @@ it.each([undefined, 'alerts.incidents.journal.page.v1'])('refuses an unadvertise
 
 it('refuses a wrong advertised change-page contract before applying/resetting an identified cursor', async () => {
   const h = harness();
-  h.cursor.rows.push({ tenantId: 'tenant-a', ownerRevision: 1, baselineComplete: true, resetRequired: false, sourceContractVersion: 'alerts.incidents.changes.page.v2' });
+  h.cursor.rows.push({ generationId: 'retained', tenantId: 'tenant-a', ownerRevision: 1, baselineComplete: true, resetRequired: false, sourceContractVersion: 'alerts.incidents.changes.page.v2' });
   const retained = JSON.stringify([h.cursor.rows, h.bucketCursors.rows]);
   const owner = { readSnapshot: jest.fn(), readPage: async () => ({ ...currentPage(1), sourceContractVersion: 'alerts.incidents.journal.page.v1', resetRequired: true }) };
   await expect(h.service.readFacts(recoveryScope, '2026-10-01T12:00:00.000Z', owner)).rejects.toThrow('contract');
@@ -267,11 +267,11 @@ it('recovers an overflowing owner snapshot through bounded pages at one revision
   expect(batches.map(([values]) => values.length)).toEqual([250, 1]);
   expect(batches[0][1].ordered).toBe(true);
   expect(batches[0][1].session).toBe(batches[1][1].session);
-  expect(batches[0][1].session).toBeDefined();
+  expect(batches[0][1].session).toBeUndefined();
   const bucketBatches = (h.buckets.insertMany as jest.Mock).mock.calls;
   expect(bucketBatches.map(([values]) => values.length)).toEqual([250, 250, 2]);
   expect(bucketBatches.every(([, options]) => options.ordered === true && options.session === bucketBatches[0][1].session)).toBe(true);
-  expect(bucketBatches[0][1].session).toBeDefined();
+  expect(bucketBatches[0][1].session).toBeUndefined();
 });
 
 it.each(['revision', 'identity', 'count', 'cursor', 'tenant'])('refuses a %s snapshot page mismatch before replacing derived rows', async fault => {
@@ -422,13 +422,13 @@ it('replays corrections atomically, moves time buckets, and leaves previously ma
   expect(h.detections.rows).toHaveLength(2);
   expect(h.detections.rows).toEqual(
     expect.arrayContaining([
-      { tenantId: 'tenant-a', ...second },
-      { tenantId: 'tenant-a', ...after },
+      expect.objectContaining({ tenantId: 'tenant-a', ...second }),
+      expect.objectContaining({ tenantId: 'tenant-a', ...after }),
     ]),
   );
   expect(h.mutations.rows).toEqual([
-    { tenantId: 'tenant-a', eventId: 'mutation-2', revision: 2 },
-    { tenantId: 'tenant-a', eventId: 'mutation-3', revision: 3 },
+    expect.objectContaining({ tenantId: 'tenant-a', eventId: 'mutation-2', revision: 2 }),
+    expect.objectContaining({ tenantId: 'tenant-a', eventId: 'mutation-3', revision: 3 }),
   ]);
   expect(h.buckets.rows).toHaveLength(4);
   expect(h.buckets.rows).toEqual(
@@ -503,7 +503,7 @@ it('recovers a cursor gap from an owner snapshot and preserves partial coverage 
     baselineComplete: false,
     resetRequired: false,
   });
-  expect(h.detections.rows).toEqual([{ tenantId: 'tenant-a', ...after }]);
+  expect(h.detections.rows).toEqual([expect.objectContaining({ tenantId: 'tenant-a', ...after })]);
   expect(h.buckets.rows).toHaveLength(2);
   expect(h.buckets.rows).toEqual(
     expect.arrayContaining([
@@ -724,6 +724,7 @@ it('derives summaries from events if the bucket snapshot becomes stale during re
 it('refreshes a partial baseline after the owner has repaired the missing history', async () => {
   const h = harness();
   h.cursor.rows.push({
+    generationId: 'retained',
     tenantId: 'tenant-a',
     sourceContractVersion: 'alerts.incidents.changes.page.v2',
     ownerRevision: 1,
@@ -731,7 +732,7 @@ it('refreshes a partial baseline after the owner has repaired the missing histor
     baselineComplete: false,
     resetRequired: false,
   });
-  h.detections.rows.push({ tenantId: 'tenant-a', ...before });
+  h.detections.rows.push({ generationId: 'retained', tenantId: 'tenant-a', ...before });
   const owner = {
     readSnapshot: jest.fn(async () => snapshot(2, [before, second], true)),
     readPage: jest.fn(async ({ afterRevision }: Row) => ({
@@ -773,6 +774,7 @@ it('refreshes a partial baseline after the owner has repaired the missing histor
 it('includes historical detections from removed cameras in all-site reports without crossing tenants', async () => {
   const h = harness();
   h.cursor.rows.push({
+    generationId: 'retained',
     tenantId: 'tenant-a',
     sourceContractVersion: 'alerts.incidents.changes.page.v2',
     ownerRevision: 0,
@@ -781,9 +783,10 @@ it('includes historical detections from removed cameras in all-site reports with
     resetRequired: false,
   });
   h.detections.rows.push(
-    { tenantId: 'tenant-a', ...before },
+    { generationId: 'retained', tenantId: 'tenant-a', ...before },
     {
       tenantId: 'tenant-a',
+      generationId: 'retained',
       ...before,
       sourceEventId: 'det-removed-camera',
       incidentId: 'inc-removed-camera',

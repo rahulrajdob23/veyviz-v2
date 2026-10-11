@@ -1,8 +1,13 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
 
-@Schema({ collection: 'report_incident_projection_cursors', versionKey: false })
+@Schema({ collection: 'report_incident_projection_cursors_v2', versionKey: false })
 export class ReportIncidentProjectionCursorEntity {
+  @Prop()
+  generationId?: string;
+
+  @Prop({ default: 0 })
+  bucketPublicationVersion?: number;
   @Prop({ required: true, unique: true })
   tenantId!: string;
 
@@ -30,8 +35,10 @@ export const ReportIncidentProjectionCursorSchema = SchemaFactory.createForClass
   ReportIncidentProjectionCursorEntity,
 );
 
-@Schema({ collection: 'report_incident_detections', versionKey: false, timestamps: true })
+@Schema({ collection: 'report_incident_detections_v2', versionKey: false, timestamps: true })
 export class ReportIncidentDetectionEntity {
+  @Prop({ required: true })
+  generationId!: string;
   @Prop({ required: true, index: true })
   tenantId!: string;
 
@@ -77,13 +84,15 @@ export const ReportIncidentDetectionSchema = SchemaFactory.createForClass(
   ReportIncidentDetectionEntity,
 );
 ReportIncidentDetectionSchema.index(
-  { tenantId: 1, sourceEventId: 1 },
+  { tenantId: 1, generationId: 1, sourceEventId: 1 },
   { unique: true, name: 'report_incident_detections_tenant_source' },
 );
-ReportIncidentDetectionSchema.index({ tenantId: 1, occurredAt: 1, cameraId: 1 });
+ReportIncidentDetectionSchema.index({ tenantId: 1, generationId: 1, occurredAt: 1, cameraId: 1 });
 
-@Schema({ collection: 'report_incident_mutations', versionKey: false })
+@Schema({ collection: 'report_incident_mutations_v2', versionKey: false })
 export class ReportIncidentMutationEntity {
+  @Prop({ required: true })
+  generationId!: string;
   @Prop({ required: true, index: true })
   tenantId!: string;
 
@@ -98,16 +107,21 @@ export const ReportIncidentMutationSchema = SchemaFactory.createForClass(
   ReportIncidentMutationEntity,
 );
 ReportIncidentMutationSchema.index(
-  { tenantId: 1, eventId: 1 },
+  { tenantId: 1, generationId: 1, eventId: 1 },
   { unique: true, name: 'report_incident_mutations_tenant_event' },
 );
 ReportIncidentMutationSchema.index(
-  { tenantId: 1, revision: 1 },
+  { tenantId: 1, generationId: 1, revision: 1 },
   { unique: true, name: 'report_incident_mutations_tenant_revision' },
 );
 
-@Schema({ collection: 'report_incident_time_buckets', versionKey: false, timestamps: true })
+@Schema({ collection: 'report_incident_time_buckets_v2', versionKey: false, timestamps: true })
 export class ReportIncidentTimeBucketEntity {
+  @Prop({ required: true })
+  generationId!: string;
+
+  @Prop({ required: true })
+  bucketGenerationId!: string;
   @Prop({ required: true, index: true })
   tenantId!: string;
 
@@ -154,6 +168,8 @@ export const ReportIncidentTimeBucketSchema = SchemaFactory.createForClass(
 ReportIncidentTimeBucketSchema.index(
   {
     tenantId: 1,
+    generationId: 1,
+    bucketGenerationId: 1,
     siteId: 1,
     cameraId: 1,
     timezone: 1,
@@ -167,8 +183,13 @@ ReportIncidentTimeBucketSchema.index(
   { unique: true, name: 'report_incident_time_buckets_owner_dimension_period' },
 );
 
-@Schema({ collection: 'report_incident_time_bucket_cursors', versionKey: false })
+@Schema({ collection: 'report_incident_time_bucket_cursors_v2', versionKey: false })
 export class ReportIncidentTimeBucketCursorEntity {
+  @Prop({ required: true })
+  generationId!: string;
+
+  @Prop({ required: true })
+  bucketGenerationId!: string;
   @Prop({ required: true, index: true })
   tenantId!: string;
 
@@ -186,6 +207,6 @@ export const ReportIncidentTimeBucketCursorSchema = SchemaFactory.createForClass
   ReportIncidentTimeBucketCursorEntity,
 );
 ReportIncidentTimeBucketCursorSchema.index(
-  { tenantId: 1, timezone: 1 },
+  { tenantId: 1, generationId: 1, timezone: 1 },
   { unique: true, name: 'report_incident_time_bucket_cursors_tenant_timezone' },
 );

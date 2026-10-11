@@ -16,6 +16,11 @@ const REPORT_RUN_STORAGE = [
   'report_incident_bucket_summaries',
   'report_incident_time_buckets',
   'report_incident_time_bucket_cursors',
+  'report_incident_projection_cursors_v2',
+  'report_incident_detections_v2',
+  'report_incident_mutations_v2',
+  'report_incident_time_buckets_v2',
+  'report_incident_time_bucket_cursors_v2',
 ] as const;
 
 type FakeDoc = { tenantId: string };
@@ -65,6 +70,11 @@ function buildService(seed: {
   report_incident_bucket_summaries?: FakeDoc[];
   report_incident_time_buckets?: FakeDoc[];
   report_incident_time_bucket_cursors?: FakeDoc[];
+  report_incident_projection_cursors_v2?: FakeDoc[];
+  report_incident_detections_v2?: FakeDoc[];
+  report_incident_mutations_v2?: FakeDoc[];
+  report_incident_time_buckets_v2?: FakeDoc[];
+  report_incident_time_bucket_cursors_v2?: FakeDoc[];
 }) {
   const reportSettingsModel = fakeReportSettingsModel(seed.reportSettings);
   const connection = fakeConnection({
@@ -76,6 +86,11 @@ function buildService(seed: {
     report_incident_bucket_summaries: seed.report_incident_bucket_summaries ?? [],
     report_incident_time_buckets: seed.report_incident_time_buckets ?? [],
     report_incident_time_bucket_cursors: seed.report_incident_time_bucket_cursors ?? [],
+    report_incident_projection_cursors_v2: seed.report_incident_projection_cursors_v2 ?? [],
+    report_incident_detections_v2: seed.report_incident_detections_v2 ?? [],
+    report_incident_mutations_v2: seed.report_incident_mutations_v2 ?? [],
+    report_incident_time_buckets_v2: seed.report_incident_time_buckets_v2 ?? [],
+    report_incident_time_bucket_cursors_v2: seed.report_incident_time_bucket_cursors_v2 ?? [],
   });
   const service = new ReportsTenantPurgeService(reportSettingsModel, connection as never);
   return { service, seed };
@@ -121,13 +136,18 @@ describe('reports.tenant.purge', () => {
       report_incident_bucket_summaries: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
       report_incident_time_buckets: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
       report_incident_time_bucket_cursors: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_incident_projection_cursors_v2: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_incident_detections_v2: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_incident_mutations_v2: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_incident_time_buckets_v2: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_incident_time_bucket_cursors_v2: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
     });
 
     const result = await service.purgeTenant({ tenantId: 'tenant-a', internalToken: 'test-token' });
 
     expect(result).toEqual({
       ok: true,
-      deleted: { reportSettings: 1, reports: 1, reportRuns: 7 },
+      deleted: { reportSettings: 1, reports: 1, reportRuns: 12 },
     });
     expect(seed.reportSettings).toEqual([{ tenantId: 'tenant-b' }]);
     expect(seed.reports).toEqual([{ tenantId: 'tenant-b' }]);

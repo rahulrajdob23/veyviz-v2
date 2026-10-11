@@ -17,6 +17,11 @@ const OWNED_RAW_COLLECTION_GROUPS = {
     'report_incident_bucket_summaries',
     'report_incident_time_buckets',
     'report_incident_time_bucket_cursors',
+    'report_incident_projection_cursors_v2',
+    'report_incident_detections_v2',
+    'report_incident_mutations_v2',
+    'report_incident_time_buckets_v2',
+    'report_incident_time_bucket_cursors_v2',
   ],
 } as const;
 

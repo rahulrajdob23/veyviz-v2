@@ -1,5 +1,6 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { randomUUID } from 'node:crypto';
 import type { ClientSession, Model } from 'mongoose';
 import {
   ReportIncidentTimeBucketEntity,
@@ -172,7 +173,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       let cursor = await this.cursorModel.findOne({ tenantId }).lean().exec();
       // ponytail: refresh the owner snapshot while an old/incomplete baseline is reported; use a
       // lightweight completeness endpoint if repeated incomplete tenants make this scan costly.
-      if (!cursor || cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION || cursor.resetRequired || cursor.baselineComplete === false) {
+      if (!cursor || !cursor.generationId || cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION || cursor.resetRequired || cursor.baselineComplete === false) {
         const reset = await this.recoverFromSnapshot(tenantId, owner);
         if (!reset) continue;
         cursor = await this.cursorModel.findOne({ tenantId }).lean().exec();
@@ -260,15 +261,16 @@ export class ReportIncidentProjectionService implements OnModuleInit {
   ): Promise<boolean> {
     return this.withTransaction(async (session) => {
       const cursor = await this.cursorModel.findOne({ tenantId }).session(session).lean().exec();
-      if (!cursor || cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION || cursor.ownerRevision !== afterRevision || cursor.resetRequired) return false;
+      if (!cursor?.generationId || cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION || cursor.ownerRevision !== afterRevision || cursor.resetRequired) return false;
+      const generationId = cursor.generationId;
       const bucketCursors = await this.bucketCursorModel
-        .find({ tenantId })
+        .find({ tenantId, generationId })
         .session(session)
         .lean()
         .exec();
       for (const event of events) {
         const receipt = await this.mutationModel
-          .findOne({ tenantId, eventId: event.eventId })
+          .findOne({ tenantId, generationId, eventId: event.eventId })
           .session(session)
           .lean()
           .exec();
@@ -279,7 +281,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
           throw new Error('Reports cursor is behind an already-applied incident mutation');
         }
         const current = await this.detectionModel
-          .findOne({ tenantId, sourceEventId: event.sourceEventId })
+          .findOne({ tenantId, generationId, sourceEventId: event.sourceEventId })
           .session(session)
           .lean()
           .exec();
@@ -292,27 +294,27 @@ export class ReportIncidentProjectionService implements OnModuleInit {
             continue;
           }
           if (event.before) {
-            await this.applyBucketDelta(tenantId, bucketCursor.timezone, event.before, -1, session);
+            await this.applyBucketDelta(tenantId, generationId, bucketCursor.bucketGenerationId, bucketCursor.timezone, event.before, -1, session);
           }
           if (event.after) {
-            await this.applyBucketDelta(tenantId, bucketCursor.timezone, event.after, 1, session);
+            await this.applyBucketDelta(tenantId, generationId, bucketCursor.bucketGenerationId, bucketCursor.timezone, event.after, 1, session);
           }
         }
         if (event.after) {
           await this.detectionModel
             .replaceOne(
-              { tenantId, sourceEventId: event.sourceEventId },
-              { tenantId, ...event.after },
+              { tenantId, generationId, sourceEventId: event.sourceEventId },
+              { tenantId, generationId, ...event.after },
               { upsert: true, session },
             )
             .exec();
         } else {
           await this.detectionModel
-            .deleteOne({ tenantId, sourceEventId: event.sourceEventId }, { session })
+            .deleteOne({ tenantId, generationId, sourceEventId: event.sourceEventId }, { session })
             .exec();
         }
         await this.mutationModel.create(
-          [{ tenantId, eventId: event.eventId, revision: event.revision }],
+          [{ tenantId, generationId, eventId: event.eventId, revision: event.revision }],
           { session },
         );
       }
@@ -320,7 +322,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       if (!last) return true;
       const updated = await this.cursorModel
         .updateOne(
-          { tenantId, ownerRevision: afterRevision },
+          { tenantId, generationId, ownerRevision: afterRevision },
           { $set: { ownerRevision: last.revision } },
           { session },
         )
@@ -330,6 +332,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
         .updateMany(
           {
             tenantId,
+            generationId,
             sourceRevision: afterRevision,
             sourceContractVersion: SOURCE_CONTRACT_VERSION,
           },
@@ -352,26 +355,28 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       await this.markResetRequired(tenantId);
       throw new Error('Alerts incident snapshot exceeded its safe recovery bound');
     }
-    const applied = await this.withTransaction(async (session) => {
-      const current = await this.cursorModel.findOne({ tenantId }).session(session).lean().exec();
-      if (current?.sourceContractVersion === SOURCE_CONTRACT_VERSION && current.ownerRevision > snapshot.throughRevision) return false;
-      await this.detectionModel.deleteMany({ tenantId }, { session }).exec();
-      await this.mutationModel.deleteMany({ tenantId }, { session }).exec();
-      await this.bucketModel.deleteMany({ tenantId }, { session }).exec();
-      await this.bucketCursorModel
-        .updateMany({ tenantId }, { $set: { sourceRevision: -1 } }, { session })
-        .exec();
+    const generationId = randomUUID();
+    const expected = await this.cursorModel.findOne({ tenantId }).lean().exec();
+    if (expected?.sourceContractVersion === SOURCE_CONTRACT_VERSION && expected.ownerRevision > snapshot.throughRevision) return false;
+    try {
+      // These rows are invisible until the small cursor publication commits. Each write is
+      // bounded independently; one transaction must never retain an entire owner snapshot.
       for (let offset = 0; offset < snapshot.detections.length; offset += OWNER_PAGE_SIZE) {
         await this.detectionModel.insertMany(
-          snapshot.detections.slice(offset, offset + OWNER_PAGE_SIZE).map((detection) => ({ tenantId, ...detection })),
-          { session, ordered: true },
+          snapshot.detections.slice(offset, offset + OWNER_PAGE_SIZE).map((detection) => ({ tenantId, generationId, ...detection })),
+          { ordered: true },
         );
       }
-      await this.cursorModel
+      const applied = await this.withTransaction(async (session) => {
+        const current = await this.cursorModel.findOne({ tenantId }).session(session).lean().exec();
+        if (current?.generationId !== expected?.generationId || current?.ownerRevision !== expected?.ownerRevision ||
+          current?.sourceContractVersion !== expected?.sourceContractVersion || current?.resetRequired !== expected?.resetRequired) return false;
+        const result = await this.cursorModel
         .updateOne(
-          { tenantId },
+          current ? { tenantId, generationId: current.generationId, ownerRevision: current.ownerRevision } : { tenantId },
           {
             $set: {
+              generationId,
               ownerRevision: snapshot.throughRevision,
               baselineRevision: snapshot.throughRevision,
               baselineComplete: snapshot.baselineComplete,
@@ -380,12 +385,19 @@ export class ReportIncidentProjectionService implements OnModuleInit {
               sourceContractVersion: SOURCE_CONTRACT_VERSION,
             },
           },
-          { upsert: true, session },
+          { upsert: !current, session },
         )
         .exec();
-      return true;
-    });
-    return applied;
+        return result.modifiedCount === 1 || result.upsertedCount === 1;
+      });
+      if (applied && expected?.generationId) await this.removeGeneration(tenantId, expected.generationId);
+      return applied;
+    } finally {
+      // Check the published pointer even after an ambiguous commit result. Never delete a
+      // possibly committed generation. A failed pointer read leaves staging intact, fail closed.
+      const published = await this.cursorModel.findOne({ tenantId }).lean().exec();
+      if (published?.generationId !== generationId) await this.removeGeneration(tenantId, generationId);
+    }
   }
 
   private async readOwnerSnapshot(tenantId: string, owner: ReportIncidentOwnerReader) {
@@ -449,11 +461,12 @@ export class ReportIncidentProjectionService implements OnModuleInit {
         .session(session)
         .lean()
         .exec();
-      if (!cursor || cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION || cursor.resetRequired) {
+      if (!cursor?.generationId || cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION || cursor.resetRequired) {
         throw new Error('Reports incident projection is not synchronized');
       }
       const match: Record<string, unknown> = {
         tenantId: scope.tenantId,
+        generationId: cursor.generationId,
         occurredAt: { $gte: scope.from, $lt: scope.to },
       };
       if (scope.siteId !== 'all') {
@@ -465,8 +478,13 @@ export class ReportIncidentProjectionService implements OnModuleInit {
         .session(session)
         .lean()
         .exec();
+      const bucketCursor = await this.bucketCursorModel
+        .findOne({ tenantId: scope.tenantId, generationId: cursor.generationId, timezone: scope.timezone })
+        .session(session).lean().exec();
       const bucketMatch: Record<string, unknown> = {
         tenantId: scope.tenantId,
+        generationId: cursor.generationId,
+        bucketGenerationId: bucketCursor?.bucketGenerationId ?? '',
         metric: METRIC,
         timezone: scope.timezone,
         sourceContractVersion: SOURCE_CONTRACT_VERSION,
@@ -479,11 +497,6 @@ export class ReportIncidentProjectionService implements OnModuleInit {
         bucketMatch.$or = [{ siteId: scope.siteId }, { cameraId: { $in: scope.cameraIds } }];
       }
       const bucketRows = await this.bucketModel.find(bucketMatch).session(session).lean().exec();
-      const bucketCursor = await this.bucketCursorModel
-        .findOne({ tenantId: scope.tenantId, timezone: scope.timezone })
-        .session(session)
-        .lean()
-        .exec();
       return {
         ownerRevision: cursor.ownerRevision,
         baselineRevision: cursor.baselineRevision ?? 0,
@@ -513,13 +526,16 @@ export class ReportIncidentProjectionService implements OnModuleInit {
 
   private async applyBucketDelta(
     tenantId: string,
+    generationId: string,
+    bucketGenerationId: string,
     timezone: string,
     facts: ReportIncidentChange['before'],
     delta: -1 | 1,
     session: ClientSession,
   ) {
     if (!facts) return;
-    for (const key of bucketKeys(tenantId, timezone, facts)) {
+    for (const dimensions of bucketKeys(tenantId, timezone, facts)) {
+      const key = { ...dimensions, generationId, bucketGenerationId };
       if (delta > 0) {
         await this.bucketModel
           .updateOne(
@@ -545,11 +561,11 @@ export class ReportIncidentProjectionService implements OnModuleInit {
   private async ensureTimezoneBuckets(tenantId: string, timezone: string) {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const cursor = await this.cursorModel.findOne({ tenantId }).lean().exec();
-      if (!cursor || cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION || cursor.resetRequired) {
+      if (!cursor?.generationId || cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION || cursor.resetRequired) {
         throw new Error('Reports incident projection is not synchronized');
       }
       const bucketCursor = await this.bucketCursorModel
-        .findOne({ tenantId, timezone })
+        .findOne({ tenantId, generationId: cursor.generationId, timezone })
         .lean()
         .exec();
       if (
@@ -558,18 +574,17 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       ) {
         return;
       }
-      await this.withTransaction(async (session) => {
+      const pinned = await this.withTransaction(async (session) => {
         const current = await this.cursorModel.findOne({ tenantId }).session(session).lean().exec();
-        if (!current || current.sourceContractVersion !== SOURCE_CONTRACT_VERSION || current.resetRequired) {
+        if (!current?.generationId || current.sourceContractVersion !== SOURCE_CONTRACT_VERSION || current.resetRequired) {
           throw new Error('Reports incident projection is not synchronized');
         }
         const detections = await this.detectionModel
-          .find({ tenantId })
+          .find({ tenantId, generationId: current.generationId })
           .session(session)
           .lean()
           .exec();
-        await this.bucketModel.deleteMany({ tenantId, timezone }, { session }).exec();
-        const rows = snapshotBucketRows(
+        return { current, rows: snapshotBucketRows(
           tenantId,
           timezone,
           detections.map((detection) => ({
@@ -586,30 +601,58 @@ export class ReportIncidentProjectionService implements OnModuleInit {
             ...(detection.category ? { category: detection.category } : {}),
             severity: detection.severity,
           })),
-        );
+        ) };
+      });
+      const generationId = pinned.current.generationId!;
+      const bucketGenerationId = randomUUID();
+      const rows = pinned.rows;
+      try {
         for (let offset = 0; offset < rows.length; offset += OWNER_PAGE_SIZE) {
-          await this.bucketModel.insertMany(rows.slice(offset, offset + OWNER_PAGE_SIZE), { session, ordered: true });
+          await this.bucketModel.insertMany(rows.slice(offset, offset + OWNER_PAGE_SIZE)
+            .map(row => ({ ...row, generationId, bucketGenerationId })), { ordered: true });
         }
-        await this.bucketCursorModel
+        const published = await this.withTransaction(async (session) => {
+          // Write the projection cursor too: publication must conflict with a concurrent delta
+          // commit even when this build only changes the separate bucket cursor document.
+          const guarded = await this.cursorModel.updateOne({ tenantId, generationId,
+            ownerRevision: pinned.current.ownerRevision, resetRequired: false,
+            sourceContractVersion: SOURCE_CONTRACT_VERSION }, { $inc: { bucketPublicationVersion: 1 } }, { session }).exec();
+          if (guarded.matchedCount !== 1) return { applied: false, previousBucketGenerationId: undefined as string | undefined };
+          const previous = await this.bucketCursorModel.findOne({ tenantId, generationId, timezone })
+            .session(session).lean().exec();
+          await this.bucketCursorModel
           .updateOne(
-            { tenantId, timezone },
+            { tenantId, generationId, timezone },
             {
               $set: {
                 tenantId,
+                generationId,
+                bucketGenerationId,
                 timezone,
-                sourceRevision: current.ownerRevision,
+                sourceRevision: pinned.current.ownerRevision,
                 sourceContractVersion: SOURCE_CONTRACT_VERSION,
               },
             },
             { upsert: true, session },
           )
           .exec();
-      });
+          return { applied: true, previousBucketGenerationId: previous?.bucketGenerationId };
+        });
+        if (published.applied && published.previousBucketGenerationId) {
+          await this.bucketModel.deleteMany({ tenantId, generationId,
+            bucketGenerationId: published.previousBucketGenerationId }).exec();
+        }
+      } finally {
+        const published = await this.bucketCursorModel.findOne({ tenantId, generationId, timezone }).lean().exec();
+        if (published?.bucketGenerationId !== bucketGenerationId) {
+          await this.bucketModel.deleteMany({ tenantId, generationId, bucketGenerationId }).exec();
+        }
+      }
     }
     const cursor = await this.cursorModel.findOne({ tenantId }).lean().exec();
-    const bucketCursor = await this.bucketCursorModel.findOne({ tenantId, timezone }).lean().exec();
+    const bucketCursor = await this.bucketCursorModel.findOne({ tenantId, generationId: cursor?.generationId, timezone }).lean().exec();
     if (
-      !cursor ||
+      !cursor?.generationId ||
       cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION ||
       cursor.resetRequired ||
       bucketCursor?.sourceRevision !== cursor.ownerRevision ||
@@ -619,6 +662,15 @@ export class ReportIncidentProjectionService implements OnModuleInit {
     }
   }
 
+  private async removeGeneration(tenantId: string, generationId: string) {
+    // Ordinary writes can evict dirty pages between batches; these removals must never join
+    // publication's transaction. Snapshot readers retain their pre-publication MVCC view.
+    await this.detectionModel.deleteMany({ tenantId, generationId }).exec();
+    await this.mutationModel.deleteMany({ tenantId, generationId }).exec();
+    await this.bucketModel.deleteMany({ tenantId, generationId }).exec();
+    await this.bucketCursorModel.deleteMany({ tenantId, generationId }).exec();
+  }
+
   private async withTransaction<T>(operation: (session: ClientSession) => Promise<T>) {
     const connection = this.cursorModel.db;
     const session = await connection.startSession();
@@ -626,7 +678,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       let result!: T;
       await session.withTransaction(async () => {
         result = await operation(session);
-      });
+      }, { readConcern: { level: 'snapshot' } });
       return result;
     } finally {
       await session.endSession();
