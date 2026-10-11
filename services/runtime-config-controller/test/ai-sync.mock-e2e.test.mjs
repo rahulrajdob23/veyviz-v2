@@ -64,6 +64,8 @@ function createOwnerModel(rows) {
     Object.entries(filter).every(([key, value]) => {
       if (key === 'seq' && value && typeof value === 'object' && '$gt' in value)
         return row.seq > value.$gt;
+      if (value && typeof value === 'object' && '$exists' in value)
+        return (row[key] !== undefined) === value.$exists;
       return row[key] === value;
     });
   return {
@@ -226,12 +228,19 @@ test('mock worker pulls Hub config after an acknowledged wake and recovers by sn
       queueDepthThreshold: 4,
     },
   };
+  const includeMeasurementConfig = true;
+  const snapshotUrl = `https://hub/api/topology/snapshot?includeMeasurementConfig=${includeMeasurementConfig}`;
   const hubFetch = async (url) => {
     pullRequests.push(url);
     const requestUrl = new URL(url);
     if (requestUrl.pathname === '/api/topology/snapshot') {
+      const includeMeasurementConfig =
+        requestUrl.searchParams.get('includeMeasurementConfig') === 'true';
+      assert.equal(includeMeasurementConfig, true, 'every config snapshot requests measurement data');
       return new Response(
-        JSON.stringify(await topologySyncOwner.getSnapshot(association.tenantId, true)),
+        JSON.stringify(
+          await topologySyncOwner.getSnapshot(association.tenantId, includeMeasurementConfig),
+        ),
         {
           status: 200,
         },
@@ -239,9 +248,17 @@ test('mock worker pulls Hub config after an acknowledged wake and recovers by sn
     }
     if (requestUrl.pathname === '/api/topology/changes') {
       try {
+        assert.equal(
+          requestUrl.searchParams.get('includeMeasurementConfig'),
+          'true',
+          'every config delta requests measurement data',
+        );
         const result = await topologySyncOwner.listChanges(
           association.tenantId,
           requestUrl.searchParams.get('after') ?? undefined,
+          undefined,
+          undefined,
+          requestUrl.searchParams.get('includeMeasurementConfig') === 'true',
         );
         return new Response(JSON.stringify(result), { status: 200 });
       } catch (error) {
@@ -253,7 +270,7 @@ test('mock worker pulls Hub config after an acknowledged wake and recovers by sn
     }
     throw new Error(`unexpected mocked Hub URL: ${url}`);
   };
-  const pulledSnapshot = await (await hubFetch('https://hub/api/topology/snapshot')).json();
+  const pulledSnapshot = await (await hubFetch(snapshotUrl)).json();
   assert.equal(pulledSnapshot.data.cameras[0].id, 'camera-1');
   assert.deepEqual(pulledSnapshot.data.aiRuleCriteria, []);
 
@@ -276,7 +293,9 @@ test('mock worker pulls Hub config after an acknowledged wake and recovers by sn
   };
   topology.events.push(ruleChange);
   const delta = await (
-    await hubFetch(`https://hub/api/topology/changes?after=${pulledSnapshot.data.nextCursor}`)
+    await hubFetch(
+      `https://hub/api/topology/changes?after=${pulledSnapshot.data.nextCursor}&includeMeasurementConfig=${includeMeasurementConfig}`,
+    )
   ).json();
   assert.equal(delta.data.changes[0].entityId, 'queue-rule-1');
   assert.equal(delta.data.changes[0].publicationId, 'drawing-publication-1');
@@ -284,9 +303,11 @@ test('mock worker pulls Hub config after an acknowledged wake and recovers by sn
   assert.equal(delta.data.nextCursor, '91');
 
   topology.events.splice(0, topology.events.length, ruleChange);
-  const expired = await hubFetch('https://hub/api/topology/changes?after=1');
+  const expired = await hubFetch(
+    `https://hub/api/topology/changes?after=1&includeMeasurementConfig=${includeMeasurementConfig}`,
+  );
   assert.equal(expired.status, 410);
-  const recovered = await (await hubFetch('https://hub/api/topology/snapshot')).json();
+  const recovered = await (await hubFetch(snapshotUrl)).json();
   assert.equal(
     recovered.data.nextCursor,
     '91',
@@ -312,7 +333,9 @@ test('mock worker pulls Hub config after an acknowledged wake and recovers by sn
     'fresh-snapshot recovery includes the saved Drawing rule and its Alert Type',
   );
   const noDuplicate = await (
-    await hubFetch(`https://hub/api/topology/changes?after=${recovered.data.nextCursor}`)
+    await hubFetch(
+      `https://hub/api/topology/changes?after=${recovered.data.nextCursor}&includeMeasurementConfig=${includeMeasurementConfig}`,
+    )
   ).json();
   assert.deepEqual(noDuplicate.data.changes, []);
   assert.equal(pullRequests.length, 5);
