@@ -110,6 +110,72 @@ it('rejects insecure Gateway origins and unsupported Forensics commands before f
 });
 
 const WINDOW_MS = 60 * 60 * 1000;
+it.each(['scope-directory', 'window-observations', 'analytics-observations'] as const)(
+  'starts independent %s reads together and waits for every scoped result', async (stage) => {
+    const fixture = createReportsServiceFixture();
+    const log = jest.fn();
+    reportsTestAccess(fixture.service).logger = { ...testLogger(), log };
+    const models = stage === 'scope-directory'
+      ? [fixture.agents.model, fixture.cameras.model]
+      : stage === 'window-observations'
+        ? [fixture.occupancy.model, fixture.alerts.model, fixture.liveStates.model]
+        : [fixture.perimeters.model, fixture.perimeterEvents.model];
+    const expected = stage === 'scope-directory' ? 2 : 4;
+    const release: Array<() => void> = [];
+    let allStarted!: () => void;
+    const started = new Promise<void>((resolve) => { allStarted = resolve; });
+    for (const model of models) {
+      const original = model.find.getMockImplementation()!;
+      model.find.mockImplementation((query = {}) => {
+        const chain = original(query);
+        if (stage === 'analytics-observations' && !query.type) return chain;
+        const exec = chain.exec;
+        chain.exec = async () => {
+          await new Promise<void>((resolve) => {
+            release.push(resolve);
+            if (release.length === expected) allStarted();
+          });
+          return exec();
+        };
+        return chain;
+      });
+    }
+    let completed = false;
+    const pending = fixture.service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1')
+      .then((data) => { completed = true; return data; });
+    await started;
+    expect(release).toHaveLength(expected);
+    expect(completed).toBe(false);
+    release.slice(0, -1).forEach((resolve) => resolve());
+    await Promise.resolve();
+    expect(completed).toBe(false);
+    release[expected - 1]();
+    const data = await pending;
+    expect(data.meta.siteName).toBeDefined();
+    expect(models.flatMap((model) => model.find.mock.calls).every(([query]) => query?.tenantId === 'tenant-1')).toBe(true);
+    expect(log).toHaveBeenCalledWith(expect.stringMatching(new RegExp(`^Report fact stage=${stage} outcome=completed elapsedMs=\\d+$`)));
+    expect(log.mock.calls.flat().join(' ')).not.toContain('tenant-1');
+    expect(log.mock.calls.flat().join(' ')).not.toContain('site-a');
+  },
+);
+
+it('propagates an independent query rejection without proceeding to dependent scope reads', async () => {
+  const fixture = createReportsServiceFixture();
+  const failure = new Error('directory unavailable');
+  const log = jest.fn();
+  reportsTestAccess(fixture.service).logger = { ...testLogger(), log };
+  const original = fixture.cameras.model.find.getMockImplementation()!;
+  fixture.cameras.model.find.mockImplementation((query = {}) => {
+    const chain = original(query);
+    chain.exec = async () => { throw failure; };
+    return chain;
+  });
+  await expect(fixture.service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1')).rejects.toBe(failure);
+  expect(fixture.agents.model.find).toHaveBeenCalledWith({ tenantId: 'tenant-1', siteId: 'site-a' });
+  expect(fixture.perimeters.model.find).not.toHaveBeenCalled();
+  expect(log).toHaveBeenCalledWith(expect.stringMatching(/^Report fact stage=scope-directory outcome=failed elapsedMs=\d+$/));
+});
+
 const OWNER_DAY_WINDOW_MS = 24 * 60 * 60 * 1000;
 const OWNER_DAY_CONTEXT = {
   tenantId: 'tenant-1',

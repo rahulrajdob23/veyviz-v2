@@ -968,18 +968,31 @@ export class ReportsService implements OnModuleDestroy {
     }
   }
 
+  private async timeFactStage<T>(stage: 'scope-directory' | 'window-observations' | 'analytics-observations' | 'incidents' | 'operator-facts' | 'site-facts' | 'forecast', read: () => Promise<T>): Promise<T> {
+    const started = Date.now();
+    let outcome = 'failed';
+    try {
+      const result = await read();
+      outcome = 'completed';
+      return result;
+    } finally {
+      this.logger.log(`Report fact stage=${stage} outcome=${outcome} elapsedMs=${Math.max(0, Date.now() - started)}`);
+    }
+  }
+
   private async resolveSiteScope(site: string, tenantId: string): Promise<SiteScope> {
     const tenantFilter = { tenantId };
     const agentFilter = site === 'all' ? tenantFilter : { ...tenantFilter, siteId: site };
     const cameraFilter = site === 'all' ? tenantFilter : { ...tenantFilter, siteId: site };
 
-    const agents = await this.agentModel.find(agentFilter).lean().exec();
-    const agentIds = this.uniqueIds(agents.map((agent) => agent.id));
-
-    const cameras = await this.cameraModel
+    const [agents, cameras] = await this.timeFactStage('scope-directory', () => Promise.all([
+      this.agentModel.find(agentFilter).lean().exec(),
+      this.cameraModel
       .find(cameraFilter, { cameraId: 1, agentId: 1, siteId: 1, name: 1 })
       .lean()
-      .exec();
+      .exec(),
+    ]));
+    const agentIds = this.uniqueIds(agents.map((agent) => agent.id));
     const cameraIdsFromCameras = this.uniqueIds(cameras.map((camera) => camera.cameraId));
     const perimeters = await this.perimeterModel
       .find(
@@ -1782,14 +1795,14 @@ export class ReportsService implements OnModuleDestroy {
       throw new ForbiddenException('Archived sites cannot create new reports');
     }
     const { agents, agentIds, cameraIds } = scope;
-    const incidentFacts = await this.readIncidentFacts(
+    const incidentFacts = await this.timeFactStage('incidents', () => this.readIncidentFacts(
       tenantId,
       site,
       cameraIds,
       from,
       now,
       context.timezone,
-    );
+    ));
     if (!authoritative) {
       incidentFacts.completeness = 'partial';
       incidentFacts.reportSnapshot.completeness = 'partial';
@@ -1810,7 +1823,7 @@ export class ReportsService implements OnModuleDestroy {
       ? authoritative?.siteName ?? (identityBoundToSite ? reportIdentity.siteName : context.site!)
       : reportIdentity.siteName;
     const operatorFacts = operatorFactsForReportWindow(
-      await this.readOperatorFacts(tenantId, site),
+      await this.timeFactStage('operator-facts', () => this.readOperatorFacts(tenantId, site)),
       {
         from: context.from ?? new Date(from).toISOString(),
         to: context.to ?? new Date(now).toISOString(),
@@ -1835,22 +1848,6 @@ export class ReportsService implements OnModuleDestroy {
         : {
             $or: [{ floorId: { $in: agentIds } }, { cameraId: { $in: cameraIds } }],
           };
-    const events = await this.occupancyModel
-      .find({ ...tenantFilter, ...occupancyMatch, ts: { $gte: from, $lt: now } })
-      .select('peopleCount ts cameraId floorId zoneName')
-      .lean()
-      .exec();
-
-    const prevEvents = await this.occupancyModel
-      .find({
-        ...tenantFilter,
-        ...occupancyMatch,
-        ts: { $gte: from - windowMs, $lt: from },
-      })
-      .select('peopleCount ts cameraId floorId zoneName')
-      .lean()
-      .exec();
-
     const alertMatch =
       site === 'all'
         ? {}
@@ -1862,17 +1859,35 @@ export class ReportsService implements OnModuleDestroy {
               { cameraId: { $in: cameraIds } },
             ],
           };
-    const alerts = await this.alertModel
+    const [events, prevEvents, alerts, liveStates] = await this.timeFactStage('window-observations', () => Promise.all([
+      this.occupancyModel
+      .find({ ...tenantFilter, ...occupancyMatch, ts: { $gte: from, $lt: now } })
+      .select('peopleCount ts cameraId floorId zoneName')
+      .lean()
+      .exec(),
+
+      this.occupancyModel
+      .find({
+        ...tenantFilter,
+        ...occupancyMatch,
+        ts: { $gte: from - windowMs, $lt: from },
+      })
+      .select('peopleCount ts cameraId floorId zoneName')
+      .lean()
+      .exec(),
+
+      this.alertModel
       .find({ ...tenantFilter, ...alertMatch, ts: { $gte: from, $lt: now } })
       .select('id zoneName zoneId floorName category severity message type ts cameraId payload')
       .lean()
-      .exec();
+      .exec(),
 
-    const liveStates = await this.liveStateModel
+      this.liveStateModel
       .find(site === 'all' ? { tenantId } : { tenantId, cameraId: { $in: cameraIds } })
       .select('cameraId status updatedAt')
       .lean()
-      .exec();
+      .exec(),
+    ]));
     const liveStateSummary = this.summarizeLiveStates(liveStates.map(state=>({...state,
       cameraId:authoritative?.aliases.get(state.cameraId) ?? state.cameraId})), scope.cameras);
     const cameraHealth: SiteCameraHealthSnapshot = {
@@ -1885,11 +1900,11 @@ export class ReportsService implements OnModuleDestroy {
       confirmedOfflineCameras: liveStateSummary.cameraOffline,
       unreportedCameras: liveStateSummary.cameraUnknown,
     };
-    const siteFacts = await readSiteReportFacts(
+    const siteFacts = await this.timeFactStage('site-facts', () => readSiteReportFacts(
       { tenantId, siteId: site, cameraIds:authoritative ? [...authoritative.keys.keys()].sort() : cameraIds, from, to: now },
       authoritative ? this.readSiteOwner : async()=>{throw new Error('Whole-site camera scope was not established by the topology owner');},
       authoritative ? cameraHealth : undefined,
-    );
+    ));
 
     const occupancyMetrics = buildWindowScopedOccupancyMetrics({
       window: { from, to: now },
@@ -2088,7 +2103,7 @@ export class ReportsService implements OnModuleDestroy {
       operatorFacts,
       incidentFacts,
       siteFacts,
-      forecast:await this.readDetectionForecast({tenantId,siteId:site,cameraIds,timezone:context.timezone,capturedAt:template.meta.generatedAt,incidentFacts}),
+      forecast:await this.timeFactStage('forecast', () => this.readDetectionForecast({tenantId,siteId:site,cameraIds,timezone:context.timezone,capturedAt:template.meta.generatedAt,incidentFacts})),
       sourceAvailability: {
         scope: authoritative ? 'available' : 'unavailable',
         incidents: incidentFacts.completeness,
@@ -2249,8 +2264,9 @@ export class ReportsService implements OnModuleDestroy {
     scope: SiteScope,
     liveStateSummary: ReportLiveStateSummary,
   ): Promise<TemplateData['analytics']> {
+    const [footfallItems, footfallEvents, perimeterEvents, perimeterItems] = await this.timeFactStage('analytics-observations', () => Promise.all([
     // Footfall sources provide entry/exit flow for the reporting window.
-    const footfallItems = await this.perimeterModel
+      this.perimeterModel
       .find(
         site === 'all'
           ? { tenantId, type: 'footfall' }
@@ -2264,9 +2280,9 @@ export class ReportsService implements OnModuleDestroy {
         'id slug label cameraId agentId type category is_passage is_stall_entry is_mall_entry totalIn totalOut latestCount',
       )
       .lean()
-      .exec();
+      .exec(),
 
-    const footfallEvents = await this.perimeterEventModel
+      this.perimeterEventModel
       .find({
         tenantId,
         type: 'footfall',
@@ -2275,10 +2291,10 @@ export class ReportsService implements OnModuleDestroy {
       })
       .select('ts perimeterId cameraId agentId type count countIn countOut')
       .lean()
-      .exec();
+      .exec(),
 
     // Perimeter events provide occupancy samples for the reporting window.
-    const perimeterEvents = await this.perimeterEventModel
+      this.perimeterEventModel
       .find({
         tenantId,
         type: 'perimeter',
@@ -2287,10 +2303,10 @@ export class ReportsService implements OnModuleDestroy {
       })
       .select('ts perimeterId cameraId agentId type count countIn countOut')
       .lean()
-      .exec();
+      .exec(),
 
     // Perimeter zones provide zone-level occupancy labels and latest counts.
-    const perimeterItems = await this.perimeterModel
+      this.perimeterModel
       .find(
         site === 'all'
           ? { tenantId, type: 'perimeter' }
@@ -2304,7 +2320,9 @@ export class ReportsService implements OnModuleDestroy {
         'id slug label cameraId agentId type category is_passage is_stall_entry is_mall_entry totalIn totalOut latestCount',
       )
       .lean()
-      .exec();
+      .exec(),
+
+    ]));
 
     const analyticsMetrics = buildWindowScopedAnalyticsMetrics({
       window: { from, to },
