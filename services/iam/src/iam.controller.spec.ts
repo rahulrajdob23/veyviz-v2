@@ -126,6 +126,13 @@ describe('IamController owner boundary', () => {
     );
   });
 
+  it('binds signed registration permission snapshots to the exact parent agent', () => {
+    const controller = new IamController(iam as never, revocations as never, cameraReferences as never, keycloak as never, keycloakProvisioner as never);
+    const scopes = (controller as unknown as { permissionContextScopes(context: unknown): string[] }).permissionContextScopes;
+    expect(scopes.call(controller, { siteId: 'site-a', cameraId: 'new-camera', cameraRegistration: { agentId: 'agent-a' } })).toEqual(['site:site-a', 'camera:new-camera', 'camera-registration-agent:agent-a']);
+    expect(scopes.call(controller, { siteId: 'site-a', cameraId: 'new-camera' })).toEqual(['site:site-a', 'camera:new-camera']);
+  });
+
   it('owns the complete demo-access bootstrap command', async () => {
     iam.bootstrapDemoAccess.mockResolvedValue({
       ok: true,
