@@ -592,7 +592,7 @@ describe('WatchlistService', () => {
   it('keeps policy and cursor available to HTTPS polling after a missed MQTT wake', async () => {
     const snapshot = { people: [], nextCursor: '10-0', policy: { enabled: false } };
     const store = { getSnapshot: jest.fn().mockResolvedValue(snapshot) };
-    const service = new WatchlistService(store as never, {} as never);
+    const service = new WatchlistService(store as never, { isEnabled: jest.fn().mockReturnValue(false) } as never);
     expect(await service.getSnapshot('tenant-a')).toEqual({ data: snapshot });
   });
 });
