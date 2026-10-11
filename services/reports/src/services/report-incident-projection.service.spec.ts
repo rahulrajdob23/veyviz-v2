@@ -207,7 +207,7 @@ it.each([undefined, 'alerts.incidents.journal.page.v1'])('replaces a controlled 
   expect(h.cursor.rows[0]).toMatchObject({ ownerRevision: 2, baselineRevision: 2, sourceContractVersion: 'alerts.incidents.changes.page.v2' });
   expect(h.mutations.rows).toEqual([]);
   expect(facts.total).toBe(1);
-  expect(facts.hourly[0].detectionCount).toBe(2);
+  expect(facts.hourly?.[0]?.detectionCount).toBe(2);
 });
 
 it.each([undefined, 'alerts.incidents.journal.page.v1'])('refuses an unadvertised or wrong snapshot owner contract %s before mutating derived rows', async sourceContractVersion => {

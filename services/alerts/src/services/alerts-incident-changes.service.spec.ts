@@ -25,7 +25,7 @@ function historyOwner() {
     updateOne: jest.fn((_filter, update) => { Object.assign(cursor, update.$set); return chain({}); }),
   };
   const eventModel: any = { countDocuments: () => chain(changes.length), find: () => stream(changes),
-    create: async ([value]) => { changes.push(value); return [{ toObject: () => value }]; } };
+    create: async ([value]: any[]) => { changes.push(value); return [{ toObject: () => value }]; } };
   const alertModel: any = { db: { startSession: async () => session },
     countDocuments: (filter: any) => chain(filter.$nor ? 0 : alerts.length), find: () => stream(alerts) };
   const service = new AlertsIncidentChangesService(eventModel, cursorModel, alertModel);
