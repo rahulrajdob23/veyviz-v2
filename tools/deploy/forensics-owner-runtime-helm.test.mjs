@@ -55,6 +55,33 @@ test('both native Helm profiles render verified DI assignment validation without
   }
 });
 
+test('Forensics dependency clients inherit each owner transport profile', () => {
+  for (const profile of ['default', 'cost-cell']) {
+    for (const watchlistTls of ['false', 'true']) {
+      for (const recordingsTls of ['false', 'true']) {
+        const rendered = execFileSync('helm', ['template', 'transport-proof', 'deploy/helm/veyviz-hub',
+          '-f', 'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml',
+          '--set', `runtimeBundle.profile=${profile}`,
+          '--set-string', `runtimePlaceholders.watchlist-service-tls-enabled=${watchlistTls},runtimePlaceholders.recordings-service-tls-enabled=${recordingsTls}`],
+        { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+        const documents = yaml.loadAll(rendered).filter(Boolean);
+        const named = (kind, name) => documents.find(document => document.kind === kind && document.metadata?.name === name);
+        const forensics = named('ConfigMap', 'forensics-service-config').data;
+        const watchlist = named('ConfigMap', 'watchlist-service-config').data;
+        const recordings = named('ConfigMap', 'recordings-service-config').data;
+        assert.equal(forensics.WATCHLIST_SERVICE_TLS_ENABLED, watchlistTls);
+        assert.equal(forensics.WATCHLIST_SERVICE_TLS_ENABLED, watchlist.WATCHLIST_SERVICE_TLS_ENABLED);
+        assert.equal(forensics.RECORDINGS_SERVICE_TLS_ENABLED, recordingsTls);
+        assert.equal(forensics.RECORDINGS_SERVICE_TLS_ENABLED, recordings.RECORDINGS_SERVICE_TLS_ENABLED);
+        assert.equal(forensics.FORENSICS_SERVICE_TLS_ENABLED, 'true');
+        assert.equal(forensics.INTERNAL_SERVICE_CERT_DIR, '/run/internal-http-pki');
+        const facade = named('Deployment', 'forensics-dependency-facade').spec.template.spec.containers[0];
+        assert.ok(facade.envFrom.some(entry => entry.configMapRef?.name === 'forensics-service-config'));
+      }
+    }
+  }
+});
+
 function documentNamed(source, kind, name) {
   return source
     .split(/\r?\n---\r?\n/)

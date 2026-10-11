@@ -1288,6 +1288,7 @@ data:
   PHASE1_DURABLE_AUTHORITY: cloud-sql-postgresql
   RECORDINGS_SERVICE_HOST: recordings-service
   RECORDINGS_SERVICE_PORT: '7001'
+  RECORDINGS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-service-tls-enabled") | quote }}
   REDIS_DURABLE_AUTHORITY: 'false'
   SECRET_MOUNT_PATH: /run/secrets/veyviz
   SECRETS_DELIVERY_MODE: csi-file-mount-and-secret-sync-placeholder
@@ -1296,6 +1297,7 @@ data:
   VV_TENANT_MENU_CONFIG_JSON: {{ include "veyviz-hub.tenantMenuConfigJson" . | quote }}
   WATCHLIST_SERVICE_HOST: watchlist-service
   WATCHLIST_SERVICE_PORT: '7001'
+  WATCHLIST_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-service-tls-enabled") | quote }}
   WORKLOAD_IDENTITY_REQUIRED: 'true'
   AI_SERVICE_DEPLOYMENT_MODE: {{ include "veyviz-hub.aiServiceDeploymentMode" . | default "" | quote }}
 kind: ConfigMap
