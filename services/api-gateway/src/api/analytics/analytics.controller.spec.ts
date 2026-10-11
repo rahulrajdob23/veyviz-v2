@@ -15,6 +15,30 @@ describe('AnalyticsController LPR compatibility routes', () => {
     user: requestUser,
   } as unknown as Request & { user?: RequestUser };
 
+  const siteRoutes = [
+    { name: 'getLnprEvents', call: (controller: AnalyticsController, siteId?: string) => controller.getLnprEvents('tenant-a', request, undefined, undefined, undefined, undefined, undefined, undefined, siteId) },
+    { name: 'getLnprStats', call: (controller: AnalyticsController, siteId?: string) => controller.getLnprStats('tenant-a', request, undefined, undefined, undefined, undefined, siteId) },
+    { name: 'getLprVisitSessions', call: (controller: AnalyticsController, siteId?: string) => controller.getLprVisitSessions('tenant-a', request, undefined, undefined, undefined, undefined, undefined, undefined, undefined, siteId) },
+    { name: 'getLprVisitSummary', call: (controller: AnalyticsController, siteId?: string) => controller.getLprVisitSummary('tenant-a', request, undefined, undefined, undefined, undefined, siteId) },
+  ] as const;
+
+  it.each(siteRoutes)('$name forwards only a validated selected site and preserves owner errors', async ({ name, call }) => {
+    const read = jest.fn().mockResolvedValue({ data: [] });
+    const controller = new AnalyticsController({} as never, { [name]: read } as never);
+    await call(controller, ' site-a ');
+    expect(read).toHaveBeenLastCalledWith('tenant-a', expect.objectContaining({ siteId: 'site-a' }), requestUser, request.ip);
+    await call(controller);
+    expect(read.mock.calls.at(-1)![1]).not.toHaveProperty('siteId');
+    for (const siteId of ['', '   ', ['site-a', 'site-b'], { id: 'site-a' }, 'x'.repeat(501)]) {
+      read.mockClear();
+      await expect(call(controller, siteId as never)).rejects.toMatchObject({ status: 400 });
+      expect(read).not.toHaveBeenCalled();
+    }
+    const denied = new Error('owner refused selected site');
+    read.mockRejectedValueOnce(denied);
+    await expect(call(controller, 'site-a')).rejects.toBe(denied);
+  });
+
   it('routes the operator fact screen through the scoped analytics reader', async () => {
     const analyticsService = {
       getOperatorFacts: jest

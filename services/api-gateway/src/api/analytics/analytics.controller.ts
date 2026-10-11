@@ -399,11 +399,12 @@ export class AnalyticsController {
     @Query('to') to?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.lprAuthorityRouting.getLnprEvents(
       tenantId,
-      { cameraId, agentId, from, to, page, limit },
+      { cameraId, agentId, from, to, page, limit, ...infrastructurePeriod({ siteId }) },
       req.user,
       sourceIp,
     );
@@ -419,11 +420,12 @@ export class AnalyticsController {
     @Query('agentId') agentId?: string,
     @Query('from') from?: string,
     @Query('to') to?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.lprAuthorityRouting.getLnprStats(
       tenantId,
-      { cameraId, agentId, from, to },
+      { cameraId, agentId, from, to, ...infrastructurePeriod({ siteId }) },
       req.user,
       sourceIp,
     );
@@ -442,11 +444,12 @@ export class AnalyticsController {
     @Query('to') to?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.lprAuthorityRouting.getLprVisitSessions(
       tenantId,
-      { cameraId, agentId, plateText, from, to, page, limit },
+      { cameraId, agentId, plateText, from, to, page, limit, ...infrastructurePeriod({ siteId }) },
       req.user,
       sourceIp,
     );
@@ -479,11 +482,12 @@ export class AnalyticsController {
     @Query('agentId') agentId?: string,
     @Query('from') from?: string,
     @Query('to') to?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.lprAuthorityRouting.getLprVisitSummary(
       tenantId,
-      { cameraId, agentId, from, to },
+      { cameraId, agentId, from, to, ...infrastructurePeriod({ siteId }) },
       req.user,
       sourceIp,
     );
