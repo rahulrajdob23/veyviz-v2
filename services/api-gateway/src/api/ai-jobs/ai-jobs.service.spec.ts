@@ -44,11 +44,13 @@ const lease = {
 };
 describe('AI machine job boundary', () => {
   const previousEnabled = process.env.FORENSICS_AI_INBOX_ENABLED;
+  const previousMode = process.env.AI_SERVICE_DEPLOYMENT_MODE;
   let service: AiJobsService;
   let identity: { send: jest.Mock; close: jest.Mock };
   let inbox: { send: jest.Mock; close: jest.Mock };
   beforeEach(() => {
     jest.clearAllMocks();
+    process.env.AI_SERVICE_DEPLOYMENT_MODE = 'cloud';
     process.env.FORENSICS_AI_INBOX_ENABLED = '1';
     identity = {
       send: jest
@@ -69,6 +71,8 @@ describe('AI machine job boundary', () => {
     if (previousEnabled === undefined)
       delete process.env.FORENSICS_AI_INBOX_ENABLED;
     else process.env.FORENSICS_AI_INBOX_ENABLED = previousEnabled;
+    if (previousMode === undefined) delete process.env.AI_SERVICE_DEPLOYMENT_MODE;
+    else process.env.AI_SERVICE_DEPLOYMENT_MODE = previousMode;
   });
   it.each([
     { principalType: 'user' },
@@ -89,12 +93,36 @@ describe('AI machine job boundary', () => {
     expect(identity.send).not.toHaveBeenCalled();
     expect(inbox.send).not.toHaveBeenCalled();
   });
-  it('keeps the additive capability unavailable by default', async () => {
+  it('keeps cloud inbox unavailable without its opt-in flag', async () => {
+    process.env.AI_SERVICE_DEPLOYMENT_MODE = 'cloud';
     delete process.env.FORENSICS_AI_INBOX_ENABLED;
     await expect(
       service.execute('renew', lease, 'tenant-a', principal, 'job-a'),
     ).rejects.toMatchObject({ status: 503 });
     expect(identity.send).not.toHaveBeenCalled();
+  });
+  it.each([
+    [undefined, 'claim'],
+    ['on_premise', 'renew'],
+  ] as const)(
+    'allows the existing inbox owner path in on-premise mode %s without the legacy flag',
+    async (mode, action) => {
+      if (mode === undefined) delete process.env.AI_SERVICE_DEPLOYMENT_MODE;
+      else process.env.AI_SERVICE_DEPLOYMENT_MODE = mode;
+      process.env.FORENSICS_AI_INBOX_ENABLED = '0';
+      await service.execute(action, lease, 'tenant-a', principal, 'job-a');
+      expect(identity.send).toHaveBeenCalledTimes(1);
+      expect(inbox.send).toHaveBeenCalledTimes(1);
+    },
+  );
+  it('fails closed on invalid deployment mode before owner IO', async () => {
+    process.env.AI_SERVICE_DEPLOYMENT_MODE = 'localish';
+    process.env.FORENSICS_AI_INBOX_ENABLED = '1';
+    await expect(
+      service.execute('claim', lease, 'tenant-a', principal),
+    ).rejects.toMatchObject({ status: 503 });
+    expect(identity.send).not.toHaveBeenCalled();
+    expect(inbox.send).not.toHaveBeenCalled();
   });
   it.each([
     undefined,
