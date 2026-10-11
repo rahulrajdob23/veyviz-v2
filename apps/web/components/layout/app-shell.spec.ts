@@ -94,3 +94,9 @@ it('does not cover page controls when the desktop sidebar expands', () => {
   expect(source).toContain('onMouseLeave={handleSidebarLeave}');
   expect(source).not.toContain('fixed inset-0 z-30 2xl:hidden');
 });
+
+it('wires settled session recovery to the current browser URL without changing the auth-route exemption', () => {
+  expect(source).toContain('if (authRoute) return;');
+  expect(source).toContain('sessionRecoveryLogin(status, session?.error, window.location.href, window.location.origin, locale)');
+  expect(source).toContain('router.replace(target');
+});

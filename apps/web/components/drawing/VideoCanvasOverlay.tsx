@@ -17,6 +17,8 @@ import {
   type DrawingRuleSetDraft,
 } from '@veyviz/shared/dist/domain/measurement-v2';
 import DrawingRuleSetEditor from './DrawingRuleSetEditor';
+import { clearDrawingCheckpoint, drawingCheckpointMatches, drawingCheckpointStorage, drawingCheckpointStateSchema, readDrawingCheckpoint, writeDrawingCheckpoint } from '@/lib/calibration/drawing-checkpoint';
+import { retryUncertainDrawingPublication } from '@/lib/calibration/drawing-publication-recovery';
 import {
   createDrawingRuleSet,
   addDrawingRule,
@@ -78,7 +80,7 @@ import {
   type OperationsArea,
   type OperationsRule,
 } from '@/lib/operations-ledger';
-import { hasDirectAccess } from '@/lib/access-control';
+import { canAccessAdminDrawingTools, hasDirectAccess } from '@/lib/access-control';
 import { cn } from '@/lib/utils';
 import { alertCategoryLabelKey } from '@/lib/alert-taxonomy';
 import { PWA_QUEUE_EVENT } from '@/lib/pwa/events';
@@ -1142,9 +1144,9 @@ export default function VideoCanvasOverlay() {
   const { cameras: cameraCatalog } = useInventoryCameras({ enabled: !hasExplicitSite, includeLiveStatus: false });
   const locale = useLocale();
   const tDashboard = useTranslations('dashboard');
-  const { data: session } = useSession();
-  const { access } = useEffectiveAccess();
-  const { cameras: allCameras } = useCameras();
+  const { data: session, status: sessionStatus } = useSession();
+  const { access, loading: accessLoading, error: accessError } = useEffectiveAccess();
+  const { cameras: allCameras, loading: camerasLoading, error: camerasError, stale: camerasStale } = useCameras();
   const cameras = useMemo(() => allCameras.filter((camera) => !requestSiteId || camera.site === requestSiteId), [allCameras, requestSiteId]);
   const { agents: allAgents } = useAgents();
   const { zones: allZones } = useZonesRegistry();
@@ -1267,6 +1269,13 @@ export default function VideoCanvasOverlay() {
     () => buildPwaScope(session?.tenant, session?.user?.email),
     [session?.tenant, session?.user?.email],
   );
+  const recoveryOwner = { user: session?.user?.email?.trim().toLowerCase() ?? '', tenant: session?.tenant?.trim() ?? '' };
+  const [recoveryAvailable, setRecoveryAvailable] = useState(false);
+  const [recoveryCameraId, setRecoveryCameraId] = useState('');
+  const [publicationPending, setPublicationPending] = useState(false);
+  const calibrationReadReadyRef = useRef('');
+  const recoveryCheckedRef = useRef('');
+  const checkpointFingerprintRef = useRef('');
   const messages = useMessages() as {
     drawingTool?: {
       canvas?: unknown;
@@ -1281,7 +1290,9 @@ export default function VideoCanvasOverlay() {
   }, [messages]);
   useEffect(() => registerSiteChangeGuard(() => {
     if (savingCalibrationDraft || publishingCalibration || savingCriteria) return false;
-    return !(calibrationDirty || currentPoints.length) || window.confirm(UI_TEXT.unsavedChangesConfirm);
+    const accepted = !(calibrationDirty || currentPoints.length) || window.confirm(UI_TEXT.unsavedChangesConfirm);
+    if (accepted) { clearDrawingCheckpoint(drawingCheckpointStorage()); setRecoveryAvailable(false); }
+    return accepted;
   }), [registerSiteChangeGuard, savingCalibrationDraft, publishingCalibration, savingCriteria, calibrationDirty, currentPoints.length, UI_TEXT.unsavedChangesConfirm]);
   useEffect(() => {
     if (hasExplicitSite || deepLinkCameraApplied.current) return;
@@ -2410,6 +2421,7 @@ export default function VideoCanvasOverlay() {
 
   useEffect(() => {
     setSavingCalibrationDraft(false);
+    calibrationReadReadyRef.current = '';
     setPublishingCalibration(false);
     setCapturingFrame(false);
     setSavingCriteria(false);
@@ -2423,6 +2435,7 @@ export default function VideoCanvasOverlay() {
     queueCriteriaDraftsRef.current.clear();
     previousSelectedRoiIdRef.current = null;
     if (!calibrationRegistryId || sourceType !== 'camera') {
+      setPublicationPending(false);
       setCalibrationDraft(null);
       setCalibrationPublished(null);
       setCalibrationDirty(false);
@@ -2437,27 +2450,11 @@ export default function VideoCanvasOverlay() {
     setLoadingCalibration(true);
     setCalibrationError(null);
 
-    (async () => {
-      const pending = readPendingCameraPublication(scope, calibrationRegistryId);
-      if (pending) {
-        try {
-          await publishCameraCalibration(calibrationRegistryId, pending);
-          clearPendingCameraPublication(scope, calibrationRegistryId);
-        } catch (error) {
-          const status = (error as { status?: number }).status;
-          if (status === 400 || status === 404 || status === 409) {
-            const current = readPendingCameraPublication(scope, calibrationRegistryId);
-            if (current?.publishRequestId === pending.publishRequestId)
-              clearPendingCameraPublication(scope, calibrationRegistryId);
-          } else {
-            throw error;
-          }
-        }
-      }
-      return getCameraCalibration(calibrationRegistryId);
-    })()
+    setPublicationPending(Boolean(readPendingCameraPublication(scope, calibrationRegistryId)));
+    getCameraCalibration(calibrationRegistryId)
       .then((payload) => {
         if (cancelled) return;
+        calibrationReadReadyRef.current = calibrationRegistryId;
         const draft = payload.data?.draft ?? null;
         const runtime = DrawingRuntimeCapabilitiesV2Schema.safeParse(
           payload.data?.canonicalRuntimeCapabilities,
@@ -3550,7 +3547,11 @@ export default function VideoCanvasOverlay() {
         const payload = await saveCameraCalibrationDraft(calibrationRegistryId, draft);
         if (!request.current()) return null;
         setCalibrationDraft(payload.data);
-        if (request.unchanged()) setCalibrationDirty(false);
+        if (request.unchanged()) {
+          setCalibrationDirty(false);
+          clearDrawingCheckpoint(drawingCheckpointStorage());
+          setRecoveryAvailable(false);
+        }
         calibrationGeometryActiveRef.current = true;
         if (!options?.silent) {
           toast({
@@ -3777,9 +3778,9 @@ export default function VideoCanvasOverlay() {
       if (pending) {
         // Resolve the unknown outcome before saving a newer draft or creating another identity.
         attemptedPublishRequestId = pending.publishRequestId;
-        recovered = await publishCameraCalibration(calibrationRegistryId, pending);
-        clearPendingCameraPublication(scope, calibrationRegistryId);
+        recovered = await retryUncertainDrawingPublication(pending, input => publishCameraCalibration(calibrationRegistryId, input), () => clearPendingCameraPublication(scope, calibrationRegistryId));
         if (!request.current()) return;
+        setPublicationPending(false);
       }
       const draft =
         calibrationDirty || !calibrationDraft
@@ -3801,6 +3802,7 @@ export default function VideoCanvasOverlay() {
           : await publishCameraCalibration(calibrationRegistryId, publication);
       clearPendingCameraPublication(scope, calibrationRegistryId);
       if (!request.current()) return;
+      setPublicationPending(false);
       setCalibrationPublished(payload.data);
       if (request.unchanged()) {
         setCalibrationDraft(draft);
@@ -3812,6 +3814,8 @@ export default function VideoCanvasOverlay() {
             : (publishedRois[0]?.id ?? null),
         );
         setCalibrationDirty(false);
+        clearDrawingCheckpoint(drawingCheckpointStorage());
+        setRecoveryAvailable(false);
       }
       calibrationGeometryActiveRef.current = true;
       toast({
@@ -3831,6 +3835,7 @@ export default function VideoCanvasOverlay() {
           clearPendingCameraPublication(scope, calibrationRegistryId);
       }
       if (!request.current()) return;
+      setPublicationPending(Boolean(readPendingCameraPublication(scope, calibrationRegistryId)));
       if (!request.unchanged()) return;
       const message = summarizeCalibrationError(error);
       setCalibrationError(message);
@@ -3898,6 +3903,36 @@ export default function VideoCanvasOverlay() {
     queueDrafts: [...queueCriteriaDraftsRef.current.entries()],
   };
   type EditorSnapshot = typeof editorSnapshot;
+  const validRecoveryState = (value: unknown): value is EditorSnapshot => drawingCheckpointStateSchema.safeParse(value).success;
+  useEffect(() => {
+    if (sessionStatus !== 'authenticated' || session?.error || !recoveryOwner.user || !recoveryOwner.tenant || accessLoading || accessError || !canAccessAdminDrawingTools(access, session?.roles) || camerasLoading || camerasError || camerasStale) return;
+    const storage = drawingCheckpointStorage();
+    const ownerKey = JSON.stringify(recoveryOwner);
+    if (recoveryCheckedRef.current !== ownerKey) {
+      const saved = readDrawingCheckpoint(storage, recoveryOwner, validRecoveryState);
+      const authorized = saved && cameras.find(camera => camera.id === saved.scope.camera && camera.site === saved.scope.site);
+      if (saved && !authorized) clearDrawingCheckpoint(storage);
+      recoveryCheckedRef.current = ownerKey;
+      setRecoveryAvailable(Boolean(authorized));
+      setRecoveryCameraId(authorized?.id ?? '');
+      if (authorized) return;
+    }
+    if (recoveryAvailable) {
+      const saved = readDrawingCheckpoint(storage, recoveryOwner, validRecoveryState);
+      if (!saved || !cameras.some(camera => camera.id === saved.scope.camera && camera.site === saved.scope.site)) {
+        clearDrawingCheckpoint(storage);
+        setRecoveryAvailable(false);
+      }
+      return;
+    }
+    if (sourceType !== 'camera' || !selectedCamera || !calibrationRegistryId || loadingCalibration || calibrationReadReadyRef.current !== calibrationRegistryId) return;
+    if (!recoveryAvailable && (calibrationDirty || currentPoints.length)) {
+      const fingerprint = JSON.stringify({ camera: selectedCamera.id, state: editorSnapshot, points: currentPoints });
+      if (checkpointFingerprintRef.current === fingerprint) return;
+      writeDrawingCheckpoint(storage, { ...recoveryOwner, camera: selectedCamera.id, site: selectedCamera.site }, editorSnapshot, currentPoints);
+      checkpointFingerprintRef.current = fingerprint;
+    }
+  });
   const editorFingerprint = (snapshot: EditorSnapshot) =>
     JSON.stringify({
       ...snapshot,
@@ -3979,6 +4014,21 @@ export default function VideoCanvasOverlay() {
     setCalibrationDirtyState(editorFingerprint(snapshot) !== historyRef.current.acknowledged);
     refreshHistory((value) => value + 1);
   };
+  const handleRestoreCheckpoint = () => {
+    if (sessionStatus !== 'authenticated' || session?.error || accessLoading || accessError || !canAccessAdminDrawingTools(access, session?.roles) || camerasLoading || camerasError || camerasStale || loadingCalibration || !selectedCamera || calibrationReadReadyRef.current !== calibrationRegistryId) return;
+    const saved = readDrawingCheckpoint(drawingCheckpointStorage(), recoveryOwner, validRecoveryState);
+    if (!saved) { setRecoveryAvailable(false); return; }
+    if (!drawingCheckpointMatches(saved.scope, { ...recoveryOwner, camera: selectedCamera.id, site: selectedCamera.site }, canAccessAdminDrawingTools(access, session?.roles))) return;
+    restoreEditor(saved.state);
+    calibrationGeometryActiveRef.current = true;
+    setCurrentPoints(saved.points);
+    setCalibrationDirty(true);
+    setRecoveryAvailable(false);
+  };
+  const discardCheckpoint = () => {
+    clearDrawingCheckpoint(drawingCheckpointStorage());
+    setRecoveryAvailable(false);
+  };
   const handleUndo = () => {
     if (currentPoints.length) {
       setCurrentPoints((prev) => prev.slice(0, -1));
@@ -4037,6 +4087,14 @@ export default function VideoCanvasOverlay() {
 
   return (
     <div className="flex min-h-full min-w-0 flex-col gap-3 overflow-x-hidden">
+      {recoveryAvailable && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded border p-3">
+          <span>{locale === 'ar' ? 'توجد مسودة رسم غير محفوظة. اختر الكاميرا الأصلية لاستعادتها.' : 'An unsaved drawing is available. Select its original camera to restore it.'}</span>
+          <Button variant="outline" onClick={handleRestoreCheckpoint} disabled={!selectedCamera || selectedCamera.id !== recoveryCameraId || loadingCalibration}>{locale === 'ar' ? 'استعادة المسودة' : 'Restore draft'}</Button>
+          <Button variant="outline" onClick={discardCheckpoint}>{locale === 'ar' ? 'تجاهل المسودة' : 'Discard draft'}</Button>
+        </div>
+      )}
+      {publicationPending && <div role="status" className="rounded border p-3">{locale === 'ar' ? 'لم يتم تأكيد نتيجة النشر السابق. استخدم نشر لإعادة المحاولة بنفس الطلب.' : 'The previous publication result is unconfirmed. Use Publish to retry the same request.'}</div>}
       <div className="sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b border-slate-700/60 bg-slate-950/95 pb-3 pt-1 backdrop-blur supports-[backdrop-filter]:bg-slate-950/80">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <Select
@@ -4048,6 +4106,7 @@ export default function VideoCanvasOverlay() {
                 !window.confirm(UI_TEXT.unsavedChangesConfirm)
               )
                 return;
+              if (value !== sourceType) discardCheckpoint();
               setSourceType(value);
             }}
           >
@@ -4069,6 +4128,7 @@ export default function VideoCanvasOverlay() {
                   !window.confirm(UI_TEXT.unsavedChangesConfirm)
                 )
                   return;
+                if (id !== selectedCameraId && (calibrationDirty || (recoveryAvailable && id !== recoveryCameraId))) discardCheckpoint();
                 setSelectedCameraId(id);
               }}
             >

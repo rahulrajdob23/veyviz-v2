@@ -20,6 +20,7 @@ import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { BILLING_RECOVERY_ROUTE, isPayOnlyAccess, isPayOnlyExemptPath } from '@/lib/menu-config';
 import { useGlobalSiteOptionsSync } from '@/hooks/use-global-site-options';
 import { useShellStore } from '@/store/shell';
+import { sessionRecoveryLogin } from '@/lib/auth/session-recovery';
 
 // `/billing` joins these because a lapsed customer has no enabled menus: rendering the sidebar
 // and top bar around them would offer navigation to screens their subscription no longer buys.
@@ -76,6 +77,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     enabled: globalSiteOptionsEnabled,
     resetKey: globalSiteOptionsResetKey,
   });
+
+  React.useEffect(() => {
+    if (authRoute) return;
+    const target = sessionRecoveryLogin(status, session?.error, window.location.href, window.location.origin, locale);
+    if (target) router.replace(target as Parameters<typeof router.replace>[0]);
+  }, [authRoute, locale, pathname, router, session?.error, status]);
 
   React.useEffect(() => {
     if (!isAuthenticated || authRoute || legal.loading) {
