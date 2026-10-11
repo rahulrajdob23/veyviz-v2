@@ -60,8 +60,16 @@ async function mountReports(locale: 'en' | 'ar' = 'en') {
     async start() {
       trigger.focus();
       await act(async () => { trigger.click(); trigger.click(); });
-      // Browsers blur a focused button when it becomes disabled; jsdom leaves it focused.
-      trigger.blur();
+      // Model the browser-observed body focus; jsdom cannot blur a disabled button.
+      const bodyTabIndex = document.body.getAttribute('tabindex');
+      try {
+        document.body.setAttribute('tabindex', '-1');
+        document.body.focus();
+      } finally {
+        if (bodyTabIndex === null) document.body.removeAttribute('tabindex');
+        else document.body.setAttribute('tabindex', bodyTabIndex);
+      }
+      expect(document.activeElement).toBe(document.body);
     },
     async finish(ok = true) {
       await act(async () => { finishRequest({ ok, json: async () => ({ ...artifacts[1], href: '/web-api/reports/rpt-b/artifact' }) } as Response); });
