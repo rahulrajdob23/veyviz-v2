@@ -1970,7 +1970,7 @@ for (const [profile, options] of [
   ['cost-cell', { staging: true }],
 ]) {
   test(`the ${profile} runtime bundle ships every measurement-V2 switch at its declared default`, () => {
-    const rendered = renderHelmChart({ ...options, set: ['measurementV2.ingestEnabled=false', 'measurementV2.ruleEngineMode=off', 'measurementV2.tenantAllowlist={}'] });
+    const rendered = renderHelmChart({ ...options, set: ['measurementV2.ingestEnabled=false', 'measurementV2.ruleEngineMode=off', 'measurementV2.tenantAllowlist=null'] });
     const declared = measurementV2ExpectedConfigMapEntries();
 
     for (const [name, only] of Object.entries(MEASUREMENT_V2_CONFIGMAP_SCOPE)) {
