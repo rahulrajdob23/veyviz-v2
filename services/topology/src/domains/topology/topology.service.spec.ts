@@ -45,6 +45,28 @@ describe('TopologyDomainService retained responsibilities', () => {
     tenantId: 'tenant-a',
   };
 
+  describe('site archive authorization', () => {
+    const actor = { id: 'admin-a', tenantId: 'tenant-a', principalType: 'user' as const };
+    const payload = { ...envelope, id: 'site-a', actor, authContext: { principalType: 'user' as const, principalIds: ['admin-a'], permissionId: 'topology.sites.delete' } };
+
+    it('requires the owner to resolve exact site delete permission before archiving', async () => {
+      const sites = { delete: jest.fn().mockResolvedValue({ id: 'site-a', status: 'archived' }) };
+      const iam = { hasSiteArchivePermission: jest.fn().mockResolvedValue(true) };
+      await expect(build({ sites, iam }).sitesDelete(payload)).resolves.toMatchObject({ status: 'archived' });
+      expect(iam.hasSiteArchivePermission).toHaveBeenCalledWith({ tenantId: 'tenant-a', siteId: 'site-a', principalIds: ['admin-a'], sourceIp: undefined, requestId: undefined });
+      expect(sites.delete).toHaveBeenCalledWith('site-a', 'tenant-a', actor);
+    });
+
+    it.each(['denied', 'unavailable', 'actor-mismatch'])('does not archive when authorization is %s', async (failure) => {
+      const sites = { delete: jest.fn() };
+      const iam = { hasSiteArchivePermission: failure === 'unavailable' ? jest.fn().mockRejectedValue(new Error('owner unavailable')) : jest.fn().mockResolvedValue(false) };
+      const input = failure === 'actor-mismatch' ? { ...payload, actor: { ...actor, tenantId: 'other-tenant' } } : payload;
+      await expect(build({ sites, iam }).sitesDelete(input)).rejects.toThrow();
+      expect(sites.delete).not.toHaveBeenCalled();
+      if (failure === 'actor-mismatch') expect(iam.hasSiteArchivePermission).not.toHaveBeenCalled();
+    });
+  });
+
   describe('site-read scope including empty sites', () => {
     const authContext = {
       principalType: 'user' as const,
