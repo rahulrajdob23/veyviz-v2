@@ -269,6 +269,7 @@ export function LiveGrid() {
     const items: Array<{
       type: 'header' | 'row';
       id: string;
+      siteKey?: string;
       label?: string;
       cameras?: LiveCamera[];
       startIndex?: number;
@@ -291,6 +292,7 @@ export function LiveGrid() {
       items.push({
         type: 'header',
         id: `header-${site}`,
+        siteKey: site,
         label: grouped.get(site)!.find((camera) => camera.site?.trim())?.site?.trim() ?? t('unassigned'),
       });
 
@@ -714,7 +716,7 @@ export function LiveGrid() {
               };
 
               if (item.type === 'header') {
-                const isCollapsed = collapsedSites.has(item.label!);
+                const isCollapsed = collapsedSites.has(item.siteKey!);
                 return (
                   <div
                     key={virtualItem.key}
@@ -724,7 +726,7 @@ export function LiveGrid() {
                     className="flex items-center px-1 pb-2 pt-2"
                   >
                     <button
-                      onClick={() => toggleSite(item.label!)}
+                      onClick={() => toggleSite(item.siteKey!)}
                       className="border-border/40 hover:bg-muted/10 focus-visible:ring-primary/20 group flex w-full items-center gap-3 rounded-sm border-b pb-2 outline-none transition-colors focus-visible:ring-2"
                     >
                       <div className="bg-primary/10 text-primary group-hover:bg-primary/20 rounded-md p-1 transition-colors">
