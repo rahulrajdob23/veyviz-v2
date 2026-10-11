@@ -1,0 +1,54 @@
+{{- if and .Values.runtimeBundle.enabled (eq .Values.runtimeBundle.profile "cost-cell") }}
+{{- $reports := eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "reports")) "true" }}
+{{- $watchlist := eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "watchlist")) "true" }}
+{{- $lpr := eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "analytics")) "true" }}
+{{- if and (or $reports $watchlist $lpr) (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "platform-core")) "true") }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: platform-core-topology-ingress-from-reports-watchlist-lpr
+  annotations:
+    veyviz.io/gitops-entrypoint: env-cost-cell
+  labels:
+    app.kubernetes.io/component: network-policy
+    app.kubernetes.io/name: topology-service
+    app.kubernetes.io/part-of: veyviz-hub
+    veyviz.io/capability-pack: platform-core
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: platform-core
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: topology-service
+      app.kubernetes.io/part-of: veyviz-hub
+      veyviz.io/service-pack: platform-core
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+{{- if $reports }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reports-service
+              app.kubernetes.io/part-of: veyviz-hub
+              veyviz.io/service-pack: reports
+{{- end }}
+{{- if $watchlist }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: watchlist-service
+              app.kubernetes.io/part-of: veyviz-hub
+              veyviz.io/service-pack: watchlist
+{{- end }}
+{{- if $lpr }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: lpr-service
+              app.kubernetes.io/part-of: veyviz-hub
+              veyviz.io/service-pack: analytics
+{{- end }}
+      ports:
+        - port: 7001
+          protocol: TCP
+{{- end }}
+{{- end }}
