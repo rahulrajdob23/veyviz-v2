@@ -34,7 +34,7 @@ import {
 } from '@/lib/alert-taxonomy';
 import { resolveWebSocketUrl } from '@/lib/ws-url';
 import { fetchWsTicket } from '@/lib/ws-ticket';
-import { hasDirectAccess } from '@/lib/access-control';
+import { hasAccess, hasDirectAccess } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useFiltersStore } from '@/store/filters';
 import { useAlertsStream } from '@/store/alertsStream';
@@ -484,13 +484,18 @@ export type AlertsStatsFilter = {
 };
 
 export function useAlerts(filters?: AlertsFilter) {
+  const { access, loading: accessLoading } = useEffectiveAccess();
+  const canUseRealtimeAlerts = !accessLoading && hasDirectAccess(access, {
+    any: ['ws.tickets.execute'],
+  });
   const connectionRevision = useAlertsStream((state) => state.connectionRevision);
   const connect = useAlertsStream((state) => state.connect);
   const disconnect = useAlertsStream((state) => state.disconnect);
   React.useEffect(() => {
+    if (!canUseRealtimeAlerts) return;
     connect();
     return disconnect;
-  }, [connect, disconnect]);
+  }, [canUseRealtimeAlerts, connect, disconnect]);
   const shouldIncludeAlertFilter = (value?: string) => {
     if (!value) return false;
     const normalized = value.trim().toLowerCase();
@@ -830,7 +835,10 @@ export function useRecordings(filters?: RecordingsFilter | string) {
 }
 
 export function useAgents(options?: { enabled?: boolean }) {
-  const enabled = options?.enabled ?? true;
+  const { access, loading: accessLoading } = useEffectiveAccess();
+  const enabled = (options?.enabled ?? true) && !accessLoading && hasAccess(access, {
+    any: ['topology.agents.read'],
+  });
   type RawAgent = {
     id?: string;
     _id?: string | { toString(): string };
@@ -883,12 +891,12 @@ export function useAgents(options?: { enabled?: boolean }) {
   const fallback = { items: [] as InventoryAgent[] };
 
   const { data, ...rest } = useDataLoader<{ items: InventoryAgent[] }>(request, fallback, {
-    cacheKey: 'inventory-agents',
+    cacheKey: enabled ? 'inventory-agents' : undefined,
     offlineError: 'Offline. Showing the last synchronized inventory agents.',
     staleError: 'Showing the last synchronized inventory agents while the API is unavailable.',
   });
 
-  return { agents: data.items, ...rest };
+  return { agents: enabled ? data.items : [], ...rest };
 }
 
 export function useInventoryCameras(options?: { enabled?: boolean; includeLiveStatus?: boolean }) {
@@ -1158,7 +1166,10 @@ export function useSites(options?: { enabled?: boolean }) {
 }
 
 export function useZonesRegistry() {
+  const { access, loading: accessLoading } = useEffectiveAccess();
+  const enabled = !accessLoading && hasAccess(access, { any: ['topology.zones.read'] });
   const request = React.useCallback(async () => {
+    if (!enabled) return { items: [] as ZoneRegistryItem[] };
     try {
       const payload = await fetchJson<unknown>(resolveApiUrl('/api/zones'), { cache: 'no-store' });
       return {
@@ -1173,16 +1184,16 @@ export function useZonesRegistry() {
       }
       return { items: [] as ZoneRegistryItem[] };
     }
-  }, []);
+  }, [enabled]);
 
   const fallback = { items: [] as ZoneRegistryItem[] };
   const { data, ...rest } = useDataLoader<{ items: ZoneRegistryItem[] }>(request, fallback, {
-    cacheKey: 'zones',
+    cacheKey: enabled ? 'zones' : undefined,
     offlineError: 'Offline. Showing the last synchronized zone registry.',
     staleError: 'Showing the last synchronized zone registry while the API is unavailable.',
   });
 
-  return { zones: data.items, ...rest };
+  return { zones: enabled ? data.items : [], ...rest };
 }
 
 export function useDashboardSnapshot() {
