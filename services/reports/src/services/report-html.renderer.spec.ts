@@ -171,7 +171,7 @@ it('renders frozen site facts with their scope and partial-evidence caveats', ()
   expect(html).toContain('Unreported Cameras');
   expect(html).toMatch(/<bdi dir="ltr"[^>]*>1 \/ 4<\/bdi>/);
   expect(html).toContain('Partial snapshot: 1 degraded, 1 confirmed offline, 1 unreported.');
-  expect(html).toContain('12:00:00.000 GMT (UTC)');
+  expect(html).toContain('12:00:00.000 GMT+00:00 (UTC)');
   expect(html).not.toContain('[from, to)');
   expect(html).toContain('historical uptime is unavailable');
   expect(html).not.toContain('<site-a>');
