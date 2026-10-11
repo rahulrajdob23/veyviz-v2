@@ -132,7 +132,7 @@ export class ReportsDomainService {
   artifactHistory(payload: Record<string, unknown>) {
     requireInternalServiceToken(payload);
     const input = reportArtifactHistoryRequestSchema.parse(payload);
-    return this.reports.artifactHistory(input.tenantId, input.allowedCameraIds);
+    return this.reports.artifactHistory(input.tenantId, input.allowedCameraIds, input.site);
   }
   constructor(
     private readonly reportSettings: ReportSettingsService,

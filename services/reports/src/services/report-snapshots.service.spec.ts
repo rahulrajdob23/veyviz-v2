@@ -15,6 +15,23 @@ it('history reads only the latest bounded tenant artifacts in stable order', asy
   expect(limit).toHaveBeenCalledWith(50);
 });
 
+it('selects frozen site history before the tenant-wide limit and preserves all-sites history', async () => {
+  const rows = [...Array.from({length: 51}, (_, index) => ({tenantId: 'tenant-a', artifact: {},
+    reportRunId: `other-${index}`, snapshot: {template: {meta: {runContext: {site: 'site-b'}}}}})),
+    {tenantId: 'tenant-a', artifact: {}, reportRunId: 'archived-site-report',
+      snapshot: {template: {meta: {runContext: {site: 'site-a'}}}}}];
+  const find = jest.fn((query: any) => ({sort: () => ({limit: (max: number) => ({lean: () => ({exec: async () =>
+    rows.filter(row => !query['snapshot.template.meta.runContext.site'] ||
+      row.snapshot.template.meta.runContext.site === query['snapshot.template.meta.runContext.site']).slice(0, max),
+  })})})}));
+  const service = new ReportSnapshotsService({find} as never);
+  expect((await service.listArtifacts('tenant-a', 'site-a')).map(row => row.reportRunId)).toEqual(['archived-site-report']);
+  expect(find).toHaveBeenLastCalledWith({tenantId: 'tenant-a', artifact: {$exists: true},
+    'snapshot.template.meta.runContext.site': 'site-a'});
+  expect(await service.listArtifacts('tenant-a', 'all')).toHaveLength(50);
+  expect(find).toHaveBeenLastCalledWith({tenantId: 'tenant-a', artifact: {$exists: true}});
+});
+
 it('freezes one tenant-scoped fact set, rejects key reuse, and propagates persistence failures', async () => {
   const rows = new Map<string, Record<string, unknown>>();
   const key = (q: { tenantId: string; reportRunId: string }) => `${q.tenantId}:${q.reportRunId}`;

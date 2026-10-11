@@ -16,7 +16,8 @@ const request = { tenantId: id, allowedCameraIds: z.array(id).max(10000).refine(
 export const reportArtifactReadRequestSchema = z.object({
   ...request, reportRunId: id, includeBytes: z.boolean(),
 }).strict();
-export const reportArtifactHistoryRequestSchema = z.object(request).strict();
+export const reportArtifactHistoryQuerySchema = z.object({ site: id.optional() }).strict();
+export const reportArtifactHistoryRequestSchema = z.object({ ...request, site: id.optional() }).strict();
 export const reportArtifactMetadataSchema = z.object({
   reportId: id,
   filename: z.string().min(1).max(256).regex(/^[^\u0000-\u001f\u007f]+$/),
@@ -24,6 +25,8 @@ export const reportArtifactMetadataSchema = z.object({
   version: z.string().regex(/^[a-f0-9]{64}$/),
   sizeBytes: z.number().int().positive().max(MAX_REPORT_ARTIFACT_BYTES),
   generatedAt: z.string().datetime(),
+  siteId: id.optional(),
+  siteName: z.string().min(1).max(256).optional(),
 }).strict();
 export const reportArtifactReadResponseSchema = reportArtifactMetadataSchema.extend({
   bytesBase64: z.string().min(1).max(Math.ceil(MAX_REPORT_ARTIFACT_BYTES / 3) * 4)

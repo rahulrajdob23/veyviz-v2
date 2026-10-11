@@ -2093,13 +2093,16 @@ export class ReportsService implements OnModuleDestroy {
     return this.renderFrozenSnapshot(frozen);
   }
 
-  async artifactHistory(tenantId: string, allowedCameraIds: string[]) {
-    const rows = await this.reportSnapshots.listArtifacts(tenantId);
+  async artifactHistory(tenantId: string, allowedCameraIds: string[], site?: string) {
+    const selectedSite = site && site !== 'all' ? site : undefined;
+    const rows = await this.reportSnapshots.listArtifacts(tenantId, selectedSite);
     const data = [];
     for (const row of rows) {
       try {
-        authorizeReportArtifact(row, tenantId, allowedCameraIds);
-        data.push(reportArtifactMetadata(row));
+        const authority = authorizeReportArtifact(row, tenantId, allowedCameraIds);
+        if (selectedSite && (authority.siteId !== selectedSite ||
+          (row.snapshot.template as TemplateData).meta.runContext?.site !== selectedSite)) continue;
+        data.push(reportArtifactMetadata(row, site === undefined ? undefined : authority));
       } catch { /* Unknown or denied freezes do not reveal that a run exists. */ }
     }
     return {data};

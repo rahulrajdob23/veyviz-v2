@@ -56,6 +56,17 @@ describe('ReportsService original artifact access', () => {
     await expect(service.artifactHistory('tenant-a', user)).rejects.toThrow();
     expect(send).not.toHaveBeenCalled();
   });
+  it('forwards the selected history site while reauthorizing cameras and keeps all-sites unfiltered', async () => {
+    const {service, send, resolver} = setup();
+    send.mockReturnValue(of({data: []}));
+    await service.artifactHistory('tenant-a', user, '127.0.0.1', 'site-a');
+    expect(send).toHaveBeenLastCalledWith({cmd: 'reports.artifact.history'}, expect.objectContaining({
+      tenantId: 'tenant-a', site: 'site-a', allowedCameraIds: ['registry-a'],
+    }));
+    await service.artifactHistory('tenant-a', user, '127.0.0.1', 'all');
+    expect(send.mock.calls.at(-1)?.[1]).toHaveProperty('site', 'all');
+    expect(resolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(2);
+  });
   it.each(['digest', 'size', 'identity', 'base64', 'storage'])('refuses %s corruption without exposing private receipt fields', async variant => {
     const {service, send, metadata, bytes} = setup();
     const value: any = {...metadata, bytesBase64: bytes.toString('base64')};

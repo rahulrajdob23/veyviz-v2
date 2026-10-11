@@ -231,7 +231,7 @@ test('mock worker pulls Hub config after an acknowledged wake and recovers by sn
     const requestUrl = new URL(url);
     if (requestUrl.pathname === '/api/topology/snapshot') {
       return new Response(
-        JSON.stringify(await topologySyncOwner.getSnapshot(association.tenantId)),
+        JSON.stringify(await topologySyncOwner.getSnapshot(association.tenantId, true)),
         {
           status: 200,
         },

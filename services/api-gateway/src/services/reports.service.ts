@@ -128,9 +128,10 @@ export class ReportsService {
     return [...new Set(cameras)];
   }
 
-  async artifactHistory(tenantId: string, user?: RequestUser, sourceIp?: string) {
+  async artifactHistory(tenantId: string, user?: RequestUser, sourceIp?: string, site?: string) {
     const allowedCameraIds = await this.artifactCameraScope(tenantId, user, sourceIp);
-    const payload = reportArtifactHistoryRequestSchema.parse(withInternalToken({tenantId, allowedCameraIds}));
+    const payload = reportArtifactHistoryRequestSchema.parse(withInternalToken({tenantId, allowedCameraIds,
+      ...(site !== undefined ? {site} : {})}));
     return reportArtifactHistoryResponseSchema.parse(await firstValueFrom(
       this.alertsClient.send({cmd: REPORT_ARTIFACT_COMMANDS.history}, payload)));
   }

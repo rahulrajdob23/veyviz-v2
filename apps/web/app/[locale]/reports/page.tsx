@@ -199,14 +199,15 @@ function ReportsInner() {
     const controller = new AbortController();
     void (async () => {
       try {
-        const response = await fetch('/web-api/reports/history', {signal: controller.signal, cache: 'no-store'});
+        const historyUrl = `/web-api/reports/history?${new URLSearchParams({site: siteId})}`;
+        const response = await fetch(historyUrl, {signal: controller.signal, cache: 'no-store'});
         if (!response.ok) throw new Error();
         const result = reportArtifactHistoryResponseSchema.parse(await response.json());
         if (!controller.signal.aborted) setHistory(result.data);
       } catch { if (!controller.signal.aborted) setHistoryUnavailable(true); }
     })();
     return () => controller.abort();
-  }, [canReadHistory, reportId, siteId]);
+  }, [canReadHistory, reportId, siteId, requestSiteId]);
 
   async function refreshArtifact(artifact: ReportArtifactMetadata) {
     if (!canReadHistory || refreshingArtifact) return;
@@ -655,6 +656,7 @@ function ReportsInner() {
           {history?.map(artifact => (
             <div key={artifact.reportId} className="mb-3 flex flex-wrap items-center gap-3" data-report-id={artifact.reportId}>
               <span>{artifact.filename}</span>
+              {artifact.siteName || artifact.siteId ? <span>{artifact.siteName ?? artifact.siteId}</span> : null}
               <time dateTime={artifact.generatedAt}>{new Date(artifact.generatedAt).toLocaleString(locale)}</time>
               <a className="underline" target="_blank" rel="noopener noreferrer"
                 href={`/web-api/reports/${encodeURIComponent(artifact.reportId)}/artifact`}>{t('openArtifact')}</a>

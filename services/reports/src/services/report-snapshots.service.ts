@@ -93,8 +93,9 @@ export class ReportSnapshotsService {
     return row;
   }
 
-  async listArtifacts(tenantId: string) {
-    return this.model.find({tenantId, artifact: {$exists: true}})
+  async listArtifacts(tenantId: string, site?: string) {
+    return this.model.find({tenantId, artifact: {$exists: true},
+      ...(site && site !== 'all' ? {'snapshot.template.meta.runContext.site': site} : {})})
       .sort({frozenAt: -1, _id: -1}).limit(50).lean().exec();
   }
 

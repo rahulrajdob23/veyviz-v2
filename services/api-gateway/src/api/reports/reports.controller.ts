@@ -32,7 +32,7 @@ import { RequirePermission } from '../../auth/permissions.decorator';
 import { Tenant } from '../../auth/tenant.decorator';
 import type { RequestUser } from '../../auth/types';
 import { readProviderCallbackEnvelope } from '../../common/provider-callback-transport';
-import { reportArtifactIdSchema } from '@veyviz/contracts/dist/report-artifact-access';
+import { reportArtifactIdSchema, reportArtifactHistoryQuerySchema } from '@veyviz/contracts/dist/report-artifact-access';
 
 const MAX_REPORT_WINDOW_MS = 366 * 24 * 60 * 60 * 1000;
 const MAX_TEMPLATE_METADATA_KEYS = 20;
@@ -278,8 +278,8 @@ export class ReportsController {
   @Header('Cache-Control', 'private, no-store')
   @RequirePermission('report.summary.read')
   artifactHistory(@Tenant() tenantId: string, @Req() request: Request & {user?: RequestUser},
-    @Query(new ZodValidationPipe(z.object({}).strict())) _query: Record<string, never>) {
-    return this.reports.artifactHistory(tenantId, request.user, request.ip);
+    @Query(new ZodValidationPipe(reportArtifactHistoryQuerySchema)) query: {site?: string}) {
+    return this.reports.artifactHistory(tenantId, request.user, request.ip, query.site);
   }
 
   @Get('/:reportId/artifact')

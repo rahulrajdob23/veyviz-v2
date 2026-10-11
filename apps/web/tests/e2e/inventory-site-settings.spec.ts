@@ -32,16 +32,16 @@ test('archive keeps the site catalog and distinguishes pending from acknowledged
   });
   await page.goto('/en/inventory#sites');
   page.once('dialog', (dialog) => dialog.dismiss());
-  await page.getByRole('button', { name: 'Archive', exact: true }).click();
+  await page.getByRole('button', { name: 'Archive site', exact: true }).click();
   expect(archives).toBe(0);
   page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Archive', exact: true }).click();
+  await page.getByRole('button', { name: 'Archive site', exact: true }).click();
   await expect(page.getByText('Activity withdrawal is pending. Historical records are retained.')).toBeVisible();
   await expect(page.getByText('Site A', { exact: true }).first()).toBeVisible();
   page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Archive', exact: true }).click();
+  await page.getByRole('button', { name: 'Archive site', exact: true }).click();
   await expect(page.getByText('Activity withdrawal acknowledged. Historical records are retained.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Archive', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Archive site', exact: true })).toHaveCount(0);
   expect(archives).toBe(2);
 });
 

@@ -13,6 +13,31 @@ const sparseHtml =
   '<!doctype html><html><body><main><h1>Veyviz Intelligence Report</h1><section>Methodology & Caveats</section></main></body></html>';
 
 test.describe('isolated report UI preview and output flows', () => {
+  test('loads history for the global logical site and ignores an older site response', async ({ page }) => {
+    await seedLocalSession(page.context(), 'admin');
+    await mockForensicsApis(page, {accessSummary: createAccessSummary(['report.summary.read', 'topology.sites.read'])});
+    const requestedSites: string[] = [];
+    let releaseOld: (() => void) | undefined;
+    const oldResponse = new Promise<void>(resolve => { releaseOld = resolve; });
+    await page.route('**/web-api/reports/history**', async route => {
+      const site = new URL(route.request().url()).searchParams.get('site') ?? 'all';
+      requestedSites.push(site);
+      if (site === 'site-1') await oldResponse;
+      await route.fulfill({json: {data: [{reportId: `${site}-saved`, filename: `${site}.pdf`,
+        contentType: 'application/pdf', version: 'a'.repeat(64), sizeBytes: 12,
+        generatedAt: '2026-10-02T00:00:00.000Z', siteId: site,
+        siteName: site === 'site-1' ? 'HQ' : 'Annex'}]}}).catch(() => undefined);
+    });
+    await page.goto('/en/reports?site=site-1');
+    await expect.poll(() => requestedSites.includes('site-1')).toBe(true);
+    await page.getByRole('combobox', {name: 'HQ', exact: true}).click();
+    await page.getByRole('option', {name: 'Annex', exact: true}).click();
+    await expect(page.getByTestId('report-artifact-history').locator('[data-report-id="site-2-saved"]')).toBeVisible();
+    releaseOld?.();
+    await expect(page.getByTestId('report-artifact-history').locator('[data-report-id="site-1-saved"]')).toHaveCount(0);
+    expect(requestedSites).toContain('site-2');
+  });
+
   test('ignores a preview from the previous global site after the header changes', async ({ page }) => {
     await seedLocalSession(page.context(), 'admin');
     await mockForensicsApis(page, { accessSummary: createAccessSummary(['report.template_data.read', 'topology.sites.read']) });
@@ -301,6 +326,10 @@ test.describe('isolated report UI preview and output flows', () => {
           reportId: enterpriseReportFixture.meta.reportId,
           generatedAt: enterpriseReportFixture.meta.generatedAt,
           email: true,
+          delivery: { email: { requested: true, jobs: [{
+            id: 'report-delivery-1', channel: 'email', provider: 'smtp', state: 'submitted',
+            status: 'sent', providerAcceptanceState: 'accepted', recipientMasked: 'o***z@gmail.com',
+          }] } },
         }),
       });
     });
@@ -317,6 +346,8 @@ test.describe('isolated report UI preview and output flows', () => {
                 channel: 'email',
                 provider: 'smtp',
                 status: 'sent',
+                state: 'submitted',
+                providerAcceptanceState: 'accepted',
                 recipientMasked: 'o***z@gmail.com',
                 providerMessageId: 'smtp-report-1',
                 acceptedAt: enterpriseReportFixture.meta.generatedAt,

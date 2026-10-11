@@ -32,7 +32,7 @@ describe('frozen report artifact access', () => {
     expect(authorizeReportArtifact(row, 'tenant-a', ['registry-a']).siteId).toBe('site-a');
   });
 
-  it.each(['tenant', 'denied', 'unknown', 'all', 'empty', 'interval', 'incident', 'scope', 'malformed'])('%s scope fails closed', variant => {
+  it.each(['tenant', 'denied', 'unknown', 'all', 'empty', 'interval', 'incident', 'scope', 'context-site', 'malformed'])('%s scope fails closed', variant => {
     const {row} = frozenRun();
     let tenant = 'tenant-a';
     let allowed = ['registry-a'];
@@ -44,6 +44,7 @@ describe('frozen report artifact access', () => {
     if (variant === 'interval') row.snapshot.template.meta.dateTo = '2026-10-02T00:00:00.000Z';
     if (variant === 'incident') row.snapshot.template.incidentFacts.reportSnapshot.scope.tenantId = 'tenant-b';
     if (variant === 'scope') row.snapshot.accessScope.cameraIds = ['registry-b'];
+    if (variant === 'context-site') row.snapshot.template.meta.runContext.site = 'foreign-site';
     if (variant === 'malformed') row.snapshot.accessScope = null;
     expect(() => authorizeReportArtifact(row, tenant, allowed)).toThrow('Report artifact is unavailable');
   });
@@ -82,5 +83,47 @@ describe('frozen report artifact access', () => {
     expect((await service.artifactHistory('tenant-a', [])).data).toEqual([]);
     expect(JSON.stringify(row)).toBe(original);
     expect(inspect).toHaveBeenCalledTimes(1);
+  });
+
+  it('scopes history by frozen logical site, keeps archived history, and omits denied or unknown freezes', async () => {
+    const makeRun = (siteId: string, name: string, cameraId: string) => {
+      const {row} = frozenRun();
+      row.reportRunId = `RPT-${siteId}`;
+      row.scope = JSON.stringify({...JSON.parse(row.scope), site: siteId});
+      row.snapshot.accessScope.siteId = siteId;
+      row.snapshot.accessScope.cameraIds = [cameraId];
+      row.snapshot.template.meta.siteName = name;
+      row.snapshot.template.meta.runContext = {...row.snapshot.template.meta.runContext,
+        reportRunId: row.reportRunId, site: siteId};
+      Object.assign(row.snapshot.template.siteFacts.scope, {siteId, cameraIds: [cameraId]});
+      Object.assign(row.snapshot.template.incidentFacts.reportSnapshot.scope, {siteId, cameraIds: [cameraId]});
+      row.artifact.objectKey = reportArtifactObjectKey(row.tenantId, row.reportRunId);
+      row.artifact.reportBinding = reportArtifactBinding(row, 'old-renderer');
+      return row;
+    };
+    const archived = makeRun('site-a', 'Archived Community', 'registry-a');
+    const other = makeRun('site-b', 'Community B', 'registry-b');
+    const unknown = makeRun('site-a', 'Unknown scope', 'registry-a');
+    unknown.reportRunId = 'RPT-unknown';
+    unknown.snapshot.template.sourceAvailability.scope = 'unavailable';
+    const mismatched = structuredClone(other);
+    mismatched.snapshot.template.meta.runContext.site = 'site-a';
+    const rows = [archived, other, unknown, mismatched];
+    const original = JSON.stringify(rows);
+    const listArtifacts = jest.fn().mockResolvedValue(rows);
+    const service = Object.assign(Object.create(ReportsService.prototype), {reportSnapshots: {listArtifacts}}) as ReportsService;
+    const scoped = await service.artifactHistory('tenant-a', ['registry-a', 'registry-b'], 'site-a');
+    expect(listArtifacts).toHaveBeenLastCalledWith('tenant-a', 'site-a');
+    expect(scoped.data).toEqual([expect.objectContaining({reportId: 'RPT-site-a',
+      siteId: 'site-a', siteName: 'Archived Community'})]);
+    expect((await service.artifactHistory('tenant-a', ['registry-a'], 'site-b')).data).toEqual([]);
+    expect((await service.artifactHistory('tenant-a', ['registry-a', 'registry-b'], 'all')).data.map(row => row.siteId))
+      .toEqual(['site-a', 'site-b']);
+    expect(listArtifacts).toHaveBeenLastCalledWith('tenant-a', undefined);
+    const legacyHistory = await service.artifactHistory('tenant-a', ['registry-a', 'registry-b']);
+    expect(legacyHistory.data).toHaveLength(2);
+    expect(legacyHistory.data[0]).not.toHaveProperty('siteId');
+    expect(legacyHistory.data[0]).not.toHaveProperty('siteName');
+    expect(JSON.stringify(rows)).toBe(original);
   });
 });

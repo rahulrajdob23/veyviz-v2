@@ -8,6 +8,7 @@ import {
 } from './reports.controller';
 import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import { ROLES_KEY } from '../../auth/roles.decorator';
+import { reportArtifactHistoryQuerySchema } from '@veyviz/contracts/dist/report-artifact-access';
 
 describe('original report artifact routes', () => {
   it('requires summary permission for all three access doors and forwards current principal/IP', async () => {
@@ -22,7 +23,9 @@ describe('original report artifact routes', () => {
       artifactRead: jest.fn().mockResolvedValue(metadata)};
     const controller = new ReportsController(reports as never, {} as never);
     await controller.artifactHistory('tenant-a', request, {});
-    expect(reports.artifactHistory).toHaveBeenCalledWith('tenant-a', user, '127.0.0.1');
+    expect(reports.artifactHistory).toHaveBeenCalledWith('tenant-a', user, '127.0.0.1', undefined);
+    await controller.artifactHistory('tenant-a', request, {site: 'site-a'});
+    expect(reports.artifactHistory).toHaveBeenLastCalledWith('tenant-a', user, '127.0.0.1', 'site-a');
     const refreshed = await controller.artifactRefresh('run-a', 'tenant-a', request, {}, {});
     expect(reports.artifactRead).toHaveBeenCalledWith('tenant-a', 'run-a', false, user, '127.0.0.1');
     expect(refreshed.href).toBe('/web-api/reports/run-a/artifact');
@@ -31,6 +34,14 @@ describe('original report artifact routes', () => {
     expect(pdf.getStream()).toBeDefined();
     expect(reports.artifactRead).toHaveBeenLastCalledWith('tenant-a', 'run-a', true, user, '127.0.0.1');
   });
+});
+
+it('accepts only a bounded logical site history selector', () => {
+  expect(reportArtifactHistoryQuerySchema.parse({site: 'site-a'})).toEqual({site: 'site-a'});
+  expect(reportArtifactHistoryQuerySchema.parse({site: 'all'})).toEqual({site: 'all'});
+  for (const query of [{site: 'site/path'}, {site: ''}, {allowedCameraIds: ['registry-a']}, {site: 'x'.repeat(257)}]) {
+    expect(() => reportArtifactHistoryQuerySchema.parse(query)).toThrow();
+  }
 });
 
 describe('ReportRecipientsSchema', () => {

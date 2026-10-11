@@ -15,6 +15,7 @@ export function authorizeReportArtifact(row: ReportRunEntity, tenantId: string, 
     const context = template.meta?.runContext;
     if (!facts || facts.tenantId !== tenantId || facts.siteId !== scope.site || scope.site === 'all' ||
       context?.tenantId !== tenantId || context?.reportRunId !== row.reportRunId ||
+      (context.site !== undefined && context.site !== scope.site) ||
       Date.parse(template.meta.dateFrom) !== facts.from || Date.parse(template.meta.dateTo) !== facts.to ||
       Date.parse(context.from) !== facts.from || Date.parse(context.to) !== facts.to ||
       !Number.isSafeInteger(facts.from) || !Number.isSafeInteger(facts.to) || facts.to <= facts.from ||
@@ -38,10 +39,13 @@ export function authorizeReportArtifact(row: ReportRunEntity, tenantId: string, 
   } catch { throw new NotFoundException('Report artifact is unavailable'); }
 }
 
-export function reportArtifactMetadata(row: ReportRunEntity) {
+export function reportArtifactMetadata(row: ReportRunEntity, authority?: ReturnType<typeof authorizeReportArtifact>) {
   const artifact = reportArtifactSchema.parse(row.artifact);
+  const siteName = (row.snapshot.template as {meta?: {siteName?: unknown}}).meta?.siteName;
   return reportArtifactMetadataSchema.parse({
     reportId: row.reportRunId, filename: artifact.filename, contentType: artifact.contentType,
     version: artifact.sha256, sizeBytes: artifact.sizeBytes, generatedAt: artifact.createdAt,
+    ...(authority ? {siteId: authority.siteId,
+      ...(typeof siteName === 'string' && siteName.trim() && siteName.length <= 256 ? {siteName} : {})} : {}),
   });
 }
