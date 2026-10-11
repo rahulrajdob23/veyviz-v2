@@ -238,7 +238,7 @@ function PersonContextContent({
             </Badge>
           </div>
           <p className="text-muted-foreground mt-1 text-sm">
-            {t('personContext.lastSeen', { value: formatTimestamp(person.lastSeenAt) })}
+            {t('personContext.lastSeen', { value: formatTimestamp(person.lastSeenAt, t('defaults.never')) })}
           </p>
         </div>
       </div>
@@ -336,7 +336,7 @@ function MatchContextContent({
             )}
           </div>
           <p className="text-muted-foreground mt-1 text-sm">
-            {t('matchContext.faceMatch', { value: formatTimestamp(match.ts) })}
+            {t('matchContext.faceMatch', { value: formatTimestamp(match.ts, t('defaults.never')) })}
           </p>
         </div>
       </div>
@@ -349,7 +349,7 @@ function MatchContextContent({
         <span className="text-muted-foreground">{t('fields.siteZone')}</span>
         <span className="font-medium">{match.site || t('defaults.notProvided')}</span>
         <span className="text-muted-foreground">{t('fields.detected')}</span>
-        <span className="font-medium">{formatTimestamp(match.ts)}</span>
+        <span className="font-medium">{formatTimestamp(match.ts, t('defaults.never'))}</span>
         <span className="text-muted-foreground">{t('fields.matchScore')}</span>
         <span className="font-medium">
           {formatConfidence(match.matchScore ?? match.similarity) ?? t('defaults.notScored')}
@@ -1012,7 +1012,7 @@ export default function WatchlistWorkspace() {
                         <p className="truncate text-sm font-semibold">{person.name}</p>
                         <p className="text-muted-foreground truncate text-xs">
                           {latestMatch
-                            ? `${formatTimestamp(latestMatch.ts)} · ${latestMatch.cameraName}`
+                            ? `${formatTimestamp(latestMatch.ts, t('defaults.never'))} · ${latestMatch.cameraName}`
                             : t('people.noRecentLiveMatch')}
                         </p>
                       </div>
@@ -1029,7 +1029,7 @@ export default function WatchlistWorkspace() {
                       {person.enabled ? t('status.enabled') : t('status.disabled')}
                     </Badge>
                     <div className="text-muted-foreground text-sm">
-                      {formatTimestamp(person.lastSeenAt)}
+                      {formatTimestamp(person.lastSeenAt, t('defaults.never'))}
                       <span className="block text-xs">
                         {t('people.sightings', { count: person.matchCount ?? 0 })}
                       </span>
@@ -1093,7 +1093,7 @@ export default function WatchlistWorkspace() {
                     data-testid={`watchlist-match-row-${match.id}`}
                     className="hover:bg-muted/35 focus-visible:ring-ring grid w-full gap-2 px-4 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 md:grid-cols-[74px_minmax(150px,1fr)_minmax(130px,1fr)_70px_86px_40px] md:items-center"
                   >
-                    <div className="text-sm font-medium">{formatTimestamp(match.ts)}</div>
+                    <div className="text-sm font-medium">{formatTimestamp(match.ts, t('defaults.never'))}</div>
                     <div className="flex min-w-0 items-center gap-2">
                       {person ? <PersonAvatar person={person} /> : null}
                       <div className="min-w-0">

@@ -155,10 +155,10 @@ export function LiveGrid() {
       map.set(id, label);
     });
     if (cameras.some((camera) => !camera.agentId)) {
-      map.set(UNASSIGNED_AGENT_ID, 'Unassigned floor');
+      map.set(UNASSIGNED_AGENT_ID, t('unassignedFloor'));
     }
     return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
-  }, [cameras, agentNameMap]);
+  }, [cameras, agentNameMap, t]);
 
   const zoneOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -288,7 +288,11 @@ export function LiveGrid() {
     const sortedSites = Array.from(grouped.keys()).sort((a, b) => a.localeCompare(b));
 
     sortedSites.forEach((site) => {
-      items.push({ type: 'header', id: `header-${site}`, label: site });
+      items.push({
+        type: 'header',
+        id: `header-${site}`,
+        label: grouped.get(site)!.find((camera) => camera.site?.trim())?.site?.trim() ?? t('unassigned'),
+      });
 
       if (collapsedSites.has(site)) {
         return;
@@ -307,7 +311,7 @@ export function LiveGrid() {
     });
 
     return items;
-  }, [filteredCameras, columns, collapsedSites]);
+  }, [filteredCameras, columns, collapsedSites, t]);
 
   const rowVirtualizer = useVirtualizer({
     count: gridItems.length,
@@ -379,10 +383,10 @@ export function LiveGrid() {
       setCameraQuality(camera.id, 'sd');
       setHdErrorsByCamera((current) => ({
         ...current,
-        [camera.id]: 'HD lease expired. SD playback resumed.',
+        [camera.id]: t('hdLeaseExpired'),
       }));
     },
-    [cameras, setCameraQuality],
+    [cameras, setCameraQuality, t],
   );
   const viewerHdLease = useViewerHdLease({ onLeaseLost: handleViewerHdLeaseLost });
 
@@ -404,7 +408,7 @@ export function LiveGrid() {
         try {
           const started = await viewerHdLease.start(target, reason);
           if (!started) {
-            throw new Error('HD is unavailable while the backend prepares the stream.');
+            throw new Error(t('hdUnavailable'));
           }
           if (!activeHdCameraIdsRef.current.has(camera.id)) {
             activeHdCameraIdsRef.current.delete(camera.id);
@@ -423,7 +427,7 @@ export function LiveGrid() {
             [camera.id]:
               error instanceof Error && error.message.trim()
                 ? error.message
-                : 'HD is unavailable while the backend prepares the stream.',
+                : t('hdUnavailable'),
           }));
           return false;
         }
@@ -441,7 +445,7 @@ export function LiveGrid() {
         return true;
       }
     },
-    [setCameraQuality, viewerHdLease],
+    [setCameraQuality, viewerHdLease, t],
   );
 
   const handleViewportDemandChange = useCallback(

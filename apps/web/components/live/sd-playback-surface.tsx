@@ -229,12 +229,12 @@ export default function SdPlaybackSurface({
         browserOffersH265 ??
         (sdCodecRequiresBrowserProbe(camera) ? await browserCanOfferH265WebRtc() : null);
       if (!shouldKeepSdH264LeaseForPlayback(camera, offersH265, playbackVariant)) return 'sd';
-      if (!resolvedAgentId || !resolvedCameraId) throw new Error('Camera identity unavailable');
+      if (!resolvedAgentId || !resolvedCameraId) throw new Error(t('cameraIdentityUnavailable'));
       const ok = await sdH264Lease.start(
         { agentId: resolvedAgentId, cameraId: resolvedCameraId, surfaceId },
         'browser_lacks_h265_webrtc_offer',
       );
-      if (!ok) throw new Error('Compatible cloud stream unavailable');
+      if (!ok) throw new Error(t('compatibleStreamUnavailable'));
       return 'sd_h264';
     },
     [
@@ -245,6 +245,7 @@ export default function SdPlaybackSurface({
       resolvedCameraId,
       sdH264Lease,
       surfaceId,
+      t,
     ],
   );
 

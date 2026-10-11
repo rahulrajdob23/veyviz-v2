@@ -224,7 +224,7 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
                 type="button"
                 onClick={handleBadgeClick}
                 className="absolute left-2 top-2 rounded-lg bg-red-600 px-2 py-0.5 text-xs font-semibold text-white shadow"
-                aria-label={`${newAlerts} new alerts`}
+                aria-label={t('newAlerts', { count: newAlerts })}
               >
                 {newAlerts}
               </button>

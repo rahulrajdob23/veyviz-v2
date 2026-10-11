@@ -717,7 +717,7 @@ export default function WatchlistPersonEditorSheet({
                             </p>
                             <p className="text-muted-foreground text-xs">
                               {t('personEditor.photoAddedOn', {
-                                when: formatTimestamp(face.uploadedAt),
+                                when: formatTimestamp(face.uploadedAt, t('defaults.never')),
                               })}
                             </p>
                           </div>

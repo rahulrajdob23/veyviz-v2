@@ -911,7 +911,10 @@
         "notProvided": "Not provided",
         "optional": "Optional",
         "optionalLabel": "Optional",
-        "required": "Required"
+        "required": "Required",
+        "never": "Never",
+        "unscored": "Unscored",
+        "shortIdUnavailable": "n/a"
       },
       "errors": {
         "refreshFailed": "Unable to refresh watchlist data.",
@@ -924,7 +927,8 @@
         "emptyStatus": "No search status is available.",
         "searchUnavailable": "This search is unavailable or you no longer have permission to view it.",
         "noExternalProcessorJob": "No external processor job was submitted.",
-        "actionUnconfirmed": "The outcome could not be confirmed. Try the same action again to recover its saved result."
+        "actionUnconfirmed": "The outcome could not be confirmed. Try the same action again to recover its saved result.",
+        "requestFailed": "Request failed with status {status}"
       },
       "people": {
         "title": "Selected watchlist people",
@@ -935,7 +939,8 @@
         "loading": "Loading watchlist people",
         "noMatches": "No watchlist people match this search.",
         "removePerson": "Remove person",
-        "selectBeforeSearch": "Select people before running a search."
+        "selectBeforeSearch": "Select people before running a search.",
+        "faceCount": "{count, plural, one {# face} other {# faces}}"
       },
       "setup": {
         "title": "Source setup",
@@ -965,7 +970,11 @@
           "policyDescription": "Only approved HTTP/HTTPS evidence locations are accepted.",
           "allowedHosts": "Allowed hosts",
           "noHosts": "No host allowlist configured"
-        }
+        },
+        "approvedUrlFallback": "approved URL",
+        "noSourceContext": "No source context provided",
+        "metadataOnly": "Metadata only",
+        "mediaAvailable": "Media available"
       },
       "fields": {
         "cameraId": "Camera ID",
@@ -987,7 +996,15 @@
         "person": "Person {value}",
         "site": "Site",
         "zone": "Zone",
-        "audit": "Audit"
+        "audit": "Audit",
+        "thresholdUnavailable": "Threshold n/a",
+        "threshold": "Threshold {value}%",
+        "recording": "Recording {value}",
+        "label": "Label {value}",
+        "camera": "Camera {value}",
+        "zoneContext": "Zone {value}",
+        "siteContext": "Site {value}",
+        "floorContext": "Floor {value}"
       },
       "results": {
         "title": "Search results",
@@ -1315,7 +1332,8 @@
         "defaultWatchlist": "Main list",
         "notProvided": "Not recorded",
         "siteNotAvailable": "Site not recorded",
-        "notScored": "Not scored"
+        "notScored": "Not scored",
+        "never": "Never"
       },
       "risk": {
         "low": "Low",

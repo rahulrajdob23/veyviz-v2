@@ -168,7 +168,7 @@ function isProcessorDisabledIssue(processor?: ForensicsProcessorContractStatus |
   );
 }
 
-function requestJson<T>(input: string, init?: RequestInit): Promise<T> {
+function requestJson<T>(input: string, t: ReturnType<typeof useTranslations>, init?: RequestInit): Promise<T> {
   return fetch(input, {
     ...init,
     headers: {
@@ -186,7 +186,7 @@ function requestJson<T>(input: string, init?: RequestInit): Promise<T> {
         'message' in payload &&
         typeof payload.message === 'string'
           ? payload.message
-          : `Request failed with status ${response.status}`;
+          : t('errors.requestFailed', { status: response.status });
       throw new ForensicsApiError(
         message,
         response.status,
@@ -208,17 +208,17 @@ function unwrapData<T>(payload: T | { data?: T } | null | undefined): T | null {
   return payload as T;
 }
 
-function formatTimestamp(value?: string) {
+function formatTimestamp(value: string | undefined, fallback: string) {
   if (!value) {
-    return 'Never';
+    return fallback;
   }
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 
-function formatConfidence(value?: number) {
+function formatConfidence(value: number | undefined, fallback: string) {
   if (typeof value !== 'number') {
-    return 'Unscored';
+    return fallback;
   }
   return `${(value * 100).toFixed(1)}%`;
 }
@@ -233,16 +233,16 @@ function PersonFace({ person, className }: { person: WatchlistPerson; className?
   );
 }
 
-function formatSimilarityThreshold(value?: number) {
+function formatSimilarityThreshold(value: number | undefined, t: ReturnType<typeof useTranslations>) {
   if (typeof value !== 'number') {
-    return 'Threshold n/a';
+    return t('fields.thresholdUnavailable');
   }
-  return `Threshold ${(value * 100).toFixed(0)}%`;
+  return t('fields.threshold', { value: (value * 100).toFixed(0) });
 }
 
-function formatShortId(value?: string) {
+function formatShortId(value: string | undefined, fallback: string) {
   if (!value) {
-    return 'n/a';
+    return fallback;
   }
   if (value.length <= 12) {
     return value;
@@ -375,28 +375,28 @@ function getSearchTaskForResult(
   );
 }
 
-function getSearchSourceDetails(source: ForensicsSearchStatus['source']) {
+function getSearchSourceDetails(source: ForensicsSearchStatus['source'], t: ReturnType<typeof useTranslations>) {
   if (source.type === 'recording') {
     const recordingSource = source as typeof source & {
       label?: string;
       url?: string;
     };
     return [
-      `Recording ${source.recordingId}`,
-      recordingSource.label ? `Label ${recordingSource.label}` : null,
+      t('fields.recording', { value: source.recordingId }),
+      recordingSource.label ? t('fields.label', { value: recordingSource.label }) : null,
       recordingSource.url ? recordingSource.url : null,
-      recordingSource.cameraId ? `Camera ${recordingSource.cameraId}` : null,
-      recordingSource.zoneId ? `Zone ${recordingSource.zoneId}` : null,
-      recordingSource.siteId ? `Site ${recordingSource.siteId}` : null,
+      recordingSource.cameraId ? t('fields.camera', { value: recordingSource.cameraId }) : null,
+      recordingSource.zoneId ? t('fields.zoneContext', { value: recordingSource.zoneId }) : null,
+      recordingSource.siteId ? t('fields.siteContext', { value: recordingSource.siteId }) : null,
     ].filter(Boolean);
   }
 
   return [
-    source.label ? `Label ${source.label}` : null,
+    source.label ? t('fields.label', { value: source.label }) : null,
     source.url,
-    source.cameraId ? `Camera ${source.cameraId}` : null,
-    source.zoneId ? `Zone ${source.zoneId}` : null,
-    source.siteId ? `Site ${source.siteId}` : null,
+    source.cameraId ? t('fields.camera', { value: source.cameraId }) : null,
+    source.zoneId ? t('fields.zoneContext', { value: source.zoneId }) : null,
+    source.siteId ? t('fields.siteContext', { value: source.siteId }) : null,
   ].filter(Boolean);
 }
 
@@ -474,45 +474,45 @@ function isValidApprovedHttpsUrl(value: string) {
   }
 }
 
-function describeSource(source: ForensicsSearchStatus['source']) {
+function describeSource(source: ForensicsSearchStatus['source'], t: ReturnType<typeof useTranslations>) {
   if (source.type === 'recording') {
     const recordingSource = source as typeof source & {
       label?: string;
     };
     const label = recordingSource.label?.trim();
     if (label) {
-      return `Recording ${recordingSource.recordingId} | ${label}`;
+      return `${t('fields.recording', { value: recordingSource.recordingId })} | ${label}`;
     }
-    return `Recording ${recordingSource.recordingId}`;
+    return t('fields.recording', { value: recordingSource.recordingId });
   }
   const label = source.label?.trim();
   try {
     const parsed = new URL(source.url);
     return label ? `${label} | ${parsed.host}` : parsed.href;
   } catch {
-    return label ? `${label} | approved URL` : source.url;
+    return label ? `${label} | ${t('setup.approvedUrlFallback')}` : source.url;
   }
 }
 
-function sourceContext(source: ForensicsSearchStatus['source']) {
-  const bits = getSearchSourceDetails(source);
-  return bits.length ? bits.join(' | ') : 'No source context provided';
+function sourceContext(source: ForensicsSearchStatus['source'], t: ReturnType<typeof useTranslations>) {
+  const bits = getSearchSourceDetails(source, t);
+  return bits.length ? bits.join(' | ') : t('setup.noSourceContext');
 }
 
-function describeRecording(recording: RecordingSegment) {
-  const camera = recording.cameraName ?? recording.cameraId ?? 'Unknown camera';
-  return `${recording.id} | ${camera} | ${formatTimestamp(recording.start)}`;
+function describeRecording(recording: RecordingSegment, t: ReturnType<typeof useTranslations>) {
+  const camera = recording.cameraName ?? recording.cameraId ?? t('defaults.unknownCamera');
+  return `${recording.id} | ${camera} | ${formatTimestamp(recording.start, t('defaults.never'))}`;
 }
 
-function describeRecordingContext(recording: RecordingSegment) {
+function describeRecordingContext(recording: RecordingSegment, t: ReturnType<typeof useTranslations>) {
   const bits = [
     (recording.zoneName ?? recording.zoneId)
-      ? `Zone ${recording.zoneName ?? recording.zoneId}`
+      ? t('fields.zoneContext', { value: recording.zoneName ?? recording.zoneId })
       : null,
     (recording.floorName ?? recording.floorId)
-      ? `Floor ${recording.floorName ?? recording.floorId}`
+      ? t('fields.floorContext', { value: recording.floorName ?? recording.floorId })
       : null,
-    recording.hasMedia === false ? 'Metadata only' : 'Media available',
+    recording.hasMedia === false ? t('setup.metadataOnly') : t('setup.mediaAvailable'),
   ].filter(Boolean);
   return bits.join(' | ');
 }
@@ -544,14 +544,14 @@ function ResultPreview({
           <p className="font-medium">{item.personName}</p>
           <p className="text-muted-foreground text-xs">
             {item.cameraName ?? item.cameraId ?? t('defaults.unknownCamera')} |{' '}
-            {formatTimestamp(item.capturedAt)}
+            {formatTimestamp(item.capturedAt, t('defaults.never'))}
           </p>
           <p className="text-muted-foreground text-xs">
             {t('fields.zone')} {item.zoneId ?? t('defaults.notAvailable')} | {t('fields.site')}{' '}
             {item.siteId ?? t('defaults.notAvailable')}
           </p>
         </div>
-        <Badge variant="outline">{formatConfidence(item.confidence)}</Badge>
+        <Badge variant="outline">{formatConfidence(item.confidence, t('defaults.unscored'))}</Badge>
       </div>
       {item.description ? (
         <p className="text-muted-foreground mt-2 line-clamp-2 text-sm">{item.description}</p>
@@ -721,7 +721,7 @@ function SearchSetupCard({
                   <SelectContent>
                     {recordings.map((recording) => (
                       <SelectItem key={recording.id} value={recording.id}>
-                        {describeRecording(recording)}
+                        {describeRecording(recording, t)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -733,16 +733,16 @@ function SearchSetupCard({
                   <div className="border-border bg-muted/25 rounded-lg border p-3 text-sm">
                     <p className="font-medium">{t('setup.recording.selected')}</p>
                     <p className="text-muted-foreground mt-1">
-                      {describeRecording(selectedRecording)}
+                      {describeRecording(selectedRecording, t)}
                     </p>
                     <p className="text-muted-foreground mt-1">
-                      {describeRecordingContext(selectedRecording)}
+                      {describeRecordingContext(selectedRecording, t)}
                     </p>
                     <div className="text-muted-foreground mt-2">
                       <p>
-                        {t('fields.start', { value: formatTimestamp(selectedRecording.start) })}
+                        {t('fields.start', { value: formatTimestamp(selectedRecording.start, t('defaults.never')) })}
                       </p>
-                      <p>{t('fields.end', { value: formatTimestamp(selectedRecording.end) })}</p>
+                      <p>{t('fields.end', { value: formatTimestamp(selectedRecording.end, t('defaults.never')) })}</p>
                     </div>
                   </div>
                 ) : (
@@ -821,8 +821,8 @@ function SearchSetupCard({
                 data-testid="forensics-recording-context"
               >
                 <p className="font-medium">{t('setup.recording.context')}</p>
-                {timeFrom ? <p>{t('fields.from', { value: formatTimestamp(timeFrom) })}</p> : null}
-                {timeTo ? <p>{t('fields.to', { value: formatTimestamp(timeTo) })}</p> : null}
+                {timeFrom ? <p>{t('fields.from', { value: formatTimestamp(timeFrom, t('defaults.never')) })}</p> : null}
+                {timeTo ? <p>{t('fields.to', { value: formatTimestamp(timeTo, t('defaults.never')) })}</p> : null}
               </div>
             ) : null}
 
@@ -940,7 +940,7 @@ function SearchResultsCard({
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Badge variant="outline">
-                    {t('results.searchId', { id: formatShortId(searchStatus.id) })}
+                    {t('results.searchId', { id: formatShortId(searchStatus.id, t('defaults.shortIdUnavailable')) })}
                   </Badge>
                   <Badge variant="outline">
                     {t('results.taskCount', { count: taskCounts.total })}
@@ -986,17 +986,17 @@ function SearchResultsCard({
                   <p className="text-muted-foreground text-xs uppercase tracking-wide">
                     {t('fields.source')}
                   </p>
-                  <p className="mt-1 font-medium">{describeSource(searchStatus.source)}</p>
-                  <p className="text-muted-foreground mt-1">{sourceContext(searchStatus.source)}</p>
+                  <p className="mt-1 font-medium">{describeSource(searchStatus.source, t)}</p>
+                  <p className="text-muted-foreground mt-1">{sourceContext(searchStatus.source, t)}</p>
                 </div>
                 <div className="border-border/80 bg-background/80 rounded-2xl border p-3 text-sm">
                   <p className="text-muted-foreground text-xs uppercase tracking-wide">
                     {t('fields.audit')}
                   </p>
                   <div className="mt-1 space-y-1">
-                    <p>{t('fields.submitted', { value: formatTimestamp(timeline.createdAt) })}</p>
-                    <p>{t('fields.updated', { value: formatTimestamp(timeline.updatedAt) })}</p>
-                    <p>{t('fields.completed', { value: formatTimestamp(timeline.completedAt) })}</p>
+                    <p>{t('fields.submitted', { value: formatTimestamp(timeline.createdAt, t('defaults.never')) })}</p>
+                    <p>{t('fields.updated', { value: formatTimestamp(timeline.updatedAt, t('defaults.never')) })}</p>
+                    <p>{t('fields.completed', { value: formatTimestamp(timeline.completedAt, t('defaults.never')) })}</p>
                     <p>
                       {t('fields.requestId', {
                         value: timeline.requestId ?? t('defaults.notProvided'),
@@ -1037,7 +1037,7 @@ function SearchResultsCard({
                         </div>
                         <p className="text-muted-foreground mt-1 text-xs">
                           {person.faceLabel ? `${person.faceLabel} | ` : ''}
-                          {formatSimilarityThreshold(person.similarityThreshold)}
+                          {formatSimilarityThreshold(person.similarityThreshold, t)}
                         </p>
                         {person.faceUrl ? (
                           <a
@@ -1082,10 +1082,10 @@ function SearchResultsCard({
                           <div className="space-y-1">
                             <p className="font-medium">{task.personName}</p>
                             <p className="text-muted-foreground text-xs">
-                              {t('fields.task', { value: formatShortId(task.taskId) })}
+                              {t('fields.task', { value: formatShortId(task.taskId, t('defaults.shortIdUnavailable')) })}
                             </p>
                             <p className="text-muted-foreground text-xs">
-                              {t('fields.submitted', { value: formatTimestamp(task.submittedAt) })}
+                              {t('fields.submitted', { value: formatTimestamp(task.submittedAt, t('defaults.never')) })}
                             </p>
                           </div>
                           <Badge
@@ -1105,16 +1105,16 @@ function SearchResultsCard({
                             {t('results.resultCount', { count: task.results?.length ?? 0 })}
                           </Badge>
                           <Badge variant="outline">
-                            {t('fields.updated', { value: formatTimestamp(task.updatedAt) })}
+                            {t('fields.updated', { value: formatTimestamp(task.updatedAt, t('defaults.never')) })}
                           </Badge>
                           {task.completedAt ? (
                             <Badge variant="outline">
-                              {t('fields.completed', { value: formatTimestamp(task.completedAt) })}
+                              {t('fields.completed', { value: formatTimestamp(task.completedAt, t('defaults.never')) })}
                             </Badge>
                           ) : null}
                           {task.processorJobId ? (
                             <Badge variant="outline">
-                              {t('fields.job', { value: formatShortId(task.processorJobId) })}
+                              {t('fields.job', { value: formatShortId(task.processorJobId, t('defaults.shortIdUnavailable')) })}
                             </Badge>
                           ) : null}
                         </div>
@@ -1195,13 +1195,13 @@ function EvidenceInspectorCard({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Badge variant={outcomeVariant}>{outcomeLabel}</Badge>
               <span className="text-muted-foreground text-xs">
-                {formatTimestamp(timeline.completedAt || timeline.createdAt)}
+                {formatTimestamp(timeline.completedAt || timeline.createdAt, t('defaults.never'))}
               </span>
             </div>
-            <p className="font-medium">{describeSource(searchStatus.source)}</p>
-            <p className="text-muted-foreground">{sourceContext(searchStatus.source)}</p>
+            <p className="font-medium">{describeSource(searchStatus.source, t)}</p>
+            <p className="text-muted-foreground">{sourceContext(searchStatus.source, t)}</p>
             <div className="text-muted-foreground grid gap-2 text-xs md:grid-cols-2">
-              <p>{t('results.searchId', { id: formatShortId(searchStatus.id) })}</p>
+              <p>{t('results.searchId', { id: formatShortId(searchStatus.id, t('defaults.shortIdUnavailable')) })}</p>
               <p>{t('results.resultCount', { count: searchResults.length })}</p>
               <p>
                 {t('fields.requestId', { value: timeline.requestId ?? t('defaults.notProvided') })}
@@ -1222,13 +1222,13 @@ function EvidenceInspectorCard({
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-lg font-semibold">{selectedResult.personName}</p>
-                <Badge variant="outline">{formatConfidence(selectedResult.confidence)}</Badge>
+                <Badge variant="outline">{formatConfidence(selectedResult.confidence, t('defaults.unscored'))}</Badge>
               </div>
               <p className="text-muted-foreground text-sm">
                 {selectedResult.cameraName ??
                   selectedResult.cameraId ??
                   t('defaults.unknownCamera')}{' '}
-                | {formatTimestamp(selectedResult.capturedAt)}
+                | {formatTimestamp(selectedResult.capturedAt, t('defaults.never'))}
               </p>
               <p className="text-muted-foreground text-sm">
                 {t('fields.zone')} {selectedResult.zoneId ?? t('defaults.notAvailable')} |{' '}
@@ -1289,14 +1289,14 @@ function EvidenceInspectorCard({
                 <p className="font-medium">{t('inspector.taskContext')}</p>
                 <div className="text-muted-foreground mt-2 grid gap-2 text-xs">
                   <p>{t('fields.person', { value: selectedTask.personName })}</p>
-                  <p>{t('fields.task', { value: formatShortId(selectedTask.taskId) })}</p>
+                  <p>{t('fields.task', { value: formatShortId(selectedTask.taskId, t('defaults.shortIdUnavailable')) })}</p>
                   <p>{t('fields.status', { value: selectedTask.status })}</p>
                   <p>
-                    {t('fields.submitted', { value: formatTimestamp(selectedTask.submittedAt) })}
+                    {t('fields.submitted', { value: formatTimestamp(selectedTask.submittedAt, t('defaults.never')) })}
                   </p>
-                  <p>{t('fields.updated', { value: formatTimestamp(selectedTask.updatedAt) })}</p>
+                  <p>{t('fields.updated', { value: formatTimestamp(selectedTask.updatedAt, t('defaults.never')) })}</p>
                   <p>
-                    {t('fields.completed', { value: formatTimestamp(selectedTask.completedAt) })}
+                    {t('fields.completed', { value: formatTimestamp(selectedTask.completedAt, t('defaults.never')) })}
                   </p>
                   <p>
                     {t('fields.job', {
@@ -1332,7 +1332,7 @@ function EvidenceInspectorCard({
                       </div>
                       <p className="text-muted-foreground mt-1 text-xs">
                         {person.faceLabel ? `${person.faceLabel} | ` : ''}
-                        {formatSimilarityThreshold(person.similarityThreshold)}
+                        {formatSimilarityThreshold(person.similarityThreshold, t)}
                       </p>
                       {person.faceUrl ? (
                         <div className="mt-2">
@@ -1572,7 +1572,7 @@ export function ForensicsWorkspace({
     searchOperationIdRef.current = id;
     setSearchOperationId(id);
     void requestJson<ForensicsSearchStatus | { data?: ForensicsSearchStatus }>(
-      `/web-api/forensics/searches/${encodeURIComponent(id)}`,
+      `/web-api/forensics/searches/${encodeURIComponent(id)}`, t,
     )
       .then((payload) => {
         const status = unwrapData(payload);
@@ -1723,7 +1723,7 @@ export function ForensicsWorkspace({
     const poll = async () => {
       try {
         const payload = await requestJson<ForensicsSearchStatus | { data?: ForensicsSearchStatus }>(
-          `/web-api/forensics/searches/${encodeURIComponent(searchOperationId)}`,
+          `/web-api/forensics/searches/${encodeURIComponent(searchOperationId)}`, t,
         );
         if (cancelled) {
           return;
@@ -1865,7 +1865,7 @@ export function ForensicsWorkspace({
 
     try {
       const payload = await requestJson<ForensicsSearchStatus | { data?: ForensicsSearchStatus }>(
-        '/web-api/forensics/searches',
+        '/web-api/forensics/searches', t,
         {
           method: 'POST',
           body: JSON.stringify({
@@ -1929,7 +1929,7 @@ export function ForensicsWorkspace({
         body = { retryKey: retryKeyRef.current.key };
       }
       const payload = await requestJson<ForensicsSearchStatus | { data?: ForensicsSearchStatus }>(
-        `/web-api/forensics/searches/${encodeURIComponent(id)}/${action}`,
+        `/web-api/forensics/searches/${encodeURIComponent(id)}/${action}`, t,
         { method: 'POST', body: JSON.stringify(body) },
       );
       const status = unwrapData(payload);
@@ -1950,7 +1950,7 @@ export function ForensicsWorkspace({
         try {
           const payload = await requestJson<
             ForensicsSearchStatus | { data?: ForensicsSearchStatus }
-          >(`/web-api/forensics/searches/${encodeURIComponent(id)}`);
+          >(`/web-api/forensics/searches/${encodeURIComponent(id)}`, t);
           const status = unwrapData(payload);
           if (status) {
             acceptSearchStatus(status);
@@ -1995,7 +1995,7 @@ export function ForensicsWorkspace({
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{person.name}</p>
                   <p className="text-muted-foreground truncate text-xs">
-                    {person.riskLevel} · {formatFaceCount(person)} faces
+                    {person.riskLevel} · {t('people.faceCount', { count: formatFaceCount(person) })}
                   </p>
                 </div>
                 <button
@@ -2058,9 +2058,8 @@ export function ForensicsWorkspace({
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{person.name}</span>
                       <span className="text-muted-foreground block truncate text-xs">
-                        {person.riskLevel} · {formatFaceCount(person)} face
-                        {formatFaceCount(person) === 1 ? '' : 's'} ·{' '}
-                        {formatSimilarityThreshold(person.similarityThreshold)}
+                        {person.riskLevel} · {t('people.faceCount', { count: formatFaceCount(person) })} ·{' '}
+                        {formatSimilarityThreshold(person.similarityThreshold, t)}
                       </span>
                     </span>
                     <input
@@ -2152,8 +2151,8 @@ export function ForensicsWorkspace({
           ) : null}
           {searchStatus.source.recordingInterval ? (
             <span className="text-muted-foreground text-sm" data-testid="forensics-committed-window">
-              {t('fields.from', { value: formatTimestamp(searchStatus.source.recordingInterval.from) })}{' '}
-              {t('fields.to', { value: formatTimestamp(searchStatus.source.recordingInterval.to) })}
+              {t('fields.from', { value: formatTimestamp(searchStatus.source.recordingInterval.from, t('defaults.never')) })}{' '}
+              {t('fields.to', { value: formatTimestamp(searchStatus.source.recordingInterval.to, t('defaults.never')) })}
             </span>
           ) : null}
           {actionError ? (
