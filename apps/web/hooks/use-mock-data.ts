@@ -797,6 +797,12 @@ export type RecordingsFilter = {
   to?: number;
 };
 
+function recordingTimestamp(value?: number) {
+  return typeof value === 'number' && Number.isSafeInteger(value) && Math.abs(value) <= 8_640_000_000_000_000
+    ? new Date(value).toISOString()
+    : '';
+}
+
 export function useRecordings(filters?: RecordingsFilter | string) {
   const { requestSiteId } = useGlobalSiteScope();
   // Backwards-compatible: accept a plain cameraId string or a filter object
@@ -807,6 +813,7 @@ export function useRecordings(filters?: RecordingsFilter | string) {
 
   type RawRecording = {
     id?: string;
+    recordingId?: string;
     cameraId?: string;
     cameraName?: string;
     floorId?: string;
@@ -824,15 +831,15 @@ export function useRecordings(filters?: RecordingsFilter | string) {
       cache: 'no-store',
     }).then((payload) => ({
       items: (payload.data ?? []).map((item) => ({
-        id: item.id ?? '',
+        id: item.id ?? item.recordingId ?? '',
         cameraId: item.cameraId ?? '',
         cameraName: item.cameraName,
         floorId: item.floorId,
         floorName: item.floorName,
         zoneId: item.zoneId,
         zoneName: item.zoneName,
-        start: new Date(item.tStart ?? 0).toISOString(),
-        end: new Date(item.tEnd ?? 0).toISOString(),
+        start: recordingTimestamp(item.tStart),
+        end: recordingTimestamp(item.tEnd),
         vaultKey: item.vaultKey,
         hasMedia: item.hasMedia ?? Boolean(item.vaultKey),
         meta: item.meta ?? {},

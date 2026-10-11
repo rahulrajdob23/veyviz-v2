@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { useAgents, useZonesRegistry, useAlerts, useWatchlist, useSites, type AlertsFilter } from './use-mock-data';
+import { useAgents, useZonesRegistry, useAlerts, useWatchlist, useSites, useRecordings, type AlertsFilter } from './use-mock-data';
 import { extractAiRuleAlertExportFields, formatAiRuleAlertSummary } from '@/lib/ai-rule-alert-summary';
 import { useFiltersStore } from '@/store/filters';
 
@@ -21,6 +21,29 @@ jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams
 beforeEach(() => {
   mockSearch = '';
   useFiltersStore.getState().setSiteId('all');
+});
+
+it('maps owner recording milliseconds to displayed times and leaves missing or invalid timestamps empty', async () => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ data: [
+    { recordingId: 'five-seconds', cameraId: 'camera-a', tStart: 1791694800000, tEnd: 1791694805000 },
+    { recordingId: 'missing-start', cameraId: 'camera-a', tEnd: 1791694805000 },
+    { recordingId: 'invalid-start', cameraId: 'camera-a', tStart: Number.NaN, tEnd: 1791694805000 },
+    { recordingId: 'out-of-range-end', cameraId: 'camera-a', tStart: 1791694800000, tEnd: 8_640_000_000_000_001 },
+  ] }) } as Response));
+  const root = createRoot(document.createElement('div'));
+  let result: ReturnType<typeof useRecordings> | undefined;
+  const Probe = () => { result = useRecordings(); return null; };
+  try {
+    await act(async () => { root.render(React.createElement(Probe)); });
+    expect(result!.segments.map(({ id, start, end }) => ({ id, start, end }))).toEqual([
+      { id: 'five-seconds', start: '2026-10-11T05:00:00.000Z', end: '2026-10-11T05:00:05.000Z' },
+      { id: 'missing-start', start: '', end: '2026-10-11T05:00:05.000Z' },
+      { id: 'invalid-start', start: '', end: '2026-10-11T05:00:05.000Z' },
+      { id: 'out-of-range-end', start: '2026-10-11T05:00:00.000Z', end: '' },
+    ]);
+  } finally { await act(async () => { root.unmount(); }); global.fetch = originalFetch; }
 });
 
 it('retains archived sites and their pending runtime state in the historical selector catalog', async () => {
