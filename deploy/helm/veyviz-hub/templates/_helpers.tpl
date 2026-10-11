@@ -69,6 +69,12 @@ veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
 {{- end -}}
 {{- end -}}
 
+{{- define "veyviz-hub.forensicsOwnerTransportChecksum" -}}
+{{- $watchlist := include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-service-tls-enabled") -}}
+{{- $recordings := include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-service-tls-enabled") -}}
+{{- printf "WATCHLIST_SERVICE_TLS_ENABLED=%s\nRECORDINGS_SERVICE_TLS_ENABLED=%s\n" $watchlist $recordings | sha256sum -}}
+{{- end -}}
+
 {{- define "veyviz-hub.aiServiceDeploymentMode" -}}
 {{- $aiService := .Values.aiService -}}
 {{- if and (not (empty $aiService)) (not (kindIs "map" $aiService)) -}}{{ fail "aiService must be a map" }}{{- end -}}

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import yaml from 'js-yaml';
 
@@ -56,15 +57,17 @@ test('both native Helm profiles render verified DI assignment validation without
 });
 
 test('Forensics dependency clients inherit each owner transport profile', () => {
+  const checksumKey = 'checksum.veyviz.com/forensics-owner-transport';
+  const checksums = new Map();
   for (const profile of ['default', 'cost-cell']) {
+    const render = (watchlistTls, recordingsTls) => yaml.loadAll(execFileSync('helm', ['template', 'transport-proof', 'deploy/helm/veyviz-hub',
+      '-f', 'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml',
+      '--set', `runtimeBundle.profile=${profile}`,
+      '--set-string', `runtimePlaceholders.watchlist-service-tls-enabled=${watchlistTls},runtimePlaceholders.recordings-service-tls-enabled=${recordingsTls}`],
+    { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })).filter(Boolean);
     for (const watchlistTls of ['false', 'true']) {
       for (const recordingsTls of ['false', 'true']) {
-        const rendered = execFileSync('helm', ['template', 'transport-proof', 'deploy/helm/veyviz-hub',
-          '-f', 'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml',
-          '--set', `runtimeBundle.profile=${profile}`,
-          '--set-string', `runtimePlaceholders.watchlist-service-tls-enabled=${watchlistTls},runtimePlaceholders.recordings-service-tls-enabled=${recordingsTls}`],
-        { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
-        const documents = yaml.loadAll(rendered).filter(Boolean);
+        const documents = render(watchlistTls, recordingsTls);
         const named = (kind, name) => documents.find(document => document.kind === kind && document.metadata?.name === name);
         const forensics = named('ConfigMap', 'forensics-service-config').data;
         const watchlist = named('ConfigMap', 'watchlist-service-config').data;
@@ -77,8 +80,27 @@ test('Forensics dependency clients inherit each owner transport profile', () => 
         assert.equal(forensics.INTERNAL_SERVICE_CERT_DIR, '/run/internal-http-pki');
         const facade = named('Deployment', 'forensics-dependency-facade').spec.template.spec.containers[0];
         assert.ok(facade.envFrom.some(entry => entry.configMapRef?.name === 'forensics-service-config'));
+        const expectedChecksum = createHash('sha256').update(`WATCHLIST_SERVICE_TLS_ENABLED=${watchlistTls}\nRECORDINGS_SERVICE_TLS_ENABLED=${recordingsTls}\n`).digest('hex');
+        checksums.set(`${profile}/${watchlistTls}/${recordingsTls}`, expectedChecksum);
+        for (const name of ['forensics-service', 'forensics-dependency-facade']) {
+          const annotations = named('Deployment', name).spec.template.metadata.annotations;
+          assert.equal(annotations[checksumKey], expectedChecksum);
+          if (name === 'forensics-dependency-facade') assert.ok(Object.hasOwn(annotations, 'rollout.veyviz.com/internal-http-pki'));
+          if (name === 'forensics-service') assert.equal(annotations['checksum.veyviz.com/configmap-forensics-service-config'], 'sha256:36e3e6a51cba8c9cade53a4a4b46cdaf8ba5d8c0bd0330cbd69adb8a1f224f4b');
+        }
+        assert.equal(named('Job', 'forensics-migrate').spec.template.metadata.annotations[checksumKey], undefined);
+        assert.deepEqual(documents.filter(document => document.spec?.template?.metadata?.annotations?.[checksumKey]).map(document => document.metadata.name).sort(), ['forensics-dependency-facade', 'forensics-service']);
+        if (watchlistTls === recordingsTls) {
+          const repeated = render(watchlistTls, recordingsTls);
+          for (const name of ['forensics-service', 'forensics-dependency-facade']) {
+            const again = repeated.find(document => document.kind === 'Deployment' && document.metadata.name === name);
+            assert.deepEqual(again.spec.template.metadata.annotations, named('Deployment', name).spec.template.metadata.annotations);
+          }
+        }
       }
     }
+    assert.notEqual(checksums.get(`${profile}/false/false`), checksums.get(`${profile}/true/false`));
+    assert.notEqual(checksums.get(`${profile}/false/false`), checksums.get(`${profile}/false/true`));
   }
 });
 
