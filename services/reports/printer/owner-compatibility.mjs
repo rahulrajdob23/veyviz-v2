@@ -44,8 +44,12 @@ if (process.argv[2] === 'unavailable') {
   assert.equal(result.filename, 'Veyviz_Report_RPT-isolated-owner-cloud.pdf');
   assert.equal(result.pdfBuffer.subarray(0, 5).toString('ascii'), '%PDF-');
   assert.ok(result.pdfBuffer.length > 10000 && result.pdfBuffer.length <= 16 * 1024 * 1024);
+  const repeated = await renderReportPdf({ data });
+  assert.equal(repeated.pdfBuffer.subarray(0, 5).toString('ascii'), '%PDF-');
+  assert.equal(repeated.filename, result.filename);
   assert.deepEqual(data, before);
   console.log(JSON.stringify({ compiledOwnerToPrinterPDF: true, bytes: result.pdfBuffer.length,
     filename: result.filename, ownerFactsUnchanged: true, sandboxEnabled: true,
+    sequentialPrintAfterCleanup: true,
     stagingBoundaryQualified: false, familyAward: false }));
 }

@@ -58,6 +58,9 @@ const server = createServer(async (request, response) => {
     await page.emulateMedia({ media: 'print' });
     const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true, tagged: true, outline: true });
     if (!pdf.length || pdf.length > PDF_LIMIT) throw new Error('PDF size refused');
+    // Success means cleanup finished, so the owner's next sequential print can start.
+    await browser.close();
+    browser = undefined;
     response.writeHead(200, { 'content-type': 'application/pdf', 'content-length': pdf.length }).end(pdf);
   } catch (error) {
     console.error('Isolated printer failed:', error.message);
