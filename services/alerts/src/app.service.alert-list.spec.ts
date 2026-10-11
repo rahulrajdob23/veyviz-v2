@@ -1,5 +1,44 @@
 import { AppService } from './app.service';
 import { AlertSchema } from './models/alert.model';
+import { performance } from 'node:perf_hooks';
+
+it('logs only slow incident-list stage costs without identifiers or a fast-path JSON pass', async () => {
+  let clock = 0;
+  let increment = 1;
+  const monotonic = jest.spyOn(performance, 'now').mockImplementation(() => (clock += increment));
+  const serialize = jest.spyOn(JSON, 'stringify');
+  const warn = jest.fn();
+  const service = Object.assign(Object.create(AppService.prototype), {
+    logger: { warn },
+    incidentModel: {
+      countDocuments: () => ({ exec: async () => 0 }),
+      find: () => ({ sort: () => ({ skip: () => ({ limit: () => ({ lean: () => ({ exec: async () => [] }) }) }) }) }),
+    },
+  }) as AppService;
+  try {
+    const query = { page: 1, limit: 50, cameraIds: ['private-camera'], siteId: 'private-site' };
+    await service.listIncidents(query, 'private-tenant', 'trusted-request-1');
+    expect(warn).not.toHaveBeenCalled();
+    expect(serialize).not.toHaveBeenCalled();
+    increment = 100;
+    const response = await service.listIncidents(query, 'private-tenant', 'trusted-request-1');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(serialize).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.objectContaining({
+      event: 'alerts.incidents.list.slow', requestId: 'trusted-request-1', projection: 'full',
+      returnedRows: 0, enrichmentRows: 0, countMs: expect.any(Number), pageMs: expect.any(Number), mapMs: expect.any(Number),
+      responseJsonBytes: Buffer.byteLength(serialize.mock.results[0].value),
+    }));
+    const diagnostic = serialize.mock.results[0].value as string;
+    expect(diagnostic).not.toContain('private-');
+    expect(response).toEqual({ data: [], meta: { page: 1, limit: 50, total: 0 } });
+    expect(warn.mock.calls[0][0]).not.toHaveProperty('tenantId');
+    expect(warn.mock.calls[0][0]).not.toHaveProperty('cameraId');
+  } finally {
+    serialize.mockRestore();
+    monotonic.mockRestore();
+  }
+});
 
 it('scopes a Watchlist alert deep link to its exact tenant event', async () => {
   const row = {

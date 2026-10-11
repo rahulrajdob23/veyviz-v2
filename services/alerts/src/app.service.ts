@@ -20,6 +20,7 @@ import {
 } from 'mongoose';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { performance } from 'node:perf_hooks';
 import { firstValueFrom } from 'rxjs';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
@@ -2417,9 +2418,9 @@ export class AppService {
     ).slice(0, 12);
   }
 
-  async list(query: AlertsListQuery, tenantId: string) {
+  async list(query: AlertsListQuery, tenantId: string, requestId?: string) {
     if (query.view === 'incidents') {
-      return this.listIncidents(query, tenantId);
+      return this.listIncidents(query, tenantId, requestId);
     }
     const filter: FilterQuery<AlertEntity> = { tenantId };
     const andClauses: FilterQuery<AlertEntity>[] = [];
@@ -2577,7 +2578,20 @@ export class AppService {
       : incident.status;
   }
 
-  async listIncidents(query: AlertIncidentsQuery, tenantId: string) {
+  async listIncidents(query: AlertIncidentsQuery, tenantId: string, requestId?: string) {
+    const startedAt = performance.now();
+    const stages: Record<string, number> = {
+      detectionTimeMs: 0, filterMs: 0, countMs: 0, pageMs: 0,
+      latestMs: 0, imageMs: 0, mapMs: 0,
+    };
+    const measure = async <T>(stage: string, operation: () => Promise<T>): Promise<T> => {
+      const stageStarted = performance.now();
+      try {
+        return await operation();
+      } finally {
+        stages[stage] = performance.now() - stageStarted;
+      }
+    };
     const model = this.incidentModel;
     if (!model)
       return {
@@ -2660,9 +2674,9 @@ export class AppService {
       };
       if (siteId && siteId !== 'all') eventMatch.siteId = siteId;
       if (filter.cameraId) eventMatch.cameraId = filter.cameraId;
-      const incidentIds = await this.alertModel
+      const incidentIds = await measure('detectionTimeMs', () => this.alertModel
         .distinct('incidentId', eventMatch)
-        .exec();
+        .exec());
       filter.id = { $in: incidentIds };
     } else if (query.from !== undefined || query.to !== undefined) {
       const range: Record<string, number> = {};
@@ -2689,21 +2703,22 @@ export class AppService {
     const summaryProjection = query.projection === 'summary';
     const pageQuery = model.find(filter);
     if (summaryProjection) pageQuery.select('-sourceEventIds');
+    stages.filterMs = performance.now() - startedAt - (stages.detectionTimeMs ?? 0);
     const [total, data] = await Promise.all([
-      model.countDocuments(filter).exec(),
-      pageQuery
+      measure('countMs', () => model.countDocuments(filter).exec()),
+      measure('pageMs', () => pageQuery
         .sort({ lastSeenAt: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
         .lean()
-        .exec(),
+        .exec()),
     ]);
     const enrichmentRows = summaryProjection
       ? data.filter((incident) => !incident.listProjection?.latestEvent)
       : data;
     const incidentIds = enrichmentRows.map((incident) => incident.id).filter(Boolean);
     const latestRows = incidentIds.length
-      ? await this.alertModel
+      ? await measure('latestMs', () => this.alertModel
           .aggregate<{
             _id: string;
             alert: AlertEntity & { _id?: Types.ObjectId };
@@ -2712,7 +2727,7 @@ export class AppService {
             { $sort: { incidentId: 1, ts: -1, _id: -1 } },
             { $group: { _id: '$incidentId', alert: { $first: '$$ROOT' } } },
           ])
-          .exec()
+          .exec())
       : [];
     const latestByIncident = new Map(
       latestRows.map((row) => [row._id, row.alert]),
@@ -2724,7 +2739,7 @@ export class AppService {
       .filter((value) => Types.ObjectId.isValid(value))
       .map((value) => new Types.ObjectId(value));
     const imageRows = imageEventIds.length
-      ? await this.alertModel
+      ? await measure('imageMs', () => this.alertModel
           .find({
             tenantId,
             $or: [
@@ -2735,13 +2750,14 @@ export class AppService {
             ],
           })
           .lean()
-          .exec()
+          .exec())
       : [];
     const imageById = new Map(
       imageRows.map((alert) => [alert.id ?? alert._id?.toString?.(), alert]),
     );
 
-    return {
+    const mappingStarted = performance.now();
+    const response = {
       data: data.map((incident) => {
         const status = this.incidentStatusAt(incident, now);
         const latestAlert = summaryProjection && incident.listProjection?.latestEvent
@@ -2813,6 +2829,29 @@ export class AppService {
       }),
       meta: { page, limit, total },
     };
+    stages.mapMs = performance.now() - mappingStarted;
+    const elapsedMs = performance.now() - startedAt;
+    if (elapsedMs >= 700 && this.logger) {
+      // Only slow requests pay for this diagnostic serialization. The measured owner
+      // duration excludes this pass; these bytes describe JSON, not TCP/HTTP transfer.
+      const jsonStarted = performance.now();
+      const responseJsonBytes = Buffer.byteLength(JSON.stringify(response));
+      const diagnosticJsonMs = performance.now() - jsonStarted;
+      const correlationId = typeof requestId === 'string' &&
+        /^[a-zA-Z0-9._:-]{1,200}$/.test(requestId) ? requestId : undefined;
+      this.logger.warn({
+        event: 'alerts.incidents.list.slow',
+        requestId: correlationId,
+        projection: summaryProjection ? 'summary' : 'full',
+        elapsedMs,
+        ...stages,
+        returnedRows: response.data.length,
+        enrichmentRows: enrichmentRows.length,
+        responseJsonBytes,
+        diagnosticJsonMs,
+      });
+    }
+    return response;
   }
 
   async getIncidentDetail(

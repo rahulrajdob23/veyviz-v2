@@ -37,6 +37,7 @@ import { AlertsOutboxStore } from '../../workflow/alerts-outbox.store';
 import { AlertsIncidentChangesService } from '../../services/alerts-incident-changes.service';
 
 type ListAlertsMessage = InternalMessage & {
+  requestId?: string;
   query: {
     page: number;
     limit: number;
@@ -262,6 +263,7 @@ export class AlertsDomainService {
           : undefined,
       },
       tenantId,
+      this.optionalString(payload.requestId, 'requestId', 200),
     );
   }
 
