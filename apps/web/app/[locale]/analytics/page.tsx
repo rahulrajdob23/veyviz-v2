@@ -1179,11 +1179,34 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     if (accessLoading || !canReadAnalyticsMeasurements) return;
     let socket: WebSocket | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
     let disposed = false;
-    const refresh = () => {
+    let refreshing = false;
+    let pendingRefresh = false;
+    const refresh = async () => {
       if (disposed) return;
-      void fetchDashboard();
-      void fetchQueueBreaches();
+      if (refreshing) {
+        pendingRefresh = true;
+        return;
+      }
+      refreshing = true;
+      pendingRefresh = false;
+      try {
+        await Promise.allSettled([fetchDashboard(), fetchQueueBreaches()]);
+      } finally {
+        refreshing = false;
+        if (!disposed && pendingRefresh) queueRefresh();
+      }
+    };
+    const queueRefresh = () => {
+      if (disposed) return;
+      pendingRefresh = true;
+      if (refreshing || refreshTimer) return;
+      // Coalesce camera notices into complete snapshots instead of one REST fanout per measurement.
+      refreshTimer = setTimeout(() => {
+        refreshTimer = undefined;
+        void refresh();
+      }, 250);
     };
     const connect = async () => {
       if (disposed) return;
@@ -1199,7 +1222,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
         try {
           const notice = JSON.parse(String(event.data));
           if (notice.kind === 'analytics_update' && typeof notice.cameraId === 'string' && notice.cameraId.trim()) {
-            refresh();
+            queueRefresh();
           }
         } catch { /* ignore invalid notices */ }
       };
@@ -1211,6 +1234,14 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     void connect();
     return () => {
       disposed = true;
+      pendingRefresh = false;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      if (socket) {
+        socket.onopen = null;
+        socket.onmessage = null;
+        socket.onerror = null;
+        socket.onclose = null;
+      }
       socket?.close();
       if (retryTimer) clearTimeout(retryTimer);
     };

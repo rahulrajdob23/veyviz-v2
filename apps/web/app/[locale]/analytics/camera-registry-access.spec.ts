@@ -163,6 +163,7 @@ it('shows registry-only Analytics cameras and opens their history without stream
     expect(directoryReads()).toBe(reads);
     await act(async () => {
       sockets.at(-1)!.onmessage?.({ data: JSON.stringify({ kind: 'analytics_update', cameraId: 'registry-a' }) });
+      jest.advanceTimersByTime(250);
     });
     expect(directoryReads()).toBeGreaterThan(reads);
     expect(fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/web-api/analytics/directory')).every(
@@ -204,6 +205,7 @@ it('shows registry-only Analytics cameras and opens their history without stream
     expect(container.textContent).not.toContain('Loading Dock Lens');
     await act(async () => {
       sockets.at(-1)!.onmessage?.({ data: JSON.stringify({ kind: 'analytics_update', cameraId: 'registry-a' }) });
+      jest.advanceTimersByTime(250);
     });
     const scopedRead = fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/web-api/analytics/directory')).at(-1)!;
     expect(new URL(String(scopedRead[0]), 'https://test.invalid').searchParams.get('siteId')).toBe('site-a');
@@ -277,6 +279,83 @@ it('shows registry-only Analytics cameras and opens their history without stream
     await act(async () => {
       root.unmount();
     });
+    container.remove();
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+    jest.useRealTimers();
+  }
+});
+
+it('coalesces notice bursts, queues one trailing refresh, and unwinds failures and old scopes', async () => {
+  jest.useFakeTimers();
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  mockSiteId = 'site-a';
+  mockAccess = { principalType: 'user', principalIds: ['reader'], roles: [], permissions: ['analytics.directory.read', 'analytics.perimeters.read'] };
+  mockFetchWsTicket.mockResolvedValue('analytics-ticket');
+  const sockets: Array<{ onopen?: (() => void) | null; onmessage?: ((event: { data: string }) => void) | null; close: jest.Mock }> = [];
+  const originalFetch = globalThis.fetch;
+  const originalWebSocket = globalThis.WebSocket;
+  globalThis.WebSocket = jest.fn(() => {
+    const socket = { close: jest.fn() };
+    sockets.push(socket);
+    return socket;
+  }) as unknown as typeof WebSocket;
+  const response = { ok: true, status: 200, json: async () => ({ stores: [], passages: [], perimeters: [] }) } as Response;
+  let deferReads = false;
+  const pending: Array<{ resolve: (result: Response) => void; reject: (error: Error) => void }> = [];
+  const fetchMock = jest.fn((input: RequestInfo | URL): Promise<Response> => {
+    if (!String(input).startsWith('/web-api/analytics/directory')) throw new Error(`Unexpected endpoint: ${input}`);
+    return deferReads ? new Promise((resolve, reject) => { pending.push({ resolve, reject }); }) : Promise.resolve(response);
+  });
+  globalThis.fetch = fetchMock;
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  const burst = () => {
+    for (let index = 0; index < 100; index++) {
+      sockets.at(-1)!.onmessage?.({ data: JSON.stringify({ kind: 'analytics_update', cameraId: `camera-${index}` }) });
+    }
+  };
+  let mounted = true;
+  try {
+    await act(async () => { root.render(React.createElement(AnalyticsPage)); });
+    await act(async () => { sockets.at(-1)!.onopen?.(); });
+    fetchMock.mockClear();
+    deferReads = true;
+    await act(async () => { burst(); jest.advanceTimersByTime(250); });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await act(async () => { burst(); jest.advanceTimersByTime(500); });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await act(async () => { pending[0].resolve(response); });
+    await act(async () => { jest.advanceTimersByTime(250); });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await act(async () => { pending[1].reject(new Error('owner unavailable')); });
+    await act(async () => { burst(); jest.advanceTimersByTime(250); });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const oldSocket = sockets.at(-1)!;
+    await act(async () => { burst(); });
+    deferReads = false;
+    mockSiteId = 'site-b';
+    await act(async () => { root.render(React.createElement(AnalyticsPage)); });
+    expect(oldSocket.close).toHaveBeenCalledTimes(1);
+    expect(oldSocket.onmessage).toBeNull();
+    const afterScopeChange = fetchMock.mock.calls.length;
+    await act(async () => {
+      pending[2].resolve({ ...response, json: async () => ({ stores: [{ id: 'old-store', name: 'Old scope store' }], passages: [], perimeters: [] }) } as Response);
+      jest.advanceTimersByTime(500);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(afterScopeChange);
+    expect(container.textContent).not.toContain('Old scope store');
+    await act(async () => { sockets.at(-1)!.onopen?.(); burst(); jest.advanceTimersByTime(250); });
+    expect(new URL(String(fetchMock.mock.calls.at(-1)![0]), 'https://test.invalid').searchParams.get('siteId')).toBe('site-b');
+    await act(async () => { burst(); root.unmount(); });
+    mounted = false;
+    const afterUnmount = fetchMock.mock.calls.length;
+    await act(async () => { jest.advanceTimersByTime(60_000); });
+    expect(fetchMock).toHaveBeenCalledTimes(afterUnmount);
+    expect(sockets.at(-1)!.onmessage).toBeNull();
+  } finally {
+    if (mounted) await act(async () => { root.unmount(); });
     container.remove();
     globalThis.fetch = originalFetch;
     globalThis.WebSocket = originalWebSocket;
