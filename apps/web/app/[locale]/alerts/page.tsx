@@ -80,7 +80,7 @@ import { IncidentEventHistory } from '@/components/alerts/incident-event-history
 import { IncidentSummaryDetails } from '@/components/alerts/incident-summary-details';
 import { useAlertsStream } from '@/store/alertsStream';
 import { normalizeId } from '@/lib/normalize-id';
-import { resolveAlertsCameraScope } from '@/lib/alerts-camera-scope';
+import { alertsCameraMembershipId, buildAlertsCameraMetadataMap, resolveAlertsCameraScope } from '@/lib/alerts-camera-scope';
 import { isForbiddenErrorMessage } from '@/lib/access-control';
 import {
   clearPreviousTenantAlertsUrl,
@@ -332,7 +332,7 @@ function useAlertFilters(
       const cameraParam = camera ?? params?.get('cameraId') ?? undefined;
       const normalizedCamera = cameraParam === undefined ? undefined : normalizeId(cameraParam);
       const cameraFilter =
-        cameraParam === undefined ? 'all' : normalizedCamera || '__invalid_camera__';
+        cameraParam === undefined || normalizedCamera === 'all' ? 'all' : cameraParam.trim() || '__invalid_camera__';
       const paramFrom = params?.get('from');
       const paramTo = params?.get('to');
       const parseDate = (value: string | null | undefined, fallback: Date | null) => {
@@ -633,6 +633,9 @@ function AlertFiltersContent({
   const tDashboard = useTranslations('dashboard');
   const t = useTranslations('alerts');
   const severityLabel = useSeverityLabel();
+  const cameraMetadataMap = useMemo(() => buildAlertsCameraMetadataMap(cameraOptionsMeta), [cameraOptionsMeta]);
+  const selectedCameraMeta = cameraMetadataMap.get(filtersState.filters.cameraId) ??
+    cameraMetadataMap.get(normalizeId(filtersState.filters.cameraId));
   return (
     <div className="space-y-4 pb-2">
       <div className="space-y-2">
@@ -764,14 +767,7 @@ function AlertFiltersContent({
           {t('filters.camera')}
         </Label>
         <Select
-          value={
-            cameraOptionsMeta.find(
-              (meta) =>
-                meta.cameraId === filtersState.filters.cameraId ||
-                meta.alias === filtersState.filters.cameraId ||
-                meta.key === filtersState.filters.cameraKey,
-            )?.key ?? filtersState.filters.cameraKey
-          }
+          value={selectedCameraMeta?.key ?? filtersState.filters.cameraKey}
           onValueChange={(cameraKey) => {
             const meta = cameraOptionsMeta.find((m) => m.key === cameraKey);
             filtersState.update({ cameraKey, cameraId: meta?.cameraId ?? cameraKey });
@@ -783,12 +779,7 @@ function AlertFiltersContent({
           <SelectContent>
             <SelectItem value="all">{t('filters.allCameras')}</SelectItem>
             {filtersState.filters.cameraId !== 'all' &&
-            !cameraOptionsMeta.some(
-              (meta) =>
-                meta.cameraId === filtersState.filters.cameraId ||
-                meta.alias === filtersState.filters.cameraId ||
-                meta.key === filtersState.filters.cameraKey,
-            ) ? (
+            !selectedCameraMeta ? (
               <SelectItem value={filtersState.filters.cameraKey}>
                 {filtersState.filters.cameraId}
               </SelectItem>
@@ -1117,7 +1108,7 @@ export default function AlertsPage() {
   });
   const cameraMembershipFilters = {
     ...filtersState.filters,
-    cameraId: normalizeId(cameraScope.cameraId) ?? filtersState.filters.cameraId,
+    cameraId: alertsCameraMembershipId(filtersState.filters.cameraId, cameraScope.cameraId),
   };
   const queryFilters: AlertsFilter = useMemo(
     () => ({
@@ -1190,7 +1181,7 @@ export default function AlertsPage() {
   const watchlistMatchSummary = t('summary.watchlistMatch');
 
   const registryCameraMap = useMemo(() => {
-    const map = new Map<string, CameraOptionMeta>();
+    const metadata: CameraOptionMeta[] = [];
     const agentMap = new Map(agents.map((a) => [a.id, a.name]));
     const zoneMap = new Map(zones.map((z) => [z.id, z.name]));
 
@@ -1201,7 +1192,7 @@ export default function AlertsPage() {
 
       // Note: camera.agentId is the Floor ID in the inventory system
       const shortKey = normalizeId(camera.cameraId) || camera.cameraId;
-      const canonicalKey = normalizeId(camera.id) || camera.id;
+      const canonicalKey = camera.id;
       const primaryKey = canonicalKey ?? shortKey;
       if (!primaryKey) return;
 
@@ -1217,14 +1208,9 @@ export default function AlertsPage() {
         zoneName: zoneName ?? camera.zoneId, // Fallback to ID if name not found
       };
 
-      if (shortKey) {
-        map.set(shortKey, meta);
-      }
-      if (canonicalKey) {
-        map.set(canonicalKey, meta);
-      }
+      metadata.push(meta);
     });
-    return map;
+    return buildAlertsCameraMetadataMap(metadata);
   }, [registryCameras, agents, zones, cameraFallbackLabel]);
 
   // derived from registryCameraMap (defined below)
