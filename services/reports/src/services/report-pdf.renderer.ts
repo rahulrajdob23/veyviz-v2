@@ -1,4 +1,4 @@
-﻿import type { Browser } from 'playwright';
+import { request } from 'node:http';
 import { createReportI18n } from '../i18n/report-i18n';
 import { buildReportCharts } from './report-charts';
 import { renderEnterpriseReportHtml } from './report-html.renderer';
@@ -14,9 +14,7 @@ export type ReportPdfSectionManifest = { key: string; title: string; fields: str
 export type ReportRendererMode = 'html_playwright' | 'pdfkit';
 
 export const REPORT_RENDERER_UNAVAILABLE_HINT =
-  'Install a Chromium build in the reports image (Alpine: apk add chromium) and point ' +
-  'PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH at it, or set the Helm runtime value ' +
-  'report-renderer=pdfkit to accept the reduced-fidelity PDFKit document deliberately.';
+  'The isolated Reports printer container must listen on 127.0.0.1:7002 using the same Reports image and retained seccomp profile.';
 
 const PDFKIT_DOWNGRADE_WARNING =
   'REPORT_RENDERER=pdfkit: emitting the reduced-fidelity PDFKit document. ' +
@@ -127,41 +125,7 @@ export async function renderReportPdf({
     charts: buildReportCharts(report, i18n),
   });
 
-  // No silent downgrade: a renderer that cannot run fails the report. Producing
-  // the PDFKit document under REPORT_RENDERER=playwright shipped customers a
-  // different document than the one this deployment claims to produce, with no
-  // signal anywhere.
-  let browser: Browser;
-  try {
-    browser = await launchReportBrowser();
-  } catch (error) {
-    throw new Error(
-      `REPORT_RENDERER=playwright but Chromium could not be launched: ${(error as Error).message}. ${REPORT_RENDERER_UNAVAILABLE_HINT}`,
-    );
-  }
-
-  try {
-    const page = await browser.newPage({
-      viewport: { width: 1440, height: 1600 },
-      deviceScaleFactor: 1,
-      javaScriptEnabled: false,
-      offline: true,
-      serviceWorkers: 'block',
-    });
-    await page.context().route('**/*', (route) => route.abort());
-    await page.setContent(html, { waitUntil: 'load' });
-    await page.emulateMedia({ media: 'print' });
-    const pdfBuffer = await page.pdf({
-      format: 'A4',
-      printBackground: true,
-      preferCSSPageSize: true,
-      tagged: true,
-      outline: true,
-    });
-    return { pdfBuffer, filename };
-  } finally {
-    await browser.close();
-  }
+  return { pdfBuffer: await printReportHtml(html), filename };
 }
 
 /**
@@ -182,35 +146,12 @@ export async function assertReportRendererAvailable(logger: {
     return mode;
   }
 
-  let browser: Browser;
   try {
-    browser = await launchReportBrowser();
+    await printReportHtml('<html><body>veyviz report renderer probe</body></html>');
   } catch (error) {
     throw new Error(
-      `REPORT_RENDERER=playwright but this image cannot launch Chromium: ${(error as Error).message}. ${REPORT_RENDERER_UNAVAILABLE_HINT}`,
+      `REPORT_RENDERER=playwright but the isolated printer cannot render a PDF: ${(error as Error).message}. ${REPORT_RENDERER_UNAVAILABLE_HINT}`,
     );
-  }
-
-  try {
-    const page = await browser.newPage({
-      javaScriptEnabled: false,
-      offline: true,
-      serviceWorkers: 'block',
-    });
-    await page.context().route('**/*', (route) => route.abort());
-    await page.setContent('<html><body>veyviz report renderer probe</body></html>', {
-      waitUntil: 'load',
-    });
-    const probe = await page.pdf({ format: 'A4' });
-    if (!probe.length) {
-      throw new Error('the probe render produced an empty PDF');
-    }
-  } catch (error) {
-    throw new Error(
-      `REPORT_RENDERER=playwright but this image cannot render a PDF: ${(error as Error).message}. ${REPORT_RENDERER_UNAVAILABLE_HINT}`,
-    );
-  } finally {
-    await browser.close();
   }
 
   logger.log('Report renderer ready: enterprise HTML rendered to PDF by Chromium.');
@@ -222,33 +163,53 @@ export function resolveReportRendererMode(): ReportRendererMode {
   return value === 'pdfkit' ? 'pdfkit' : 'html_playwright';
 }
 
-async function launchReportBrowser(): Promise<Browser> {
-  // playwright costs roughly 42 MB of resident memory and 0.5s to load. Only the
-  // Chromium renderer needs it, so a pod running REPORT_RENDERER=pdfkit no longer
-  // pays for a browser driver it never uses. Under the default Chromium renderer
-  // this simply moves the same load to the startup probe a moment later.
-  const { chromium } = await import('playwright');
-
-  return chromium.launch({
-    headless: true,
-    // --disable-dev-shm-usage: Kubernetes gives a container a 64 MiB /dev/shm,
-    // which Chromium overruns while laying out a full report page.
-    chromiumSandbox: true,
-    args: ['--disable-dev-shm-usage'],
-    // Only allowlisted environment variables are inherited.
-    env: {
-      HOME: '/tmp',
-      ...Object.fromEntries(
-        ['PATH', 'SystemRoot', 'TEMP', 'TMP', 'LANG'].flatMap((name) =>
-          process.env[name] === undefined ? [] : [[name, process.env[name]]],
-        ),
-      ),
-    },
-    executablePath:
-      process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?.trim() ||
-      process.env.CHROMIUM_PATH?.trim() ||
-      undefined,
-  });
+async function printReportHtml(html: string): Promise<Buffer> {
+  const htmlBytes = Buffer.byteLength(html, 'utf8');
+  if (!htmlBytes || htmlBytes > 2 * 1024 * 1024) throw new Error('Report HTML exceeds printer bounds');
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await new Promise<Buffer>((resolve, reject) => {
+      const connection = request({
+        hostname: '127.0.0.1',
+        port: 7002,
+        path: '/print',
+        method: 'POST',
+        headers: { 'content-type': 'text/html; charset=utf-8', 'content-length': htmlBytes },
+      }, (response) => {
+        if (response.statusCode !== 200 || response.headers['content-type'] !== 'application/pdf') {
+          response.destroy();
+          reject(new Error(`Isolated report printer refused PDF (status ${response.statusCode})`));
+          return;
+        }
+        const chunks: Buffer[] = [];
+        let bytes = 0;
+        response.on('data', (chunk: Buffer) => {
+          bytes += chunk.length;
+          if (bytes > 16 * 1024 * 1024) {
+            response.destroy(new Error('Printer PDF exceeds 16 MiB'));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        response.on('aborted', () => reject(new Error('Printer PDF response was interrupted')));
+        response.on('error', reject);
+        response.on('end', () => {
+          const pdf = Buffer.concat(chunks);
+          if (pdf.subarray(0, 5).toString('ascii') !== '%PDF-') {
+            reject(new Error('Printer returned invalid PDF'));
+          } else resolve(pdf);
+        });
+      });
+      connection.on('error', reject);
+      timeout = setTimeout(
+        () => connection.destroy(new Error('Isolated report printer timed out after 25 seconds')),
+        25000,
+      );
+      connection.end(html);
+    });
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
 }
 
 async function renderLegacyReportPdf(

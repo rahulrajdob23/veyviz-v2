@@ -1,4 +1,10 @@
 # syntax=docker/dockerfile:1.7
+FROM node@sha256:43aeff40f4afc22e83f7589a2f37e111cff5ca84529571f1c8415bcc5fcc21b2 AS printer-native-builder
+COPY services/reports/printer/launcher.c /printer-launcher.c
+COPY services/reports/printer/chromium-gate.c /chromium-gate.c
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev \
+  && cc -std=c11 -O2 -Wall -Wextra -Werror -o /printer-launcher /printer-launcher.c \
+  && cc -std=c11 -O2 -Wall -Wextra -Werror -o /chromium-gate /chromium-gate.c
 FROM node@sha256:43aeff40f4afc22e83f7589a2f37e111cff5ca84529571f1c8415bcc5fcc21b2 AS builder
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
@@ -39,6 +45,9 @@ ENV PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/opt/ms-playwright/chromium_headless_she
 # The service and its dependencies are built on the same pinned glibc Node base.
 # Playwright 1.64.0 installs its matched Chromium 156 headless shell for PDF printing.
 COPY --from=builder /out ./
+COPY --from=printer-native-builder /printer-launcher /app/printer/launcher
+COPY --from=printer-native-builder /chromium-gate /app/printer/chromium-gate
+COPY services/reports/printer/server.mjs /app/printer/server.mjs
 RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh \
   apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates libssl3 fonts-freefont-ttf fonts-dejavu-core perl-base \

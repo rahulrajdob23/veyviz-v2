@@ -1,0 +1,37 @@
+# Review-only addition to the existing Reports Deployment. Not a deployable manifest.
+# REPORTS_OWNER_IMAGE_DIGEST must be the exact same image as the owner container.
+containers:
+  - name: reports-printer
+    image: REPORTS_OWNER_IMAGE_DIGEST
+    command: [/app/printer/launcher]
+    stdin: false
+    tty: false
+    env: []
+    envFrom: []
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: [ALL]
+      seccompProfile:
+        type: Localhost
+        localhostProfile: veyviz-reports/1ad39dde4ba70201a0db4ce36434adfc9d12ca47bb6c0c743150a62d6baf3044.json
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {cpu: '1', memory: 768Mi}
+    volumeMounts:
+      - name: reports-printer-tmp
+        mountPath: /tmp
+      # An existing mount here suppresses ServiceAccount admission's per-container
+      # token mount. Actual admitted Pod/container mounts still require verification.
+      - name: reports-printer-no-token
+        mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+        readOnly: true
+volumes:
+  - name: reports-printer-tmp
+    emptyDir: {medium: Memory, sizeLimit: 128Mi}
+  - name: reports-printer-no-token
+    emptyDir: {medium: Memory, sizeLimit: 1Mi}

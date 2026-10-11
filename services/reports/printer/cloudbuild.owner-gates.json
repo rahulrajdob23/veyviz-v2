@@ -1,0 +1,27 @@
+{
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "timeout": "1200s",
+  "options": { "logging": "CLOUD_LOGGING_ONLY" },
+  "substitutions": { "_SOURCE_REVISION": "REQUIRED_SOURCE_REVISION" },
+  "steps": [
+    {
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "id": "reports-printer-owner-build-and-contracts",
+      "entrypoint": "sh",
+      "env": ["HUSKY=0", "NODE_OPTIONS=--max-old-space-size=1536"],
+      "args": ["-ceu", "test '${_SOURCE_REVISION}' != REQUIRED_SOURCE_REVISION\ncorepack enable pnpm\npnpm install --frozen-lockfile --ignore-scripts --filter @veyviz/reports...\npnpm --filter @veyviz/contracts build\npnpm --filter @veyviz/data-authority build\npnpm --filter @veyviz/shared build\nmkdir -p /workspace/results\nset +e\npnpm --filter @veyviz/reports build > /workspace/results/reports-build.log 2>&1\nprintf '%s' \"$$?\" > /workspace/results/reports-build-status\npnpm --filter @veyviz/reports exec jest --runInBand --runTestsByPath src/services/reports.service.spec.ts src/services/report-evidence.spec.ts src/services/report-html.renderer.spec.ts src/services/report-pdf.spec.ts src/services/report-run-context.spec.ts src/services/report-template.builder.spec.ts --json --outputFile=/workspace/results/reports.json\nprintf '%s' \"$$?\" > /workspace/results/reports-tests-status\nnode - <<'JS'\nconst fs = require('node:fs');\nconst report = JSON.parse(fs.readFileSync('/workspace/results/reports.json'));\nconst passed = report.numTotalTestSuites === 6 && report.numFailedTests === 0 && report.numFailedTestSuites === 0 && report.numPendingTests === 0 && report.numPassedTests > 0;\nfs.writeFileSync('/workspace/results/reports-no-skips.actual.json',JSON.stringify({sourceRevision:'${_SOURCE_REVISION}',suites:report.numTotalTestSuites,passed:report.numPassedTests,pending:report.numPendingTests,acceptedOriginalFamilies:0}));\nfs.writeFileSync('/workspace/results/reports-no-skips-status',passed?'0':'1');\nJS"]
+    },
+    {
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+      "id": "retain-reports-printer-owner-checks",
+      "entrypoint": "sh",
+      "args": ["-ceu", "gcloud storage cp --if-generation-match=0 --recursive /workspace/results gs://veyviz-staging-release-evidence/release-evidence/stg133-20261011-r01/reports-printer-owner-gates/$BUILD_ID/ --project=veyviz-staging"]
+    },
+    {
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "id": "enforce-reports-printer-owner-checks",
+      "entrypoint": "sh",
+      "args": ["-ceu", "for gate in reports-build reports-tests reports-no-skips; do test \"$$(cat /workspace/results/$$gate-status)\" = 0; done"]
+    }
+  ]
+}

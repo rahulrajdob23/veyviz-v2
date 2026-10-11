@@ -1,4 +1,7 @@
 import { chromium } from 'playwright';
+import { request } from 'node:http';
+import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
 import { renderEnterpriseReportHtml } from './report-enterprise-html.renderer';
 import { createReportI18n } from '../i18n/report-i18n';
 import {
@@ -21,9 +24,11 @@ jest.mock('playwright', () => ({
     launch: jest.fn(),
   },
 }));
+jest.mock('node:http', () => ({ ...jest.requireActual('node:http'), request: jest.fn() }));
 
 beforeEach(() => {
   jest.clearAllMocks();
+  createPrinterMock();
 });
 
 function createReportData(): ReportPdfData {
@@ -225,19 +230,31 @@ function createReportData(): ReportPdfData {
   } as unknown as ReportPdfData;
 }
 
-function createBrowserMock() {
-  const context = { route: jest.fn().mockResolvedValue(undefined) };
-  const page = {
-    context: () => context,
-    setContent: jest.fn().mockResolvedValue(undefined),
-    emulateMedia: jest.fn().mockResolvedValue(undefined),
-    pdf: jest.fn().mockResolvedValue(Buffer.from('%PDF-1.4\nmock pdf')),
-  };
-  const browser = {
-    newPage: jest.fn().mockResolvedValue(page),
-    close: jest.fn().mockResolvedValue(undefined),
-  };
-  return { browser, page };
+function createPrinterMock(options: {
+  status?: number; type?: string; chunks?: Buffer[]; failure?: Error; stall?: boolean;
+} = {}) {
+  const connection = Object.assign(new EventEmitter(), { end: jest.fn(), destroy: jest.fn() });
+  connection.destroy.mockImplementation((error: Error) => { connection.emit('error', error); return connection; });
+  (request as jest.Mock).mockImplementation((_target, receive) => {
+    connection.end.mockImplementation(() => {
+      if (options.stall) return;
+      process.nextTick(() => {
+        if (options.failure) { connection.emit('error', options.failure); return; }
+        const response = Object.assign(new PassThrough(), {
+          statusCode: options.status ?? 200,
+          headers: { 'content-type': options.type ?? 'application/pdf' },
+        });
+        receive(response);
+        for (const chunk of options.chunks ?? [Buffer.from('%PDF-1.4\nmock pdf')]) {
+          if (response.destroyed) break;
+          response.write(chunk);
+        }
+        response.end();
+      });
+    });
+    return connection;
+  });
+  return connection;
 }
 
 describe('report-pdf helpers', () => {
@@ -557,15 +574,12 @@ describe('report-html-renderer', () => {
         ],
       },
     });
-    const { browser, page } = createBrowserMock();
-    const launchMock = jest.mocked(chromium.launch);
-    launchMock.mockResolvedValue(browser as never);
+    const connection = createPrinterMock();
 
     await renderReportPdf({ data });
 
-    expect(page.setContent).toHaveBeenCalledTimes(1);
-    expect(String(page.setContent.mock.calls[0][0])).not.toContain('data:image/svg+xml;base64,');
-    expect(browser.close).toHaveBeenCalledTimes(1);
+    expect(connection.end).toHaveBeenCalledTimes(1);
+    expect(String(connection.end.mock.calls[0][0])).not.toContain('data:image/svg+xml;base64,');
   });
 });
 
@@ -640,41 +654,22 @@ describe('renderReportPdf', () => {
     expect(REDUCED_FIDELITY_PEOPLE_COUNT_METHODOLOGY.join(' ')).not.toContain('Current Occupancy');
   });
 
-  it('renders PDF through Playwright setContent and page.pdf', async () => {
+  it('sends assembled enterprise HTML only to the fixed isolated printer', async () => {
     const data = stabilizeReportPdfData(createReportData());
-    const { browser, page } = createBrowserMock();
-    const launchMock = jest.mocked(chromium.launch);
-    launchMock.mockResolvedValue(browser as never);
+    const connection = createPrinterMock();
 
     const result = await renderReportPdf({ data });
 
-    expect(launchMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        headless: true,
-        chromiumSandbox: true,
-        args: ['--disable-dev-shm-usage'],
-        env: expect.objectContaining({ HOME: '/tmp' }),
-      }),
-    );
-    expect(Object.keys(launchMock.mock.calls[0][0]?.env ?? {}).sort()).toEqual(
-      ['HOME', 'PATH', 'SystemRoot', 'TEMP', 'TMP', 'LANG']
-        .filter((name) => name === 'HOME' || process.env[name] !== undefined)
-        .sort(),
-    );
-    expect(page.setContent).toHaveBeenCalledTimes(1);
-    expect(String(page.setContent.mock.calls[0][0])).toContain('<div class="report">');
-    expect(String(page.setContent.mock.calls[0][0])).not.toContain('data:image/svg+xml;base64,');
-    expect(page.emulateMedia).toHaveBeenCalledWith({ media: 'print' });
-    expect(page.pdf).toHaveBeenCalledWith({
-      format: 'A4',
-      printBackground: true,
-      preferCSSPageSize: true,
-      tagged: true,
-      outline: true,
-    });
+    const html = String(connection.end.mock.calls[0][0]);
+    expect(request).toHaveBeenCalledWith({ hostname: '127.0.0.1', port: 7002,
+      path: '/print', method: 'POST', headers: { 'content-type': 'text/html; charset=utf-8',
+        'content-length': Buffer.byteLength(html, 'utf8') } }, expect.any(Function));
+    expect(connection.end).toHaveBeenCalledTimes(1);
+    expect(html).toContain('<div class="report">');
+    expect(html).not.toContain('data:image/svg+xml;base64,');
+    expect(chromium.launch).not.toHaveBeenCalled();
     expect(result.filename).toBe('Veyviz_Report_RPT-demo-20260417T120000-000.pdf');
     expect(result.pdfBuffer.subarray(0, 5).toString('utf8')).toBe('%PDF-');
-    expect(browser.close).toHaveBeenCalledTimes(1);
   });
 
   it('prints unavailable instead of a daily total from a different report window', async () => {
@@ -694,45 +689,69 @@ describe('renderReportPdf', () => {
         boundaries: [],
       },
     } as unknown as ReportPdfData);
-    const { browser, page } = createBrowserMock();
-    jest.mocked(chromium.launch).mockResolvedValue(browser as never);
+    const connection = createPrinterMock();
 
     await renderReportPdf({ data });
 
-    const html = String(page.setContent.mock.calls[0][0]);
+    const html = String(connection.end.mock.calls[0][0]);
     expect(html).toContain('Verified people-count data is unavailable');
     expect(html).not.toContain('Entries 1,245');
     expect(html).not.toContain('>230<');
-    expect(browser.close).toHaveBeenCalledTimes(1);
   });
 
   it('uses the reduced-fidelity PDFKit document only when REPORT_RENDERER=pdfkit, and says so', async () => {
     await withRenderer('pdfkit', async () => {
       const data = stabilizeReportPdfData(createReportData());
-      const { browser, page } = createBrowserMock();
       const launchMock = jest.mocked(chromium.launch);
       const onWarn = jest.fn();
 
       const result = await renderReportPdf({ data, onWarn });
 
       expect(launchMock).not.toHaveBeenCalled();
-      expect(page.setContent).not.toHaveBeenCalled();
-      expect(browser.close).not.toHaveBeenCalled();
+      expect(request).not.toHaveBeenCalled();
       expect(onWarn).toHaveBeenCalledWith(expect.stringContaining('reduced-fidelity'));
       expect(result.filename).toBe('Veyviz_Report_RPT-demo-20260417T120000-000.pdf');
       expect(result.pdfBuffer.subarray(0, 5).toString('utf8')).toBe('%PDF-');
     });
   });
 
-  it('fails the report instead of silently downgrading when Chromium cannot launch', async () => {
+  it('fails closed when the printer is unavailable and permits an owner retry with unchanged HTML', async () => {
     const data = stabilizeReportPdfData(createReportData());
-    const launchMock = jest.mocked(chromium.launch);
-    launchMock.mockRejectedValue(new Error('chromium unavailable'));
-
-    await expect(renderReportPdf({ data })).rejects.toThrow(/chromium unavailable/);
-    await expect(renderReportPdf({ data })).rejects.toThrow(
-      /REPORT_RENDERER=playwright but Chromium could not be launched/,
-    );
+    const failed = createPrinterMock({ failure: new Error('ECONNREFUSED') });
+    await expect(renderReportPdf({ data })).rejects.toThrow('ECONNREFUSED');
+    const recovered = createPrinterMock();
+    const result = await renderReportPdf({ data });
+    expect(recovered.end.mock.calls[0][0]).toEqual(failed.end.mock.calls[0][0]);
+    expect(result.filename).toBe('Veyviz_Report_RPT-demo-20260417T120000-000.pdf');
+    expect(chromium.launch).not.toHaveBeenCalled();
+  });
+  it('rejects oversized HTML before opening any connection', async () => {
+    const data = createReportData(); data.summary.text = 'x'.repeat(2 * 1024 * 1024);
+    await expect(renderReportPdf({ data })).rejects.toThrow('HTML exceeds printer bounds');
+    expect(request).not.toHaveBeenCalled();
+  });
+  it.each([[429, 'application/pdf'], [302, 'application/pdf'], [200, 'text/html']])(
+    'rejects printer status %s with content type %s without following redirects', async (status, type) => {
+      createPrinterMock({ status: Number(status), type: String(type) });
+      await expect(renderReportPdf({ data: createReportData() })).rejects.toThrow('printer refused PDF');
+      expect(request).toHaveBeenCalledTimes(1);
+    });
+  it('rejects malformed and oversized streamed PDF output', async () => {
+    createPrinterMock({ chunks: [Buffer.from('not a PDF')] });
+    await expect(renderReportPdf({ data: createReportData() })).rejects.toThrow('invalid PDF');
+    createPrinterMock({ chunks: [Buffer.from('%PDF-'), Buffer.alloc(16 * 1024 * 1024)] });
+    await expect(renderReportPdf({ data: createReportData() })).rejects.toThrow('16 MiB');
+  });
+  it('destroys a stalled print request at the total 25-second deadline', async () => {
+    jest.useFakeTimers();
+    try {
+      const connection = createPrinterMock({ stall: true });
+      const pending = expect(renderReportPdf({ data: createReportData() })).rejects.toThrow('timed out');
+      await jest.advanceTimersByTimeAsync(25000);
+      await pending;
+      expect(connection.destroy).toHaveBeenCalledTimes(1);
+      expect(chromium.launch).not.toHaveBeenCalled();
+    } finally { jest.useRealTimers(); }
   });
 });
 
@@ -745,23 +764,22 @@ describe('assertReportRendererAvailable', () => {
   });
 
   it('passes and reports readiness when Chromium can render a PDF', async () => {
-    const { browser, page } = createBrowserMock();
-    jest.mocked(chromium.launch).mockResolvedValue(browser as never);
+    const connection = createPrinterMock();
 
     await expect(assertReportRendererAvailable(logger)).resolves.toBe('html_playwright');
 
-    expect(page.pdf).toHaveBeenCalled();
-    expect(browser.close).toHaveBeenCalledTimes(1);
+    expect(connection.end).toHaveBeenCalledWith('<html><body>veyviz report renderer probe</body></html>');
+    expect(chromium.launch).not.toHaveBeenCalled();
     expect(logger.log).toHaveBeenCalledWith(expect.stringContaining('Report renderer ready'));
   });
 
   it('throws with an actionable hint when the image has no usable Chromium', async () => {
-    jest.mocked(chromium.launch).mockRejectedValue(new Error('spawn ENOENT'));
+    createPrinterMock({ failure: new Error('ECONNREFUSED') });
 
     await expect(assertReportRendererAvailable(logger)).rejects.toThrow(
-      /cannot launch Chromium.*spawn ENOENT/s,
+      /isolated printer cannot render a PDF.*ECONNREFUSED/s,
     );
-    await expect(assertReportRendererAvailable(logger)).rejects.toThrow(/apk add chromium/);
+    await expect(assertReportRendererAvailable(logger)).rejects.toThrow(/127.0.0.1:7002/);
   });
 
   it('warns rather than throws when pdfkit is the deliberate configured choice', async () => {
