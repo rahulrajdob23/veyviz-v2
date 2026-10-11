@@ -9671,6 +9671,8 @@ spec:
 {{- end }}
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "reports")) "true" }}
+{{- $reportsPrinter := .Values.reportsPrinter | default dict }}
+{{- if $reportsPrinter.enabled }}{{ fail "Reports printer requires the cost-cell resource budget" }}{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:

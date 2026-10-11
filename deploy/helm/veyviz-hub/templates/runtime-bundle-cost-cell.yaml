@@ -9793,6 +9793,8 @@ spec:
 {{- end }}
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "reports")) "true" }}
+{{- $reportsPrinter := .Values.reportsPrinter | default dict }}
+{{- if and $reportsPrinter.enabled (not .Values.reportsSeccomp.enabled) }}{{ fail "Reports printer requires qualified Reports seccomp" }}{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -9913,6 +9915,15 @@ spec:
             tcpSocket:
               port: tcp
             timeoutSeconds: 1
+          {{- if $reportsPrinter.enabled }}
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          {{- else }}
           resources:
             limits:
               cpu: 750m
@@ -9920,6 +9931,7 @@ spec:
             requests:
               cpu: 25m
               memory: 128Mi
+          {{- end }}
           securityContext:
             {{- if .Values.reportsSeccomp.enabled }}
             seccompProfile:
@@ -9940,6 +9952,41 @@ spec:
             - mountPath: /run/secrets/veyviz
               name: secret-manager-csi
               readOnly: true
+        {{- if $reportsPrinter.enabled }}
+        - name: reports-printer
+          image: '{{ include "veyviz-hub.image" (dict "root" . "name" "reports-service" "default" "reports-service:phase-1-scaffold") }}'
+          command:
+            - /app/printer/launcher
+          stdin: false
+          tty: false
+          env: []
+          envFrom: []
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: Localhost
+              localhostProfile: veyviz-reports/{{ required "Qualified Reports profile required" (.Files.Get "files/reports-seccomp.json") | sha256sum }}.json
+          resources:
+            requests:
+              cpu: 15m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: reports-printer-tmp
+              mountPath: /tmp
+            - name: reports-printer-no-token
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+        {{- end }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -9947,6 +9994,16 @@ spec:
           type: RuntimeDefault
       serviceAccountName: reports-service
       volumes:
+        {{- if $reportsPrinter.enabled }}
+        - name: reports-printer-tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 128Mi
+        - name: reports-printer-no-token
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        {{- end }}
         - emptyDir: {}
           name: tmp
         - name: internal-http-pki
