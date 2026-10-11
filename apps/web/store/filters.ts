@@ -25,6 +25,18 @@ export function resolveGlobalSiteId(explicitSiteId: string | null, rememberedSit
   return (explicitSiteId === null ? rememberedSiteId : explicitSiteId).trim() || 'all';
 }
 
+export function buildGlobalSiteHref(href: string, siteId: SiteFilterValue) {
+  if (!href.startsWith('/') || href.startsWith('//')) return href;
+  const hashIndex = href.indexOf('#');
+  const target = hashIndex === -1 ? href : href.slice(0, hashIndex);
+  const hash = hashIndex === -1 ? '' : href.slice(hashIndex);
+  const [path, search = ''] = target.split('?');
+  if (/^\/(?:en\/|ar\/)?(?:login|register|logout|auth)(?:\/|$)/.test(path)) return href;
+  const params = new URLSearchParams(search);
+  if (params.has('siteId') || params.has('site')) return href;
+  return `${target}${target.includes('?') ? '&' : '?'}siteId=${encodeURIComponent(siteId)}${hash}`;
+}
+
 export function buildGlobalSiteSearch(search: string, siteId: SiteFilterValue) {
   const params = new URLSearchParams(search);
   params.set('siteId', siteId);
