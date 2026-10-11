@@ -218,7 +218,7 @@ test('reports owner facts have matching staging transports, scoped ingress, and 
 });
 
 test('Reports contained printer preserves the combined cost-cell budget and sibling boundary', () => {
-  const settings = ['runtimeBundle.profile=cost-cell', 'reportsSeccomp.enabled=true'];
+  const settings = ['runtimeBundle.profile=cost-cell', 'reportsSeccomp.enabled=true', 'internalHttpPki.enabled=false'];
   const baseline = renderHelmChart({ staging: true, set: settings });
   assert.deepEqual(renderHelmChart({ staging: true, set: [...settings, 'reportsPrinter.enabled=false'] }), baseline);
   const enabled = renderHelmChart({ staging: true, set: [...settings, 'reportsPrinter.enabled=true'] });
