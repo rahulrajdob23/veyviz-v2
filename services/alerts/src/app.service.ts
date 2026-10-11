@@ -51,6 +51,7 @@ import { ZoneEntity } from './models/zone.model';
 import { AgentEntity } from './models/agent.model';
 import { AlertAcknowledgementAudit, AlertEntity } from './models/alert.model';
 import { AlertIncidentEntity } from './models/alert-incident.model';
+import { incidentListEvent, incidentListPayload, latestIncidentListEvent, type IncidentListEvent } from './incident-list-projection';
 import {
   buildIncidentIdentity,
   incidentSeverityRank,
@@ -134,10 +135,12 @@ type AlertsListQuery = {
   from?: number;
   to?: number;
   view?: 'events' | 'incidents';
+  projection?: 'summary';
   timeBasis?: 'last_seen' | 'detection_event_time';
 };
 
 type AlertIncidentsQuery = {
+  projection?: 'summary';
   page: number;
   limit: number;
   cameraId?: string;
@@ -1637,6 +1640,7 @@ export class AppService {
     }
 
     const now = Date.now();
+    const listEvent = incidentListEvent(alert, alertId, payload);
     const identity = buildIncidentIdentity({
       tenantId: alert.tenantId,
       siteId: alert.siteId,
@@ -1682,6 +1686,7 @@ export class AppService {
     if (session) linkedEventQuery.session(session);
     const linkedEvent = await linkedEventQuery.lean().exec();
     if (linkedEvent) {
+      await this.refreshIncidentListMedia(linkedEvent, listEvent, session);
       const shouldNotify =
         !options.suppressNotifications &&
         linkedEvent.status === 'active' &&
@@ -1717,6 +1722,7 @@ export class AppService {
         throw new ConflictException('Canonical rule episode is already closed');
       }
       if (existing.sourceEventIds?.includes(alertId)) {
+        await this.refreshIncidentListMedia(existing, listEvent, session);
         const shouldNotify =
           !options.suppressNotifications &&
           existing.status === 'active' &&
@@ -1793,6 +1799,18 @@ export class AppService {
           [
             {
               $set: {
+                ...(listEvent ? {
+                  // Legacy rows remain on the indexed read path until their history is explicitly migrated.
+                  listProjection: { $cond: [
+                    { $eq: [{ $type: '$listProjection' }, 'object'] },
+                    { $mergeObjects: ['$listProjection', {
+                      latestEvent: { $cond: [latestIncidentListEvent(listEvent),
+                        { $literal: listEvent }, '$listProjection.latestEvent'] },
+                      latestImage: { $cond: [latestImage,
+                        { $literal: listEvent }, { $ifNull: ['$listProjection.latestImage', '$$REMOVE'] }] },
+                    }] }, '$$REMOVE',
+                  ] },
+                } : {}),
                 sourceEventIds,
                 detectionCount: { $size: sourceEventIds },
                 firstSeenAt: {
@@ -1952,6 +1970,9 @@ export class AppService {
       alertTags: alert.alertTags ?? [],
       latestEventId: alertId,
       latestEventAt: eventTs,
+      ...(listEvent ? { listProjection: {
+        latestEvent: listEvent, ...(hasImage ? { latestImage: listEvent } : {}),
+      } } : {}),
       ...(hasImage
         ? { latestImageEventId: alertId, latestImageAt: eventTs }
         : {}),
@@ -1989,6 +2010,29 @@ export class AppService {
       // Only one opener can own the unique active key; retry against the winner.
       return this.linkAlertToIncident(alert, alertId, payload, options);
     }
+  }
+
+  private async refreshIncidentListMedia(
+    incident: AlertIncidentEntity & { _id?: unknown },
+    event: IncidentListEvent | undefined,
+    session?: ClientSession,
+  ) {
+    if (!event || !incident.listProjection) return;
+    const fields: Record<string, IncidentListEvent> = {};
+    if (incident.listProjection.latestEvent.id === event.id)
+      fields['listProjection.latestEvent'] = event;
+    if (incident.listProjection.latestImage?.id === event.id)
+      fields['listProjection.latestImage'] = event;
+    if (!Object.keys(fields).length) return;
+    await this.incidentModel!.updateOne(
+      { tenantId: incident.tenantId, id: incident.id,
+        'listProjection.latestEvent.mongoId': incident.listProjection.latestEvent.mongoId,
+        ...(fields['listProjection.latestImage'] ? {
+          'listProjection.latestImage.mongoId': incident.listProjection.latestImage?.mongoId,
+        } : {}),
+      },
+      { $set: fields }, { ...(session ? { session } : {}) },
+    ).exec();
   }
 
   private async storeAlertIncidentLink(
@@ -2642,17 +2686,22 @@ export class AppService {
 
     const page = Math.max(1, Math.trunc(query.page || 1));
     const limit = Math.max(1, Math.min(200, Math.trunc(query.limit || 50)));
+    const summaryProjection = query.projection === 'summary';
+    const pageQuery = model.find(filter);
+    if (summaryProjection) pageQuery.select('-sourceEventIds');
     const [total, data] = await Promise.all([
       model.countDocuments(filter).exec(),
-      model
-        .find(filter)
+      pageQuery
         .sort({ lastSeenAt: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
         .lean()
         .exec(),
     ]);
-    const incidentIds = data.map((incident) => incident.id).filter(Boolean);
+    const enrichmentRows = summaryProjection
+      ? data.filter((incident) => !incident.listProjection?.latestEvent)
+      : data;
+    const incidentIds = enrichmentRows.map((incident) => incident.id).filter(Boolean);
     const latestRows = incidentIds.length
       ? await this.alertModel
           .aggregate<{
@@ -2668,7 +2717,7 @@ export class AppService {
     const latestByIncident = new Map(
       latestRows.map((row) => [row._id, row.alert]),
     );
-    const imageEventIds = data
+    const imageEventIds = enrichmentRows
       .map((incident) => incident.latestImageEventId)
       .filter((value): value is string => Boolean(value));
     const imageObjectIds = imageEventIds
@@ -2695,8 +2744,12 @@ export class AppService {
     return {
       data: data.map((incident) => {
         const status = this.incidentStatusAt(incident, now);
-        const latestAlert = latestByIncident.get(incident.id);
-        const latestImage = incident.latestImageEventId
+        const latestAlert = summaryProjection && incident.listProjection?.latestEvent
+          ? incident.listProjection.latestEvent as AlertEntity
+          : latestByIncident.get(incident.id);
+        const latestImage = summaryProjection && incident.listProjection?.latestEvent
+          ? incident.listProjection.latestImage as AlertEntity | undefined
+          : incident.latestImageEventId
           ? imageById.get(incident.latestImageEventId)
           : undefined;
         const latestAlertId =
@@ -2733,7 +2786,7 @@ export class AppService {
           summary:
             incident.summary ??
             readableAlertSummary(latestAlert?.payload, incident.type),
-          sourceEventIds: incident.sourceEventIds ?? [],
+          ...(!summaryProjection ? { sourceEventIds: incident.sourceEventIds ?? [] } : {}),
           notificationEventId: incident.lastNotificationEventId,
           latestImage: imageUrl
             ? {
@@ -2752,7 +2805,8 @@ export class AppService {
           watchlistPersonId: latestAlert?.watchlistPersonId,
           alertTags: incident.alertTags ?? latestAlert?.alertTags ?? [],
           payload: this.sanitizeRealtimeMediaPayload(
-            toPlainPayload(latestAlert?.payload),
+            summaryProjection ? incidentListPayload(toPlainPayload(latestAlert?.payload), incident.type)
+              : toPlainPayload(latestAlert?.payload),
             latestAlertId ?? incident.id,
           ),
         };

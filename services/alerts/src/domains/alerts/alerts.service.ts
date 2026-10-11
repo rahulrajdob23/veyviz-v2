@@ -55,6 +55,7 @@ type ListAlertsMessage = InternalMessage & {
     from?: number;
     to?: number;
     view?: 'events' | 'incidents';
+    projection?: 'summary';
     timeBasis?: 'last_seen' | 'detection_event_time';
     siteId?: string;
   };
@@ -231,6 +232,10 @@ export class AlertsDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const query = payload.query;
+    if (query?.projection !== undefined &&
+        (query.projection !== 'summary' || query.view !== 'incidents')) {
+      throw new BadRequestException('summary projection requires the incidents view');
+    }
     return this.appService.list(
       {
         page: Number(query?.page ?? 1),
@@ -249,6 +254,7 @@ export class AlertsDomainService {
         from: query?.from,
         to: query?.to,
         view: query?.view,
+        projection: query?.projection,
         timeBasis: query?.timeBasis,
         siteId: query?.siteId,
         cameraIds: Array.isArray(query?.cameraIds)

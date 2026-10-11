@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
+import type { IncidentListEvent } from '../incident-list-projection';
 
 export type AlertIncidentStatus = 'active' | 'closed';
 
@@ -88,6 +89,9 @@ export class AlertIncidentEntity {
 
   @Prop()
   latestImageAt?: number;
+
+  @Prop({ type: Object })
+  listProjection?: { latestEvent: IncidentListEvent; latestImage?: IncidentListEvent };
 
   @Prop({ type: [String], default: [] })
   sourceEventIds!: string[];

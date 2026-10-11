@@ -137,6 +137,66 @@ it('keeps missing and out-of-scope Alert detail identical without owner camera m
 describe('incident reads preserve stored rows', () => {
   afterEach(() => jest.restoreAllMocks());
 
+  it('serves maintained summary rows without event enrichment and preserves scope and full default reads', async () => {
+    const row = { id: 'incident-a', tenantId: 'tenant-a', siteId: 'site-a', cameraId: 'cam-a',
+      status: 'closed', type: 'queue', lastSeenAt: 100, detectionCount: 1270,
+      sourceEventIds: Array.from({ length: 1270 }, (_, i) => `event-${i}`),
+      listProjection: { latestEvent: { id: 'event-last', tenantId: 'tenant-a', ts: 100,
+        mongoId: '000000000000000000000002', payload: { summary: 'Queue summary',
+          aiRule: { ruleId: 'rule-a', metrics: { queueDepth: 5 }, thresholds: { queueDepthThreshold: 4 } } } } },
+    };
+    const before = JSON.stringify(row);
+    const select = jest.fn();
+    const find = jest.fn(() => ({ select, sort: () => ({ skip: () => ({ limit: () => ({
+      lean: () => ({ exec: async () => [row] }),
+    }) }) }) }));
+    const aggregate = jest.fn(() => ({ exec: async () => [{ _id: row.id,
+      alert: { id: 'event-last', payload: { summary: 'Queue summary', opaque: 'full event payload' } } }] }));
+    const service = Object.assign(Object.create(AppService.prototype), {
+      incidentModel: { countDocuments: () => ({ exec: async () => 1 }), find },
+      alertModel: { aggregate },
+    }) as AppService;
+    const query = { page: 1, limit: 50, siteId: 'site-a', cameraIds: ['cam-a'] };
+    const compact = await service.listIncidents({ ...query, projection: 'summary' }, 'tenant-a');
+    expect(find).toHaveBeenCalledWith({ tenantId: 'tenant-a', siteId: 'site-a', cameraId: { $in: ['cam-a'] } });
+    expect(select).toHaveBeenCalledWith('-sourceEventIds');
+    expect(aggregate).not.toHaveBeenCalled();
+    expect(compact).toMatchObject({ meta: { page: 1, limit: 50, total: 1 },
+      data: [{ id: 'event-last', incidentId: 'incident-a', detectionCount: 1270,
+        payload: { summary: 'Queue summary', aiRule: { ruleId: 'rule-a', metrics: { queueDepth: 5 } } } }] });
+    expect(compact.data[0]).not.toHaveProperty('sourceEventIds');
+    expect(Buffer.byteLength(JSON.stringify(compact))).toBeLessThan(1000);
+    const full = await service.listIncidents(query, 'tenant-a');
+    expect(aggregate).toHaveBeenCalledTimes(1);
+    expect(full.data[0].sourceEventIds).toHaveLength(1270);
+    expect(full.data[0].payload).toEqual({ summary: 'Queue summary', opaque: 'full event payload' });
+    expect(JSON.stringify(row)).toBe(before);
+  });
+
+  it('keeps the indexed legacy event winner for summary reads without rewriting old rows', async () => {
+    const row = { id: 'legacy-a', tenantId: 'tenant-a', cameraId: 'cam-a', type: 'queue',
+      status: 'closed', lastSeenAt: 100, latestEventId: 'arrival-last', sourceEventIds: ['a', 'b'] };
+    const select = jest.fn();
+    const aggregate = jest.fn(() => ({ exec: async () => [{ _id: row.id,
+      alert: { id: 'timestamp-id-winner', payload: { message: 'Readable summary', opaque: Array(1000).fill('raw') } } }] }));
+    const service = Object.assign(Object.create(AppService.prototype), {
+      incidentModel: { countDocuments: () => ({ exec: async () => 1 }), find: () => ({ select,
+        sort: () => ({ skip: () => ({ limit: () => ({ lean: () => ({ exec: async () => [row] }) }) }) }) }) },
+      alertModel: { aggregate },
+    }) as AppService;
+    const before = JSON.stringify(row);
+    const result = await service.listIncidents({ page: 1, limit: 50, projection: 'summary', cameraIds: ['cam-a'] }, 'tenant-a');
+    expect(aggregate).toHaveBeenCalledWith([
+      { $match: { tenantId: 'tenant-a', incidentId: { $in: ['legacy-a'] } } },
+      { $sort: { incidentId: 1, ts: -1, _id: -1 } },
+      { $group: { _id: '$incidentId', alert: { $first: '$$ROOT' } } },
+    ]);
+    expect(result.data[0]).toMatchObject({ id: 'timestamp-id-winner', payload: { summary: 'Readable summary' } });
+    expect(result.data[0].payload).not.toHaveProperty('opaque');
+    expect(result.data[0]).not.toHaveProperty('sourceEventIds');
+    expect(JSON.stringify(row)).toBe(before);
+  });
+
   it('enriches only the scoped page in page order and keeps the separate image pointer', async () => {
     const stored = ['b', 'a'].map((id) => ({
       id,
