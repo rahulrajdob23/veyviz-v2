@@ -3,6 +3,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import AnalyticsPage from './page';
 import type { EffectiveAccessSummary } from '@/lib/access-control';
+import { performLogout } from '@/lib/logout';
 
 // The shared install also contains mobile's React 19; use the web renderer's React 18.
 jest.mock('react', () =>
@@ -59,6 +60,29 @@ jest.mock('@/hooks/use-lnpr', () => ({
   useLprVisitSummary: () => ({ loading: false }),
 }));
 jest.mock('@/i18n/navigation', () => ({ Link: 'a' }));
+
+it.each([401, 403])('retains taxonomy drafts for Analytics automatic session recovery only (%s)', async (status) => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const previousAccess = mockAccess;
+  const previousFetch = globalThis.fetch;
+  mockAccess = { principalType: 'user', principalIds: ['reader'], roles: [], permissions: ['analytics.directory.read'] };
+  jest.mocked(performLogout).mockClear();
+  globalThis.fetch = jest.fn(async () => ({ ok: false, status, json: async () => ({}) } as Response));
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(React.createElement(AnalyticsPage)); });
+    if (status === 401) expect(performLogout).toHaveBeenCalledWith({ preserveTaxonomyDraft: true });
+    else expect(performLogout).not.toHaveBeenCalled();
+    expect(jest.mocked(globalThis.fetch).mock.calls.every(([, init]) => !init?.method || init.method === 'GET')).toBe(true);
+  } finally {
+    await act(async () => { root.unmount(); });
+    container.remove();
+    globalThis.fetch = previousFetch;
+    mockAccess = previousAccess;
+  }
+});
 
 it('shows registry-only Analytics cameras and opens their history without stream access, respecting scope and denial', async () => {
   jest.useFakeTimers();

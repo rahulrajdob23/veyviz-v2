@@ -25,7 +25,7 @@ describe('logout helper', () => {
     process.env = originalEnv;
   });
 
-  it('uses Keycloak logout by default when an ID token is available', async () => {
+  it.each([false, true])('uses Keycloak logout and preserves taxonomy drafts only for explicit expiry recovery: %s', async (preserveTaxonomyDraft) => {
     const replace = jest.fn();
     const assign = jest.fn();
     const removeLocal = jest.fn();
@@ -62,11 +62,14 @@ describe('logout helper', () => {
     await performLogout({
       tenant: 'demo',
       idToken: 'id-token',
+      preserveTaxonomyDraft,
     });
 
     expect(signOut).toHaveBeenCalledWith({ redirect: false });
     expect(removeLocal).toHaveBeenCalledWith('veyviz:alerts:last-url:demo');
     expect(removeSession).toHaveBeenCalledWith('veyviz:alerts:active-tenant');
+    if (preserveTaxonomyDraft) expect(removeSession).not.toHaveBeenCalledWith('veyviz:settings:taxonomy-draft:v1');
+    else expect(removeSession).toHaveBeenCalledWith('veyviz:settings:taxonomy-draft:v1');
     expect(replace).not.toHaveBeenCalled();
     expect(assign).toHaveBeenCalledTimes(1);
 
@@ -150,6 +153,7 @@ describe('logout helper', () => {
     expect(signOut).not.toHaveBeenCalled();
     expect(removeLocal).toHaveBeenCalledWith('vv_force_login');
     expect(removeSession).toHaveBeenCalledWith('veyviz-analytics-persistence');
+    expect(removeSession).toHaveBeenCalledWith('veyviz:settings:taxonomy-draft:v1');
     expect(replace).toHaveBeenCalledWith('https://hub.localtest.me/en/login');
   });
 });

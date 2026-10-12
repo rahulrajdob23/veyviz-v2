@@ -5,6 +5,7 @@ import { clearPwaStorage } from '@/lib/pwa/indexed-db';
 import { normalizeInternalRedirectPath } from '@/lib/auth/redirect';
 import { getBrowserLocale, localizePathname } from '@/lib/i18n';
 import { clearRememberedAlertsUrl } from '@/lib/alerts-url-state';
+import { clearTaxonomyDraft } from '@/lib/settings-taxonomy-draft';
 
 const NEXTAUTH_COOKIE_NAMES = [
   'next-auth.state',
@@ -91,12 +92,14 @@ export async function performLogout({
   redirectTo = '/login',
   useKeycloakLogout = true,
   skipLocalSignOutRequest = false,
+  preserveTaxonomyDraft = false,
 }: {
   tenant?: string | null;
   idToken?: string | null;
   redirectTo?: string;
   useKeycloakLogout?: boolean;
   skipLocalSignOutRequest?: boolean;
+  preserveTaxonomyDraft?: boolean;
 }) {
   if (typeof document === 'undefined' || typeof window === 'undefined') {
     return;
@@ -127,6 +130,7 @@ export async function performLogout({
     }
   }
   clearSessionHints();
+  if (!preserveTaxonomyDraft) clearTaxonomyDraft();
   const pwaCleanup = clearPwaClientState().catch(() => {
     // keep logout best-effort
   });

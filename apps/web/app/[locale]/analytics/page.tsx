@@ -382,7 +382,7 @@ async function fetchWithAuth<T>(path: string): Promise<T> {
     cache: 'no-store',
   });
   if (response.status === 401 && typeof window !== 'undefined') {
-    void performLogout({});
+    void performLogout({ preserveTaxonomyDraft: true });
   }
   if (!response.ok) {
     throw new HttpStatusError(response.status, `Request failed (${response.status})`);

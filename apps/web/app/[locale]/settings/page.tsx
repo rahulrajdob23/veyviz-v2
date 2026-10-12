@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import {
@@ -66,6 +66,13 @@ import { LNPR_SETTINGS_ACCESS } from '@/lib/access-control';
 import { useLnprPurposes } from '@/hooks/use-lnpr';
 import type { LnprPolicyOption } from '@/lib/lnpr';
 import { AlertScopePicker, summarizeAlertScope } from '@/components/alerts/alert-scope-picker';
+import {
+  clearTaxonomyDraft,
+  hasTaxonomyDraftConflict,
+  restoreTaxonomyDraft,
+  storeTaxonomyDraft,
+  taxonomyDraftIdentity,
+} from '@/lib/settings-taxonomy-draft';
 
 type NotificationRecipient = {
   id: string;
@@ -1163,6 +1170,17 @@ function AlertTypesManager({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteCandidate, setDeleteCandidate] = useState<AlertTypeRow | null>(null);
+  const { data: draftSession, status: draftSessionStatus } = useSession();
+  const { access: draftAccess, loading: draftAccessLoading, error: draftAccessError } = useEffectiveAccess();
+  const draftBase = useRef<AlertTypeRow | null>(null);
+  const manualSavePending = useRef(false);
+  const [draftNotice, setDraftNotice] = useState<'restored' | 'conflict' | 'unavailable' | null>(null);
+  const [loadedDraftIdentity, setLoadedDraftIdentity] = useState<ReturnType<typeof taxonomyDraftIdentity>>(null);
+  const draftCopy = {
+    restored: t('manager.draftRestored'), conflict: t('manager.draftConflict'),
+    unavailable: t('manager.draftUnavailable'), discard: t('manager.discardDraft'),
+    cancel: t('manager.deleteCancel'),
+  };
 
   const rowKey = (row: AlertTypeRow) => row.id ?? row.key;
   const normalizedFilterKeys = useMemo(
@@ -1170,6 +1188,17 @@ function AlertTypesManager({
     [filterKeys],
   );
   const scopeKey = normalizedFilterKeys.join('|');
+  const draftPrincipalMatches = draftAccess?.principalType === 'user' && Boolean(
+    draftSession?.subject && draftAccess.principalIds.includes(draftSession.subject),
+  );
+  const draftAllowed = canManageAlertTypes && draftPrincipalMatches && !draftAccessLoading && !draftAccessError && !draftSession?.error;
+  const draftIdentity = useMemo(() => taxonomyDraftIdentity({
+    status: draftSessionStatus, tenant: draftSession?.tenant,
+    principal: draftSession?.subject, catalog: scopeKey || 'general', canManage: draftAllowed,
+  }), [draftSessionStatus, draftSession?.tenant, draftSession?.subject, scopeKey, draftAllowed]);
+  const draftIdentityRef = useRef(draftIdentity);
+  draftIdentityRef.current = draftIdentity;
+  const loadRequest = useRef(0);
   const matchesScope = useCallback(
     (row: Pick<AlertTypeDefinition, 'key'>) =>
       !normalizedFilterKeys.length || normalizedFilterKeys.includes(normalizeAlertTypeKey(row.key)),
@@ -1210,10 +1239,12 @@ function AlertTypesManager({
   }, [selectedId, visibleRowKeys, visibleRows]);
 
   const load = useCallback(async () => {
+    const request = ++loadRequest.current;
     setLoading(true);
     setApiError(null);
     setCategoryWarningKeys([]);
     if (!canManageAlertTypes) {
+      setLoadedDraftIdentity(draftIdentity);
       setRows(fallbackRows);
       setApiError(t('manager.accessDeniedFallback'));
       setLoading(false);
@@ -1231,6 +1262,7 @@ function AlertTypesManager({
         throw error;
       }
       const payload = await resp.json();
+      if (request !== loadRequest.current || draftIdentityRef.current !== draftIdentity) return;
       const mergedRows = mergeAlertTaxonomyWithDefaultEntries(
         toArray<AlertTypeRow>(payload),
         filterKeys,
@@ -1239,13 +1271,33 @@ function AlertTypesManager({
         normalizeAlertTypeRow(row as AlertTypeDefinition & { id?: string }),
       );
       const scopedRows = normalized.filter((entry) => matchesScope(entry.row));
-      setRows(scopedRows.map((entry) => entry.row));
+      const currentRows = scopedRows.map((entry) => entry.row);
+      const recovery = restoreTaxonomyDraft(draftIdentity, currentRows);
+      setLoadedDraftIdentity(draftIdentity);
+      if (recovery?.kind === 'restored') {
+        const recoveredKey = rowKey(recovery.row);
+        const existing = currentRows.some((row) => rowKey(row) === recoveredKey);
+        setRows(existing ? currentRows.map((row) => rowKey(row) === recoveredKey ? recovery.row : row) : [...currentRows, recovery.row]);
+        draftBase.current = recovery.base;
+        setSelectedId(recoveredKey);
+        setActiveCategory(recovery.row.category);
+        setDialogOpen(true);
+        setDraftNotice('restored');
+      } else {
+        setRows(currentRows);
+        if (recovery?.kind === 'conflict') {
+          setDialogOpen(false);
+          setDraftNotice('conflict');
+        }
+      }
       setCategoryWarningKeys(
         scopedRows
           .filter((entry) => entry.categorySource !== 'persisted')
           .map((entry) => rowKey(entry.row)),
       );
     } catch (err) {
+      if (request !== loadRequest.current || draftIdentityRef.current !== draftIdentity) return;
+      setLoadedDraftIdentity(draftIdentity);
       console.warn('Alert types fetch failed', err);
       setRows(normalizedFilterKeys.length ? fallbackRows : []);
       setCategoryWarningKeys([]);
@@ -1255,9 +1307,9 @@ function AlertTypesManager({
           : undefined;
       setApiError(status === 403 ? t('manager.accessDeniedFallback') : t('manager.fetchFallback'));
     } finally {
-      setLoading(false);
+      if (request === loadRequest.current) setLoading(false);
     }
-  }, [canManageAlertTypes, fallbackRows, filterKeys, matchesScope, normalizedFilterKeys.length, t]);
+  }, [canManageAlertTypes, draftIdentity, fallbackRows, filterKeys, matchesScope, normalizedFilterKeys.length, t]);
 
   const loadDefaults = useCallback(async () => {
     if (!canManageAlertTypes) {
@@ -1305,6 +1357,7 @@ function AlertTypesManager({
 
   useEffect(() => {
     load();
+    return () => { loadRequest.current += 1; };
   }, [load, scopeKey]);
 
   const sanitizeNotifications = (row: AlertTypeRow): AlertTypeRow => {
@@ -1347,7 +1400,8 @@ function AlertTypesManager({
   };
 
   const persistRow = async (row: AlertTypeRow) => {
-    if (!canManageAlertTypes) {
+    if (draftNotice === 'conflict' || manualSavePending.current) return;
+    if (!canManageAlertTypes || !draftIdentity || draftIdentityRef.current !== draftIdentity) {
       setApiError(t('manager.accessDeniedFallback'));
       return;
     }
@@ -1356,14 +1410,31 @@ function AlertTypesManager({
       setRows((prev) => prev.map((r) => (rowKey(r) === rowKey(row) ? (validated ?? r) : r)));
       return;
     }
+    manualSavePending.current = true;
     setSavingId(rowKey(row));
     try {
+      if (draftBase.current || row.id?.startsWith('local-')) {
+        const latest = await fetch(resolveApiUrl(ALERT_TYPES_API), { cache: 'no-store' });
+        if (!latest.ok) throw new Error(`Status ${latest.status}`);
+        const latestRows = mergeAlertTaxonomyWithDefaultEntries(toArray<AlertTypeRow>(await latest.json()), filterKeys)
+          .map((entry) => normalizeAlertTypeRow(entry).row);
+        if (draftIdentityRef.current !== draftIdentity) return;
+        // shortcut: PATCH has no owner revision precondition; simultaneous writes need an owner CAS.
+        if (hasTaxonomyDraftConflict(draftBase.current, row, latestRows)) {
+          setRows(latestRows.filter(matchesScope));
+          draftBase.current = null;
+          setDraftNotice('conflict');
+          setDialogOpen(false);
+          return;
+        }
+      }
       // IDs starting with 'local-' are newly created on the client and don't exist on the server
       const isLocal = !row.id || row.id.startsWith('local-');
       const method = isLocal ? 'POST' : 'PATCH';
       const url = resolveApiUrl(`${ALERT_TYPES_API}${isLocal ? '' : `/${row.id}`}`);
       // Strip local ID from payload so the server generates a real one
       const payload = isLocal ? { ...validated, id: undefined } : validated;
+      if (draftIdentityRef.current !== draftIdentity) return;
       const resp = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
@@ -1371,6 +1442,8 @@ function AlertTypesManager({
       });
       if (!resp.ok) throw new Error(`Status ${resp.status}`);
       const saved = (await resp.json()) as AlertTypeRow;
+      clearTaxonomyDraft(draftIdentity);
+      if (draftIdentityRef.current !== draftIdentity) return;
       setRows((prev) => {
         const list = [...prev];
         const idx = list.findIndex((r) => rowKey(r) === rowKey(row));
@@ -1382,6 +1455,8 @@ function AlertTypesManager({
         prev.filter((key) => key !== rowKey(row) && key !== (saved.id ?? saved.key ?? rowKey(row))),
       );
       setSelectedId(saved.id ?? saved.key ?? rowKey(row));
+      draftBase.current = saved;
+      setDraftNotice(null);
       toast({ title: t('manager.savedTitle'), description: validated.label });
     } catch (err) {
       console.warn('Save failed', err);
@@ -1391,6 +1466,7 @@ function AlertTypesManager({
         variant: 'destructive',
       });
     } finally {
+      manualSavePending.current = false;
       setSavingId(null);
     }
   };
@@ -1463,6 +1539,7 @@ function AlertTypesManager({
   };
 
   const addRow = () => {
+    if (draftNotice === 'conflict') return;
     if (!allowCreate) {
       return;
     }
@@ -1483,6 +1560,8 @@ function AlertTypesManager({
       notifications: { whatsapp: [], email: [] },
     };
     setRows((prev) => [...prev, next]);
+    draftBase.current = null;
+    setDraftNotice(null);
     setSelectedId(tempId);
     setDialogOpen(true);
   };
@@ -1504,6 +1583,8 @@ function AlertTypesManager({
       return;
     }
     setDeleteCandidate(null);
+    clearTaxonomyDraft(draftIdentity);
+    setDraftNotice(null);
     setDialogOpen(false);
     if (selectedId === candidateKey) {
       const next = visibleRows.find((row) => rowKey(row) !== candidateKey);
@@ -1516,8 +1597,28 @@ function AlertTypesManager({
     visibleRows.find((r) => r.category === activeCategory) ??
     null;
 
+  const discardDraft = () => {
+    if (selected && dialogOpen) {
+      const base = draftBase.current;
+      setRows((prev) => base ? prev.map((row) => rowKey(row) === rowKey(selected) ? base : row) : prev.filter((row) => rowKey(row) !== rowKey(selected)));
+    }
+    clearTaxonomyDraft(draftIdentity);
+    setDialogOpen(false);
+    setDraftNotice(null);
+  };
+
+  if (loadedDraftIdentity !== draftIdentity) {
+    return <div className="text-muted-foreground text-sm">{t('manager.loading')}</div>;
+  }
+
   return (
     <section className="border-border/70 bg-card dark:bg-card/60 rounded-xl border p-6 shadow-sm">
+      {draftNotice && !dialogOpen ? (
+        <div role={draftNotice === 'restored' ? 'status' : 'alert'} className="mb-4 space-y-2 text-sm">
+          <p>{draftCopy[draftNotice]}</p>
+          {draftNotice === 'conflict' ? <Button variant="outline" onClick={discardDraft}>{draftCopy.discard}</Button> : null}
+        </div>
+      ) : null}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold uppercase tracking-wide">
@@ -1609,6 +1710,8 @@ function AlertTypesManager({
                       aria-label={localizedLabel}
                       className="focus:ring-primary/50 absolute inset-0 rounded-xl focus:outline-none focus:ring-2"
                       onClick={() => {
+                        if (draftNotice === 'conflict') return;
+                        draftBase.current = row;
                         setSelectedId(key);
                         setDialogOpen(true);
                       }}
@@ -1656,10 +1759,11 @@ function AlertTypesManager({
                 );
               })}
           </div>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <Dialog open={dialogOpen} onOpenChange={(open) => open ? setDialogOpen(true) : discardDraft()}>
             <DialogContent className="sm:max-w-4xl" showCloseButton>
               <DialogHeader>
                 <DialogTitle>{t('manager.dialogTitle')}</DialogTitle>
+                {draftNotice ? <p role={draftNotice === 'restored' ? 'status' : 'alert'} className="text-sm">{draftCopy[draftNotice]}</p> : null}
               </DialogHeader>
               {selected ? (
                 <AlertTypeEditor
@@ -1667,6 +1771,9 @@ function AlertTypesManager({
                   readOnly={!canManageAlertTypes}
                   onChange={(patch) => {
                     if (!canManageAlertTypes) return;
+                    const next = { ...selected, ...patch };
+                    if (draftBase.current === null && !selected.id?.startsWith('local-')) draftBase.current = selected;
+                    if (!storeTaxonomyDraft(draftIdentity, draftBase.current, next)) setDraftNotice('unavailable');
                     setRows((prev) =>
                       prev.map((r) => (rowKey(r) === rowKey(selected) ? { ...r, ...patch } : r)),
                     );
@@ -1686,6 +1793,7 @@ function AlertTypesManager({
               ) : (
                 <p className="text-muted-foreground text-sm">{t('manager.emptyState')}</p>
               )}
+              <DialogFooter><Button variant="outline" onClick={discardDraft}>{draftCopy.cancel}</Button></DialogFooter>
             </DialogContent>
           </Dialog>
           <Dialog

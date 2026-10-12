@@ -58,6 +58,7 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
       void performLogout({
         tenant: session?.tenant ?? undefined,
         idToken: session?.idToken ?? undefined,
+        preserveTaxonomyDraft: true,
       });
     }
   }

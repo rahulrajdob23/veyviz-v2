@@ -49,6 +49,7 @@ describe('idle logout recovery', () => {
     jest.advanceTimersByTime(1);
     expect(performLogout).toHaveBeenCalledWith({
       tenant: 'gated-community', idToken: 'fixture-id',
+      preserveTaxonomyDraft: true,
       redirectTo: `/login?callbackUrl=${encodeURIComponent('/ar/reports?siteId=site-b&from=100&to=200#preview')}`,
     });
     jest.advanceTimersByTime(idleMinutes * 60_000);

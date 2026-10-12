@@ -19,5 +19,6 @@ export async function recoverExpiredLegalSession(session?: LegalRecoverySession 
     redirectTo: LEGAL_SESSION_EXPIRED_REDIRECT,
     useKeycloakLogout: !isLocalE2E,
     skipLocalSignOutRequest: isLocalE2E,
+    preserveTaxonomyDraft: true,
   });
 }

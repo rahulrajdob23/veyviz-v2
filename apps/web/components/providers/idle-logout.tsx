@@ -28,6 +28,7 @@ export function IdleLogout() {
       ) ?? undefined,
       tenant: session?.tenant ?? undefined,
       idToken: session?.idToken ?? undefined,
+      preserveTaxonomyDraft: true,
     });
   }, [session?.tenant, session?.idToken]);
 
