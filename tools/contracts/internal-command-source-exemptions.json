@@ -9,6 +9,7 @@
     "alert-types.update": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "alert-types.upsert-owned-policy": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "alerts.incidents.changes.page.v2": "Reports reads this Alerts-owned page directly in services/reports/src/services/report-incident-facts.ts; no API Gateway sender exists.",
+    "alerts.incidents.changes.snapshot.page.v2": "Reports reads paginated Alerts-owned snapshots through its authenticated native owner client in services/reports/src/services/reports.service.ts; no API Gateway sender exists.",
     "alerts.incidents.changes.snapshot.v2": "Reports reads this Alerts-owned snapshot directly in services/reports/src/services/reports.service.ts; no API Gateway sender exists.",
     "alerts.incidents.history.daily.v1": "Reports reads scoped daily detection history through its authenticated native owner client in services/reports/src/services/reports.service.ts; no API Gateway sender exists.",
     "alerts.incidents.journal.page.v1": "Reports reads the Alerts incident journal through services/reports/src/services/report-incident-facts.ts; this is owner-to-owner, not a Gateway route.",

@@ -11475,6 +11475,9 @@ spec:
     - from:
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: topology-service
+        - podSelector:
+            matchLabels:
               app.kubernetes.io/name: api-gateway-core
         - podSelector:
             matchLabels:

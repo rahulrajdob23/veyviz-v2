@@ -5,6 +5,18 @@ import type { ReportIncidentFacts } from './report-incident-facts';
 const context = { tenantId: 'tenant-1', site: 'site-a',
   generatedAt: new Date(FIXED_NOW).toISOString() };
 
+it.each(['available', 'unavailable'] as const)('uses site-neutral C-004 wording for an %s estimate', async status => {
+  const { service } = createReportsServiceFixture();
+  const data = await service.buildTemplateData(3_600_000, 'site-a', 'tenant-1');
+  const estimate = data.operatorFacts!.boundaries[0].mallEstimate;
+  estimate.status = status;
+  estimate.value = status === 'available' ? 17 : null;
+  const text = buildReportEvidence(data, context).claims.find(claim => claim.id === 'C-004')?.text;
+  expect(text).toBe(status === 'available'
+    ? 'The site people estimate was 17, calculated from the opening balance plus entries minus exits.'
+    : 'The site people estimate was unavailable from the analytics owner.');
+});
+
 it.each(['complete zero', 'positive incomplete'] as const)('R14 validates incident evidence for %s', async (scenario) => {
   const fixture = createReportsServiceFixture(scenario === 'complete zero' ? { alertDocs: [] } : {});
   const data = await fixture.service.buildTemplateData(3_600_000, 'site-a', 'tenant-1', undefined,

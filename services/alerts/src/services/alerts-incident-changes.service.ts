@@ -422,7 +422,10 @@ export class AlertsIncidentChangesService implements OnModuleInit {
             detectionCount: { $sum: 1 } } },
           { $sort: { _id: 1 } },
           { $project: { _id: 0, from: { $toLong: '$_id' },
-            to: { $toLong: { $dateAdd: { startDate: '$_id', unit: 'day', amount: 1, timezone: scope.timezone } } },
+            to: { $toLong: { $dateTrunc: {
+              date: { $dateAdd: { startDate: '$_id', unit: 'day', amount: 1, timezone: scope.timezone } },
+              unit: 'day', timezone: scope.timezone,
+            } } },
             detectionCount: 1 } },
         ]).session(session).exec();
         if (daily.length > 84) throw new Error('Incident daily history exceeded its calendar bound');

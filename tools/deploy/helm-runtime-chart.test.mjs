@@ -156,6 +156,40 @@ test('reports can read analytics owner facts in the committed staging chart', ()
   assert.deepEqual(reportRules[0].ports, [{ protocol: 'TCP', port: 7001 }]);
 });
 
+test('topology reaches analytics on TCP 7001 without widening other staging ingress peers', () => {
+  const peers = [
+    'topology-service',
+    'api-gateway-core',
+    'mobile-experience-service',
+    'operations-ledger-service',
+    'reports-service',
+    'alerts-service',
+    'lpr-service',
+    'tenancy-service',
+  ];
+  for (const profile of ['default', 'cost-cell']) {
+    const documents = renderHelmChart({ staging: true, set: [`runtimeBundle.profile=${profile}`] });
+    const analytics = documents.find(
+      (document) => document.kind === 'Deployment' && document.metadata?.name === 'analytics-service',
+    );
+    assert.ok(analytics, `${profile}: analytics workload must render`);
+    const policies = ingressPoliciesGuarding(documents, analytics.spec.template.metadata.labels);
+    assert.deepEqual(policies.map((policy) => policy.metadata.name), ['analytics-ingress-boundary']);
+    assert.equal(policies[0].spec.podSelector.matchExpressions, undefined);
+    const sources = [];
+    for (const rule of policies[0].spec.ingress) {
+      assert.deepEqual(rule.ports, [{ port: 7001, protocol: 'TCP' }]);
+      assert.ok(rule.from?.length, `${profile}: no unrestricted ingress rule`);
+      for (const source of rule.from) {
+        const name = source.podSelector?.matchLabels?.['app.kubernetes.io/name'];
+        assert.deepEqual(source, { podSelector: { matchLabels: { 'app.kubernetes.io/name': name } } });
+        sources.push(name);
+      }
+    }
+    assert.deepEqual(sources.sort(), [...peers].sort());
+  }
+});
+
 test('reports owner facts have matching staging transports, scoped ingress, and mounted credentials', () => {
   for (const profile of ['default', 'cost-cell']) {
     const documents = renderHelmChart({ staging: true, set: [`runtimeBundle.profile=${profile}`] });

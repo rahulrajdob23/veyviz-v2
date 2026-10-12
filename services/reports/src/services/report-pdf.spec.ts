@@ -515,6 +515,7 @@ describe('report-html-renderer', () => {
     });
     expect(html).toContain('.hero .meta-value.mono{color:#fff}');
     expect(html).toContain('@media screen and (max-width:1080px)');
+    expect(html).toContain('.banner,.kpi,.mini-metric,.meta-chip,.quality-stat,.summary-card,.quality-card,.footnote-box,.list li,tr{break-inside:avoid;page-break-inside:avoid}');
     expect(html).toContain('.panel:has(table){break-inside:auto}');
     expect(html).toContain('.panel.report-coverage{break-inside:auto;page-break-inside:auto}');
     expect(html).toContain('<div class="panel report-coverage"><h3>Report coverage</h3>');

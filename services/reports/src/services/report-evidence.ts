@@ -258,7 +258,7 @@ function crossingClaim(report: ReportWithOperatorFacts) {
 function occupancyClaim(report: ReportWithOperatorFacts) {
   const estimate = report.operatorFacts?.boundaries[0]?.mallEstimate;
   if (estimate?.status === 'available' && estimate.value !== null) {
-    return `The mall people estimate was ${estimate.value}, calculated from the opening balance plus entries minus exits.`;
+    return `The site people estimate was ${estimate.value}, calculated from the opening balance plus entries minus exits.`;
   }
-  return 'The mall people estimate was unavailable from the analytics owner.';
+  return 'The site people estimate was unavailable from the analytics owner.';
 }

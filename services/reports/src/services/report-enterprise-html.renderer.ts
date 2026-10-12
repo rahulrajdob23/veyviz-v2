@@ -358,7 +358,7 @@ const CSS = `
   .hero-bottom{grid-template-columns:1.3fr .7fr}
   .kpi-grid,.grid-3,.mini-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
   .grid-2,.footnotes,.quality-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .kpi,.mini-metric,.meta-chip,.quality-stat,.summary-card,.quality-card,.footnote-box,.list li,tr{break-inside:avoid;page-break-inside:avoid}
+  .banner,.kpi,.mini-metric,.meta-chip,.quality-stat,.summary-card,.quality-card,.footnote-box,.list li,tr{break-inside:avoid;page-break-inside:avoid}
   .panel{break-inside:avoid}.panel:has(table){break-inside:auto}
   .panel.report-coverage{break-inside:auto;page-break-inside:auto}
   .footnotes{display:block}.footnote-box{margin-bottom:12px}

@@ -79,7 +79,10 @@ it('returns scoped daily totals beyond the general snapshot row limit using one 
   expect(pipeline[0].$match).toMatchObject({ tenantId: 'tenant-a', siteId: 'site', cameraId: { $in: ['cam'] },
     ts: { $type: 'number', $gte: historyRequest.from, $lt: historyRequest.to } });
   expect(pipeline[1].$group._id.$dateTrunc).toEqual({ date: { $toDate: '$ts' }, unit: 'day', timezone: 'UTC' });
-  expect(pipeline[3].$project.to.$toLong.$dateAdd).toEqual({ startDate: '$_id', unit: 'day', amount: 1, timezone: 'UTC' });
+  expect(pipeline[3].$project.to.$toLong.$dateTrunc).toEqual({
+    date: { $dateAdd: { startDate: '$_id', unit: 'day', amount: 1, timezone: 'UTC' } },
+    unit: 'day', timezone: 'UTC',
+  });
 });
 
 it.each(['tenantId', 'siteId', 'cameraIds', 'timezone', 'bounds', 'revision'])('rejects invalid daily history %s before a database read', async kind => {
