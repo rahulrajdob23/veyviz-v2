@@ -218,26 +218,61 @@ describe('ForensicsOwnerFacade', () => {
     ).toThrow(ForbiddenException);
   });
 
-  it('publishes the owner projection through the tenant-scoped dependency facade', async () => {
+  it('publishes only a targeted job notice, including after its source camera grant is revoked', async () => {
     const { facade } = setup();
-    const send = jest.fn().mockResolvedValue({ data: { accepted: true } });
-    (facade as unknown as { send: typeof send }).send = send;
-    await facade.publishSearch(
-      {
-        tenantId: 'tenant-a',
-        requestedBy: { sub: 'user-1', sid: 'sid-1' },
-      } as never,
-      { id: 'search-1', status: 'queued', items: [], tasks: [], errors: [] },
+    let allowedCameraIds = ['cam-1'];
+    const send = jest.fn(async (command: string) =>
+      command === 'iam.allowed_cameras.resolve'
+        ? { data: allowedCameraIds }
+        : { data: { accepted: true } },
     );
+    (facade as unknown as { send: typeof send }).send = send;
+    const record = {
+      id: 'search-1', tenantId: 'tenant-a', status: 'done',
+      createdAt: '2026-07-11T00:00:00.000Z', updatedAt: '2026-07-11T00:01:00.000Z',
+      requestedBy: { sub: 'user-1', sid: 'sid-1', jti: 'jti-1' },
+      source: { type: 'approvedUrl', url: 'https://private.example/video', cameraId: 'cam-1' },
+      people: [{ personId: 'p1', personName: 'Private person', faceUrl: 'https://private.example/face' }],
+      tasks: [], errors: [],
+      results: [{ id: 'private-result', personId: 'p1', personName: 'Private person', cameraId: 'cam-1', frameUrl: 'https://private.example/frame' }],
+    } as unknown as ForensicsSearchRecord;
+    expect((await facade.projectForRead('tenant-a', record, { principal })).items).toHaveLength(1);
+    allowedCameraIds = ['cam-2'];
+    await facade.publishSearch(record);
+    await expect(facade.projectForRead('tenant-a', record, { principal }))
+      .rejects.toBeInstanceOf(NotFoundException);
     expect(send).toHaveBeenCalledWith(
       'forensics.realtime.publish',
-      expect.objectContaining({
+      {
         tenantId: 'tenant-a',
         kind: 'forensics.search',
         sub: 'user-1',
-        payload: { id: 'search-1', status: 'queued', items: [], tasks: [], errors: [] },
-      }),
+        sid: 'sid-1',
+        jti: 'jti-1',
+        payload: { id: 'search-1' },
+      },
     );
+    expect(send.mock.calls.filter(([command]) => command === 'iam.allowed_cameras.resolve')).toHaveLength(2);
+  });
+
+  it.each([undefined, {}, { sub: ' ', sid: '', jti: '\t' }])(
+    'does not publish a job without a nonempty recipient target: %p',
+    async (requestedBy) => {
+      const { facade, send } = setup();
+      await facade.publishSearch({ id: 'private-search', tenantId: 'tenant-a', requestedBy } as ForensicsSearchRecord);
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps session-only recipient targeting on a result-free notice', async () => {
+    const { facade } = setup();
+    const send = jest.fn().mockResolvedValue({ data: { accepted: true } });
+    (facade as unknown as { send: typeof send }).send = send;
+    await facade.publishSearch({ id: 'search-1', tenantId: 'tenant-a', requestedBy: { sid: 'sid-1' } } as ForensicsSearchRecord);
+    expect(send).toHaveBeenCalledWith('forensics.realtime.publish', {
+      kind: 'forensics.search', tenantId: 'tenant-a', sid: 'sid-1', jti: null, sub: null,
+      payload: { id: 'search-1' },
+    });
   });
 
   it('serves derived native recording links through the same camera-authorized private evidence lookup', async () => {

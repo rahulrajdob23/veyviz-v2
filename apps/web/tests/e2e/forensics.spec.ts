@@ -1,13 +1,28 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import type { ForensicsSearchStatus } from '@veyviz/shared';
 import { seedLocalSession } from '@/tests/e2e/helpers/local-auth';
 import {
   createAccessSummary,
+  forensicsAccessSummary,
   installForensicsBrowserStubs,
   mockForensicsApis,
 } from '@/tests/e2e/helpers/forensics-fixtures';
 
 test.use({ serviceWorkers: 'block' });
+
+async function sendSearchNotice(page: Page, id: string) {
+  await expect.poll(() => page.evaluate(() =>
+    (WebSocket as typeof WebSocket & { sockets: WebSocket[] }).sockets.some((socket) => socket.readyState === 1 && socket.onmessage !== null),
+  )).toBe(true);
+  await page.evaluate((searchId) => {
+    for (const socket of (WebSocket as typeof WebSocket & { sockets: WebSocket[] }).sockets) {
+      if (socket.readyState === 1)
+        socket.onmessage?.call(socket, new MessageEvent('message', {
+          data: JSON.stringify({ kind: 'forensics.search', search: { id: searchId } }),
+        }));
+    }
+  }, id);
+}
 
 function buildSearchStatus(
   status: ForensicsSearchStatus['status'],
@@ -194,6 +209,177 @@ function completeSearch(items: ForensicsSearchStatus['items'] = []): ForensicsSe
 }
 
 test.describe('Forensics workspace', () => {
+  for (const deniedStatus of [403, 404]) {
+    test(`refetches a result-free notice and clears ${deniedStatus} evidence despite an older successful read (UI fixture)`, async ({ page }) => {
+      await installForensicsBrowserStubs(page);
+      await mockForensicsApis(page);
+      await seedLocalSession(page.context(), 'admin');
+      const status = buildSearchStatus('done');
+      let reads = 0;
+      let releaseOldRead!: () => void;
+      let finishOldRead!: () => void;
+      const oldReadFinished = new Promise<void>((resolve) => { finishOldRead = resolve; });
+      const oldReadGate = new Promise<void>((resolve) => { releaseOldRead = resolve; });
+      await page.route('**/web-api/forensics/searches/*', async (route) => {
+        reads += 1;
+        if (reads === 2) {
+          await oldReadGate;
+          await route.fulfill({ json: { data: status } });
+          finishOldRead();
+        } else if (reads >= 3) {
+          await route.fulfill({ status: deniedStatus, json: { message: 'Forensics search not found' } });
+        } else {
+          await route.fulfill({ json: { data: status } });
+        }
+      });
+      await page.goto(`/en/forensics?searchId=${status.id}`);
+      await expect(page.getByTestId('forensics-result-preview-result-1')).toBeVisible();
+      await sendSearchNotice(page, status.id);
+      await expect.poll(() => reads).toBe(2);
+      await sendSearchNotice(page, status.id);
+      await expect(page.getByTestId('forensics-result-preview-result-1')).toHaveCount(0);
+      await expect(page.getByText('This search is unavailable or you no longer have permission to view it.')).toBeVisible();
+      const oldResponse = page.waitForResponse((response) => response.url().endsWith(`/forensics/searches/${status.id}`) && response.status() === 200);
+      releaseOldRead();
+      await oldReadFinished;
+      await (await oldResponse).finished();
+      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      await expect(page.getByTestId('forensics-result-preview-result-1')).toHaveCount(0);
+      expect(reads).toBe(3);
+    });
+  }
+
+  test('does not restore a previous job from a late notice read after starting another job (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page);
+    await seedLocalSession(page.context(), 'admin');
+    const previous = buildSearchStatus('done');
+    const next = completeSearch([{ id: 'next-result', personId: 'person-1', personName: 'Next result', cameraId: 'cam-entrance' }]);
+    next.id = 'search-next';
+    let reads = 0;
+    let releaseOldRead!: () => void;
+    let finishOldRead!: () => void;
+    const oldReadFinished = new Promise<void>((resolve) => { finishOldRead = resolve; });
+    const oldReadGate = new Promise<void>((resolve) => { releaseOldRead = resolve; });
+    await page.route('**/web-api/forensics/searches/*', async (route) => {
+      const read = ++reads;
+      if (read === 2) await oldReadGate;
+      await route.fulfill({ json: { data: previous } });
+      if (read === 2) finishOldRead();
+    });
+    await page.route('**/web-api/forensics/searches', (route) => route.fulfill({ json: { data: next } }));
+    await page.goto(`/en/forensics?searchId=${previous.id}&approvedUrl=https%3A%2F%2Fevidence.example.test%2Fcases%2Fnext&cameraId=cam-entrance`);
+    await expect(page.getByTestId('forensics-result-preview-result-1')).toBeVisible();
+    await sendSearchNotice(page, previous.id);
+    await expect.poll(() => reads).toBe(2);
+    await page.getByTestId('forensics-run-backward-search').click();
+    await expect(page.getByTestId('forensics-result-preview-next-result')).toBeVisible();
+    const oldResponse = page.waitForResponse((response) => response.url().endsWith(`/forensics/searches/${previous.id}`));
+    releaseOldRead();
+    await oldReadFinished;
+    await (await oldResponse).finished();
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(page.getByTestId('forensics-result-preview-next-result')).toBeVisible();
+    await expect(page.getByTestId('forensics-result-preview-result-1')).toHaveCount(0);
+    await sendSearchNotice(page, previous.id);
+    expect(reads).toBe(2);
+  });
+
+  test('clears evidence on an older current-job 403 even while a newer read later fails with 500 (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page);
+    await seedLocalSession(page.context(), 'admin');
+    const status = buildSearchStatus('done');
+    const releases = new Map<number, () => void>();
+    let reads = 0;
+    await page.route('**/web-api/forensics/searches/*', async (route) => {
+      const read = ++reads;
+      if (read === 1) {
+        await route.fulfill({ json: { data: status } });
+        return;
+      }
+      await new Promise<void>((resolve) => { releases.set(read, resolve); });
+      await route.fulfill({ status: read === 2 ? 403 : 500, json: { message: 'Read refused or unavailable' } });
+    });
+    await page.goto(`/en/forensics?searchId=${status.id}`);
+    await expect(page.getByTestId('forensics-result-preview-result-1')).toBeVisible();
+    await sendSearchNotice(page, status.id);
+    await expect.poll(() => reads).toBe(2);
+    await sendSearchNotice(page, status.id);
+    await expect.poll(() => reads).toBe(3);
+    releases.get(2)!();
+    await expect(page.getByTestId('forensics-result-preview-result-1')).toHaveCount(0);
+    await expect(page.getByText('This search is unavailable or you no longer have permission to view it.')).toBeVisible();
+    const newerResponse = page.waitForResponse((response) => response.url().endsWith(`/forensics/searches/${status.id}`) && response.status() === 500);
+    releases.get(3)!();
+    await (await newerResponse).finished();
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(page.getByTestId('forensics-result-preview-result-1')).toHaveCount(0);
+    await expect(page.getByText('This search is unavailable or you no longer have permission to view it.')).toBeVisible();
+  });
+
+  test('applies slow polls despite later pending polls and keeps the latest applied response (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page);
+    await seedLocalSession(page.context(), 'admin');
+    await page.clock.install();
+    const initial = buildSearchStatus('running');
+    const slow = { ...initial, items: [{ id: 'slow-result', personId: 'person-1', personName: 'Slow result', cameraId: 'cam-entrance' }] };
+    const latest = { ...initial, items: [{ id: 'latest-result', personId: 'person-1', personName: 'Latest result', cameraId: 'cam-entrance' }] };
+    const releases = new Map<number, () => void>();
+    let reads = 0;
+    await page.route('**/web-api/forensics/searches/*', async (route) => {
+      const read = ++reads;
+      if (read > 1 && read <= 4) await new Promise<void>((resolve) => { releases.set(read, resolve); });
+      await route.fulfill({ json: { data: read === 1 ? initial : read >= 4 ? latest : slow } });
+    });
+    await page.goto(`/en/forensics?searchId=${initial.id}`);
+    await expect.poll(() => reads).toBe(2);
+    await page.clock.fastForward(10_001);
+    await expect.poll(() => reads).toBe(3);
+    releases.get(2)!();
+    await expect(page.getByTestId('forensics-result-preview-slow-result')).toBeVisible();
+    await page.clock.fastForward(10_001);
+    await expect.poll(() => reads).toBe(4);
+    releases.get(4)!();
+    await expect(page.getByTestId('forensics-result-preview-latest-result')).toBeVisible();
+    const olderResponse = page.waitForResponse((response) => response.url().endsWith(`/forensics/searches/${initial.id}`));
+    releases.get(3)!();
+    await (await olderResponse).finished();
+    await page.clock.runFor(50);
+    await expect(page.getByTestId('forensics-result-preview-latest-result')).toBeVisible();
+    await expect(page.getByTestId('forensics-result-preview-slow-result')).toHaveCount(0);
+  });
+
+  test('ignores an old-site notice read after the global site switches (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, { accessSummary: createAccessSummary([...forensicsAccessSummary.permissions, 'topology.sites.read']) });
+    await seedLocalSession(page.context(), 'admin');
+    const status = buildSearchStatus('done');
+    status.source.siteId = 'site-1';
+    let reads = 0;
+    let releaseOldRead!: () => void;
+    const gate = new Promise<void>((resolve) => { releaseOldRead = resolve; });
+    await page.route('**/web-api/forensics/searches/*', async (route) => {
+      const read = ++reads;
+      if (read === 2) await gate;
+      await route.fulfill({ json: { data: status } });
+    });
+    await page.goto(`/en/forensics?siteId=site-1&searchId=${status.id}`);
+    await expect(page.getByTestId('forensics-result-preview-result-1')).toBeVisible();
+    await sendSearchNotice(page, status.id);
+    await expect.poll(() => reads).toBe(2);
+    await page.getByRole('combobox', { name: 'HQ', exact: true }).click();
+    await page.getByRole('option', { name: 'Annex', exact: true }).click();
+    await expect(page).toHaveURL(/siteId=site-2/);
+    await expect(page.getByTestId('forensics-result-preview-result-1')).toHaveCount(0);
+    const oldResponse = page.waitForResponse((response) => response.url().endsWith(`/forensics/searches/${status.id}`));
+    releaseOldRead();
+    await (await oldResponse).finished();
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(page.getByTestId('forensics-result-preview-result-1')).toHaveCount(0);
+  });
+
   test('recovers a cancelled job after a lost response and cold reload (UI fixture)', async ({ page }) => {
     await installForensicsBrowserStubs(page);
     await mockForensicsApis(page);

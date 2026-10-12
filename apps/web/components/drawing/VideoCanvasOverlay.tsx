@@ -373,6 +373,9 @@ const DEFAULT_UI_TEXT = {
   clickSaveToPersist: 'Click Save to persist.',
   cleared: 'Cleared',
   clearAll: 'Clear All',
+  clearAllConfirm: 'Clear all shapes, unfinished drawing and rules from this draft?',
+  clearAllSavedConfirm:
+    "Clear all shapes and unfinished drawing? This immediately clears this camera's saved polygons.",
   criteriaActiveDescription: '{intent} criteria are active.',
   criteriaHashEcho: 'AI echo {hash}',
   criteriaRevision: 'Revision {revision}',
@@ -3862,6 +3865,11 @@ export default function VideoCanvasOverlay() {
   ]);
 
   const handleClear = async () => {
+    const confirmation =
+      !drawingRuleSet && sourceType === 'camera' && selectedCameraId
+        ? UI_TEXT.clearAllSavedConfirm
+        : UI_TEXT.clearAllConfirm;
+    if (!window.confirm(confirmation)) return;
     setRois([]);
     if (drawingRuleSet) setDrawingRuleSet({ schemaVersion: '2', bindings: [], rules: [] });
     setSelectedCanonicalRuleId(null);

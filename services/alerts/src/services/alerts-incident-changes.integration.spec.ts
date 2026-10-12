@@ -6,12 +6,12 @@ import { AlertsIncidentChangesService } from './alerts-incident-changes.service'
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
 (uri ? it.each : it.skip.each)([
-  ['America/Santiago', '2026-09-06T04:00:00Z', '2026-09-07T03:00:00Z', '2026-09-08T03:00:00Z'],
-  ['America/New_York', '2026-03-08T05:00:00Z', '2026-03-09T04:00:00Z', '2026-03-10T04:00:00Z'],
-  ['America/New_York', '2025-11-02T04:00:00Z', '2025-11-03T05:00:00Z', '2025-11-04T05:00:00Z'],
-  ['UTC', '2026-09-06T00:00:00Z', '2026-09-07T00:00:00Z', '2026-09-08T00:00:00Z'],
-  ['Asia/Kolkata', '2026-09-05T18:30:00Z', '2026-09-06T18:30:00Z', '2026-09-07T18:30:00Z'],
-])('returns native Mongo calendar boundaries for %s from %s', async (timezone, start, next, end) => {
+  ['America/Santiago', '2026-09-06T04:00:00Z', '2026-09-07T03:00:00Z', '2026-09-08T03:00:00Z', '2026-06-16T04:00:00Z'],
+  ['America/New_York', '2026-03-08T05:00:00Z', '2026-03-09T04:00:00Z', '2026-03-10T04:00:00Z', '2025-12-16T05:00:00Z'],
+  ['America/New_York', '2025-11-02T04:00:00Z', '2025-11-03T05:00:00Z', '2025-11-04T05:00:00Z', '2025-08-12T04:00:00Z'],
+  ['UTC', '2026-09-06T00:00:00Z', '2026-09-07T00:00:00Z', '2026-09-08T00:00:00Z', '2026-06-16T00:00:00Z'],
+  ['Asia/Kolkata', '2026-09-05T18:30:00Z', '2026-09-06T18:30:00Z', '2026-09-07T18:30:00Z', '2026-06-15T18:30:00Z'],
+])('returns native Mongo calendar boundaries for %s from %s', async (timezone, start, next, end, historyStart) => {
   const connection = await createConnection(uri!, { dbName: 'veyviz_alerts_report_snapshot_test' }).asPromise();
   const tenantId = `daily-calendar-${randomUUID()}`;
   const alerts = connection.model(AlertEntity.name, AlertSchema);
@@ -19,13 +19,14 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
   const cursors = connection.model(AlertsIncidentChangeCursorEntity.name, AlertsIncidentChangeCursorSchema);
   const owner = new AlertsIncidentChangesService(changes, cursors, alerts);
   const from = Date.parse(start), nextFrom = Date.parse(next), to = Date.parse(end);
+  const historyFrom = Date.parse(historyStart);
   const checkpointId = randomUUID();
   const session = await connection.startSession();
   try {
     await Promise.all([alerts.createIndexes(), changes.createIndexes(), cursors.createIndexes()]);
     await session.withTransaction(async () => {
       await cursors.create([{ tenantId, revision: 0, historyCheckpointId: checkpointId,
-        historyVerifiedFrom: new Date(from), historyRetentionFloor: new Date(from), historyValid: true }], { session });
+        historyVerifiedFrom: new Date(historyFrom), historyRetentionFloor: new Date(historyFrom), historyValid: true }], { session });
       for (const [index, row] of [
         { ts: from, cameraId: 'camera-a', siteId: 'site-a' },
         { ts: nextFrom, cameraId: 'camera-a', siteId: 'site-a' },
@@ -41,11 +42,11 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
           ...row, type: 'queue', severity: 'high' }], { session });
       }
     });
-    const request = { tenantId, siteId: 'site-a', cameraIds: ['camera-a'], timezone, from, to, expectedRevision: 5 };
+    const request = { tenantId, siteId: 'site-a', cameraIds: ['camera-a'], timezone, from: historyFrom, to, expectedRevision: 5 };
     const result = await owner.readDailyHistory(request);
     expect(result).toMatchObject({ status: 'available', throughRevision: 5,
       historyCoverage: { checkpointId, valid: true, throughRevision: 5,
-        verifiedFrom: new Date(from).toISOString(), retentionFloor: new Date(from).toISOString() } });
+        verifiedFrom: new Date(historyFrom).toISOString(), retentionFloor: new Date(historyFrom).toISOString() } });
     expect(result.daily).toEqual([
       { from, to: nextFrom, detectionCount: 1 },
       { from: nextFrom, to, detectionCount: 1 },

@@ -348,15 +348,16 @@ export class ForensicsOwnerFacade {
     );
   }
 
-  async publishSearch(record: ForensicsSearchRecord, payload: ForensicsPublicProjection) {
-    if (!record.requestedBy?.sub && !record.requestedBy?.sid && !record.requestedBy?.jti) return;
+  async publishSearch(record: ForensicsSearchRecord) {
+    if (![record.requestedBy?.sub, record.requestedBy?.sid, record.requestedBy?.jti].some(text)) return;
     await this.send('forensics.realtime.publish', {
       kind: 'forensics.search',
       tenantId: record.tenantId,
       sid: record.requestedBy?.sid ?? null,
       jti: record.requestedBy?.jti ?? null,
       sub: record.requestedBy?.sub ?? null,
-      payload,
+      // A browser must re-read through the owner guard using its current camera grants.
+      payload: { id: record.id },
     });
   }
 

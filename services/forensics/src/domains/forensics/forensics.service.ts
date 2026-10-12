@@ -387,7 +387,7 @@ export class ForensicsDomainService {
       context: { searchId: persisted.id, sourceType: body.source.type },
     });
     await this.facade
-      .publishSearch(persisted, publicStatus)
+      .publishSearch(persisted)
       .catch(() =>
         this.logger.debug(`forensics realtime publish dropped searchId=${persisted.id}`),
       );
@@ -634,7 +634,7 @@ export class ForensicsDomainService {
     const publicStatus = this.facade.project(cancelled);
     await this.facade.recordPolicyAudit({ tenantId, principal, action: 'forensics.search.cancel',
       sourceIp: payload.sourceIp, requestId: payload.requestId, context: { searchId: id.data } });
-    await this.facade.publishSearch(cancelled, publicStatus).catch(() => this.logger.debug('Forensics cancellation realtime publication deferred'));
+    await this.facade.publishSearch(cancelled).catch(() => this.logger.debug('Forensics cancellation realtime publication deferred'));
     return { data: publicStatus };
   }
 
@@ -779,7 +779,7 @@ export class ForensicsDomainService {
       context: { searchId: body.searchId, taskId, status: body.status },
     });
     await this.facade
-      .publishSearch(projected, publicStatus)
+      .publishSearch(projected)
       .catch(() =>
         this.logger.debug(`forensics realtime publish dropped searchId=${projected.id}`),
       );

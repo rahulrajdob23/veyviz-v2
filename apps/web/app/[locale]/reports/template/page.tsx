@@ -371,6 +371,7 @@ function TemplateInner() {
                   value={filters.timezone}
                   onChange={event => setFilters(current => ({ ...current, timezone: event.target.value }))}
                   placeholder={t('timezonePlaceholder')}
+                  className="text-foreground"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <Button type="button" onClick={() => void loadPreview()} disabled={loading}>

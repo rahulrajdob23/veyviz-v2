@@ -109,6 +109,7 @@ export const watchlistSummary: WatchlistSummary = {
 export function installForensicsBrowserStubs(page: Page) {
   return page.addInitScript(() => {
     class FakeWebSocket {
+      static sockets: FakeWebSocket[] = [];
       readyState = 0;
       onopen: ((event: Event) => void) | null = null;
       onclose: ((event: CloseEvent) => void) | null = null;
@@ -116,6 +117,7 @@ export function installForensicsBrowserStubs(page: Page) {
       onerror: ((event: Event) => void) | null = null;
 
       constructor() {
+        FakeWebSocket.sockets.push(this);
         window.setTimeout(() => {
           this.readyState = 1;
           this.onopen?.(new Event('open'));

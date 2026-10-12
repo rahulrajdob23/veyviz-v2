@@ -43,6 +43,9 @@ export const DRAWING_MESSAGES: Record<AppLocale, Record<string, unknown>> = {
         captureFrame: 'التقاط إطار',
         capturing: 'جارٍ الالتقاط...',
         clearAll: 'مسح الكل',
+        clearAllConfirm: 'هل تريد مسح كل الأشكال والرسم غير المكتمل والقواعد من هذه المسودة؟',
+        clearAllSavedConfirm:
+          'هل تريد مسح كل الأشكال والرسم غير المكتمل؟ سيؤدي هذا إلى مسح مضلعات هذه الكاميرا المحفوظة فورًا.',
         cleared: 'تم المسح',
         clickSaveToPersist: 'انقر على حفظ للاستمرار.',
         contributesToAnalytics: 'يساهم في التحليلات',
