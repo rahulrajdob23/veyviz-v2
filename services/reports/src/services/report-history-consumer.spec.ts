@@ -15,7 +15,8 @@ it.each([0, 1])('uses the authenticated daily client at the selected fact cut%d'
   service.alertsFactsClient = { send }; service.resolveSecretEnv = () => 'isolated-owner-test';
   service.forecastHistoryReader = (request: any, owner: any) => projection.readHistoryFacts(request, owner);
   const incidentFacts = { from: Date.parse('2026-09-30T12:00:00Z'), to: Date.parse(capturedAt),
-    detectionTotal: 31, journalCursor: { throughRevision: offset }, sourceAudit: { selected: 'owner' } };
+    detectionTotal: 31, journalCursor: { throughRevision: offset }, sourceAudit: { selected: 'owner' },
+    reportSnapshot: { source: 'alerts.incidents.changes.page.v2', sourceContractVersion: 'alerts.incidents.changes.page.v2' } };
   const before = structuredClone(incidentFacts);
   const result = await service.readDetectionForecast({ ...scope, capturedAt, incidentFacts });
   expect(send).toHaveBeenCalledTimes(1);
@@ -24,4 +25,16 @@ it.each([0, 1])('uses the authenticated daily client at the selected fact cut%d'
   expect(incidentFacts).toEqual(before);
   expect(result).toMatchObject(offset ? { status: 'unavailable', reason: 'history_revision_changed', forecast: [] } :
     { status: 'available', scope: { watermark: '0' } });
+});
+
+it.each(['source', 'sourceContractVersion'])('refuses explicit v1 %s authority even when the v2 numeric revision could match', async field => {
+  const service: any = Object.create(ReportsService.prototype), read = jest.fn();
+  service.forecastHistoryReader = read;
+  const incidentFacts = { detectionTotal: 31, journalCursor: { throughRevision: 0 }, sourceAudit: { selected: 'legacy' },
+    reportSnapshot: { [field]: 'alerts.incidents.journal.page.v1' } };
+  const before = structuredClone(incidentFacts);
+  expect(await service.readDetectionForecast({ tenantId: 'tenant', siteId: 'site', cameraIds: ['camera'],
+    timezone: 'UTC', capturedAt: '2026-10-01T12:00:00.000Z', incidentFacts })).toMatchObject({
+    status: 'unavailable', reason: 'history_incident_cut_unavailable', forecast: [] });
+  expect(read).not.toHaveBeenCalled(); expect(incidentFacts).toEqual(before);
 });

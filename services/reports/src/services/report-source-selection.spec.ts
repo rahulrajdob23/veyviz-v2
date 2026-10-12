@@ -39,7 +39,7 @@ describe('Reports incident source rollout and frozen retries',()=>{
     await expect(service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,{...context,reportRunId:'source-reversal-new'})).rejects.toThrow('owner unavailable');
   });
   it('freezes forecast unavailability and does not reread history on retry',async()=>{
-    process.env.REPORTS_INCIDENT_SOURCE_MODE='legacy';
+    process.env.REPORTS_INCIDENT_SOURCE_MODE='owner';
     const {service}=createReportsServiceFixture();const readers=service as unknown as PrivateReaders;
     const read=jest.fn(async(_scope:Parameters<ReportForecastHistoryReader>[0])=>{throw new Error('history unavailable');});readers.forecastHistoryReader=read;
     const context={tenantId:'tenant-1',site:'site-a',from:new Date(FIXED_FROM).toISOString(),to:new Date(FIXED_NOW).toISOString(),generatedAt:new Date(FIXED_NOW).toISOString(),timezone:'UTC',locale:'en' as const,reportRunId:'forecast-unavailable-frozen'};
@@ -47,5 +47,17 @@ describe('Reports incident source rollout and frozen retries',()=>{
     expect(first.forecast).toMatchObject({status:'unavailable',reason:'history_owner_read_failed'});
     expect(Object.keys(read.mock.calls[0][0]).sort()).toEqual(['cameraIds','expectedRevision','from','siteId','tenantId','timezone','to']);
     expect(await service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,context)).toEqual(first);expect(read).toHaveBeenCalledTimes(1);
+  });
+  it('freezes explicit legacy-cut unavailability without querying v2 history on new or saved runs',async()=>{
+    process.env.REPORTS_INCIDENT_SOURCE_MODE='legacy';
+    const {service}=createReportsServiceFixture();const readers=service as unknown as PrivateReaders;
+    const read=jest.fn(async(_scope:Parameters<ReportForecastHistoryReader>[0])=>{throw new Error('v2 history must not supply a v1 cut');});readers.forecastHistoryReader=read;
+    const context={tenantId:'tenant-1',site:'site-a',from:new Date(FIXED_FROM).toISOString(),to:new Date(FIXED_NOW).toISOString(),generatedAt:new Date(FIXED_NOW).toISOString(),timezone:'UTC',locale:'en' as const,reportRunId:'legacy-cut-unavailable-frozen'};
+    const first=await service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,context);
+    expect(first.forecast).toMatchObject({status:'unavailable',reason:'history_incident_cut_unavailable',forecast:[]});
+    expect(read).not.toHaveBeenCalled();
+    process.env.REPORTS_INCIDENT_SOURCE_MODE='owner';
+    expect(await service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,context)).toEqual(first);
+    expect(read).not.toHaveBeenCalled();
   });
 });
