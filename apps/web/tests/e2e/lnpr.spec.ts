@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 import fs from 'node:fs/promises';
 import { formatLprPolicyLabel, formatLnprStatusLabel } from '@/lib/lnpr';
+import { LNPR_MESSAGES } from '@/i18n/messages/lnpr';
 import { seedLocalSession } from '@/tests/e2e/helpers/local-auth';
 
 test.use({ serviceWorkers: 'block' });
@@ -2139,6 +2140,76 @@ test.describe('LPR browser slice', () => {
     expect(lprWrites).toEqual([]);
   });
 
+  for (const locale of ['en', 'ar'] as const) {
+    test(`${locale} policy dialogs restore the actual Add and Edit opener on every close route`, async ({
+      page,
+    }) => {
+      const labels = LNPR_MESSAGES[locale].lnpr;
+      let policyWrites = 0;
+      await installBrowserStubs(page);
+      await mockLprApis(page, {
+        onPolicySave: () => {
+          policyWrites += 1;
+        },
+      });
+      await seedLocalSession(page.context(), 'admin');
+      await page.goto(`/${locale}/lnpr`, { waitUntil: 'domcontentloaded' });
+
+      const add = page.getByRole('button', { name: labels.dashboard.configurePolicy, exact: true });
+      const tableEdit = page
+        .getByRole('row', { name: /DL10CV8821/i })
+        .getByTitle(labels.ledger.actionTitles.configurePolicy);
+      const dialog = page.getByRole('dialog', { name: labels.policyDialog.title, exact: true });
+      for (const opener of [add, tableEdit]) {
+        for (const close of ['escape', 'cancel', 'save']) {
+          await opener.focus();
+          await page.keyboard.press('Enter');
+          await expect(dialog.getByLabel(labels.policyDialog.vehicleNumber)).toBeFocused();
+          if (close === 'escape') {
+            await page.keyboard.press('Escape');
+          } else if (close === 'cancel') {
+            await dialog.getByRole('button', { name: labels.policyDialog.cancel, exact: true }).click();
+          } else {
+            await dialog.getByLabel(labels.policyDialog.vehicleNumber).fill('DL10CV8821');
+            await dialog.getByRole('button', { name: labels.policyDialog.save, exact: true }).click();
+          }
+          await expect(dialog).not.toBeVisible();
+          await expect(opener).toBeFocused();
+        }
+      }
+      expect(policyWrites).toBe(2);
+
+      await page.getByRole('row', { name: /DL10CV8821/i }).click();
+      const inspector = page.getByRole('dialog', { name: labels.inspector.title, exact: true });
+      const inspectorEdit = inspector.getByRole('button', {
+        name: labels.inspector.configurePolicy,
+        exact: true,
+      });
+      await inspectorEdit.click();
+      await page.keyboard.press('Escape');
+      await expect(dialog).not.toBeVisible();
+      await expect(inspectorEdit).toBeFocused();
+
+      await inspectorEdit.click();
+      await inspectorEdit.evaluate((button: HTMLButtonElement) => {
+        button.disabled = true;
+      });
+      await page.keyboard.press('Escape');
+      await expect(dialog).not.toBeVisible();
+      await expect(inspector).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(inspector).not.toBeVisible();
+
+      await add.click();
+      const pageRoot = page.getByTestId('lpr-policy-inventory').locator('..');
+      await add.evaluate((button) => button.remove());
+      await page.keyboard.press('Escape');
+      await expect(dialog).not.toBeVisible();
+      await expect(pageRoot).toBeFocused();
+      expect(policyWrites).toBe(2);
+    });
+  }
+
   test('manual unseen plates can be added as policies from the dashboard', async ({ page }) => {
     let savedPolicy: Record<string, unknown> | null = null;
 
@@ -2201,8 +2272,11 @@ test.describe('LPR browser slice', () => {
       page.getByRole('row', { name: /DL10CV8821/i }).getByText('Allowed vehicle'),
     ).toBeVisible();
     await page.getByRole('row', { name: /DL10CV8821/i }).click();
-    await page.getByRole('button', { name: 'Restrict Entry' }).click();
+    const edit = page.getByRole('button', { name: 'Restrict Entry' });
+    await edit.click();
     await page.getByRole('button', { name: 'Save vehicle policy' }).click();
+    await expect(page.getByRole('dialog', { name: 'Configure vehicle policy' })).not.toBeVisible();
+    await expect(edit).toBeFocused();
 
     expect(savedRequestCapture.value).toMatchObject({
       method: 'PUT',

@@ -849,6 +849,9 @@ export default function LnprPage() {
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [liveCameraId, setLiveCameraId] = React.useState<string | null>(null);
   const [policyOpen, setPolicyOpen] = React.useState(false);
+  const policyReturnFocusRef = React.useRef<HTMLButtonElement | null>(null);
+  const policyFocusFallbackRef = React.useRef<HTMLElement | null>(null);
+  const policyPageRef = React.useRef<HTMLDivElement>(null);
   const [visitOpen, setVisitOpen] = React.useState(false);
   const visitDecisionKeys = React.useRef(new Map<string, string>());
   const visitDecisionNotes = React.useRef(new Map<string, string>());
@@ -1364,7 +1367,13 @@ export default function LnprPage() {
     setRange(createDefaultLprRange());
   }, []);
 
-  const openPolicy = (entry?: LnprVisitLedgerEntry | null, preset: PolicyPreset = 'configure') => {
+  const openPolicy = (
+    entry?: LnprVisitLedgerEntry | null,
+    preset: PolicyPreset = 'configure',
+    trigger?: HTMLButtonElement,
+  ) => {
+    policyReturnFocusRef.current = trigger ?? null;
+    policyFocusFallbackRef.current = trigger?.closest<HTMLElement>('[role="dialog"]') ?? null;
     const plate = entry?.plateText?.trim() ?? '';
     const existing = plate
       ? policyMap.get(plate.replace(/[^A-Z0-9]/gi, '').toUpperCase())
@@ -2009,7 +2018,11 @@ export default function LnprPage() {
 
   return (
     <MenuRouteGate menuId="lnpr">
-      <div className="flex min-h-full flex-col gap-4 overflow-x-hidden pb-6">
+      <div
+        ref={policyPageRef}
+        tabIndex={-1}
+        className="flex min-h-full flex-col gap-4 overflow-x-hidden pb-6"
+      >
         {canReadPolicies && (
           <p role="status" data-testid="lpr-policy-inventory" className="text-muted-foreground text-sm">
             {policy.error
@@ -2123,6 +2136,20 @@ export default function LnprPage() {
         <PolicyDialog
           open={policyOpen}
           onOpenChange={setPolicyOpen}
+          onCloseAutoFocus={(event) => {
+            const trigger = policyReturnFocusRef.current;
+            const fallback = policyFocusFallbackRef.current;
+            const target =
+              trigger?.isConnected && !trigger.disabled
+                ? trigger
+                : fallback?.isConnected
+                  ? fallback
+                  : policyPageRef.current;
+            if (target?.isConnected) {
+              event.preventDefault();
+              target.focus();
+            }
+          }}
           draft={policyDraft}
           setDraft={setPolicyDraft}
           onSave={savePolicy}
@@ -2176,7 +2203,11 @@ type LprDashboardProps = {
   setLimit: (value: number) => void;
   page: number;
   setPage: React.Dispatch<React.SetStateAction<number>>;
-  policyOpen: (entry?: LnprVisitLedgerEntry | null, preset?: PolicyPreset) => void;
+  policyOpen: (
+    entry?: LnprVisitLedgerEntry | null,
+    preset?: PolicyPreset,
+    trigger?: HTMLButtonElement,
+  ) => void;
   visitOpen: (entry?: LnprVisitLedgerEntry | null) => void;
   openInspector: (entry?: LnprVisitLedgerEntry | null) => void;
   openBannerAlert: (alert: DisplayAlert | null) => void;
@@ -2400,7 +2431,7 @@ function LprDashboard({
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => policyOpen(undefined, 'monitor')}
+                  onClick={(event) => policyOpen(undefined, 'monitor', event.currentTarget)}
                   className="h-10 border-amber-500/30 bg-amber-500/10 px-4 text-amber-200 hover:bg-amber-500/20"
                 >
                   {t('dashboard.configurePolicy')}
@@ -2618,7 +2649,11 @@ type LprVisitLedgerTableProps = {
   loading: boolean;
   error: string | null;
   onRetry: () => void;
-  policyOpen: (entry?: LnprVisitLedgerEntry | null, preset?: PolicyPreset) => void;
+  policyOpen: (
+    entry?: LnprVisitLedgerEntry | null,
+    preset?: PolicyPreset,
+    trigger?: HTMLButtonElement,
+  ) => void;
   visitOpen: (entry?: LnprVisitLedgerEntry | null) => void;
 };
 
@@ -2932,7 +2967,7 @@ function LprVisitLedgerTable({
                                 className={cn('h-8 w-8 p-0', lprIconButtonClass)}
                                 onClick={(event) => {
                                   event.stopPropagation();
-                                  policyOpen(entry, 'configure');
+                                  policyOpen(entry, 'configure', event.currentTarget);
                                 }}
                                 title={t('ledger.actionTitles.configurePolicy')}
                               >
@@ -3126,7 +3161,11 @@ function LprVisitInspector({
   retryDecision?: LprVisitDecisionValue;
   onRefresh: () => void;
   onRecordVisitDecision: (decision: LprVisitDecisionValue, note: string) => void;
-  policyOpen: (entry?: LnprVisitLedgerEntry | null, preset?: PolicyPreset) => void;
+  policyOpen: (
+    entry?: LnprVisitLedgerEntry | null,
+    preset?: PolicyPreset,
+    trigger?: HTMLButtonElement,
+  ) => void;
   visitOpen: (entry?: LnprVisitLedgerEntry | null) => void;
   openLiveView: (cameraId?: string | null) => void;
 }) {
@@ -3535,7 +3574,7 @@ function LprVisitInspector({
                             isMonitoredPolicy &&
                               'border-amber-500/30 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-200',
                           )}
-                          onClick={() => policyOpen(selectedVisit, 'monitor')}
+                          onClick={(event) => policyOpen(selectedVisit, 'monitor', event.currentTarget)}
                           disabled={!canPolicies}
                         >
                           {t('inspector.alertOnDetection')}
@@ -3548,7 +3587,9 @@ function LprVisitInspector({
                             policyState.automateGateAccess &&
                               'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300',
                           )}
-                          onClick={() => policyOpen(selectedVisit, 'auto_allow')}
+                          onClick={(event) =>
+                            policyOpen(selectedVisit, 'auto_allow', event.currentTarget)
+                          }
                           disabled={!canPolicies}
                         >
                           {t('inspector.allowEntry')}
@@ -3561,7 +3602,7 @@ function LprVisitInspector({
                             policyState.restrictEntry &&
                               'border-rose-500/30 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 dark:text-rose-300',
                           )}
-                          onClick={() => policyOpen(selectedVisit, 'restrict')}
+                          onClick={(event) => policyOpen(selectedVisit, 'restrict', event.currentTarget)}
                           disabled={!canPolicies}
                         >
                           {t('inspector.restrictEntry')}
@@ -3570,7 +3611,9 @@ function LprVisitInspector({
                           type="button"
                           variant="outline"
                           className={policyButtonClass}
-                          onClick={() => policyOpen(selectedVisit, 'configure')}
+                          onClick={(event) =>
+                            policyOpen(selectedVisit, 'configure', event.currentTarget)
+                          }
                           disabled={!canPolicies}
                         >
                           {t('inspector.configurePolicy')}
@@ -4077,12 +4120,14 @@ function LprVisitInspector({
 function PolicyDialog({
   open,
   onOpenChange,
+  onCloseAutoFocus,
   draft,
   setDraft,
   onSave,
 }: {
   open: boolean;
   onOpenChange: (value: boolean) => void;
+  onCloseAutoFocus: React.ComponentProps<typeof DialogContent>['onCloseAutoFocus'];
   draft: PolicyDraft;
   setDraft: React.Dispatch<React.SetStateAction<PolicyDraft>>;
   onSave: () => void;
@@ -4090,7 +4135,7 @@ function PolicyDialog({
   const t = useTranslations('lnpr') as TranslationFn;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{t('policyDialog.title')}</DialogTitle>
         </DialogHeader>
