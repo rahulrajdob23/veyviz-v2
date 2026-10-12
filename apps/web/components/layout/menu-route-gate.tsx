@@ -35,17 +35,7 @@ export function MenuRouteGate({
     [menuConfig],
   );
   const redirectRoute = firstAllowedRoute ?? firstEnabledRoute;
-  // THE DOOR NOW ASKS THE SAME QUESTION THE SIDEBAR ASKS, which it did not before: it read
-  // `menuConfig.topLevel[menuId]` alone and ignored the permission matcher entirely, while
-  // `isTopLevelMenuVisible` is config AND matcher. So a page whose sidebar entry was correctly
-  // hidden still RENDERED when its URL was typed, and failed later as a wall of 403s from its own
-  // API calls -- Operations Ledger, Service Clients and Redis Publishers all reach a customer that
-  // way today. Refusing at the boundary is the difference between "you do not have this" and a
-  // screen that looks broken.
-  //
-  // `loading` is respected rather than folded in: `hasAccess(null, matcher)` is FALSE, so deciding
-  // before the summary arrives would bounce every user off every page on first paint. Undecided
-  // renders the children, exactly as the config-only version did.
+  // Hold children until access resolves so denied screens cannot start requests on mount.
   const permitted = React.useMemo(
     () => isTopLevelMenuVisible(menuConfig, access, menuId),
     [access, menuConfig, menuId],
@@ -64,7 +54,11 @@ export function MenuRouteGate({
     router.replace(redirectRoute);
   }, [loading, permitted, redirectRoute, router, status]);
 
-  if (status !== 'authenticated' || loading || permitted) {
+  if (status !== 'authenticated' || loading) {
+    return null;
+  }
+
+  if (permitted) {
     return <>{children}</>;
   }
 
