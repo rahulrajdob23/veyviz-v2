@@ -15,6 +15,7 @@ jest.mock('react/jsx-runtime', () =>
 );
 const mockTranslate = (key: string) => key;
 let mockSiteId = 'site-a';
+let mockSearchParams = new URLSearchParams();
 let mockAccess: EffectiveAccessSummary = {
   principalType: 'user',
   principalIds: ['reader'],
@@ -27,7 +28,7 @@ let mockAccess: EffectiveAccessSummary = {
   ],
 };
 jest.mock('next-intl', () => ({ useLocale: () => 'en', useTranslations: () => mockTranslate }));
-jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
+jest.mock('next/navigation', () => ({ useSearchParams: () => mockSearchParams }));
 jest.mock('next/dynamic', () => ({ __esModule: true, default: () => () => null }));
 jest.mock('next-auth/react', () => ({
   useSession: () => ({ data: { tenant: 'registry-test', user: { email: 'reader@example.test' } } }),
@@ -285,6 +286,77 @@ it('shows registry-only Analytics cameras and opens their history without stream
     container.remove();
     globalThis.fetch = originalFetch;
     globalThis.WebSocket = originalWebSocket;
+    jest.useRealTimers();
+  }
+});
+
+it('uses registry identities and one selected incident interval for summary, queue and fixed links', async () => {
+  jest.useFakeTimers();
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const previousAccess = mockAccess;
+  const previousSiteId = mockSiteId;
+  mockSiteId = 'site-a';
+  mockSearchParams = new URLSearchParams();
+  mockAccess = {
+    principalType: 'user', principalIds: ['reader'], roles: [],
+    permissions: ['camera.registry.read', 'analytics.infrastructure.read'],
+  };
+  const fetchMock = jest.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    const payload = url === '/web-api/cameras/registry'
+      ? { items: [{ id: 'registry-queue', cameraId: 'local-queue', name: 'Queue Lens', site: 'site-a' }] }
+      : url.startsWith('/web-api/analytics/infrastructure')
+        ? { floors: 0, stores: 0, storesPerFloor: 0, alertsByFloor: [], alertsByZone: [] }
+        : url.startsWith('/web-api/analytics/queue-breaches')
+          ? { total: 0, detectionTotal: 0, newTotal: 0, ongoingTotal: 0, items: [], completeness: 'complete' }
+          : null;
+    if (payload === null) throw new Error(`Unexpected endpoint: ${url}`);
+    return { ok: true, status: 200, json: async () => payload } as Response;
+  });
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = fetchMock;
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  const latestQuery = (endpoint: string) => new URL(String(fetchMock.mock.calls.filter(
+    ([url]) => String(url).startsWith(`/web-api/analytics/${endpoint}`),
+  ).at(-1)![0]), 'https://test.invalid').searchParams;
+  const click = async (text: string) => act(async () => {
+    Array.from(container.querySelectorAll('button')).find((button) => button.textContent === text)!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+  try {
+    await act(async () => { root.render(React.createElement(AnalyticsPage)); });
+    expect(latestQuery('infrastructure').get('from')).toBe(latestQuery('queue-breaches').get('from'));
+    expect(latestQuery('infrastructure').get('to')).toBe(latestQuery('queue-breaches').get('to'));
+    expect(latestQuery('infrastructure').get('from')).not.toBeNull();
+    const camera = container.querySelector<HTMLSelectElement>('select[aria-label="queue.cameraLabel"]')!;
+    expect(Array.from(camera.options).map((option) => option.value)).toEqual(['', 'registry-queue']);
+    await act(async () => {
+      camera.value = 'registry-queue';
+      camera.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await click('queue.apply');
+    expect(latestQuery('queue-breaches').get('cameraId')).toBe('registry-queue');
+    await click('ranges.month');
+    expect(latestQuery('infrastructure').get('from')).toBe(latestQuery('queue-breaches').get('from'));
+    expect(latestQuery('infrastructure').get('to')).toBe(latestQuery('queue-breaches').get('to'));
+    expect(Number(latestQuery('infrastructure').get('to')) - Number(latestQuery('infrastructure').get('from')))
+      .toBe(30 * 86_400_000);
+    mockSearchParams = new URLSearchParams('from=10&to=20');
+    await act(async () => { root.render(React.createElement(AnalyticsPage, { key: 'fixed-period' })); });
+    await click('ranges.month');
+    for (const endpoint of ['infrastructure', 'queue-breaches']) {
+      expect(latestQuery(endpoint).get('from')).toBe('10');
+      expect(latestQuery(endpoint).get('to')).toBe('20');
+    }
+  } finally {
+    await act(async () => { root.unmount(); });
+    container.remove();
+    globalThis.fetch = previousFetch;
+    mockAccess = previousAccess;
+    mockSiteId = previousSiteId;
+    mockSearchParams = new URLSearchParams();
     jest.useRealTimers();
   }
 });

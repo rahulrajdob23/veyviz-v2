@@ -13,12 +13,14 @@ const mockTranslate = (key: string) => key;
 const mockRouter = { replace: jest.fn() };
 let mockStatus: 'loading' | 'authenticated' | 'unauthenticated' = 'loading';
 let mockLoading = true;
+let mockError: string | null = null;
+const mockRefresh = jest.fn<Promise<void>, []>();
 let mockAccess: EffectiveAccessSummary | null = null;
 let mockMenuConfig = mergeTenantMenuConfig('demo');
 jest.mock('next-auth/react', () => ({ useSession: () => ({ status: mockStatus }) }));
 jest.mock('next-intl', () => ({ useTranslations: () => mockTranslate }));
 jest.mock('@/i18n/navigation', () => ({ useRouter: () => mockRouter, Link: 'a' }));
-jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: mockAccess, loading: mockLoading, error: null }) }));
+jest.mock('@/components/providers/effective-access-provider', () => ({ useEffectiveAccessContext: () => ({ access: mockAccess, loading: mockLoading, error: mockError, refresh: mockRefresh }) }));
 jest.mock('@/components/providers/menu-config-provider', () => ({ useMenuConfig: () => mockMenuConfig }));
 
 function ProtectedChild() {
@@ -59,6 +61,8 @@ describe('MenuRouteGate pending access', () => {
     root = createRoot(container);
     mockStatus = 'loading';
     mockLoading = true;
+    mockError = null;
+    mockRefresh.mockReset().mockResolvedValue(undefined);
     mockAccess = null;
     mockMenuConfig = mergeTenantMenuConfig('demo');
     mockRouter.replace.mockReset();
@@ -102,6 +106,44 @@ describe('MenuRouteGate pending access', () => {
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     expect(globalThis.fetch).toHaveBeenCalledWith('/web-api/operations/ledger');
     expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it('keeps the original recording query and protected children closed when access lookup fails', async () => {
+    const originalUrl = '/en/recordings?recordingId=owned-clip&cameraId=owned-camera&from=1000&to=6000';
+    window.history.replaceState(null, '', originalUrl);
+    mockStatus = 'authenticated';
+    mockLoading = false;
+    mockError = 'Request failed with status 503';
+    await render();
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+    expect(container.textContent).toContain('accessUnavailableTitle');
+    expect(container.textContent).not.toContain(mockError);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    expect(window.location.pathname + window.location.search).toBe(originalUrl);
+  });
+
+  it('keeps stale allowed access closed throughout retry and resumes the original page after fresh access', async () => {
+    const originalUrl = '/en/recordings?recordingId=owned-clip&cameraId=owned-camera&from=1000&to=6000';
+    window.history.replaceState(null, '', originalUrl);
+    resolveAccess(['operations.ledger.read']);
+    mockError = 'Request failed with status 503';
+    let finishRetry!: () => void;
+    const pendingRetry = new Promise<void>((resolve) => { finishRetry = resolve; });
+    mockRefresh.mockReturnValue(pendingRetry);
+    await render();
+    await act(async () => { container.querySelector('button')!.click(); });
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+    mockError = null;
+    await render();
+    expect(container.querySelector('button')?.disabled).toBe(true);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    await act(async () => { finishRetry(); await pendingRetry; });
+    expect(container.textContent).toBe('Protected ledger');
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    expect(window.location.pathname + window.location.search).toBe(originalUrl);
   });
 
   it('keeps signed-out children unmounted while preserving the shell login redirect', async () => {

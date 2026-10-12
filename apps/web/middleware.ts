@@ -319,7 +319,10 @@ export async function middleware(req: NextRequest) {
     return redirectWithLocale(req, locale, normalizedPathname);
   }
 
-  const callbackUrl = localizePathname(normalizedPathname, locale) + req.nextUrl.search;
+  const callbackUrl =
+    (shouldLocalizePath(normalizedPathname)
+      ? localizePathname(normalizedPathname, locale)
+      : normalizedPathname) + req.nextUrl.search;
   const tenant = resolveTenant(req, token);
   const loginUrl = new URL(localizePathname('/login', locale), resolveExternalOrigin(req));
   loginUrl.searchParams.set('callbackUrl', callbackUrl || localizePathname('/', locale));

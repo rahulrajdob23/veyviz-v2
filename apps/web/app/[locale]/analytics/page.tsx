@@ -784,7 +784,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
         if (agentIdForFilter && camera.agentId !== agentIdForFilter) {
           return items;
         }
-        const id = camera.cameraId ?? camera.id;
+        const id = camera.id;
         if (!id) {
           return items;
         }
@@ -909,10 +909,8 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       const incidentParams = new URLSearchParams();
       if (agentIdForFilter) incidentParams.set('agentId', agentIdForFilter);
       if (operatorFactsSiteId) incidentParams.set('siteId', operatorFactsSiteId);
-      if (fixedPeriod) {
-        incidentParams.set('from', String(fixedPeriod.from));
-        incidentParams.set('to', String(fixedPeriod.to));
-      }
+      incidentParams.set('from', String(incidentRange.from));
+      incidentParams.set('to', String(incidentRange.to));
       const incidentQs = incidentParams.size ? `?${incidentParams}` : '';
       const rangeQs = `range=${timeRange.toLowerCase()}`;
 
@@ -1093,6 +1091,8 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     operatorFactsSiteId,
     fixedPeriod?.from,
     fixedPeriod?.to,
+    incidentRange.from,
+    incidentRange.to,
     allowedSections,
     hasAnyPrimaryAnalyticsAccess,
     t,

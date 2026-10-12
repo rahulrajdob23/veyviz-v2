@@ -177,7 +177,10 @@
     "menuRouteGate": {
       "title": "لا توجد صفحات مفعلة لهذه الجهة",
       "message": "الجهة \"{tenant}\" لا تعرض حاليًا أي صفحات رئيسية لهذا الحساب.",
-      "returnToLogin": "العودة إلى تسجيل الدخول"
+      "returnToLogin": "العودة إلى تسجيل الدخول",
+      "accessUnavailableTitle": "تعذر التحقق من الوصول",
+      "accessUnavailableMessage": "تعذر التحقق من صلاحية وصولك. يرجى المحاولة مرة أخرى.",
+      "retryAccess": "إعادة المحاولة"
     },
     "timeRange": {
       "title": "النطاق الزمني",

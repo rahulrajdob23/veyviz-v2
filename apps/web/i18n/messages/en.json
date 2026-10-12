@@ -177,7 +177,10 @@
     "menuRouteGate": {
       "title": "No pages enabled for this tenant",
       "message": "The tenant \"{tenant}\" does not currently expose any top-level pages for your account.",
-      "returnToLogin": "Return to login"
+      "returnToLogin": "Return to login",
+      "accessUnavailableTitle": "Unable to check access",
+      "accessUnavailableMessage": "We could not verify your access. Please try again.",
+      "retryAccess": "Retry"
     },
     "timeRange": {
       "title": "Time range",

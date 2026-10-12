@@ -269,7 +269,11 @@ function AuthorizedSettingsPage({
   // A failed routing read must never leave an editable list on screen: every save below is a
   // whole-list PUT, so editing a guessed list writes the guess over the tenant's real routing.
   const [routingLoadFailed, setRoutingLoadFailed] = useState(false);
-  const canManageAlertTypes = hasAccess(access, ALERT_NOTIFICATION_ROUTING_ACCESS);
+  const canManageAlertTypes = hasAccess(access, { ...ALERT_NOTIFICATION_ROUTING_ACCESS, rolesAll: ['admin'] });
+  const canConfigureReportRecipients = hasAccess(access, {
+    rolesAll: ['admin'],
+    any: ['report.recipients.configure'],
+  });
   const canManageServiceClients = hasAccess(access, SERVICE_CLIENT_MANAGE_ACCESS);
   const canManageLprTaxonomy = canManageAlertTypes;
   const canReadLprPurposes = hasAccess(access, {
@@ -399,7 +403,10 @@ function AuthorizedSettingsPage({
         {canManageAlertTypes ? (
           <NotificationSettings recipients={recipients} onChange={persistRecipients} />
         ) : null}
-        <ReportEmailSettings scope={buildPwaScope(session?.tenant, session?.user?.email)} />
+        <ReportEmailSettings
+          scope={buildPwaScope(session?.tenant, session?.user?.email)}
+          canConfigure={canConfigureReportRecipients}
+        />
         <AlertTypesManager recipients={recipients} canManageAlertTypes={canManageAlertTypes} />
         {canManageLprSettings ? (
           <LprSettingsSection
@@ -897,7 +904,7 @@ function NotificationSettings({
   );
 }
 
-function ReportEmailSettings({ scope }: { scope: string }) {
+function ReportEmailSettings({ scope, canConfigure }: { scope: string; canConfigure: boolean }) {
   const t = useTranslations('settings.reports');
   const [newEmail, setNewEmail] = useState('');
   const [emailInvalid, setEmailInvalid] = useState(false);
@@ -916,6 +923,7 @@ function ReportEmailSettings({ scope }: { scope: string }) {
   const { sites, loading: sitesLoading } = useSites();
 
   const updateSites = async (email: string, siteId: string, checked: boolean) => {
+    if (!canConfigure) return;
     const current = recipientSites.find((row) => row.email === email)?.siteIds ?? [];
     const siteIds = checked
       ? [...new Set([...current, siteId])]
@@ -937,6 +945,7 @@ function ReportEmailSettings({ scope }: { scope: string }) {
   };
 
   const addEmail = async () => {
+    if (!canConfigure) return;
     const trimmed = newEmail.trim();
     if (!trimmed) return;
     if (!EMAIL_PATTERN.test(trimmed)) {
@@ -963,6 +972,7 @@ function ReportEmailSettings({ scope }: { scope: string }) {
   };
 
   const removeEmail = async (email: string) => {
+    if (!canConfigure) return;
     const next = emails.filter((entry) => entry !== email);
     try {
       const result = await saveRecipients(next);
@@ -1022,6 +1032,7 @@ function ReportEmailSettings({ scope }: { scope: string }) {
             <Input
               id="report-email-input"
               data-testid="report-email-input"
+              disabled={!canConfigure}
               aria-invalid={emailInvalid || undefined}
               aria-describedby={emailInvalid ? 'report-email-error' : undefined}
               placeholder={t('emailPlaceholder')}
@@ -1035,7 +1046,7 @@ function ReportEmailSettings({ scope }: { scope: string }) {
               data-testid="report-email-add-button"
               type="button"
               onClick={addEmail}
-              disabled={saving || apiError?.kind === 'access'}
+              disabled={!canConfigure || saving || apiError?.kind === 'access'}
             >
               {t('add')}
             </Button>
@@ -1078,7 +1089,7 @@ function ReportEmailSettings({ scope }: { scope: string }) {
                             checked={recipientSites.some(
                               (row) => row.email === email && row.siteIds.includes(site.id),
                             )}
-                            disabled={saving || sitesLoading || apiError?.kind === 'access'}
+                            disabled={!canConfigure || saving || sitesLoading || apiError?.kind === 'access'}
                             onChange={(event) =>
                               void updateSites(email, site.id, event.target.checked)
                             }
@@ -1097,7 +1108,7 @@ function ReportEmailSettings({ scope }: { scope: string }) {
                     variant="ghost"
                     size="sm"
                     onClick={() => removeEmail(email)}
-                    disabled={saving || apiError?.kind === 'access'}
+                    disabled={!canConfigure || saving || apiError?.kind === 'access'}
                   >
                     {t('remove')}
                   </Button>
@@ -1652,7 +1663,9 @@ function AlertTypesManager({
               {selected ? (
                 <AlertTypeEditor
                   row={selected}
+                  readOnly={!canManageAlertTypes}
                   onChange={(patch) => {
+                    if (!canManageAlertTypes) return;
                     setRows((prev) =>
                       prev.map((r) => (rowKey(r) === rowKey(selected) ? { ...r, ...patch } : r)),
                     );
@@ -1721,6 +1734,7 @@ function AlertTypesManager({
 
 function AlertTypeEditor({
   row,
+  readOnly,
   onChange,
   onSave,
   onDelete,
@@ -1732,6 +1746,7 @@ function AlertTypeEditor({
   recipients,
 }: {
   row: AlertTypeRow;
+  readOnly: boolean;
   onChange: (patch: Partial<AlertTypeRow>) => void;
   onSave: (row: AlertTypeRow) => void;
   onDelete: (row: AlertTypeRow) => void;
@@ -1743,6 +1758,7 @@ function AlertTypeEditor({
   recipients: NotificationRecipient[];
 }) {
   const t = useTranslations('settings.alertTypes.editor');
+  const tSeverity = useTranslations('settings.alertTypes.severity');
   const tDashboard = useTranslations('dashboard');
   const thresholds = row.thresholds;
   const notificationSelection = row.notifications ?? {
@@ -1784,7 +1800,7 @@ function AlertTypeEditor({
   };
 
   return (
-    <div className="space-y-3">
+    <fieldset disabled={readOnly} aria-label={translatedLabel} className="space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="text-lg font-semibold">{translatedLabel}</h3>
@@ -1809,7 +1825,7 @@ function AlertTypeEditor({
             <SelectContent>
               {['low', 'medium', 'high', 'critical'].map((opt) => (
                 <SelectItem key={opt} value={opt}>
-                  {t(`severity.${opt}`)}
+                  {tSeverity(opt)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -1908,7 +1924,7 @@ function AlertTypeEditor({
                   checked={normalizedNotificationSelection.notifyOnSeverities.includes(severity)}
                   onChange={() => toggleNotificationSeverity(severity)}
                 />
-                <span>{t(`severity.${severity}`)}</span>
+                <span>{tSeverity(severity)}</span>
               </label>
             ))}
           </div>
@@ -1965,16 +1981,16 @@ function AlertTypeEditor({
             size="sm"
             variant="ghost"
             className="text-destructive hover:text-destructive"
-            onClick={() => onDelete(row)}
-            disabled={savingId === (row.id ?? row.key)}
+            onClick={() => !readOnly && onDelete(row)}
+            disabled={readOnly || savingId === (row.id ?? row.key)}
           >
             {t('delete')}
           </Button>
         )}
-        <Button size="sm" onClick={() => onSave(row)} disabled={savingId === (row.id ?? row.key)}>
+        <Button size="sm" onClick={() => !readOnly && onSave(row)} disabled={readOnly || savingId === (row.id ?? row.key)}>
           {savingId === (row.id ?? row.key) ? t('saving') : t('saveChanges')}
         </Button>
       </div>
-    </div>
+    </fieldset>
   );
 }

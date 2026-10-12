@@ -222,6 +222,7 @@ export const ADMIN_DRAWING_TOOL_ACCESS: PermissionMatcher = {
 };
 
 export const DEVICES_NAV_ACCESS: PermissionMatcher = {
+  rolesAll: ['admin'],
   any: [
     'topology.device_identity.configure',
     'topology.device_certificates.read',

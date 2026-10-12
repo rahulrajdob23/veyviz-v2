@@ -150,6 +150,25 @@ describe('web middleware', () => {
     expect(response.cookies.get('vv_tenant')?.value).toBe('');
   });
 
+  it.each([null, { tenant: 'demo', sessionHandle: 'expired-artifact-session', error: 'expired' }])(
+    'preserves the artifact API callback during Arabic sign-in for token %p',
+    async (token) => {
+      (readNextAuthToken as jest.Mock).mockResolvedValue(token);
+      const path = '/web-api/reports/owned-frozen-report/artifact?download=1';
+      const response = await middleware(
+        new NextRequest(`https://app.example.test${path}`, {
+          headers: { cookie: 'NEXT_LOCALE=ar' },
+        }),
+      );
+      const redirect = new URL(response.headers.get('location') ?? '');
+      expect(response.status).toBe(307);
+      expect(redirect.pathname).toBe('/ar/login');
+      expect(redirect.searchParams.get('callbackUrl')).toBe(path);
+      expect(response.headers.get('x-middleware-next')).toBeNull();
+      if (token) expect(redirect.searchParams.get('error')).toBe('SessionError');
+    },
+  );
+
   it('carries the edge tenant header into the first login redirect', async () => {
     (readNextAuthToken as jest.Mock).mockResolvedValue(null);
 

@@ -1,6 +1,7 @@
 import {
   ALERT_NOTIFICATION_ROUTING_ACCESS,
   ANALYTICS_NAV_ACCESS,
+  DEVICES_NAV_ACCESS,
   IAM_NAV_ACCESS,
   FORENSICS_NAV_ACCESS,
   FORENSICS_SEARCH_ACCESS,
@@ -25,6 +26,12 @@ import {
 } from '@/lib/access-control';
 
 describe('access-control matchers', () => {
+  it('keeps Devices closed for a Viewer certificate reader and opens it for an Admin reader', () => {
+    const access = { roles: ['viewer'], permissions: ['topology.device_certificates.read'], scopedPermissions: [] };
+    expect(hasAccess(access, DEVICES_NAV_ACCESS)).toBe(false);
+    expect(hasAccess({ ...access, roles: ['admin'] }, DEVICES_NAV_ACCESS)).toBe(true);
+    expect(hasAccess({ ...access, roles: ['admin'], permissions: [] }, DEVICES_NAV_ACCESS)).toBe(false);
+  });
   it('opens dashboard statistics only for the enabled site and a history permission', () => {
     const access = {
       principalType: 'user' as const,

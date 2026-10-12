@@ -216,6 +216,9 @@ function AuthorizedInventoryPage({
   const canWriteCameraPolicy =
     session?.roles?.includes('admin') === true &&
     hasAccess(access, { any: ['camera.registry.write'] });
+  const canDeleteCameras =
+    session?.roles?.includes('admin') === true &&
+    hasAccess(access, { any: ['camera.registry.delete'] });
   const authHeaders = useMemo<Record<string, string>>(() => ({}), []);
   const jsonHeaders = useMemo<Record<string, string>>(
     () => ({ 'Content-Type': 'application/json' }),
@@ -514,6 +517,7 @@ function AuthorizedInventoryPage({
   };
 
   const handleDeleteCamera = async (cameraId: string) => {
+    if (!canDeleteCameras) return;
     if (!cameraId) return;
     if (!window.confirm(formatInventoryText(copy.cameras.deleteConfirm, { cameraId }))) {
       return;
@@ -801,7 +805,9 @@ function AuthorizedInventoryPage({
               </Badge>
               <Button
                 type="button"
+                disabled={!canWriteCameraPolicy}
                 onClick={() => {
+                  if (!canWriteCameraPolicy) return;
                   if (!agents.length) {
                     window.alert(copy.cameras.registerFloorHint);
                     return;
@@ -920,8 +926,8 @@ function AuthorizedInventoryPage({
                                     agentNameMap={agentNameMap}
                                     zoneNameMap={zoneNameMap}
                                     siteNameMap={siteNameMap}
-                                    onEdit={() => setEditingCamera(camera)}
-                                    onDelete={() => handleDeleteCamera(camera.id)}
+                                    onEdit={canWriteCameraPolicy ? () => setEditingCamera(camera) : undefined}
+                                    onDelete={canDeleteCameras ? () => handleDeleteCamera(camera.id) : undefined}
                                     onToggleAiHd={
                                       canWriteCameraPolicy
                                         ? (enabled) => handleToggleAiHd(camera, enabled)
@@ -965,8 +971,8 @@ function AuthorizedInventoryPage({
                                     agentNameMap={agentNameMap}
                                     zoneNameMap={zoneNameMap}
                                     siteNameMap={siteNameMap}
-                                    onEdit={() => setEditingCamera(camera)}
-                                    onDelete={() => handleDeleteCamera(camera.id)}
+                                    onEdit={canWriteCameraPolicy ? () => setEditingCamera(camera) : undefined}
+                                    onDelete={canDeleteCameras ? () => handleDeleteCamera(camera.id) : undefined}
                                     onToggleAiHd={
                                       canWriteCameraPolicy
                                         ? (enabled) => handleToggleAiHd(camera, enabled)
@@ -1456,13 +1462,14 @@ function AuthorizedInventoryPage({
       />
 
       <CameraDialog
-        open={cameraModalOpen}
+        open={cameraModalOpen && canWriteCameraPolicy}
         camera={editingCamera}
         agents={agents}
         sites={sites}
         zones={registeredZones}
         onOpenChange={(open) => !open && setEditingCamera(null)}
         onSave={async (camera) => {
+          if (!canWriteCameraPolicy) return;
           try {
             const response = await fetch(`/web-api/cameras/register`, {
               method: 'POST',
@@ -2447,8 +2454,8 @@ function CameraRow({
   agentNameMap: Map<string, string>;
   zoneNameMap: Map<string, string>;
   siteNameMap: Map<string, string>;
-  onEdit: () => void;
-  onDelete: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
   onSaveSdMode?: (mode: 'always' | 'on_demand') => Promise<unknown>;
   onToggleAiHd?: (enabled: boolean) => void;
   onSaveAiHdDelivery?: (
@@ -2782,7 +2789,7 @@ function CameraRow({
                 {copy.cameras.view}
               </button>
 
-              <Button
+              {onEdit ? <Button
                 size="icon"
                 variant="ghost"
                 className="h-8 w-8"
@@ -2790,8 +2797,8 @@ function CameraRow({
                 aria-label={`${copy.common.edit} ${camera.name}`}
               >
                 <Pencil className="text-muted-foreground h-3.5 w-3.5" />
-              </Button>
-              <Button
+              </Button> : null}
+              {onDelete ? <Button
                 size="icon"
                 variant="ghost"
                 className="h-8 w-8 hover:bg-red-500/10 hover:text-red-500"
@@ -2799,7 +2806,7 @@ function CameraRow({
                 aria-label={`${copy.common.delete} ${camera.name}`}
               >
                 <Trash2 className="text-muted-foreground/70 h-3.5 w-3.5" />
-              </Button>
+              </Button> : null}
             </div>
           </div>
         </div>
