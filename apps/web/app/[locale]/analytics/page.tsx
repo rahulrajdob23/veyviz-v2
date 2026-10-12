@@ -78,6 +78,7 @@ import {
   ALERTS_NAV_ACCESS,
   canAccessAdminDrawingTools,
   hasAccess,
+  hasDirectAccess,
 } from '@/lib/access-control';
 import { ALERT_CATEGORIES, alertCategoryLabelKey, type AlertCategory } from '@/lib/alert-taxonomy';
 import { CalibrationCorrelationLine } from '@/components/analytics/calibration-correlation-line';
@@ -589,6 +590,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const canReadAgents = hasAccess(access, { any: ['topology.agents.read'] });
   const canReadCameras = hasAccess(access, { any: ['camera.registry.read'] });
   const canReadAnalyticsMeasurements = hasAccess(access, { any: ['analytics.perimeters.read'] });
+  const canUseAnalyticsRealtime = hasDirectAccess(access, { any: ['ws.tickets.execute'] });
   const canOpenAlerts = menuConfig.topLevel.alerts && hasAccess(access, ALERTS_NAV_ACCESS);
   const canShowLprSummary = menuConfig.topLevel.analytics && menuConfig.topLevel.lnpr;
   const { agents } = useAgents({ enabled: !accessLoading && canReadAgents });
@@ -1176,7 +1178,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   }, [fetchDashboard, fetchQueueBreaches]);
 
   useEffect(() => {
-    if (accessLoading || !canReadAnalyticsMeasurements) return;
+    if (accessLoading || !canReadAnalyticsMeasurements || !canUseAnalyticsRealtime) return;
     let socket: WebSocket | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
@@ -1245,7 +1247,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       socket?.close();
       if (retryTimer) clearTimeout(retryTimer);
     };
-  }, [accessLoading, canReadAnalyticsMeasurements, fetchDashboard, fetchQueueBreaches]);
+  }, [accessLoading, canReadAnalyticsMeasurements, canUseAnalyticsRealtime, fetchDashboard, fetchQueueBreaches]);
 
   // ─── Fetch conversion data ─────────────────────────────────────────────
   useEffect(() => {

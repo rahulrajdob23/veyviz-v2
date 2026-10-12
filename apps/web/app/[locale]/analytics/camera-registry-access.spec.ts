@@ -151,6 +151,15 @@ it('shows registry-only Analytics cameras and opens their history without stream
     mockFetchWsTicket.mockResolvedValue('analytics-ticket');
     mockAccess = { ...mockAccess, permissions: [...mockAccess.permissions, 'analytics.perimeters.read'] };
     await act(async () => { root.render(React.createElement(AnalyticsPage)); });
+    expect(mockFetchWsTicket).not.toHaveBeenCalled();
+    const readsWithoutTicket = directoryReads();
+    await act(async () => { jest.advanceTimersByTime(60_000); });
+    expect(directoryReads()).toBeGreaterThan(readsWithoutTicket);
+    mockAccess = { ...mockAccess, scopedPermissions: ['ws.tickets.execute'] };
+    await act(async () => { root.render(React.createElement(AnalyticsPage)); });
+    expect(mockFetchWsTicket).not.toHaveBeenCalled();
+    mockAccess = { ...mockAccess, permissions: [...mockAccess.permissions, 'ws.tickets.execute'] };
+    await act(async () => { root.render(React.createElement(AnalyticsPage)); });
     expect(mockFetchWsTicket).toHaveBeenLastCalledWith('analytics');
     expect(socketConstructor).toHaveBeenLastCalledWith(expect.any(String), ['ticket.analytics-ticket']);
     let reads = directoryReads();
@@ -365,7 +374,7 @@ it('coalesces notice bursts, queues one trailing refresh, and unwinds failures a
   jest.useFakeTimers();
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   mockSiteId = 'site-a';
-  mockAccess = { principalType: 'user', principalIds: ['reader'], roles: [], permissions: ['analytics.directory.read', 'analytics.perimeters.read'] };
+  mockAccess = { principalType: 'user', principalIds: ['reader'], roles: [], permissions: ['analytics.directory.read', 'analytics.perimeters.read', 'ws.tickets.execute'] };
   mockFetchWsTicket.mockResolvedValue('analytics-ticket');
   const sockets: Array<{ onopen?: (() => void) | null; onmessage?: ((event: { data: string }) => void) | null; close: jest.Mock }> = [];
   const originalFetch = globalThis.fetch;

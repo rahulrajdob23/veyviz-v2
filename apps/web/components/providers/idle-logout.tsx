@@ -3,6 +3,8 @@
 import * as React from 'react';
 import { useSession } from 'next-auth/react';
 import { performLogout } from '@/lib/logout';
+import { sessionRecoveryLogin } from '@/lib/auth/session-recovery';
+import { getBrowserLocale } from '@/lib/i18n';
 
 const DEFAULT_IDLE_MINUTES = 10;
 const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'] as const;
@@ -17,6 +19,13 @@ export function IdleLogout() {
     if (loggedOutRef.current) return;
     loggedOutRef.current = true;
     void performLogout({
+      redirectTo: sessionRecoveryLogin(
+        'unauthenticated',
+        undefined,
+        window.location.href,
+        window.location.origin,
+        getBrowserLocale(),
+      ) ?? undefined,
       tenant: session?.tenant ?? undefined,
       idToken: session?.idToken ?? undefined,
     });
