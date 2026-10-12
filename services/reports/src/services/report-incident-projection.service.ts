@@ -22,7 +22,8 @@ import {
   type ReportIncidentFactsWithSnapshot,
   type ReportIncidentMetricEvent,
 } from './report-incident-facts';
-import type {ReportForecastHistory} from './report-forecast-owner-adapter';
+import { alertsDailyHistorySchema, alertsDailyHistoryRequestSchema, type AlertsDailyHistory,
+  type AlertsDailyHistoryRequest } from '@veyviz/contracts/dist/alerts-incident-history';
 
 type IncidentScope = {
   tenantId: string;
@@ -34,6 +35,7 @@ type IncidentScope = {
 };
 
 export type ReportIncidentOwnerReader = {
+  readDailyHistory?: (input: AlertsDailyHistoryRequest) => Promise<unknown>;
   readPage: (input: {
     tenantId: string;
     afterRevision: number;
@@ -82,35 +84,18 @@ export class ReportIncidentProjectionService implements OnModuleInit {
     ]);
   }
 
-  async readHistoryFacts(scope: IncidentScope, owner: ReportIncidentOwnerReader): Promise<ReportForecastHistory> {
-    if (!scope.siteId || scope.siteId === 'all' || !scope.cameraIds.length || new Set(scope.cameraIds).size !== scope.cameraIds.length || scope.to <= scope.from)
-      throw new Error('Forecast history requires an exact site/camera scope');
-    const timezone = normalizeTimezone(scope.timezone);
-    const snapshot = await this.readOwnerSnapshot(scope.tenantId, owner);
-    this.requireOwnerContract(snapshot.sourceContractVersion);
-    if (snapshot.tenantId !== scope.tenantId || snapshot.resetRequired || snapshot.overflow || !snapshot.baselineComplete)
-      throw new Error('Forecast source snapshot is incomplete or belongs to another tenant');
-    const checkpoint = snapshot.historyCoverage;
-    const completeFrom = checkpoint ? Math.max(Date.parse(checkpoint.verifiedFrom), Date.parse(checkpoint.retentionFloor)) : NaN;
-    if (checkpoint?.valid && (checkpoint.throughRevision !== snapshot.throughRevision ||
-      checkpoint.completeThrough !== snapshot.capturedAt || completeFrom > Date.parse(checkpoint.completeThrough)))
-      throw new Error('Forecast owner history coverage revision or interval is inconsistent');
-    // The same native snapshot transaction pins both data and coverage at R. No second source read.
-    const events = snapshot.detections.filter(event => event.siteId === scope.siteId && scope.cameraIds.includes(event.cameraId))
-      .map(event => ({ ...event, tenantId: scope.tenantId }));
-    const normalizedScope = { ...scope, timezone };
-    const journalCursor = { fromRevision: 0, throughRevision: snapshot.throughRevision, baselineComplete: true };
-    const facts = materializeReportIncidentFacts(deriveReportIncidentFacts({ events, scope: normalizedScope,
-      generatedAt: snapshot.capturedAt, journalCursor }), normalizedScope, {
-      source: SOURCE_CONTRACT_VERSION, schemaVersion: 'reports.incident-summary.v2',
-      sourceContractVersion: SOURCE_CONTRACT_VERSION, capturedAt: snapshot.capturedAt,
-      identityEvidence: reportIncidentIdentityEvidence(events, normalizedScope, SOURCE_CONTRACT_VERSION, journalCursor),
-    });
-    if (!checkpoint?.valid) return { facts }; // Explicit missing authority; the adapter returns unavailable.
-    return { facts, coverage: { tenantId: scope.tenantId, siteId: scope.siteId, cameraIds: [...scope.cameraIds],
-      throughRevision: snapshot.throughRevision, sourceContractVersion: SOURCE_CONTRACT_VERSION,
-      completeFrom: new Date(completeFrom).toISOString(), completeThrough: checkpoint.completeThrough,
-      claim: 'as_of_committed_owner_detections', provenance: { kind: 'durable_owner_checkpoint', checkpointId: checkpoint.checkpointId } } };
+  async readHistoryFacts(scope: AlertsDailyHistoryRequest, owner: ReportIncidentOwnerReader): Promise<AlertsDailyHistory> {
+    const request = alertsDailyHistoryRequestSchema.parse(scope);
+    if (!owner.readDailyHistory) throw new Error('Forecast daily history owner is unavailable');
+    const history = alertsDailyHistorySchema.parse(await owner.readDailyHistory(request));
+    const ids = (values: string[]) => JSON.stringify([...values].sort());
+    if (history.scope.tenantId !== request.tenantId || history.scope.siteId !== request.siteId ||
+        ids(history.scope.cameraIds) !== ids(request.cameraIds) || history.scope.timezone !== request.timezone ||
+        history.scope.from !== request.from || history.scope.to !== request.to)
+      throw new Error('Forecast daily history owner scope mismatch');
+    if (history.status === 'available' && history.throughRevision !== request.expectedRevision)
+      throw new Error('Forecast daily history owner revision mismatch');
+    return history;
   }
 
   async readFacts(

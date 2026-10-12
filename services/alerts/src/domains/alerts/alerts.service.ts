@@ -14,6 +14,7 @@ import {
   RuleEpisodeCloseSchema,
 } from '../../dto/rule-episode.dto';
 import type { TenantPurgeRequest, TenantPurgeResult } from '@veyviz/contracts';
+import type { AlertsDailyHistoryRequest } from '@veyviz/contracts/dist/alerts-incident-history';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -460,6 +461,14 @@ export class AlertsDomainService {
         'Alerts incident change journal is unavailable',
       );
     return this.incidentChanges.readSnapshotPage(tenantId, payload);
+  }
+
+  async incidentDailyHistory(payload: InternalMessage & AlertsDailyHistoryRequest) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!this.incidentChanges) throw new ServiceUnavailableException('Alerts incident history is unavailable');
+    return this.incidentChanges.readDailyHistory({ tenantId, siteId: payload.siteId, cameraIds: payload.cameraIds,
+      timezone: payload.timezone, from: payload.from, to: payload.to, expectedRevision: payload.expectedRevision });
   }
 
   async notify(payload: NotifyMessage) {

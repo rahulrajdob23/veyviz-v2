@@ -524,6 +524,7 @@ export class ReportsService implements OnModuleDestroy {
       }).pipe(timeout(OPERATOR_FACT_READ_TIMEOUT_MS)));
     return { readPage: input => read('alerts.incidents.changes.page.v2', input),
       readSnapshot: tenantId => read('alerts.incidents.changes.snapshot.v2', { tenantId }),
+      readDailyHistory: input => read('alerts.incidents.history.daily.v1', input),
       readSnapshotPage: input => read('alerts.incidents.changes.snapshot.page.v2', input) };
   }
 
@@ -531,9 +532,10 @@ export class ReportsService implements OnModuleDestroy {
     if(!this.forecastHistoryReader)return adaptDailyDetectionForecast(input);
     const window=forecastHistoryWindow(input.capturedAt,input.timezone);
     let history:Awaited<ReturnType<ReportForecastHistoryReader>>;
-    try{history=await this.forecastHistoryReader({tenantId:input.tenantId,siteId:input.siteId,cameraIds:[...input.cameraIds],timezone:input.timezone,...window},this.incidentOwnerReader());}
+    try{history=await this.forecastHistoryReader({tenantId:input.tenantId,siteId:input.siteId,cameraIds:[...input.cameraIds],timezone:input.timezone,...window,expectedRevision:input.incidentFacts.journalCursor.throughRevision},this.incidentOwnerReader());}
     catch{return {...adaptDailyDetectionForecast(input),reason:'history_owner_read_failed'};}
-    if(input.incidentFacts.sourceAudit?.selected==='owner'&&history.facts.journalCursor.throughRevision!==input.incidentFacts.journalCursor.throughRevision)return {...adaptDailyDetectionForecast(input),reason:'history_revision_changed'};
+    const historyRevision='facts' in history?history.facts.journalCursor.throughRevision:history.throughRevision;
+    if(input.incidentFacts.sourceAudit?.selected==='owner'&&historyRevision!==input.incidentFacts.journalCursor.throughRevision)return {...adaptDailyDetectionForecast(input),reason:'history_revision_changed'};
     return adaptDailyDetectionForecast({...input,history});
   }
 

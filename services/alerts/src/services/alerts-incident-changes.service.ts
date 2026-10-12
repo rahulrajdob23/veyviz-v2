@@ -4,6 +4,8 @@ import type { ClientSession, Model } from 'mongoose';
 import { Types } from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
+import { alertsDailyHistoryRequestSchema, type AlertsDailyHistoryRequest, type AlertsDailyHistory,
+  type AlertsHistoryCoverage } from '@veyviz/contracts/dist/alerts-incident-history';
 import { AlertEntity } from '../models/alert.model';
 import {
   AlertIncidentDetectionFacts,
@@ -348,31 +350,8 @@ export class AlertsIncidentChangesService implements OnModuleInit {
           }
           const overflow = false;
           const capturedAt = new Date().toISOString();
-          let historyCoverage: typeof result.historyCoverage;
-          if (cursor?.historyCheckpointId && cursor.historyVerifiedFrom instanceof Date && cursor.historyRetentionFloor instanceof Date) {
-            const ownerState = new Map<string, AlertIncidentDetectionFacts>();
-            let revision = 0, continuous = true;
-            // ponytail: replay certified journal to detect unjournaled retention; use a durable
-            // owner state digest if certified snapshot volume makes this scan costly.
-            const changes = this.eventModel.find({ tenantId, revision: { $lte: throughRevision } })
-              .sort({ revision: 1 }).session(session).lean().cursor({ batchSize: ALERTS_INCIDENT_SNAPSHOT_BATCH_SIZE });
-            const equal = isDeepStrictEqual;
-            for await (const change of changes) {
-              if (change.revision !== ++revision || !equal(ownerState.get(change.sourceEventId) ?? null, change.before)) continuous = false;
-              if (change.after) ownerState.set(change.sourceEventId, change.after); else ownerState.delete(change.sourceEventId);
-            }
-            const valid = cursor.historyValid === true && continuous && revision === throughRevision &&
-              ownerState.size === detections.length && detections.every(detection => equal(ownerState.get(detection.sourceEventId), detection)) &&
-              linkedAlerts === totalAlerts && unlinkedAlerts === 0;
-            if (!valid && cursor.historyValid === true) {
-              await this.cursorModel.updateOne({ tenantId, historyCheckpointId: cursor.historyCheckpointId },
-                { $set: { historyValid: false } }, { session }).exec();
-            }
-            historyCoverage = { checkpointId: cursor.historyCheckpointId,
-              verifiedFrom: cursor.historyVerifiedFrom.toISOString(), retentionFloor: cursor.historyRetentionFloor.toISOString(),
-              completeThrough: capturedAt, throughRevision, valid,
-              sourceContractVersion: 'alerts.incidents.changes.page.v2' };
-          }
+          const historyCoverage = await this.certifyHistoryInSession(tenantId, cursor, throughRevision, capturedAt,
+            session, detections, totalAlerts, linkedAlerts, unlinkedAlerts);
           result = {
             sourceContractVersion: SOURCE_CONTRACT_VERSION,
             tenantId,
@@ -393,6 +372,98 @@ export class AlertsIncidentChangesService implements OnModuleInit {
     } finally {
       await session.endSession();
     }
+  }
+
+  async readDailyHistory(input: AlertsDailyHistoryRequest): Promise<AlertsDailyHistory> {
+    const parsed = alertsDailyHistoryRequestSchema.safeParse(input);
+    if (!parsed.success) throw new BadRequestException('Invalid daily history scope, revision or calendar bounds');
+    const { expectedRevision, ...scope } = parsed.data;
+    const { tenantId } = scope;
+    const session = await this.alertModel.db.startSession();
+    try {
+      const result = await session.withTransaction(async (): Promise<AlertsDailyHistory> => {
+        const cursor = await this.cursorModel.findOne({ tenantId }).session(session).lean().exec();
+        const throughRevision = cursor?.revision ?? 0;
+        const capturedAt = new Date().toISOString();
+        const base = { sourceContractVersion: SOURCE_CONTRACT_VERSION, scope, throughRevision, capturedAt };
+        const unavailable = (reason: string, historyCoverage?: AlertsHistoryCoverage): AlertsDailyHistory => ({
+          ...base, status: 'unavailable', reason, daily: [], ...(historyCoverage ? { historyCoverage } : {}),
+        });
+        if (throughRevision !== expectedRevision) return unavailable('history_revision_changed');
+        if (!cursor?.historyCheckpointId || !(cursor.historyVerifiedFrom instanceof Date) ||
+            !(cursor.historyRetentionFloor instanceof Date) || cursor.historyValid !== true)
+          return unavailable('history_coverage_unavailable');
+        if (Math.max(cursor.historyVerifiedFrom.getTime(), cursor.historyRetentionFloor.getTime()) > scope.from ||
+            Date.parse(capturedAt) < scope.to) return unavailable('history_coverage_insufficient');
+        const totalAlerts = await this.alertModel.countDocuments({ tenantId }).session(session).exec();
+        const linkedFilter = { tenantId, incidentId: { $type: 'string', $regex: /\S/ } };
+        const linkedAlerts = await this.alertModel.countDocuments(linkedFilter).session(session).exec();
+        const unlinkedAlerts = await this.alertModel.countDocuments({ tenantId,
+          $nor: [{ incidentId: { $type: 'string', $regex: /\S/ } }] }).session(session).exec();
+        const rows = this.alertModel.find(linkedFilter).select({ _id: 1, id: 1, incidentId: 1, ts: 1,
+          cameraId: 1, siteId: 1, floorId: 1, floorName: 1, zoneId: 1, zoneName: 1, type: 1, category: 1, severity: 1 })
+          .session(session).lean().cursor({ batchSize: ALERTS_INCIDENT_SNAPSHOT_BATCH_SIZE });
+        async function* detections() {
+          for await (const row of rows) {
+            const sourceEventId = (typeof row.id === 'string' && row.id.trim()) || row._id?.toString();
+            if (!sourceEventId) throw new Error('Incident history row is missing its owner identity');
+            if (typeof row.ts !== 'number' || !Number.isSafeInteger(row.ts) || row.ts < 0)
+              throw new Error('Incident history row has an invalid numeric event time');
+            yield { ...alertIncidentDetectionFacts(row, sourceEventId), incidentId: row.incidentId! };
+          }
+        }
+        const historyCoverage = await this.certifyHistoryInSession(tenantId, cursor, throughRevision, capturedAt,
+          session, detections(), totalAlerts, linkedAlerts, unlinkedAlerts);
+        if (!historyCoverage?.valid) return unavailable('history_coverage_unavailable', historyCoverage);
+        const daily = await this.alertModel.aggregate<{ from: number; to: number; detectionCount: number }>([
+          { $match: { ...linkedFilter, siteId: scope.siteId, cameraId: { $in: scope.cameraIds },
+            ts: { $type: 'number', $gte: scope.from, $lt: scope.to } } },
+          { $group: { _id: { $dateTrunc: { date: { $toDate: '$ts' }, unit: 'day', timezone: scope.timezone } },
+            detectionCount: { $sum: 1 } } },
+          { $sort: { _id: 1 } },
+          { $project: { _id: 0, from: { $toLong: '$_id' },
+            to: { $toLong: { $dateAdd: { startDate: '$_id', unit: 'day', amount: 1, timezone: scope.timezone } } },
+            detectionCount: 1 } },
+        ]).session(session).exec();
+        if (daily.length > 84) throw new Error('Incident daily history exceeded its calendar bound');
+        return { ...base, status: 'available', daily, historyCoverage };
+      }, { readConcern: { level: 'snapshot' }, readPreference: 'primary' });
+      if (!result) throw new Error('Incident daily history transaction did not complete');
+      return result;
+    } finally { await session.endSession(); }
+  }
+
+  private async certifyHistoryInSession(tenantId: string, cursor: AlertsIncidentChangeCursorEntity | null,
+    throughRevision: number, capturedAt: string, session: ClientSession,
+    detections: Iterable<AlertIncidentDetectionFacts> | AsyncIterable<AlertIncidentDetectionFacts>,
+    totalAlerts: number, linkedAlerts: number, unlinkedAlerts: number): Promise<AlertsHistoryCoverage | undefined> {
+    if (!cursor?.historyCheckpointId || !(cursor.historyVerifiedFrom instanceof Date) ||
+        !(cursor.historyRetentionFloor instanceof Date)) return undefined;
+    const ownerState = new Map<string, AlertIncidentDetectionFacts>();
+    let revision = 0, continuous = true;
+    // shortcut: replay the certified journal and compare every retained fact; a durable owner digest needs separate proof.
+    const changes = this.eventModel.find({ tenantId, revision: { $lte: throughRevision } })
+      .sort({ revision: 1 }).session(session).lean().cursor({ batchSize: ALERTS_INCIDENT_SNAPSHOT_BATCH_SIZE });
+    for await (const change of changes) {
+      if (change.revision !== ++revision || !isDeepStrictEqual(ownerState.get(change.sourceEventId) ?? null, change.before)) continuous = false;
+      if (change.after) ownerState.set(change.sourceEventId, change.after); else ownerState.delete(change.sourceEventId);
+    }
+    const expectedCount = ownerState.size;
+    let count = 0, equal = true;
+    for await (const detection of detections) {
+      count++;
+      if (!isDeepStrictEqual(ownerState.get(detection.sourceEventId), detection)) equal = false;
+      ownerState.delete(detection.sourceEventId);
+    }
+    const valid = cursor.historyValid === true && continuous && revision === throughRevision && equal &&
+      expectedCount === count && ownerState.size === 0 && linkedAlerts === totalAlerts && unlinkedAlerts === 0;
+    if (!valid && cursor.historyValid === true) {
+      await this.cursorModel.updateOne({ tenantId, historyCheckpointId: cursor.historyCheckpointId },
+        { $set: { historyValid: false } }, { session }).exec();
+    }
+    return { checkpointId: cursor.historyCheckpointId, verifiedFrom: cursor.historyVerifiedFrom.toISOString(),
+      retentionFloor: cursor.historyRetentionFloor.toISOString(), completeThrough: capturedAt, throughRevision, valid,
+      sourceContractVersion: SOURCE_CONTRACT_VERSION };
   }
 
   async readSnapshotPage(tenantIdValue: unknown, input: {

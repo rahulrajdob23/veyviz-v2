@@ -45,7 +45,7 @@ describe('Reports incident source rollout and frozen retries',()=>{
     const context={tenantId:'tenant-1',site:'site-a',from:new Date(FIXED_FROM).toISOString(),to:new Date(FIXED_NOW).toISOString(),generatedAt:new Date(FIXED_NOW).toISOString(),timezone:'UTC',locale:'en' as const,reportRunId:'forecast-unavailable-frozen'};
     const first=await service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,context);
     expect(first.forecast).toMatchObject({status:'unavailable',reason:'history_owner_read_failed'});
-    expect(Object.keys(read.mock.calls[0][0]).sort()).toEqual(['cameraIds','from','siteId','tenantId','timezone','to']);
+    expect(Object.keys(read.mock.calls[0][0]).sort()).toEqual(['cameraIds','expectedRevision','from','siteId','tenantId','timezone','to']);
     expect(await service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,context)).toEqual(first);expect(read).toHaveBeenCalledTimes(1);
   });
 });

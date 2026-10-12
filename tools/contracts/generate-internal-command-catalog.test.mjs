@@ -172,6 +172,7 @@ test('the committed exemption lists are sorted, unique, and describe the real tr
   const reviewedNoGatewayReasons = {
     'alerts.incidents.changes.page.v2': 'services/reports/src/services/report-incident-facts.ts',
     'alerts.incidents.changes.snapshot.v2': 'services/reports/src/services/reports.service.ts',
+    'alerts.incidents.history.daily.v1': 'services/reports/src/services/reports.service.ts',
     'alerts.incidents.journal.page.v1': 'services/reports/src/services/report-incident-facts.ts',
     'device.get': 'services/api-gateway/src/api/device/device.service.ts',
     'device.rtsp.publish-paths':

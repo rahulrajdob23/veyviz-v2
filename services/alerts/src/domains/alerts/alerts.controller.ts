@@ -94,6 +94,11 @@ export class AlertsDomainController {
     return this.alertsService.incidentChangeSnapshotPage(payload);
   }
 
+  @MessagePattern({ cmd: 'alerts.incidents.history.daily.v1' })
+  incidentDailyHistory(@Payload() payload: AlertsControllerPayload<'incidentDailyHistory'>) {
+    return this.alertsService.incidentDailyHistory(payload);
+  }
+
   @MessagePattern({ cmd: 'alerts.notify' })
   notify(@Payload() payload: AlertsControllerPayload<'notify'>) {
     return this.alertsService.notify(payload);

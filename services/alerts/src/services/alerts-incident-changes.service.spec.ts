@@ -15,22 +15,140 @@ function chain<T>(value: T) {
 function historyOwner() {
   let cursor: any = null;
   const changes: any[] = [], alerts: any[] = [];
-  const session: any = { withTransaction: async (fn: () => Promise<unknown>) => fn(), endSession: async () => undefined };
+  const session: any = { withTransaction: jest.fn(async (fn: () => Promise<unknown>) => fn()), endSession: jest.fn(async () => undefined) };
   const stream = (rows: any[]) => Object.assign(chain(rows), { select: function () { return this; },
     cursor: () => ({ async *[Symbol.asyncIterator]() { yield* rows; } }) });
   const cursorModel: any = {
-    findOne: () => chain(cursor),
+    findOne: jest.fn(() => chain(cursor)),
     create: jest.fn(async ([value]) => { cursor = value; return [value]; }),
     findOneAndUpdate: () => { cursor.revision++; return chain(cursor); },
     updateOne: jest.fn((_filter, update) => { Object.assign(cursor, update.$set); return chain({}); }),
   };
-  const eventModel: any = { countDocuments: () => chain(changes.length), find: () => stream(changes),
+  const eventModel: any = { countDocuments: () => chain(changes.length), find: jest.fn(() => stream(changes)),
     create: async ([value]: any[]) => { changes.push(value); return [{ toObject: () => value }]; } };
   const alertModel: any = { db: { startSession: async () => session },
-    countDocuments: (filter: any) => chain(filter.$nor ? 0 : alerts.length), find: () => stream(alerts) };
+    countDocuments: jest.fn((filter: any) => chain(filter.$nor ? 0 : alerts.length)), find: jest.fn(() => stream(alerts)),
+    aggregate: jest.fn((pipeline: any[]) => {
+      const match = pipeline[0].$match, days = new Map<number, number>();
+      for (const row of alerts) {
+        if (row.siteId !== match.siteId || !match.cameraId.$in.includes(row.cameraId) ||
+            typeof row.ts !== 'number' || row.ts < match.ts.$gte || row.ts >= match.ts.$lt) continue;
+        const from = Math.floor(row.ts / 86400000) * 86400000;
+        days.set(from, (days.get(from) ?? 0) + 1);
+      }
+      return chain([...days].sort(([a], [b]) => a - b).map(([from, detectionCount]) => ({ from, to: from + 86400000, detectionCount })));
+    }) };
   const service = new AlertsIncidentChangesService(eventModel, cursorModel, alertModel);
-  return { service, session, cursorModel, changes, alerts, setCursor: (value: any) => { cursor = value; } };
+  return { service, session, cursorModel, alertModel, eventModel, changes, alerts, setCursor: (value: any) => { cursor = value; } };
 }
+
+const historyRequest = { tenantId: 'tenant-a', siteId: 'site', cameraIds: ['cam'], timezone: 'UTC',
+  from: Date.parse('2026-07-09T00:00:00Z'), to: Date.parse('2026-10-01T00:00:00Z'), expectedRevision: 0 };
+function certifiedHistoryOwner() {
+  const owner = historyOwner();
+  owner.setCursor({ revision: 0, historyCheckpointId: 'checkpoint', historyVerifiedFrom: new Date('2026-01-01T00:00:00Z'),
+    historyRetentionFloor: new Date('2026-01-01T00:00:00Z'), historyValid: true });
+  return owner;
+}
+async function createHistoryDetection(owner: ReturnType<typeof historyOwner>, id: string, overrides = {}) {
+  const facts = { sourceEventId: id, incidentId: `incident-${id}`, occurredAt: historyRequest.from + 1000,
+    cameraId: 'cam', siteId: 'site', type: 'queue', severity: 'high', ...overrides };
+  await owner.service.appendInSession({ tenantId: 'tenant-a', sourceEventId: id, operation: 'create', before: null, after: facts }, owner.session);
+  owner.alerts.push({ id, incidentId: facts.incidentId, ts: facts.occurredAt, cameraId: facts.cameraId,
+    siteId: facts.siteId, type: facts.type, severity: facts.severity });
+  return facts;
+}
+
+it('returns scoped daily totals beyond the general snapshot row limit using one owner transaction', async () => {
+  const owner = certifiedHistoryOwner();
+  for (let index = 0; index < 10001; index++) await createHistoryDetection(owner, `event-${index}`, {
+    cameraId: index % 2 ? 'other' : 'cam', siteId: index % 3 ? 'site' : 'other',
+  });
+  const result = await owner.service.readDailyHistory({ ...historyRequest, expectedRevision: 10001 });
+  expect(result).toMatchObject({ status: 'available', throughRevision: 10001, scope: {
+    tenantId: 'tenant-a', siteId: 'site', cameraIds: ['cam'] }, historyCoverage: { valid: true, throughRevision: 10001 } });
+  expect(result.daily).toEqual([{ from: historyRequest.from, to: historyRequest.from + 86400000,
+    detectionCount: owner.alerts.filter(row => row.cameraId === 'cam' && row.siteId === 'site').length }]);
+  expect(owner.alertModel.aggregate).toHaveBeenCalledTimes(1);
+  expect(owner.session.withTransaction).toHaveBeenCalledWith(expect.any(Function), {
+    readConcern: { level: 'snapshot' }, readPreference: 'primary' });
+  for (const query of [owner.cursorModel.findOne.mock.results[0].value, owner.eventModel.find.mock.results[0].value,
+    owner.alertModel.find.mock.results[0].value, owner.alertModel.aggregate.mock.results[0].value])
+    expect(query.session).toHaveBeenCalledWith(owner.session);
+  const pipeline = owner.alertModel.aggregate.mock.calls[0][0];
+  expect(pipeline[0].$match).toMatchObject({ tenantId: 'tenant-a', siteId: 'site', cameraId: { $in: ['cam'] },
+    ts: { $type: 'number', $gte: historyRequest.from, $lt: historyRequest.to } });
+  expect(pipeline[1].$group._id.$dateTrunc).toEqual({ date: { $toDate: '$ts' }, unit: 'day', timezone: 'UTC' });
+  expect(pipeline[3].$project.to.$toLong.$dateAdd).toEqual({ startDate: '$_id', unit: 'day', amount: 1, timezone: 'UTC' });
+});
+
+it.each(['tenantId', 'siteId', 'cameraIds', 'timezone', 'bounds', 'revision'])('rejects invalid daily history %s before a database read', async kind => {
+  const request: any = { ...historyRequest };
+  if (kind === 'tenantId') request.tenantId = ' ';
+  if (kind === 'siteId') request.siteId = 'all';
+  if (kind === 'cameraIds') request.cameraIds = ['cam', 'cam'];
+  if (kind === 'timezone') request.timezone = 'invalid';
+  if (kind === 'bounds') request.from++;
+  if (kind === 'revision') request.expectedRevision = -1;
+  const service = new AlertsIncidentChangesService({} as any, {} as any, {} as any);
+  await expect(service.readDailyHistory(request)).rejects.toThrow('Invalid daily history');
+});
+
+it.each(['unknown', 'invalid', 'retention', 'revision'])('returns truthful %s unavailability before scanning owner history', async kind => {
+  const owner = certifiedHistoryOwner();
+  owner.setCursor({ revision: kind === 'revision' ? 1 : 0, historyCheckpointId: kind === 'unknown' ? undefined : 'checkpoint',
+    historyVerifiedFrom: new Date('2026-01-01T00:00:00Z'),
+    historyRetentionFloor: new Date(kind === 'retention' ? '2026-09-30T00:00:00Z' : '2026-01-01T00:00:00Z'),
+    historyValid: kind !== 'invalid' });
+  const result = await owner.service.readDailyHistory(historyRequest);
+  expect(result).toMatchObject({ status: 'unavailable', daily: [], reason: kind === 'revision' ? 'history_revision_changed' :
+    kind === 'retention' ? 'history_coverage_insufficient' : 'history_coverage_unavailable' });
+  expect(owner.alertModel.aggregate).not.toHaveBeenCalled();
+  expect(owner.alertModel.find).not.toHaveBeenCalled(); expect(owner.eventModel.find).not.toHaveBeenCalled();
+});
+
+it('certifies sparse zero history with the same revision and coverage capture', async () => {
+  const result = await certifiedHistoryOwner().service.readDailyHistory(historyRequest);
+  expect(result).toMatchObject({ status: 'available', daily: [], throughRevision: 0, historyCoverage: { valid: true, throughRevision: 0 } });
+  expect(result.historyCoverage!.completeThrough).toBe(result.capturedAt);
+});
+
+it('counts journaled corrections, reassignments and deletions at the requested cut', async () => {
+  const owner = certifiedHistoryOwner(), first = await createHistoryDetection(owner, 'first');
+  const corrected = { ...first, occurredAt: historyRequest.from + 86401000 };
+  await owner.service.appendInSession({ tenantId: 'tenant-a', sourceEventId: 'first', operation: 'correct', before: first, after: corrected }, owner.session);
+  owner.alerts[0].ts = corrected.occurredAt;
+  const second = await createHistoryDetection(owner, 'second');
+  const reassigned = { ...second, cameraId: 'other' };
+  await owner.service.appendInSession({ tenantId: 'tenant-a', sourceEventId: 'second', operation: 'reassign', before: second, after: reassigned }, owner.session);
+  owner.alerts[1].cameraId = 'other';
+  const third = await createHistoryDetection(owner, 'third');
+  await owner.service.appendInSession({ tenantId: 'tenant-a', sourceEventId: 'third', operation: 'delete', before: third, after: null }, owner.session);
+  owner.alerts.pop();
+  expect(await owner.service.readDailyHistory({ ...historyRequest, expectedRevision: 6 })).toMatchObject({
+    status: 'available', daily: [{ from: historyRequest.from + 86400000, to: historyRequest.from + 2 * 86400000, detectionCount: 1 }] });
+});
+
+it.each(['correction', 'deletion', 'journal-retention', 'before-state', 'unlinked', 'duplicate'])('refuses unjournaled %s despite row-count or historyValid claims', async mutation => {
+  const owner = certifiedHistoryOwner(); await createHistoryDetection(owner, 'first');
+  if (mutation === 'correction') owner.alerts[0].ts++;
+  if (mutation === 'deletion') owner.alerts.splice(0);
+  if (mutation === 'journal-retention') owner.changes.splice(0);
+  if (mutation === 'before-state') owner.changes[0].before = owner.changes[0].after;
+  if (mutation === 'unlinked') owner.alertModel.countDocuments = (filter: any) => chain(filter.$nor ? 1 : filter.incidentId ? 1 : 2);
+  if (mutation === 'duplicate') owner.alerts.push({ ...owner.alerts[0] });
+  expect(await owner.service.readDailyHistory({ ...historyRequest, expectedRevision: 1 })).toMatchObject({
+    status: 'unavailable', reason: 'history_coverage_unavailable', daily: [], historyCoverage: { valid: false } });
+  expect(owner.alertModel.aggregate).not.toHaveBeenCalled();
+  expect(owner.cursorModel.updateOne).toHaveBeenCalledWith(expect.anything(), { $set: { historyValid: false } }, { session: owner.session });
+});
+
+it('rejects a nonnumeric retained timestamp rather than excluding it from daily counts', async () => {
+  const owner = certifiedHistoryOwner(); await createHistoryDetection(owner, 'first');
+  owner.alerts[0].ts = String(owner.alerts[0].ts);
+  await expect(owner.service.readDailyHistory({ ...historyRequest, expectedRevision: 1 })).rejects.toThrow('invalid numeric event time');
+  expect(owner.alertModel.aggregate).not.toHaveBeenCalled(); expect(owner.session.endSession).toHaveBeenCalledTimes(1);
+});
 
 it('pages an oversized owner with bounded queries, pinned identity and no truncated complete snapshot', async () => {
   const rows = Array.from({ length: 501 }, (_, index) => ({
