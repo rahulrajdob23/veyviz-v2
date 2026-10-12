@@ -26,7 +26,7 @@ jest.mock('@/hooks/use-mock-data', () => ({
   useAgents: () => ({ agents: mockAgents }), useZonesRegistry: () => ({ zones: mockZones }),
 }));
 jest.mock('@/store/live-grid', () => ({ useLiveGridStore: (select: (state: unknown) => unknown) => select(mockStore) }));
-jest.mock('@/store/filters', () => ({ useFiltersStore: () => '' }));
+jest.mock('@/store/filters', () => ({ useFiltersStore: () => 'all' }));
 jest.mock('@/hooks/use-resize-observer', () => ({ useResizeObserver: () => ({ ref: jest.fn(), size: { width: 1000, height: 900 } }) }));
 jest.mock('@/hooks/use-viewer-hd-lease', () => ({ useViewerHdLease: () => mockLease }));
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: null }) }));
