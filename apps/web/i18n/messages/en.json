@@ -1053,6 +1053,10 @@
     "page": {
       "title": "Recordings",
       "description": "Browse recorded clips and request short-lived playback links.",
+      "accessDenied": {
+        "title": "Recordings are unavailable",
+        "message": "Your account cannot open the requested recordings. Choose a different scope or ask your administrator for help."
+      },
       "filters": {
         "site": "Site",
         "allSites": "All Sites",
