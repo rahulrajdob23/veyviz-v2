@@ -87,6 +87,41 @@ describe('WsTicketService scoped tickets', () => {
     );
   });
 
+  it.each([false, true])('requires exact scoped Forensics read at the issuance IP (allowed=%s)', async (allowed) => {
+    const { service, permissionsResolver } = await createService(allowed);
+    const issued = service.issue(makeUser() as never, 'forensics', 10_000, ' 10.0.0.8 ');
+    if (allowed) {
+      await expect(issued).resolves.toMatchObject({ ticket: expect.any(String), expiresInMs: 10_000 });
+    } else {
+      await expect(issued).rejects.toMatchObject({ message: 'forensics websocket access denied' });
+    }
+    expect(permissionsResolver.hasAnyScopedPermission).toHaveBeenCalledWith(
+      'tenant-a', 'user', 'user-1', ['forensics.searches.read'], '10.0.0.8',
+    );
+  });
+
+  it('rejects a revoked Forensics session before permission checks or issuance', async () => {
+    const { service, revocations, permissionsResolver } = await createService(true);
+    revocations.isRevoked.mockResolvedValue(true);
+    await expect(service.issue({ ...makeUser(), sid: 'sid-1', jti: 'jti-1' } as never, 'forensics'))
+      .rejects.toMatchObject({ message: 'session revoked' });
+    expect(revocations.isRevoked).toHaveBeenCalledWith('tenant-a', 'sid-1', 'jti-1');
+    expect(permissionsResolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it('never borrows another tenant or principal Forensics read grant', async () => {
+    const { service, permissionsResolver } = await createService(false);
+    permissionsResolver.hasAnyScopedPermission.mockImplementation(async (tenant, _type, principal, keys) =>
+      tenant === 'tenant-a' && principal === 'user-1' && keys.includes('forensics.searches.read'));
+    for (const denied of [
+      { ...makeUser(), tenantId: 'tenant-b' },
+      { ...makeUser(), sub: 'user-2', principalIds: ['user-2'] },
+    ]) {
+      await expect(service.issue(denied as never, 'forensics', 10_000, '10.0.0.8'))
+        .rejects.toMatchObject({ message: 'forensics websocket access denied' });
+    }
+  });
+
   it('issues lnpr scope tickets when analytics permission is present', async () => {
     const { service, permissionsResolver } = await createService(true);
 

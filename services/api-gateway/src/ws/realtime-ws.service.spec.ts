@@ -405,6 +405,55 @@ describe('RealtimeWsService', () => {
     },
   );
 
+  it.each(['direct', 'redis', 'redis-relay'])(
+    'rejects absent, blank and malformed Forensics targets through %s', async (path) => {
+      const service = new RealtimeWsService();
+      const client = createClient({ tenantId: 'tenant-a', ticketScope: 'forensics' });
+      service.setServer({ clients: new Set([client]) } as never);
+      const publish = jest.fn().mockResolvedValue(1);
+      if (path === 'redis') (service as any).publisher = { publish };
+      for (const target of [
+        {}, { principalSub: ' ' }, { sessionSid: '' }, { sessionJti: 42 },
+        { principalSub: 'user-1', sessionSid: ' ' },
+        { sessionSid: 'sid-1', principalSub: {} },
+      ]) {
+        if (path === 'redis-relay') {
+          await (service as any).handleForensicsEvent(JSON.stringify({
+            kind: 'forensics.search', tenantId: 'tenant-a', payload: { id: 'private-search' },
+            sub: target.principalSub, sid: target.sessionSid, jti: target.sessionJti,
+          }));
+        } else {
+          await service.publishForensicsSearch({ id: 'private-search' }, { tenantId: 'tenant-a', ...target } as never);
+        }
+      }
+      expect(client.send).not.toHaveBeenCalled();
+      expect(publish).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['sessionSid', 'sessionJti', 'principalSub'] as const)(
+    'preserves genuinely targeted legacy Forensics %s events across both paths', async (targetKey) => {
+      const service = new RealtimeWsService();
+      const identity = { tenantId: 'tenant-a', ticketScope: 'forensics' as const,
+        sessionSid: 'sid-1', sessionJti: 'jti-1', principalSub: 'user-1' };
+      const matching = createClient(identity);
+      const denied = [
+        createClient({ ...identity, [targetKey]: 'other' }),
+        createClient({ ...identity, tenantId: 'tenant-b' }),
+        createClient({ ...identity, ticketScope: 'alerts' }),
+      ];
+      service.setServer({ clients: new Set([matching, ...denied]) } as never);
+      const payload = { id: 'search-legacy' };
+      await service.publishForensicsSearch(payload, { tenantId: 'tenant-a', [targetKey]: identity[targetKey] });
+      const field = { sessionSid: 'sid', sessionJti: 'jti', principalSub: 'sub' }[targetKey];
+      await (service as any).handleForensicsEvent(JSON.stringify({
+        kind: 'forensics.search', tenantId: 'tenant-a', payload, [field]: identity[targetKey],
+      }));
+      expect(matching.send).toHaveBeenCalledTimes(2);
+      for (const client of denied) expect(client.send).not.toHaveBeenCalled();
+    },
+  );
+
   it('closes every retained group principal on native invalidation while leaving expansions and other tenants open', async () => {
     const {
       buildLiveReaderSecurityEvent,
@@ -412,7 +461,7 @@ describe('RealtimeWsService', () => {
     } = require('../../../iam/dist/domain/live-reader-security-event');
     const service = new RealtimeWsService();
     const member = Object.assign(
-      createClient({ tenantId: 'tenant-a', principalSub: 'user-1' }),
+      createClient({ tenantId: 'tenant-a', principalSub: 'user-1', ticketScope: 'forensics' }),
       { principalIds: new Set(['user-1', ' group-a ']) },
     );
     const unrelated = Object.assign(

@@ -92,6 +92,15 @@ export class WsTicketService {
       );
     }
 
+    if (scope === 'forensics') {
+      await this.assertPermissionScopeAllowed(
+        user,
+        ['forensics.searches.read'],
+        'forensics websocket access denied',
+        sourceIp,
+      );
+    }
+
     if (scope === 'lnpr') {
       await this.assertPermissionScopeAllowed(
         user,

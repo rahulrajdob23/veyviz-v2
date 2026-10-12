@@ -211,6 +211,7 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       'tenantId' | 'sessionSid' | 'sessionJti' | 'principalSub'
     >,
   ) {
+    if (!this.hasValidForensicsTarget([target.sessionSid, target.sessionJti, target.principalSub])) return;
     const envelope: ForensicsRealtimeEnvelope = {
       kind: 'forensics.search',
       tenantId: target.tenantId,
@@ -337,6 +338,7 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
     if (!envelope || this.readString(envelope, 'kind') !== 'forensics.search') {
       return;
     }
+    if (!this.hasValidForensicsTarget([envelope.sid, envelope.jti, envelope.sub])) return;
     const payload = this.readObject(envelope, 'payload');
     if (!payload) {
       return;
@@ -509,6 +511,11 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
     const value = source[field];
     if (typeof value !== 'string') return undefined;
     return value.trim() || undefined;
+  }
+
+  private hasValidForensicsTarget(targets: unknown[]): boolean {
+    return targets.some((target) => target != null) &&
+      targets.every((target) => target == null || (typeof target === 'string' && Boolean(target.trim())));
   }
 
   private readObject(source: Record<string, unknown>, field: string) {

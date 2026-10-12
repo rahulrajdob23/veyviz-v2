@@ -95,7 +95,7 @@ describe('ws ticket replay guard', () => {
     expect(await consumeWsTicket(issued.ticket, 'dashboard')).toBeNull();
   });
 
-  it.each<WsTicketScope>(['alerts', 'dashboard', 'analytics', 'lnpr', 'dashboard-stats'])(
+  it.each<WsTicketScope>(['alerts', 'dashboard', 'analytics', 'lnpr', 'dashboard-stats', 'forensics'])(
     'retains signed group principals and issuance source IP for %s',
     async (scope) => {
       const issued = await issueWsTicket(
@@ -143,7 +143,7 @@ describe('ws ticket replay guard', () => {
     });
   });
 
-  it.each<WsTicketScope>(['alerts', 'analytics'])('rejects %s ticket consumed after its expiry', async (scope) => {
+  it.each<WsTicketScope>(['alerts', 'analytics', 'forensics'])('rejects %s ticket consumed after its expiry', async (scope) => {
     jest.useFakeTimers();
     try {
       const issued = await issueWsTicket(user(), scope, 5_000);

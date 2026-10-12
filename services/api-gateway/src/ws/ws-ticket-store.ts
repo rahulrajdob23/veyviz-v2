@@ -160,7 +160,7 @@ export async function issueWsTicket(
   const ticket = await new SignJWT({
     tenantId: user.tenantId,
     roles: user.roles,
-    ...(['alerts', 'dashboard', 'analytics', 'lnpr', 'dashboard-stats'].includes(scope)
+    ...(['alerts', 'dashboard', 'analytics', 'lnpr', 'dashboard-stats', 'forensics'].includes(scope)
       ? {
           principalIds: user.principalIds,
           sourceIp: sourceIp?.trim() || undefined,
