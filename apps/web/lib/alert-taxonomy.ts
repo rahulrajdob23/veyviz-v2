@@ -149,8 +149,8 @@ export function buildDefaultAlertTaxonomyEntries(filterKeys?: readonly string[])
   ).map((entry) => ({ ...entry }));
 }
 
-export function mergeAlertTaxonomyWithDefaultEntries(
-  entries: AlertTaxonomyEntry[],
+export function mergeAlertTaxonomyWithDefaultEntries<T extends AlertTaxonomyEntry>(
+  entries: T[],
   filterKeys?: readonly string[],
 ) {
   const configuredKeys = new Set(entries.map((entry) => normalizeAlertTypeKey(entry.key)));

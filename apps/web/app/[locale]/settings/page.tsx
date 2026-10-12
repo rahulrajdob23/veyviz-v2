@@ -1268,7 +1268,7 @@ function AlertTypesManager({
         filterKeys,
       );
       const normalized = mergedRows.map((row) =>
-        normalizeAlertTypeRow(row as AlertTypeDefinition & { id?: string }),
+        normalizeAlertTypeRow(row),
       );
       const scopedRows = normalized.filter((entry) => matchesScope(entry.row));
       const currentRows = scopedRows.map((entry) => entry.row);

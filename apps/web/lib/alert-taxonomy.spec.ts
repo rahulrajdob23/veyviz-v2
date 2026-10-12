@@ -1,4 +1,4 @@
-import type { AlertTaxonomyEntry } from '@veyviz/shared';
+import type { AlertTaxonomyEntry, AlertTypeDefinition } from '@veyviz/shared';
 
 import {
   buildAlertCategoryOptions,
@@ -198,6 +198,25 @@ describe('alert taxonomy helpers', () => {
     expect(merged.map((entry) => entry.key)).toContain('watchlist_match');
     expect(merged.map((entry) => entry.key)).toContain('ai_rule_restricted_presence');
     expect(merged.every((entry) => entry.isDefault)).toBe(true);
+  });
+
+  it('preserves complete configured policy rows and severity when filling defaults', () => {
+    const configured: AlertTypeDefinition = {
+      id: 'saved-watchlist',
+      key: 'watchlist_match',
+      label: 'VIP watchlist match',
+      category: 'suspicious',
+      defaultSeverity: 'critical',
+      enabled: true,
+      isDefault: false,
+      scope: { siteIds: ['site-a'] },
+      notifications: { notifyOnSeverities: ['critical'] },
+    };
+    const merged: AlertTypeDefinition[] = mergeAlertTaxonomyWithDefaultEntries([configured]);
+
+    expect(merged.filter((entry) => entry.key === configured.key)).toEqual([configured]);
+    expect(merged.find((entry) => entry.key === configured.key)).toBe(configured);
+    expect(merged.every((entry) => Boolean(entry.defaultSeverity))).toBe(true);
   });
 
   it('keeps tenant custom taxonomy rows while filling only missing defaults', () => {
