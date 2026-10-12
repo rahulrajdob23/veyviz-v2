@@ -2058,7 +2058,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
         totalAlertsCount={sideAlertsCount}
         onOpenLive={(cameraId) => openCamera(cameraId)}
         onAlertClick={(alert) => setSelectedDashAlert(alert)}
-        registeredCount={inventoryCameras.length}
+        registeredCount={siteFilterId === 'all' ? inventoryCameras.length : filteredCameras.length}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
       />

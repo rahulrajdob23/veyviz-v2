@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useLocale, useMessages, useTranslations } from 'next-intl';
 import { AlertTypeDefinitionSchema, type AlertTypeDefinition } from '@veyviz/shared';
@@ -2422,7 +2422,8 @@ export default function VideoCanvasOverlay() {
     };
   }, [refreshQueuedState, resolveCameraKey, scope, selectedCameraId, sourceType]);
 
-  useEffect(() => {
+  // Clear the previous camera's facts before the new selection can paint.
+  useLayoutEffect(() => {
     setSavingCalibrationDraft(false);
     calibrationReadReadyRef.current = '';
     setPublishingCalibration(false);
@@ -2435,15 +2436,16 @@ export default function VideoCanvasOverlay() {
     activePointerRef.current = null;
     setDragTarget(null);
     setCurrentPoints([]);
+    setRois([]);
+    setCalibrationDraft(null);
+    setCalibrationPublished(null);
+    setCalibrationDirty(false);
+    setCalibrationReadiness(null);
     queueCriteriaDraftsRef.current.clear();
     previousSelectedRoiIdRef.current = null;
     if (!calibrationRegistryId || sourceType !== 'camera') {
       setPublicationPending(false);
-      setCalibrationDraft(null);
-      setCalibrationPublished(null);
-      setCalibrationDirty(false);
       setCalibrationError(null);
-      setCalibrationReadiness(null);
       setLoadingCalibrationReadiness(false);
       calibrationGeometryActiveRef.current = false;
       return;
