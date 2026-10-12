@@ -1084,6 +1084,7 @@ function ReportEmailSettings({ scope, canConfigure }: { scope: string; canConfig
                         <label key={site.id} className="flex items-center gap-2">
                           <input
                             type="checkbox"
+                            className="h-6 w-6 shrink-0"
                             data-testid="report-recipient-site"
                             aria-label={`${email}: ${site.name}`}
                             checked={recipientSites.some(
@@ -1517,7 +1518,7 @@ function AlertTypesManager({
 
   return (
     <section className="border-border/70 bg-card dark:bg-card/60 rounded-xl border p-6 shadow-sm">
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold uppercase tracking-wide">
             {title ?? t('manager.title')}
@@ -1526,7 +1527,7 @@ function AlertTypesManager({
             {description ?? t('manager.description')}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" size="sm" onClick={load}>
             {t('manager.refresh')}
           </Button>
