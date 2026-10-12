@@ -85,8 +85,8 @@ export class MobileExperienceService {
     @Optional() private readonly pushRegistrationMigration?: MobilePushRegistrationMigrationService,
   ) {}
 
-  me(request: MobileBaseRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+  async me(request: MobileBaseRequest) {
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     const principal = request.principal;
     return {
       id: principal.sub,
@@ -119,7 +119,7 @@ export class MobileExperienceService {
   }
 
   async sites(request: MobileBaseRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     if (emptyCameraScope(request.principal)) return [];
     const response = await this.clients.send<unknown>('topology', OWNER_COMMANDS.sites, {
       tenantId: request.tenantId,
@@ -128,18 +128,18 @@ export class MobileExperienceService {
     return responseRows(response, request.tenantId).slice(0, 100).map(projectSite);
   }
 
-  preferences(request: MobilePreferencesGetRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+  async preferences(request: MobilePreferencesGetRequest) {
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     return this.preferencesStore.get(preferenceScope(request));
   }
 
-  updatePreferences(request: MobilePreferencesUpdateRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+  async updatePreferences(request: MobilePreferencesUpdateRequest) {
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     return this.preferencesStore.update(preferenceScope(request), request);
   }
 
   async selectPreferenceSite(request: MobilePreferencesSelectSiteRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     const sites = await this.sites(request);
     if (!sites.some((site) => site.id === request.siteId)) {
       throw new RpcException({ statusCode: 404, code: 'MOBILE_SITE_NOT_FOUND' });
@@ -148,7 +148,7 @@ export class MobileExperienceService {
   }
 
   async cameras(request: MobileListRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     const scope = await this.resolveCameraScope(request, 'camera.registry.read', true);
     const legacy = paginateProjectedCameras(scope.rows, request.query);
     const p0 = projectP0Rows(legacy.rows, (row) => p0CameraSummary(row, request.tenantId));
@@ -159,7 +159,7 @@ export class MobileExperienceService {
   }
 
   async alerts(request: MobileAlertsRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     const scope = await this.resolveCameraScope(request, 'alerts.alerts.read');
     return this.alertsForCameraIds(request, scope.cameraIds, scope.rows, true);
   }
@@ -305,7 +305,7 @@ export class MobileExperienceService {
   }
 
   async alertDetail(request: MobileObjectRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     if (emptyCameraScope(request.principal)) return null;
     const response = ownerObjectResponseSchema.parse(
       await this.clients.send<unknown>('alerts', OWNER_COMMANDS.alertDetail, {
@@ -346,7 +346,7 @@ export class MobileExperienceService {
   }
 
   async acknowledgeAlert(request: MobileAlertAcknowledgeRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     if (emptyCameraScope(request.principal)) throw objectNotFound();
     const response = ownerObjectResponseSchema.parse(
       await this.clients.send<unknown>('alerts', OWNER_COMMANDS.alertAcknowledge, {
@@ -375,13 +375,13 @@ export class MobileExperienceService {
   }
 
   async recordings(request: MobileRecordingsRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     const scope = await this.resolveCameraScope(request, 'recording.files.read');
     return this.recordingsForCameraIds(request, scope.cameraIds, true);
   }
 
   async recordingDetail(request: MobileObjectRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     if (emptyCameraScope(request.principal)) return null;
     const response = ownerObjectResponseSchema.parse(
       await this.clients.send<unknown>('recordings', OWNER_COMMANDS.recordingDetail, {
@@ -435,7 +435,7 @@ export class MobileExperienceService {
   }
 
   async requestRecordingExport(request: MobileRecordingExportRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'recordingExport');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'recordingExport');
     if (emptyCameraScope(request.principal)) throw objectNotFound();
     return projectExportJob(
       await this.clients.send<unknown>('recordings', OWNER_COMMANDS.recordingExportRequest, {
@@ -450,7 +450,7 @@ export class MobileExperienceService {
   }
 
   async recordingExport(request: MobileObjectRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'recordingExport');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'recordingExport');
     if (emptyCameraScope(request.principal)) throw objectNotFound();
     return projectExportJob(
       await this.clients.send<unknown>('recordings', OWNER_COMMANDS.recordingExportRead, {
@@ -464,7 +464,7 @@ export class MobileExperienceService {
   }
 
   async lprVisits(request: MobileLprListRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
     // requireRows: true because LPR rows are keyed by source cameraId while
     // access scope carries the registry id. Both identities resolve to the
     // same cameras, so this is not a wider scope grant — it just matches the
@@ -501,7 +501,7 @@ export class MobileExperienceService {
   }
 
   async lprVisit(request: MobileObjectRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
     const scopedRequest = { ...request, query: { page: 1, limit: 1 } };
     const scope = await this.resolveCameraScope(scopedRequest, 'analytics.lnpr.read', true);
     if (scope.cameraIds.length === 0) return null;
@@ -520,7 +520,7 @@ export class MobileExperienceService {
   }
 
   async lprVisitHistory(request: MobileLprHistoryRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
     const scope = await this.resolveCameraScope(request, 'analytics.lnpr.read', true);
     if (scope.cameraIds.length === 0) return emptyList(request.query);
     const detailResponse = ownerObjectResponseSchema.parse(
@@ -540,7 +540,7 @@ export class MobileExperienceService {
   }
 
   async lprPlateHistory(request: MobileLprPlateHistoryRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
     const scope = await this.resolveCameraScope(request, 'analytics.lnpr.read', true);
     if (scope.cameraIds.length === 0) return emptyList(request.query);
     return this.lprHistoryForPlate(request, request.query.plateText, scope.cameraIds);
@@ -572,7 +572,7 @@ export class MobileExperienceService {
   }
 
   async lprTriage(request: MobileLprTriageRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
     if (!hasPrincipalPermission(request.principal, 'lpr.visits.annotate')) {
       throw new RpcException({ statusCode: 403, message: 'mobile_lpr_triage_forbidden' });
     }
@@ -605,7 +605,7 @@ export class MobileExperienceService {
   }
 
   async dashboard(request: MobileListRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     const scope = await this.resolveCameraScope(request, 'dashboard.snapshots.read', true);
     if (scope.cameraIds.length === 0) {
       const legacy = emptyDashboard(request.query, ['camera_scope_empty']);
@@ -796,7 +796,7 @@ export class MobileExperienceService {
   }
 
   async analytics(request: MobileAnalyticsRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     const scopeRequest: MobileListRequest = {
       ...request,
       query: { page: 1, limit: 100, siteId: request.query.siteId },
@@ -945,24 +945,24 @@ export class MobileExperienceService {
     return this.notificationInbox.ingest(request.tenantId, request.event);
   }
 
-  listNotifications(request: MobileNotificationsListRequest) {
-    this.assertNotificationAccess(request.tenantId, request.principal);
+  async listNotifications(request: MobileNotificationsListRequest) {
+    await this.assertNotificationAccess(request.tenantId, request.principal);
     return this.notificationInbox.list(
       notificationScope(request.tenantId, request.principal),
       request.query,
     );
   }
 
-  markNotificationsRead(request: MobileNotificationsReadRequest) {
-    this.assertNotificationAccess(request.tenantId, request.principal);
+  async markNotificationsRead(request: MobileNotificationsReadRequest) {
+    await this.assertNotificationAccess(request.tenantId, request.principal);
     return this.notificationInbox.markRead(
       notificationScope(request.tenantId, request.principal),
       request.notificationIds,
     );
   }
 
-  markAllNotificationsRead(request: MobileNotificationsReadAllRequest) {
-    this.assertNotificationAccess(request.tenantId, request.principal);
+  async markAllNotificationsRead(request: MobileNotificationsReadAllRequest) {
+    await this.assertNotificationAccess(request.tenantId, request.principal);
     return this.notificationInbox.markAllRead(
       notificationScope(request.tenantId, request.principal),
       request.cutoff,
@@ -970,7 +970,7 @@ export class MobileExperienceService {
   }
 
   async resolveNotification(request: MobileNotificationResolveRequest) {
-    this.assertNotificationAccess(request.tenantId, request.principal);
+    await this.assertNotificationAccess(request.tenantId, request.principal);
     const scope = notificationScope(request.tenantId, request.principal);
     const notification = await this.notificationInbox.authorizedNotification(
       scope,
@@ -1024,8 +1024,8 @@ export class MobileExperienceService {
     return this.pushDevices;
   }
 
-  private assertNotificationAccess(tenantId: string, principal: MobilePrincipal) {
-    this.policy.assertAvailable(tenantId, principal);
+  private async assertNotificationAccess(tenantId: string, principal: MobilePrincipal) {
+    await this.policy.assertAvailable(tenantId, principal);
     if (
       principal.principalType !== 'user' ||
       !hasPrincipalPermission(principal, 'alerts.alerts.read')
@@ -1038,7 +1038,7 @@ export class MobileExperienceService {
   }
 
   async listPushDevices(request: MobilePushDevicesListRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'push');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'push');
     await this.assertPushRegistrationTargetAuthority();
     return {
       data: await this.requirePushDevices().list(
@@ -1050,7 +1050,7 @@ export class MobileExperienceService {
   }
 
   async registerPushDevice(request: MobilePushDeviceRegisterRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'push');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'push');
     await this.assertPushRegistrationTargetAuthority();
     if (!request.principal.permissions.includes('alerts.alerts.read')) {
       throw new RpcException({ statusCode: 403, message: 'mobile_push_permission_required' });
@@ -1069,7 +1069,7 @@ export class MobileExperienceService {
   }
 
   async unregisterPushDevice(request: MobilePushDeviceUnregisterRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'push');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'push');
     await this.assertPushRegistrationTargetAuthority();
     return this.requirePushDevices().unregister({
       tenantId: request.tenantId,

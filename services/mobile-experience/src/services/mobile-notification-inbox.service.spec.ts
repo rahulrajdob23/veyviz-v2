@@ -1,5 +1,6 @@
 import { MobileExperienceService } from '../mobile-experience.service';
 import { MobileExperiencePolicy } from '../policy.service';
+import { MobileOwnerClients } from '../internal-tcp-client';
 import { MobileNotificationInboxService } from './mobile-notification-inbox.service';
 
 describe('MobileNotificationInboxService', () => {
@@ -306,7 +307,7 @@ describe('MobileNotificationInboxService', () => {
     });
     const service = new MobileExperienceService(
       { send: jest.fn() } as never,
-      new MobileExperiencePolicy(),
+      new MobileExperiencePolicy(new MobileOwnerClients()),
       { markAllRead } as never,
       {} as never,
     );
@@ -355,7 +356,7 @@ describe('MobileNotificationInboxService', () => {
     });
     const service = new MobileExperienceService(
       { send } as never,
-      new MobileExperiencePolicy(),
+      new MobileExperiencePolicy(new MobileOwnerClients()),
       { authorizedNotification } as never,
       {} as never,
     );
@@ -410,7 +411,7 @@ describe('MobileNotificationInboxService', () => {
           status: 'open',
         }),
       } as never,
-      new MobileExperiencePolicy(),
+      new MobileExperiencePolicy(new MobileOwnerClients()),
       {
         authorizedNotification: jest.fn().mockResolvedValue({
           id: 'notification-1',

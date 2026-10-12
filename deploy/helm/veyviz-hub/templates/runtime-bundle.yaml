@@ -12979,6 +12979,11 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: iam-service
+{{- if .Values.mobileApi.enabled }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mobile-experience-service
+{{- end }}
       ports:
         - port: 7015
           protocol: TCP

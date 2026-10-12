@@ -227,9 +227,9 @@ export class MobileExperienceController {
   }
 
   @MessagePattern({ cmd: MOBILE_EXPERIENCE_INTERNAL_COMMANDS.capabilityAuthorize })
-  capabilityAuthorize(@Payload() payload: unknown) {
+  async capabilityAuthorize(@Payload() payload: unknown) {
     const request = authenticated(mobileCapabilityRequestSchema, payload);
-    this.policy.assertCapability(request.tenantId, request.principal, request.capability);
+    await this.policy.assertCapability(request.tenantId, request.principal, request.capability);
     return {
       authorized: true,
       tenantId: request.tenantId,

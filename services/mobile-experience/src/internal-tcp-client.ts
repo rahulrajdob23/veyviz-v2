@@ -12,6 +12,7 @@ export type MobileOwner =
   | 'recordings'
   | 'lpr'
   | 'iam'
+  | 'tenancy'
   | 'reports';
 
 type ClientConfig = {
@@ -20,9 +21,17 @@ type ClientConfig = {
   defaultHost: string;
   tlsServername: string;
   tlsDefault?: boolean;
+  defaultPort?: number;
 };
 
 const CLIENT_CONFIGS: Record<MobileOwner, ClientConfig> = {
+  tenancy: {
+    hostEnvKeys: ['TENANCY_SERVICE_HOST', 'TENANCY_HOST'],
+    portEnvKeys: ['TENANCY_SERVICE_PORT', 'TENANCY_PORT'],
+    defaultHost: 'tenancy-service',
+    defaultPort: 7015,
+    tlsServername: 'tenancy-service',
+  },
   topology: {
     hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
     portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
@@ -161,7 +170,7 @@ function readSecretValue(fileKey: string, valueKey: string) {
 
 function createClient(config: ClientConfig): ClientProxy {
   const host = readFirstEnv(config.hostEnvKeys) ?? config.defaultHost;
-  const port = readFirstNumberEnv(config.portEnvKeys) ?? 7001;
+  const port = readFirstNumberEnv(config.portEnvKeys) ?? config.defaultPort ?? 7001;
   return ClientProxyFactory.create({
     transport: Transport.TCP,
     options: {

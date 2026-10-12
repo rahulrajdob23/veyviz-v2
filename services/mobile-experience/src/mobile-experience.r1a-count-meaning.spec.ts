@@ -35,7 +35,7 @@ describe('R1A mobile count meaning', () => {
     });
     const service = new MobileExperienceService(
       { send } as unknown as MobileOwnerClients,
-      new MobileExperiencePolicy(),
+      new MobileExperiencePolicy(new MobileOwnerClients()),
       {} as never,
       {} as never,
     );

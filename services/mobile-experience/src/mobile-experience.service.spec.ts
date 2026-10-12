@@ -20,32 +20,32 @@ const ENV_KEYS = [
 
 describe('MobileExperiencePolicy', () => {
   const original = snapshotEnv();
-  const policy = new MobileExperiencePolicy();
+  const policy = new MobileExperiencePolicy({ send: jest.fn().mockRejectedValue(new Error('catalog unavailable')) } as unknown as MobileOwnerClients);
 
   beforeEach(clearPolicyEnv);
   afterAll(() => restoreEnv(original));
 
-  it('is disabled by default', () => {
-    expectRpcError(() => policy.assertAvailable('tenant-a', principal()), 404);
+  it('is disabled by default', async () => {
+    await expectRpcError(() => policy.assertAvailable('tenant-a', principal()), 404);
   });
 
-  it('denies a tenant not in the allowlist', () => {
+  it('denies an unpublished tenant outside the static fallback', async () => {
     process.env.MOBILE_API_V1_ENABLED = 'true';
     process.env.MOBILE_API_V1_ALLOWED_TENANTS = 'tenant-b';
-    expectRpcError(() => policy.assertAvailable('tenant-a', principal()), 404);
+    await expectRpcError(() => policy.assertAvailable('tenant-a', principal()), 404);
   });
 
-  it('denies a principal whose tenant does not match the request tenant', () => {
+  it('denies a principal whose tenant does not match the request tenant', async () => {
     enableBase();
-    expectRpcError(
+    await expectRpcError(
       () => policy.assertAvailable('tenant-a', principal({ tenantId: 'tenant-b' })),
       403,
     );
   });
 
-  it('denies empty principal identity scope', () => {
+  it('denies empty principal identity scope', async () => {
     enableBase();
-    expectRpcError(() => policy.assertAvailable('tenant-a', principal({ principalIds: [] })), 403);
+    await expectRpcError(() => policy.assertAvailable('tenant-a', principal({ principalIds: [] })), 403);
   });
 
   it.each([
@@ -53,11 +53,11 @@ describe('MobileExperiencePolicy', () => {
     ['recordingExport', 'MOBILE_RECORDING_EXPORT_ENABLED'],
     ['lnpr', 'MOBILE_LNPR_ENABLED'],
     ['push', 'MOBILE_PUSH_ENABLED'],
-  ] as const)('gates %s behind %s', (capability, flag) => {
+  ] as const)('gates %s behind %s', async (capability, flag) => {
     enableBase();
-    expectRpcError(() => policy.assertCapability('tenant-a', principal(), capability), 404);
+    await expectRpcError(() => policy.assertCapability('tenant-a', principal(), capability), 404);
     process.env[flag] = 'true';
-    expect(() => policy.assertCapability('tenant-a', principal(), capability)).not.toThrow();
+    await expect(policy.assertCapability('tenant-a', principal(), capability)).resolves.toBeUndefined();
   });
 });
 
@@ -1925,7 +1925,7 @@ function createService(
   };
   const service = new MobileExperienceService(
     clients,
-    new MobileExperiencePolicy(),
+    new MobileExperiencePolicy(new MobileOwnerClients()),
     {} as never,
     {} as never,
     pushDevices as never,
@@ -2007,9 +2007,9 @@ function restoreEnv(snapshot: Record<string, string | undefined>) {
   }
 }
 
-function expectRpcError(action: () => void, statusCode: number) {
+async function expectRpcError(action: () => Promise<void>, statusCode: number) {
   try {
-    action();
+    await action();
     throw new Error('expected RpcException');
   } catch (error) {
     expect(error).toBeInstanceOf(RpcException);

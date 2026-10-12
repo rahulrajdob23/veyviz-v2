@@ -6993,39 +6993,62 @@ test('the tenancy port is opened by a tenancy-owned policy, never by the shared 
   // from the render, so a future route-group split reddens there without anyone remembering to
   // update this literal.
   //
-  // BOTH BUNDLE PROFILES ARE CHECKED. The policy is emitted twice, once into
-  // runtime-bundle.yaml (profile `default`) and once into runtime-bundle-cost-cell.yaml
-  // (profile `cost-cell`), and the product values file selects cost-cell. Asserting only the
-  // product render left a third caller added to the default bundle green.
-  for (const profile of [{ production: true }, {}]) {
-    const dedicated = renderHelmChart({ ...profile, set: ['tenancy.enabled=true'] }).find(
-      (document) =>
-        document.kind === 'NetworkPolicy' &&
-        document.metadata?.name === 'tenancy-service-ingress-boundary',
-    );
-    const label = profile.production ? 'cost-cell bundle' : 'default bundle';
-    assert.ok(dedicated, `${label}: tenancy.enabled=true must render the dedicated ingress policy`);
-    assert.equal(
-      dedicated.spec.podSelector.matchLabels['app.kubernetes.io/name'],
-      'tenancy-service',
-      `${label}: the dedicated policy must select only tenancy pods`,
-    );
-    const [rule, ...extraRules] = dedicated.spec.ingress;
-    assert.equal(
-      extraRules.length,
-      0,
-      `${label}: exactly one ingress rule: the internal callers on 7015`,
-    );
-    assert.deepEqual(
-      rule.from.map((source) => source.podSelector?.matchLabels?.['app.kubernetes.io/name']),
-      ['api-gateway-core', 'api-gateway-alerts', 'iam-service'],
-      `${label}: only the gateway workloads and IAM may reach tenancy`,
-    );
-    assert.deepEqual(
-      rule.ports.map((port) => port.port),
-      [7015],
-      `${label}: the dedicated policy opens exactly the tenancy port`,
-    );
+  // Both bundle profiles use staging values. The mobile owner reads the same guarded catalog
+  // when its global switch is on; this permits its socket, not a tenant grant or lifecycle bypass.
+  // TCP admission reaches the whole Tenancy listener; command guards remain authoritative.
+  for (const profile of [{ staging: true }, { staging: true, set: ['runtimeBundle.profile=default'] }]) {
+    for (const mobileEnabled of [false, true]) {
+      const documents = renderHelmChart({ ...profile, set: [...(profile.set ?? []), 'tenancy.enabled=true', `mobileApi.enabled=${mobileEnabled}`] });
+      const dedicated = documents.find(
+        (document) =>
+          document.kind === 'NetworkPolicy' &&
+          document.metadata?.name === 'tenancy-service-ingress-boundary',
+      );
+      const label = `${profile.set ? 'default' : 'cost-cell'} bundle, mobile=${mobileEnabled}`;
+      assert.ok(dedicated, `${label}: tenancy.enabled=true must render the dedicated ingress policy`);
+      assert.equal(
+        dedicated.spec.podSelector.matchLabels['app.kubernetes.io/name'],
+        'tenancy-service',
+        `${label}: the dedicated policy must select only tenancy pods`,
+      );
+      const [rule, ...extraRules] = dedicated.spec.ingress;
+      assert.equal(
+        extraRules.length,
+        0,
+        `${label}: exactly one ingress rule: the internal callers on 7015`,
+      );
+      assert.deepEqual(
+        rule.from,
+        ['api-gateway-core', 'api-gateway-alerts', 'iam-service', ...(mobileEnabled ? ['mobile-experience-service'] : [])]
+          .map((name) => ({ podSelector: { matchLabels: { 'app.kubernetes.io/name': name } } })),
+        `${label}: exactly the existing callers and the enabled mobile owner may reach tenancy`,
+      );
+      assert.deepEqual(
+        rule.ports,
+        [{ port: 7015, protocol: 'TCP' }],
+        `${label}: the dedicated policy opens exactly the tenancy port`,
+      );
+      const mobile = documents.find((document) => document.kind === 'Deployment' && document.metadata?.name === 'mobile-experience-service');
+      const tenancy = documents.find((document) => document.kind === 'Deployment' && document.metadata?.name === 'tenancy-service');
+      const service = documents.find((document) => document.kind === 'Service' && document.metadata?.name === 'tenancy-service');
+      assert.ok(mobile && tenancy && service, `${label}: the graph requires both real workloads and the Tenancy Service`);
+      const mobileLabels = mobile.spec.template.metadata.labels;
+      const tenancyLabels = tenancy.spec.template.metadata.labels;
+      assert.ok(labelsMatch(service.spec.selector, tenancyLabels), `${label}: Tenancy Service must resolve the actual target workload`);
+      const podPort = resolveServicePodPort(service, 7015, tenancy, 'TENANCY_SERVICE_PORT');
+      assert.equal(podPort, 7015, `${label}: listener and policy must agree on the backend port`);
+      const guards = ingressPoliciesGuarding(documents, tenancyLabels);
+      assert.equal(podPeerAdmitsPort(guards, mobileLabels, podPort), mobileEnabled, `${label}: effective ingress must follow the mobile switch`);
+      const egressPolicies = documents.filter((document) => document.kind === 'NetworkPolicy' &&
+        (document.spec?.policyTypes ?? []).includes('Egress') && labelsMatch(document.spec?.podSelector?.matchLabels, mobileLabels));
+      assert.ok(egressPolicies.length === 0 || podPeerEgressAdmitsPort(egressPolicies, tenancyLabels, podPort), `${label}: mobile egress must reach the same Tenancy backend`);
+      const admittedNames = new Set(['api-gateway-core', 'api-gateway-alerts', 'iam-service', ...(mobileEnabled ? ['mobile-experience-service'] : [])]);
+      for (const workload of documents.filter((document) => document.kind === 'Deployment')) {
+        assert.equal(podPeerAdmitsPort(guards, workload.spec.template.metadata.labels, podPort), admittedNames.has(workload.metadata.name), `${label}: unrelated workload ${workload.metadata.name} must not gain Tenancy admission`);
+      }
+    }
+    const disabled = renderHelmChart({ ...profile, set: [...(profile.set ?? []), 'tenancy.enabled=false', 'mobileApi.enabled=true'] });
+    assert.equal(disabled.some((document) => document.kind === 'NetworkPolicy' && document.metadata?.name === 'tenancy-service-ingress-boundary'), false, 'Tenancy disabled must not render a catalog admission edge');
   }
 });
 
