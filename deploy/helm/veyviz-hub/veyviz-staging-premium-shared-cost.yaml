@@ -1014,6 +1014,12 @@ runtimePlaceholders:
   integration-dispatcher-webhook-egress-cidrs: ''
   live-video-redis-ip: TERRAFORM_OUTPUT_REQUIRED
 tenantCatalog:
+  additionalMenuConfigs:
+    gated-community:
+      topLevel:
+        forensics: true
+      forensicsFeatures:
+        search: true
   tenants:
     - realm: kgf-studio
       displayName: Full Screen Cinemas

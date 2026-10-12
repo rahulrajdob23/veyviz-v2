@@ -419,6 +419,8 @@ tenantCatalog:
   # with adminPasswordSecret, viewerPasswordSecret, and workloadServiceAccount.
   # Both password references are required together; plaintext is never accepted here.
   defaultMenuConfig: {}
+  # Explicit menu policy for existing tenants; does not provision catalog resources.
+  additionalMenuConfigs: {}
   tenants:
     - realm: veyviz-prod
       displayName: Veyviz Production

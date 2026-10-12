@@ -210,6 +210,12 @@ veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
 {{- $_ := set $menu $realm $entry -}}
 {{- end -}}
 {{- end -}}
+{{- range $realm, $entry := (.Values.tenantCatalog.additionalMenuConfigs | default dict) -}}
+{{- if or (eq $realm "default") (hasKey $menu $realm) -}}
+{{- fail (printf "tenantCatalog.additionalMenuConfigs must not replace default or catalog tenant %s" $realm) -}}
+{{- end -}}
+{{- $_ := set $menu $realm $entry -}}
+{{- end -}}
 {{- toJson $menu -}}
 {{- end -}}
 
