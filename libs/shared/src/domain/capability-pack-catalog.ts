@@ -512,6 +512,16 @@ export function isHumanCapabilityPack(entry: CapabilityPackCatalogEntry): boolea
   return entry.authSurface === 'human' || entry.authSurface === 'human-and-machine';
 }
 
+const VIEWER_MANAGEMENT_READS = new Set([
+  'iam.permissions.read', 'iam.roles.read', 'iam.bindings.read',
+  'iam.revocations.read', 'iam.audit.read', 'legal.acceptances.read',
+]);
+
+export function isViewerCapabilityPermission(permission: string, capabilityId: string): boolean {
+  return (permission.split('.')[2] === 'read' && !VIEWER_MANAGEMENT_READS.has(permission)) ||
+    (capabilityId === 'live-video' && permission === 'ws.tickets.execute');
+}
+
 /**
  * A stable digest of everything that decides a human role's permissions.
  *
@@ -542,7 +552,10 @@ export function capabilityGrantFingerprint(
 ): string {
   const material = catalog
     .filter(isHumanCapabilityPack)
-    .map((entry) => `${entry.id}=${[...entry.permissions].sort().join(',')}`)
+    .map((entry) => {
+      const permissions = [...entry.permissions].sort();
+      return `${entry.id}=${permissions.join(',')};viewer=${permissions.filter((permission) => isViewerCapabilityPermission(permission, entry.id)).join(',')}`;
+    })
     .sort()
     .join('|');
   // FNV-1a, 32-bit, rendered hex. Not a security boundary and never presented as one: this value

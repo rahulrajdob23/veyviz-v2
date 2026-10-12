@@ -125,6 +125,16 @@ describe('MenuRouteGate pending access', () => {
     expect(mockRouter.replace).toHaveBeenCalledWith('/');
   });
 
+  it('never mounts IAM for a Viewer with stale management reads but mounts an entitled admin', async () => {
+    resolveAccess(['iam.roles.read']);
+    mockAccess!.roles = ['viewer'];
+    await act(async () => root.render(React.createElement(MenuRouteGate, { menuId: 'iam', children: React.createElement(ProtectedChild) })));
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    mockAccess!.roles = ['admin'];
+    await act(async () => root.render(React.createElement(MenuRouteGate, { menuId: 'iam', children: React.createElement(ProtectedChild) })));
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('preserves the access-denied fallback when no menu is enabled', async () => {
     mockMenuConfig = mergeTenantMenuConfig('demo', {
       topLevel: Object.fromEntries(TOP_LEVEL_MENU_IDS.map(id => [id, false])),

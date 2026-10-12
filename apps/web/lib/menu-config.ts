@@ -65,7 +65,7 @@ export type ResolvedTenantMenuConfig = {
 };
 
 type AccessSummaryLike =
-  | Pick<EffectiveAccessSummary, 'permissions' | 'scopedPermissions'>
+  | (Pick<EffectiveAccessSummary, 'permissions' | 'scopedPermissions'> & Partial<Pick<EffectiveAccessSummary, 'roles'>>)
   | null
   | undefined;
 

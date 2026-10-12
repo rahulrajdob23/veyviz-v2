@@ -10,6 +10,7 @@ export type EffectiveAccessSummary = {
 };
 
 export type PermissionMatcher = {
+  rolesAll?: string[];
   any?: string[];
   all?: string[];
   prefixesAny?: string[];
@@ -169,6 +170,7 @@ export const INVENTORY_ANALYTICS_DATA_ACCESS: PermissionMatcher = {
 };
 
 export const IAM_NAV_ACCESS: PermissionMatcher = {
+  rolesAll: ['admin'],
   any: [
     'iam.permissions.read',
     'iam.roles.read',
@@ -183,6 +185,7 @@ export const IAM_BINDINGS_REVOKE_ACCESS: PermissionMatcher = {
 };
 
 export const LEGAL_ACCEPTANCE_AUDIT_ACCESS: PermissionMatcher = {
+  rolesAll: ['admin'],
   any: ['legal.acceptances.read'],
 };
 
@@ -282,10 +285,11 @@ export const BILLING_RECOVERY_ACCESS: PermissionMatcher = {
 };
 
 export function hasAccess(
-  access: Pick<EffectiveAccessSummary, 'permissions' | 'scopedPermissions'> | null | undefined,
+  access: (Pick<EffectiveAccessSummary, 'permissions' | 'scopedPermissions'> & Partial<Pick<EffectiveAccessSummary, 'roles'>>) | null | undefined,
   matcher?: PermissionMatcher,
 ): boolean {
   if (!matcher) return true;
+  if (matcher.rolesAll?.some((role) => !access?.roles?.includes(role))) return false;
   const permissionSet = new Set([
     ...(access?.permissions ?? []),
     ...(access?.scopedPermissions ?? []),
@@ -323,7 +327,7 @@ export function canReadDashboardStatsForSite(
 }
 
 export function hasDirectAccess(
-  access: Pick<EffectiveAccessSummary, 'permissions' | 'scopedPermissions'> | null | undefined,
+  access: (Pick<EffectiveAccessSummary, 'permissions' | 'scopedPermissions'> & Partial<Pick<EffectiveAccessSummary, 'roles'>>) | null | undefined,
   matcher?: PermissionMatcher,
 ): boolean {
   if (!access) return false;
@@ -331,6 +335,7 @@ export function hasDirectAccess(
     {
       permissions: access.permissions ?? [],
       scopedPermissions: [],
+      roles: access.roles,
     },
     matcher,
   );

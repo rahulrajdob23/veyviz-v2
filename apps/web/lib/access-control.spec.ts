@@ -121,16 +121,22 @@ describe('access-control matchers', () => {
     expect(hasAccess(access, SETTINGS_NAV_ACCESS)).toBe(false);
   });
 
-  it('allows IAM read shells for explicit IAM read permissions', () => {
+  it('allows IAM read shells only for admins with explicit IAM read permissions', () => {
     expect(
       hasAccess(
         {
           permissions: ['iam.audit.read'],
           scopedPermissions: [],
+          roles: ['admin'],
         },
         IAM_NAV_ACCESS,
       ),
     ).toBe(true);
+  });
+
+  it('keeps management reads closed without admin and admin closed without reads', () => {
+    expect(hasAccess({ roles: ['viewer'], permissions: ['iam.audit.read'] }, IAM_NAV_ACCESS)).toBe(false);
+    expect(hasAccess({ roles: ['admin'], permissions: [] }, IAM_NAV_ACCESS)).toBe(false);
   });
 
   it('keeps settings IAM entry points closed for non-IAM settings permissions', () => {

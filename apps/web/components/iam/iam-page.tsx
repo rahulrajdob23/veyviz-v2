@@ -35,7 +35,7 @@ import {
 } from '@/lib/iam-bindings';
 import { invalidateEffectiveAccessAfterIamMutation } from '@/components/providers/effective-access-cache';
 import { useEffectiveAccessContext } from '@/components/providers/effective-access-provider';
-import { canRevokeIamBindings } from '@/lib/access-control';
+import { canRevokeIamBindings, hasAccess, IAM_NAV_ACCESS } from '@/lib/access-control';
 import {
   buildServiceClientMachinePrincipalOptions,
   normalizeServiceClientCollection,
@@ -219,6 +219,17 @@ export function IamPage() {
   const [machineConstraintsText, setMachineConstraintsText] = useState('');
   const [machineCameraSearch, setMachineCameraSearch] = useState('');
   const canRevokeBindings = canRevokeIamBindings(access, session?.roles);
+  const canAccessIam = hasAccess(access, IAM_NAV_ACCESS);
+  const canReadUsers = canAccessIam && hasAccess(access, { any: ['iam.bindings.read'] });
+  const canReadRoles = canAccessIam && hasAccess(access, { any: ['iam.roles.read', 'iam.permissions.read'] });
+  const canReadSecurity = canAccessIam && hasAccess(access, { any: ['iam.revocations.read', 'iam.audit.read'] });
+
+  useEffect(() => {
+    if ((activeTab === 'users' && canReadUsers) ||
+      (activeTab === 'roles' && canReadRoles) ||
+      (activeTab === 'sessionSecurity' && canReadSecurity)) return;
+    setActiveTab(canReadUsers ? 'users' : canReadRoles ? 'roles' : 'sessionSecurity');
+  }, [activeTab, canReadUsers, canReadRoles, canReadSecurity]);
 
   const readApiJson = useCallback(
     <T,>(url: string, init?: RequestInit): Promise<T> => {
@@ -251,45 +262,57 @@ export function IamPage() {
       const sections = [
         {
           key: 'permissions',
+          permission: 'iam.permissions.read',
           load: () => readApiJson<unknown>('/web-api/iam/permissions'),
           apply: (value: unknown) => setPermissions(asArray<Permission>(value)),
         },
         {
           key: 'roles',
+          permission: 'iam.roles.read',
           load: () => readApiJson<unknown>('/web-api/iam/roles'),
           apply: (value: unknown) => setRoles(asArray<Role>(value)),
         },
         {
           key: 'bindings',
+          permission: 'iam.bindings.read',
           load: () => readApiJson<unknown>('/web-api/iam/bindings'),
           apply: (value: unknown) => setBindings(asArray<Binding>(value)),
         },
         {
           key: 'revocations',
+          permission: 'iam.revocations.read',
           load: () => readApiJson<unknown>('/web-api/iam/revocations'),
           apply: (value: unknown) => setRevocations(asArray<Revocation>(value)),
         },
         {
           key: 'audit',
+          permission: 'iam.audit.read',
           load: () => readApiJson<unknown>('/web-api/iam/audit?limit=200'),
           apply: (value: unknown) => setAuditRows(asArray<AuditRow>(value)),
         },
         {
           key: 'users',
+          permission: 'iam.bindings.read',
           load: () => readApiJson<unknown>('/web-api/iam/principals/users?limit=200'),
           apply: (value: unknown) => setUsers(asArray<UserPrincipal>(value)),
         },
         {
           key: 'serviceClients',
+          permission: 'iam.bindings.read',
           load: () => readApiJson<unknown>('/web-api/service-clients/principal-options'),
           apply: (value: unknown) => setServiceClients(normalizeServiceClientCollection(value)),
         },
       ] as const;
 
-      const results = await Promise.allSettled(sections.map((section) => section.load()));
+      const authorizedSections = sections.filter((section) => {
+        const allowed = canAccessIam && hasAccess(access, { any: [section.permission] });
+        if (!allowed) section.apply(undefined);
+        return allowed;
+      });
+      const results = await Promise.allSettled(authorizedSections.map((section) => section.load()));
       const failedSections: string[] = [];
       results.forEach((result, index) => {
-        const section = sections[index];
+        const section = authorizedSections[index];
         section.apply(result.status === 'fulfilled' ? result.value : undefined);
         if (result.status === 'rejected') {
           failedSections.push(t(`page.sections.${section.key}`));
@@ -303,7 +326,7 @@ export function IamPage() {
     } finally {
       setLoading(false);
     }
-  }, [readApiJson, t]);
+  }, [access, canAccessIam, readApiJson, t]);
 
   useEffect(() => {
     void loadAll();
@@ -1049,6 +1072,7 @@ export function IamPage() {
     return counts;
   }, [bindings]);
 
+  if (!canAccessIam) return null;
   if (loading) {
     return (
       <div className="text-muted-foreground grid h-full place-items-center text-sm">
@@ -1080,7 +1104,7 @@ export function IamPage() {
         )}
 
         <div className="border-border mb-6 flex gap-1 overflow-x-auto border-b pb-1">
-          <button
+          {canReadUsers && <button
             onClick={() => setActiveTab('users')}
             className={cn(
               'flex items-center space-x-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors',
@@ -1091,8 +1115,8 @@ export function IamPage() {
           >
             <Users size={18} />
             <span>{t('tabs.users')}</span>
-          </button>
-          <button
+          </button>}
+          {canReadRoles && <button
             onClick={() => setActiveTab('roles')}
             className={cn(
               'flex items-center space-x-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors',
@@ -1103,8 +1127,8 @@ export function IamPage() {
           >
             <Shield size={18} />
             <span>{t('tabs.rolesPermissions')}</span>
-          </button>
-          <button
+          </button>}
+          {canReadSecurity && <button
             onClick={() => setActiveTab('sessionSecurity')}
             className={cn(
               'flex items-center space-x-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors',
@@ -1115,7 +1139,7 @@ export function IamPage() {
           >
             <Key size={18} />
             <span>{t('tabs.sessionSecurity')}</span>
-          </button>
+          </button>}
         </div>
 
         {activeTab === 'users' && (
