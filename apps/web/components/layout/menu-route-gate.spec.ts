@@ -172,7 +172,7 @@ describe('MenuRouteGate pending access', () => {
     mockAccess!.roles = ['viewer'];
     await act(async () => root.render(React.createElement(MenuRouteGate, { menuId: 'iam', children: React.createElement(ProtectedChild) })));
     expect(globalThis.fetch).not.toHaveBeenCalled();
-    mockAccess!.roles = ['admin'];
+    mockAccess = { ...mockAccess!, roles: ['admin'] };
     await act(async () => root.render(React.createElement(MenuRouteGate, { menuId: 'iam', children: React.createElement(ProtectedChild) })));
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
   });

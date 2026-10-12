@@ -911,7 +911,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       if (operatorFactsSiteId) incidentParams.set('siteId', operatorFactsSiteId);
       incidentParams.set('from', String(incidentRange.from));
       incidentParams.set('to', String(incidentRange.to));
-      const incidentQs = incidentParams.size ? `?${incidentParams}` : '';
+      const incidentQs = `?${incidentParams.toString()}`;
       const rangeQs = `range=${timeRange.toLowerCase()}`;
 
       // Use allSettled so one failing endpoint doesn't crash the whole tab
@@ -2923,7 +2923,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
           className={cn(
             'border-border bg-background fixed inset-y-0 z-50 flex w-full flex-col shadow-2xl transition-transform duration-300 sm:w-[min(42rem,100vw)] lg:w-[700px]',
             isArabic ? 'left-0 border-r' : 'right-0 border-l',
-            selectedEntity ? 'translate-x-0' : isArabic ? '-translate-x-full' : 'translate-x-full',
+            selectedEntity ? 'translate-x-0' : isArabic ? '-translate-x-[200%]' : 'translate-x-[200%]',
           )}
           inert={!selectedEntity}
           role="dialog"
