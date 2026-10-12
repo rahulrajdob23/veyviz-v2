@@ -7,7 +7,9 @@ const context = { tenantId: 'tenant-1', site: 'site-a',
 
 it.each(['available', 'unavailable'] as const)('uses site-neutral C-004 wording for an %s estimate', async status => {
   const { service } = createReportsServiceFixture();
-  const data = await service.buildTemplateData(3_600_000, 'site-a', 'tenant-1');
+  const data = await service.buildTemplateData(3_600_000, 'site-a', 'tenant-1', undefined,
+    { ...context, from: new Date(FIXED_NOW - 3_600_000).toISOString(),
+      to: context.generatedAt, timezone: 'UTC' });
   const estimate = data.operatorFacts!.boundaries[0].mallEstimate;
   estimate.status = status;
   estimate.value = status === 'available' ? 17 : null;

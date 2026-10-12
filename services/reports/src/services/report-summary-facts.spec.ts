@@ -1,3 +1,4 @@
+import { createReportI18n } from '../i18n/report-i18n';
 import { buildSummaryCatalogue, buildSummaryCaveat } from './report-summary-facts';
 import { buildReportEvidence } from './report-evidence';
 import { createReportsServiceFixture, DEFAULT_REPORT_FIXTURE_DOCS, FIXED_FROM, FIXED_NOW } from './__fixtures__/reports-service.fixture';
@@ -115,7 +116,16 @@ it.each(['en','ar'] as const)('renders partial policy matches by occurrence with
   expect(sentence).toContain(locale==='ar'?'غير معروف':'unknown');expect(sentence).toContain(evaluatedFrom);expect(sentence).toContain(evaluatedThrough);
   expect(sentence).toContain(new Date(FIXED_FROM).toISOString());expect(sentence).toContain(locale==='ar'?'المعالجة الأولى':'first processing');
   const html=renderEnterpriseReportHtml({data,localeInput:{locale,timezone:'UTC'}});
-  expect(html).toContain(evaluatedFrom);expect(html).toContain(evaluatedThrough);expect(html).toContain(locale==='ar'?'ملاحظات تطابق سياسة':'Policy Hit Events');
+  const timestamp = new Intl.DateTimeFormat(createReportI18n({locale}).localeTag, {
+    timeZone:'UTC',year:'numeric',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit',
+    second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'longOffset',
+  });
+  for(const bound of [evaluatedFrom,evaluatedThrough,new Date(FIXED_FROM).toISOString(),new Date(FIXED_NOW).toISOString()])
+    expect(html).toContain(`${timestamp.format(new Date(bound))} (UTC)`);
+  expect(html).toContain('Retained recognition identities by source occurrence time');
+  expect(html).toContain('First-processing observation times');
+  expect(html).toContain('Partial retained observations, legacy records unknown.');
+  expect(html).toContain(locale==='ar'?'ملاحظات تطابق سياسة':'Policy Hit Events');
   expect(html).not.toContain('undefined');
 });
 
