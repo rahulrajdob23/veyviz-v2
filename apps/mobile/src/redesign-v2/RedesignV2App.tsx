@@ -118,7 +118,8 @@ function routesRemainGranted(state: unknown, granted: ReadonlySet<string>): bool
   }
   const activeIndex = 'index' in state && typeof state.index === 'number' ? state.index : 0;
   if (activeIndex < 0 || activeIndex >= state.routes.length) return false;
-  for (const [index, route] of (state.routes as unknown[]).entries()) {
+  for (let index = 0; index < state.routes.length; index += 1) {
+    const route = (state.routes as unknown[])[index];
     if (!route || typeof route !== 'object' || !('name' in route) || typeof route.name !== 'string') {
       return false;
     }

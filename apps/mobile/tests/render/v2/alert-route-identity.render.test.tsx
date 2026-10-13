@@ -23,6 +23,7 @@ import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
+import { resolveAccess } from '../../../src/redesign-v2/state/accessResolution';
 
 function apiResult<T>(data: T) {
   return Promise.resolve({ ok: true as const, data, meta: {} });
@@ -49,6 +50,7 @@ function buildServices() {
       ),
     },
     session: { accessToken: 'token', tenantId: 'tenant-a', principalId: 'principal-a' },
+    access: resolveAccess({ permissions: ['alerts.alerts.read', 'alerts.alerts.write'] }),
     names: {
       camera: new Map([['camera-1', 'Main Gate']]),
       site: new Map([['site-1', 'HQ']]),

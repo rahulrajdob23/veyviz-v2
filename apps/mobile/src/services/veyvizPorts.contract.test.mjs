@@ -377,6 +377,9 @@ function responseFor(url, body) {
     ]);
   }
   if (url.pathname === '/api/iam/audit') return json([{ id: 'audit-1' }]);
+  if (url.pathname === '/api/mobile/v1/devices' && body === undefined) {
+    return json({ data: [{ deviceId: 'devi***ce-1', platform: 'ios', appVersion: '1.0.0', enabled: true }] });
+  }
   return json({ success: true });
 }
 
@@ -1024,6 +1027,10 @@ test('uses mobile auth, acknowledgement, export, and authenticated device regist
   assert.deepEqual(notificationResolveCall?.body, { notificationId: 'notification-opaque-1' });
   assert.equal(registeredDevice.ok, true);
   assert.equal(devices.ok, true);
+  assert.equal(devices.data.length, 1);
+  assert.equal(devices.data[0].deviceId, 'devi***ce-1');
+  assert.equal(devices.data[0].enabled, true);
+  assert.equal(devices.data[0].id, undefined);
   assert.equal(unregisteredDevice.ok, true);
   const registrationCall = calls.find(
     (call) => call.url.endsWith('/api/mobile/v1/devices') && call.method === 'POST',
