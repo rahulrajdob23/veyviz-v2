@@ -1770,11 +1770,37 @@ async function mapRows<T extends CanonicalRecord>(
 ): Promise<MobileApiResult<T[]>> {
   const result = await pending;
   if (!result.ok) return result;
-  const rows = canonicalRows<T>(result.data);
+  const rows = checkedListRows<T>(result.data);
+  if (!rows) return invalidListResponse(result.meta);
   const data = requireIds
     ? rows.map(withCanonicalId).filter((row): row is T & { id: string } => Boolean(row))
     : rows;
+  if (data.length !== rows.length) return invalidListResponse(result.meta);
   return { ok: true, data, meta: result.meta };
+}
+
+function checkedListRows<T extends CanonicalRecord>(value: unknown): T[] | undefined {
+  const envelope = objectRecord(value);
+  const rawRows = Array.isArray(value)
+    ? value
+    : ['items', 'rows', 'results', 'visits', 'sessions']
+        .map((key) => envelope?.[key]).find(Array.isArray);
+  if (!rawRows) return undefined;
+  const rows = canonicalRows<T>(value);
+  return rows.length === rawRows.length ? rows : undefined;
+}
+
+function invalidListResponse<T>(meta: Record<string, unknown>): MobileApiResult<T[]> {
+  return {
+    ok: false,
+    error: {
+      code: 'MOBILE_LIST_CONTRACT_INVALID',
+      message: 'The mobile list response could not be read. Try again.',
+      status: 502,
+      retryable: true,
+    },
+    meta,
+  };
 }
 
 // P0 recordings carry display fields under location and declare media availability.
@@ -1818,7 +1844,11 @@ async function mapNotificationRows(
 ): Promise<MobileApiResult<MobileNotification[]>> {
   const result = await pending;
   if (!result.ok) return result;
-  const data = canonicalRows<MobileNotification>(result.data);
+  const data = checkedListRows<MobileNotification>(result.data);
+  if (!data) return invalidListResponse(result.meta);
+  if (data.some((row) => !clean(row.id) && !clean(objectRecord(row)?.notificationId))) {
+    return invalidListResponse(result.meta);
+  }
   const envelope =
     result.data && typeof result.data === 'object' && !Array.isArray(result.data)
       ? (result.data as Record<string, unknown>)

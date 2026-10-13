@@ -404,6 +404,52 @@ const session = {
   principalId: 'user-1',
 };
 
+test('screen list adapters reject malformed or discarded rows instead of claiming empty success', async () => {
+  const readers = [
+    (api) => api.getCameras(session, 'site-1'),
+    (api) => api.getLiveGroups(session, { siteId: 'site-1' }),
+    (api) => api.getAlerts(session, 'site-1', 2),
+    (api) => api.getLnprVisits(session, 'site-1', 2),
+    (api) => api.getRecordings(session, 'site-1', 2),
+    (api) => api.listNotifications(session, { cursor: 'page-2' }),
+  ];
+  for (const data of [{ success: true }, { rows: null }, { rows: [null] }, { rows: [{ name: 'No identity' }] }]) {
+    for (const read of readers) {
+      const { api } = createHarness({
+        handler: () => json({ data, meta: { page: 2, requestId: 'contract-request' } }),
+      });
+      const result = await read(api);
+      assert.equal(result.ok, false);
+      assert.equal(result.error.code, 'MOBILE_LIST_CONTRACT_INVALID');
+      assert.equal(result.error.status, 502);
+      assert.equal(result.error.retryable, true);
+      assert.equal(result.data, undefined);
+      assert.equal(result.meta.page, 2);
+    }
+  }
+});
+
+test('list validation preserves genuine empty pages and notification identities with cursor metadata', async () => {
+  for (const data of [[], { rows: [] }, { items: [] }, { results: [] }, { visits: [] }, { sessions: [] }]) {
+    const { api } = createHarness({ handler: () => json({ data, meta: { page: 2, total: 0 } }) });
+    const result = await api.getRecordings(session, 'site-1', 2);
+    assert.equal(result.ok, true);
+    assert.equal(result.data.length, 0);
+    assert.equal(result.meta.page, 2);
+    assert.equal(result.meta.total, 0);
+  }
+  const { api } = createHarness({ handler: () => json({
+    data: { rows: [{ notificationId: 'notification-1', resource: { resourceType: 'report-delivery', resourceId: 'delivery-1' } }], nextCursor: 'page-3' },
+    meta: { requestId: 'current-request' },
+  }) });
+  const result = await api.listNotifications(session, { cursor: 'page-2' });
+  assert.equal(result.ok, true);
+  assert.equal(result.data[0].notificationId, 'notification-1');
+  assert.equal(result.data[0].resource.resourceId, 'delivery-1');
+  assert.equal(result.meta.nextCursor, 'page-3');
+  assert.equal(result.meta.requestId, 'current-request');
+});
+
 test('people counts use the authorized operator-facts route and reject a legacy number', async () => {
   const { api, calls } = createHarness({
     handler: (url) =>

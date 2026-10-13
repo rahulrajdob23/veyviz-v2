@@ -19,6 +19,7 @@ import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
+import { resolveAccess } from '../../../src/redesign-v2/state/accessResolution';
 
 function apiResult<T>(data: T) {
   return Promise.resolve({ ok: true as const, data, meta: {} });
@@ -63,6 +64,7 @@ function buildServices(
       ),
     },
     session: { accessToken: 'token', tenantId: 'tenant-a', principalId: 'principal-a' },
+    access: resolveAccess({ permissions: ['alerts.alerts.read', 'alerts.alerts.write'] }),
     names,
     sites: [],
     onOpenAccount: jest.fn(),
@@ -75,8 +77,8 @@ function buildServices(
   };
 }
 
-function wrap(services: unknown) {
-  return render(
+function tree(services: unknown) {
+  return (
     <ThemeProvider scheme="dark">
       <ServicesProvider value={services as never}>
         <CapabilityProvider granted={['live']}>
@@ -88,8 +90,12 @@ function wrap(services: unknown) {
           </ScopeProvider>
         </CapabilityProvider>
       </ServicesProvider>
-    </ThemeProvider>,
+    </ThemeProvider>
   );
+}
+
+function wrap(services: unknown) {
+  return render(tree(services));
 }
 
 // The confirmation is a native dialog, so the only way to press its
@@ -110,6 +116,92 @@ describe('acknowledging an alert', () => {
   });
 
   afterEach(() => alertSpy.mockRestore());
+
+  it('keeps a read-only alert readable without opening confirmation or sending a write', async () => {
+    const services = buildServices(NEW_ALERT);
+    services.access = resolveAccess({ permissions: ['alerts.alerts.read'] });
+    const view = wrap(services);
+    await waitFor(() => expect(view.getByText('Perimeter breach')).toBeTruthy());
+    expect(view.getByRole('button', { name: 'Acknowledge' }).props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(services.acknowledgement.acknowledge).not.toHaveBeenCalled();
+  });
+
+  it('does not send an old confirmation after write permission is revoked', async () => {
+    const services = buildServices(NEW_ALERT);
+    const view = wrap(services);
+    await waitFor(() => expect(view.getByText('Perimeter breach')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    view.rerender(tree({ ...services, access: resolveAccess({ permissions: ['alerts.alerts.read'] }) }));
+    await confirmDialog(alertSpy);
+    expect(services.acknowledgement.acknowledge).not.toHaveBeenCalled();
+  });
+
+  it('does not send an old confirmation after leaving the alert', async () => {
+    const services = buildServices(NEW_ALERT);
+    const view = wrap(services);
+    await waitFor(() => expect(view.getByText('Perimeter breach')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    view.unmount();
+    await confirmDialog(alertSpy);
+    expect(services.acknowledgement.acknowledge).not.toHaveBeenCalled();
+  });
+
+  it('does not send an old confirmation under a replacement session', async () => {
+    const services = buildServices(NEW_ALERT);
+    const view = wrap(services);
+    await waitFor(() => expect(view.getByText('Perimeter breach')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    view.rerender(tree({
+      ...services,
+      session: { accessToken: 'replacement', tenantId: 'tenant-b', principalId: 'principal-b' },
+    }));
+    await confirmDialog(alertSpy);
+    expect(services.acknowledgement.acknowledge).not.toHaveBeenCalled();
+  });
+
+  it('does not reauthenticate a replacement session after an old in-flight acknowledgement expires', async () => {
+    const services = buildServices(NEW_ALERT);
+    let finish!: (result: Record<string, unknown>) => void;
+    services.acknowledgement.acknowledge.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const view = wrap(services);
+    await waitFor(() => expect(view.getByText('Perimeter breach')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    await confirmDialog(alertSpy);
+    expect(services.acknowledgement.acknowledge).toHaveBeenCalledTimes(1);
+    view.rerender(tree({
+      ...services,
+      session: { accessToken: 'replacement', tenantId: 'tenant-b', principalId: 'principal-b' },
+    }));
+    await act(async () => { finish({ status: 'unauthorized', alertId: 'alert-1' }); });
+    expect(services.onRequestReauth).not.toHaveBeenCalled();
+    expect(view.queryByText('Your session ended. Sign in again to acknowledge this alert.')).toBeNull();
+    expect(view.getByRole('button', { name: 'Acknowledge' }).props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('does not confirm an old pending receipt after its authority changes during the detail read', async () => {
+    const services = buildServices(NEW_ALERT, { status: 'pending-confirmation', alertId: 'alert-1' });
+    let finish!: (result: { ok: true; data: { alert: typeof NEW_ALERT; evidence: { previewPath: string; clipPath: string; downloadPath: string } }; meta: object }) => void;
+    services.api.getAlertDetail.mockImplementationOnce(() => apiResult({
+      alert: NEW_ALERT, evidence: { previewPath: '', clipPath: '', downloadPath: '' },
+    })).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const view = wrap(services);
+    await waitFor(() => expect(view.getByText('Perimeter breach')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    await confirmDialog(alertSpy);
+    await waitFor(() => expect(services.api.getAlertDetail).toHaveBeenCalledTimes(2));
+    view.rerender(tree({
+      ...services,
+      session: { accessToken: 'replacement', tenantId: 'tenant-b', principalId: 'principal-b' },
+    }));
+    await act(async () => { finish({
+      ok: true, data: { alert: NEW_ALERT, evidence: { previewPath: '', clipPath: '', downloadPath: '' } }, meta: {},
+    }); });
+    expect(services.acknowledgement.confirmTerminalReceipt).not.toHaveBeenCalled();
+    expect(view.queryByText('Acknowledgement sent. It is not confirmed yet.')).toBeNull();
+  });
 
   it('confirms first, then reads back as acknowledged', async () => {
     const services = buildServices(NEW_ALERT);

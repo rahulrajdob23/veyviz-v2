@@ -1,7 +1,7 @@
 // apps/mobile/tests/render/v2/live-navigator.render.test.tsx
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
-import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 
 // useConnectivity loads this lazily; the installed native module has no native
 // side under jest, so it is stubbed to report "online" rather than throwing
@@ -99,10 +99,10 @@ const services = {
   onRequestReauth: jest.fn(),
 };
 
-function wrap(initialState?: object) {
-  return render(
+function tree(activeWorkspaceId = 'tenant-1', initialState?: object) {
+  return (
     <ThemeProvider scheme="light">
-      <ServicesProvider value={services as never}>
+      <ServicesProvider value={{ ...services, activeWorkspaceId } as never}>
         <CapabilityProvider granted={['live', 'recordings']}>
           <ScopeProvider>
             <NavigationContainer initialState={initialState as never}>
@@ -111,8 +111,12 @@ function wrap(initialState?: object) {
           </ScopeProvider>
         </CapabilityProvider>
       </ServicesProvider>
-    </ThemeProvider>,
+    </ThemeProvider>
   );
+}
+
+function wrap(initialState?: object) {
+  return render(tree('tenant-1', initialState));
 }
 
 beforeEach(() => {
@@ -146,6 +150,44 @@ function fullscreenConnecting(view: ReturnType<typeof wrap>) {
 }
 
 describe('LiveNavigator', () => {
+  it('closes a fullscreen camera when the workspace changes under the mounted navigator', async () => {
+    const view = wrap();
+    await showCameras(view);
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+
+    view.rerender(tree('tenant-2'));
+    await waitFor(() => expect(view.queryByLabelText('Exit fullscreen')).toBeNull());
+    expect(fullscreenSurfaces(view)).toHaveLength(0);
+    view.rerender(tree('tenant-1'));
+    expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
+  });
+
+  it('ignores a deep-link camera lookup that completes after the workspace changes', async () => {
+    type LookupResult = { ok: true; data: typeof LIVE_ROWS; meta: object };
+    let finishLookup!: (result: LookupResult) => void;
+    const pendingLookup = new Promise<LookupResult>((resolve) => {
+      finishLookup = resolve;
+    });
+    api.getLiveGroups
+      .mockImplementationOnce(() => apiResult([]))
+      .mockImplementationOnce(() => pendingLookup)
+      .mockImplementation(() => apiResult([]));
+    const initialState = {
+      routes: [{ name: 'LiveGrid' }, { name: 'CameraDetail', params: { cameraId: 'cam-01' } }],
+      index: 1,
+    };
+    const view = wrap(initialState);
+    fireEvent.press(await waitFor(() => view.getByRole('button', { name: 'Open live view' })));
+    await waitFor(() => expect(view.getByText('Opening live view…')).toBeTruthy());
+
+    view.rerender(tree('tenant-2', initialState));
+    await waitFor(() => expect(view.queryByText('Opening live view…')).toBeNull());
+    await act(async () => finishLookup({ ok: true, data: LIVE_ROWS, meta: {} }));
+    expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
+    expect(view.queryByText('Opening live view…')).toBeNull();
+  });
+
   it('is the default export the tab entry file re-exports', () => {
     // LiveTab.tsx is `export { default } from '../../live/LiveNavigator'`. A
     // named export alone makes that undefined, the tab silently keeps its

@@ -4,7 +4,7 @@
 // notification or a deep link lands on directly, with only `route.params` to
 // go on - it must render correctly mounted straight at AlertDetail, not only
 // when reached by tapping through the app.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Image, ScrollView, Text, View } from 'react-native';
 
 import type { NativeAlertEvidenceVideoSurface as NativeAlertEvidenceVideoSurfaceComponent } from '../../native/media/NativeAlertEvidenceVideoSurface';
@@ -150,6 +150,29 @@ export function AlertDetailScreen({
   const services = useServices();
   const liveEnabled = useCapability('live');
   const alertId = route.params.alertId;
+  const canAcknowledge = services.access?.canAcknowledge === true;
+  const actionAuthority = useRef({
+    active: true,
+    session: services.session,
+    alertId,
+    allowed: canAcknowledge,
+  });
+  actionAuthority.current = {
+    ...actionAuthority.current,
+    session: services.session,
+    alertId,
+    allowed: canAcknowledge,
+  };
+  useEffect(() => {
+    actionAuthority.current.active = true;
+    return () => {
+      actionAuthority.current.active = false;
+    };
+  }, []);
+  const ownsAction = useCallback(() => {
+    const current = actionAuthority.current;
+    return current.active && current.session === services.session && current.alertId === alertId;
+  }, [services.session, alertId]);
 
   const loader = useCallback(async (): Promise<LoaderResult<AlertDetailModel>> => {
     const result = await services.api.getAlertDetail(services.session, alertId);
@@ -224,6 +247,12 @@ export function AlertDetailScreen({
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const reload = resource.reload;
+  useEffect(() => {
+    setAcknowledging(false);
+    setAcknowledgedLocally(false);
+    setActionNotice(null);
+    setActionError(null);
+  }, [services.session, alertId]);
 
   // The server accepted the request without saying so in its reply. Re-reading
   // the alert and letting the runtime judge that answer is also what releases
@@ -231,7 +260,7 @@ export function AlertDetailScreen({
   // device stops accepting acknowledgements at all.
   const confirmPending = useCallback(async () => {
     const detail = await services.api.getAlertDetail(services.session, alertId);
-    if (!detail.ok) return false;
+    if (!ownsAction() || !detail.ok) return false;
     const { tenantId, principalId } = services.session;
     if (!tenantId || !principalId) return false;
     const confirmation = await services.acknowledgement.confirmTerminalReceipt(
@@ -240,12 +269,17 @@ export function AlertDetailScreen({
       detail.data,
     );
     return confirmation.status === 'acknowledged';
-  }, [services, alertId]);
+  }, [services, alertId, ownsAction]);
 
   // Every branch's wording is the v1 app's, which has been in front of real
   // owners: a second set of words here would let two screens describe the same
   // failure differently, and one of them would be the wrong one.
   const runAcknowledge = useCallback(async () => {
+    const current = actionAuthority.current;
+    if (
+      !current.active || !current.allowed ||
+      current.session !== services.session || current.alertId !== alertId
+    ) return;
     setAcknowledging(true);
     setActionError(null);
     setActionNotice(null);
@@ -255,6 +289,7 @@ export function AlertDetailScreen({
     setAcknowledgedLocally(true);
     try {
       const result = await services.acknowledgement.acknowledge(services.session, alertId);
+      if (!ownsAction()) return;
       if (result.status === 'acknowledged') {
         setActionNotice('Alert acknowledged.');
         reload();
@@ -262,6 +297,7 @@ export function AlertDetailScreen({
       }
       if (result.status === 'pending-confirmation') {
         const confirmed = await confirmPending();
+        if (!ownsAction()) return;
         // Never claims the alert was cleared when nothing has confirmed it.
         setAcknowledgedLocally(confirmed);
         setActionNotice(
@@ -319,12 +355,17 @@ export function AlertDetailScreen({
       }
       setActionError('The acknowledgement could not be completed. Try again in a moment.');
     } finally {
-      setAcknowledging(false);
+      if (ownsAction()) setAcknowledging(false);
     }
-  }, [services, alertId, confirmPending, reload]);
+  }, [services, alertId, confirmPending, reload, ownsAction]);
 
   // Recorded and not undoable, so it is confirmed before anything is sent.
   const confirmAcknowledge = useCallback(() => {
+    const current = actionAuthority.current;
+    if (
+      !current.active || !current.allowed ||
+      current.session !== services.session || current.alertId !== alertId
+    ) return;
     Alert.alert(
       'Acknowledge alert?',
       'Confirm that this alert has been reviewed. This action is recorded.',
@@ -333,7 +374,7 @@ export function AlertDetailScreen({
         { text: 'Acknowledge', onPress: () => void runAcknowledge() },
       ],
     );
-  }, [runAcknowledge]);
+  }, [runAcknowledge, services.session, alertId]);
 
   return (
     // The bar names the screen, not the record (dc.html:690). Putting the
@@ -562,8 +603,10 @@ export function AlertDetailScreen({
                       />
                     ) : (
                       <SecondaryButton
-                        disabled={acknowledging}
-                        disabledHint="Sending the acknowledgement"
+                        disabled={!canAcknowledge || acknowledging}
+                        disabledHint={canAcknowledge
+                          ? 'Sending the acknowledgement'
+                          : 'Your account does not have permission to acknowledge alerts'}
                         label="Acknowledge"
                         onPress={confirmAcknowledge}
                       />

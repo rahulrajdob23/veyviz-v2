@@ -61,6 +61,68 @@ beforeEach(() => {
 });
 
 describe('v2 auth controller bootstrap and unlock', () => {
+  it('a renewal write already in progress cannot overwrite a later password replacement through the real authority queue', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    const replacement = { ...SESSION, accessToken: 'password-replacement-access', refreshToken: 'password-replacement-refresh' };
+    const originalWrite = environment.secureStore.module.setItemAsync.getMockImplementation()!;
+    let releaseWrite!: () => void;
+    const writeGate = new Promise<void>((resolve) => { releaseWrite = resolve; });
+    let renewalWriting = false;
+    environment.secureStore.module.setItemAsync.mockImplementation(async (key, value, options) => {
+      if (key === 'veyviz.mobile.session.v1' && value === JSON.stringify(RENEWED_SESSION)) {
+        renewalWriting = true;
+        await writeGate;
+      }
+      await originalWrite(key, value, options);
+    });
+    const saves = jest.spyOn(environment.sessions, 'saveSession');
+    environment.api.signIn.mockResolvedValueOnce({ ok: true, data: replacement, meta: {} });
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Tabs'));
+    let renewal!: ReturnType<AuthController['refreshSession']>;
+    await act(async () => { renewal = controller.refreshSession(); });
+    await waitFor(() => expect(renewalWriting).toBe(true));
+    let password!: ReturnType<AuthController['signIn']>;
+    await act(async () => { password = controller.signIn('replacement-password'); });
+    await waitFor(() => expect(saves).toHaveBeenCalledTimes(2));
+    await act(async () => { releaseWrite(); await Promise.all([renewal, password]); });
+    expect(await renewal).toBe(false);
+    expect(await password).toEqual({ ok: true });
+    expect(controller.session).toEqual(replacement);
+    expect(await environment.sessions.loadSession()).toEqual(replacement);
+    view.unmount();
+  });
+
+  it('a completed renewal delivered after a same-session-id password replacement cannot publish its older token', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    const replacement = { ...SESSION, accessToken: 'password-replacement-access', refreshToken: 'password-replacement-refresh' };
+    const realRefresh = environment.sessions.refreshStoredSession.bind(environment.sessions);
+    let releaseResult!: () => void;
+    const resultGate = new Promise<void>((resolve) => { releaseResult = resolve; });
+    let refreshCompleted = false;
+    jest.spyOn(environment.sessions, 'refreshStoredSession').mockImplementationOnce(async () => {
+      const result = await realRefresh();
+      refreshCompleted = true;
+      await resultGate;
+      return result;
+    });
+    environment.api.signIn.mockResolvedValueOnce({ ok: true, data: replacement, meta: {} });
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Tabs'));
+    let pending!: ReturnType<AuthController['refreshSession']>;
+    await act(async () => { pending = controller.refreshSession(); });
+    await waitFor(() => expect(refreshCompleted).toBe(true));
+    expect(await environment.sessions.loadSession()).toEqual(RENEWED_SESSION);
+    await act(async () => { expect(await controller.signIn('replacement-password')).toEqual({ ok: true }); });
+    await act(async () => { releaseResult(); await pending; });
+    expect(await pending).toBe(false);
+    expect(controller.session).toEqual(replacement);
+    expect(await environment.sessions.loadSession()).toEqual(replacement);
+    view.unmount();
+  });
+
   it.each(['sign-out', 'newer-sign-in'] as const)(
     'a session write already in progress preserves the later %s authority mutation',
     async (change) => {

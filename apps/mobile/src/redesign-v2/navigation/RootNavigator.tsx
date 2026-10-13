@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, type NavigationState } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { AuthNavigator } from '../auth/AuthNavigator';
@@ -40,7 +40,15 @@ function TabsContentFrame({ height }: { height: number | undefined }) {
 // reads its React key, so moving the key up would silently stop the remount
 // that re-picks initialRouteName when the destination flips between Discovery
 // and Unlock - which is what makes unlocking cost one fingerprint prompt.
-export function RootNavigator({ controller }: { controller: AuthController }) {
+export function RootNavigator({
+  controller,
+  initialState,
+  onStateChange,
+}: {
+  controller: AuthController;
+  initialState?: NavigationState;
+  onStateChange?: (state: NavigationState | undefined) => void;
+}) {
   const [availableHeight, setAvailableHeight] = useState<number>();
   const destination = controller.destination;
   const authScreen = () => <AuthNavigator controller={controller} key={destination?.route} />;
@@ -56,7 +64,11 @@ export function RootNavigator({ controller }: { controller: AuthController }) {
         if (nativeEvent.layout.height > 0) setAvailableHeight(nativeEvent.layout.height);
       }}
     >
-      <NavigationContainer<RootStackParamList> linking={buildLinkingConfig()}>
+      <NavigationContainer<RootStackParamList>
+        initialState={initialState}
+        linking={buildLinkingConfig()}
+        onStateChange={onStateChange}
+      >
         {/* headerShown is not polish: native-stack would otherwise draw a title
             bar above the tab bar and above all five tabs, which today render
             with no chrome above them at all. */}

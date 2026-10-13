@@ -233,11 +233,25 @@ function LiveGridRoute({
 // tab would silently keep its placeholder with every test still green.
 export default function LiveNavigator() {
   const services = useServices();
+  const { scope } = useScope();
+  const authorityKey = JSON.stringify([
+    services.session.principalId,
+    services.session.tenantId,
+    services.activeWorkspaceId,
+    scope.kind,
+    scope.kind === 'site' ? scope.siteId : null,
+  ]);
+  const authorityRef = useRef(authorityKey);
+  authorityRef.current = authorityKey;
   const liveFocused = useIsFocused();
   const recordingsEnabled = useCapability('recordings');
   const state = useLiveCameras();
   const [search, setSearch] = useState('');
-  const [fullscreen, setFullscreen] = useState<LiveCamera | null>(null);
+  const [fullscreen, setFullscreen] = useState<{ camera: LiveCamera; key: string } | null>(null);
+  const visibleFullscreen = fullscreen?.key === authorityKey ? fullscreen.camera : null;
+  const openKnownCamera = useCallback((camera: LiveCamera) => {
+    setFullscreen({ camera, key: authorityKey });
+  }, [authorityKey]);
   // The overlay is a Modal beside the stack, so it has no navigation of its
   // own. LiveGrid is the stack's first screen and stays mounted underneath
   // everything, so its navigation object is always the current one.
@@ -305,30 +319,38 @@ export default function LiveNavigator() {
   // on screen - no progress while they ran, and not a word when they came back with
   // nothing - so pressing play on a camera opened from a notification simply looked
   // like a phone that ignored the press.
-  const [opening, setOpening] = useState<{ cameraId: string; failed: boolean } | null>(null);
+  const [opening, setOpening] = useState<{ cameraId: string; failed: boolean; key: string } | null>(null);
   // Bumped by Close and by each new request, so a lookup the owner has already given
   // up on cannot throw a camera open on top of them when it finally answers.
   const openToken = useRef(0);
+  const previousAuthority = useRef(authorityKey);
+  useEffect(() => {
+    if (previousAuthority.current === authorityKey) return;
+    previousAuthority.current = authorityKey;
+    openToken.current += 1;
+    setOpening(null);
+    setFullscreen(null);
+  }, [authorityKey]);
 
   const openLive = useCallback(
     async (cameraId: string) => {
       const known = cameras.find((row) => row.cameraId === cameraId || row.id === cameraId);
       if (known) {
-        setFullscreen(known);
+        setFullscreen({ camera: known, key: authorityKey });
         return;
       }
       const token = ++openToken.current;
-      setOpening({ cameraId, failed: false });
+      setOpening({ cameraId, failed: false, key: authorityKey });
       const found = await findCamera(cameraId);
-      if (openToken.current !== token) return;
+      if (openToken.current !== token || authorityRef.current !== authorityKey) return;
       if (found) {
         setOpening(null);
-        setFullscreen(found);
+        setFullscreen({ camera: found, key: authorityKey });
         return;
       }
-      setOpening({ cameraId, failed: true });
+      setOpening({ cameraId, failed: true, key: authorityKey });
     },
-    [cameras, findCamera],
+    [authorityKey, cameras, findCamera],
   );
 
   const cancelOpening = useCallback(() => {
@@ -336,7 +358,8 @@ export default function LiveNavigator() {
     setOpening(null);
   }, []);
 
-  const openingCameraId = opening?.cameraId;
+  const visibleOpening = opening?.key === authorityKey ? opening : null;
+  const openingCameraId = visibleOpening?.cameraId;
   const retryOpening = useCallback(() => {
     if (openingCameraId) void openLive(openingCameraId);
   }, [openLive, openingCameraId]);
@@ -353,8 +376,8 @@ export default function LiveNavigator() {
             return (
               <LiveGridRoute
                 appActive={appActive}
-                fullscreenOpen={fullscreen !== null}
-                onOpenCamera={setFullscreen}
+                fullscreenOpen={visibleFullscreen !== null}
+                onOpenCamera={openKnownCamera}
                 onReauthenticate={services.onRequestReauth}
                 onRetry={state.reload}
                 onSearchChange={setSearch}
@@ -392,13 +415,13 @@ export default function LiveNavigator() {
       {/* onRequestClose is what makes Android's hardware Back leave fullscreen
           instead of leaving the app. The body only mounts while the overlay is
           open, so no socket is opened until a camera is actually being watched. */}
-      <Modal animationType="fade" onRequestClose={closeFullscreen} visible={fullscreen !== null}>
-        {fullscreen ? (
+      <Modal animationType="fade" onRequestClose={closeFullscreen} visible={visibleFullscreen !== null}>
+        {visibleFullscreen ? (
           <FullscreenLiveOverlay
-            camera={fullscreen}
+            camera={visibleFullscreen}
             onClose={closeFullscreen}
             onOpenAlerts={() => {
-              const camera = fullscreen;
+              const camera = visibleFullscreen;
               closeFullscreen();
               if (navigationRef.current) {
                 // The camera travels with the jump. Without it, "Alerts" from one camera
@@ -411,7 +434,7 @@ export default function LiveNavigator() {
               }
             }}
             onOpenDetails={() => {
-              const camera = fullscreen;
+              const camera = visibleFullscreen;
               closeFullscreen();
               navigationRef.current?.navigate('CameraDetail', { cameraId: camera.cameraId });
             }}
@@ -422,7 +445,7 @@ export default function LiveNavigator() {
             onOpenRecordings={
               recordingsEnabled
                 ? () => {
-                    const camera = fullscreen;
+                    const camera = visibleFullscreen;
                     closeFullscreen();
                     if (navigationRef.current) {
                       navigateAcrossTabs(navigationRef.current, 'More', 'Recordings', {
@@ -443,10 +466,10 @@ export default function LiveNavigator() {
         animationType={modalAnimation}
         onRequestClose={cancelOpening}
         transparent
-        visible={opening !== null}
+        visible={visibleOpening !== null}
       >
         <OpeningLiveCard
-          failed={opening?.failed === true}
+          failed={visibleOpening?.failed === true}
           onClose={cancelOpening}
           onRetry={retryOpening}
         />

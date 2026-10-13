@@ -12,6 +12,7 @@ import {
   type ViewProps,
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import type { NavigationState } from '@react-navigation/native';
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -80,6 +81,7 @@ type ServiceLoad =
   | { status: 'error' }
   | {
       status: 'ready';
+      session: AuthSession;
       access: ReturnType<typeof resolveAccess>;
       displayName: string;
       rows: ServiceRows;
@@ -89,6 +91,54 @@ type ServiceLoad =
       // the app has to remember which it was rather than infer it later.
       sitesComplete: boolean;
     };
+
+function navigationAuthority(session: AuthSession): string | null {
+  const principal = session.principalId?.trim();
+  const tenant = session.tenantId?.trim();
+  const sessionId = session.sessionId?.trim();
+  if (!principal || !tenant || !sessionId) return null;
+  return JSON.stringify([principal, tenant, sessionId, session.deviceId?.trim() || null]);
+}
+
+const ROUTE_CAPABILITY: Record<string, string | null> = {
+  Tabs: null,
+  Home: null, PortfolioHome: null, BusinessOverview: 'analytics', SiteOverview: 'analytics',
+  AttentionCentre: 'notifications',
+  Live: 'live', LiveGrid: 'live', CameraDetail: 'live',
+  Alerts: 'notifications', AlertsList: 'notifications', AlertDetail: 'notifications',
+  EvidenceViewer: 'notifications',
+  Plates: 'lnpr', PlatesList: 'lnpr', VehicleVisitDetail: 'lnpr', VehicleVisitEvidence: 'lnpr',
+  More: null, MoreHub: null, Recordings: 'recordings', RecordingPlayer: 'recordings',
+  Notifications: 'notifications', Reports: 'reports', Settings: null, Help: null,
+};
+
+function routesRemainGranted(state: unknown, granted: ReadonlySet<string>): boolean {
+  if (!state || typeof state !== 'object' || !('routes' in state) || !Array.isArray(state.routes)) {
+    return false;
+  }
+  const activeIndex = 'index' in state && typeof state.index === 'number' ? state.index : 0;
+  if (activeIndex < 0 || activeIndex >= state.routes.length) return false;
+  for (const [index, route] of (state.routes as unknown[]).entries()) {
+    if (!route || typeof route !== 'object' || !('name' in route) || typeof route.name !== 'string') {
+      return false;
+    }
+    if (!Object.prototype.hasOwnProperty.call(ROUTE_CAPABILITY, route.name)) return false;
+    const needed = ROUTE_CAPABILITY[route.name];
+    // Unvisited tabs are registered in navigation state even before their
+    // screens mount. Only active or previously mounted routes carry content.
+    if (needed && (index === activeIndex || ('state' in route && route.state != null)) &&
+        !granted.has(needed)) return false;
+    if ('state' in route && route.state != null && !routesRemainGranted(route.state, granted)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function mayRestoreNavigation(state: NavigationState, granted: readonly string[]): boolean {
+  return state.routes.length === 1 && state.routes[0]?.name === 'Tabs' &&
+    routesRemainGranted(state, new Set(granted));
+}
 
 // The site list the server returns is capped, so a business at or past the cap
 // may have more sites than arrived. Matches the slice in the mobile-experience
@@ -390,6 +440,9 @@ function AuthenticatedApp({
   const [revision, setRevision] = useState(0);
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [loaded, setLoaded] = useState<ServiceLoad>({ status: 'loading' });
+  const navigationSnapshot = useRef<{ authority: string; state: NavigationState } | null>(null);
+  const currentAuthority = navigationAuthority(session);
+  if (navigationSnapshot.current?.authority !== currentAuthority) navigationSnapshot.current = null;
   // One renewal per session, so a token the server keeps refusing cannot put the app in a
   // renew-retry-renew loop.
   const renewedFor = useRef<AuthSession | null>(null);
@@ -502,7 +555,8 @@ function AuthenticatedApp({
         // owner their password.
         if (renewedFor.current !== session) {
           renewedFor.current = session;
-          if (await controller.refreshSession()) return;
+          const refreshed = await controller.refreshSession();
+          if (cancelled || sessionRef.current !== session || refreshed) return;
         }
         // Not awaited: the promise it returns stays open until a password is actually
         // accepted, and this effect has nothing left to do either way.
@@ -520,6 +574,7 @@ function AuthenticatedApp({
       }
       setLoaded({
         status: 'ready',
+        session,
         access: resolved,
         displayName: access.data.displayName?.trim() ?? '',
         rows: {
@@ -542,7 +597,8 @@ function AuthenticatedApp({
     // server for the account, the sites, the cameras and the zones.
   }, [controller.api, controller.refreshSession, controller.requestReauth, revision, session]);
 
-  if (loaded.status === 'loading') {
+  // Previous rows and grants cannot accompany a replacement token before its /me settles.
+  if (loaded.status === 'loading' || (loaded.status === 'ready' && loaded.session !== session)) {
     return (
       <View style={[styles.app, { backgroundColor: theme.color.bg }]}>
         <LoadingSkeleton lines={4} />
@@ -551,6 +607,7 @@ function AuthenticatedApp({
   }
 
   if (loaded.status === 'denied') {
+    navigationSnapshot.current = null;
     return (
       <View style={[styles.app, { backgroundColor: theme.color.bg }]}>
         <ErrorState
@@ -632,11 +689,24 @@ function AuthenticatedApp({
     onSignOut: () => void controller.signOut(),
   };
 
+  if (navigationSnapshot.current &&
+      !mayRestoreNavigation(navigationSnapshot.current.state, loaded.access.granted)) {
+    navigationSnapshot.current = null;
+  }
+
   return (
     <ServicesProvider value={services}>
       <CapabilityProvider granted={services.access.granted}>
         <ScopeProvider sitesComplete={sitesComplete}>
-          <RootNavigator controller={controller} />
+          <RootNavigator
+            controller={controller}
+            initialState={navigationSnapshot.current?.state}
+            onStateChange={(state) => {
+              if (state && currentAuthority && mayRestoreNavigation(state, loaded.access.granted)) {
+                navigationSnapshot.current = { authority: currentAuthority, state };
+              }
+            }}
+          />
         </ScopeProvider>
       </CapabilityProvider>
       <AccountSheet

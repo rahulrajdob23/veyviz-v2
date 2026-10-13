@@ -307,6 +307,8 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
             await runtime.sessions.saveSession(current);
             return runtime.sessions.refreshStoredSession();
           })();
+      // Token rotation and password replacement can keep the same session id.
+      if (sessionRef.current !== current) return 'stale';
       if (!result.ok) {
         if (!result.retainedSession) {
           if (result.error.retryable) return 'retry';
@@ -315,9 +317,6 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         }
       }
       const next = result.ok ? result.data : result.retainedSession!;
-      // A renewal that lands after a sign-out, or after a switch to another business, must
-      // not put the session it started from back on screen.
-      if (sessionRef.current?.sessionId !== current.sessionId) return 'stale';
       // A renewal that hands back the very token that was already being refused has renewed
       // nothing. Saying so lets the caller ask for a password instead of waiting on a screen
       // whose reload is never coming, now that an unchanged session is not published.
