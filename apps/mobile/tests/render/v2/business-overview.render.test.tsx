@@ -65,6 +65,14 @@ const wrap = (node: React.ReactElement, servicesOverride = services) =>
   );
 
 describe('BusinessOverviewScreen', () => {
+  it('preserves the useful known online subset in the business summary', () => {
+    const view = wrap(<BusinessOverviewScreen {...props} state={{ status: 'ready', data: {
+      ...model, camerasOnline: null, camerasTotal: 14, camerasKnownOnline: 9, camerasStatusNotReported: 5,
+    }, error: null, truncated: null }} />);
+    expect(view.getByLabelText('Known online. 9. of 14 · 5 statuses not reported')).toBeTruthy();
+    expect(view.queryByText('Cameras online')).toBeNull();
+  });
+
   it('names the business and shows how many sites need attention', () => {
     const view = wrap(
       <BusinessOverviewScreen

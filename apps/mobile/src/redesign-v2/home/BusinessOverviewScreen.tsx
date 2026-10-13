@@ -24,7 +24,7 @@ import type { ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
 import { useServices } from '../state/ServicesContext';
 import { SiteCard } from './components';
-import type { HomeModel, SiteSummary } from './homeProjection';
+import { cameraOnlineMetric, type HomeModel, type SiteSummary } from './homeProjection';
 
 // Same threshold Portfolio Home stacks its metric row at (PortfolioHomeScreen.tsx),
 // so the three tiles here stop competing for width at the same font size they do
@@ -56,16 +56,6 @@ function toneForBusiness(
     return { tone: 'healthy', icon: 'check-circle', label: 'All clear' };
   }
   return { tone: 'neutral', icon: 'help-outline', label: 'Status unknown' };
-}
-
-// The tile's label names what the value counts ("Cameras online"); the
-// caption underneath carries "of 42" the way PortfolioHomeScreen and
-// SiteOverviewScreen do. A capped camera page is a floor, not a total, so
-// it gets a "+". An unknown total omits the caption rather than printing a
-// second dash next to the value's own dash.
-function camerasOnlineCaption(model: HomeModel): string | undefined {
-  if (model.camerasTotal === null) return undefined;
-  return `of ${model.camerasTotal}${model.camerasPartial ? '+' : ''}`;
 }
 
 export function BusinessOverviewScreen({
@@ -172,9 +162,7 @@ export function BusinessOverviewScreen({
                       dash rather than a reassuring zero. */}
                   <MetricCard label="Urgent" value={model.urgentCount} />
                   <MetricCard
-                    label="Cameras online"
-                    caption={camerasOnlineCaption(model)}
-                    value={model.camerasOnline}
+                    {...cameraOnlineMetric(model)}
                   />
                 </View>
 

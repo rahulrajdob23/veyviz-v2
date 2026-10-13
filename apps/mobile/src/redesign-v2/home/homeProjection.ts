@@ -27,6 +27,8 @@ export type SiteSummary = {
   id: string;
   name: string;
   camerasOnline: number | null;
+  camerasKnownOnline?: number | null;
+  camerasStatusNotReported?: number | null;
   camerasTotal: number | null;
   openAlerts: number | null;
   tone: SiteTone;
@@ -43,6 +45,8 @@ export type HomeModel = {
   // is a portfolio claim the page cannot support.
   urgentCount: number | null;
   camerasOnline: number | null;
+  camerasKnownOnline?: number | null;
+  camerasStatusNotReported?: number | null;
   camerasTotal: number | null;
   // The camera page was capped, so camerasTotal is a floor. Render it as `50+`.
   camerasPartial: boolean;
@@ -94,6 +98,24 @@ function countOnline(rows: unknown[]): number | null {
     : null;
 }
 
+export function cameraOnlineMetric(summary: {
+  camerasOnline: number | null;
+  camerasTotal: number | null;
+  camerasPartial?: boolean;
+  camerasKnownOnline?: number | null;
+  camerasStatusNotReported?: number | null;
+}) {
+  const known = summary.camerasKnownOnline;
+  const unknown = summary.camerasStatusNotReported;
+  const partialHealth = summary.camerasOnline === null && summary.camerasTotal !== null && !summary.camerasPartial && known != null && unknown != null;
+  const total = summary.camerasTotal === null ? undefined : `of ${summary.camerasTotal}${summary.camerasPartial ? '+' : ''}`;
+  return {
+    label: partialHealth ? (known === 0 ? 'Confirmed online' : 'Known online') : 'Cameras online',
+    value: partialHealth ? known : summary.camerasOnline,
+    caption: partialHealth ? `${total} · ${unknown} statuses not reported` : total,
+  };
+}
+
 function toneForSite(openAlerts: number, faultyCameras: number, known: boolean): SiteTone {
   // A fault outranks ignorance: a camera the server reports as offline or degraded is a
   // fact even when the rest of the picture is not. But "healthy" is a claim, so it
@@ -128,7 +150,10 @@ export function projectHome(input: {
   // When the page was capped the number is a floor, which `camerasPartial` says out loud
   // so the screen can render "50+" instead of a total the payload does not support.
   const camerasTotal = cameras.length > 0 ? cameras.length : null;
-  const camerasOnline = countOnline(cameras);
+  const currentCameraStatus = !capped.cameras && !failed.includes('cameras') && !failed.includes('camera status');
+  const camerasOnline = currentCameraStatus ? countOnline(cameras) : null;
+  const camerasKnownOnline = currentCameraStatus && cameras.length > 0 ? cameras.filter((camera) => readCameraHealth(camera) === 'online').length : null;
+  const camerasStatusNotReported = currentCameraStatus && cameras.length > 0 ? cameras.filter((camera) => readCameraHealth(camera) === null).length : null;
 
   // The headline open-alert count is the server's rollup. Counting the alerts list
   // instead would silently cap the headline at one page of 50 and call it the total.
@@ -183,7 +208,9 @@ export function projectHome(input: {
       // stated as totals. The fault count above still stands, because a camera that did
       // arrive and is down is a fact.
       camerasTotal: !capped.cameras && siteCameras.length > 0 ? siteCameras.length : null,
-      camerasOnline: capped.cameras ? null : countOnline(siteCameras),
+      camerasOnline: currentCameraStatus ? countOnline(siteCameras) : null,
+      camerasKnownOnline: currentCameraStatus && siteCameras.length > 0 ? siteCameras.filter((camera) => readCameraHealth(camera) === 'online').length : null,
+      camerasStatusNotReported: currentCameraStatus && siteCameras.length > 0 ? siteCameras.filter((camera) => readCameraHealth(camera) === null).length : null,
       // Exactly the same rule for alerts, and for the same reason. This printed the
       // share of one fifty-row page that happened to land at this site and called it
       // the site's total - "12 need attention" over a site with thirty. The portfolio
@@ -269,6 +296,8 @@ export function projectHome(input: {
     attention,
     urgentCount,
     camerasOnline,
+    camerasKnownOnline,
+    camerasStatusNotReported,
     camerasTotal,
     camerasPartial: capped.cameras,
     openAlerts,

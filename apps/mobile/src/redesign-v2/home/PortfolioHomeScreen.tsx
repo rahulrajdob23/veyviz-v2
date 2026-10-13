@@ -20,7 +20,7 @@ import type { ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
 import { useServices } from '../state/ServicesContext';
 import type { AttentionItem } from './attentionRanking';
-import type { HomeModel, SiteSummary } from './homeProjection';
+import { cameraOnlineMetric, type HomeModel, type SiteSummary } from './homeProjection';
 
 // The design shows a short ranked teaser here, not the whole feed (prototype 241,
 // `hint-placeholder-count="3"`). Home rendered every open alert instead - fifty cards
@@ -204,10 +204,8 @@ export function PortfolioHomeScreen({
           {(model) => {
             // "of 27" or "of 50+" once, shared by the visible caption and the door's
             // spoken label - see the MetricDoor for "Cameras online" below.
-            const cameraCaption =
-              model.camerasTotal === null
-                ? undefined
-                : `of ${model.camerasTotal}${model.camerasPartial ? '+' : ''}`;
+            const cameraMetric = cameraOnlineMetric(model);
+            const cameraCaption = cameraMetric.caption;
             return (
               // Whole sections are separated by this gap; inside each section below, the
               // heading sits hard against the content it names. Every heading used to be
@@ -341,15 +339,15 @@ export function PortfolioHomeScreen({
                     <MetricDoor
                       caption={cameraCaption}
                       destination="Opens live cameras"
-                      label="Cameras online"
+                      label={cameraMetric.label}
                       onPress={onOpenCameras}
                       stacked={stackMetrics}
-                      value={model.camerasOnline}
+                      value={cameraMetric.value}
                     >
                       <MetricCard
                         caption={cameraCaption}
-                        label="Cameras online"
-                        value={model.camerasOnline}
+                        label={cameraMetric.label}
+                        value={cameraMetric.value}
                       />
                     </MetricDoor>
                     <MetricDoor

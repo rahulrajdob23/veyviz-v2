@@ -58,6 +58,18 @@ const wrap = (node: React.ReactElement, granted: string[] = ['live', 'recordings
   );
 
 describe('v2 home detail screens', () => {
+  it.each([9, 0])('a site with %s known online cameras distinguishes unreported health from exact zero', (known) => {
+    const site = { id: 'site-1', name: 'Warehouse', camerasOnline: null, camerasTotal: 14,
+      camerasKnownOnline: known, camerasStatusNotReported: 14 - known, openAlerts: 2,
+      tone: 'unknown' as const, cameras: [] };
+    const view = wrap(<SiteOverviewScreen site={site}
+      state={{ status: 'ready', data: { ...model, sites: [site] }, error: null, truncated: null }}
+      onOpenAttention={jest.fn()} onBack={jest.fn()} onOpenCamera={jest.fn()}
+      onOpenLive={jest.fn()} onOpenRecordings={jest.fn()} onRetry={jest.fn()} />);
+    expect(view.getByLabelText(`${known === 0 ? 'Confirmed online' : 'Known online'}. ${known}. of 14 · ${14 - known} statuses not reported`)).toBeTruthy();
+    expect(view.queryByLabelText('Cameras online. 0. of 14')).toBeNull();
+  });
+
   it('lists everything needing attention', () => {
     const view = wrap(
       <AttentionCentreScreen

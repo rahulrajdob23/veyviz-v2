@@ -18,7 +18,7 @@ import { useCapability } from '../state/CapabilityContext';
 import type { ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
 import type { AttentionItem } from './attentionRanking';
-import type { HomeModel, SiteCamera, SiteSummary } from './homeProjection';
+import { cameraOnlineMetric, type HomeModel, type SiteCamera, type SiteSummary } from './homeProjection';
 
 // The camera's own three-state health, in the owner's words. Unknown is its own
 // answer: the cameras endpoint really does send "unknown" for a healthy camera, so
@@ -139,9 +139,7 @@ export function SiteOverviewScreen({
           {/* The denominator is not decoration: "26" alone says nothing, "26 of 27"
               says the site is fine and "26 of 84" says half of it is dark. */}
           <MetricCard
-            caption={current.camerasTotal === null ? undefined : `of ${current.camerasTotal}`}
-            label="Cameras online"
-            value={current.camerasOnline}
+            {...cameraOnlineMetric(current)}
           />
           {openAlertsState ? (
             <ResourceBoundary state={openAlertsState} emptyTitle="No open alerts" emptyBody="" onRetry={onRetry}>

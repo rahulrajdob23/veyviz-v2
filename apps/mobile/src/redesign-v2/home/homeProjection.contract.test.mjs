@@ -11,7 +11,7 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 // prototypes, which is all deepEqual needs.
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
-const { projectHome } = loadServiceModule('../redesign-v2/home/homeProjection.ts');
+const { projectHome, cameraOnlineMetric } = loadServiceModule('../redesign-v2/home/homeProjection.ts');
 const { buildNameMaps } = loadServiceModule('../redesign-v2/state/records.ts');
 
 // Every fixture below is the shape the API really returns:
@@ -38,6 +38,60 @@ const empty = {
   failed: [],
   capped: { sites: false, cameras: false, alerts: false },
 };
+
+test('complete mixed health preserves confirmed online and unreported counts including unnamed cameras', () => {
+  const cameras = Array.from({ length: 14 }, (_, index) => ({
+    id: `camera-${index}`, siteId: 'site-1', status: index < 5 ? 'online' : 'unknown',
+  }));
+  const model = projectHome({ ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }], cameras });
+  for (const summary of [model, model.sites[0]]) {
+    assert.equal(summary.camerasOnline, null);
+    assert.equal(summary.camerasKnownOnline, 5);
+    assert.equal(summary.camerasStatusNotReported, 9);
+    assert.equal(summary.camerasTotal, 14);
+    assert.deepEqual(plain(cameraOnlineMetric(summary)), { label: 'Known online', value: 5, caption: 'of 14 · 9 statuses not reported' });
+  }
+  assert.equal(model.sites[0].cameras.length, 0);
+});
+
+test('all known health retains exact online including zero, while all unknown is confirmed rather than exact zero', () => {
+  for (const online of [5, 0]) {
+    const cameras = Array.from({ length: 14 }, (_, index) => ({ id: `camera-${index}`, siteId: 'site-1', status: index < online ? 'online' : (index % 2 ? 'offline' : 'degraded') }));
+    const model = projectHome({ ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }], cameras });
+    for (const summary of [model, model.sites[0]]) {
+      assert.equal(summary.camerasOnline, online);
+      assert.equal(summary.camerasStatusNotReported, 0);
+      assert.deepEqual(plain(cameraOnlineMetric(summary)), { label: 'Cameras online', value: online, caption: 'of 14' });
+    }
+  }
+  const unknown = projectHome({ ...empty, cameras: Array.from({ length: 14 }, (_, index) => ({ id: `camera-${index}` })) });
+  assert.equal(unknown.camerasOnline, null);
+  assert.deepEqual(plain(cameraOnlineMetric(unknown)), { label: 'Confirmed online', value: 0, caption: 'of 14 · 14 statuses not reported' });
+});
+
+test('capped inventory or failed current lookup cannot promote carried camera health into current online counts', () => {
+  const cameras = Array.from({ length: 14 }, (_, index) => ({ id: `camera-${index}`, siteId: 'site-1', status: 'online' }));
+  for (const guards of [{ capped: { sites: false, cameras: true, alerts: false } }, { failed: ['camera status'] }, { failed: ['cameras'] }]) {
+    const model = projectHome({ ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }], cameras, ...guards });
+    for (const summary of [model, model.sites[0]]) {
+      assert.equal(summary.camerasOnline, null);
+      assert.equal(summary.camerasKnownOnline, null);
+      assert.equal(summary.camerasStatusNotReported, null);
+      assert.equal(cameraOnlineMetric(summary).value, null);
+    }
+  }
+});
+
+test('known online and unreported health are scoped to each site inventory', () => {
+  const model = projectHome({ ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }, { id: 'site-2', name: 'Depot' }], cameras: [
+    { id: 'a', siteId: 'site-1', status: 'online' }, { id: 'b', siteId: 'site-1', status: 'unknown' },
+    { id: 'c', siteId: 'site-2', status: 'offline' }, { id: 'd', siteId: 'site-2', status: 'unknown' },
+  ] });
+  assert.equal(model.sites[0].camerasKnownOnline, 1);
+  assert.equal(model.sites[1].camerasKnownOnline, 0);
+  assert.equal(model.sites[0].camerasStatusNotReported, 1);
+  assert.equal(model.sites[1].camerasStatusNotReported, 1);
+});
 
 // The rollup production really returns for kgf-studio: 78 unresolved alerts, of which
 // 77 are high severity. The alerts LIST alongside it can only carry fifty.

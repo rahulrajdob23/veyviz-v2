@@ -92,6 +92,16 @@ const wrap = (node: React.ReactElement, granted: string[] = ['live']) =>
   );
 
 describe('PortfolioHomeScreen', () => {
+  it('shows known online cameras without claiming unreported statuses are offline', () => {
+    const view = wrap(<PortfolioHomeScreen {...props} state={{ status: 'ready', data: {
+      ...model, camerasOnline: null, camerasTotal: 14, camerasKnownOnline: 9, camerasStatusNotReported: 5,
+    }, error: null, truncated: null }} />);
+    expect(view.getByText('Known online')).toBeTruthy();
+    expect(view.getByText('9')).toBeTruthy();
+    expect(view.getByText('of 14 · 5 statuses not reported')).toBeTruthy();
+    expect(view.queryByText('Cameras online')).toBeNull();
+  });
+
   it('leads with what needs attention, not with a grid of statistics', () => {
     const view = wrap(
       <PortfolioHomeScreen
