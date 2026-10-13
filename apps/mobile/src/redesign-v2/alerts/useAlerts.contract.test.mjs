@@ -18,7 +18,7 @@ import ts from 'typescript';
 // is later wired to read it.
 const filePath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'useAlerts.ts');
 const source = fs.readFileSync(filePath, 'utf8');
-const match = source.match(/export function readTotal[\s\S]*?\n}\n/);
+const match = source.match(/export function readTotal[\s\S]*?\r?\n}\r?\n/);
 assert.ok(match, 'readTotal must still exist, exported, in useAlerts.ts');
 
 const compiled = ts.transpileModule(match[0], {
