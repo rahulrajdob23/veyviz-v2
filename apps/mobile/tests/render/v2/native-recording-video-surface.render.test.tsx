@@ -68,8 +68,8 @@ describe('NativeRecordingVideoSurface', () => {
           <NativeRecordingVideoSurface embedded onClose={onClose} onPlaybackError={jest.fn()} source={source} />
         </SafeAreaInsetsContext.Provider>,
       );
-      expect(StyleSheet.flatten(view.getByTestId('recording-surface-header').props.style).display).toBe('none');
-      expect(StyleSheet.flatten(view.getByTestId('recording-surface-note').props.style).display).toBe('none');
+      expect(StyleSheet.flatten(view.UNSAFE_getByProps({ testID: 'recording-surface-header' }).props.style).display).toBe('none');
+      expect(StyleSheet.flatten(view.UNSAFE_getByProps({ testID: 'recording-surface-note' }).props.style).display).toBe('none');
       expect(StyleSheet.flatten(view.getByTestId('recording-video-frame').props.style).paddingBottom).toBe(24);
       expect(view.UNSAFE_getAllByType(VideoView).length).toBe(1);
       const close = view.getByTestId('recording-landscape-close');
