@@ -157,6 +157,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   const backgroundedAt = useRef<number | null>(dependencies.initialBackgroundedAt ?? null);
   const accountRef = useRef<SelectedAccount | null>(null);
   const discoveryRequest = useRef(0);
+  const signInRequest = useRef(0);
   const sessionRef = useRef<AuthSession | null>(null);
   const biometricEnabledRef = useRef(false);
   // Refresh-token rotation is kept only in live memory until the next unlock gesture. Writing
@@ -721,6 +722,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     }): Promise<SelectedAccount | null> => {
       const selected = createSelectedAccount(input);
       if (!selected) return null;
+      signInRequest.current += 1;
       try {
         await saveSelectedAccount(runtime.secureStorage, selected);
       } catch {
@@ -737,13 +739,19 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     async (password: string): Promise<{ ok: boolean; message?: string }> => {
       const selected = accountRef.current;
       if (!selected) return { ok: false, message: SELECT_WORKSPACE };
+      const request = ++signInRequest.current;
+      const isCurrent = () => request === signInRequest.current && accountRef.current === selected;
       try {
+        const device = await deviceInfo();
+        if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
         const result = await runtime.api.signIn({
           tenantId: selected.tenantId,
           email: selected.email,
           password,
-          device: await deviceInfo(),
+          device,
         });
+        // A response for the previous login cannot persist or publish its authority.
+        if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
         if (!result.ok) return { ok: false, message: signInMessage(result.error.status) };
         if (!sessionMatchesAccount(result.data, selected)) {
           await runtime.sessions.clearLocalState();
@@ -755,9 +763,11 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         // sensor becomes a real way in again from here.
         sealedTokenRefused.current = false;
         await runtime.sessions.saveSession(result.data);
+        if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
         setSession(result.data);
         return { ok: true };
       } catch {
+        if (!isCurrent()) return { ok: false, message: SIGN_IN_FAILURE };
         await runtime.sessions.clearLocalState().catch(() => undefined);
         setSession(null);
         return { ok: false, message: SIGN_IN_FAILURE };
@@ -978,6 +988,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   const signOut = useCallback(async () => {
     // Invalidate discovery before awaiting logout so old account metadata cannot return.
     discoveryRequest.current += 1;
+    signInRequest.current += 1;
     const current = sessionRef.current;
     settleReauth(false);
     // Take the handset off the notification list before the session goes, or the account

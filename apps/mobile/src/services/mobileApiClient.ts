@@ -144,6 +144,7 @@ export class MobileApiClient {
           signal: controller.signal,
         });
         const payload = await readJson(response);
+        if (options.signal?.aborted) return cancelledFailure();
         if (response.ok && response.status !== 204 && payload === undefined) {
           return invalidResponseFailure(response.status);
         }

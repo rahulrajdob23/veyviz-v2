@@ -23,6 +23,7 @@ export function NotificationsScreen({
   const theme = useTheme();
   const state = useNotifications();
   const refreshControl = useRefreshControl(state.refreshing, state.reload);
+  const canReadAll = state.hasMore || state.data?.some((item) => !item.read);
 
   const openDestination = (destination: {
     tab: string;
@@ -48,7 +49,7 @@ export function NotificationsScreen({
           a full-width button. Clearing the unread marks is a tidy-up, not the
           reason the owner opened this screen, and it should not outrank the
           notifications themselves. */}
-      <View style={{ alignItems: 'flex-end', paddingHorizontal: theme.spacing.md }}>
+      {canReadAll ? <View style={{ alignItems: 'flex-end', paddingHorizontal: theme.spacing.md }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Read all"
@@ -67,7 +68,7 @@ export function NotificationsScreen({
             Read all
           </Text>
         </Pressable>
-      </View>
+      </View> : null}
       <ResourceBoundary
         emptyBody="You are caught up. New notifications will show up here."
         emptyTitle="No notifications"

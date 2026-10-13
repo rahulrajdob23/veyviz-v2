@@ -61,6 +61,129 @@ beforeEach(() => {
 });
 
 describe('v2 auth controller bootstrap and unlock', () => {
+  it.each(['sign-out', 'newer-sign-in'] as const)(
+    'a session write already in progress preserves the later %s authority mutation',
+    async (change) => {
+      const environment = await createEnvironment({ storedSession: false });
+      const newer = { ...SESSION, sessionId: 'session-b', accessToken: 'newer-access', refreshToken: 'newer-refresh' };
+      const originalWrite = environment.secureStore.module.setItemAsync.getMockImplementation()!;
+      let releaseWrite!: () => void;
+      const writeGate = new Promise<void>((resolve) => { releaseWrite = resolve; });
+      let firstSessionWrite = true;
+      environment.secureStore.module.setItemAsync.mockImplementation(async (key, value, options) => {
+        if (key === 'veyviz.mobile.session.v1' && firstSessionWrite) {
+          firstSessionWrite = false;
+          await writeGate;
+        }
+        await originalWrite(key, value, options);
+      });
+      const saves = jest.spyOn(environment.sessions, 'saveSession');
+      environment.api.signIn.mockResolvedValueOnce({ ok: true, data: SESSION, meta: {} });
+      environment.api.signIn.mockResolvedValueOnce({ ok: true, data: newer, meta: {} });
+      let controller!: AuthController;
+      const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+      await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+      let oldRequest!: ReturnType<AuthController['signIn']>;
+      await act(async () => { oldRequest = controller.signIn('older-password'); });
+      await waitFor(() => expect(firstSessionWrite).toBe(false));
+      let laterRequest!: Promise<unknown>;
+      await act(async () => {
+        laterRequest = change === 'sign-out' ? controller.signOut() : controller.signIn('current-password');
+      });
+      if (change === 'newer-sign-in') await waitFor(() => expect(saves).toHaveBeenCalledTimes(2));
+      await act(async () => { releaseWrite(); await Promise.all([oldRequest, laterRequest]); });
+      expect(await oldRequest).toMatchObject({ ok: false });
+      expect(controller.session).toEqual(change === 'sign-out' ? null : newer);
+      expect(await environment.sessions.loadSession()).toEqual(change === 'sign-out' ? null : newer);
+      view.unmount();
+    },
+  );
+
+  it('a newer sign-in queued behind failed-login cleanup retains its live and stored authority', async () => {
+    const environment = await createEnvironment({ storedSession: false });
+    const newer = { ...SESSION, sessionId: 'session-b', accessToken: 'newer-access', refreshToken: 'newer-refresh' };
+    const originalDelete = environment.secureStore.module.deleteItemAsync.getMockImplementation()!;
+    let releaseClear!: () => void;
+    const clearGate = new Promise<void>((resolve) => { releaseClear = resolve; });
+    let clearing = false;
+    environment.secureStore.module.deleteItemAsync.mockImplementation(async (key) => {
+      if (key === 'veyviz.mobile.session.v1' && !clearing) {
+        clearing = true;
+        await clearGate;
+      }
+      await originalDelete(key);
+    });
+    const saves = jest.spyOn(environment.sessions, 'saveSession');
+    environment.api.signIn.mockRejectedValueOnce(new Error('Network failure'));
+    environment.api.signIn.mockResolvedValueOnce({ ok: true, data: newer, meta: {} });
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+    let failedRequest!: ReturnType<AuthController['signIn']>;
+    await act(async () => { failedRequest = controller.signIn('older-password'); });
+    await waitFor(() => expect(clearing).toBe(true));
+    let currentRequest!: ReturnType<AuthController['signIn']>;
+    await act(async () => { currentRequest = controller.signIn('current-password'); });
+    await waitFor(() => expect(saves).toHaveBeenCalledTimes(1));
+    await act(async () => { releaseClear(); await Promise.all([failedRequest, currentRequest]); });
+    expect(await failedRequest).toMatchObject({ ok: false });
+    expect(await currentRequest).toEqual({ ok: true });
+    expect(controller.session).toEqual(newer);
+    expect(await environment.sessions.loadSession()).toEqual(newer);
+    view.unmount();
+  });
+
+  it.each(['sign-out', 'workspace-change'] as const)(
+    'a password response arriving after %s cannot restore the previous authority',
+    async (change) => {
+      const environment = await createEnvironment({ storedSession: false });
+      type SignInResult = Awaited<ReturnType<typeof environment.api.signIn>>;
+      let finish!: (value: SignInResult) => void;
+      environment.api.signIn.mockImplementationOnce(
+        () => new Promise<SignInResult>((resolve) => { finish = resolve; }),
+      );
+      let controller!: AuthController;
+      const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+      await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+      let pending!: ReturnType<AuthController['signIn']>;
+      await act(async () => { pending = controller.signIn('transient-password'); });
+      await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+      await act(async () => {
+        if (change === 'sign-out') await controller.signOut();
+        else await controller.switchWorkspace({ tenantId: 'tenant-b', displayLabel: 'Second business' });
+      });
+      await act(async () => {
+        finish({ ok: true, data: SESSION, meta: {} });
+        await pending;
+      });
+      expect(await pending).toMatchObject({ ok: false });
+      expect(controller.session).toBeNull();
+      expect(await environment.sessions.loadSession()).toBeNull();
+      expect(controller.account?.tenantId ?? null).toBe(change === 'sign-out' ? null : 'tenant-b');
+      expect(controller.destination?.route).toBe(change === 'sign-out' ? 'Discovery' : 'Unlock');
+      view.unmount();
+    },
+  );
+
+  it('an older password failure cannot clear a newer successful sign-in', async () => {
+    const environment = await createEnvironment({ storedSession: false });
+    let rejectOld!: (reason: Error) => void;
+    environment.api.signIn.mockImplementationOnce(
+      () => new Promise((_, reject) => { rejectOld = reject; }),
+    );
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+    let oldRequest!: ReturnType<AuthController['signIn']>;
+    await act(async () => { oldRequest = controller.signIn('older-password'); });
+    await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+    await act(async () => { expect(await controller.signIn('current-password')).toEqual({ ok: true }); });
+    await act(async () => { rejectOld(new Error('Superseded network failure')); await oldRequest; });
+    expect(controller.session).toEqual(SESSION);
+    expect(await environment.sessions.loadSession()).toEqual(SESSION);
+    view.unmount();
+  });
+
   it('a late launch discovery cannot restore workspace metadata after sign-out', async () => {
     const environment = await createEnvironment({ storedSession: true });
     type Discovery = Awaited<ReturnType<typeof environment.api.discoverTenants>>;

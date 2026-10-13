@@ -346,3 +346,45 @@ test('honors caller cancellation without retrying a stale analytics request', as
   assert.equal(result.error.retryable, false);
   assert.equal(calls, 1);
 });
+
+test('discards success and authentication or denial bodies that finish after the screen or session is cancelled', async () => {
+  const MobileApiClient = loadMobileApiClient();
+  for (const status of [200, 401, 403]) {
+    const controller = new AbortController();
+    let finishBody;
+    let bodyStarted;
+    const started = new Promise((resolve) => { bodyStarted = resolve; });
+    const body = new Promise((resolve) => { finishBody = resolve; });
+    let calls = 0;
+    const client = new MobileApiClient({
+      baseUrl: 'https://hub.veyviz.com',
+      maxGetRetries: 2,
+      fetchImpl: async () => {
+        calls += 1;
+        return {
+          ok: status === 200,
+          status,
+          text: async () => { bodyStarted(); return body; },
+        };
+      },
+    });
+    const pending = client.request('/api/mobile/v1/recordings?siteId=old-site', {
+      signal: controller.signal,
+    });
+    await started;
+    controller.abort();
+    finishBody(JSON.stringify(status === 200
+      ? { data: [{ id: 'old-recording' }], meta: { page: 1, total: 1 } }
+      : { error: { code: status === 401 ? 'UNAUTHENTICATED' : 'FORBIDDEN', message: 'Old site is denied.' }, meta: { requestId: 'old-request' } }));
+    const result = await pending;
+    assert.equal(result.ok, false);
+    assert.equal(result.error.code, 'MOBILE_REQUEST_CANCELLED');
+    assert.equal(result.error.retryable, false);
+    assert.equal(result.error.status, undefined);
+    assert.equal(result.error.details, undefined);
+    assert.equal(result.error.requestId, undefined);
+    assert.equal(result.data, undefined);
+    assert.deepEqual(result.meta, {});
+    assert.equal(calls, 1);
+  }
+});
