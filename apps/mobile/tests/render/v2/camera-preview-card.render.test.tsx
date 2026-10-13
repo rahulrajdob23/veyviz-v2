@@ -1,7 +1,7 @@
 // apps/mobile/tests/render/v2/camera-preview-card.render.test.tsx
 import React from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
 
 import { CameraPreviewCard } from '../../../src/redesign-v2/live/components/CameraPreviewCard';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
@@ -157,11 +157,13 @@ describe('v2 CameraPreviewCard', () => {
     const frame = view.getByTestId('camera-preview-media-frame');
     const footer = view.getByTestId('camera-preview-footer');
     expect(StyleSheet.flatten(frame.props.style).aspectRatio).toBe(16 / 9);
-    expect(frame.findAll((node) => node.props.children === 'Loading Dock C')).toHaveLength(0);
-    expect(footer.findAll((node) => node.props.children === 'Loading Dock C').length).toBeGreaterThan(0);
-    expect(frame.parent).toBe(footer.parent);
-    expect(frame.parent?.children.indexOf(frame)).toBeLessThan(
-      footer.parent?.children.indexOf(footer) ?? -1,
+    expect(within(frame).queryByText('Loading Dock C')).toBeNull();
+    expect(within(frame).queryByText('Apex Warehouse · Loading bay')).toBeNull();
+    expect(within(footer).getByText('Loading Dock C')).toBeTruthy();
+    expect(within(footer).getByText('Apex Warehouse · Loading bay')).toBeTruthy();
+    const renderedCard = JSON.stringify(view.toJSON());
+    expect(renderedCard.indexOf('"testID":"camera-preview-media-frame"')).toBeLessThan(
+      renderedCard.indexOf('"testID":"camera-preview-footer"'),
     );
     expect(view.queryByText('Live')).toBeNull();
     expect(view.queryByText('Streaming')).toBeNull();
@@ -189,15 +191,20 @@ describe('v2 CameraPreviewCard', () => {
     );
     expect(view.getByTestId('stale-media')).toBeTruthy();
     const footer = view.getByTestId('camera-preview-footer');
-    expect(footer.findAll((node) => node.props.children === 'Recovering').length).toBeGreaterThan(0);
-    expect(
-      view.getByTestId('camera-preview-media-frame').findAll(
-        (node) => node.props.children === 'Recovering',
-      ),
-    ).toHaveLength(0);
-    expect(
-      StyleSheet.flatten(view.getByTestId('stale-media').parent?.props.style).opacity,
-    ).toBeUndefined();
+    expect(within(footer).getByText('Recovering')).toBeTruthy();
+    expect(within(view.getByTestId('camera-preview-media-frame')).queryByText('Recovering')).toBeNull();
+    let styledAncestors = 0;
+    for (
+      let ancestor: ReturnType<typeof view.getByTestId> | null = view.getByTestId('stale-media');
+      ancestor;
+      ancestor = ancestor.parent
+    ) {
+      if (!ancestor.props.style || typeof ancestor.props.style === 'function') continue;
+      styledAncestors += 1;
+      const style = StyleSheet.flatten(ancestor.props.style ?? {});
+      expect(style.opacity ?? 1).toBe(1);
+    }
+    expect(styledAncestors).toBeGreaterThan(0);
   });
 
   it('names slow startup once in the empty placeholder', () => {

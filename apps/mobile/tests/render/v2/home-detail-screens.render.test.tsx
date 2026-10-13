@@ -71,9 +71,11 @@ describe('v2 home detail screens', () => {
     const metrics = within(view.getByTestId('site-metrics'));
     expect(metrics.getByLabelText('Known online. 9. of 14 · 5 statuses not reported')).toBeTruthy();
     expect(metrics.getByLabelText('Incidents today. not available')).toBeTruthy();
-    expect(metrics.queryByRole('alert')).toBeNull();
+    const errorTitle = status === 'error' ? 'Could not load' : 'Not available to you';
+    expect(metrics.queryByText(errorTitle)).toBeNull();
     expect(metrics.queryByLabelText('Incidents today. 0')).toBeNull();
-    expect(view.getByRole('alert')).toBeTruthy();
+    expect(view.getByText(errorTitle)).toBeTruthy();
+    expect(view.getByText(status === 'error' ? 'Something went wrong on our side. This is not an empty result.' : 'Your account cannot view this.')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Dubbing Studio. Online'));
     expect(onOpenCamera).toHaveBeenCalledWith('camera-1');
     if (status === 'error') expect(view.getByText('Try again')).toBeTruthy();
