@@ -13,11 +13,13 @@ import {
   MobileV1LprAggregateSchema,
   MobileV1LprTriageReceiptSchema,
   type MobileV1AlertAggregate,
+  type MobileV1RawAlertAggregate,
 } from '@veyviz/contracts';
 import {
   type MobileAlertAcknowledgeRequest,
   type MobileAnalyticsRequest,
   type MobileAlertsRequest,
+  type MobileAlertAggregateRequest,
   type MobileBaseRequest,
   type MobileListQuery,
   type MobileListRequest,
@@ -45,6 +47,7 @@ import {
   type ProjectedRecording,
   OWNER_COMMANDS,
   ownerAlertAggregateResponseSchema,
+  ownerGroupedIncidentAggregateResponseSchema,
   ownerObjectResponseSchema,
 } from './contracts';
 import { resolveTimezone, todayWindow } from './dayWindow';
@@ -76,6 +79,7 @@ const MAX_AUTHORIZED_CAMERAS = 2_000;
 @Injectable()
 export class MobileExperienceService {
   private readonly logger = new Logger(MobileExperienceService.name);
+  private readonly pendingAlertStats = new Map<string, Promise<unknown>>();
   constructor(
     private readonly clients: MobileOwnerClients,
     private readonly policy: MobileExperiencePolicy,
@@ -164,6 +168,38 @@ export class MobileExperienceService {
     return this.alertsForCameraIds(request, scope.cameraIds, scope.rows, true);
   }
 
+  async alertAggregate(request: MobileAlertAggregateRequest): Promise<MobileV1AlertAggregate> {
+    await this.policy.assertAvailable(request.tenantId, request.principal);
+    const scope = await this.resolveCameraScope(request, 'alerts.alerts.read');
+    if (scope.cameraIds.length === 0) {
+      if (request.query.view === 'incidents') {
+        return {
+          total: 0,
+          metric: 'grouped_incidents',
+          timeBasis: 'detection_event_time',
+          from: request.query.from!,
+          to: request.query.to!,
+          generatedAt: new Date().toISOString(),
+          completeness: 'unavailable',
+        };
+      }
+      return emptyAlertsList(request.query).meta.aggregate;
+    }
+    const statsPayload = alertStatsPayload(request, scope.cameraIds, request.query.view);
+    const ownerResponse = await this.alertStats(statsPayload);
+    // This response is a distinct owner metric. Never synthesize its status or
+    // severity facets from raw detections, and never compare it to a raw window.
+    if (request.query.view === 'incidents') {
+      return projectGroupedIncidentAggregate(ownerResponse, request);
+    }
+    const aggregate = projectAlertAggregate(ownerResponse, request.tenantId);
+    // An all-time aggregate has no preceding window to compare.
+    const previousWindow = aggregate.from === 0
+      ? undefined
+      : await this.previousWindowTotal(request.tenantId, statsPayload, aggregate);
+    return previousWindow ? { ...aggregate, previousWindow } : aggregate;
+  }
+
   /**
    * How many alerts were raised at this scope today. Deliberately a separate
    * owner call rather than a window on the dashboard's alert list request: the
@@ -217,7 +253,7 @@ export class MobileExperienceService {
     const to = aggregate.from;
     const from = Math.max(0, to - duration);
     try {
-      const previous = await this.clients.send<unknown>('alerts', OWNER_COMMANDS.alertStats, {
+      const previous = await this.alertStats({
         ...statsPayload,
         from,
         to,
@@ -252,33 +288,19 @@ export class MobileExperienceService {
       to: request.query.to,
       order: request.query.order,
     };
-    const statsPayload = {
-      tenantId: request.tenantId,
-      cameraIds,
-      // Severity cards are an overview of the current scope. The result list applies
-      // the selected severity, but the distribution must remain stable while switching cards.
-      severity: 'all',
-      status: request.query.status,
-      type: request.query.type,
-      category: request.query.category,
-      floorId: request.query.floorId,
-      zoneId: request.query.zoneId,
-      query: request.query.search,
-      from: request.query.from,
-      to: request.query.to,
-    };
+    const statsPayload = alertStatsPayload(request, cameraIds);
     const [listResponse, statsResponse] = await Promise.all([
       this.clients.send<unknown>('alerts', OWNER_COMMANDS.alerts, {
         tenantId: request.tenantId,
         query: ownerQuery,
       }),
-      this.clients.send<unknown>('alerts', OWNER_COMMANDS.alertStats, statsPayload),
+      this.alertStats(statsPayload),
     ]);
     const projected = projectAlertAggregate(statsResponse, request.tenantId);
     const previousWindow = includePreviousWindow
       ? await this.previousWindowTotal(request.tenantId, statsPayload, projected)
       : undefined;
-    const aggregate: MobileV1AlertAggregate = previousWindow
+    const aggregate: MobileV1RawAlertAggregate = previousWindow
       ? { ...projected, previousWindow }
       : projected;
     const page = boundedOwnerPage(listResponse, request, projectAlert);
@@ -302,6 +324,20 @@ export class MobileExperienceService {
         p0State: p0.state,
       },
     };
+  }
+
+  private async alertStats(payload: Record<string, unknown>): Promise<unknown> {
+    // Pages share only an active owner read; settled results are never cached.
+    const key = JSON.stringify(payload);
+    const pending = this.pendingAlertStats.get(key);
+    if (pending) return pending;
+    const response = this.clients.send<unknown>('alerts', OWNER_COMMANDS.alertStats, payload);
+    this.pendingAlertStats.set(key, response);
+    try {
+      return await response;
+    } finally {
+      this.pendingAlertStats.delete(key);
+    }
   }
 
   async alertDetail(request: MobileObjectRequest) {
@@ -1254,11 +1290,29 @@ function emptyList(query: MobileListQuery) {
   };
 }
 
+function alertStatsPayload(request: MobileAlertsRequest, cameraIds: string[], view?: 'incidents' | 'detections') {
+  return {
+    tenantId: request.tenantId,
+    cameraIds,
+    ...(view ? { view } : {}),
+    // Severity cards describe the scope while the list applies the selected severity.
+    severity: view ? request.query.severity : 'all',
+    status: request.query.status,
+    type: request.query.type,
+    category: request.query.category,
+    floorId: request.query.floorId,
+    zoneId: request.query.zoneId,
+    query: request.query.search,
+    from: request.query.from,
+    to: request.query.to,
+  };
+}
+
 function emptyAlertsList(query: MobileAlertsRequest['query']) {
   const now = Date.now();
   const startOfToday = new Date(now);
   startOfToday.setHours(0, 0, 0, 0);
-  const aggregate: MobileV1AlertAggregate = {
+  const aggregate: MobileV1RawAlertAggregate = {
     total: 0,
     byStatus: [],
     bySeverity: [],
@@ -1277,9 +1331,32 @@ function emptyAlertsList(query: MobileAlertsRequest['query']) {
   };
 }
 
+// Grouped incident totals must arrive certified by the Alerts owner. A raw
+// aggregate lacks these literals and is rejected, even if its numeric total is
+// plausible. In particular, openTotal is the owner's grouped incident count.
+function projectGroupedIncidentAggregate(value: unknown, request: MobileAlertAggregateRequest): MobileV1AlertAggregate {
+  const row = asRecord(responseData(value)) ?? asRecord(value) ?? {};
+  assertOwnerTenant([row], request.tenantId);
+  const parsed = ownerGroupedIncidentAggregateResponseSchema.parse(row);
+  if (parsed.from !== request.query.from || parsed.to !== request.query.to) {
+    throw new RpcException({ statusCode: 502, message: 'mobile_owner_aggregate_window_mismatch' });
+  }
+  return {
+    total: parsed.total,
+    metric: parsed.metric,
+    timeBasis: parsed.timeBasis,
+    ...(parsed.detectionTotal === undefined ? {} : { detectionTotal: parsed.detectionTotal }),
+    ...(parsed.openTotal === undefined ? {} : { openTotal: parsed.openTotal }),
+    from: parsed.from,
+    to: parsed.to,
+    generatedAt: parsed.generatedAt,
+    completeness: parsed.completeness,
+  };
+}
+
 // Typed against the wire contract the gateway strict-parses, so a producer-side
 // field the contract does not carry fails here rather than at the gateway.
-function projectAlertAggregate(value: unknown, tenantId: string): MobileV1AlertAggregate {
+function projectAlertAggregate(value: unknown, tenantId: string): MobileV1RawAlertAggregate {
   const row = asRecord(responseData(value)) ?? asRecord(value) ?? {};
   assertOwnerTenant([row], tenantId);
   const parsed = ownerAlertAggregateResponseSchema.parse(row);

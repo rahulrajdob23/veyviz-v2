@@ -78,7 +78,7 @@ type CameraIncidentCountsMessage = InternalMessage & {
 };
 
 type StatsMessage = InternalMessage & {
-  view?: 'events' | 'incidents';
+  view?: 'events' | 'detections' | 'incidents';
   includeBuckets?: boolean;
   siteId?: string;
   cameraId?: string;

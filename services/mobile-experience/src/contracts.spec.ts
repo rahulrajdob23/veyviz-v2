@@ -1,9 +1,15 @@
 import { RpcException } from '@nestjs/microservices';
-import { parseApiGatewayCommandPayload } from '@veyviz/contracts';
+import {
+  parseApiGatewayCommandPayload,
+  MobileV1AlertAggregateSchema,
+  MobileV1AlertQuerySchema,
+  MobileV1AlertAggregateQuerySchema,
+} from '@veyviz/contracts';
 import {
   MOBILE_EXPERIENCE_COMMANDS,
   mobileListRequestSchema,
   mobileAlertsRequestSchema,
+  mobileAlertAggregateRequestSchema,
   mobileAnalyticsRequestSchema,
   mobileNotificationsReadAllRequestSchema,
   parseRequest,
@@ -25,6 +31,7 @@ describe('mobile-experience boundary validation', () => {
       sites: 'mobile.v1.sites.list',
       cameras: 'mobile.v1.cameras.list',
       alerts: 'mobile.v1.alerts.list',
+      alertAggregate: 'mobile.v1.alerts.aggregate',
       alertDetail: 'mobile.v1.alerts.detail',
       alertAcknowledge: 'mobile.v1.alerts.acknowledge',
       recordings: 'mobile.v1.recordings.list',
@@ -159,6 +166,50 @@ describe('mobile-experience boundary validation', () => {
         query: { page: 1, limit: 50, from: 20, to: 10 },
       }),
     ).toThrow(RpcException);
+  });
+
+  it('allows count view only on the aggregate request and internal command', () => {
+    const base = {
+      internalToken: 'token', tenantId: 'tenant-a',
+      principal: {
+        tenantId: 'tenant-a', sub: 'user-1', principalType: 'user' as const,
+        principalIds: ['user-1'], roles: ['viewer'], permissions: ['alerts.alerts.read'],
+        scopedPermissions: [], allowedCameraIds: ['camera-a'], permissionCameraIds: {},
+      },
+    };
+    const query = { page: 1, limit: 20, view: 'incidents', from: 0, to: 3000, severity: 'high,critical' };
+    expect(parseRequest(mobileAlertAggregateRequestSchema, { ...base, query }).query)
+      .toMatchObject(query);
+    expect(parseApiGatewayCommandPayload('mobile.v1.alerts.aggregate', { ...base, query }))
+      .toMatchObject({ query });
+    expect(() => parseRequest(mobileAlertsRequestSchema, { ...base, query })).toThrow(RpcException);
+    expect(() => parseApiGatewayCommandPayload('mobile.v1.alerts.list', { ...base, query })).toThrow();
+    expect(MobileV1AlertQuerySchema.safeParse(query).success).toBe(false);
+    expect(MobileV1AlertAggregateQuerySchema.parse({ page: 1, limit: 20 }).view).toBeUndefined();
+  });
+
+  it.each([
+    { view: 'incidents' },
+    { view: 'incidents', from: 0 },
+    { view: 'incidents', from: 3000, to: 0 },
+    { view: 'incidents', from: 0, to: 3000, status: 'new' },
+    { view: 'incidents', from: 0, to: 3000, category: 'security' },
+    { view: 'incidents', from: 0, to: 3000, search: 'door' },
+  ])('refuses invalid or unsupported grouped scope: %j', (query) => {
+    expect(MobileV1AlertAggregateQuerySchema.safeParse(query).success).toBe(false);
+  });
+
+  it('retains required raw facets while permitting certified grouped unavailable responses', () => {
+    const raw = { total: 0, byStatus: [], bySeverity: [], byCategory: [], from: 0, to: 3000,
+      generatedAt: '2026-10-13T10:00:00.000Z', completeness: 'complete' };
+    expect(MobileV1AlertAggregateSchema.parse(raw)).toEqual(raw);
+    const { byStatus: _missing, ...incompleteRaw } = raw;
+    expect(MobileV1AlertAggregateSchema.safeParse(incompleteRaw).success).toBe(false);
+    const grouped = { total: 0, metric: 'grouped_incidents', timeBasis: 'detection_event_time',
+      from: 0, to: 3000, generatedAt: raw.generatedAt, completeness: 'unavailable' };
+    expect(MobileV1AlertAggregateSchema.parse(grouped)).toEqual(grouped);
+    expect(MobileV1AlertAggregateSchema.safeParse({ ...grouped, metric: 'raw_detections' }).success).toBe(false);
+    expect(MobileV1AlertAggregateSchema.safeParse({ ...grouped, timeBasis: 'latest_alert_time' }).success).toBe(false);
   });
 
   it('accepts only the bounded mobile analytics window and site scope', () => {

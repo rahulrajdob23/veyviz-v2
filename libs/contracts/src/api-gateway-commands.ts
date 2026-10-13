@@ -12,6 +12,7 @@ import { alertMediaUploadRequestSchema, recordingMediaUploadRequestSchema } from
 import {
   MobileNotificationSourceEventSchema,
   MobileV1AlertQuerySchema,
+  MobileV1AlertAggregateQuerySchema,
   MobileV1AnalyticsQuerySchema,
   MobileV1LprHistorySchema,
   MobileV1ListQuerySchema,
@@ -496,6 +497,9 @@ const mobileExperienceListSchema = mobileExperienceBaseSchema.extend({
 const mobileExperienceAlertsSchema = mobileExperienceBaseSchema.extend({
   query: MobileV1AlertQuerySchema,
 });
+const mobileExperienceAlertAggregateSchema = mobileExperienceBaseSchema.extend({
+  query: MobileV1AlertAggregateQuerySchema,
+});
 const mobileExperienceRecordingsSchema = mobileExperienceBaseSchema.extend({
   query: MobileV1RecordingQuerySchema,
 });
@@ -536,6 +540,7 @@ export const MOBILE_EXPERIENCE_INTERNAL_COMMANDS = {
   sites: 'mobile.v1.sites.list',
   cameras: 'mobile.v1.cameras.list',
   alerts: 'mobile.v1.alerts.list',
+  alertAggregate: 'mobile.v1.alerts.aggregate',
   alertDetail: 'mobile.v1.alerts.detail',
   alertAcknowledge: 'mobile.v1.alerts.acknowledge',
   recordings: 'mobile.v1.recordings.list',
@@ -747,6 +752,7 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.sites,
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.cameras,
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alerts,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAggregate,
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertDetail,
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAcknowledge,
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordings,
@@ -907,6 +913,7 @@ const payloadSchemas = {
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.sites]: mobileExperienceBaseSchema,
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.cameras]: mobileExperienceListSchema,
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alerts]: mobileExperienceAlertsSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAggregate]: mobileExperienceAlertAggregateSchema,
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertDetail]: mobileExperienceObjectSchema,
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAcknowledge]: mobileExperienceObjectSchema.extend({
     idempotencyKey: z.string().trim().min(8).max(200),

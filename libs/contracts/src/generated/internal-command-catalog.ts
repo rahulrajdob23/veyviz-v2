@@ -25,8 +25,10 @@ export const INTERNAL_COMMANDS = [
   'alerts.detail',
   'alerts.incidents.camera_counts',
   'alerts.incidents.changes.page.v2',
+  'alerts.incidents.changes.snapshot.page.v2',
   'alerts.incidents.changes.snapshot.v2',
   'alerts.incidents.detail',
+  'alerts.incidents.history.daily.v1',
   'alerts.incidents.journal.page.v1',
   'alerts.ingest',
   'alerts.list',
@@ -244,6 +246,7 @@ export const INTERNAL_COMMANDS = [
   'measurement-config-projection.read',
   'mobile-experience.tenant.purge',
   'mobile.v1.alerts.acknowledge',
+  'mobile.v1.alerts.aggregate',
   'mobile.v1.alerts.detail',
   'mobile.v1.alerts.list',
   'mobile.v1.analytics',
@@ -553,6 +556,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'alerts.incidents.changes.snapshot.page.v2',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'alerts.incidents.changes.snapshot.v2',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
@@ -561,6 +569,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'alerts.incidents.detail',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
+    command: 'alerts.incidents.history.daily.v1',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'alerts.incidents.journal.page.v1',
@@ -1663,6 +1676,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'mobile.v1.alerts.acknowledge',
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'mobile.v1.alerts.aggregate',
     handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },

@@ -5,6 +5,7 @@ import {
   mobileAlertAcknowledgeRequestSchema,
   mobileAnalyticsRequestSchema,
   mobileAlertsRequestSchema,
+  mobileAlertAggregateRequestSchema,
   mobileRecordingsRequestSchema,
   mobileBaseRequestSchema,
   mobileCapabilityRequestSchema,
@@ -64,6 +65,12 @@ export class MobileExperienceController {
   alerts(@Payload() payload: unknown) {
     const request = authenticated(mobileAlertsRequestSchema, payload);
     return this.experience.alerts(request);
+  }
+
+  @MessagePattern({ cmd: MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAggregate })
+  alertAggregate(@Payload() payload: unknown) {
+    const request = authenticated(mobileAlertAggregateRequestSchema, payload);
+    return this.experience.alertAggregate(request);
   }
 
   @MessagePattern({ cmd: MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertDetail })

@@ -7,6 +7,7 @@ import {
   MobileV1LprTriageSchema,
   MobileNotificationSourceEventSchema,
   MobileV1AlertQuerySchema,
+  MobileV1AlertAggregateQuerySchema,
   MobileV1AnalyticsQuerySchema,
   MobileV1NotificationListQuerySchema,
   MobileV1RecordingQuerySchema,
@@ -81,6 +82,9 @@ export const mobileListRequestSchema = z
   .strict();
 export const mobileAlertsRequestSchema = z
   .object({ ...requestBaseShape, query: MobileV1AlertQuerySchema.default({}) })
+  .strict();
+export const mobileAlertAggregateRequestSchema = z
+  .object({ ...requestBaseShape, query: MobileV1AlertAggregateQuerySchema.default({}) })
   .strict();
 export const mobileRecordingsRequestSchema = z
   .object({ ...requestBaseShape, query: MobileV1RecordingQuerySchema.default({}) })
@@ -194,6 +198,7 @@ export type MobileListQuery = z.infer<typeof mobileListQuerySchema>;
 export type MobileBaseRequest = z.infer<typeof mobileBaseRequestSchema>;
 export type MobileListRequest = z.infer<typeof mobileListRequestSchema>;
 export type MobileAlertsRequest = z.infer<typeof mobileAlertsRequestSchema>;
+export type MobileAlertAggregateRequest = z.infer<typeof mobileAlertAggregateRequestSchema>;
 export type MobileRecordingsRequest = z.infer<typeof mobileRecordingsRequestSchema>;
 export type MobileAnalyticsRequest = z.infer<typeof mobileAnalyticsRequestSchema>;
 export type MobileLprListRequest = z.infer<typeof mobileLprListRequestSchema>;
@@ -282,6 +287,21 @@ export const ownerObjectResponseSchema = z.union([
 ]);
 
 const ownerCountSchema = { count: z.number().int().nonnegative() } as const;
+export const ownerGroupedIncidentAggregateResponseSchema = z
+  .object({
+    tenantId: boundedString,
+    total: z.number().int().nonnegative(),
+    metric: z.literal('grouped_incidents'),
+    timeBasis: z.literal('detection_event_time'),
+    detectionTotal: z.number().int().nonnegative().optional(),
+    openTotal: z.number().int().nonnegative().optional(),
+    from: z.number().int().nonnegative(),
+    to: z.number().int().nonnegative(),
+    generatedAt: z.string().datetime(),
+    completeness: z.enum(['complete', 'partial']),
+  })
+  .passthrough();
+
 export const ownerAlertAggregateResponseSchema = z
   .object({
     tenantId: boundedString,

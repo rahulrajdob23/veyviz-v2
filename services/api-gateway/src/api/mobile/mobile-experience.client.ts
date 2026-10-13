@@ -4,12 +4,14 @@ import {
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS,
   parseApiGatewayCommandPayload,
   type InternalCommandName,
-  MobileV1AlertAggregateSchema,
+  MobileV1RawAlertAggregateSchema,
+  MobileV1GroupedIncidentAggregateSchema,
   MobileV1AnalyticsQuery,
   MobileV1AnalyticsResponse,
   MobileV1AnalyticsResponseSchema,
   type MobileV1AlertAggregate,
   type MobileV1AlertQuery,
+  type MobileV1AlertAggregateQuery,
   type MobileV1ListQuery,
   type MobileV1RecordingQuery,
   type MobileAlertDetail,
@@ -325,19 +327,27 @@ export class MobileExperienceClient implements OnModuleDestroy {
 
   async alertAggregate(
     tenantId: string,
-    query: MobileV1AlertQuery,
+    query: MobileV1AlertAggregateQuery,
     user?: RequestUser,
     sourceIp?: string,
     requestId?: string,
   ): Promise<MobileV1AlertAggregate> {
-    const result = await this.alerts(
+    const result = await this.sendWithScope<unknown>(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAggregate,
+      'alerts.alerts.read',
       tenantId,
-      { ...query, page: 1, limit: 1 },
       user,
       sourceIp,
       requestId,
+      { query },
     );
-    return MobileV1AlertAggregateSchema.parse(result.meta.aggregate);
+    if (query.view === 'incidents') {
+      return MobileV1GroupedIncidentAggregateSchema.refine(
+        (aggregate) => aggregate.from === query.from && aggregate.to === query.to,
+        { message: 'grouped aggregate window must match the request' },
+      ).parse(result);
+    }
+    return MobileV1RawAlertAggregateSchema.parse(result);
   }
 
   async alertDetail(
