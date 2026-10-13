@@ -68,7 +68,7 @@ const LIVE_ROWS = [
 ];
 
 const api = {
-  getLiveGroups: jest.fn(() => apiResult(LIVE_ROWS)),
+  getLiveGroups: jest.fn((_session?: unknown, _query?: { siteId?: string }) => apiResult(LIVE_ROWS)),
   getCameraDetail: jest.fn(() => apiResult(LIVE_ROWS[0])),
   listSites: jest.fn(() => apiResult([{ id: 'site-1', name: 'Apex Warehouse' }])),
   listZones: jest.fn(() => apiResult([])),
@@ -169,10 +169,15 @@ describe('LiveNavigator', () => {
     const pendingLookup = new Promise<LookupResult>((resolve) => {
       finishLookup = resolve;
     });
-    api.getLiveGroups
-      .mockImplementationOnce(() => apiResult([]))
-      .mockImplementationOnce(() => pendingLookup)
-      .mockImplementation(() => apiResult([]));
+    // Grid and deep-link playback both ask for the unscoped live list. Camera
+    // detail now also checks this camera's site health before exposing its
+    // action; that scoped read must not consume the deferred playback answer.
+    let unscopedReads = 0;
+    api.getLiveGroups.mockImplementation((_session?: unknown, query?: { siteId?: string }) => {
+      if (query?.siteId === 'site-1') return apiResult([]);
+      unscopedReads += 1;
+      return unscopedReads === 2 ? pendingLookup : apiResult([]);
+    });
     const initialState = {
       routes: [{ name: 'LiveGrid' }, { name: 'CameraDetail', params: { cameraId: 'cam-01' } }],
       index: 1,
@@ -180,6 +185,7 @@ describe('LiveNavigator', () => {
     const view = wrap(initialState);
     fireEvent.press(await waitFor(() => view.getByRole('button', { name: 'Open live view' })));
     await waitFor(() => expect(view.getByText('Opening live view…')).toBeTruthy());
+    expect(api.getLiveGroups).toHaveBeenCalledWith({}, { siteId: 'site-1' });
 
     view.rerender(tree('tenant-2', initialState));
     await waitFor(() => expect(view.queryByText('Opening live view…')).toBeNull());
