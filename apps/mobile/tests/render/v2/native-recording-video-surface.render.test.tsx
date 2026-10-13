@@ -57,6 +57,23 @@ function wrap(node: React.ReactElement) {
 }
 
 describe('NativeRecordingVideoSurface', () => {
+  it('keeps protected playback in the app window with native controls in both orientations', () => {
+    for (const [width, height] of [[720, 1600], [1600, 720]]) {
+      const dimensions = jest.spyOn(Dimensions, 'get').mockReturnValue({
+        width, height, scale: 2, fontScale: 1,
+      } as ReturnType<typeof Dimensions.get>);
+      const view = wrap(<NativeRecordingVideoSurface embedded onClose={jest.fn()} onPlaybackError={jest.fn()} source={source} />);
+      try {
+        const video = view.UNSAFE_getByType(VideoView);
+        expect(video.props.allowsFullscreen).toBe(false);
+        expect(video.props.nativeControls).toBe(true);
+        expect(video.props.contentFit).toBe('contain');
+      } finally {
+        view.unmount();
+        dimensions.mockRestore();
+      }
+    }
+  });
   it('uses the same native video frame and a safe 44dp Close in embedded landscape', () => {
     const dimensions = jest.spyOn(Dimensions, 'get').mockReturnValue({
       width: 1600, height: 720, scale: 2, fontScale: 1,

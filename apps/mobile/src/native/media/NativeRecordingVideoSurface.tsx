@@ -83,7 +83,8 @@ export function NativeRecordingVideoSurface(props: {
         testID="recording-video-frame"
       >
         <TypedVideoView
-          allowsFullscreen
+          // Native fullscreen opens a separate window without our capture protection.
+          allowsFullscreen={false}
           contentFit="contain"
           nativeControls
           player={player}
