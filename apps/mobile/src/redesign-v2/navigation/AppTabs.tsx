@@ -5,6 +5,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
 import { Icon } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
+import { useScreenInsets } from '../design-system/safeArea';
 import { InsightsOverlayProvider } from '../insights/InsightsOverlay';
 import { TAB_ORDER, type TabParamList } from './routes';
 import AlertsTab from './tabs/AlertsTab';
@@ -38,8 +39,9 @@ export function AppTabs() {
   // largest settings on Android can still crop a word - the icon and the full
   // tap target stay, which is what the owner navigates by.
   const { fontScale } = useWindowDimensions();
+  const { bottom } = useScreenInsets();
   const tabBarHeight =
-    (theme.touch.minimum + theme.spacing.md) * Math.min(Math.max(fontScale, 1), 2);
+    (theme.touch.minimum + theme.spacing.md) * Math.min(Math.max(fontScale, 1), 2) + bottom;
   return (
     // One Insights overlay for the whole app, mounted above the tabs. Home,
     // Live, Alerts and Plates each show the button; all four open this.
@@ -52,6 +54,9 @@ export function AppTabs() {
           tabBarStyle: {
             backgroundColor: theme.color.surface,
             borderTopColor: theme.color.border,
+            // Navigation reserves space from height; minHeight alone is ignored.
+            // Its own bottom padding consumes the inset, leaving the content above it.
+            height: tabBarHeight,
             minHeight: tabBarHeight,
           },
           // The tab labels were the one strip of text on every screen still

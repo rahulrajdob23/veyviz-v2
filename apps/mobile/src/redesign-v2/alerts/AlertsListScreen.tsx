@@ -193,9 +193,9 @@ export function AlertsListScreen({
         // all the tab needs to draw before it can be read. The default window of
         // twenty-one screenfuls would keep most of a 78-alert queue alive at
         // once, so it is cut to three screens either side of the one being read.
-        // `removeClippedSubviews` is deliberately left off: on Android it has a
-        // history of swallowing taps on rows it has clipped, and losing a tap on
-        // an alert is a worse defect than the memory it would save.
+        // Android enables clipping by default. Keep loaded rows attached so a
+        // native frame change cannot leave a populated list blank or untappable.
+        removeClippedSubviews={false}
         initialNumToRender={8}
         windowSize={7}
         // With the keyboard up, the first tap on a card used to be swallowed

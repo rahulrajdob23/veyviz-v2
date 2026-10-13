@@ -2,6 +2,7 @@ import { act, fireEvent, render, waitFor, within } from '@testing-library/react-
 import React from 'react';
 import { AccessibilityInfo, Alert, StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { ScreenStackItem } from 'react-native-screens';
 
 import { RedesignV2App } from '../../../src/redesign-v2/RedesignV2App';
 import { HOME_HEADER_NAME, createEnvironment } from './authControllerHarness';
@@ -46,6 +47,34 @@ async function openAccountSheet({ fingerprintEnrolled = false, bottomInset = 0 }
 }
 
 describe('RedesignV2App', () => {
+  it('keeps the selected tab inside the available parent height after a viewport change', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    const tabsFrame = () =>
+      view.UNSAFE_getAllByType(ScreenStackItem).find((item) =>
+        item.props.screenId?.startsWith('Tabs-'),
+      )!;
+    const routeKey = tabsFrame().props.screenId;
+    const accountRequests = environment.api.me.mock.calls.length;
+
+    fireEvent(view.getByTestId('navigation-viewport'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 720 } },
+    });
+    expect(StyleSheet.flatten(tabsFrame().props.contentStyle).maxHeight).toBe(720);
+    fireEvent.press(view.getByText('Live'));
+    expect(await view.findByText('Search cameras or sites')).toBeTruthy();
+
+    fireEvent(view.getByTestId('navigation-viewport'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 720, height: 360 } },
+    });
+    expect(StyleSheet.flatten(tabsFrame().props.contentStyle).maxHeight).toBe(360);
+    expect(tabsFrame().props.screenId).toBe(routeKey);
+    expect(view.getByText('Search cameras or sites')).toBeTruthy();
+    expect(environment.api.me).toHaveBeenCalledTimes(accountRequests);
+  });
+
   it('lets a fully entitled authenticated account reach the Live tab', async () => {
     const environment = await createEnvironment({ storedSession: true });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);

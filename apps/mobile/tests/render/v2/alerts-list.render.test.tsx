@@ -91,6 +91,8 @@ describe('v2 AlertsListScreen', () => {
     // so it is addressed by the accessible name every icon control must have.
     expect(view.getByLabelText('Filter')).toBeTruthy();
     expect(view.getByText('Perimeter breach')).toBeTruthy();
+    // Android otherwise detaches these fetched cards during native frame changes.
+    expect(view.UNSAFE_getByType(FlatList).props.removeClippedSubviews).toBe(false);
   });
 
   it('never invents a severity count: unknown renders a dash, not zero', () => {

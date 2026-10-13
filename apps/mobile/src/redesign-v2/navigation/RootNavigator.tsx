@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
@@ -28,24 +29,38 @@ const RootStack = createNativeStackNavigator<RootStackParamList>();
 // that re-picks initialRouteName when the destination flips between Discovery
 // and Unlock - which is what makes unlocking cost one fingerprint prompt.
 export function RootNavigator({ controller }: { controller: AuthController }) {
+  const [availableHeight, setAvailableHeight] = useState<number>();
   const destination = controller.destination;
   const authScreen = () => <AuthNavigator controller={controller} key={destination?.route} />;
   const splashScreen = () => <SplashScreen />;
 
   return (
-    <NavigationContainer<RootStackParamList> linking={buildLinkingConfig()}>
-      {/* headerShown is not polish: native-stack would otherwise draw a title
-          bar above the tab bar and above all five tabs, which today render
-          with no chrome above them at all. */}
-      <RootStack.Navigator screenOptions={{ headerShown: false }}>
-        {destination === null ? (
-          <RootStack.Screen name={'Splash'}>{splashScreen}</RootStack.Screen>
-        ) : destination.route === 'Tabs' ? (
-          <RootStack.Screen component={AppTabs} name={'Tabs'} />
-        ) : (
-          <RootStack.Screen name={'Auth'}>{authScreen}</RootStack.Screen>
-        )}
-      </RootStack.Navigator>
-    </NavigationContainer>
+    <View
+      testID={'navigation-viewport'}
+      style={{ flex: 1 }}
+      onLayout={({ nativeEvent }) => {
+        if (nativeEvent.layout.height > 0) setAvailableHeight(nativeEvent.layout.height);
+      }}
+    >
+      <NavigationContainer<RootStackParamList> linking={buildLinkingConfig()}>
+        {/* headerShown is not polish: native-stack would otherwise draw a title
+            bar above the tab bar and above all five tabs, which today render
+            with no chrome above them at all. */}
+        <RootStack.Navigator screenOptions={{ headerShown: false }}>
+          {destination === null ? (
+            <RootStack.Screen name={'Splash'}>{splashScreen}</RootStack.Screen>
+          ) : destination.route === 'Tabs' ? (
+            <RootStack.Screen
+              component={AppTabs}
+              name={'Tabs'}
+              // Native screens can use the window frame; keep tabs inside their safe-area parent.
+              options={{ contentStyle: { maxHeight: availableHeight } }}
+            />
+          ) : (
+            <RootStack.Screen name={'Auth'}>{authScreen}</RootStack.Screen>
+          )}
+        </RootStack.Navigator>
+      </NavigationContainer>
+    </View>
   );
 }
