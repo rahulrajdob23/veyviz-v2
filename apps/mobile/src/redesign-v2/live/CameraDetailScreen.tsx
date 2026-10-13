@@ -1,4 +1,3 @@
-import { streamingHealthLabel } from './records';
 // apps/mobile/src/redesign-v2/live/CameraDetailScreen.tsx
 //
 // C3 Camera detail: the human location chain, camera health, recent alerts,
@@ -193,8 +192,9 @@ function CameraDetailBody({
   const locationChain = [model.business, model.site, model.zone].filter((part): part is string =>
     Boolean(part),
   );
-  const health = cameraHealthPresentation(model.health);
-  if (liveCamera?.healthState) health.label = streamingHealthLabel(liveCamera.healthState);
+  const health = model.unavailable.includes('camera status')
+    ? { tone: 'neutral' as const, icon: 'help-outline', label: 'Status could not be loaded' }
+    : cameraHealthPresentation(model.health);
 
   return (
     <View style={{ gap: theme.spacing.md }}>
@@ -265,7 +265,7 @@ function CameraDetailBody({
               fontFamily: theme.fontFamily.bold,
             }}
           >
-            {formatFreshness(model.lastFrameAt)}
+            {model.lastFrameAt ? formatFreshness(model.lastFrameAt) : 'Not reported'}
           </Text>
         </View>
       </View>

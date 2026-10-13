@@ -40,6 +40,13 @@ export type CameraDetailModel = {
 
 const UNNAMED = 'Unnamed camera';
 
+// Recordings are stored against the registry resource, while Live routes carry
+// the edge-local source camera id. The detail response is the authoritative
+// alias resolution for the selected camera.
+export function recordingResourceId(camera: unknown, requestedId: string): string {
+  return readString(camera, 'id') ?? requestedId;
+}
+
 // A name that equals the row's own identifier is the endpoint's fallback,
 // not a name (mirrors liveProjection.ts's readRowName for the same reason).
 function cameraName(row: unknown, id: string): string {
@@ -119,11 +126,12 @@ export function projectCameraDetail(input: {
     business,
     site: siteId ? (names.site.get(siteId) ?? null) : null,
     zone: zoneId ? (names.zone.get(zoneId) ?? null) : null,
-    health: readCameraHealth(camera) ?? liveHealth ?? null,
-    // updatedAt is the only timestamp projectedCameraSchema carries - there is
-    // no lastSeenAt/observedAt on this row (that pair belongs to the live
-    // endpoint's different projection).
-    lastFrameAt: readString(camera, 'updatedAt'),
+    // Live is the current source-health answer. Registry status may be the
+    // placeholder "unknown" (or an older reading) for this same camera.
+    health: liveHealth === undefined ? readCameraHealth(camera) : liveHealth,
+    // Registry updatedAt is a metadata/health update, not proof of a frame.
+    // The current camera contract supplies no frame timestamp.
+    lastFrameAt: null,
     alerts: input.alerts
       .map(projectCameraAlert)
       .filter((alert): alert is CameraDetailAlert => alert !== null),

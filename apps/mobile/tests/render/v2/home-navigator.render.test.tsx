@@ -88,7 +88,7 @@ function tree(node: React.ReactElement) {
           </ScopeProvider>
         </CapabilityProvider>
       </ServicesProvider>
-    </ThemeProvider>,
+    </ThemeProvider>
   );
 }
 
