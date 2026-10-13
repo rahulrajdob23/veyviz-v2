@@ -958,8 +958,8 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           retry: false,
         },
       ),
-    getRecordings: (session, siteId, page = 1, cameraId, signal) =>
-      mapRows<CanonicalRecording>(
+    getRecordings: async (session, siteId, page = 1, cameraId, signal) => {
+      const result = await mapRows<CanonicalRecording>(
         clientFor(session).request(
           withQuery('/api/mobile/v1/recordings', {
             page: boundedInteger(page, 1, 1, 10_000),
@@ -969,7 +969,11 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           }),
           { signal },
         ),
-      ),
+      );
+      return result.ok
+        ? { ...result, data: result.data.map(normalizeRecording) }
+        : result;
+    },
     getRecordingDetail: async (session, recordingId) => {
       const id = requireIdentifier(recordingId);
       const result = await mapSingle<CanonicalRecording>(
@@ -979,10 +983,11 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
       );
       if (!result.ok) return result;
       const encoded = encodeURIComponent(id);
+      const recording = normalizeRecording(result.data);
       return {
         ok: true,
         data: {
-          recording: result.data,
+          recording,
           media: {
             clipPath: `/api/mobile/v1/recordings/${encoded}/clip`,
             thumbnailPath: `/api/mobile/v1/recordings/${encoded}/thumbnail`,
@@ -1770,6 +1775,42 @@ async function mapRows<T extends CanonicalRecord>(
     ? rows.map(withCanonicalId).filter((row): row is T & { id: string } => Boolean(row))
     : rows;
   return { ok: true, data, meta: result.meta };
+}
+
+// P0 recordings carry display fields under location and declare media availability.
+function normalizeRecording(row: CanonicalRecording): CanonicalRecording {
+  const camera = objectRecord(row.camera);
+  const location = objectRecord(row.location);
+  const duration = row.durationSeconds;
+  return {
+    ...row,
+    cameraId: clean(row.cameraId) ?? clean(camera?.cameraId) ?? clean(camera?.resourceId),
+    cameraName: clean(row.cameraName) ?? clean(location?.cameraName),
+    durationSeconds:
+      duration == null
+        ? recordingDuration(row.startedAt, row.endedAt)
+        : finiteNumber(duration) && duration >= 0
+          ? duration
+          : undefined,
+    hasClip:
+      row.availability === undefined
+        ? row.hasClip === true
+        : row.availability === 'available',
+  };
+}
+
+function recordingDuration(startedAt: unknown, endedAt: unknown): number | undefined {
+  const timestamps = [startedAt, endedAt];
+  if (
+    !timestamps.every(
+      (value) =>
+        validIsoDate(value) &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value) &&
+        new Date(value).toISOString().slice(0, 19) === value.slice(0, 19),
+    )
+  ) return undefined;
+  const duration = (Date.parse(endedAt as string) - Date.parse(startedAt as string)) / 1000;
+  return duration >= 0 ? duration : undefined;
 }
 
 async function mapNotificationRows(

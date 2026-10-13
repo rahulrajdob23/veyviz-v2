@@ -48,11 +48,13 @@ import {
 function Probe<T>({
   loader,
   isEmpty,
+  resourceKey,
 }: {
   loader: (signal: AbortSignal) => Promise<LoaderResult<T>>;
   isEmpty?: (data: T) => boolean;
+  resourceKey?: string;
 }) {
-  const state = useResource(loader, { isEmpty });
+  const state = useResource(loader, { isEmpty, key: resourceKey });
   return (
     <>
       <Text>{state.status}</Text>
@@ -118,7 +120,7 @@ describe('useResource - reachable states through the real hook', () => {
     }: {
       loader: (signal: AbortSignal) => Promise<LoaderResult<string[]>>;
     }) {
-      return <Probe loader={loader} />;
+      return <Probe loader={loader} resourceKey="same-question" />;
     }
 
     const view = render(<Wrapper loader={firstLoader} />);

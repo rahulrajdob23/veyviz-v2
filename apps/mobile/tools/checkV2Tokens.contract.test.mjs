@@ -90,3 +90,10 @@ test('the token file itself is exempt, since fontSize and fontFamily are separat
     [],
   );
 });
+
+test('the token font table is also exempt on Windows-style paths on every host', () => {
+  assert.deepEqual(
+    findMissingFontFamily('export const fontSize = { body: 15 };\n', 'design-system\\tokens.ts'),
+    [],
+  );
+});

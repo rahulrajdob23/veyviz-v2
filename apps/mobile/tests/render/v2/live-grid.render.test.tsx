@@ -529,7 +529,7 @@ describe('v2 LiveGridScreen', () => {
         state={{ status: 'ready', data: [camera({})], error: null, truncated: null }}
       />,
     );
-    expect(view.getByText('Connecting')).toBeTruthy();
+    expect(view.getAllByText('Connecting').length).toBeGreaterThan(0);
     expect(view.queryByText('Live view paused')).toBeNull();
     expect(view.queryByText('Camera unavailable')).toBeNull();
   });

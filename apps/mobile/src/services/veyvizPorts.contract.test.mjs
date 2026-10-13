@@ -438,6 +438,115 @@ test('direct zero stays available without reporting policy; nested estimates ret
   assert.equal(parsed?.boundaries[0].mallOccupancyEstimate.scope.kind, 'floor');
 });
 
+const p0RecordingSummary = {
+  recordingId: 'stg133-ui-20261011-r03-recording01',
+  camera: { resourceId: 'camera-1', cameraId: 'cam-01', siteId: 'site-1' },
+  location: { cameraName: 'Gate camera', siteName: 'HQ' },
+  startedAt: '2026-10-11T10:00:00.000Z',
+  endedAt: '2026-10-11T10:05:05.000Z',
+  availability: 'available',
+  freshness: { generatedAt: '2026-10-13T04:43:36.000Z', completeness: 'complete' },
+  thumbnailPath: '/api/mobile/v1/recordings/stg133-ui-20261011-r03-recording01/thumbnail',
+};
+
+test('normalizes actual P0 recording summary fields without dropping owner metadata', async () => {
+  const { api } = createHarness({
+    handler: (url) => url.pathname === '/api/mobile/v1/recordings'
+      ? page([p0RecordingSummary])
+      : undefined,
+  });
+  const result = await api.getRecordings(session, 'site-1');
+  assert.equal(result.ok, true);
+  assert.equal(result.data.length, 1);
+  const recording = result.data[0];
+  assert.equal(recording.id, p0RecordingSummary.recordingId);
+  assert.equal(recording.recordingId, p0RecordingSummary.recordingId);
+  assert.equal(recording.cameraId, 'cam-01');
+  assert.equal(recording.cameraName, 'Gate camera');
+  assert.equal(recording.durationSeconds, 305);
+  assert.equal(recording.hasClip, true);
+  assert.equal(JSON.stringify(recording.camera), JSON.stringify(p0RecordingSummary.camera));
+  assert.equal(JSON.stringify(recording.location), JSON.stringify(p0RecordingSummary.location));
+  assert.equal(JSON.stringify(recording.freshness), JSON.stringify(p0RecordingSummary.freshness));
+  assert.equal(recording.thumbnailPath, p0RecordingSummary.thumbnailPath);
+  assert.equal(recording.clipPath, undefined);
+  assert.equal(result.meta.total, 1);
+});
+
+test('P0 recording availability overrides legacy readiness and unknown states fail closed', async () => {
+  const availabilityStates = ['empty', 'partial', 'unavailable', 'unsupported', 'denied', 'stale', 'unknown', null];
+  const { api } = createHarness({
+    handler: (url) => url.pathname === '/api/mobile/v1/recordings'
+      ? page(availabilityStates.map((availability, index) => ({
+          ...p0RecordingSummary, recordingId: `recording-${index}`, availability, hasClip: true,
+        })))
+      : undefined,
+  });
+  const result = await api.getRecordings(session);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.length, availabilityStates.length);
+  assert.ok(result.data.every((row) => row.hasClip === false));
+});
+
+test('normalizes P0 recording detail with the same metadata and protected media routes', async () => {
+  const relationship = { cameraResourceId: 'camera-1', relation: 'alert_evidence', alertId: 'alert-1' };
+  const detail = { ...p0RecordingSummary, relationship,
+    clipPath: `/api/mobile/v1/recordings/${p0RecordingSummary.recordingId}/clip` };
+  const { api } = createHarness({
+    handler: (url) => url.pathname === `/api/mobile/v1/recordings/${detail.recordingId}`
+      ? json({ data: detail })
+      : undefined,
+  });
+  const result = await api.getRecordingDetail(session, detail.recordingId);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.recording.id, detail.recordingId);
+  assert.equal(result.data.recording.cameraName, 'Gate camera');
+  assert.equal(result.data.recording.durationSeconds, 305);
+  assert.equal(result.data.recording.hasClip, true);
+  assert.equal(JSON.stringify(result.data.recording.relationship), JSON.stringify(relationship));
+  assert.equal(result.data.recording.clipPath, detail.clipPath);
+  assert.equal(result.data.media.clipPath, `/api/mobile/v1/recordings/${detail.recordingId}/clip`);
+  assert.equal(result.data.media.thumbnailPath, `/api/mobile/v1/recordings/${detail.recordingId}/thumbnail`);
+});
+
+test('preserves legacy recording metadata and explicit duration and readiness', async () => {
+  const legacy = { id: 'legacy-recording', cameraId: 'legacy-camera', cameraName: 'Legacy camera',
+    startedAt: p0RecordingSummary.startedAt, endedAt: p0RecordingSummary.endedAt,
+    durationSeconds: 17, hasClip: true, status: 'ready' };
+  const { api } = createHarness({
+    handler: (url) => url.pathname === '/api/mobile/v1/recordings'
+      ? page([legacy, { ...legacy, id: 'legacy-not-ready', hasClip: false },
+          { id: 'legacy-unknown', hasClip: 'true' }])
+      : undefined,
+  });
+  const result = await api.getRecordings(session);
+  assert.equal(result.ok, true);
+  assert.equal(JSON.stringify(result.data[0]), JSON.stringify(legacy));
+  assert.equal(result.data[1].hasClip, false);
+  assert.equal(result.data[2].hasClip, false);
+});
+
+test('derives recording duration only from valid ordered ISO timestamps', async () => {
+  const invalidTimes = [
+    { endedAt: undefined },
+    { startedAt: 'bad-date' },
+    { endedAt: '2026-10-11T09:59:59.000Z' },
+    { startedAt: '2026-02-30T10:00:00.000Z' },
+    { startedAt: '0', endedAt: '1' },
+  ];
+  const { api } = createHarness({
+    handler: (url) => url.pathname === '/api/mobile/v1/recordings'
+      ? page(invalidTimes.map((times, index) => ({
+          ...p0RecordingSummary, recordingId: `invalid-time-${index}`, ...times,
+        })).concat({ ...p0RecordingSummary, recordingId: 'zero-duration', endedAt: p0RecordingSummary.startedAt }))
+      : undefined,
+  });
+  const result = await api.getRecordings(session);
+  assert.equal(result.ok, true);
+  assert.ok(result.data.slice(0, invalidTimes.length).every((row) => row.durationSeconds === undefined));
+  assert.equal(result.data[invalidTimes.length].durationSeconds, 0);
+});
+
 test('maps adaptable capabilities to the mobile BFF with bounded queries', async () => {
   const { api, calls } = createHarness();
 
