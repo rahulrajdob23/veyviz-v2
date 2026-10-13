@@ -27,7 +27,9 @@ jest.mock('@react-native-community/netinfo', () => ({
 }));
 
 import { AlertsListScreen } from '../../../src/redesign-v2/alerts/AlertsListScreen';
-import { useAlerts } from '../../../src/redesign-v2/alerts/useAlerts';
+import { useAlerts, useAlertFacets } from '../../../src/redesign-v2/alerts/useAlerts';
+import { toAlertQuery, toSeverityFacetQuery, toCategoryFacetQuery } from '../../../src/redesign-v2/alerts/alertFilters';
+import type { MobileAlertFilters } from '../../../src/services/veyvizPorts';
 import type {
   AlertChip,
   AlertSeverityFilterKey,
@@ -66,7 +68,7 @@ function range(from: number, to: number) {
 function buildServices(pages: Record<number, ReturnType<typeof row>[]>, total?: number) {
   return {
     api: {
-      getAlerts: jest.fn((_session: unknown, _siteId: unknown, page: number) =>
+      getAlerts: jest.fn((_session: unknown, _siteId: unknown, page: number, _filters?: MobileAlertFilters, _signal?: AbortSignal) =>
         Promise.resolve({
           ok: true as const,
           data: pages[page] ?? [],
@@ -156,6 +158,91 @@ function wrapProbe(services: unknown) {
     </ServicesProvider>,
   );
 }
+
+function FilterProbe({ status = 'new,ack', from = 100, to = 200 }) {
+  const filters = { siteId: 'site-hq', zoneId: 'zone-gate', category: 'security', severity: 'high' as const };
+  const bounds = { cameraId: 'camera-gate', status, from, to };
+  const state = useAlerts({ ...toAlertQuery(filters), ...bounds }, filters.siteId);
+  useAlertFacets({ ...toSeverityFacetQuery(filters), ...bounds }, filters.siteId);
+  useAlertFacets({ ...toCategoryFacetQuery(filters), ...bounds }, filters.siteId);
+  return (
+    <>
+      <Text>{state.status}</Text>
+      <Text>{state.data?.map((item) => item.id).join('|')}</Text>
+      <Pressable accessibilityLabel="load-more" onPress={state.loadMore}><Text>load-more</Text></Pressable>
+      <Pressable accessibilityLabel="refresh" onPress={state.refresh}><Text>refresh</Text></Pressable>
+    </>
+  );
+}
+
+describe('active alert request filters', () => {
+  function buildFilteredServices() {
+    const services = buildServices({ 1: range(1, 50), 2: range(51, 78) }, 78);
+    return {
+      ...services,
+      api: {
+        ...services.api,
+        getAlertAggregate: jest.fn((_session: unknown, _siteId: unknown, _filters: MobileAlertFilters) =>
+          Promise.resolve({ ok: true as const, data: { bySeverity: [], byCategory: [] } })),
+      },
+    };
+  }
+
+  it('forwards active statuses and explicit bounds for list, facets, pagination and background refresh', async () => {
+    const services = buildFilteredServices();
+    const view = render(<ServicesProvider value={services as never}><FilterProbe /></ServicesProvider>);
+    await waitFor(() => expect(view.getByText('ready')).toBeTruthy());
+    const place = { zoneId: 'zone-gate', cameraId: 'camera-gate', status: 'new,ack', from: 100, to: 200 };
+    expect(services.api.getAlerts).toHaveBeenCalledWith(
+      services.session, 'site-hq', 1,
+      expect.objectContaining({ ...place, category: 'security', severity: 'high' }), expect.any(AbortSignal),
+    );
+    expect(services.api.getAlertAggregate).toHaveBeenCalledWith(
+      services.session, 'site-hq', expect.objectContaining({ ...place, category: 'security' }),
+    );
+    expect(services.api.getAlertAggregate).toHaveBeenCalledWith(
+      services.session, 'site-hq', expect.objectContaining(place),
+    );
+    for (const call of services.api.getAlertAggregate.mock.calls) expect(call[2].severity).toBeUndefined();
+    expect(services.api.getAlertAggregate.mock.calls.some((call) => call[2].category === undefined)).toBe(true);
+
+    fireEvent.press(view.getByLabelText('load-more'));
+    await waitFor(() => expect(view.getByText(/alert-78$/)).toBeTruthy());
+    expect(services.api.getAlerts).toHaveBeenCalledWith(
+      services.session, 'site-hq', 2,
+      expect.objectContaining({ ...place, category: 'security', severity: 'high' }), expect.any(AbortSignal),
+    );
+    services.api.getAlerts.mockClear();
+    fireEvent.press(view.getByLabelText('refresh'));
+    await waitFor(() => expect(services.api.getAlerts).toHaveBeenCalledTimes(2));
+    expect(services.api.getAlerts.mock.calls.map((call) => call[2]).sort()).toEqual([1, 2]);
+    for (const call of services.api.getAlerts.mock.calls) {
+      expect(call[1]).toBe('site-hq');
+      expect(call[3]).toEqual(expect.objectContaining({ ...place, category: 'security', severity: 'high' }));
+    }
+  });
+
+  it.each([
+    { status: 'closed', from: 100, to: 200 },
+    { status: 'new,ack', from: 110, to: 200 },
+    { status: 'new,ack', from: 100, to: 210 },
+  ])('restarts at page one and refetches facets when the query changes to %o', async (bounds) => {
+    const services = buildFilteredServices();
+    const view = render(<ServicesProvider value={services as never}><FilterProbe /></ServicesProvider>);
+    await waitFor(() => expect(view.getByText('ready')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('load-more'));
+    await waitFor(() => expect(view.getByText(/alert-78$/)).toBeTruthy());
+    services.api.getAlerts.mockClear();
+    services.api.getAlertAggregate.mockClear();
+    view.rerender(<ServicesProvider value={services as never}><FilterProbe {...bounds} /></ServicesProvider>);
+    await waitFor(() => expect(view.getByText('ready')).toBeTruthy());
+    expect(services.api.getAlerts.mock.calls.map((call) => call[2])).toEqual([1]);
+    expect(services.api.getAlerts.mock.calls[0][3]).toEqual(expect.objectContaining(bounds));
+    expect(view.queryByText(/alert-78$/)).toBeNull();
+    expect(services.api.getAlertAggregate).toHaveBeenCalledTimes(2);
+    for (const call of services.api.getAlertAggregate.mock.calls) expect(call[2]).toEqual(expect.objectContaining(bounds));
+  });
+});
 
 describe('the Alerts queue past the first page', () => {
   it('reaches the alerts beyond the first page, and shows the repeated row only once', async () => {

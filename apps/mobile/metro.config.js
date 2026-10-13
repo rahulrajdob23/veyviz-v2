@@ -2,9 +2,10 @@ const fs = require('fs');
 const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 
-// Gradle passes the entry path relative to this Expo project. Keep Metro's
-// server root aligned in the monorepo while watchFolders expose shared code.
-process.env.EXPO_NO_METRO_WORKSPACE_ROOT = '1';
+// USB lazy imports use workspace-relative paths; embedded release bundles use the app entry.
+if (process.env.NODE_ENV !== 'development') {
+  process.env.EXPO_NO_METRO_WORKSPACE_ROOT = '1';
+}
 
 const projectRoot = __dirname;
 const workspaceRoot = path.resolve(projectRoot, '../..');

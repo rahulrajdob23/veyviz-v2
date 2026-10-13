@@ -39,7 +39,7 @@
     },
     "android": {
       "package": "ai.veyviz.mobile.v1",
-      "versionCode": 17,
+      "versionCode": 18,
       "icon": "./assets/branding/app-icon.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/adaptive-icon-light.png",

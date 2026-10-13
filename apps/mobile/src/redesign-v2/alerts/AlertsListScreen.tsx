@@ -229,6 +229,11 @@ export function AlertsListScreen({
             >
               {formatAlertsSubtitle(categoryChips, criticalCount)}
             </Text>
+            <Text
+              style={{ color: theme.color.text2, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.caption, paddingHorizontal: theme.spacing.md }}
+            >
+              Active alert events · All time
+            </Text>
 
             {cameraScope ? (
               <View style={{ gap: theme.spacing.xs, paddingHorizontal: theme.spacing.md }}>

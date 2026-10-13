@@ -6,7 +6,13 @@ import 'react-native';
 // 'react-native' so the platform-globals ordering above still holds.
 import 'react-native-gesture-handler';
 import { registerRootComponent } from 'expo';
+import { LogBox } from 'react-native';
 
 import App from './App';
+
+if (__DEV__) {
+  // Keep routine development notices from covering the phone's navigation buttons.
+  LogBox.ignoreLogs(['The app is running using the Legacy Architecture.', 'StatusBarModule:', 'Veyviz video startup target missed', 'The `allowsFullscreen` prop is deprecated']);
+}
 
 registerRootComponent(App);
