@@ -13,6 +13,9 @@ runtimeBundle:
   sourceOverlay: deploy/k8s/overlays/env/prod
   generatedBy: tools/deploy/render-helm-runtime-bundle.mjs
 
+aiService:
+  deploymentMode: on_premise
+
 # Canonical measurements remain off until a reviewed tenant-scoped Helm override.
 measurementV2:
   ingestEnabled: false
@@ -416,6 +419,8 @@ tenantCatalog:
   # with adminPasswordSecret, viewerPasswordSecret, and workloadServiceAccount.
   # Both password references are required together; plaintext is never accepted here.
   defaultMenuConfig: {}
+  # Explicit menu policy for existing tenants; does not provision catalog resources.
+  additionalMenuConfigs: {}
   tenants:
     - realm: veyviz-prod
       displayName: Veyviz Production
@@ -1179,6 +1184,8 @@ mediaProofPublisher:
 
 analyticsExactCrossing:
   config: {}
+
+topologySyncMqttEnabled: false
 
 runtimePlaceholders:
   analytics-exact-crossing-enabled: 'false'

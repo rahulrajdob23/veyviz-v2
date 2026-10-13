@@ -69,6 +69,29 @@ veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
 {{- end -}}
 {{- end -}}
 
+{{- define "veyviz-hub.forensicsOwnerTransportChecksum" -}}
+{{- $watchlist := include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-service-tls-enabled") -}}
+{{- $recordings := include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-service-tls-enabled") -}}
+{{- printf "WATCHLIST_SERVICE_TLS_ENABLED=%s\nRECORDINGS_SERVICE_TLS_ENABLED=%s\n" $watchlist $recordings | sha256sum -}}
+{{- end -}}
+
+{{- define "veyviz-hub.aiServiceDeploymentMode" -}}
+{{- $aiService := .Values.aiService -}}
+{{- if and (not (empty $aiService)) (not (kindIs "map" $aiService)) -}}{{ fail "aiService must be a map" }}{{- end -}}
+{{- $aiService = $aiService | default dict -}}
+{{- $mode := "on_premise" -}}
+{{- if hasKey $aiService "deploymentMode" -}}
+{{- $configured := index $aiService "deploymentMode" -}}
+{{- if not (kindIs "string" $configured) -}}{{ fail "aiService.deploymentMode must be on_premise or cloud" }}{{- end -}}
+{{- $configured = trim $configured -}}
+{{- if ne $configured "" -}}{{- $mode = $configured -}}{{- end -}}
+{{- end -}}
+{{- if not (has $mode (list "on_premise" "cloud")) -}}
+{{- fail "aiService.deploymentMode must be on_premise or cloud" -}}
+{{- end -}}
+{{- $mode -}}
+{{- end -}}
+
 {{- define "veyviz-hub.keycloakAdminUrl" -}}
 {{- $keycloak := .Values.keycloak | default dict -}}
 {{- $privateAdmin := .Values.keycloakAdminPrivateAccess | default dict -}}
@@ -186,6 +209,12 @@ veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
 {{- end -}}
 {{- $_ := set $menu $realm $entry -}}
 {{- end -}}
+{{- end -}}
+{{- range $realm, $entry := (.Values.tenantCatalog.additionalMenuConfigs | default dict) -}}
+{{- if or (eq $realm "default") (hasKey $menu $realm) -}}
+{{- fail (printf "tenantCatalog.additionalMenuConfigs must not replace default or catalog tenant %s" $realm) -}}
+{{- end -}}
+{{- $_ := set $menu $realm $entry -}}
 {{- end -}}
 {{- toJson $menu -}}
 {{- end -}}

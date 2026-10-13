@@ -12,9 +12,15 @@ export const releaseIntegrationControlFiles = Object.freeze([
   "cloudbuild.staging-runtime.yaml",
   "deploy/helm/veyviz-hub/files/reports-seccomp-installer.cjs",
   "deploy/helm/veyviz-hub/files/reports-seccomp.json",
+  "deploy/helm/veyviz-hub/templates/_helpers.tpl",
+  "deploy/helm/veyviz-hub/templates/forensics-ai-notice-network-policy.yaml",
+  "deploy/helm/veyviz-hub/templates/forensics-dependency-facade.yaml",
+  "deploy/helm/veyviz-hub/templates/recordings-topology-network-policy.yaml",
   "deploy/helm/veyviz-hub/templates/reports-seccomp.yaml",
   "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml",
   "deploy/helm/veyviz-hub/templates/runtime-bundle.yaml",
+  "deploy/helm/veyviz-hub/templates/scoped-owners-topology-network-policy.yaml",
+  "deploy/helm/veyviz-hub/templates/watchlist-ai-notice-network-policy.yaml",
   "deploy/helm/veyviz-hub/values.yaml",
   "tools/deploy/assert-reviewed-runtime-custody.mjs",
   "tools/deploy/cloud-runtime.ps1",
@@ -50,7 +56,7 @@ export const releaseIntegrationControlFiles = Object.freeze([
   "tools/deploy/reports-seccomp-resource-admission.mjs",
   "tools/deploy/reports-seccomp-resource-admission.test.mjs",
   "tools/deploy/topology-analytics-component-reuse.mjs",
-  "tools/deploy/topology-analytics-component-reuse.test.mjs"
+  "tools/deploy/topology-analytics-component-reuse.test.mjs",
 ]);
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const canonical=value=>JSON.stringify(value,(_,item)=>item&&!Array.isArray(item)&&typeof item==='object'?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);
