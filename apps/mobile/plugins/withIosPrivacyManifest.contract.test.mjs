@@ -48,7 +48,7 @@ test('EAS profiles bind the local Android release version, export compliance, an
   const app = JSON.parse(fs.readFileSync(path.join(mobileRoot, 'app.json'), 'utf8')).expo;
 
   assert.equal(eas.cli.appVersionSource, 'local');
-  assert.equal(app.android.versionCode, 7);
+  assert.equal(app.android.versionCode, 8);
   assert.equal(eas.build['release-apk'].env.EXPO_PUBLIC_MOBILE_APP_VERSION, app.version);
   assert.equal(eas.cli.requireCommit, true);
   assert.equal(eas.build.production.autoIncrement, true);

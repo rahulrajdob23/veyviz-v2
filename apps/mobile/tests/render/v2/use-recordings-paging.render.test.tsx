@@ -11,7 +11,7 @@ import { Pressable, Text } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
-import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
+import { ScopeProvider, useScope } from '../../../src/redesign-v2/state/ScopeContext';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { RecordingsScreen } from '../../../src/redesign-v2/more/RecordingsScreen';
 import { useRecordings } from '../../../src/redesign-v2/more/useRecordings';
@@ -385,5 +385,59 @@ describe('the Recordings screen when an older page will not come', () => {
     expect(view.getByText('p1 camera 0')).toBeTruthy();
     expect(view.queryByText('Could not load')).toBeNull();
     expect(view.queryByText(/Showing saved information/)).toBeNull();
+  });
+});
+
+function ScopedRecordings({ initialCameraId }: { initialCameraId?: string }) {
+  const { setScope } = useScope();
+  const [params, setParams] = React.useState({ cameraId: initialCameraId, cameraName: 'Entrance' as string | undefined });
+  return <>
+    <Pressable accessibilityLabel="Select Aluva" onPress={() => setScope({ kind: 'site', siteId: 'aluva', siteName: 'Aluva' })}>
+      <Text>Select Aluva</Text>
+    </Pressable>
+    <RecordingsScreen navigation={{ navigate: jest.fn(), setParams } as never} route={{ params } as never} />
+  </>;
+}
+
+describe('Recordings visible site scope', () => {
+  function scopedScreen(cameraId?: string) {
+    const getRecordings = jest.fn(async (_session: unknown, _siteId: unknown, _page: number, _cameraId: unknown) => ({ ok: true, data: [] }));
+    const services = { api: { getRecordings }, session: {}, names: { camera: new Map() }, sites: [{ id: 'aluva', name: 'Aluva' }] };
+    const view = render(<ThemeProvider scheme="dark"><ServicesProvider value={services as never}><ScopeProvider><ScopedRecordings initialCameraId={cameraId} /></ScopeProvider></ServicesProvider></ThemeProvider>);
+    fireEvent.press(view.getByLabelText('Select Aluva'));
+    return { view, getRecordings };
+  }
+
+  it('labels an empty site query and clears that site through the real scope provider', async () => {
+    const { view, getRecordings } = scopedScreen();
+    await waitFor(() => expect(view.getByText('No recordings at Aluva match the selected site.')).toBeTruthy());
+    expect(view.getByText('Showing recordings at Aluva only.')).toBeTruthy();
+    expect(getRecordings.mock.calls.at(-1)?.[1]).toBe('aluva');
+    fireEvent.press(view.getByLabelText('Show all sites'));
+    await waitFor(() => expect(view.queryByText('Showing recordings at Aluva only.')).toBeNull());
+    await waitFor(() => expect(getRecordings.mock.calls.at(-1)?.[1]).toBeUndefined());
+  });
+
+  it('clears the camera without promising or querying recordings from other sites', async () => {
+    const { view, getRecordings } = scopedScreen('entrance');
+    await waitFor(() => expect(view.getByText('No recordings from this camera at Aluva match the selected filters.')).toBeTruthy());
+    expect(view.queryByLabelText('Show all recordings')).toBeNull();
+    fireEvent.press(view.getByLabelText('Show all cameras at Aluva'));
+    await waitFor(() => expect(view.getByText('No recordings at Aluva match the selected site.')).toBeTruthy());
+    expect(view.getByText('Showing recordings at Aluva only.')).toBeTruthy();
+    const lastCall = getRecordings.mock.calls.at(-1);
+    expect(lastCall?.[1]).toBe('aluva');
+    expect(lastCall?.[3]).toBeUndefined();
+  });
+
+  it('keeps the selected camera when showing all sites', async () => {
+    const { view, getRecordings } = scopedScreen('entrance');
+    await waitFor(() => expect(view.getByText('No recordings from this camera at Aluva match the selected filters.')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Show all sites'));
+    await waitFor(() => expect(view.getByText('This camera has no recordings yet.')).toBeTruthy());
+    expect(view.getByText('Showing recordings from Entrance only.')).toBeTruthy();
+    const lastCall = getRecordings.mock.calls.at(-1);
+    expect(lastCall?.[1]).toBeUndefined();
+    expect(lastCall?.[3]).toBe('entrance');
   });
 });

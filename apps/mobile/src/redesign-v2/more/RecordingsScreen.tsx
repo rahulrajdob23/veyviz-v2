@@ -9,7 +9,7 @@ import { LoadMoreFooter } from '../design-system/components/LoadMoreFooter';
 import { ResourceBoundary } from '../design-system/components/ResourceBoundary';
 import { SecondaryButton } from '../design-system/components/SecondaryButton';
 import { useTheme } from '../design-system/theme';
-import { useScope } from '../state/ScopeContext';
+import { ALL_SITES, useScope } from '../state/ScopeContext';
 import { useServices } from '../state/ServicesContext';
 import { RecordingCard } from './components';
 import type { MoreStackParamList } from './MoreNavigator';
@@ -25,8 +25,9 @@ export function RecordingsScreen({
 }) {
   const theme = useTheme();
   const services = useServices();
-  const { scope } = useScope();
+  const { scope, setScope } = useScope();
   const siteId = scope.kind === 'site' ? scope.siteId : undefined;
+  const siteName = scope.kind === 'site' ? scope.siteName : undefined;
   const cameraId = route.params?.cameraId?.trim() || undefined;
   const state = useRecordings(siteId, cameraId);
   const refreshControl = useRefreshControl(state.refreshing, state.reload);
@@ -43,7 +44,7 @@ export function RecordingsScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      {cameraId ? (
+      {siteId || cameraId ? (
         <View
           style={{
             gap: theme.spacing.xs,
@@ -51,28 +52,44 @@ export function RecordingsScreen({
             paddingTop: theme.spacing.md,
           }}
         >
-          <Text
-            style={{
-              color: theme.color.text2,
-              fontFamily: theme.fontFamily.regular,
-              fontSize: theme.fontSize.body,
-            }}
-          >
-            {cameraLabel
-              ? `Showing recordings from ${cameraLabel} only.`
-              : 'Showing recordings from one camera only.'}
-          </Text>
-          <SecondaryButton
-            label="Show all recordings"
-            onPress={() => navigation.setParams({ cameraId: undefined, cameraName: undefined })}
-          />
+          {siteName ? (
+            <>
+              <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
+                {`Showing recordings at ${siteName} only.`}
+              </Text>
+              <SecondaryButton label="Show all sites" onPress={() => setScope(ALL_SITES)} />
+            </>
+          ) : null}
+          {cameraId ? (
+            <>
+              <Text
+                style={{
+                  color: theme.color.text2,
+                  fontFamily: theme.fontFamily.regular,
+                  fontSize: theme.fontSize.body,
+                }}
+              >
+                {cameraLabel
+                  ? `Showing recordings from ${cameraLabel} only.`
+                  : 'Showing recordings from one camera only.'}
+              </Text>
+              <SecondaryButton
+                label={siteName ? `Show all cameras at ${siteName}` : 'Show all recordings'}
+                onPress={() => navigation.setParams({ cameraId: undefined, cameraName: undefined })}
+              />
+            </>
+          ) : null}
         </View>
       ) : null}
       <ResourceBoundary
         emptyBody={
-          cameraId
-            ? 'This camera has no recordings yet.'
-            : 'Recordings will appear here once cameras have captured footage.'
+          cameraId && siteName
+            ? `No recordings from this camera at ${siteName} match the selected filters.`
+            : siteName
+              ? `No recordings at ${siteName} match the selected site.`
+              : cameraId
+                ? 'This camera has no recordings yet.'
+                : 'Recordings will appear here once cameras have captured footage.'
         }
         emptyTitle="No recordings yet"
         // `retry` re-asks for the page that failed; `reload` collapses back to page one and

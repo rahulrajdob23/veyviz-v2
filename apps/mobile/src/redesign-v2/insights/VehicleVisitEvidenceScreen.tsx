@@ -101,7 +101,9 @@ export function VehicleVisitEvidenceScreen({ visitId, onBack }: { visitId: strin
       >
         {(target) => target.owner === 'plate'
           ? <PlateCapture target={target} />
-          : <ErrorState title="No evidence available" body={target.message} />}
+          : target.owner === 'unavailable'
+            ? <ErrorState title="No evidence available" body={target.message} />
+            : <EvidenceViewerScreen evidence={target.evidence} onClose={onBack} onReauthenticate={services.onRequestReauth} />}
       </ResourceBoundary>
     </AppShell>
   );
