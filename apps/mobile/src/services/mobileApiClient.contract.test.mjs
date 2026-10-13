@@ -384,7 +384,7 @@ test('discards success and authentication or denial bodies that finish after the
     assert.equal(result.error.details, undefined);
     assert.equal(result.error.requestId, undefined);
     assert.equal(result.data, undefined);
-    assert.deepEqual(result.meta, {});
+    assert.equal(Object.keys(result.meta).length, 0);
     assert.equal(calls, 1);
   }
 });
