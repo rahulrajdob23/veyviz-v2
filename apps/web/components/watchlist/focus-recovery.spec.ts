@@ -73,7 +73,7 @@ describe('Watchlist caller focus recovery with real Radix dialogs', () => {
   });
 
   it('focuses the editor heading when the Name field is disabled', async () => {
-    await act(async () => { root.render(React.createElement(WatchlistPersonEditorSheet, { open: true, mode: 'create', canManage: false, onOpenChange: jest.fn(), onSubmit: jest.fn(), scopeOptions: { sites: [], agents: [], cameras: [] }, recipientOptions: [] })); }); await settle();
+    await act(async () => { root.render(React.createElement(WatchlistPersonEditorSheet, { open: true, mode: 'create', person: null, canManage: false, onOpenChange: jest.fn(), onSubmit: jest.fn(), scopeOptions: { sites: [], agents: [], cameras: [] }, recipientOptions: [] })); }); await settle();
     expect(document.activeElement?.textContent).toBe('personEditor.titleCreate');
     expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
   });

@@ -297,6 +297,8 @@ export default function SDPreviewCanvas({
       return cleanup;
     }
 
+    const admittedAccess = access;
+
     function connect() {
       if (stop) return;
       resetFrame();
@@ -321,9 +323,9 @@ export default function SDPreviewCanvas({
           const capability = summary.runtimeCapabilities?.sdTicket;
           if (
             capability?.cameraId !== normalizedCameraId || typeof capability.allowed !== 'boolean' ||
-            summary.principalType !== access.principalType ||
+            summary.principalType !== admittedAccess.principalType ||
             !Array.isArray(summary.principalIds) ||
-            [...summary.principalIds].sort().join('|') !== [...access.principalIds].sort().join('|')
+            [...summary.principalIds].sort().join('|') !== [...admittedAccess.principalIds].sort().join('|')
           ) throw new Error('SD preview admission does not match the current actor and camera');
           if (!capability.allowed) {
             setAdmission('denied');

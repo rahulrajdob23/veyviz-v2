@@ -779,6 +779,7 @@ function AuthorizedInventoryPage({
                           variant="ghost"
                           className="text-muted-foreground hover:text-foreground h-8 w-8"
                           onClick={() => setEditingAgent(agent)}
+                          aria-label={`${copy.common.edit} ${agent.name}`}
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
@@ -787,6 +788,7 @@ function AuthorizedInventoryPage({
                           variant="ghost"
                           className="text-muted-foreground hover:text-destructive h-8 w-8"
                           onClick={() => handleDeleteAgent(agent.id)}
+                          aria-label={`${copy.common.delete} ${agent.name}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -2656,6 +2658,7 @@ function CameraRow({
               </span>
               <Switch
                 checked={aiHdEnabled}
+                aria-label={`${copy.cameras.aiHd} ${camera.name}`}
                 onCheckedChange={handleAiHdToggle}
                 disabled={!canToggleAiHd || aiHdPending}
                 className={cn(aiHdEnabled && 'bg-amber-500')}

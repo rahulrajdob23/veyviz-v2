@@ -744,7 +744,7 @@ export default function RecordingsPage() {
             </div>
 
             <div className="border-border/60 bg-card/40 rounded-xl border px-4 py-3 shadow-sm">
-              <div className="flex w-full flex-col gap-4 text-sm xl:flex-row xl:items-end xl:gap-6">
+              <div className="flex w-full flex-col gap-4 text-sm">
                 <div className="flex w-full flex-col gap-3 lg:flex-row lg:flex-wrap">
                   <div className="flex w-full flex-col gap-1 sm:min-w-[200px] lg:min-w-[160px] lg:flex-1">
                     <Label className="text-muted-foreground text-xs uppercase tracking-wide">
@@ -845,7 +845,7 @@ export default function RecordingsPage() {
                     </Button>
                   </div>
                 </div>
-                <div className="w-full xl:min-w-[320px] xl:flex-1">
+                <div className="w-full">
                   <TimeRangePicker
                     value={recordingFilters.filters.range}
                     onChange={(range) => recordingFilters.updateFilters({ range })}
