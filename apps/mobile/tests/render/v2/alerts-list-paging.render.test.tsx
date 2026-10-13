@@ -191,7 +191,7 @@ describe('active alert request filters', () => {
   it('forwards active statuses and explicit bounds for list, facets, pagination and background refresh', async () => {
     const services = buildFilteredServices();
     const view = render(<ServicesProvider value={services as never}><FilterProbe /></ServicesProvider>);
-    await waitFor(() => expect(view.getByText('ready')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('partial')).toBeTruthy());
     const place = { zoneId: 'zone-gate', cameraId: 'camera-gate', status: 'new,ack', from: 100, to: 200 };
     expect(services.api.getAlerts).toHaveBeenCalledWith(
       services.session, 'site-hq', 1,
@@ -208,6 +208,7 @@ describe('active alert request filters', () => {
 
     fireEvent.press(view.getByLabelText('load-more'));
     await waitFor(() => expect(view.getByText(/alert-78$/)).toBeTruthy());
+    expect(view.getByText('ready')).toBeTruthy();
     expect(services.api.getAlerts).toHaveBeenCalledWith(
       services.session, 'site-hq', 2,
       expect.objectContaining({ ...place, category: 'security', severity: 'high' }), expect.any(AbortSignal),
@@ -229,13 +230,14 @@ describe('active alert request filters', () => {
   ])('restarts at page one and refetches facets when the query changes to %o', async (bounds) => {
     const services = buildFilteredServices();
     const view = render(<ServicesProvider value={services as never}><FilterProbe /></ServicesProvider>);
-    await waitFor(() => expect(view.getByText('ready')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('partial')).toBeTruthy());
     fireEvent.press(view.getByLabelText('load-more'));
     await waitFor(() => expect(view.getByText(/alert-78$/)).toBeTruthy());
+    expect(view.getByText('ready')).toBeTruthy();
     services.api.getAlerts.mockClear();
     services.api.getAlertAggregate.mockClear();
     view.rerender(<ServicesProvider value={services as never}><FilterProbe {...bounds} /></ServicesProvider>);
-    await waitFor(() => expect(view.getByText('ready')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('partial')).toBeTruthy());
     expect(services.api.getAlerts.mock.calls.map((call) => call[2])).toEqual([1]);
     expect(services.api.getAlerts.mock.calls[0][3]).toEqual(expect.objectContaining(bounds));
     expect(view.queryByText(/alert-78$/)).toBeNull();
