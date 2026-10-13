@@ -2,7 +2,7 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { RefreshControl } from 'react-native';
-import { act, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 // useConnectivity loads this lazily and the installed module has no native side
 // under jest, so it is stubbed to report "online" rather than throwing partway
@@ -65,6 +65,20 @@ const analytics = {
 const api = {
   getLnprVisits: jest.fn(() => apiResult(visits)),
   getAnalytics: jest.fn(() => apiResult(analytics)),
+  getLnprVisitDetail: jest.fn(() => apiResult({
+    ...visits[0],
+    entrySnapshot: { tag: 'entry', media: { state: 'available' } },
+    exitSnapshot: { tag: 'exit', media: { state: 'missing' } },
+  })),
+  getVehicleHistory: jest.fn(() => apiResult([])),
+  listSites: jest.fn(() => apiResult([])),
+  listZones: jest.fn(() => apiResult([])),
+  getCameras: jest.fn(() => apiResult([])),
+};
+
+const evidenceRuntime = {
+  loadVisitSnapshot: jest.fn(() => apiResult({ uri: 'file:///private-cache/visit-1-entry.jpg' })),
+  handleNavigationAway: jest.fn(() => Promise.resolve()),
 };
 
 const services = {
@@ -83,6 +97,7 @@ const services = {
   },
   onOpenAccount: jest.fn(),
   onRequestReauth: jest.fn(),
+  evidenceRuntime,
 };
 
 function wrap(node: React.ReactElement) {
@@ -100,6 +115,26 @@ function wrap(node: React.ReactElement) {
 }
 
 describe('PlatesNavigator', () => {
+  it('opens protected visit capture and returns to the same visit and search', async () => {
+    const view = wrap(<PlatesNavigator />);
+    const search = await waitFor(() => view.getByLabelText('Search a plate number'));
+    fireEvent.changeText(search, 'KA05');
+    const row = await waitFor(() => view.getByLabelText(/Plate ending 31/));
+    fireEvent.press(row);
+    fireEvent.press(await waitFor(() => view.getByText('View evidence')));
+    await waitFor(() => expect(view.getByLabelText('Entry visit capture')).toBeTruthy());
+    expect(evidenceRuntime.loadVisitSnapshot).toHaveBeenCalledWith(expect.objectContaining({
+      visitId: 'visit-1', kind: 'entry',
+    }));
+    let backs = view.getAllByLabelText('Go back');
+    fireEvent.press(backs[backs.length - 1]);
+    await waitFor(() => expect(view.queryByLabelText('Entry visit capture')).toBeNull());
+    expect(view.getByText('View evidence')).toBeTruthy();
+    backs = view.getAllByLabelText('Go back');
+    fireEvent.press(backs[backs.length - 1]);
+    await waitFor(() => expect(view.getByLabelText('Search a plate number').props.value).toBe('KA05'));
+    expect(view.getByText('All sites')).toBeTruthy();
+  });
   // ScopeProvider starts at "all sites", which is the scope the defect lives in:
   // the list really does cover every site, the counts above it cannot.
   it('says which site the header counts cover when they are narrower than the list', async () => {

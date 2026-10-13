@@ -1,5 +1,5 @@
 // apps/mobile/src/redesign-v2/auth/AccountDiscoveryScreen.tsx
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Image,
   Keyboard,
@@ -52,10 +52,23 @@ export function AccountDiscoveryScreen({
   // for those promises the owner an action that cannot work.
   const [canRetry, setCanRetry] = useState(false);
   const [tenants, setTenants] = useState<MobileTenantDiscovery['tenants']>([]);
+  const discoveryRequest = useRef(0);
+
+  useEffect(() => () => { discoveryRequest.current += 1; }, []);
+
+  function changeEmail(value: string) {
+    discoveryRequest.current += 1;
+    setEmail(value);
+    setBusy(false);
+    setTenants([]);
+    setError(undefined);
+    setCanRetry(false);
+  }
 
   const trimmedEmail = email.trim();
 
   async function discover() {
+    const request = ++discoveryRequest.current;
     // The results strip that appears on success used to render underneath the
     // Continue button, right where the keyboard was still covering it - the
     // owner saw no visible change and assumed the tap had done nothing.
@@ -64,8 +77,10 @@ export function AccountDiscoveryScreen({
     setBusy(true);
     setError(undefined);
     const result = await onDiscover(trimmedEmail);
+    if (request !== discoveryRequest.current) return;
     setBusy(false);
     if (!result.ok) {
+      if (result.error.code === 'MOBILE_CONTEXT_CHANGED') return;
       // A transport failure ("could not reach the server") is a different
       // claim than "no account uses that address" - showing DISCOVERY_FAILURE
       // for both sent an owner on a weak connection off retyping an address
@@ -144,7 +159,7 @@ export function AccountDiscoveryScreen({
           error={error}
           keyboardType="email-address"
           label="Email or username"
-          onChangeText={setEmail}
+          onChangeText={changeEmail}
           placeholder={EMAIL_PLACEHOLDER}
           value={email}
         />

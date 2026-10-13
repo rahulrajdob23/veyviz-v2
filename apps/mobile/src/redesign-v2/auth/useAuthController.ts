@@ -156,6 +156,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   const subscribeToAppState = dependencies.subscribeToAppState ?? subscribeToNativeAppState;
   const backgroundedAt = useRef<number | null>(dependencies.initialBackgroundedAt ?? null);
   const accountRef = useRef<SelectedAccount | null>(null);
+  const discoveryRequest = useRef(0);
   const sessionRef = useRef<AuthSession | null>(null);
   const biometricEnabledRef = useRef(false);
   // Refresh-token rotation is kept only in live memory until the next unlock gesture. Writing
@@ -419,8 +420,15 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
 
   const discover = useCallback(
     async (email: string): Promise<MobileApiResult<MobileTenantDiscovery>> => {
+      const request = ++discoveryRequest.current;
+      const superseded = (): MobileApiResult<MobileTenantDiscovery> => ({
+        ok: false,
+        error: { code: 'MOBILE_CONTEXT_CHANGED', message: 'Account discovery was superseded.', retryable: false },
+        meta: {},
+      });
       try {
         const result = await runtime.api.discoverTenants({ email });
+        if (request !== discoveryRequest.current) return superseded();
         if (!result.ok) return result;
         const tenants = result.data.tenants.filter(
           (tenant) => tenant.tenantId.trim() && tenant.displayLabel.trim(),
@@ -455,6 +463,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         }
         return { ...result, data: { tenants: labelled } };
       } catch {
+        if (request !== discoveryRequest.current) return superseded();
         return mobileLocalFailure('Account discovery is unavailable.');
       }
     },
@@ -548,6 +557,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     })();
     return () => {
       cancelled = true;
+      discoveryRequest.current += 1;
     };
   }, [clearAuthority, discover, now, runtime, setSession]);
 
@@ -966,6 +976,8 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   }, [askForPassword]);
 
   const signOut = useCallback(async () => {
+    // Invalidate discovery before awaiting logout so old account metadata cannot return.
+    discoveryRequest.current += 1;
     const current = sessionRef.current;
     settleReauth(false);
     // Take the handset off the notification list before the session goes, or the account

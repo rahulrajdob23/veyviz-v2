@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -12,21 +12,12 @@ import type { RootStackParamList } from './routes';
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 
-function observeFrame(kind: string, frame: View | null, layoutHeight: number) {
-  frame?.measureInWindow?.((_x, y, _width, height) => {
-    console.info('Veyviz navigation frame', { kind, layoutHeight, y, height, bottom: y + height });
-  });
-}
-
 function TabsContentFrame({ height }: { height: number | undefined }) {
-  const frame = useRef<View>(null);
   return (
     <View
       collapsable={false}
-      ref={frame}
       testID={'tabs-content-frame'}
       style={height === undefined ? { flex: 1 } : { height, flexGrow: 0, flexShrink: 0 }}
-      onLayout={({ nativeEvent }) => observeFrame('tabs', frame.current, nativeEvent.layout.height)}
     >
       <AppTabs />
     </View>
@@ -51,7 +42,6 @@ function TabsContentFrame({ height }: { height: number | undefined }) {
 // and Unlock - which is what makes unlocking cost one fingerprint prompt.
 export function RootNavigator({ controller }: { controller: AuthController }) {
   const [availableHeight, setAvailableHeight] = useState<number>();
-  const viewport = useRef<View>(null);
   const destination = controller.destination;
   const authScreen = () => <AuthNavigator controller={controller} key={destination?.route} />;
   const splashScreen = () => <SplashScreen />;
@@ -61,11 +51,9 @@ export function RootNavigator({ controller }: { controller: AuthController }) {
     <View
       testID={'navigation-viewport'}
       collapsable={false}
-      ref={viewport}
       style={{ flex: 1 }}
       onLayout={({ nativeEvent }) => {
         if (nativeEvent.layout.height > 0) setAvailableHeight(nativeEvent.layout.height);
-        observeFrame('viewport', viewport.current, nativeEvent.layout.height);
       }}
     >
       <NavigationContainer<RootStackParamList> linking={buildLinkingConfig()}>

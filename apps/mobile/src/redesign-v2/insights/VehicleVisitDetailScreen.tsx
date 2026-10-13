@@ -35,15 +35,16 @@ import { useVehicleVisitDetail, type VehicleVisitDetailModel } from './useVehicl
 // (services/mobileAlertEvidenceRuntime.ts) - a vehicle photo is never left
 // anywhere the owner did not ask for it, and the plate never appears in the
 // request, in a URL, or in any message this returns.
-function useVisitPhoto(alertRef: string | null) {
+function useVisitPhoto(alertRef: string | null, active: boolean) {
   const services = useServices();
   const [uri, setUri] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    setUri(null);
     // No linked alert, or a snapshot owned by recordings, means there is no
     // endpoint that can answer - so nothing is attempted and nothing is claimed.
-    if (!alertRef || !services.evidenceRuntime) return undefined;
+    if (!active || !alertRef || !services.evidenceRuntime) return undefined;
     let cancelled = false;
     setFailed(false);
     services.evidenceRuntime
@@ -62,7 +63,7 @@ function useVisitPhoto(alertRef: string | null) {
     return () => {
       cancelled = true;
     };
-  }, [alertRef, services]);
+  }, [active, alertRef, services]);
 
   return { uri, failed };
 }
@@ -73,6 +74,7 @@ export function VehicleVisitDetailScreen({
   onOpenEvidence,
   onOpenRelatedAlert,
   onReauthenticate,
+  photoActive = true,
 }: {
   visitId: string;
   onBack: () => void;
@@ -81,6 +83,7 @@ export function VehicleVisitDetailScreen({
   // it is only ever handed to navigation, never rendered.
   onOpenRelatedAlert: (alertRef: string) => void;
   onReauthenticate?: () => void;
+  photoActive?: boolean;
 }) {
   const theme = useTheme();
   const state = useVehicleVisitDetail(visitId);
@@ -100,6 +103,7 @@ export function VehicleVisitDetailScreen({
               model={model}
               onOpenEvidence={() => onOpenEvidence(visitId)}
               onOpenRelatedAlert={onOpenRelatedAlert}
+              photoActive={photoActive}
             />
           )}
         </ResourceBoundary>
@@ -112,10 +116,12 @@ function VehicleVisitDetailBody({
   model,
   onOpenEvidence,
   onOpenRelatedAlert,
+  photoActive,
 }: {
   model: VehicleVisitDetailModel;
   onOpenEvidence: () => void;
   onOpenRelatedAlert: (alertRef: string) => void;
+  photoActive: boolean;
 }) {
   const theme = useTheme();
   const disposition = presentDisposition(model.disposition);
@@ -127,7 +133,7 @@ function VehicleVisitDetailBody({
   // hasRelatedAlert = Boolean(alertRef)); this local narrows the type so the
   // button below never has to assert it.
   const alertRef = model.hasRelatedAlert ? model.alertRef : null;
-  const photo = useVisitPhoto(model.evidence?.available ? alertRef : null);
+  const photo = useVisitPhoto(model.evidence?.available ? alertRef : null, photoActive);
 
   return (
     <View style={{ gap: theme.spacing.md }}>

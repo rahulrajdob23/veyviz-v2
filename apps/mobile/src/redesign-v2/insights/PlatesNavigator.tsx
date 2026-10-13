@@ -5,6 +5,7 @@
 // Insights tab in the slot the design gives to Plates
 // (Veyviz Mobile v2.dc.html line 1315). This file is that connection.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useIsFocused } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -21,10 +22,12 @@ import {
 import { LnprListScreen } from './LnprListScreen';
 import { projectLnprVisits, type ProjectedVehicleVisit } from './lnprProjection';
 import { VehicleVisitDetailScreen } from './VehicleVisitDetailScreen';
+import { VehicleVisitEvidenceScreen } from './VehicleVisitEvidenceScreen';
 
 export type PlatesStackParamList = {
   PlatesList: undefined;
   VehicleVisitDetail: { visitId: string };
+  VehicleVisitEvidence: { visitId: string };
 };
 
 const Stack = createNativeStackNavigator<PlatesStackParamList>();
@@ -113,6 +116,21 @@ function openRelatedAlert(navigation: NavigatesAcrossTabs, alertRef: string) {
   });
 }
 
+function VehicleVisitDetailRoute({ navigation, route }: NativeStackScreenProps<PlatesStackParamList, 'VehicleVisitDetail'>) {
+  const services = useServices();
+  const focused = useIsFocused();
+  return (
+    <VehicleVisitDetailScreen
+      onBack={() => navigation.goBack()}
+      onOpenEvidence={(visitId) => navigation.navigate('VehicleVisitEvidence', { visitId })}
+      onOpenRelatedAlert={(alertRef) => openRelatedAlert(navigation, alertRef)}
+      onReauthenticate={services.onRequestReauth}
+      photoActive={focused}
+      visitId={route.params.visitId}
+    />
+  );
+}
+
 export default function PlatesNavigator() {
   const services = useServices();
   // `scopeNotice` is how the owner learns the app chose this scope rather than them -
@@ -199,21 +217,11 @@ export default function PlatesNavigator() {
           />
         )}
       </Stack.Screen>
-      <Stack.Screen name="VehicleVisitDetail">
-        {({
-          navigation,
-          route,
-        }: NativeStackScreenProps<PlatesStackParamList, 'VehicleVisitDetail'>) => (
-          <VehicleVisitDetailScreen
+      <Stack.Screen name="VehicleVisitDetail" component={VehicleVisitDetailRoute} />
+      <Stack.Screen name="VehicleVisitEvidence">
+        {({ navigation, route }: NativeStackScreenProps<PlatesStackParamList, 'VehicleVisitEvidence'>) => (
+          <VehicleVisitEvidenceScreen
             onBack={() => navigation.goBack()}
-            // The evidence viewer belongs to the Alerts stack and takes an
-            // alertId, not a visitId - there is no registered screen a visit's
-            // own evidence opens in. Rather than navigate somewhere that does
-            // not exist, the related alert is the only honest destination, so
-            // evidence stays where the plan that builds it will put it.
-            onOpenEvidence={() => undefined}
-            onOpenRelatedAlert={(alertRef: string) => openRelatedAlert(navigation, alertRef)}
-            onReauthenticate={services.onRequestReauth}
             visitId={route.params.visitId}
           />
         )}

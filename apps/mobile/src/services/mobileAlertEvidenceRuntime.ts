@@ -37,6 +37,19 @@ export type LocalAlertEvidenceClip = LocalAlertEvidenceMedia & {
   source: { uri: string };
 };
 
+export type VisitSnapshotInput = {
+  session: AuthSession;
+  visitId: string;
+  kind: 'entry' | 'exit';
+};
+
+export type LocalVisitSnapshot = {
+  visitId: string;
+  kind: 'entry' | 'exit';
+  uri: string;
+  expiresAt: string;
+};
+
 type EvidencePurpose = 'preview' | 'clip' | 'download';
 type EvidenceFile = {
   uri: string;
@@ -94,6 +107,30 @@ export class ExpoAlertEvidenceRuntime {
       data: {
         alertId: input.alertId.trim(),
         kind: 'preview',
+        uri: transferred.data.uri,
+        expiresAt: new Date(transferred.data.expiresAtMs).toISOString(),
+      },
+      meta: {},
+    };
+  }
+
+  async loadVisitSnapshot(input: VisitSnapshotInput): Promise<MobileApiResult<LocalVisitSnapshot>> {
+    if (input.kind !== 'entry' && input.kind !== 'exit') {
+      return failure('MOBILE_VALIDATION_FAILED', 'A valid visit capture is required.');
+    }
+    // Reuse the private transfer and cleanup path, but bind the request to the
+    // fixed plate endpoint. A visit id is never interpreted as an alert id.
+    const transferred = await this.transfer(
+      { session: input.session, alertId: input.visitId },
+      'preview',
+      input.kind,
+    );
+    if (!transferred.ok) return transferred;
+    return {
+      ok: true,
+      data: {
+        visitId: input.visitId.trim(),
+        kind: input.kind,
         uri: transferred.data.uri,
         expiresAt: new Date(transferred.data.expiresAtMs).toISOString(),
       },
@@ -193,13 +230,14 @@ export class ExpoAlertEvidenceRuntime {
   private async transfer(
     input: AlertEvidenceInput,
     purpose: EvidencePurpose,
+    plateKind?: 'entry' | 'exit',
   ): Promise<MobileApiResult<EvidenceFile>> {
     input.onProgress?.('authorizing');
-    const validation = validate(input);
+    const validation = validate(input, Boolean(plateKind));
     if (!validation.ok) return validation;
     await this.waitForClear();
     const scope = evidenceScope(input.session);
-    if (!scope) return invalidScope();
+    if (!scope) return invalidScope(Boolean(plateKind));
     const generation = this.generation;
     await this.cleanupExpired();
     if (generation !== this.generation) return cancelled();
@@ -217,7 +255,9 @@ export class ExpoAlertEvidenceRuntime {
     if (generation !== this.generation) return cancelled();
     const root = fileSystem.cacheDirectory?.trim().replace(/\/+$/, '');
     const alertId = input.alertId.trim();
-    const endpoint = evidenceEndpoint(this.options.apiBaseUrl, alertId, purpose);
+    const endpoint = plateKind
+      ? plateSnapshotEndpoint(this.options.apiBaseUrl, alertId, plateKind)
+      : evidenceEndpoint(this.options.apiBaseUrl, alertId, purpose);
     if (!root || !endpoint) {
       return failure('MOBILE_VALIDATION_FAILED', 'Evidence requires an HTTPS mobile API.');
     }
@@ -225,7 +265,9 @@ export class ExpoAlertEvidenceRuntime {
     const directory = `${root}/${PRIVATE_DIRECTORY}/${scope.tenantId}/${scope.principalId}`;
     const operationId = ++this.operationSequence;
     const extension = purpose === 'preview' ? 'jpg' : 'mp4';
-    const fileName = safeFileName(`${alertId}-${purpose}-${operationId}.${extension}`);
+    const fileName = plateKind
+      ? safeFileName(`${operationId}-visit-${alertId}-${plateKind}.${extension}`)
+      : safeFileName(`${alertId}-${purpose}-${operationId}.${extension}`);
     const uri = `${directory}/${fileName}`;
     try {
       await fileSystem.makeDirectoryAsync(directory, { intermediates: true });
@@ -247,7 +289,11 @@ export class ExpoAlertEvidenceRuntime {
           .then((late) => fileSystem.deleteAsync(late.uri || uri, { idempotent: true }))
           .catch(() => fileSystem.deleteAsync(uri, { idempotent: true }))
           .catch(() => undefined);
-        return failure('MOBILE_OPERATION_TIMEOUT', 'Alert evidence request timed out.', true);
+        return failure(
+          'MOBILE_OPERATION_TIMEOUT',
+          plateKind ? 'Visit evidence request timed out.' : 'Alert evidence request timed out.',
+          true,
+        );
       }
       if (generation !== this.generation) {
         await fileSystem.deleteAsync(response.uri, { idempotent: true }).catch(() => undefined);
@@ -257,7 +303,7 @@ export class ExpoAlertEvidenceRuntime {
         await fileSystem
           .deleteAsync(response.uri || uri, { idempotent: true })
           .catch(() => undefined);
-        return responseFailure(response.status, purpose);
+        return responseFailure(response.status, purpose, Boolean(plateKind));
       }
       input.onProgress?.('verifying');
       const info = await fileSystem.getInfoAsync(response.uri, { size: true });
@@ -271,7 +317,9 @@ export class ExpoAlertEvidenceRuntime {
           .catch(() => undefined);
         return failure(
           'MOBILE_UPSTREAM_UNAVAILABLE',
-          purpose === 'preview'
+          plateKind
+            ? 'Visit snapshot did not write image bytes.'
+            : purpose === 'preview'
             ? 'Alert evidence preview did not write image bytes.'
             : 'Alert evidence clip did not write media bytes.',
           true,
@@ -285,14 +333,18 @@ export class ExpoAlertEvidenceRuntime {
         purpose,
       };
       this.files.set(
-        `${evidenceCacheKey(scope, alertId)}\u0000${purpose}\u0000${operationId}`,
+        `${evidenceCacheKey(scope, alertId)}\u0000${plateKind ?? purpose}\u0000${operationId}`,
         file,
       );
       input.onProgress?.('ready');
       return { ok: true, data: file, meta: {} };
     } catch {
       await fileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
-      return failure('MOBILE_UPSTREAM_UNAVAILABLE', 'Alert evidence request failed.', true);
+      return failure(
+        'MOBILE_UPSTREAM_UNAVAILABLE',
+        plateKind ? 'Visit evidence request failed.' : 'Alert evidence request failed.',
+        true,
+      );
     }
   }
 
@@ -357,6 +409,21 @@ export function evidenceClipUrl(apiBaseUrl: string, alertId: string) {
   return evidenceEndpoint(apiBaseUrl, alertId, 'clip');
 }
 
+export function plateSnapshotUrl(apiBaseUrl: string, visitId: string, kind: 'entry' | 'exit') {
+  return plateSnapshotEndpoint(apiBaseUrl, visitId, kind);
+}
+
+function plateSnapshotEndpoint(apiBaseUrl: string, visitId: string, kind: 'entry' | 'exit') {
+  if (!safeId(visitId) || (kind !== 'entry' && kind !== 'exit')) return undefined;
+  try {
+    const parsed = new URL(apiBaseUrl.trim());
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return undefined;
+    return `${parsed.origin}/api/mobile/v1/plates/${encodeURIComponent(visitId.trim())}/snapshot?kind=${kind}`;
+  } catch {
+    return undefined;
+  }
+}
+
 function evidenceEndpoint(
   apiBaseUrl: string,
   alertId: string,
@@ -372,12 +439,14 @@ function evidenceEndpoint(
   }
 }
 
-function validate(input: AlertEvidenceInput): MobileApiResult<true> {
+function validate(input: AlertEvidenceInput, plate = false): MobileApiResult<true> {
   return input.session.accessToken?.trim() && evidenceScope(input.session) && safeId(input.alertId)
     ? { ok: true, data: true, meta: {} }
     : failure(
         'MOBILE_VALIDATION_FAILED',
-        'Alert evidence requires an authenticated session and alert id.',
+        plate
+          ? 'Visit evidence requires an authenticated session and visit id.'
+          : 'Alert evidence requires an authenticated session and alert id.',
       );
 }
 
@@ -395,11 +464,20 @@ function safeScopeId(value: string | undefined): value is string {
   return Boolean(value && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(value));
 }
 
-function invalidScope(): MobileApiResult<never> {
-  return failure('MOBILE_VALIDATION_FAILED', 'Alert evidence requires tenant and principal scope.');
+function invalidScope(plate = false): MobileApiResult<never> {
+  return failure(
+    'MOBILE_VALIDATION_FAILED',
+    plate
+      ? 'Visit evidence requires tenant and principal scope.'
+      : 'Alert evidence requires tenant and principal scope.',
+  );
 }
 
-function responseFailure(status: number, purpose: EvidencePurpose): MobileApiResult<never> {
+function responseFailure(
+  status: number,
+  purpose: EvidencePurpose,
+  plate = false,
+): MobileApiResult<never> {
   if (status === 401) {
     return failure('MOBILE_SESSION_EXPIRED', 'Your session expired. Sign in again.', false, status);
   }
@@ -414,7 +492,11 @@ function responseFailure(status: number, purpose: EvidencePurpose): MobileApiRes
   if (status === 404) {
     return failure(
       'MOBILE_MEDIA_UNAVAILABLE',
-      purpose === 'preview' ? 'No still evidence is available.' : 'No video evidence is available.',
+      plate
+        ? 'No visit snapshot is available.'
+        : purpose === 'preview'
+          ? 'No still evidence is available.'
+          : 'No video evidence is available.',
       false,
       status,
     );

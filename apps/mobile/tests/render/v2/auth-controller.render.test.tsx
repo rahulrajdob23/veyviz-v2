@@ -61,6 +61,82 @@ beforeEach(() => {
 });
 
 describe('v2 auth controller bootstrap and unlock', () => {
+  it('a late launch discovery cannot restore workspace metadata after sign-out', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    type Discovery = Awaited<ReturnType<typeof environment.api.discoverTenants>>;
+    let finish!: (value: Discovery) => void;
+    environment.api.discoverTenants.mockImplementationOnce(
+      () => new Promise<Discovery>((resolve) => { finish = resolve; }),
+    );
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Tabs'));
+    await waitFor(() => expect(environment.api.discoverTenants).toHaveBeenCalledTimes(1));
+    await act(async () => { await controller.signOut(); });
+    await act(async () => {
+      finish({ ok: true, data: { tenants: [{ tenantId: 'old-tenant', displayLabel: 'Old business' }] }, meta: {} });
+    });
+    expect(controller.workspaces).toEqual([]);
+    expect(controller.account).toBeNull();
+    expect(controller.destination?.route).toBe('Discovery');
+    view.unmount();
+  });
+
+  it('reversed discovery completions keep only the latest email workspace metadata', async () => {
+    const environment = await createEnvironment({ storedSession: false, selectedAccount: false });
+    type Discovery = Awaited<ReturnType<typeof environment.api.discoverTenants>>;
+    let finishOld!: (value: Discovery) => void;
+    let finishNew!: (value: Discovery) => void;
+    environment.api.discoverTenants
+      .mockImplementationOnce(() => new Promise<Discovery>((resolve) => { finishOld = resolve; }))
+      .mockImplementationOnce(() => new Promise<Discovery>((resolve) => { finishNew = resolve; }));
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+    let oldRequest!: ReturnType<AuthController['discover']>;
+    let newRequest!: ReturnType<AuthController['discover']>;
+    await act(async () => {
+      oldRequest = controller.discover('old@example.com');
+      newRequest = controller.discover('new@example.com');
+    });
+    const latest = { ok: true as const, data: { tenants: [{ tenantId: 'new-tenant', displayLabel: 'New business' }] }, meta: {} };
+    await act(async () => { finishNew(latest); await newRequest; });
+    expect(await newRequest).toEqual(latest);
+    await act(async () => {
+      finishOld({ ok: true, data: { tenants: [{ tenantId: 'old-tenant', displayLabel: 'Old business' }] }, meta: {} });
+      await oldRequest;
+    });
+    expect(await oldRequest).toMatchObject({ ok: false, error: { code: 'MOBILE_CONTEXT_CHANGED', message: 'Account discovery was superseded.' } });
+    expect(controller.workspaces).toEqual(latest.data.tenants);
+    expect(environment.api.discoverTenants.mock.calls).toEqual([
+      [{ email: 'old@example.com' }], [{ email: 'new@example.com' }],
+    ]);
+    view.unmount();
+  });
+
+  it('a superseded discovery exception cannot replace the current result or expose the old error', async () => {
+    const environment = await createEnvironment({ storedSession: false, selectedAccount: false });
+    let rejectOld!: (reason: Error) => void;
+    environment.api.discoverTenants.mockImplementationOnce(
+      () => new Promise((_, reject) => { rejectOld = reject; }),
+    );
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+    let oldRequest!: ReturnType<AuthController['discover']>;
+    await act(async () => {
+      oldRequest = controller.discover('old@example.com');
+      await controller.discover('owner@example.com');
+    });
+    await act(async () => {
+      rejectOld(new Error('Old account private error'));
+      await oldRequest;
+    });
+    expect(await oldRequest).toMatchObject({ ok: false, error: { code: 'MOBILE_CONTEXT_CHANGED', message: 'Account discovery was superseded.' } });
+    expect(controller.workspaces).toEqual([{ tenantId: 'tenant-a', displayLabel: 'KGF Studio' }]);
+    view.unmount();
+  });
+
   it('a completed fingerprint waits for refresh availability and retries without another sensor or password', async () => {
     const environment = await createEnvironment({
       storedSession: true, biometricEnabled: true, backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
